@@ -97,16 +97,13 @@ _EXPECTED_CODES = frozenset(
         # five-post `schedule_campaign` filed five $exceptions.
         "schedule_in_past",
         "invalid_scheduled_for",
-        # `request_upload_url` on ChatGPT, whose runtime cannot reach the
-        # bucket, so the model is sent to its own upload tools instead.
-        "signed_upload_unavailable_on_this_host",
         # publish / schedule / unschedule on a post that is already live. Was
         # prose until 2026-10-12 and filed three `$exception`s for one ChatGPT
         # session re-publishing an edited post.
         "post_already_published",
         # The transport's body limit (`main.py`) refusing a request bigger
-        # than any file we accept — an `upload_media_inline` past the image
-        # cap. Its code is the HTTP status: `read_tool_outcome` below.
+        # than any file we accept. Its code is the HTTP status:
+        # `read_tool_outcome` below.
         "413",
         # Platform-standing guards in commit-post (posting-guards.ts): a post
         # repeating one already on the account, or landing within 30 minutes
@@ -127,8 +124,8 @@ _EXPECTED_CODES = frozenset(
 # Every alternative below earned its place from a real prd message that scored
 # `unexpected` while being the product working as designed. In order: the
 # ChatGPT mobile placeholder (`attach_chatgpt_file`),
-# an iframe-internal tool called from chat
-# (`upload_media_inline`), a signed-in-elsewhere user (`get_connection_urls`),
+# an iframe-internal tool called from chat (the since-removed
+# `upload_media_inline`), a signed-in-elsewhere user (`get_connection_urls`),
 # and two tools telling the model which argument to pass next
 # (`get_post_context`, and the since-removed `refresh_post_metrics`), and
 # `get_post_context` asked for a platform the workspace has no account on

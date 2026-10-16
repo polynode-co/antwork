@@ -1,6 +1,5 @@
 # Dependencies
-# Bare `node_modules` only matches the repo root, so match nested ones too
-# (agent-service/app/mcp/apps/*/node_modules is ~205MB locally).
+# Bare `node_modules` only matches the repo root, so match nested ones too.
 node_modules
 **/node_modules
 npm-debug.log*

@@ -7,8 +7,8 @@ drafted from an AI could not be finished without opening antwork.io.
 
 Pinned here: settings land where the publisher reads them; unknown keys and
 wrong platforms are refused, not dropped; an update merges and a null clears;
-the model can never set TikTok settings, only the card can, and only to an
-option TikTok offered; and a reschedule passes the same gate schedule_post runs.
+the model can never set TikTok settings (the user does, in the composer at
+`settingsUrl`); and a reschedule passes the same gate schedule_post runs.
 """
 
 from __future__ import annotations
@@ -349,88 +349,6 @@ class TestUpdatePost:
         result, writes, sched = self._update(scheduled_for="2099-01-01T10:00:00+00:00")
         assert result["success"] is True
         sched.assert_called_once()
-
-
-class TestTikTokCardTools:
-    POST = {
-        "id": "p1",
-        "workspaceId": WID,
-        "accountId": "acc-tt",
-        "platform": "tiktok",
-        "status": "draft",
-        "platformMetadata": {},
-    }
-
-    def _set(self, **kwargs):
-        writes: list[dict] = []
-        with (
-            patch.object(server, "get_post_by_id", return_value=dict(self.POST)),
-            patch.object(server, "resolve_workspace_id", new=AsyncMock(return_value=WID)),
-            patch.object(server, "update_post", side_effect=lambda **kw: writes.append(kw)),
-            patch.object(server, "get_user_id", return_value="user-1"),
-            patch.object(server, "_publish_blockers", return_value=None),
-            patch.object(nextjs_client, "tiktok_creator_info", return_value=CREATOR),
-        ):
-            result = asyncio.run(server.set_tiktok_post_options(post_id="p1", **kwargs))
-        return result, writes
-
-    def test_refused_without_the_bridge_marker(self):
-        result, writes = self._set(privacy_level="SELF_ONLY")
-        assert result["error"] == "tiktok_settings_need_the_creator"
-        assert writes == []
-
-    def test_option_tiktok_did_not_offer_is_refused(self):
-        result, writes = self._set(privacy_level="MUTUAL_FOLLOW_FRIENDS", from_ui_bridge=True)
-        assert "options TikTok offers" in result["error"]
-        assert writes == []
-
-    def test_branded_content_cannot_be_private(self):
-        result, _ = self._set(privacy_level="SELF_ONLY", branded_content=True, from_ui_bridge=True)
-        assert "can't be private" in result["error"]
-
-    def test_choice_is_stored_and_unset_flags_are_cleared(self):
-        result, writes = self._set(
-            privacy_level="PUBLIC_TO_EVERYONE", allow_comments=True, allow_duet=False,
-            ai_generated=True, from_ui_bridge=True,
-        )
-        assert result["success"] is True
-        assert writes[0]["platform_metadata_patch"] == {
-            "acc-tt": {
-                "privacyLevel": "PUBLIC_TO_EVERYONE",
-                "allowComments": True,
-                "allowDuet": False,
-                "brandedContent": None,
-                "brandOrganic": None,
-                "aiGenerated": True,
-            }
-        }
-
-    def test_an_interaction_the_creator_switched_off_is_refused(self):
-        result, writes = self._set(
-            privacy_level="PUBLIC_TO_EVERYONE", allow_stitch=True, from_ui_bridge=True
-        )
-        assert result["error"] == "This TikTok account has Stitch turned off."
-        assert writes == []
-
-    def test_duet_and_stitch_are_stored_like_the_composer_writes_them(self):
-        result, writes = self._set(
-            privacy_level="PUBLIC_TO_EVERYONE", allow_duet=True, allow_stitch=False,
-            from_ui_bridge=True,
-        )
-        assert result["success"] is True
-        stored = writes[0]["platform_metadata_patch"]["acc-tt"]
-        assert stored["allowDuet"] is True
-        assert stored["allowStitch"] is False
-
-    def test_card_tool_accepts_duet_and_stitch(self):
-        import inspect
-
-        params = inspect.signature(server.set_tiktok_post_options).parameters
-        assert "allow_duet" in params and "allow_stitch" in params
-
-    def test_settings_lookup_needs_the_bridge_marker(self):
-        result = asyncio.run(server.get_post_settings(post_id="p1"))
-        assert "iframe-internal" in result["error"]
 
 
 def test_youtube_categories_match_the_composer():

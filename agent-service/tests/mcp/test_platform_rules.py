@@ -225,6 +225,12 @@ class TestPlatformSettings:
         err = rules.check_platform_settings_for_publish("tiktok", self._post())
         assert err["error"] == "tiktok_privacy_required"
 
+    def test_tiktok_refusal_points_at_the_settings_link(self):
+        err = rules.check_platform_settings_for_publish("tiktok", self._post(), "https://s")
+        assert err["settingsUrl"] == "https://s"
+        assert "`settingsUrl`" in err["howToFix"]
+        assert "card" not in err["howToFix"].lower()
+
     def test_tiktok_with_empty_settings_is_blocked(self):
         err = rules.check_platform_settings_for_publish("tiktok", self._post({}))
         assert err["error"] == "tiktok_privacy_required"
@@ -363,7 +369,12 @@ class TestDraftSettingsNotice:
         notice = rules.draft_settings_notice("tiktok", {"accountId": "acc-1"})
         assert notice["setting"] == "privacyLevel"
         assert notice["blocksPublish"] is True
-        assert "post card" in notice["howToFix"]
+        assert "`settingsUrl`" in notice["howToFix"]
+        assert "card" not in notice["howToFix"].lower()
+
+    def test_the_draft_notice_carries_the_settings_link(self):
+        notice = rules.draft_settings_notice("tiktok", {"accountId": "acc-1"}, "https://s")
+        assert notice["settingsUrl"] == "https://s"
 
     def test_a_tiktok_draft_with_an_audience_says_nothing(self):
         post = {"accountId": "acc-1", "platformMetadata": {"acc-1": {"privacyLevel": "SELF_ONLY"}}}

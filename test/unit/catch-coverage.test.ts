@@ -30,9 +30,9 @@ import { analyzeTree, type CatchSite } from '../utils/catch-analysis'
 /**
  * What this gate covers — and, just as importantly, what it does not.
  *
- * `src/` is the shipped Next.js app; `agent-service/app/mcp/apps` is the MCP-App
- * iframes, which sit outside the Next project and until 2026-08-12 had no error
- * reporting of any kind across 66 catch clauses.
+ * `src/` is the shipped Next.js app. The MCP-App iframes under
+ * `agent-service/app/mcp/apps` were a second root until they were removed
+ * (2026-10-16).
  *
  * **Deliberately excluded: `scripts/` and `agent-service/scripts/`** — roughly
  * 55 catch clauses between them. They are operator tools run by hand from a
@@ -46,10 +46,7 @@ import { analyzeTree, type CatchSite } from '../utils/catch-analysis'
  * half-completed run is currently invisible. Closing it needs a different
  * mechanism — an exit code and a log-based alert — not this gate.
  */
-const ROOTS = [
-  join(process.cwd(), 'src'),
-  join(process.cwd(), 'agent-service/app/mcp/apps'),
-]
+const ROOTS = [join(process.cwd(), 'src')]
 
 const sites: CatchSite[] = analyzeTree(ROOTS)
 const unclassified = sites.filter((site) => !site.compliant)
@@ -58,16 +55,12 @@ const unclassified = sites.filter((site) => !site.compliant)
  * Minimum sites expected from each root, checked separately.
  *
  * A single tree-wide threshold was not a guard. `src` alone yields ~540 sites,
- * so `sites.length > 400` stayed green even if the entire
- * `agent-service/app/mcp/apps` root — the 66-catch blind spot this test was
- * written for — disappeared from the walk. Per-root minimums are what make a
- * vanished root fail.
+ * so `sites.length > 400` stayed green even if a whole second root
+ * disappeared from the walk. Per-root minimums are what make a vanished root
+ * fail.
  */
 const ROOT_MINIMUMS: Array<[string, number]> = [
   ['src', 450],
-  // 46 since the calendar and media-gallery apps went (2026-10-15); the
-  // floor guards against the root vanishing, not against fewer catches.
-  ['agent-service/app/mcp/apps', 40],
 ]
 
 describe('catch coverage', () => {

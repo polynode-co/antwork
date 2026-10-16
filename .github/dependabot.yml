@@ -54,19 +54,6 @@ updates:
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
 
-  # ── MCP-App iframe (post-preview, the one bundle left) ────────────────
-  - package-ecosystem: npm
-    directories:
-      - /agent-service/app/mcp/apps/post-preview
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 2
-    groups:
-      mcp-apps:
-        patterns: ['*']
-        update-types: [minor, patch]
-
   # ── agent-service (uv) ────────────────────────────────────────────────
   - package-ecosystem: uv
     directory: /agent-service

@@ -30,7 +30,6 @@ import ts from 'typescript'
  */
 
 const ROOT = join(process.cwd(), 'src')
-const MCP_APPS = join(process.cwd(), 'agent-service/app/mcp/apps')
 
 /**
  * Identifiers permitted inside a grouping key.
@@ -244,7 +243,7 @@ function countSites(): { fingerprints: number; scopes: number } {
   let fingerprints = 0
   let scopes = 0
 
-  for (const file of [...collectFiles(ROOT), ...collectFiles(MCP_APPS)]) {
+  for (const file of collectFiles(ROOT)) {
     const text = readFileSync(file, 'utf8')
     const source = ts.createSourceFile(
       file,
@@ -271,7 +270,7 @@ function countSites(): { fingerprints: number; scopes: number } {
   return { fingerprints, scopes }
 }
 
-const violations = [...collectFiles(ROOT), ...collectFiles(MCP_APPS)].flatMap(analyze)
+const violations = collectFiles(ROOT).flatMap(analyze)
 const counts = countSites()
 
 describe('exception fingerprint stability', () => {

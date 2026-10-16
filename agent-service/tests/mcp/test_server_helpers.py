@@ -86,7 +86,8 @@ class TestPublishBlockers:
             "mediaUrls": ["x.mp4"],
         }
         blocker = server._publish_blockers(post)
-        assert blocker["postUrl"].endswith("/workspace/ws-1/compose?postId=post-1")
+        assert blocker["settingsUrl"].endswith("/workspace/ws-1/compose?postId=post-1&focus=settings")
+        assert "postUrl" not in blocker
 
     def test_tiktok_with_video_and_privacy_passes(self):
         post = {

@@ -1,8 +1,6 @@
-# The build context for this image is agent-service/. Without this file the
-# MCP apps' node_modules (~205MB across the five apps) and their local dist/
-# output get uploaded on every build.
+# The build context for this image is agent-service/. Keep local caches and
+# secrets out of it.
 
-# MCP App iframe deps and build output — rebuilt in the mcp-apps stage
 **/node_modules
 **/dist
 

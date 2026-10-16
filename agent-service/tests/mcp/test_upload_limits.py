@@ -6,7 +6,8 @@ base64 through a tool call that the transport refuses past 30 MiB, so 22-100 MB
 files were accepted by the card and then failed with HTTP 413. The link fetch
 also stopped at 100 MB, which is right for a path that holds the whole file in
 memory, but its refusal said "ask for a smaller version" when the signed-URL
-path and the web's Media page both take 1 GB.
+path and the web's Media page both take 1 GB. (The post card and its base64
+path were removed on 2026-10-16.)
 """
 
 from __future__ import annotations
@@ -14,13 +15,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from app.main import MCP_MAX_REQUEST_BODY_BYTES
 from app.mcp import server
 from app.storage import firebase_storage
 from app.storage.firebase_storage import UrlUploadFailure
 
 _MIRROR = Path(server.__file__).with_name("platform_rules.json")
-_APPS_LIMITS = Path(server.__file__).parent / "apps" / "_shared" / "upload-limits.ts"
 LIMITS = json.loads(_MIRROR.read_text())["uploadLimits"]
 
 
@@ -35,22 +34,6 @@ def test_the_store_caps_are_the_shared_ones():
 def test_the_link_fetch_cap_is_the_shared_one():
     assert firebase_storage._UPLOAD_MAX_BYTES == LIMITS["urlFetchBytes"]
     assert firebase_storage._IMAGE_MAX_BYTES == LIMITS["imageBytes"]
-
-
-def test_the_post_cards_inline_cap_fits_the_transport():
-    # base64 is 4/3 of the file, plus the JSON-RPC envelope.
-    on_the_wire = LIMITS["inlineBytes"] * 4 // 3 + 64 * 1024
-    assert on_the_wire < MCP_MAX_REQUEST_BODY_BYTES
-    assert LIMITS["imageBytes"] <= LIMITS["inlineBytes"], "the card must carry a max-size image"
-
-
-def test_the_post_card_reads_the_generated_limits():
-    generated = _APPS_LIMITS.read_text()
-    for key, value in LIMITS.items():
-        assert f"  {key}: {value}," in generated, key
-    card = (_APPS_LIMITS.parent / "post-card.ts").read_text()
-    assert 'from "./upload-limits"' in card
-    assert "100 * 1024 * 1024" not in card
 
 
 async def _too_large_message(failure: UrlUploadFailure) -> str:

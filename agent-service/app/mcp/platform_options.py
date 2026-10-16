@@ -3,17 +3,14 @@
 A post carries its platform settings in `platformMetadata[accountId]`, the map
 the web composer writes (`buildPlatformMetadata` in
 `src/hooks/use-post-editor.ts`) and every publisher reads. This module is the
-MCP side of that map: which keys exist per platform, what values each takes,
-and the schema the post card renders its settings panel from. Keeping the
-schema here, rather than in the iframe, means the card and the model are told
-the same thing by the same code.
+MCP side of that map: which keys exist per platform and what values each
+takes, so the model is told what it can set.
 
 TikTok is deliberately split out. TikTok requires the creator to pick the
 audience themselves, per post, from the options its `creator_info` returns, and
 forbids preselecting it. The model choosing on the user's behalf is exactly
-what that rule forbids, so `normalize(..., actor="model")` refuses TikTok keys
-and only the card's own call (`set_tiktok_post_options`, a person clicking)
-writes them.
+what that rule forbids, so `normalize` refuses TikTok keys and only the web
+composer (a person choosing) writes them.
 """
 
 from __future__ import annotations
@@ -43,7 +40,7 @@ YOUTUBE_CATEGORIES: list[dict[str, str]] = [
 TITLE_MAX = 100
 
 # One entry per field: `type` is enum | bool | text. `default` is what the
-# publisher does when the key is absent, shown so the card never implies a
+# publisher does when the key is absent, shown so the model never implies a
 # choice was made that was not.
 _FIELDS: dict[str, list[dict[str, Any]]] = {
     "instagram": [
@@ -129,32 +126,8 @@ _FIELDS: dict[str, list[dict[str, Any]]] = {
 NEW_BOARD_KEY = "newBoardName"
 _ACTION_KEYS: dict[str, tuple[str, ...]] = {"pinterest": (NEW_BOARD_KEY,)}
 
-TIKTOK_KEYS = (
-    "privacyLevel",
-    "allowComments",
-    "allowDuet",
-    "allowStitch",
-    "brandedContent",
-    "brandOrganic",
-    "aiGenerated",
-)
-
-# Interactions and the creator_info flag that says the creator switched each
-# one off. All opt-in: TikTok's guidelines say none may be checked by default,
-# so the publisher reads an absent key as off.
-_TIKTOK_INTERACTIONS = (
-    ("allowComments", "commentDisabled", "comments"),
-    ("allowDuet", "duetDisabled", "Duet"),
-    ("allowStitch", "stitchDisabled", "Stitch"),
-)
-
-# Disclosure flags are only written when true, matching `buildPlatformMetadata`:
-# the publisher reads an absent key as false.
-_TIKTOK_TRUE_ONLY = ("brandedContent", "brandOrganic", "aiGenerated")
-
-
 def fields_for(platform: str) -> list[dict[str, Any]]:
-    """The settings the card offers for a platform. Empty when there are none."""
+    """The settings a platform offers. Empty when there are none."""
     return _FIELDS.get((platform or "").lower(), [])
 
 
@@ -168,7 +141,7 @@ def current_values(post: dict) -> dict[str, Any]:
 
 
 def describe(post: dict) -> dict[str, Any] | None:
-    """The `platformOptions` block the post card renders. None when not applicable."""
+    """The `platformOptions` block on post results. None when not applicable."""
     platform = (post.get("platform") or "").lower()
     fields = fields_for(platform)
     if not fields and platform != "tiktok":
@@ -205,8 +178,8 @@ def normalize(platform: str, options: Any, *, allow_actions: bool = False) -> di
             "error": "tiktok_settings_need_the_creator",
             "message": (
                 "TikTok settings cannot be set from here: TikTok requires the account "
-                "owner to choose them per post. Tell the user to open the TikTok "
-                "settings on the post card (or the post at antwork.io) and choose."
+                "owner to choose them per post. The user chooses them in the Antwork "
+                "composer: the post's `settingsUrl` opens it with its settings open."
             ),
         }
 
@@ -249,41 +222,6 @@ def normalize(platform: str, options: Any, *, allow_actions: bool = False) -> di
         patch[key] = value
     if new_board:
         return {"patch": patch, NEW_BOARD_KEY: new_board}
-    return {"patch": patch}
-
-
-def normalize_tiktok(creator_info: dict, options: dict) -> dict[str, Any]:
-    """Validate the card's TikTok choices against this creator's options.
-
-    Same rules the composer enforces (`validation-bar.tsx`): the audience must
-    be one TikTok offered, comments cannot be allowed when the creator has
-    switched them off, and branded content cannot be private.
-    """
-    privacy = options.get("privacyLevel")
-    offered = creator_info.get("privacyLevelOptions") or []
-    if not privacy or privacy not in offered:
-        return {"error": "Choose who can see this video from the options TikTok offers."}
-    patch: dict[str, Any] = {"privacyLevel": privacy}
-
-    for key, disabled_flag, label in _TIKTOK_INTERACTIONS:
-        allowed = options.get(key)
-        if allowed is None:
-            continue
-        if not isinstance(allowed, bool):
-            return {"error": f"{key} must be true or false."}
-        if allowed and creator_info.get(disabled_flag):
-            return {"error": f"This TikTok account has {label} turned off."}
-        patch[key] = allowed
-
-    for key in _TIKTOK_TRUE_ONLY:
-        value = options.get(key)
-        if value is not None and not isinstance(value, bool):
-            return {"error": f"{key} must be true or false."}
-        # Explicit None so a switched-off flag is removed, not left set.
-        patch[key] = True if value else None
-
-    if patch.get("brandedContent") and privacy == "SELF_ONLY":
-        return {"error": "Branded content can't be private. Pick a wider audience."}
     return {"patch": patch}
 
 

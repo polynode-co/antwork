@@ -23,7 +23,7 @@ from app.mcp import context  # noqa: E402
 def _seed_request_context():
     """Seed the per-request contextvars every MCP path expects.
 
-    Without this, `get_user_id()` raises LookupError and `host_supports_ui()`
+    Without this, `get_user_id()` raises LookupError and `get_client_name()`
     reads an unset client name. Tests that care about a specific client name
     call `set_client_name(...)` themselves to override this baseline.
     """

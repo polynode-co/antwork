@@ -1,37 +1,5 @@
 # ---------------------------------------------------------------------------
-# Stage 1 — MCP App iframes
-#
-# Each app under app/mcp/apps/<name>/ (today only post-preview) is a Vite
-# project that builds to a single
-# dist/mcp-app.html, which server.py serves as a ui://antwork/...html resource.
-# Directories prefixed with _ (e.g. _shared) are shared modules imported via
-# ../../_shared/, not deployable apps.
-#
-# This used to be a `build-mcp-apps` Cloud Build step running the five
-# `npm ci` + `vite build` pairs sequentially, on every agent build — including
-# Python-only changes, which are most of them. As a Docker stage it depends
-# only on the apps directory, so a Python change now restores it from cache.
-# The builds also run concurrently rather than one after another.
-# ---------------------------------------------------------------------------
-FROM node:24-alpine AS mcp-apps
-
-WORKDIR /build
-
-COPY app/mcp/apps/ ./apps/
-
-RUN set -e; \
-    ls -d ./apps/*/ | grep -v '/_[^/]*/$' \
-      | xargs -P 3 -I{} sh -c 'cd "$0" && npm ci --prefer-offline --no-audit --fund=false && npm run build' {}; \
-    mkdir -p /out; \
-    for dir in ./apps/*/; do \
-      name="$(basename "$dir")"; \
-      [ -d "$dir/dist" ] || continue; \
-      mkdir -p "/out/$name"; \
-      cp -r "$dir/dist" "/out/$name/dist"; \
-    done
-
-# ---------------------------------------------------------------------------
-# Stage 2 — runtime
+# Runtime image
 #
 # Pinned by digest, not by the `python:3.14-slim` tag, which floats: the tag can
 # be republished between two builds, and a floating base is one more input that
@@ -50,10 +18,8 @@ WORKDIR /app
 ARG COMMIT_SHA
 ENV COMMIT_SHA=$COMMIT_SHA
 
-# ffmpeg is used to extract first-frame thumbnails from videos in the
-# workspace media library — see extract_video_thumbnail_data_url. Without
-# it, the picker iframe falls back to a "VIDEO" placeholder for any video
-# the client didn't pre-thumbnail at upload time.
+# ffmpeg/ffprobe measure a video's length at upload (probe_video_duration_seconds)
+# and extract first-frame thumbnails (extract_video_thumbnail_data_url).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
@@ -90,11 +56,6 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 # Copy application code
 COPY app/ ./app/
-
-# Overlay the built iframes. .dockerignore excludes app/mcp/apps/*/dist from
-# the context above, so these come only from the mcp-apps stage — a stale
-# local dist/ can never end up in the image.
-COPY --from=mcp-apps /out/ ./app/mcp/apps/
 
 ENV PORT=8080
 

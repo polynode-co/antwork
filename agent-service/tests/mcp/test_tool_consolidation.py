@@ -26,9 +26,13 @@ REMOVED = {
     "search_posts",
     "update_workspace_identity",
     "update_workspace_settings",
+    # The MCP-App post card's own tools, removed with it (2026-10-16).
+    "get_post_settings",
+    "set_tiktok_post_options",
+    "report_ui_error",
+    "upload_media_inline",
 }
 
-APP_ONLY = {"report_ui_error", "get_post_settings", "set_tiktok_post_options"}
 
 
 def _tools() -> dict:
@@ -54,17 +58,8 @@ def test_merged_tools_exist():
     assert {"list_posts", "get_engagement_history", "update_workspace", "get_workspace_settings"} <= set(_tools())
 
 
-@pytest.mark.parametrize("name", sorted(APP_ONLY))
-def test_iframe_only_tools_are_hidden_from_the_model(name):
-    meta = _tools()[name].meta or {}
-    assert meta.get("ui", {}).get("visibility") == ["app"]
-    assert meta.get("openai/visibility") == "private"
-
-
 def test_model_facing_tools_are_not_hidden():
     for name, tool in _tools().items():
-        if name in APP_ONLY:
-            continue
         visibility = ((tool.meta or {}).get("ui") or {}).get("visibility")
         assert visibility in (None, ["model", "app"]), name
 

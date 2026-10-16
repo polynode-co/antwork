@@ -18,7 +18,6 @@ import re
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
@@ -63,7 +62,7 @@ from app.firestore.workspace import (
 from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
-from app.mcp import nextjs_client, pinterest_boards, platform_rules, post_defaults, ui_errors
+from app.mcp import nextjs_client, pinterest_boards, platform_rules, post_defaults
 from app.mcp import platform_options as platform_settings
 from app.mcp.auth import require_scope
 from app.mcp.context import (
@@ -74,8 +73,6 @@ from app.mcp.context import (
     get_user_default_workspace_id,
     get_user_id,
     get_user_workspaces,
-    host_supports_ui,
-    host_supports_ui_actions,
     peek_pending_payment_accounts,
     peek_social_accounts,
     resolve_workspace_id,
@@ -83,14 +80,12 @@ from app.mcp.context import (
 from app.mcp.rate_limit import url_fetch_limiter
 from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
-    InvalidMediaPayload,
     UrlUploadFailure,
     fetch_and_upload_from_url,
     finalize_signed_upload,
     mint_signed_upload_url,
     probe_video_duration_seconds,
     upload_from_url,
-    upload_image_to_storage,
     upload_size_cap_for_mime,
 )
 
@@ -192,7 +187,7 @@ def _post_media_urls(post: dict) -> list[str]:
     """Media URLs bound to a post, from either shape Firestore hands back.
 
     `get_post_by_id` returns the raw doc (media under `content.mediaUrls`);
-    the enriched reads used by the iframes hoist it to the top level.
+    the enriched list reads hoist it to the top level.
     """
     urls = post.get("mediaUrls")
     if not isinstance(urls, list):
@@ -272,6 +267,9 @@ def _publish_blockers(post: dict) -> dict | None:
     text = post.get("text") or (post.get("content") or {}).get("text")
     text_problem = platform_rules.check_text_for_publish(platform, text)
     if text_problem:
+        edit_url = _post_edit_url(post.get("workspaceId"), post.get("id"))
+        if edit_url:
+            text_problem["editUrl"] = edit_url
         return text_problem
 
     urls = _post_media_urls(post)
@@ -294,31 +292,55 @@ def _publish_blockers(post: dict) -> dict | None:
         platform, urls, known_types, durations
     )
     if media_problem:
+        # Each blocker names the page that fixes it: the post open in the
+        # composer, with the panel for that problem already open.
+        focus = "media" if media_problem.get("error") != "video_too_long" else None
+        link = _post_edit_url(post.get("workspaceId"), post.get("id"), focus)
+        if link:
+            media_problem["mediaUrl" if focus else "editUrl"] = link
         return media_problem
 
-    settings_problem = platform_rules.check_platform_settings_for_publish(platform, post)
-    if settings_problem:
-        # The card's own settings panel is the first place to fix it, but a host
-        # that shows no card (or a user who missed it) needs somewhere to go: the
-        # post itself in the composer, not "open it in Antwork" and a hunt.
-        edit_url = _post_edit_url(post.get("workspaceId"), post.get("id"))
-        if edit_url:
-            settings_problem["postUrl"] = edit_url
+    settings_problem = platform_rules.check_platform_settings_for_publish(
+        platform, post, _post_edit_url(post.get("workspaceId"), post.get("id"), "settings")
+    )
     return settings_problem
 
 
-def _post_edit_url(wid: str | None, post_id: str | None) -> str | None:
+# The panels the composer opens from a deep link (`?focus=`). Keep in step with
+# the compose page, which reads the same values.
+_COMPOSE_FOCUS = ("media", "settings", "schedule")
+
+
+def _post_edit_url(wid: str | None, post_id: str | None, focus: str | None = None) -> str | None:
     """The post open in the web composer, or None without both ids.
 
-    The post card's "Edit in Antwork" link and the `editUrl` field on post
-    results. Text is edited there or in chat; the card itself only displays it.
+    `focus` opens one panel on arrival: `media` (the media picker), `settings`
+    (the per-platform options) or `schedule` (the date picker). Signed-out
+    visitors go through `/login`, which returns them here.
     """
     if not wid or not post_id:
         return None
     from app.config import NEXTJS_PUBLIC_URL
 
     base = NEXTJS_PUBLIC_URL.rstrip("/")
-    return f"{base}/workspace/{wid}/compose?postId={post_id}"
+    url = f"{base}/workspace/{wid}/compose?postId={post_id}"
+    if focus in _COMPOSE_FOCUS:
+        url += f"&focus={focus}"
+    return url
+
+
+def _post_links(wid: str | None, post_id: str | None) -> dict[str, str]:
+    """`editUrl`, `mediaUrl` and `settingsUrl` for one post, for every post result.
+
+    These replace the MCP-App post card: the composer is where a person adds a
+    file, picks a TikTok audience or a Pinterest board, on any client.
+    """
+    links = {
+        "editUrl": _post_edit_url(wid, post_id),
+        "mediaUrl": _post_edit_url(wid, post_id, "media"),
+        "settingsUrl": _post_edit_url(wid, post_id, "settings"),
+    }
+    return {k: v for k, v in links.items() if v}
 
 
 def _workspace_page_url(wid: str, page: str) -> str:
@@ -364,24 +386,15 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
     return wid
 
 
-async def _stamp_connections(
-    payload: dict, wid: str, *, with_avatars: bool = False
-) -> dict[str, Any]:
+async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
     """Annotate a tool response with workspace-context freshness signals.
 
-    The account list rides on EVERY workspace-scoped result, not just the ones
-    whose iframe needs it. It used to be peek-only unless a caller opted in,
+    The account list rides on EVERY workspace-scoped result. It used to be
+    peek-only unless a caller opted in,
     which meant it was absent from about two thirds of results — and the model
     is told to read it instead of calling `list_social_accounts`, so an absence
     sends it straight back to the tool. One Firestore query here replaces an
     entire MCP round-trip the user waits for.
-
-    `with_avatars=True` additionally inlines `profileImageDataUrl`, which only
-    an iframe can render. It is off by default because it is not free: it
-    fetches and base64s every avatar, and the resulting weight is what pushed
-    `list_social_accounts` past ChatGPT's tool-result cap on 2026-08-30 — the
-    tool succeeded, the model received nothing, and it re-called in a loop.
-    The `workspaceAccounts` projection below drops avatars anyway.
 
     Adds:
       - `connectionsModifiedAt`: workspace's social-account mutation stamp
@@ -463,37 +476,25 @@ async def _stamp_connections(
         # re-fetches on its own if absent.
         logger.warning("[MCP _stamp_connections] header payload failed: %s", e)
 
-    # Same principle as the header list: the calendar iframe used to call
-    # list_social_accounts on mount to populate its account rows. Peek only — if this request never loaded accounts, nothing is
-    # shipped and the iframe falls back to fetching, so no tool pays a read it
-    # didn't already owe. Kept lean (no tokens, no avatars) because this rides
-    # on results the model reads too.
+    # Same principle as the header list: the account rows, so the model need
+    # not call list_social_accounts for an id. Reuses the list when this
+    # request already loaded it. Kept lean (no tokens, no avatars) because this
+    # rides on results the model reads.
     cached_accounts = peek_social_accounts(wid)
     if cached_accounts is None:
         try:
-            if with_avatars:
-                cached_accounts = await asyncio.to_thread(
-                    get_workspace_social_accounts,
-                    wid,
-                    inline_avatars=_inline_previews_for_host(),
-                )
-                # Only the avatar-bearing list is worth caching for the rest of
-                # the request; the lean one is loaded at the end of the tool
-                # and has no second reader.
-                cache_social_accounts(wid, cached_accounts)
-            else:
-                cached_accounts = await asyncio.to_thread(
-                    get_workspace_social_accounts, wid, inline_avatars=False
-                )
+            cached_accounts = await asyncio.to_thread(
+                get_workspace_social_accounts, wid, inline_avatars=False
+            )
         except Exception as e:
             # error-reporting: log-only — same contract as the header above.
-            # The iframe falls back to fetching, which is what it did before
-            # this existed, so a failure here costs a round-trip, not the render.
+            # Without the list the model calls list_social_accounts, so a
+            # failure here costs a round-trip, not the answer.
             logger.warning("[MCP _stamp_connections] account preload failed: %s", e)
             cached_accounts = None
     # Accounts waiting on payment ride alongside, never inside
-    # `workspaceAccounts`: the iframes' platform pickers read that list as
-    # "accounts you can post to", and these cannot post. Present only when
+    # `workspaceAccounts`: that list reads as "accounts you can post to", and
+    # these cannot post. Present only when
     # there are some, so the common result carries nothing extra.
     if pending_payment and "pendingPaymentAccounts" not in payload:
         payload["pendingPaymentAccounts"] = pending_payment
@@ -521,31 +522,6 @@ async def _stamp_connections(
                     "can be published yet. get_connection_urls returns the links "
                     "to connect one."
                 ),
-            }
-
-    # The post card's author block: the one account this post is bound to,
-    # avatar included. The card used to call `list_social_accounts` on every
-    # mount just to draw this, and a host re-mounts every card in a
-    # conversation when it is reopened, so one reload cost one call per card
-    # on screen. The list is already in hand above, so this costs no read.
-    # Single-post results only (top-level `accountId`), and only where the
-    # avatar-bearing list was loaded, so it is one inlined avatar at most.
-    account_id = payload.get("accountId")
-    if with_avatars and cached_accounts is not None and isinstance(account_id, str):
-        bound = next((a for a in cached_accounts if a.get("id") == account_id), None)
-        if bound is not None:
-            payload["postAccount"] = {
-                k: bound[k]
-                for k in (
-                    "id",
-                    "platform",
-                    "accountName",
-                    "accountHandle",
-                    "profileImageUrl",
-                    "profileImageDataUrl",
-                    "tokenHealthStatus",
-                )
-                if bound.get(k)
             }
 
     active: dict[str, Any] = {"id": wid}
@@ -924,8 +900,7 @@ mcp = MCPServer(
         "can re-ask a question answered minutes "
         "earlier. Every one of them costs the user a round-trip they wait for.\n\n"
         "Workspace switches (IMPORTANT — read this once and apply it):\n"
-        "- Switching workspace is something the user asks YOU to do — there "
-        "is no workspace picker in the rendered iframes. When they say "
+        "- Switching workspace is something the user asks YOU to do. When they say "
         "'switch to X' or 'show me X instead', call "
         "`set_default_workspace(workspace_id=\"X\")`; every later call "
         "without an explicit `workspace_id` then routes to X.\n"
@@ -1033,59 +1008,57 @@ mcp = MCPServer(
         "`boards: []` the account cannot publish until the user creates a "
         "board: say so before drafting. A draft with no board chosen returns a "
         "`pinterestBoard` block — relay its `message`.\n\n"
-        "Rendering drafts:\n"
-        "- `create_post` saves the draft to the user's Antwork workspace and "
-        "returns an interactive post card where the user can attach media and "
-        "schedule or publish. The card shows the copy read-only: changes to it "
-        "happen in chat (`update_post`) or in the web composer the card links "
-        "to (`editUrl`). A draft exists in the "
-        "workspace only once `create_post` has saved it.\n"
+        "Drafts and links:\n"
+        "- `create_post` saves the draft to the user's Antwork workspace. "
+        "Every post result (create_post, get_post, update_post, schedule_post, "
+        "each create_campaign row) carries three links to the draft in the "
+        "Antwork web composer: `editUrl` opens it, `mediaUrl` opens it with "
+        "the media picker open, `settingsUrl` opens it with its platform "
+        "settings open. A signed-out user signs in and lands on the same "
+        "page. Show the copy in your reply and give the link that fits the "
+        "next step. A draft exists in the workspace only once `create_post` "
+        "has saved it.\n"
         "- When the user asks for a post to be drafted, previewed, or shown "
         "(including open-ended asks like 'show me what you'd write'), "
         "`create_post` is the tool that does that, one call per distinct "
         "draft. Brainstorming ideas or angles needs no tool call.\n"
-        "- HOW MANY DRAFTS: FOLLOW THE USER'S OWN NUMBER. Every create_post "
-        "call paints a full post card, so the count is a UI decision, not "
-        "just a content one. Read the ask literally:\n"
+        "- HOW MANY DRAFTS: FOLLOW THE USER'S OWN NUMBER. Every version is a "
+        "saved draft the user has to read and keep or delete. Read the ask "
+        "literally:\n"
         "    * SINGULAR or a definite article — 'a post', 'a draft', 'write "
         "the post for today', 'draft something for X' — means ONE "
-        "create_post call. One card. Do not helpfully add alternatives.\n"
+        "create_post call with no `variants`. Do not helpfully add "
+        "alternatives.\n"
         "    * PLURAL or a request for choice — 'posts', 'options', "
         "'ideas', 'variations', 'a few', 'brainstorm', 'show me some' — "
         "means ONE create_post call with `variants`: the first version "
         "in `text`, 2-3 more in `variants`, each a genuinely different "
-        "angle / hook / structure, not minor rewordings. They render as "
-        "ONE card with a version switcher and the user keeps one from it. "
-        "Never call create_post in a loop for alternatives: each call "
-        "paints another full card.\n"
+        "angle / hook / structure, not minor rewordings. Each version is its "
+        "own draft. Show them, ask which one to keep, and `delete_post` the "
+        "others. Never call create_post in a loop for alternatives.\n"
         "    * AMBIGUOUS and you think options would help: draft ONE, then "
         "OFFER more in plain text ('want a couple of other angles?'). "
         "Offering costs a sentence; guessing wrong costs the user three "
-        "cards they have to read and delete.\n"
+        "drafts they have to read and delete.\n"
         "  (This is about how many drafts for ONE account. Cross-account "
         "variants below are different ACCOUNTS and are counted separately.)\n"
         "- For cross-account variants (one idea, multiple platforms or "
-        "accounts): ONE create_campaign call, one variant per account. It "
-        "renders no card: its result lists the drafts, and `get_post(post_id)` "
-        "shows any one of them as a card. Inline mockups force the user to copy-paste "
-        "back into Antwork manually — don't make them do that.\n"
-        "- NEVER `update_post` a draft you created in the same turn. "
-        "`update_post` paints a SECOND full card for a post the user is "
-        "already looking at, so a create-then-revise round trip doubles the "
-        "cards and shows the same post twice. Get the copy right in the "
-        "`create_post` call — you have the voice from `get_post_context` "
-        "and the character limit before you call, so there is nothing to "
-        "discover afterwards. `update_post` is for a LATER turn, when the "
-        "user asks for a change.\n"
-        "- SCHEDULING DOES NOT NEED A SECOND CARD. `schedule_post` and "
-        "`publish_post` render nothing; `update_post` renders a card. So to "
-        "schedule a draft you just made, call `schedule_post(post_id, ...)` "
-        "— never `update_post(post_id, scheduled_for=...)`, and never "
-        "combine a copy rewrite with the scheduling into one `update_post`.\n"
+        "accounts): ONE create_campaign call, one variant per account. Its "
+        "result lists the drafts, each with its own links. Inline mockups "
+        "force the user to copy-paste back into Antwork manually — don't make "
+        "them do that.\n"
+        "- Get the copy right in the `create_post` call — you have the voice "
+        "from `get_post_context` and the character limit before you call, so "
+        "there is nothing to discover afterwards. `update_post` is for a "
+        "LATER turn, when the user asks for a change. Batch the changes into "
+        "one call.\n"
+        "- To schedule a draft, call `schedule_post(post_id, ...)` once the "
+        "user has said when — never `update_post(post_id, scheduled_for=...)`, "
+        "and never combine a copy rewrite with the scheduling into one "
+        "`update_post`. Publishing now is `publish_post`, on the user's say-so.\n"
         "- When you already know the send time, pass `scheduled_for` to "
         "`create_post` AS WELL as calling `schedule_post`. On `create_post` "
-        "it only PROPOSES the time (the card shows 'Proposed for …' on a "
-        "draft); nothing is queued until `schedule_post` succeeds. Never "
+        "it only PROPOSES the time, saved on the draft; nothing is queued until `schedule_post` succeeds. Never "
         "tell the user a post is scheduled on the strength of `create_post` "
         "alone: its result says `scheduled: false`, and only a successful "
         "`schedule_post` makes it true.\n"
@@ -1117,83 +1090,38 @@ mcp = MCPServer(
         "doing?') — `get_post_context` already includes recent posts for drafting.\n\n"
         "Media:\n"
         "- Use list_media to find existing images, videos, or PDFs in the "
-        "workspace library.\n"
-        "- TO ATTACH A LOCAL FILE (chat-attached image, file on disk) TO "
-        "A POST, your FIRST tool call is always `get_post(post_id)` for "
-        "an existing post, or `create_post(...)` for a new draft. NEVER "
-        "call `request_upload_url` before this — even when the user "
-        "phrasing screams 'local file'. The response carries TWO flags, "
-        "`hostSupportsUi` (a panel rendered) and `hostSupportsUiActions` "
-        "(its buttons can call back). Read the SECOND one to route:\n"
-        "    * `hostSupportsUiActions: true` (the Claude apps and ChatGPT) "
-        "— the post-card "
-        "iframe just rendered with a working **Add media** button. Tell "
-        "the user one short sentence: 'Click Add media on the card above "
-        "and drop your file.' The picker uploads + calls `update_post` to "
-        "attach in one step; `update_post` is host-visible so the attach "
-        "appears in your next turn and you're done. One exception, the "
-        "Claude apps only: when the file is ALREADY attached to this chat "
-        "and you can run code with it in your sandbox, upload it yourself "
-        "rather than make the user pick it again: `request_upload_url` → "
-        "`curl -X PUT` from the sandbox → `register_uploaded_media(..., "
-        "attach_to_post_id=<id>)`. If the PUT cannot connect, follow the "
-        "response's `ifUploadBlocked` (the user allows "
-        "`storage.googleapis.com` once in Settings > Capabilities) or fall "
-        "back to Add media. Without a sandbox, do not call it. On ChatGPT, "
-        "a file the user already attached to the conversation can go "
-        "straight to `attach_chatgpt_file(file=..., attach_to_post_id=<id>)` "
-        "instead.\n"
-        "    * `hostSupportsUiActions: false` AND `hostSupportsUi: false` "
-        "(Claude Code / Cursor / other shell-having CLI clients) — no "
-        "iframe, but you have a shell. Use the signed-URL flow: (1) "
-        "`request_upload_url(mime_type, byte_size)` → `{signedUrl, "
-        "gcsPath}`; (2) `curl -X PUT --upload-file <path> -H 'Content-"
-        "Type: <mime>' '<signedUrl>'`; (3) `register_uploaded_media("
-        "gcs_path, mime_type, byte_size, attach_to_post_id=<id>)` to "
-        "finalize + attach in one step. DO NOT read the file with "
-        "`base64`/`cat`/Read — that bloats the transcript and is "
-        "extremely slow.\n"
-        "    * `hostSupportsUiActions: false` BUT `hostSupportsUi: true` "
-        "— the card rendered but its buttons cannot reach the "
-        "server, and you have no shell. `request_upload_url` is a dead "
-        "end here: ChatGPT's runtime cannot reach `storage.googleapis."
-        "com`, so the PUT can never complete. For a file the user "
-        "attached to the conversation, call `attach_chatgpt_file(file=..., "
-        "attach_to_post_id=<id>)` — ChatGPT fills `file` in for you and "
-        "Antwork downloads the bytes server-side, so size costs you no "
-        "context. For anything already on the web, "
-        "`upload_media(image_url=...)`. `upload_media_inline` still works "
-        "for a small image you already hold as base64, but prefer "
-        "`attach_chatgpt_file` for anything the user attached: it does "
-        "not put the bytes through the transcript. If ChatGPT sends no "
-        "usable file (its mobile apps do not), the tool says so — then "
-        "tell the user to add the file on the Media page of the "
-        "antwork.io web app and finish with `list_media` + "
-        "`attach_media`.\n"
-        "  Calling `request_upload_url` first is a common mistake: on "
-        "ChatGPT it always refuses, on the Claude apps it is only for a "
-        "chat-attached file you can PUT from your sandbox, and it fails "
-        "where the service account lacks signing perms. `get_post` first "
-        "costs you nothing — its response is data you'd want anyway.\n"
+        "workspace library, and `attach_media` to put library URLs (or any "
+        "Firebase Storage URL from the workspace) on a post.\n"
+        "- A FILE THE USER HAS, onto a post. Pick the path that fits what you "
+        "can do:\n"
+        "    * You can run code with the file (a shell, or a code execution "
+        "sandbox holding a file attached to this chat): (1) "
+        "`request_upload_url(mime_type, byte_size)` → `{signedUrl, gcsPath}`; "
+        "(2) `curl -X PUT --upload-file <path> -H 'Content-Type: <mime>' "
+        "'<signedUrl>'`; (3) `register_uploaded_media(gcs_path, mime_type, "
+        "byte_size, attach_to_post_id=<id>)` to finalize and attach in one "
+        "step. DO NOT read the file with `base64`/`cat`/Read — that bloats "
+        "the transcript and is extremely slow. If the PUT cannot connect, "
+        "follow the response's `ifUploadBlocked`.\n"
+        "    * ChatGPT, with a file attached to the conversation: "
+        "`attach_chatgpt_file(file=..., attach_to_post_id=<id>)`. ChatGPT "
+        "fills `file` in and Antwork downloads the bytes server-side. If "
+        "ChatGPT sends no usable file (its mobile apps do not), the tool "
+        "says so.\n"
+        "    * Otherwise: the post's `mediaUrl` opens it in the Antwork "
+        "composer with the media picker open, where the user adds the file "
+        "from their device or library. Give them that link.\n"
         "- PUBLIC URL: `upload_media(image_url=...)` downloads a public "
         "HTTPS URL server-side and stores it (good for AI-generated "
         "images already hosted somewhere). Follow up with `attach_media` "
         "to put it on a post. Works on every host.\n"
-        "- LIBRARY-ONLY stockpiling without a target post is not a "
-        "supported MCP flow — tell the user to use the antwork.io web "
-        "app's library page.\n"
-        "- The post-card's picker handles the file bytes internally via "
-        "the `upload_media_inline` tool. Do NOT call that tool from chat "
-        "on a host that has a working picker or a shell — both are "
-        "cheaper. It is the correct call on a host that has neither "
-        "(`hostSupportsUi: true`, `hostSupportsUiActions: false`).\n"
-        "- Use `attach_media` to add existing library URLs (or any "
-        "Firebase Storage URL from the workspace) to a post.\n\n"
+        "- LIBRARY-ONLY stockpiling without a target post: the web app's "
+        "Media page (`libraryUrl` on list_media).\n\n"
         "Analytics:\n"
         "- get_performance and get_engagement_history "
         "both return BigQuery-style tabular payloads: "
         "`{schema: {fields: [{name, type, mode}, ...]}, rows: [{...}, ...], "
-        "rowCount}`. No prebuilt chart iframe — render visualizations "
+        "rowCount}`. Render visualizations "
         "yourself (bar charts for rankings, line charts for time series, "
         "tables when granularity matters). Pick the chart that fits the "
         "user's question.\n"
@@ -1269,105 +1197,10 @@ def requires(scope: str):
     return decorator
 
 
-# ---------------------------------------------------------------------------
-# MCP App resources (interactive UIs rendered in MCP clients)
-# ---------------------------------------------------------------------------
-
-_POST_PREVIEW_HTML = Path(__file__).parent / "apps" / "post-preview" / "dist" / "mcp-app.html"
-
-
-def _serve_app_html(path: Path) -> str:
-    """Read an MCP-App iframe HTML.
-
-    The iframes make no network requests of their own: every read and write
-    goes to the host over the MCP postMessage bridge (`ui-bridge.ts`), images
-    arrive inlined as `data:` URLs, and the raw HTTPS URLs the lightbox opens
-    are `<img src>` loads, not fetches. So each app ships `connect-src 'none'`
-    and there is nothing to patch at serve time.
-
-    This used to splice the runtime Next.js origin into `connect-src` for
-    tunnelled dev hosts, from a time when the picker fetched the Next.js app
-    directly. That call is gone; the splice outlived it and was producing
-    `connect-src <origin> 'none'`, which browsers only accept because they
-    ignore `'none'` when it appears alongside other sources.
-    """
-    return path.read_text()
-
-
-# ChatGPT Apps SDK iframe metadata. `openai/widgetDomain` is required to be
-# unique per template (used as the sandbox iframe's logical origin); the
-# subdomains here don't need to resolve in DNS. `openai/widgetCSP` declares
-# the allowlist of hosts the iframe may fetch from (connect_domains) and
-# load <img>/<script>/<style> from (resource_domains). All widgets share the
-# same CSP today since the iframe code lives in `_shared/`.
-#
-# Keep this in step with the <meta> CSP each app ships in its own
-# `mcp-app.html`: the host applies this one to the iframe on top of that one,
-# and the stricter of the two wins. A domain listed only here still fails.
-# `resource_domains` is what the lightbox needs — it is the one place an app
-# points <img src> at a raw HTTPS URL instead of an inlined `data:` preview.
-_WIDGET_CSP = {
-    # Empty on purpose: the iframes never open a connection. Tool calls ride
-    # the MCP postMessage bridge, which is not subject to `connect-src`, and
-    # `connect-src 'none'` in each app's own <meta> CSP says the same thing.
-    # Grant a domain here only alongside real fetch/XHR/WebSocket code.
-    "connect_domains": [],
-    "resource_domains": [
-        "https://antwork.io",
-        "https://firebasestorage.googleapis.com",
-        "https://storage.googleapis.com",
-        "https://lh3.googleusercontent.com",
-    ],
-}
-
-
-def _widget_meta(subdomain: str) -> dict[str, Any]:
-    return {
-        "openai/widgetDomain": f"https://{subdomain}.antwork.io",
-        "openai/widgetCSP": _WIDGET_CSP,
-    }
-
-
-@mcp.resource(
-    "ui://antwork/post-preview.html",
-    mime_type="text/html;profile=mcp-app",
-    meta=_widget_meta("post-preview"),
-)
-async def post_preview_app_ui() -> str:
-    """Per-platform post preview rendered alongside post tool results."""
-    return _serve_app_html(_POST_PREVIEW_HTML)
-
-
-# Tools that return post-shaped payloads light up the same preview app via
-# `_meta.ui.resourceUri`. Centralized so all post tools stay in sync.
-_POST_UI_META = {"ui": {"resourceUri": "ui://antwork/post-preview.html"}}
-
-# Everything else renders nothing: a list of posts, media, calendar days or
-# links reads better as the model's own text than as a table or a panel, and
-# each iframe is a bundle the host loads on every call. `get_calendar` and
-# `list_media` had their own iframes until 2026-10-15; in prd,
-# neither was needed:
-# the gallery's buttons went unused. Both now answer in text with a link
-# to the matching page of the web app (`calendarUrl`, `libraryUrl`).
-
-# Tools only an iframe calls. `ui.visibility: ["app"]` is the MCP Apps rule
-# (the host MUST leave the tool out of the model's list and still accept the
-# iframe's call); `openai/visibility: "private"` is ChatGPT's spelling of the
-# same thing. A host that knows neither still lists the tool, which is where
-# every one of them was before — so the worst case is no change.
-_APP_ONLY_META = {"ui": {"visibility": ["app"]}, "openai/visibility": "private"}
-
-
-def _inline_previews_for_host() -> bool:
-    """Whether inlined base64 previews are worth their weight on this host.
-
-    Covers both kinds: `profileImageDataUrl` on social accounts and
-    `previewDataUrl` on media items. Only an MCP-app iframe consumes either,
-    and only a host whose iframe can actually talk to us renders one.
-    Everywhere else they are the largest fields in the payload — shipped
-    twice, in the text block and in `structuredContent` — bought for nothing.
-    """
-    return host_supports_ui_actions()
+# No MCP-App resources and no `ui` meta on any tool. Every result answers in
+# text and links into the web app (`editUrl` / `mediaUrl` / `settingsUrl` on
+# posts, `calendarUrl`, `libraryUrl`), which every client can open. The post
+# card was the last app; it was removed 2026-10-16.
 
 
 def _metric_or_none(src: dict[str, Any] | None, field: str) -> int | float | None:
@@ -1718,7 +1551,7 @@ async def list_posts(
     """List the workspace's posts, optionally filtered.
 
     Sorted scheduled (soonest first) → draft → published → failed, the rest
-    newest-first. Text only: `get_post(post_id)` shows one of them as a card.
+    newest-first. `get_post(post_id)` returns one in full, with its links.
 
     `status="scheduled"` with `date_from` / `date_to` lists what is coming
     up in a window, soonest first. `get_calendar` groups the same posts by
@@ -1770,7 +1603,7 @@ async def list_posts(
     result: dict[str, Any] = {"posts": posts, "totalCount": len(posts)}
     if query:
         result["query"] = query
-    return await _stamp_connections(result, wid, with_avatars=True)
+    return await _stamp_connections(result, wid)
 
 
 @mcp.tool(annotations=_annot("List connected social accounts", read_only=True))
@@ -1810,7 +1643,7 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
         return wid
 
     accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid, inline_avatars=_inline_previews_for_host()
+        get_workspace_social_accounts, wid, inline_avatars=False
     )
     cache_social_accounts(wid, accounts)
 
@@ -1978,7 +1811,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     urls = {p: f"{base}/api/socials/{p}/connect?{qs}" for p in platforms}
 
     accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid, inline_avatars=_inline_previews_for_host()
+        get_workspace_social_accounts, wid, inline_avatars=False
     )
     cache_social_accounts(wid, accounts)
     connected = {a["platform"] for a in accounts}
@@ -2070,7 +1903,7 @@ async def fetch_platform_posts(
     max_posts = min(max(1, max_posts), 25)
 
     accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid, inline_avatars=_inline_previews_for_host()
+        get_workspace_social_accounts, wid, inline_avatars=False
     )
     cache_social_accounts(wid, accounts)
     if platform:
@@ -2557,8 +2390,6 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
             "Each account's recentPosts are ITS voice. Write a separate variant "
             "per account from its own list — never one body reused across them."
         ),
-        "hostSupportsUi": host_supports_ui(),
-        "hostSupportsUiActions": host_supports_ui_actions(),
     }
     if unknown:
         payload["unknownAccountIds"] = unknown
@@ -2590,11 +2421,6 @@ async def get_post_context(
         24h on the owner's plan (`limit`, `tier`), with `publishedLast24h`
         and `remaining`. Scheduled posts count toward it, and a post past it
         is refused with `daily_cap_reached`.
-      - `hostSupportsUi`: True when the host renders MCP-App iframes
-        (claude.ai etc). Use for media-attach routing later in the flow:
-        on UI hosts, `get_post`/`create_post` render an Add media button
-        the user can drop a file on; on CLI hosts, use the signed-URL
-        flow instead.
 
     Workspace identity (`name + website + logoUrl + brandVersion`) is safe to
     cache in host memory keyed by `antwork:ws:<workspaceId>:brand`. Re-fetch
@@ -2694,18 +2520,9 @@ async def get_post_context(
         # whether they have the image first rather than after N drafts.
         **(
             {"mediaFirst": notice}
-            if (notice := platform_rules.media_first_notice(
-                platform, ui=host_supports_ui(), ui_actions=host_supports_ui_actions()
-            ))
+            if (notice := platform_rules.media_first_notice(platform))
             else {}
         ),
-        # True when the host renders MCP-App iframes (claude.ai etc). Lets the
-        # model pick the right media-attach path without trial-and-error.
-        # `hostSupportsUi` says a panel renders; `hostSupportsUiActions` says
-        # its buttons can call back. Routing on the first alone once left a
-        # host with no working path at all.
-        "hostSupportsUi": host_supports_ui(),
-        "hostSupportsUiActions": host_supports_ui_actions(),
     }
     # The account resolved above is active, so only the posts read is paid.
     return await _with_first_draft_hint(payload, wid, has_active_account=True)
@@ -3064,7 +2881,7 @@ async def get_engagement_history(
     )
 
 
-@mcp.tool(annotations=_annot("Get post by ID", read_only=True), meta=_POST_UI_META)
+@mcp.tool(annotations=_annot("Get post by ID", read_only=True))
 @requires("read")
 async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, Any]:
     """Get a single post by ID, including aggregated and per-platform metrics.
@@ -3076,17 +2893,10 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
       - `platformMetrics`: per-platform breakdown
         ({linkedin: {likes, comments, shares, impressions, ...}, x: {...}})
       - `metricsUpdatedAt`: when these numbers were last refreshed
-      - `hostSupportsUi`: True when the host renders MCP-App iframes —
-        i.e. the response also renders a post card.
-      - `hostSupportsUiActions`: True when that card's buttons can call
-        back into the server. ROUTE ON THIS ONE, not the flag above.
-        Rendering a card and being able to press its Add media button are
-        different capabilities: where this is false the button paints and
-        does nothing at all, so "click Add media" is a dead end there.
-        See the media-attach routing in the server instructions for the
-        per-host paths.
       - `editUrl`: the post in the Antwork web composer. The user may have
         edited the text there since an earlier result; this read is current.
+      - `mediaUrl` / `settingsUrl`: the same page with the media picker or
+        the platform settings open.
 
     For per-day historical engagement on this specific post (e.g.
     "what did this post earn each day for the last 14 days"),
@@ -3096,28 +2906,22 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
         post_id: The post ID.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id, host_supports_ui())
+    post = await asyncio.to_thread(get_post_by_id, post_id, False)
     if not post:
         return {"error": "Post not found."}
     # Verify user has access to the post's workspace
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
-    # Surface host UI capability so callers attaching media can pick the right
-    # path without a wasted `request_upload_url` round-trip. Two flags, because
-    # rendering the card and being able to press its Add media button are
-    # different capabilities, and a host can have only the first.
-    post["hostSupportsUi"] = host_supports_ui()
-    post["hostSupportsUiActions"] = host_supports_ui_actions()
-    post["editUrl"] = _post_edit_url(user_wid, post.get("id") or post_id)
+    post.update(_post_links(user_wid, post.get("id") or post_id))
     options_block = platform_settings.describe(post)
     if options_block:
         post["platformOptions"] = options_block
     # Interpreted engagement, for a post that has any. `platformMetrics` above
     # is the raw Firestore row, where a 0 can mean "measured zero" or "this
     # platform has no such field" — the fetchers write both. Next.js owns the
-    # table that tells them apart, so the card is handed cells rather than
-    # counters and renders only the ones already marked `measured`.
+    # table that tells them apart, so the result carries cells rather than
+    # counters, each marked `measured` or not.
     if post.get("status") == "published":
         try:
             result = await asyncio.to_thread(nextjs_client.post_metrics, user_wid, post_id)
@@ -3128,7 +2932,7 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
             # error-reporting: log-only — best-effort enrichment. The post
             # itself is the answer; missing metrics render as no metrics.
             logger.warning("[MCP get_post] metric enrichment failed", exc_info=True)
-    return await _stamp_connections(post, user_wid, with_avatars=True)
+    return await _stamp_connections(post, user_wid)
 
 
 _POST_HISTORY_FIELDS: list[tuple[str, str]] = [
@@ -3254,7 +3058,6 @@ async def _draft_one_post(
     media_urls: list[str] | None = None,
     pinterest_board_id: str | None = None,
     platform_options: dict[str, Any] | None = None,
-    card_shown: bool = True,
 ) -> dict[str, Any]:
     """One draft, bound to one account.
 
@@ -3374,7 +3177,7 @@ async def _draft_one_post(
             "hashtags": hashtags or [],
             "status": "draft",
             "scheduled": False,
-            "editUrl": _post_edit_url(wid, post_id),
+            **_post_links(wid, post_id),
             **_char_limit_info(platform, text),
         }
         if campaign_id:
@@ -3388,8 +3191,8 @@ async def _draft_one_post(
                 "values": prefilled,
                 "message": (
                     "These settings were carried over from this account's last "
-                    "published post. Mention them; the user can change them on "
-                    "the card."
+                    "published post. Mention them; the user can change them at "
+                    "`settingsUrl` or ask you to."
                 ),
             }
         options_block = platform_settings.describe(
@@ -3418,20 +3221,19 @@ async def _draft_one_post(
         # Task, where the answer reached nobody.
         media_notice = platform_rules.draft_media_notice(platform, media_urls or [])
         if media_notice:
-            # The user-facing step that unblocks it, for this host. Nested in
-            # the notice so create_campaign's rows carry it unchanged, and so
-            # it never collides with the top-level `nextStep` a dated draft
-            # gets. `card_shown` because create_campaign renders no post card
-            # with an Add media button.
+            # The user-facing step that unblocks it, with the link that opens
+            # the post's media picker. Nested in the notice so create_campaign's
+            # rows carry it unchanged, and so it never collides with the
+            # top-level `nextStep` a dated draft gets.
+            media_notice["mediaUrl"] = result.get("mediaUrl")
             media_notice["nextStep"] = platform_rules.media_next_step(
-                platform,
-                ui=host_supports_ui(),
-                ui_actions=host_supports_ui_actions(),
-                card_shown=card_shown,
+                platform, result.get("mediaUrl")
             )
             result["mediaRequired"] = media_notice
         settings_notice = platform_rules.draft_settings_notice(
-            platform, {"accountId": account_id, "platformMetadata": platform_metadata}
+            platform,
+            {"accountId": account_id, "platformMetadata": platform_metadata},
+            result.get("settingsUrl"),
         )
         if settings_notice:
             result["settingsRequired"] = settings_notice
@@ -3469,7 +3271,7 @@ async def _draft_one_post(
         return {"error": "Failed to create post."}
 
 
-@mcp.tool(annotations=_annot("Create draft post"), meta=_POST_UI_META)
+@mcp.tool(annotations=_annot("Create draft post"))
 @requires("write")
 async def create_post(
     text: str,
@@ -3486,9 +3288,9 @@ async def create_post(
 ) -> dict[str, Any]:
     """Create ONE draft for ONE social account. Drafts only: schedule_post or publish_post sends it.
 
-    - Saves the draft to the user's workspace and renders it as a post card,
-      where the user can add media and schedule or publish. The card shows the
-      text read-only; it changes here in chat or in the web composer (`editUrl`).
+    - Saves the draft to the user's workspace. The result carries `editUrl`
+      (the draft in the Antwork composer), `mediaUrl` (same page, media picker
+      open) and `settingsUrl` (same page, platform settings open).
     - `account_id` is a social_account id from `workspaceAccounts` or
       list_social_accounts, never a platform name. With several accounts on a
       platform and no clear choice, ask the user first.
@@ -3496,8 +3298,9 @@ async def create_post(
       Per account: a company page and a personal profile differ.
     - One idea on several accounts is create_campaign, not a loop of this tool.
     - Several versions for this account is ONE call: `text` is version A and
-      `variants` holds up to 3 more, each a genuinely different angle. They
-      render as one card with a version switcher. Looping paints one card per call.
+      `variants` holds up to 3 more, each a genuinely different angle. Each
+      version is its own draft, listed in `variants`; the ones the user does
+      not keep are removed with delete_post.
 
     Platform rules the response enforces (details in the server instructions):
       - TikTok and YouTube need a video; Instagram and Pinterest need an image
@@ -3505,8 +3308,8 @@ async def create_post(
         refuse it until attach_media runs, so ask for media in the same turn.
       - YouTube uses the first 100 characters as the title unless
         `platform_options.title` is set; `derivedTitle` says when that applies.
-      - TikTok's audience is the account owner's choice, set on the card; it
-        cannot be preselected, and publishing refuses with
+      - TikTok's audience is the account owner's choice, set at `settingsUrl`;
+        it cannot be preselected, and publishing refuses with
         `tiktok_privacy_required` until it is.
       - Pinterest needs `pinterest_board_id` (from `boards` in get_post_context);
         without one the response carries a `pinterestBoard` message to follow.
@@ -3520,7 +3323,7 @@ async def create_post(
         campaign_id: Add this draft to an existing campaign.
         user_tags: [{username, platform, platformId (LinkedIn URN), type ("mention" | "photo_tag"), x, y (0-1, Instagram photo tags)}].
         pinterest_board_id: Pinterest only. Omitted = the account's first board.
-        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set on the card, not here.
+        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account (see above).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
@@ -3594,7 +3397,7 @@ async def create_post(
             pinterest_board_id=pinterest_board_id,
             platform_options=platform_options,
         )
-    return await _stamp_connections(result, wid, with_avatars=True)
+    return await _stamp_connections(result, wid)
 
 
 _MAX_POST_VARIANTS = 3
@@ -3661,12 +3464,12 @@ async def _draft_variants(
 
 
 def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
-    """The fields the post card needs to show one version, nothing account-wide."""
+    """One version's own fields and links, nothing account-wide."""
     keep = (
         "postId", "id", "workspaceId", "text", "accountId", "platform",
         "accountName", "accountHandle", "hashtags", "status", "campaignId",
         "goal", "scheduledFor", "userTags", "characterCount", "characterLimit",
-        "charactersRemaining", "editUrl",
+        "charactersRemaining", "editUrl", "mediaUrl", "settingsUrl",
     )
     return {k: draft[k] for k in keep if k in draft}
 
@@ -3692,7 +3495,7 @@ def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any
 
 
 
-@mcp.tool(name="update_post", annotations=_annot("Update post", destructive=True, open_world=True), meta=_POST_UI_META)
+@mcp.tool(name="update_post", annotations=_annot("Update post", destructive=True, open_world=True))
 @requires("write")
 async def update_post_tool(
     post_id: str,
@@ -3715,10 +3518,8 @@ async def update_post_tool(
     on a different account with different copy, call `create_post` for a new
     draft (optionally sharing `campaign_id` to link them).
 
-    The post's card is already on screen from create_post / get_post, so this
-    call renders a one-line "updated" note instead of a second card, and the
-    card above refreshes to the new version where the client allows it. Batch
-    your changes into one call rather than several small ones.
+    Returns the post as saved, with `editUrl`, `mediaUrl` and `settingsUrl`.
+    Batch your changes into one call rather than several small ones.
 
     Args:
         post_id: The post ID to update.
@@ -3732,7 +3533,7 @@ async def update_post_tool(
         scheduled_for: ISO 8601 datetime for scheduling.
         campaign_id: Optional grouping ID; reuse across related drafts.
         pinterest_board_id: Pinterest posts only. Set the board the pin publishes to, an id from `boards` in get_post_context.
-        platform_options: Per-platform settings to change, merged into the post's existing ones (see create_post for the keys). Pass a setting as null to clear it back to the platform default. Pinterest also takes newBoardName: a board with that name is created on the account and set as the pin's board. TikTok settings are not accepted — the user sets them on the card.
+        platform_options: Per-platform settings to change, merged into the post's existing ones (see create_post for the keys). Pass a setting as null to clear it back to the platform default. Pinterest also takes newBoardName: a board with that name is created on the account and set as the pin's board. TikTok settings are not accepted — the user sets them at `settingsUrl`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     from app.firestore.social_accounts import get_social_account
@@ -3788,7 +3589,11 @@ async def update_post_tool(
 
     settings = platform_settings.normalize(target_platform, platform_options, allow_actions=True)
     if settings.get("error"):
-        return {**settings, "postId": post_id}
+        return {
+            **settings,
+            "postId": post_id,
+            "settingsUrl": _post_edit_url(wid, post_id, "settings"),
+        }
     # A Pinterest `newBoardName`: the composer's "Create board", made after
     # every setting above passed, so a refused edit leaves no board behind.
     created_board: dict[str, Any] | None = None
@@ -3889,8 +3694,8 @@ async def update_post_tool(
         reschedule_needed = True
 
     # Rescheduling goes straight to the Next.js schedule endpoint, so it has to
-    # pass the same gate schedule_post runs first: a post card's date picker
-    # used to commit a post over the character limit, or with no video for
+    # pass the same gate schedule_post runs first: a date picker once
+    # committed a post over the character limit, or with no video for
     # TikTok, which then failed inside a Cloud Task at a time nobody watched.
     # Checked against the post as it will be after this edit, before any write.
     if reschedule_needed:
@@ -3984,25 +3789,16 @@ async def update_post_tool(
                 "platform_options": platform_options or None,
             }.items() if v is not None
         ]
-        # Return the freshly persisted post so the post-card UI doesn't have
-        # to do a second get_post round-trip after every save — one read on
-        # the server is much cheaper than a full iframe-to-server hop.
-        fresh = await asyncio.to_thread(get_post_by_id, post_id, host_supports_ui()) or {}
+        # Return the freshly persisted post so the model does not need a
+        # second get_post round-trip after every save.
+        fresh = await asyncio.to_thread(get_post_by_id, post_id, False) or {}
         response = {
             "success": True,
             "postId": post_id,
             "updatedFields": updated_fields,
             **fresh,
             **_char_limit_info(fresh.get("platform", ""), fresh.get("text", "")),
-            "editUrl": _post_edit_url(wid, post_id),
-            # Every update_post call the model makes paints a new post-preview
-            # iframe (the UI is attached at registration, not per response), so
-            # three edits in a row used to stack three full cards of the same
-            # post. The card that matters is already above: the iframe reads
-            # this flag, renders a one-line revision stub instead, and hands the
-            # fresh post to that earlier card. The card's own Save goes through
-            # callServerTool, which paints nothing and ignores the flag.
-            "display": "revision",
+            **_post_links(wid, post_id),
         }
         # Warn, don't block — the same call as posts/update, which collects
         # these into `validationWarnings` and saves the post anyway. Matters
@@ -4024,180 +3820,17 @@ async def update_post_tool(
         if title_notice:
             response["derivedTitle"] = title_notice
         # Only when this edit moved the post onto a Pinterest account: ordinary
-        # edits from the post card should not cost a Pinterest round trip each.
+        # edits should not cost a Pinterest round trip each.
         if account_id is not None and new_platform == "pinterest":
             board_notice = await pinterest_boards.draft_board_notice(
                 wid, account_id, pinterest_boards.chosen_board_id(fresh)
             )
             if board_notice:
                 response["pinterestBoard"] = board_notice
-        return await _stamp_connections(response, wid, with_avatars=True)
+        return await _stamp_connections(response, wid)
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e, exc_info=True)
         return {"error": "Failed to update post."}
-
-
-async def _card_owned_post(post_id: str, workspace_id: str | None) -> tuple[dict, str] | dict:
-    """The post and its workspace when the caller may edit it, else an error."""
-    post = await asyncio.to_thread(get_post_by_id, post_id, False)
-    if not post:
-        return {"error": "Post not found."}
-    user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or post.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
-    return post, user_wid
-
-
-@mcp.tool(
-    name="get_post_settings",
-    annotations=_annot("Load post settings (iframe-internal)", read_only=True),
-    meta=_APP_ONLY_META,
-)
-@requires("read")
-async def get_post_settings(
-    post_id: str,
-    workspace_id: str | None = None,
-    from_ui_bridge: bool = False,
-) -> dict[str, Any]:
-    """IFRAME-INTERNAL. DO NOT CALL FROM CHAT.
-
-    Loads what the post card's settings panel needs that the post itself does
-    not carry: a Pinterest account's boards, or a TikTok creator's current
-    audience options. Both are live lookups against the platform, so they run
-    when the user opens the panel rather than on every card render.
-
-    Args:
-        post_id: The post whose settings panel is open.
-        workspace_id: Workspace ID or name.
-        from_ui_bridge: Set ONLY by the iframe bridge. Never by the LLM.
-    """
-    if not from_ui_bridge:
-        return {"error": "get_post_settings is iframe-internal and cannot be called from chat."}
-    found = await _card_owned_post(post_id, workspace_id)
-    if isinstance(found, dict):
-        return found
-    post, wid = found
-    platform = (post.get("platform") or "").lower()
-    account_id = post.get("accountId") or ""
-    response: dict[str, Any] = {
-        "postId": post_id,
-        "platformOptions": platform_settings.describe(post),
-    }
-    if platform == "pinterest":
-        info = await pinterest_boards.fetch_boards(wid, account_id)
-        response["boards"] = info.get("boards")
-        response["boardId"] = pinterest_boards.chosen_board_id(post)
-        if info.get("boardsError"):
-            response["boardsError"] = info["boardsError"]
-    elif platform == "tiktok":
-        try:
-            response["creatorInfo"] = await asyncio.to_thread(
-                nextjs_client.tiktok_creator_info, wid, account_id
-            )
-        except nextjs_client.InternalRefusal as refusal:
-            # error-reporting: log-only — TikTok refusing (rate limit, expired
-            # token, unaudited app) is shown on the card, not a defect.
-            response["creatorInfoError"] = refusal.payload.get("message") or refusal.payload.get("error")
-        except Exception:
-            logger.exception("[MCP get_post_settings] TikTok creator info failed")
-            response["creatorInfoError"] = "TikTok's posting options could not be loaded."
-    return response
-
-
-@mcp.tool(
-    name="set_tiktok_post_options",
-    annotations=_annot("Save TikTok settings (iframe-internal)"),
-    meta=_APP_ONLY_META,
-)
-@requires("write")
-async def set_tiktok_post_options(
-    post_id: str,
-    privacy_level: str,
-    allow_comments: bool | None = None,
-    allow_duet: bool | None = None,
-    allow_stitch: bool | None = None,
-    branded_content: bool = False,
-    brand_organic: bool = False,
-    ai_generated: bool = False,
-    workspace_id: str | None = None,
-    from_ui_bridge: bool = False,
-) -> dict[str, Any]:
-    """IFRAME-INTERNAL. DO NOT CALL FROM CHAT.
-
-    Saves the TikTok settings a person chose on the post card. TikTok requires
-    the creator to choose the audience themselves, per post, from the options
-    it returns for their account, so this is the one write path for them and
-    it refuses any call that did not come from the card.
-
-    Args:
-        post_id: The TikTok post.
-        privacy_level: One of the creator's `privacyLevelOptions`.
-        allow_comments: Whether viewers may comment.
-        allow_duet: Whether viewers may Duet the video.
-        allow_stitch: Whether viewers may Stitch the video.
-        branded_content: The video promotes a third party.
-        brand_organic: The video promotes the creator's own business.
-        ai_generated: The video is AI-generated content.
-        workspace_id: Workspace ID or name.
-        from_ui_bridge: Set ONLY by the iframe bridge. Never by the LLM.
-    """
-    if not from_ui_bridge:
-        return {
-            "error": "tiktok_settings_need_the_creator",
-            "message": (
-                "TikTok settings can only be chosen by the account owner. Ask the "
-                "user to pick them under TikTok settings on the post card."
-            ),
-        }
-    found = await _card_owned_post(post_id, workspace_id)
-    if isinstance(found, dict):
-        return found
-    post, wid = found
-    if (post.get("platform") or "").lower() != "tiktok":
-        return {"error": "This is not a TikTok post.", "postId": post_id}
-    if post.get("status") not in ("draft", "scheduled"):
-        return {"error": "Only drafts and scheduled posts can be changed.", "postId": post_id}
-
-    # Validated against what TikTok offers right now, not what the card was
-    # shown: a creator who went private in between is no longer offered
-    # "Everyone", and TikTok rejects the post if we send it.
-    try:
-        creator_info = await asyncio.to_thread(
-            nextjs_client.tiktok_creator_info, wid, post.get("accountId") or ""
-        )
-    except nextjs_client.InternalRefusal as refusal:
-        # error-reporting: log-only — TikTok's refusal is the answer.
-        return {**refusal.payload, "postId": post_id}
-
-    checked = platform_settings.normalize_tiktok(
-        creator_info,
-        {
-            "privacyLevel": privacy_level,
-            "allowComments": allow_comments,
-            "allowDuet": allow_duet,
-            "allowStitch": allow_stitch,
-            "brandedContent": branded_content,
-            "brandOrganic": brand_organic,
-            "aiGenerated": ai_generated,
-        },
-    )
-    if checked.get("error"):
-        return {**checked, "postId": post_id}
-
-    await asyncio.to_thread(
-        update_post,
-        post_id=post_id,
-        updated_by=get_user_id(),
-        platform_metadata_patch={post.get("accountId") or "": checked["patch"]},
-    )
-    fresh = await asyncio.to_thread(get_post_by_id, post_id, host_supports_ui()) or {}
-    return {
-        "success": True,
-        "postId": post_id,
-        **fresh,
-        "platformOptions": platform_settings.describe(fresh),
-        "publishBlocker": _publish_blockers(fresh),
-    }
 
 
 @mcp.tool(name="delete_post", annotations=_annot("Delete post", destructive=True, open_world=True))
@@ -4522,7 +4155,9 @@ async def schedule_post(
     except Exception as e:
         logger.error("[MCP schedule_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to schedule post {post_id} for {scheduled_for}."}
-    return await _stamp_connections(result if isinstance(result, dict) else {"result": result}, wid)
+    payload = result if isinstance(result, dict) else {"result": result}
+    payload.update(_post_links(wid, post_id))
+    return await _stamp_connections(payload, wid)
 
 
 # ---------------------------------------------------------------------------
@@ -4702,8 +4337,8 @@ async def create_campaign(
     `get_post_context(account_ids=[...])` once for every target account and
     match each account's own recent posts.
 
-    The response renders no card; it lists the drafts in `posts`.
-    `get_post(post_id)` shows one of them as a post card.
+    The response lists the drafts in `posts`, each with its own `editUrl`,
+    `mediaUrl` and `settingsUrl`.
 
     Media, character limits and account health work exactly as in create_post,
     per variant. A variant that fails validation is reported in `posts` with
@@ -4767,7 +4402,6 @@ async def create_campaign(
 
         drafted = await _draft_one_post(
             wid,
-            card_shown=False,
             text=text,
             account_id=account_id,
             hashtags=_normalize_hashtags(variant.get("hashtags")),
@@ -4800,6 +4434,7 @@ async def create_campaign(
                 if k in drafted
             },
             **{k: drafted[k] for k in ("characterCount", "characterLimit", "overLimit") if k in drafted},
+            **{k: drafted[k] for k in ("editUrl", "mediaUrl", "settingsUrl") if k in drafted},
         })
 
     if not created:
@@ -5086,9 +4721,9 @@ async def list_media(
         media_type=normalized_type,
         limit=clamped,
         cursor_id=cursor or None,
-        # The post card's media picker calls this over the bridge and draws
-        # these previews; the model has no use for them.
-        inline_previews=_inline_previews_for_host(),
+        # Base64 thumbnails were for the MCP-App picker; the model has no use
+        # for them.
+        inline_previews=False,
     )
     return {
         "media": items,
@@ -5141,10 +4776,9 @@ async def attach_media(
     # This used to refuse it. `attach_media` is the only writer of
     # `content.mediaUrls` — `update_post` has no media argument and there is no
     # detach tool — so refusing the empty list made removing a post's last
-    # attachment impossible over MCP. The post-card iframe computes removal as
-    # "attach the shorter list" (`post-card.ts` detachMedia / togglePickerItem),
-    # so unchecking the final image sent `media_urls: []`, got this refusal, and
-    # filed a UiError. Nothing downstream needs a non-empty list: the Firestore
+    # attachment impossible over MCP: removal is "attach the shorter list", so
+    # removing the final image sends `media_urls: []`. Nothing downstream needs
+    # a non-empty list: the Firestore
     # write takes `[]` happily, posts are created with no media all the time,
     # and the platform's own media requirement is checked at publish.
     try:
@@ -5304,8 +4938,7 @@ async def attach_chatgpt_file(
     THE local-file path on ChatGPT, and the only one that works there. The
     signed-URL flow cannot: ChatGPT's tool runtime cannot reach or resolve
     `storage.googleapis.com`, so the PUT never completes no matter how the
-    model holds it. `upload_media_inline` works but carries the bytes through
-    the transcript, which is fine for a screenshot and hopeless for video.
+    model holds it.
 
     Antwork downloads the file server-side from `download_url`, so the bytes
     never enter the conversation and a 100 MB video costs the same context as
@@ -5353,14 +4986,20 @@ async def attach_chatgpt_file(
         return {
             "error": (
                 "ChatGPT did not send a fetchable file reference, so there are "
-                "no bytes to download. Ask the user to click Add media on the "
-                "post card and pick the file from their device, or to add it "
-                "on the Media page of the antwork.io web app, then call "
-                "`list_media` and `attach_media` to put it on the post. If the image is "
-                "already hosted somewhere public, `upload_media(image_url=...)` "
-                "works instead."
+                "no bytes to download. The user can add the file in Antwork: "
+                "the post's `mediaUrl` opens it in the composer with media open, "
+                "and `libraryUrl` is the Media page, after which `list_media` and "
+                "`attach_media` put it on the post. If the image is already "
+                "hosted somewhere public, `upload_media(image_url=...)` works "
+                "instead."
             ),
             "recoverable": True,
+            "libraryUrl": _workspace_page_url(wid, "media"),
+            **(
+                {"mediaUrl": _post_edit_url(wid, attach_to_post_id, "media")}
+                if attach_to_post_id
+                else {}
+            ),
         }
 
     try:
@@ -5608,206 +5247,6 @@ async def upload_media(
         return {"error": "Failed to upload media."}
 
 
-@mcp.tool(name="upload_media_inline", annotations=_annot("Upload media (iframe-internal)"))
-@requires("media")
-async def upload_media_inline(
-    image_base64: str,
-    mime_type: str = "image/png",
-    workspace_id: str | None = None,
-    thumbnail_base64: str | None = None,
-    from_ui_bridge: bool = False,
-) -> dict[str, Any]:
-    """Upload file bytes directly. Prefer any other path that works.
-
-    Primarily used by the post-card "Add media" picker, which sends bytes
-    over the MCP RPC channel (postMessage → tools/call) without touching
-    the LLM's transcript.
-
-    Do NOT call this from chat when the host has a cheaper path, because a
-    large base64 tool argument balloons the conversation context and is
-    orders of magnitude slower:
-      - `hostSupportsUiActions: true` → the post-card picker already does
-        this for you; just tell the user to click Add media.
-      - `hostSupportsUi: false` → you have a shell; use
-        `request_upload_url` + `curl PUT` + `register_uploaded_media`,
-        which streams bytes LLM→GCS direct.
-      - ChatGPT (`hostSupportsUi: true`, `hostSupportsUiActions: false`)
-        → for anything the user attached to the conversation, call
-        `attach_chatgpt_file(file=..., attach_to_post_id=<id>)`. ChatGPT
-        fills `file` in and Antwork downloads the bytes server-side, so
-        they never enter the transcript and a 100 MB video costs the same
-        context as a 10 KB one.
-
-    That leaves one case for this tool from chat: bytes you already hold
-    and cannot get any other way — a small image, on a host with no picker
-    callback and no shell. Base64 in a tool argument is opaque to the host,
-    so ChatGPT shows the user a "suspicious content: opaque payload"
-    consent prompt before every call. That warning is correct: it cannot
-    see what is in the string. Reaching for `attach_chatgpt_file` first is
-    what keeps the user from having to answer it.
-
-    For anything large, send the user to the web app's Media page and
-    finish with `list_media` + `attach_media`.
-
-    Args:
-        image_base64: Base64-encoded file payload (no `data:` prefix).
-        mime_type: MIME type (e.g. "image/png", "video/mp4").
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        thumbnail_base64: Optional first-frame preview for video uploads (raw base64). Ignored for non-video uploads.
-        from_ui_bridge: Set ONLY by the post-card iframe's Add media picker
-            over the postMessage RPC bridge — never by the LLM. Marks the call
-            as iframe-originated so it's accepted regardless of host name.
-    """
-    # Two callers: the post-card Add media picker over the postMessage bridge
-    # (bytes never touch the LLM transcript), and the LLM from chat.
-    #
-    # We can't tell those apart from the JSON-RPC alone — the host forwards
-    # iframe `tools/call`s indistinguishably from LLM ones — so the iframe tags
-    # its calls with `from_ui_bridge=True`. We accept on that marker (works on
-    # EVERY iframe-rendering host: Claude.ai, Claude Desktop, the
-    # desktop-embedded Claude Code, future hosts — no client-name allowlist to
-    # drift).
-    #
-    # `host_supports_ui()` is the second allow, and it now carries weight
-    # beyond back-compat for pre-marker iframe bundles: on a host that renders
-    # panels whose buttons cannot call back (ChatGPT — see
-    # `host_supports_ui_actions`), a direct call from chat is the ONLY way a
-    # chat-attached file reaches the workspace. Refusing it there is what left
-    # that host with no upload path at all.
-    #
-    # Bare LLM-from-chat calls on a no-UI host keep the refusal: those hosts
-    # have a shell, so the signed-URL flow is strictly better.
-    if not from_ui_bridge and not host_supports_ui():
-        logger.warning(
-            "[MCP upload_media_inline] refused on non-UI host (client=%r, base64_len=%d)",
-            get_client_name(), len(image_base64) if image_base64 else 0,
-        )
-        return {
-            "error": (
-                "upload_media_inline is iframe-internal and cannot be called from "
-                "chat. To attach a local file: call `request_upload_url(mime_type, "
-                "byte_size)`, then `curl -X PUT --upload-file <path> -H 'Content-"
-                "Type: <mime>' '<signedUrl>'`, then `register_uploaded_media(...)` "
-                "(pass `attach_to_post_id` to attach in the same step). If there's "
-                "no local file path (e.g. the user attached the image in the chat "
-                "UI), call `get_post(post_id)` to render the post-card and tell the "
-                "user to use its Add media button — that picker uploads + attaches "
-                "in one step."
-            )
-        }
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    if not image_base64:
-        return {"error": "image_base64 is required."}
-    try:
-        logger.info(
-            "[MCP upload_media_inline] workspace=%s, base64_len=%d, mime=%s",
-            wid, len(image_base64), mime_type,
-        )
-        try:
-            url = await asyncio.wait_for(
-                asyncio.to_thread(upload_image_to_storage, wid, image_base64, mime_type),
-                timeout=60,
-            )
-        except asyncio.TimeoutError:
-            # error-reporting: log-only — see `upload_media` above.
-            logger.error("[MCP upload_media_inline] upload timed out after 60s")
-            return {"error": "Upload timed out after 60 seconds."}
-        except InvalidMediaPayload as e:
-            # error-reporting: log-only — the caller's payload was cut off or
-            # malformed ("Incorrect padding" on 2026-09-26). No line of ours
-            # to change; the model needs a next step, not an $exception.
-            logger.warning(
-                "[MCP upload_media_inline] invalid payload (base64_len=%d, ui_bridge=%s): %s",
-                len(image_base64), from_ui_bridge, e,
-            )
-            return {
-                "error": (
-                    f"{e} Nothing was uploaded. Do not retry by re-typing the "
-                    "base64 — a model cannot reproduce a chat-attached file byte "
-                    "for byte. Call `get_post(post_id)` to render the post card "
-                    "and ask the user to use its Add media button, which uploads "
-                    "and attaches the file directly."
-                ),
-                "code": "invalid_media_payload",
-            }
-        logger.info("[MCP upload_media_inline] Uploaded to: %s", url)
-
-        duration_seconds = await _measure_video_duration(url, mime_type)
-        media_id, media_type = await asyncio.to_thread(
-            register_media_record,
-            wid,
-            url,
-            mime_type=mime_type,
-            thumbnail_base64=thumbnail_base64,
-            duration_seconds=duration_seconds,
-        )
-        logger.info("[MCP upload_media_inline] Media doc created: %s (type=%s)", media_id, media_type)
-        return {"success": True, "url": url, "mediaId": media_id, "type": media_type}
-    except Exception as e:
-        logger.error("[MCP upload_media_inline] Error: %s", e, exc_info=True)
-        return {"error": "Failed to upload media."}
-
-
-@mcp.tool(
-    name="report_ui_error",
-    annotations=_annot("Report UI error (iframe-internal)", read_only=True),
-    meta=_APP_ONLY_META,
-)
-@requires("read")
-async def report_ui_error(
-    message: str,
-    scope: str,
-    app: str,
-    stack: str | None = None,
-    suppressed_since_last: int = 0,
-    from_ui_bridge: bool = False,
-) -> dict[str, Any]:
-    """IFRAME-INTERNAL. DO NOT CALL FROM CHAT.
-
-    Used by the MCP-App iframes to report their own failures. The iframes run
-    under the host's `connect-src 'self'` CSP from an opaque origin, so they
-    cannot reach PostHog, an error endpoint, or anything else directly — the
-    postMessage bridge is their only egress, which is why this is a tool.
-
-    The LLM must NEVER call this tool. It reports nothing when `from_ui_bridge`
-    is unset, so a stray call cannot fabricate an issue.
-
-    Args:
-        message: The error message as the browser reported it.
-        scope: Dotted call-site identifier, e.g. `post_card.attach_media`.
-            This is the grouping key and the actionable field — the bundles are
-            minified with no usable source maps.
-        app: Which iframe reported, e.g. `post-card`.
-        stack: Browser stack trace, if any. Carried as a property only.
-        from_ui_bridge: Set ONLY by the iframe bridge. Never by the LLM.
-    """
-    # Same guard as `upload_media_inline`, for the same reason: the host
-    # forwards an iframe `tools/call` indistinguishably from an LLM one, so the
-    # marker is what tells them apart. Refusing without it keeps a model that
-    # ignores the docstring from filing invented issues — the failure mode that
-    # would make this tool worse than no tool at all.
-    if not from_ui_bridge:
-        return {
-            "error": (
-                "report_ui_error is iframe-internal and cannot be called from chat."
-            )
-        }
-
-    ui_errors.report_ui_error(
-        message=message,
-        scope=scope,
-        app=app,
-        stack=stack,
-        user_id=get_user_id(),
-        suppressed_since_last=suppressed_since_last,
-    )
-    # Deliberately minimal. The iframe ignores this, and an iframe-issued tool
-    # result never reaches the transcript, so there is nothing to say.
-    return {"ok": True}
-
-
 @mcp.tool(annotations=_annot("Request signed upload URL"))
 @requires("media")
 async def request_upload_url(
@@ -5817,32 +5256,8 @@ async def request_upload_url(
 ) -> dict[str, Any]:
     """Mint a short-lived signed PUT URL for a direct upload to GCS.
 
-    Only for something that can PUT the file: a shell, or the code
-    execution sandbox in the Claude apps. A tool response showing
-    `hostSupportsUi: false` (from `get_post(post_id)` or `get_post_context`)
-    confirms a shell host.
-
-    On `hostSupportsUi: true` hosts, check `hostSupportsUiActions`:
-      - `true` (the Claude apps, web, desktop and mobile): the post card's
-        Add media button is the default — `get_post(post_id)` renders the
-        card and its picker uploads + auto-attaches in one step. Call this
-        tool there only for a file already attached to the chat that you
-        can run code with in your sandbox, and PUT it from the sandbox.
-        If the PUT cannot connect, `ifUploadBlocked` says how the user
-        allows the domain.
-      - `false` (ChatGPT): this tool refuses with
-        `signed_upload_unavailable_on_this_host` and creates nothing.
-        The card's buttons cannot call back either, so
-        there is no picker AND no shell. Use `upload_media_inline` for a
-        chat-attached file, `upload_media` for a public URL, or send the
-        user to the web app's Media page and finish with `list_media` +
-        `attach_media`.
-
-    Skipping that check and firing this tool first is a common mistake
-    that wastes a round-trip and confuses the user.
-
-    LLM-on-CLI path (hostSupportsUi=false, shell available):
-    call this, then run
+    For something that can PUT the file: a shell, or a code execution
+    sandbox holding a file attached to the chat. Call this, then run
 
         curl -X PUT --upload-file <local_path> \\
              -H 'Content-Type: <mime_type>' '<signedUrl>'
@@ -5850,8 +5265,10 @@ async def request_upload_url(
     On HTTP 200, call `register_uploaded_media(gcs_path, mime_type,
     byte_size, attach_to_post_id=…)` to finalize the upload, attach it
     to a post in the same step, and surface the media in the workspace
-    library. Bytes go LLM→GCS direct, never entering the chat
-    transcript.
+    library. Bytes go straight to storage, never entering the chat
+    transcript. Where nothing can PUT, the user adds the file at the
+    post's `mediaUrl`; `attach_chatgpt_file` takes a file attached in
+    ChatGPT and `upload_media` a public URL.
 
     Supported mime types:
       - Images: image/png, image/jpeg, image/gif, image/webp, image/avif (≤ 10 MB)
@@ -5886,54 +5303,23 @@ async def request_upload_url(
             )
         }
 
-    ui = host_supports_ui()
-    ui_actions = host_supports_ui_actions()
-
-    # Refuse where nothing can PUT: ChatGPT renders the card but its runtime
-    # cannot reach storage.googleapis.com at all.
-    #
-    # This used to refuse on the Claude apps too. On 2026-10-06 a Claude user's
-    # model asked four times in 17 seconds for one sale's images, got four
-    # URLs, and nothing ever reached the bucket. But the Claude apps run code
-    # in a sandbox that holds the files attached to the chat, and it reaches
-    # storage.googleapis.com once the user allows that domain; refusing sent
-    # those users to re-pick the same file from disk on the card. So Claude
-    # gets the URL, the instructions limit it to a chat-attached file the
-    # sandbox can PUT, `ifUploadBlocked` names the fix for the 10-06 failure,
-    # and `register_uploaded_media` refuses a blob that never arrived.
-    if ui and not ui_actions:
-        return {
-            "error": "signed_upload_unavailable_on_this_host",
-            "message": (
-                "This host cannot reach the upload storage, so no signed URL was "
-                "created. Files attached to this chat cannot be sent to Antwork "
-                "from here."
-            ),
-            "howToFix": (
-                "Use `attach_chatgpt_file(file=…, attach_to_post_id=…)` for a "
-                "file attached to this conversation, `upload_media(image_url=…)` "
-                "for one already on the web, or `upload_media_inline` for a "
-                "small image you hold. Failing those, the user uploads on the "
-                "Media page at antwork.io and you finish with `list_media` + "
-                "`attach_media`. Do not call this tool again."
-            ),
-            "hostSupportsUi": ui,
-            "hostSupportsUiActions": ui_actions,
-        }
-
+    # Always minted. This used to refuse on ChatGPT, whose runtime was believed
+    # unable to reach storage.googleapis.com, and route everyone on a UI host
+    # to the post card. The card is gone, and a host that cannot PUT says so on
+    # its own: `register_uploaded_media` refuses a blob that never arrived, and
+    # `ifUploadBlocked` names the fallback.
     result = await asyncio.to_thread(mint_signed_upload_url, wid, mime_type, byte_size)
     if result is None:
         return {
             "error": (
                 "Failed to mint signed upload URL. The agent service may lack "
                 "signing capability (needs roles/iam.serviceAccountTokenCreator "
-                "on the Cloud Run SA). Fall back to `get_post(post_id)` + the "
-                "post-card's Add media button when `hostSupportsUiActions` is "
-                "true, or to `upload_media_inline` / `upload_media` when it is "
-                "false but `hostSupportsUi` is true."
+                "on the Cloud Run SA). The user can add the file at the post's "
+                "`mediaUrl` (the post in the Antwork composer with media open) "
+                "or on the Media page at `libraryUrl`; `upload_media` takes a "
+                "public URL."
             ),
-            "hostSupportsUi": ui,
-            "hostSupportsUiActions": ui_actions,
+            "libraryUrl": _workspace_page_url(wid, "media"),
         }
     signed_url, gcs_path, ttl_seconds = result
     logger.info("[MCP request_upload_url] workspace=%s gcs_path=%s mime=%s size=%d", wid, gcs_path, mime_type, byte_size)
@@ -5941,9 +5327,6 @@ async def request_upload_url(
         "signedUrl": signed_url,
         "gcsPath": gcs_path,
         "expiresInSeconds": ttl_seconds,
-        # A shell, or the Claude apps' code execution sandbox.
-        "hostSupportsUi": ui,
-        "hostSupportsUiActions": ui_actions,
         "instruction": (
             f"Run (in your shell or code execution sandbox): curl -X PUT --upload-file <local_path> "
             f"-H 'Content-Type: {mime_type}' '{signed_url}'. "
@@ -5954,17 +5337,17 @@ async def request_upload_url(
         # The PUT goes to storage.googleapis.com. A sandbox with a network
         # allowlist (Claude's code execution) refuses it until the user allows
         # that domain. Seen 2026-10-15: blocked, the model base64-encoded the
-        # file into `upload_media_inline`, an iframe-only tool, which failed.
-        # Saying what blocks it, and the fix, stops that improvisation.
+        # file into an upload tool, which failed. Saying what blocks it, and
+        # the fix, stops that improvisation.
         "ifUploadBlocked": (
             "The PUT goes to storage.googleapis.com. If it cannot connect "
             "(a sandbox network allowlist), the user can allow that domain: on "
             "claude.ai under Settings > Capabilities, then retry the same PUT "
-            f"within {ttl_seconds // 60} minutes. Otherwise the user uploads the "
-            "file with Add media on the post card, or on the Media page at "
-            "antwork.io. Sending the file as base64 to `upload_media_inline` "
-            "does not work from here."
+            f"within {ttl_seconds // 60} minutes. Otherwise the user adds the "
+            "file in Antwork: the post's `mediaUrl` opens it in the composer "
+            "with media open, and `libraryUrl` is the Media page."
         ),
+        "libraryUrl": _workspace_page_url(wid, "media"),
     }
 
 
@@ -6086,7 +5469,7 @@ async def delete_media(media_id: str, workspace_id: str | None = None) -> dict[s
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     item = await asyncio.to_thread(
-        get_media_by_id, media_id, inline_previews=_inline_previews_for_host()
+        get_media_by_id, media_id, inline_previews=False
     )
     if not item:
         return {"error": "Media not found."}

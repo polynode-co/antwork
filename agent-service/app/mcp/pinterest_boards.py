@@ -102,11 +102,11 @@ def board_instruction(boards: list[dict] | None) -> str:
     if not boards:
         return (
             "This Pinterest account has NO boards, and Pinterest cannot publish a pin "
-            "without one. Tell the user before drafting. A board can be made from "
-            "New board in the post card's Pinterest settings, by update_post with "
-            "`platform_options: {\"newBoardName\": \"<name>\"}` on the draft (the "
-            "pin is then set to it), or on pinterest.com. Scheduling and "
-            "publishing will refuse until one exists."
+            "without one. Tell the user before drafting. A board can be made by "
+            "update_post with `platform_options: {\"newBoardName\": \"<name>\"}` "
+            "on the draft (the pin is then set to it), in the draft's Pinterest "
+            "settings in the Antwork composer (`settingsUrl`), or on pinterest.com. "
+            "Scheduling and publishing will refuse until one exists."
         )
     if len(boards) == 1:
         return (

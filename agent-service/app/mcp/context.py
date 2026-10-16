@@ -22,7 +22,7 @@ _workspaces_cache: ContextVar[list[dict[str, Any]] | None] = ContextVar("mcp_wor
 _client_name: ContextVar[str | None] = ContextVar("mcp_client_name", default=None)
 # Social accounts already fetched during this request, keyed by workspace id.
 # Written by whichever handler loaded them; `_stamp_connections` only ever
-# *peeks*, so shipping them to the iframes never costs an extra Firestore read.
+# reuses them, so a tool that already loaded them pays no second read.
 _social_accounts_cache: ContextVar[dict[str, list[dict[str, Any]]] | None] = ContextVar(
     "mcp_social_accounts", default=None
 )
@@ -41,156 +41,22 @@ def set_user_context(user_id: str, scopes: list[str] | None = None) -> None:
     _pending_payment_cache.set(None)
 
 
-# MCP host UI capability detection.
-#
-# Tools that ship `meta=_X_UI_META` references attach MCP-App iframes the host
-# may or may not render. Claude.ai renders them; Claude Code, Claude Desktop,
-# the `mcp` CLI, custom integrations, etc. do not. Returning text like
-# "the post card is rendered above" to a non-UI host gaslights the user — no
-# panel appears. Tools should call `host_supports_ui()` and adapt their
-# `instruction` / `structuredContent` accordingly.
-#
-# Source of truth is the `clientInfo.name` on the MCP `initialize` handshake.
-# The middleware captures it once per session and stashes it on a contextvar.
-# Classification here is conservative: explicit allowlist of known UI hosts.
-# Anything else (including missing context) is treated as no-UI so the
-# fallback text path is always safe.
-
-# Known UI-host names normalized to lowercase alphanumerics-only. Match by
-# substring against the same normalization of `clientInfo.name`, so spelling
-# drift across releases doesn't silently break iframe-internal tool gating.
-# Observed in the wild: `claude.ai`, `claude-ai`, `anthropic-claude-web`,
-# `Anthropic/ClaudeAI` — all normalize to contain "claudeai".
-#
-# ChatGPT is also UI-capable: every MCP-App resource ships Apps SDK widget
-# metadata (`openai/widgetDomain` + `openai/widgetCSP`, see `_widget_meta` in
-# server.py) alongside the claude.ai iframe metadata, so ChatGPT already
-# renders these tools' widgets today — it was just misclassified as no-UI
-# here, which meant tool responses fell back to CLI-oriented text instead of
-# the UI-appropriate copy. `clientInfo.name` values observed: `openai-mcp`,
-# `ChatGPT`, `openai/chatgpt-connectors` → all normalize to contain "openai"
-# or "chatgpt".
-_UI_CAPABLE_NORMALIZED_SUBSTRINGS = (
-    # The one every Anthropic app actually sends.
-    # None of the spellings this list was built from
-    # — `claude.ai`, `claude-ai`, `Anthropic/ClaudeAI` — has EVER appeared.
-    #
-    # So "claudeai" matched nothing and every Claude user was classified
-    # no-UI: told the post card had not rendered when it had, and routed to
-    # the signed-URL flow, which needs a shell they do not have. The picker
-    # worked the whole time — it tags its own calls `from_ui_bridge=True` and
-    # so bypasses this check — but nothing ever told the model it existed.
-    # Two real inline uploads came through that bridge from client "Claude"
-    # (2026-08-18, 2026-08-26), which is what proves the iframe renders and
-    # its postMessage channel reaches us.
-    "claude",
-    "claudeweb",  # anthropic-claude-web (historical) → "anthropicclaudeweb"
-    "openai",     # openai-mcp, openai/chatgpt-connectors, etc.
-    "chatgpt",    # ChatGPT, chatgpt-desktop, etc.
-)
-
-# Checked BEFORE the allowlist, because "claude" is now a prefix of a client
-# that must not match it. `Claude Code (antwork)` normalizes to
-# `claudecodeantwork`; it is a terminal with a shell and no iframe, so the
-# signed-URL flow is both available and the better path there. Substring
-# matching cannot express "claude but not claude code" on its own.
-_NOT_UI_NORMALIZED_SUBSTRINGS = (
-    "claudecode",  # Claude Code, claude-code, Claude Code (antwork)
-)
-
-# Hosts whose rendered iframe can also CALL BACK into the server — see
-# `host_supports_ui_actions()`. Strictly a subset of the list above: it is the
-# set of hosts that speak the MCP Apps postMessage protocol our bridge
-# implements.
-#
-# ChatGPT was left out until 2026-10-10 on the belief that it rendered widgets
-# through the Apps SDK alone and never answered `ui/initialize`. OpenAI now
-# implements the MCP Apps bridge (developers.openai.com/apps-sdk/mcp-apps-in-
-# chatgpt), and prd shows ChatGPT iframes calling back: `report_ui_error`
-# (app-only, invisible to the model) succeeded from client ChatGPT on
-# 2026-08-30, and `upload_media_inline` — which refuses anything without
-# `from_ui_bridge` — succeeded on 2026-10-08. If a ChatGPT surface turns out to
-# be inert again, remove these two and say which surface in this comment.
-_UI_ACTION_CAPABLE_NORMALIZED_SUBSTRINGS = (
-    "claude",
-    "claudeweb",
-    "openai",
-    "chatgpt",
-)
-
-
-def _normalize_client_name(raw: str) -> str:
-    """Lowercase + drop all non-alphanumerics. Tolerates `.`/`-`/`/`/space drift."""
-    return "".join(c for c in raw.lower() if c.isalnum())
+# The client's self-reported name (`clientInfo.name` on the MCP handshake, or
+# `_meta` on the stateless protocol). Tool logs report it. It used to decide
+# whether a host rendered MCP-App iframes; there are none any more, so nothing
+# a tool returns depends on it.
 
 
 def set_client_name(name: str | None) -> None:
     """Stash the client's self-reported name (from MCP `initialize`).
 
-    Called by the request middleware once per request. None means "unknown" —
-    `host_supports_ui()` will report False in that case so we never claim a
-    panel rendered when we can't verify the host.
+    Called by the request middleware once per request. None means "unknown".
     """
     _client_name.set(name)
 
 
 def get_client_name() -> str | None:
     return _client_name.get()
-
-
-def _matches(allowed: tuple[str, ...]) -> bool:
-    """Substring-match the current client name, minus the explicit exclusions.
-
-    Missing context is False for both callers: we never claim a panel rendered
-    on a host we cannot identify.
-    """
-    raw = _client_name.get()
-    if not raw:
-        return False
-    normalized = _normalize_client_name(raw)
-    if not normalized:
-        return False
-    if any(s in normalized for s in _NOT_UI_NORMALIZED_SUBSTRINGS):
-        return False
-    return any(s in normalized for s in allowed)
-
-
-def host_supports_ui() -> bool:
-    """True iff the MCP host renders MCP-App iframe resources.
-
-    Claude.ai (the connectors directory client) does. Claude Code, Claude
-    Desktop, and most other clients don't — they receive `_meta.ui` fields
-    on tool results but ignore them. Tools branching on this should swap any
-    "the panel above" text for a working alternative (URL, plaintext
-    rendering, etc.).
-    """
-    return _matches(_UI_CAPABLE_NORMALIZED_SUBSTRINGS)
-
-
-def host_supports_ui_actions() -> bool:
-    """True iff a rendered iframe can call tools back through the bridge.
-
-    Narrower than `host_supports_ui()`, and the distinction is load-bearing.
-    Rendering a panel and being able to *press a button in it* are different
-    capabilities: a host can paint our iframe without answering the bridge.
-
-    `apps/_shared/ui-bridge.ts` implements exactly one protocol: the MCP Apps
-    postMessage JSON-RPC handshake (`ui/initialize` →
-    `ui/notifications/initialized`, then `tools/call`). On a host that renders
-    the widget some other way, `connect()` never resolves and every
-    `callServerTool` sits in the bridge's pre-init queue forever, so a button
-    like **Add media** does nothing at all.
-
-    Any instruction to *interact* with a panel must gate on this, not on
-    `host_supports_ui()`. Told to press a button that cannot work, a model has
-    no way to discover the failure and no path left: on 2026-08-31 a ChatGPT
-    user was routed to a button believed inert, ran out of options, and
-    deleted the draft. (Prd later showed that day's failure was a 413 on the
-    upload, not a dead bridge; see the list above for the evidence.)
-
-    Add a host here only once its iframes are seen calling back in prd.
-    """
-    return _matches(_UI_ACTION_CAPABLE_NORMALIZED_SUBSTRINGS)
 
 
 def get_user_id() -> str:

@@ -29,7 +29,6 @@ const path = require('path');
 const { ROOT, readEnv, agentPort, agentEnv } = require('./lib/dev-env');
 const { superviseChild } = require('./lib/child-shutdown');
 const { emulatorEnv } = require('./lib/emulators');
-const { buildMcpApps, describe } = require('./lib/mcp-apps');
 
 const PORT = agentPort();
 const cwd = path.join(ROOT, 'agent-service');
@@ -138,25 +137,6 @@ if (!env.MCP_CONNECT_SECRET) {
       '',
     ].join('\n')
   );
-}
-
-/**
- * The iframes the agent serves are build output, and `dist/` is gitignored —
- * only the Docker `mcp-apps` stage ever built it. So a local agent served
- * whatever this machine last built, and pulling new iframe code changed
- * nothing visible. Building here is the difference between "my change isn't
- * showing up" and it showing up.
- *
- * Skips whatever is already newer than its sources, so a warm start is a
- * handful of `stat` calls. `SKIP_MCP_APP_BUILD=1` opts out entirely for
- * anyone iterating on the Python side who does not want to pay even that.
- */
-if (process.env.SKIP_MCP_APP_BUILD !== '1') {
-  const summary = buildMcpApps({ root: ROOT });
-  const line = describe(summary);
-  if (summary.built.length || summary.failed.length) {
-    console.log(`🧩 mcp apps: ${line}`);
-  }
 }
 
 console.log(`🐍 agent-service on :${PORT}${agentUrl ? ` (public ${agentUrl})` : ''}`);

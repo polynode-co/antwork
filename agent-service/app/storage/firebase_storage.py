@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import binascii
 import json
 import logging
 import math
@@ -38,7 +37,7 @@ logger = logging.getLogger(__name__)
 # caching we re-download + re-encode every avatar and thumbnail repeatedly.
 # Each entry is the full `data:image/...;base64,...` string keyed by
 # (bucket, storage_path). Source bytes are immutable after upload (objects
-# get a fresh storage path on overwrite via upload_image_to_storage), so we
+# get a fresh storage path on every upload), so we
 # can hold previews for a full day to amortize cold-cache `list_media`
 # slowness on the picker open.
 _inline_cache: TTLCache = TTLCache(maxsize=1024, ttl=24 * 60 * 60)
@@ -49,59 +48,6 @@ _inline_cache_lock = threading.Lock()
 # sentinel instead, or the negative entry never hits and the object
 # re-downloads on every render.
 _CACHE_MISS = object()
-
-
-def _strip_data_uri(data: str) -> tuple[str, str | None]:
-    """Strip data URI prefix (e.g. 'data:image/png;base64,...') and return (raw_b64, detected_mime)."""
-    match = re.match(r"^data:([^;]+);base64,", data)
-    if match:
-        return data[match.end():], match.group(1)
-    return data, None
-
-
-class InvalidMediaPayload(ValueError):
-    """The base64 a caller sent is not a complete, decodable file.
-
-    Raised instead of letting `binascii.Error` ("Incorrect padding") escape:
-    a truncated or malformed payload is the caller's input, not a defect of
-    ours, and the tool that receives it has to tell the model what to do next
-    rather than report a bare "Failed to upload media".
-    """
-
-
-def decode_media_base64(raw_b64: str, mime_type: str) -> bytes:
-    """Decode a base64 file payload, tolerating the harmless variations.
-
-    Hosts and models hand us base64 with line breaks, URL-safe characters, or
-    the trailing `=` dropped — all of which carry the full file and decode
-    fine once normalised. What cannot be repaired is a payload that was cut
-    off: a length of 1 mod 4 is never valid base64, and an image whose bytes
-    stop early fails Pillow's `verify()`. Those raise `InvalidMediaPayload`,
-    because uploading them would store a broken file the platforms reject at
-    publish time, hours later and far from the cause.
-    """
-    cleaned = re.sub(r"\s+", "", raw_b64).replace("-", "+").replace("_", "/").rstrip("=")
-    if not cleaned or len(cleaned) % 4 == 1:
-        raise InvalidMediaPayload("The base64 payload is truncated or malformed.")
-    cleaned += "=" * (-len(cleaned) % 4)
-    try:
-        data = base64.b64decode(cleaned, validate=True)
-    except (binascii.Error, ValueError) as exc:
-        raise InvalidMediaPayload("The base64 payload is not valid base64.") from exc
-
-    if mime_type.startswith("image/") and mime_type != "image/svg+xml":
-        from io import BytesIO
-
-        from PIL import Image
-
-        try:
-            with Image.open(BytesIO(data)) as img:
-                img.verify()
-        except Exception as exc:
-            raise InvalidMediaPayload(
-                "The decoded bytes are not a complete image (the payload was likely cut off)."
-            ) from exc
-    return data
 
 
 def _attach_download_token(blob) -> str | None:
@@ -841,8 +787,7 @@ def upload_bytes_to_storage(
     """Upload raw bytes to Firebase Storage and return the public download URL.
 
     Used by the multipart upload endpoint that backs the in-chat drop-zone
-    iframe — the iframe streams a file straight here without the base64
-    detour `upload_image_to_storage` requires.
+    iframe — the iframe streams a file straight here without a base64 detour.
     """
     safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", file_name)[:120] or "upload"
     storage_path = f"workspaces/{workspace_id}/media/{prefix}-{int(time.time() * 1000)}-{safe_name}"
@@ -851,34 +796,6 @@ def upload_bytes_to_storage(
     blob = bucket.blob(storage_path)
     logger.info("Uploading %d bytes to %s", len(data), storage_path)
     blob.upload_from_string(data, content_type=content_type or "application/octet-stream")
-    token = _attach_download_token(blob)
-
-    encoded_path = quote(storage_path, safe="")
-    base_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media"
-    return f"{base_url}&token={token}" if token else base_url
-
-
-def upload_image_to_storage(
-    workspace_id: str,
-    image_base64: str,
-    mime_type: str = "image/png",
-) -> str:
-    """Upload a base64-encoded image to Firebase Storage and return a public URL."""
-    # Strip data URI prefix if present (e.g. from MCP clients sending inline images)
-    raw_b64, detected_mime = _strip_data_uri(image_base64)
-    if detected_mime:
-        mime_type = detected_mime
-
-    ext = mime_type.split("/")[1] if "/" in mime_type else "png"
-    file_name = f"upload-{int(time.time() * 1000)}.{ext}"
-    storage_path = f"workspaces/{workspace_id}/media/{file_name}"
-
-    bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
-    blob = bucket.blob(storage_path)
-
-    image_bytes = decode_media_base64(raw_b64, mime_type)
-    logger.info("Uploading %d bytes to %s", len(image_bytes), storage_path)
-    blob.upload_from_string(image_bytes, content_type=mime_type)
     token = _attach_download_token(blob)
 
     encoded_path = quote(storage_path, safe="")
@@ -1187,7 +1104,7 @@ def finalize_signed_upload(
     """Validate a freshly-PUT object, attach a download token, return its URL.
 
     Returns (download_url, byte_size) on success. download_url has the same
-    shape upload_image_to_storage / upload_from_url / upload_bytes_to_storage
+    shape upload_from_url / upload_bytes_to_storage
     return, so it can be passed straight to attach_media.
 
     Returns None when:

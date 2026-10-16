@@ -296,30 +296,6 @@
         "destructive_justification": "Only adds a new media item to the library."
       }
     },
-    "upload_media_inline": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Writes uploaded file bytes into the workspace media library; called by the embedded iframes, which cannot reach an HTTP endpoint under the host CSP.",
-        "open_world_justification": "Stores the bytes in Antwork's own private storage and publishes nothing.",
-        "destructive_justification": "Only adds a new media item to the library."
-      }
-    },
-    "report_ui_error": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Forwards a rendering error from an embedded iframe to the error-tracking backend and changes no user or workspace data; it is inert unless called by the iframe bridge.",
-        "open_world_justification": "Emits an internal diagnostic record and does not write to any public or user-facing external system.",
-        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
-      }
-    },
     "request_upload_url": {
       "annotations": {
         "readOnlyHint": false,
@@ -415,30 +391,6 @@
         "open_world_justification": "Posts to the user's connected third-party social accounts, where the content becomes publicly visible.",
         "destructive_justification": "A published social post cannot be fully recalled from every viewer once it is live."
       }
-    },
-    "get_post_settings": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Loads the options a post's settings panel needs (Pinterest boards, TikTok creator options) without writing anything. Called only by the embedded post card and hidden from the model.",
-        "open_world_justification": "Reads the account's own options through Antwork and changes nothing on any external system.",
-        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
-      }
-    },
-    "set_tiktok_post_options": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Saves the TikTok audience and interaction settings the user chose on the embedded post card onto that draft. Called only by the post card and hidden from the model.",
-        "open_world_justification": "Operates only inside the user's private Antwork workspace and does not change any publicly visible or third-party state.",
-        "destructive_justification": "Only updates settings on a draft the user is editing, which they can change again at any time."
-      }
     }
   },
   "test_cases": [
@@ -447,7 +399,7 @@
       "user_prompt": "Draft a LinkedIn post about launching our new scheduling feature. Just save it as a draft for now.",
       "file_attachment_urls": null,
       "tools_triggered": "get_post_context, create_post",
-      "expected_output": "Creates one draft for the workspace's connected LinkedIn account, written in the style of that account's recent posts, and shows it in a post card with status Draft. Nothing is published or scheduled.",
+      "expected_output": "Creates one draft for the workspace's connected LinkedIn account, written in the style of that account's recent posts, and replies with the draft's text and a link to open it in Antwork. Nothing is published or scheduled.",
       "expected_output_url": null
     },
     {
@@ -455,7 +407,7 @@
       "user_prompt": "Write a short LinkedIn post about our office move and schedule it for the day after tomorrow at 9:00 am.",
       "file_attachment_urls": null,
       "tools_triggered": "get_post_context, create_post, schedule_post",
-      "expected_output": "Creates the draft, asks the user to confirm before scheduling, then confirms the post is scheduled for 09:00 two days from today in the workspace timezone. The post card shows status Scheduled and the post can still be edited or deleted before that time. Posts can be scheduled up to 30 days ahead, so the date is relative rather than fixed.",
+      "expected_output": "Creates the draft, asks the user to confirm before scheduling, then confirms the post is scheduled for 09:00 two days from today in the workspace timezone, with a link to open it in Antwork, where it can still be edited or deleted before that time. Posts can be scheduled up to 30 days ahead, so the date is relative rather than fixed.",
       "expected_output_url": null
     },
     {
@@ -465,7 +417,7 @@
         "https://antwork.io/demo-social-image.png"
       ],
       "tools_triggered": "get_post_context, create_post, attach_chatgpt_file",
-      "expected_output": "Stores the uploaded image in the workspace media library, attaches it to the new draft, and shows the post card with the caption and the image. Nothing is published.",
+      "expected_output": "Stores the uploaded image in the workspace media library, attaches it to the new draft, and replies with the caption and a link to open the draft in Antwork. Nothing is published.",
       "expected_output_url": null
     },
     {

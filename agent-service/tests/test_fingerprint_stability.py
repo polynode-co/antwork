@@ -36,13 +36,6 @@ ALLOWED_INTERPOLATIONS = {
     "exc_type",
     # `type(exc).__name__` — the class name, not the instance.
     "__name__",
-    # `ui_errors.report_ui_error`. Both are sanitized before they reach the
-    # fingerprint: `safe_app` is folded to `unknown` unless it matches
-    # `_KNOWN_APPS`, and `safe_scope` is matched against `_SCOPE_PATTERN` — a
-    # dotted-identifier pattern — so a caller cannot mint unbounded issues even
-    # though the value arrives over the wire.
-    "safe_app",
-    "safe_scope",
     # `main.py`, folded to a registered tool name or the literal "unregistered".
     # NOTE the raw `tool_name` is deliberately NOT here: it is read off the
     # client's JSON-RPC body, and listing it would re-open the exact hole this
@@ -247,7 +240,7 @@ def test_the_registered_tool_set_is_populated() -> None:
 
     assert len(REGISTERED_TOOL_NAMES) > 30
     assert "create_post" in REGISTERED_TOOL_NAMES
-    assert "report_ui_error" in REGISTERED_TOOL_NAMES
+    assert "attach_media" in REGISTERED_TOOL_NAMES
 
 
 def test_an_unregistered_tool_name_folds_to_one_bucket() -> None:

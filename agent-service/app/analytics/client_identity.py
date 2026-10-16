@@ -8,9 +8,9 @@ shape, so tool calls over `server/discover` reported `mcp_client_info_name: "Unk
 and a connected person could show no app at all.
 
 Analytics ONLY. These values must not reach `_CLIENT_NAME_CACHE`,
-`set_client_info_name` or `set_client_name`: those drive `host_supports_ui()`,
-which decides what a live conversation is told, and changing that is a
-separate, reviewed change.
+`set_client_info_name` or `set_client_name`: those hold the raw handshake name
+the tool logs report, and mixing the two is how one connection fragmented into
+several client names.
 """
 
 from __future__ import annotations

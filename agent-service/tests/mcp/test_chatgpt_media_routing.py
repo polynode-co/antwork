@@ -5,17 +5,17 @@ A real prd session on 2026-08-31 (19:19-19:21 Madrid): `create_post` ok,
 "use Add media on the post card above", which on ChatGPT does nothing at all.
 The user was left with a drafted post, an unattached image and no working path.
 
-Three separate defects lined up to produce that, and each is pinned here.
+Three separate defects lined up to produce that, and each is pinned here. The
+card is gone now (2026-10-16); the routing that replaced it is a link to the
+post in the web composer (`mediaUrl`).
 """
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 SERVER = (Path(__file__).resolve().parents[2] / "app" / "mcp" / "server.py").read_text()
 MAIN = (Path(__file__).resolve().parents[2] / "app" / "main.py").read_text()
-CONTEXT = (Path(__file__).resolve().parents[2] / "app" / "mcp" / "context.py").read_text()
 
 
 def _docstring_of(source: str, func: str) -> str:
@@ -26,13 +26,13 @@ def _docstring_of(source: str, func: str) -> str:
     return source[opening:closing]
 
 
-class TestGetPostRoutesOnTheRightFlag:
-    """`hostSupportsUi` says a card rendered. It does NOT say a button works."""
+class TestGetPostRoutesToTheComposer:
+    """No host flags to route on: the post's `mediaUrl` works everywhere."""
 
-    def test_names_the_actions_flag_as_the_one_to_route_on(self):
+    def test_names_the_links_not_host_flags(self):
         doc = _docstring_of(SERVER, "get_post")
-        assert "hostSupportsUiActions" in doc
-        assert "ROUTE ON THIS ONE" in doc
+        assert "hostSupportsUi" not in doc
+        assert "`mediaUrl`" in doc
 
     def test_no_longer_tells_the_model_to_use_add_media_on_a_ui_host(self):
         # The exact sentence that produced the dead end: it routed on
@@ -40,11 +40,6 @@ class TestGetPostRoutesOnTheRightFlag:
         doc = _docstring_of(SERVER, "get_post")
         assert "Use this for media-attach routing: if True" not in doc
         assert "tell the user to drop the file on Add media" not in doc
-
-    def test_both_flags_are_still_returned(self):
-        # The fix is which flag the guidance names, not dropping either.
-        assert 'post["hostSupportsUi"] = host_supports_ui()' in SERVER
-        assert 'post["hostSupportsUiActions"] = host_supports_ui_actions()' in SERVER
 
 
 class TestAttachChatgptFileRefusal:
@@ -71,12 +66,11 @@ class TestAttachChatgptFileRefusal:
         assert "retry from\n                \"ChatGPT on the web" not in SERVER
 
     def test_offers_both_working_paths(self):
-        # The card's Add media button calls back on ChatGPT (prd, 2026-10-08),
-        # so it is a path again; the Media page still covers everything else.
-        refusal = SERVER[SERVER.index("ChatGPT did not send a fetchable file reference") :][:700]
-        assert "Add media" in refusal
-        assert "Do NOT tell the user to click Add media" not in refusal
-        assert "Media page" in refusal
+        # The post in the composer with media open, and the Media page.
+        refusal = SERVER[SERVER.index("ChatGPT did not send a fetchable file reference") :][:900]
+        assert "`mediaUrl`" in refusal
+        assert "Add media" not in refusal
+        assert "Media page" in refusal and '"libraryUrl"' in refusal
         assert "list_media" in refusal and "attach_media" in refusal
 
 
@@ -108,9 +102,3 @@ class TestHandshakeNameSurvivesTheInstance:
         body = fn[fn.index('"""', fn.index('"""') + 3) + 3 :]
         assert "_canonical_client_name" not in body
 
-    def test_claude_code_stays_classified_as_no_ui(self):
-        # The guard that makes the above true, whatever name resolution feeds it.
-        assert '"claudecode"' in CONTEXT
-        assert "_NOT_UI_NORMALIZED_SUBSTRINGS" in CONTEXT
-        # ...and ChatGPT stays UI-capable, so the card still renders for it.
-        assert re.search(r'"chatgpt",', CONTEXT)

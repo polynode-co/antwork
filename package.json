@@ -42,7 +42,6 @@
     "posthog-emails": "node scripts/sync-posthog-email-templates.mjs",
     "posthog-emails:apply": "node scripts/sync-posthog-email-templates.mjs --apply",
     "posthog-emails:generate": "UPDATE_POSTHOG_EMAIL_TEMPLATES=1 jest test/unit/posthog-email-templates.test.ts",
-    "mcp-apps": "node scripts/build-mcp-apps.js",
     "knip": "^6.35.1",
     "test:rules": "npx -y firebase-tools@13.35.1 emulators:exec --only firestore --project antwork-rules-test \"RUN_RULES_TESTS=true jest test/rules\"",
     "indexnow": "node scripts/indexnow-submit.js"

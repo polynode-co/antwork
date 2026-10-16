@@ -28,8 +28,8 @@ from urllib.parse import unquote
 
 # The rules themselves come from `platform_rules.json`, a generated copy of the
 # web app's `src/lib/platforms/common/platform-rules.json`. Read at import from
-# the file Docker placed next to this module — the same pattern `server.py`
-# uses for the MCP-app HTML. See scripts/generate-platform-rules.mjs for why
+# the file Docker placed next to this module. See
+# scripts/generate-platform-rules.mjs for why
 # the data is mirrored rather than shared.
 _RULES = json.loads(Path(__file__).with_name("platform_rules.json").read_text())
 
@@ -108,12 +108,12 @@ _IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".bmp")
 _FIX_HINT = (
     "Attach media first, then retry: use `list_media` to find something already "
     "in the workspace and `attach_media(post_id, media_urls)`, or `upload_media"
-    "(image_url=...)` for a public URL. For a local file, follow the flow in "
-    "`get_post`'s response (`hostSupportsUiActions` and `hostSupportsUi` pick "
-    "between the post card's Add media button, the request_upload_url → curl → "
-    "register_uploaded_media signed-URL flow, and a direct "
-    "`upload_media_inline`). Do NOT retry publishing until the post has media — the "
-    "platform will reject it every time."
+    "(image_url=...)` for a public URL. A file attached to a ChatGPT chat goes "
+    "through `attach_chatgpt_file`; a local file you can run code with goes "
+    "through `request_upload_url` → curl PUT → `register_uploaded_media`. "
+    "`mediaUrl` opens this post in the Antwork composer with media open, where "
+    "the user can add the file themselves. Do NOT retry publishing until the "
+    "post has media — the platform will reject it every time."
 )
 
 
@@ -409,7 +409,9 @@ def derived_title_notice(
     }
 
 
-def check_platform_settings_for_publish(platform: str, post: dict) -> dict | None:
+def check_platform_settings_for_publish(
+    platform: str, post: dict, settings_url: str | None = None
+) -> dict | None:
     """Per-platform settings a post cannot publish without. None means OK.
 
     Only TikTok so far, and it is not a formality. TikTok requires
@@ -421,9 +423,9 @@ def check_platform_settings_for_publish(platform: str, post: dict) -> dict | Non
     per post.
 
     The model picking on the user's behalf is exactly what the rule forbids, so
-    the choice is made by a person: on the MCP post card
-    (`set_tiktok_post_options`) or in the composer. Refusing with that
-    instruction beats dispatching a post TikTok will reject.
+    the choice is made by a person, in the composer. `settings_url` is the post
+    open there with its settings panel open; refusing with it beats dispatching
+    a post TikTok will reject.
     """
     if (platform or "").lower() != "tiktok":
         return None
@@ -435,7 +437,7 @@ def check_platform_settings_for_publish(platform: str, post: dict) -> dict | Non
     if settings.get("privacyLevel"):
         return None
 
-    return {
+    problem = {
         "error": "tiktok_privacy_required",
         "message": (
             "TikTok will not accept this post without an audience setting, and it has "
@@ -446,38 +448,44 @@ def check_platform_settings_for_publish(platform: str, post: dict) -> dict | Non
         "platform": platform,
         "postId": post.get("id"),
         "howToFix": (
-            "Tell the user to choose who can see it under TikTok settings on the post "
-            "card, or give them `postUrl` to set it in the composer, then ask you "
-            "again. Do not retry until they have — it will fail the same way."
+            "The user chooses who can see it in the Antwork composer: `settingsUrl` "
+            "opens this post there with its TikTok settings open. Retrying before "
+            "they have chosen fails the same way."
         ),
     }
+    if settings_url:
+        problem["settingsUrl"] = settings_url
+    return problem
 
 
-def draft_settings_notice(platform: str, post: dict) -> dict | None:
+def draft_settings_notice(
+    platform: str, post: dict, settings_url: str | None = None
+) -> dict | None:
     """Draft-time form of `check_platform_settings_for_publish`. None = nothing to say.
 
     The publish-time refusal arrives two calls late. On 2026-10-08 and 10-09
     two users each drafted TikTok posts and only heard about the audience
     setting when schedule_post refused, again and again, before anyone
-    told the person to open the card. Saying it in the create response lets
+    told the person where to set it. Saying it in the create response lets
     the model ask in the same turn it drafts. It is a notice, not a choice:
     the setting is still the account owner's to make.
     """
-    problem = check_platform_settings_for_publish(platform, post)
+    problem = check_platform_settings_for_publish(platform, post, settings_url)
     if not problem:
         return None
-    return {
+    notice = {
         "setting": "privacyLevel",
         "message": problem["message"],
         "howToFix": (
-            "Before you schedule or publish this draft, ask the user to choose who "
-            "can see it under TikTok settings on the post card (or in the composer "
-            "via `postUrl`). schedule_post and publish_post refuse with "
-            "`tiktok_privacy_required` until they have, so wait for them to say "
-            "it is done."
+            "The user chooses who can see it at `settingsUrl`, this post in the "
+            "Antwork composer with its TikTok settings open. schedule_post and "
+            "publish_post refuse with `tiktok_privacy_required` until they have."
         ),
         "blocksPublish": True,
     }
+    if settings_url:
+        notice["settingsUrl"] = settings_url
+    return notice
 
 
 def check_text_for_publish(platform: str, text: str | None) -> dict | None:
@@ -530,49 +538,43 @@ def _media_word(requires: str) -> str:
     return "a video" if requires == "video" else "an image or video"
 
 
-def _add_media_how(ui: bool, ui_actions: bool, *, card_shown: bool) -> str:
-    """How THIS host gets a file onto a draft, in words the model can relay.
-
-    The routes differ per host and only one works in each (see the server
-    `instructions` Media section): the Claude apps have the post card's Add
-    media button and nothing else for a local file; ChatGPT renders the card
-    but its buttons cannot call back, so it attaches a chat file server-side;
-    shell clients use the signed-URL upload.
-    """
-    if ui_actions:
-        if card_shown:
-            return "click **Add media** on the post card above and drop the file in"
-        return "open the draft with `get_post(post_id)` and click **Add media** on its card"
-    if ui:
-        return "attach the file to this chat; then call `attach_chatgpt_file(file=..., attach_to_post_id=<post_id>)`"
+def _chat_media_paths() -> str:
+    """The ways a file reaches a draft from chat, for the model to pick from."""
     return (
-        "give you the file's path; then `request_upload_url` → `curl -X PUT` → "
-        "`register_uploaded_media(..., attach_to_post_id=<post_id>)`"
+        "A file already in their Antwork library attaches with `list_media` + "
+        "`attach_media`; a file attached to a ChatGPT chat with "
+        "`attach_chatgpt_file`; a local file you can run code with through "
+        "`request_upload_url` → `curl -X PUT` → `register_uploaded_media`."
     )
 
 
-def media_next_step(platform: str, *, ui: bool, ui_actions: bool, card_shown: bool) -> str | None:
+def media_next_step(platform: str, media_url: str | None) -> str | None:
     """The user-facing next step for a draft that cannot publish without media.
 
     `draft_media_notice` already tells the model the draft is blocked, with a
     tool-by-tool fix written for the model. On 2026-10-09 a new user drafted
     Instagram posts across requests and never attached anything:
     the requirement reached the model, but nothing told it to hand the user the
-    one action that unblocks it. This is that sentence, for the host in use.
+    one action that unblocks it. This is that sentence, with the link to the
+    post's media picker in the composer.
     """
     rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
     if not rule or not rule["requires"]:
         return None
+    where = (
+        f"{media_url} opens this post in the Antwork composer with media open"
+        if media_url
+        else "The post's `mediaUrl` opens it in the Antwork composer with media open"
+    )
     return (
         f"Tell the user, in one line, that {rule['displayName']} needs "
-        f"{_media_word(rule['requires'])} on this post before it can go out, and "
-        f"ask them to {_add_media_how(ui, ui_actions, card_shown=card_shown)}. "
-        "If it is already in their Antwork library, `list_media` + `attach_media` "
-        "attaches it instead. Do not draft another version in the meantime."
+        f"{_media_word(rule['requires'])} on this post before it can go out. "
+        f"{where}. {_chat_media_paths()} "
+        "Do not draft another version in the meantime."
     )
 
 
-def media_first_notice(platform: str, *, ui: bool, ui_actions: bool) -> dict | None:
+def media_first_notice(platform: str) -> dict | None:
     """Drafting-time heads-up for a platform that only publishes with media.
 
     Returned by `get_post_context`, so the model raises it BEFORE writing the
@@ -591,8 +593,7 @@ def media_first_notice(platform: str, *, ui: bool, ui_actions: bool) -> dict | N
             "(a file, or something already in their Antwork library)."
         ),
         "howToAdd": (
-            f"After the draft exists, they {_add_media_how(ui, ui_actions, card_shown=True)}."
-            if ui_actions
-            else f"After the draft exists, ask them to {_add_media_how(ui, ui_actions, card_shown=True)}."
+            "Once the draft exists, its `mediaUrl` opens it in the Antwork "
+            f"composer with media open. {_chat_media_paths()}"
         ),
     }

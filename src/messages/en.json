@@ -1755,11 +1755,6 @@
               "desc": "Add a file to the media library from a public URL, e.g. an AI-generated image hosted elsewhere."
             },
             {
-              "name": "upload_media_inline",
-              "kind": "write",
-              "desc": "Upload file bytes directly. For hosts with no file picker and no shell; every other path is cheaper."
-            },
-            {
               "name": "attach_chatgpt_file",
               "kind": "write",
               "desc": "Attach a file the user added to the chat, downloaded server-side so its size costs no context."

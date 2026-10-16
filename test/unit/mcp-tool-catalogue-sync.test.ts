@@ -7,9 +7,9 @@
  * unnoticed: a catalogue missing registered tools or listing a field that no
  * longer exists, a listing behind the server it describes.
  *
- * The server is the source. A tool carrying `_APP_ONLY_META` is hidden from
- * the model, so it is left out of the catalogue (a reader cannot ask for it)
- * but kept in the submission (a directory reading `tools/list` still sees it).
+ * The server is the source. Every registered tool is model-facing: the
+ * app-only tools went with the MCP apps (2026-10-16), and `ui` meta on any tool
+ * is refused by `test_mcp_apps_minimum.py`.
  */
 import fs from 'fs'
 import path from 'path'
@@ -18,10 +18,9 @@ import es from '@/messages/es.json'
 
 const ROOT = path.join(__dirname, '..', '..')
 
-function registeredTools(): { all: Set<string>; modelFacing: Set<string> } {
+function registeredTools(): Set<string> {
   const src = fs.readFileSync(path.join(ROOT, 'agent-service/app/mcp/server.py'), 'utf8')
   const all = new Set<string>()
-  const modelFacing = new Set<string>()
   const lines = src.split('\n')
   for (let i = 0; i < lines.length; i++) {
     if (!lines[i].startsWith('@mcp.tool(')) continue
@@ -33,9 +32,8 @@ function registeredTools(): { all: Set<string>; modelFacing: Set<string> } {
     const name = explicit?.[1] ?? fn?.[1]
     if (!name) throw new Error(`could not name the tool registered at server.py:${i + 1}`)
     all.add(name)
-    if (!block.includes('_APP_ONLY_META')) modelFacing.add(name)
   }
-  return { all, modelFacing }
+  return all
 }
 
 type Catalogue = { docsMcp: { tools: { categories: Record<string, { rows: { name: string }[] }> } } }
@@ -44,7 +42,7 @@ function catalogueNames(messages: Catalogue): string[] {
   return Object.values(messages.docsMcp.tools.categories).flatMap((c) => c.rows.map((r) => r.name))
 }
 
-const { all, modelFacing } = registeredTools()
+const all = registeredTools()
 
 describe('MCP tool catalogue', () => {
   it('finds the registrations at all', () => {
@@ -55,10 +53,10 @@ describe('MCP tool catalogue', () => {
   it.each([
     ['en', en],
     ['es', es],
-  ])('the %s docs list exactly the model-facing tools, once each', (_locale, messages) => {
+  ])('the %s docs list exactly the registered tools, once each', (_locale, messages) => {
     const names = catalogueNames(messages as unknown as Catalogue)
     expect(new Set(names).size).toBe(names.length)
-    expect([...names].sort()).toEqual([...modelFacing].sort())
+    expect([...names].sort()).toEqual([...all].sort())
   })
 
   it('the ChatGPT submission covers every registered tool', () => {

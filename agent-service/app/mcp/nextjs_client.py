@@ -139,8 +139,8 @@ def post_metrics(workspace_id: str, post_id: str) -> dict[str, Any]:
 
     Same reasoning as `get_performance`: the metric model — which counters a
     platform can report at all, and which stored zeros are fabrications — lives
-    in one place. This returns already-interpreted cells so the post-card can
-    render numbers without owning a second copy of that judgement.
+    in one place. This returns already-interpreted cells so `get_post` can
+    report numbers without owning a second copy of that judgement.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-metrics"
     return _call(url, {"postId": post_id})
@@ -177,17 +177,6 @@ def create_pinterest_board(workspace_id: str, account_id: str, name: str) -> dic
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/pinterest-boards/create"
     return _call(url, {"accountId": account_id, "name": name})
-
-
-def tiktok_creator_info(workspace_id: str, account_id: str) -> dict[str, Any]:
-    """Read a TikTok creator's current posting options from Next.js.
-
-    The audience options must come from TikTok's creator_info per post, and the
-    lookup and token refresh live next to the publisher. Raises `InternalRefusal`
-    with `error: "tiktok_creator_info_unavailable"` when TikTok refuses.
-    """
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/tiktok-creator-info"
-    return _call(url, {"accountId": account_id})
 
 
 def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:

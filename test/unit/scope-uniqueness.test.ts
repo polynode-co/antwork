@@ -18,10 +18,7 @@ import ts from 'typescript'
  * prevent, reintroduced one level up.
  */
 
-const ROOTS = [
-  join(process.cwd(), 'src'),
-  join(process.cwd(), 'agent-service/app/mcp/apps'),
-]
+const ROOTS = [join(process.cwd(), 'src')]
 
 /** Reporters and the argument index of their scope. */
 const SCOPE_ARGUMENT_INDEX = new Map([

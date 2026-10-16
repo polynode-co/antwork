@@ -111,11 +111,11 @@ def _setup_cloud_trace() -> None:
 
 
 # The largest MCP request we accept. The SDK (mcp 2.x) defaults to 4 MiB, which
-# arrived with the 2.0 upgrade (2026-08-17) and silently broke the post card's
-# "Add media": it sends the file base64-encoded through `upload_media_inline`,
-# and base64 adds a third, so any image over about 3 MB came back HTTP 413
-# while the card advertises 10 MB. A user's Instagram drafts sat
-# unpublished on 2026-10-11 because of it.
+# arrived with the 2.0 upgrade (2026-08-17) and silently broke the since-removed
+# post card's "Add media": it sent the file base64-encoded through a tool call,
+# and base64 adds a third, so any image over about 3 MB came back HTTP 413. A user's Instagram
+# drafts sat unpublished on 2026-10-11 because
+# of it. No tool takes file bytes any more; the limit stays where it is.
 #
 # 30 MiB: a 10 MB image is about 13.4 MB on the wire, and Cloud Run refuses any
 # request over 32 MiB before it reaches us anyway. Videos past ~22 MB still
@@ -205,8 +205,8 @@ def _origin_is_allowed(origin: str) -> bool:
 _CLIENT_NAME_CACHE: dict[str, str] = {}
 
 # Canonical client name for ANALYTICS, from the OAuth registration — a different
-# thing from `_CLIENT_NAME_CACHE` above, which holds the MCP handshake name and
-# drives `host_supports_ui()`.
+# thing from `_CLIENT_NAME_CACHE` above, which holds the MCP handshake name that
+# tool logs report (`get_client_name()`).
 #
 # They must not be conflated. Observed in dev on 2026-08-02, one Claude.ai
 # connection produced three `initialize` handshakes 4 seconds apart carrying
@@ -249,12 +249,11 @@ def _last_known_surface(client_id: str) -> str | None:
     """This client's last named app, for a tool call that carries no name.
 
     The case it exists for: a claude.ai connection names itself
-    on the 2026-07-28 protocol, but the calls its MCP-App iframes make (the
-    connection card polling `list_social_accounts`) arrive on 2025-11-25 with
+    on the 2026-07-28 protocol, but the calls its MCP-App iframes made (the
+    connection card polling `list_social_accounts`) arrived on 2025-11-25 with
     no `_meta` and no `initialize`, so they reported "Unknown". Same OAuth client, same app, seconds apart.
 
-    Analytics ONLY, like `client_identity`: never feeds `_CLIENT_NAME_CACHE`,
-    which drives `host_supports_ui()`.
+    Analytics ONLY, like `client_identity`: never feeds `_CLIENT_NAME_CACHE`.
     """
     if is_api_key_client(client_id):
         return None
@@ -336,16 +335,14 @@ def _canonical_client_name(client_id: str) -> str:
 def _handshake_client_name(client_id: str) -> str | None:
     """The MCP handshake name, from this pod's cache or from Firestore.
 
-    `host_supports_ui()` routes on this name, and it used to come from
+    Tool logs report this name (`get_client_name()`), and it used to come from
     `_CLIENT_NAME_CACHE` alone — a process-wide dict that only an `initialize`
     on THIS instance fills. Cloud Run runs several, so a `tools/call` landing
-    elsewhere resolved to None, and an unidentified host is treated as having
-    no UI.
+    elsewhere resolved to None.
 
-    That is not a graceful degradation, it is a wrong answer that changes
-    between consecutive calls. Observed in prd on 2026-08-31: a ChatGPT session
-    where `attach_chatgpt_file` logged `client=None` and `get_post` six seconds
-    later reported `hostSupportsUi: true`.
+    That is a wrong answer that changes between consecutive calls. Observed in
+    prd on 2026-08-31: a ChatGPT session where `attach_chatgpt_file` logged
+    `client=None` and `get_post` six seconds later identified ChatGPT.
 
     NOT `_canonical_client_name`, which reads the OAuth REGISTRATION name.
     Those differ where it matters most: a call can carry registration name
@@ -646,9 +643,8 @@ class MCPRoutingMiddleware:
             ).start()
 
         # Pre-read the body so we can parse it before delegating. The MCP
-        # `initialize` handshake carries `clientInfo.name`, which tools need
-        # to decide whether to surface MCP-App iframes vs. plain-text/URL
-        # fallbacks (see `host_supports_ui()`). Each MCP request is a single
+        # `initialize` handshake carries `clientInfo.name`, which tool logs
+        # report (`get_client_name()`). Each MCP request is a single
         # JSON-RPC body, so reading it whole up-front is cheap.
         body = await _read_request_body(receive)
         parsed_body = _safe_parse_json(body)
@@ -659,7 +655,7 @@ class MCPRoutingMiddleware:
         # line turns that join into a glance.
         rpc_method = parsed_body.get("method") if isinstance(parsed_body, dict) else None
         # Who is calling and on which protocol revision, read off this request.
-        # The name also routes `host_supports_ui()` — see `set_client_name` below.
+        # The name also feeds `get_client_name()` — see `set_client_name` below.
         request_name = request_client_name(parsed_body)
         protocol_version = request_protocol_version(
             parsed_body,
@@ -780,13 +776,10 @@ class MCPRoutingMiddleware:
                         "auth_method": token_data.get("authMethod") or "oauth",
                     },
                 )
-            # UI routing reads the name THIS request carries first. The
-            # stateless 2026-07-28 protocol has no `initialize`, so claude.ai
-            # names itself only in `_meta`; routing on the handshake alone
-            # left every such connection unidentified, i.e. "no UI". The
-            # visible cost (prd 2026-10-15): `list_media` stopped inlining
-            # previews, so the post card's picker showed IMG/VIDEO boxes for
-            # everything uploaded since September.
+            # The name THIS request carries comes first. The stateless
+            # 2026-07-28 protocol has no `initialize`, so claude.ai names
+            # itself only in `_meta`; reading the handshake alone left every
+            # such connection unidentified.
             #
             # Persisted when this pod has nothing yet, so a call that arrives
             # without `_meta` (claude.ai's iframe calls) resolves on any pod.

@@ -131,13 +131,16 @@ class TestInlinePreviewsFlag:
         assert param.kind is inspect.Parameter.KEYWORD_ONLY
         assert param.default is True
 
-    def test_one_predicate_decides_both_kinds(self):
-        """Avatars and media previews must not drift apart.
+    def test_no_tool_inlines_previews(self):
+        """Avatars and media previews were for MCP-App iframes, which are gone.
 
-        They are the same question — does an iframe render here — and were
-        fixed a commit apart. A second predicate is how they diverge.
+        Every MCP read passes `inline_previews=False` / `inline_avatars=False`
+        now, so there is no host predicate left to drift.
         """
+        from pathlib import Path
+
         from app.mcp import server
 
-        assert server._inline_previews_for_host.__module__ == server.__name__
-        assert not hasattr(server, "_inline_avatars_for_host")
+        source = Path(server.__file__).read_text()
+        assert not hasattr(server, "_inline_previews_for_host")
+        assert "inline_previews=True" not in source and "inline_avatars=True" not in source

@@ -227,8 +227,8 @@ def get_post_by_id(post_id: str, inline_previews: bool = True) -> dict[str, Any]
     `inline_previews=False` skips `mediaPreviews`, the base64 thumbnails only
     an MCP-app iframe reads. Building them fetches every attachment (and runs
     ffmpeg for a video), and they are the bulk of the payload: two images made
-    an `update_post` result 184K characters. Pass False for a read that only
-    checks the post, and `host_supports_ui()` for one returned to the host.
+    an `update_post` result 184K characters. No MCP tool renders them any more,
+    so every MCP read passes False.
     """
     from app.storage.firebase_storage import ensure_firebase_token
 
@@ -1224,7 +1224,7 @@ def register_media_record(
 
     `url` is the canonical fetch URL for the stored object — typically a
     Firebase Storage download URL with token, as produced by
-    `upload_image_to_storage`, `upload_from_url`, or `upload_bytes_to_storage`.
+    `upload_from_url` or `upload_bytes_to_storage`.
 
     `url_hint` is the original source URL (image_url-style uploads). Used
     only to derive a sensible `name` field from the basename. For base64

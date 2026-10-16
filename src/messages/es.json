@@ -1755,11 +1755,6 @@
               "desc": "Añade un archivo a la biblioteca desde una URL pública, p. ej. una imagen generada por IA alojada en otro sitio."
             },
             {
-              "name": "upload_media_inline",
-              "kind": "write",
-              "desc": "Sube los bytes de un archivo directamente. Para clientes sin selector de archivos ni shell; cualquier otra vía es más barata."
-            },
-            {
               "name": "attach_chatgpt_file",
               "kind": "write",
               "desc": "Adjunta un archivo que el usuario añadió al chat; se descarga en el servidor, así que su tamaño no consume contexto."

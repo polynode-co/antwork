@@ -179,16 +179,16 @@ def get_client(client_id: str) -> dict[str, Any] | None:
 def set_client_info_name(client_id: str, name: str) -> None:
     """Persist the MCP handshake name (`clientInfo.name`) on the client doc.
 
-    `host_supports_ui()` routes on the HANDSHAKE name, not the OAuth
-    name "Claude" with handshake name "claude-code", and those must stay
-    classified no-UI. So the handshake name is the thing that has to survive.
+    Tool logs report the HANDSHAKE name, not the OAuth registration name, and
+    the two genuinely differ: a call can carry OAuth name "Claude" with
+    handshake name "claude-code". So the handshake name is the thing that has
+    to survive.
 
     It used to live only in a process-wide dict populated by `initialize`. On
     Cloud Run a `tools/call` routed to a different instance found nothing, and
-    the host was then treated as unidentified — which resolves to "no UI".
-    Observed in prd on 2026-08-31: `attach_chatgpt_file` logged `client=None`
+    the host was then treated as unidentified. Observed in prd on 2026-08-31: `attach_chatgpt_file` logged `client=None`
     while `get_post` six seconds later saw ChatGPT, so two calls in one
-    conversation disagreed about what the host could do.
+    conversation disagreed about which host it was.
 
     Fire-and-forget, like `update_client_last_active`: a failed write costs a
     cache miss on another pod, which is exactly today's behaviour.
@@ -211,7 +211,7 @@ def set_client_surface(client_id: str, surface: str) -> None:
     The web app reads it to pick the user's AI by app rather than by OAuth
     registration name, which is "Claude" for claude.ai, the desktop app, mobile
     and Claude Code alike. A separate field from `mcp_client_info_name` on
-    purpose: that one drives `host_supports_ui()`, and this one must never
+    purpose: that one is the raw handshake name, and this one must never
     change what a tool returns.
 
     Fire-and-forget: a failed write leaves the web app on the registration

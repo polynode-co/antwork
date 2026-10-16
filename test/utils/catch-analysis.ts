@@ -5,10 +5,8 @@ import ts from 'typescript'
 /**
  * Finds every `catch` clause in the tree and decides whether it reports.
  *
- * Shared by `test/unit/catch-coverage.test.ts`. It lives here rather than in the
- * test because the same analysis has to run over two trees that have nothing
- * else in common — `src/` and the MCP-App iframes under
- * `agent-service/app/mcp/apps/`, which are outside the Next project entirely.
+ * Shared by `test/unit/catch-coverage.test.ts`, and written to walk any list of
+ * roots (it once covered the MCP-App iframes outside the Next project too).
  *
  * Why an AST and not a substring search, which is what the test this replaces
  * did: `source.includes('serverErrorResponse(')` counts a mention inside a
