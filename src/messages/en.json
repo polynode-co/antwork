@@ -1749,34 +1749,19 @@
               "desc": "Workspace media library — images, video, PDFs."
             },
             {
-              "name": "upload_media",
+              "name": "add_media",
               "kind": "write",
-              "desc": "Add a file to the media library from a public URL, e.g. an AI-generated image hosted elsewhere."
-            },
-            {
-              "name": "attach_chatgpt_file",
-              "kind": "write",
-              "desc": "Attach a file the user added to the chat, downloaded server-side so its size costs no context."
+              "desc": "Add media to the library and to every listed post in one call, from exactly one source: a file attached in ChatGPT, a public URL, a one-time upload address for one curl from a shell or Claude's code execution sandbox (allow api.antwork.io), or items already in the library. Appends; nothing already on a post is removed."
             },
             {
               "name": "attach_media",
               "kind": "write",
-              "desc": "Attach media items to a draft post."
+              "desc": "Set a post's exact media list: reorder, remove, or clear with an empty list."
             },
             {
               "name": "delete_media",
               "kind": "destructive",
               "desc": "Soft-delete a media item; does not affect posts that already reference it."
-            },
-            {
-              "name": "request_upload_url",
-              "kind": "write",
-              "desc": "Get a one-time upload address: one curl from a shell or Claude's code execution sandbox stores the file and attaches it to every listed post (allow api.antwork.io in its settings)."
-            },
-            {
-              "name": "register_uploaded_media",
-              "kind": "write",
-              "desc": "Finish an upload made to an older signed storage URL and register it in the workspace media library."
             }
           ],
           "tab": "Media"
@@ -1928,7 +1913,7 @@
             {
               "id": "media-upload-silently-drops-the-file",
               "title": "Media upload silently drops the file",
-              "body": "`attach_media` requires a Firebase Storage URL — pass external URLs through `upload_media` first so they get staged into your workspace storage. The publisher refuses non-storage URLs."
+              "body": "`attach_media` sets a post's media from Firebase Storage URLs in your workspace. Pass an external URL to `add_media` with `url` instead: it stores the file in your workspace storage and attaches it. The publisher refuses non-storage URLs."
             },
             {
               "id": "rate-limits",
@@ -1959,7 +1944,7 @@
     },
     "media": {
       "title": "Attaching images and videos",
-      "intro": "How a file reaches Antwork depends on where you chat. Every route ends in your workspace's media library, and one upload can attach the file to every post you name.",
+      "intro": "How a file reaches Antwork depends on where you chat. Every route ends in your workspace's media library, and one `add_media` call can attach the file to every post you name.",
       "composerTitle": "In the composer:",
       "composerBody": "open the post's `mediaUrl`, which your AI gets with every post. It opens the post in the Antwork composer with the media picker open, so you can upload from your device or pick from your library. This works in any client, including Claude on the web, desktop and mobile.",
       "sandboxTitle": "Claude with code execution:",

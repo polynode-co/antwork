@@ -49,7 +49,7 @@ export const MAX_IMAGE_UPLOAD_BYTES: number = rules.uploadLimits.imageBytes
  */
 export const MAX_VIDEO_PDF_UPLOAD_BYTES: number = rules.uploadLimits.videoPdfBytes
 
-/** A file the server fetches from a link (`upload_media`). */
+/** A file the server fetches from a link (`add_media` with `url`). */
 export const MAX_URL_FETCH_UPLOAD_BYTES: number = rules.uploadLimits.urlFetchBytes
 
 /**

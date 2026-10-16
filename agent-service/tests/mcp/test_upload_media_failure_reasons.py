@@ -1,4 +1,4 @@
-"""`upload_media` says why a URL could not become a file.
+"""`add_media(url=...)` says why a URL could not become a file.
 
 It used to answer every failure with "Failed to download file from URL", so a
 model retried the same link, call after call,
@@ -110,7 +110,7 @@ def test_upload_from_url_keeps_its_none_contract(monkeypatch, no_store):
     assert firebase_storage.upload_from_url("ws", SIGNED) is None
 
 
-# --- upload_media: the reason reaches the model ------------------------------
+# --- add_media(url=...): the reason reaches the model ------------------------
 
 
 @pytest.fixture
@@ -132,7 +132,7 @@ async def _upload_with(failure: UrlUploadFailure) -> dict:
         patch.object(server, "fetch_and_upload_from_url", return_value=failure),
         patch.object(server, "register_media_record", side_effect=AssertionError("must not register")),
     ):
-        return await server.upload_media(image_url="https://chatgpt.com/c/abc")
+        return await server.add_media(url="https://chatgpt.com/c/abc")
 
 
 @pytest.mark.parametrize(
@@ -148,7 +148,7 @@ async def _upload_with(failure: UrlUploadFailure) -> dict:
         (UrlUploadFailure("fetch_failed"), "Could not connect"),
     ],
 )
-async def test_upload_media_returns_code_and_actionable_message(media_scope, failure, needle):
+async def test_add_media_url_returns_code_and_actionable_message(media_scope, failure, needle):
     out = await _upload_with(failure)
     assert out["code"] == failure.code
     assert needle in out["error"]

@@ -18,12 +18,12 @@ import re
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any
-from urllib.parse import urlparse
+from typing import Annotated, Any
+from urllib.parse import unquote, urlparse
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import Icon, ToolAnnotations
-from pydantic import BaseModel
+from pydantic import BaseModel, WithJsonSchema
 
 from app import analytics
 from app.analytics import errors, events
@@ -82,7 +82,6 @@ from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
     UrlUploadFailure,
     fetch_and_upload_from_url,
-    finalize_signed_upload,
     probe_video_duration_seconds,
     upload_from_url,
     upload_size_cap_for_mime,
@@ -1089,35 +1088,36 @@ mcp = MCPServer(
         "- `fetch_platform_posts` is for analytics-style asks ('how is my LinkedIn "
         "doing?') — `get_post_context` already includes recent posts for drafting.\n\n"
         "Media:\n"
-        "- Use list_media to find existing images, videos, or PDFs in the "
-        "workspace library, and `attach_media` to put library URLs (or any "
-        "Firebase Storage URL from the workspace) on a post.\n"
-        "- A FILE THE USER HAS, onto posts. One call per file, listing every "
-        "post it goes on in `attach_to_post_ids`. Pick the path that fits what "
-        "you can do:\n"
-        "    * You can run code with the file (a shell, or a code execution "
-        "sandbox holding a file attached to this chat): "
-        "`request_upload_url(attach_to_post_ids=[...])` returns `uploadUrl`; "
-        "then `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'`. That one "
-        "request stores the file and attaches it to every listed post, and its "
-        "JSON response says what was attached; no further Antwork call is "
-        "needed. DO NOT read the file with `base64`/`cat`/Read: that bloats "
-        "the transcript and is extremely slow. If the PUT cannot connect, "
-        "follow the response's `ifUploadBlocked`.\n"
-        "    * ChatGPT, with a file attached to the conversation: "
-        "`attach_chatgpt_file(file=..., attach_to_post_ids=[...])`. ChatGPT "
-        "fills `file` in and Antwork downloads the bytes server-side. If "
-        "ChatGPT sends no usable file (its mobile apps do not), the tool "
+        "- `add_media` puts media into the library and onto posts in one call. "
+        "It takes exactly one source, plus `attach_to_post_ids` listing every "
+        "post the media goes on (one call per file, however many posts). The "
+        "result says which posts got it (`attached` / `notAttached`) and which "
+        "still cannot publish (`publishBlockers`). Pick the source that fits "
+        "where the file is:\n"
+        "    * A file you can run code with (a shell, or a code execution "
+        "sandbox holding a file attached to this chat): `upload={}` returns "
+        "`uploadUrl`; then `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'`. "
+        "That one request stores the file and attaches it to every listed "
+        "post, and its JSON response is the result; no further Antwork call "
+        "is needed. Reading the file into a tool call with `base64`/`cat`/Read "
+        "is not supported: it bloats the transcript and is extremely slow. If "
+        "the PUT cannot connect, the response's `ifUploadBlocked` says what to do.\n"
+        "    * ChatGPT, with a file attached to the conversation: `file=...`. "
+        "ChatGPT fills `file` in and Antwork downloads the bytes server-side. "
+        "If ChatGPT sends no usable file (its mobile apps do not), the tool "
         "says so.\n"
-        "    * Otherwise: the post's `mediaUrl` opens it in the Antwork "
+        "    * A public HTTPS link (an AI-generated image already hosted "
+        "somewhere): `url=...`. Antwork downloads it server-side.\n"
+        "    * Already in the library: `media_ids=[...]` or `media_urls=[...]` "
+        "from `list_media`.\n"
+        "    * None of those: the post's `mediaUrl` opens it in the Antwork "
         "composer with the media picker open, where the user adds the file "
         "from their device or library. Give them that link.\n"
-        "- PUBLIC URL: `upload_media(image_url=..., attach_to_post_ids=[...])` "
-        "downloads a public HTTPS URL server-side, stores it and attaches it "
-        "to every listed post (good for AI-generated images already hosted "
-        "somewhere). Works on every host.\n"
-        "- LIBRARY-ONLY stockpiling without a target post: the web app's "
-        "Media page (`libraryUrl` on list_media).\n\n"
+        "- `add_media` only appends. `attach_media` sets a post's exact media "
+        "list: reorder, remove, or clear with an empty list.\n"
+        "- LIBRARY-ONLY stockpiling without a target post: `add_media` without "
+        "`attach_to_post_ids`, or the web app's Media page (`libraryUrl` on "
+        "list_media).\n\n"
         "Analytics:\n"
         "- get_performance and get_engagement_history "
         "both return BigQuery-style tabular payloads: "
@@ -4738,13 +4738,12 @@ async def attach_media(
     media_urls: list[str],
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Set the media (images, videos, or PDFs) on an existing post.
+    """Set the exact media list on a post: reorder, remove or clear.
 
-    Sets the media URLs on the post. Use URLs from list_media or any
-    Firebase Storage URL from the workspace. This REPLACES any existing
-    media on the post, so pass the full list you want the post to end up
-    with — and pass an EMPTY list to remove all media from it. There is no
-    separate detach tool; this is the only writer of a post's media.
+    REPLACES the post's media with `media_urls`, in that order, so pass the
+    full list the post should end up with; an EMPTY list removes all media.
+    Use URLs from list_media or any Firebase Storage URL from the workspace.
+    To append while keeping what is there, use `add_media`.
 
     Required for publishing to visual platforms like Instagram, TikTok,
     and Pinterest which require at least one media file. PDFs are only
@@ -4814,39 +4813,36 @@ async def attach_media(
         return {"error": f"Failed to attach media to post {post_id}."}
 
 
-# Posts one upload may attach to in a single call. The upload ticket carries
-# the ids in its URL, so it is the ticket's bound.
+# Posts one `add_media` call may attach to. The upload ticket stores the ids,
+# so it is the ticket's bound.
 _MAX_ATTACH_POSTS = MAX_TICKET_POSTS
 
 
-def _merge_post_ids(
-    attach_to_post_ids: list[str] | None, attach_to_post_id: str | None = None
-) -> list[str] | dict[str, Any]:
-    """The posts an upload attaches to, deduplicated, in the order given.
+def _merge_post_ids(attach_to_post_ids: list[str] | None) -> list[str] | dict[str, Any]:
+    """The posts media attaches to, deduplicated, in the order given.
 
-    `attach_to_post_id` is the older single-post spelling, still accepted and
-    merged into the list. Returns a refusal past `_MAX_ATTACH_POSTS`.
+    Returns a refusal past `_MAX_ATTACH_POSTS`.
     """
     merged: list[str] = []
-    for pid in [*(attach_to_post_ids or []), *([attach_to_post_id] if attach_to_post_id else [])]:
+    for pid in attach_to_post_ids or []:
         pid = (pid or "").strip() if isinstance(pid, str) else ""
         if pid and pid not in merged:
             merged.append(pid)
     if len(merged) > _MAX_ATTACH_POSTS:
         return {
             "error": "too_many_posts",
-            "message": f"One upload attaches to at most {_MAX_ATTACH_POSTS} posts.",
+            "message": f"One call attaches to at most {_MAX_ATTACH_POSTS} posts.",
         }
     return merged
 
 
 async def _attach_to_posts(
-    wid: str, url: str, post_ids: list[str], *, updated_by: str
+    wid: str, url: str | list[str], post_ids: list[str], *, updated_by: str
 ) -> dict[str, Any]:
-    """Append *url* to each post in *post_ids*; say what happened to each.
+    """Append *url* (one, or several in order) to each post in *post_ids*.
 
-    Shared by every upload path (the upload endpoint, `attach_chatgpt_file`,
-    `upload_media`, `register_uploaded_media`) so they answer in one shape:
+    Shared by every `add_media` source and the upload endpoint, so they answer
+    in one shape:
 
         attached:        [postId, ...]
         notAttached:     [{postId, reason, message}, ...]
@@ -4856,6 +4852,7 @@ async def _attach_to_posts(
     is refused while the rest still get the file. Appending never removes
     anything already on a post (`append_media_to_post` is an ArrayUnion).
     """
+    new_urls = [url] if isinstance(url, str) else list(url)
     attached: list[str] = []
     not_attached: list[dict[str, str]] = []
     blockers: dict[str, Any] = {}
@@ -4876,19 +4873,18 @@ async def _attach_to_posts(
             })
             continue
         try:
-            await asyncio.to_thread(append_media_to_post, pid, url, updated_by)
+            await asyncio.to_thread(append_media_to_post, pid, new_urls, updated_by)
         except Exception:
             logger.exception("[MCP attach] appending media to post %s failed", pid)
             not_attached.append({
                 "postId": pid,
                 "reason": "attach_failed",
-                "message": "Saving the attachment failed. `attach_media` can retry it.",
+                "message": "Saving the attachment failed. `add_media(media_urls=[...])` can retry it.",
             })
             continue
         attached.append(pid)
         urls = _post_media_urls(post)
-        if url not in urls:
-            urls = [*urls, url]
+        urls = [*urls, *(u for u in new_urls if u not in urls)]
         blocker = platform_rules.check_media_for_publish(post.get("platform") or "", urls)
         if blocker:
             blockers[pid] = blocker
@@ -4898,8 +4894,8 @@ async def _attach_to_posts(
 # Hosts ChatGPT serves conversation attachments from. `download_url` arrives as
 # a tool argument, so without an allowlist this tool would be a general-purpose
 # "fetch any URL from our Cloud Run egress" gadget driven by whatever the model
-# was told to pass. `upload_media` is deliberately open (its whole purpose is a
-# user-supplied public URL); this one has exactly one legitimate source.
+# was told to pass. `add_media(url=...)` is deliberately open (its whole purpose
+# is a user-supplied public URL); `file` has exactly one legitimate source.
 _CHATGPT_FILE_HOSTS = ("files.oaiusercontent.com", "oaiusercontent.com")
 # ChatGPT also serves attachments (`sediment://` file ids) from OpenAI's own
 # Azure storage accounts, e.g. `oaisdmntprdenmarkeast.blob.core.windows.net`.
@@ -5000,157 +4996,8 @@ class ChatGptFile(BaseModel):
     file_name: str = ""
 
 
-@mcp.tool(
-    name="attach_chatgpt_file",
-    annotations=_annot("Attach a file from the chat", open_world=True),
-    meta={"openai/fileParams": ["file"]},
-)
-@requires("media")
-async def attach_chatgpt_file(
-    file: ChatGptFile,
-    attach_to_post_ids: list[str] | None = None,
-    attach_to_post_id: str | None = None,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Put a file the user attached in ChatGPT into the workspace library.
-
-    THE local-file path on ChatGPT, and the only one that works there.
-    ChatGPT's tool runtime has no shell holding the attachment, so an upload
-    address from `request_upload_url` has nothing to send.
-
-    Antwork downloads the file server-side from `download_url`, so the bytes
-    never enter the conversation and a 100 MB video costs the same context as
-    a 10 KB one.
-
-    `attach_to_post_ids` lists every draft the file goes on, so one call
-    attaches it to all of them. The file is added to the media each draft
-    already has; nothing attached is removed. The result says which posts got
-    it (`attached`), which did not and why (`notAttached`), and which still
-    cannot publish (`publishBlockers`).
-
-    Size caps are the store's own: 10 MB for images, 100 MB for video and PDF.
-
-    KNOWN LIMITATION — the ChatGPT mobile apps do not send a real file object
-    here. They send a placeholder string with no URL, which is an OpenAI bug
-    (openai/openai-apps-sdk-examples#185), not something this server can work
-    around. On mobile, tell the user to add the file from the Media page in the
-    antwork.io web app and then use `list_media` + `attach_media`.
-
-    Args:
-        file: The attachment, supplied by ChatGPT. Do not synthesize this —
-            it only arrives when the user actually attached a file.
-        attach_to_post_ids: Every draft to add the file to.
-        attach_to_post_id: One draft; the older spelling of the list above.
-        workspace_id: Workspace ID or name. Optional if the user has only one.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    post_ids = _merge_post_ids(attach_to_post_ids, attach_to_post_id)
-    if isinstance(post_ids, dict):
-        return post_ids
-
-    if not _is_chatgpt_file_url(file.download_url):
-        # The mobile placeholder lands here: `download_url` is a bare token
-        # like "chat_upload", which is a valid string and so passes schema
-        # validation, but is not a URL and never will be.
-        # The SHAPE, never the value: a working `download_url` is a signed
-        # URL and therefore a credential. Scheme and host are what
-        # discriminate between the known failures, and logging only
-        # `client` and `file_id` is what made the first real occurrence
-        # take a log dig, a PostHog query and a code read to identify.
-        logger.warning(
-            "[MCP attach_chatgpt_file] unusable download_url "
-            "(client=%r, scheme=%r, host=%r, file_id_scheme=%r, url_is_file_id=%s)",
-            get_client_name(),
-            _url_scheme(file.download_url),
-            _url_host(file.download_url),
-            _url_scheme(file.file_id),
-            file.download_url == file.file_id,
-        )
-        return {
-            "error": (
-                "ChatGPT did not send a fetchable file reference, so there are "
-                "no bytes to download. The user can add the file in Antwork: "
-                "the post's `mediaUrl` opens it in the composer with media open, "
-                "and `libraryUrl` is the Media page, after which `list_media` and "
-                "`attach_media` put it on the post. If the image is already "
-                "hosted somewhere public, `upload_media(image_url=...)` works "
-                "instead."
-            ),
-            "recoverable": True,
-            "libraryUrl": _workspace_page_url(wid, "media"),
-            **(
-                {"mediaUrl": _post_edit_url(wid, post_ids[0], "media")}
-                if post_ids
-                else {}
-            ),
-        }
-
-    try:
-        logger.info(
-            "[MCP attach_chatgpt_file] workspace=%s file_id=%s mime=%s",
-            wid, file.file_id, file.mime_type,
-        )
-        try:
-            url = await asyncio.wait_for(
-                asyncio.to_thread(upload_from_url, wid, file.download_url, prefix="upload"),
-                timeout=120,
-            )
-        except asyncio.TimeoutError:
-            # error-reporting: log-only — no `exc_info`, so the bridge in
-            # `analytics/errors.py` leaves it alone. A slow fetch from
-            # OpenAI's file host is their latency, not a line of our code.
-            logger.error("[MCP attach_chatgpt_file] download timed out after 120s")
-            return {"error": "Downloading the file from ChatGPT timed out after 120 seconds."}
-
-        if not url:
-            # `upload_from_url` returns None for both "too big" and "fetch
-            # failed", and the caps are the interesting half of that.
-            return {
-                "error": (
-                    "Could not store the file. It may exceed the size limit "
-                    "(10 MB for images, 100 MB for video and PDF from a "
-                    "ChatGPT attachment), or the download link from ChatGPT "
-                    "may have expired — those are short-lived, so ask the "
-                    "user to re-attach and try again. A bigger video or PDF "
-                    "(up to 1 GB) can be uploaded on the Media page of the "
-                    "antwork.io web app and then attached with `list_media` + "
-                    "`attach_media`."
-                )
-            }
-
-        duration_seconds = await _measure_video_duration(url, file.mime_type)
-        media_id, media_type = await asyncio.to_thread(
-            register_media_record,
-            wid,
-            url,
-            mime_type=file.mime_type or "application/octet-stream",
-            url_hint=file.file_name or None,
-            duration_seconds=duration_seconds,
-        )
-
-        response: dict[str, Any] = {
-            "success": True,
-            "url": url,
-            "mediaId": media_id,
-            "type": media_type,
-            "fileName": file.file_name,
-        }
-
-        if post_ids:
-            response.update(
-                await _attach_to_posts(wid, url, post_ids, updated_by=get_user_id())
-            )
-
-        return response
-    except Exception as e:
-        logger.error("[MCP attach_chatgpt_file] Error: %s", e, exc_info=True)
-        return {"error": "Failed to attach the file from ChatGPT."}
-
-
 _LOCAL_FILE_HINT = (
-    "If the file is on disk or in your code-execution sandbox, `request_upload_url` "
+    "If the file is on disk or in your code-execution sandbox, `add_media(upload={})` "
     "gives an address to send it to with one curl."
 )
 
@@ -5167,14 +5014,14 @@ def _mb(n: int) -> str:
 # video and PDF up to `videoPdfBytes`, the same ceiling the web has.
 _BIG_FILE_HINT = (
     f"Video and PDF up to {_mb(upload_size_cap_for_mime('video/mp4') or 0)} can still be "
-    "added: from a shell or sandbox, `request_upload_url` and one curl; otherwise "
+    "added: from a shell or sandbox, `add_media(upload={})` and one curl; otherwise "
     "ask the user to upload it on the Media page of the antwork.io web app, then "
-    "attach it with `list_media` + `attach_media`."
+    "attach it with `list_media` + `add_media(media_ids=[...])`."
 )
 
 
 def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
-    """The `upload_media` error for a URL that did not become a file.
+    """The `add_media(url=...)` error for a URL that did not become a file.
 
     One message per cause, each naming what to do next, because the old
     single "Failed to download file from URL" sent models back to the same
@@ -5229,136 +5076,307 @@ def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
     return out
 
 
-@mcp.tool(annotations=_annot("Upload media from URL", open_world=True))
+
+class UploadRequest(BaseModel):
+    """`add_media(upload=...)`: what is known about a file to be sent by curl.
+
+    Both optional. The endpoint reads the type from the bytes; when given, they
+    are checked against the caps before an address is issued.
+    """
+
+    mime_type: str | None = None
+    byte_size: int | None = None
+
+
+# The ChatGPT file argument, advertised as the plain object the Apps SDK
+# documents (`ChatGptFile`'s own schema), while the argument model still
+# accepts `null`. A model fills unused arguments with null often enough that
+# refusing it would fail calls that use another source.
+_ChatGptFileArg = Annotated[
+    ChatGptFile | None,
+    WithJsonSchema(
+        {
+            k: v
+            for k, v in ChatGptFile.model_json_schema().items()
+            if k not in ("title", "description")
+        }
+    ),
+]
+
+_ADD_MEDIA_SOURCES = "`file`, `url`, `upload`, or `media_ids` / `media_urls`"
+
+
+def _invalid_add_media(message: str) -> dict[str, Any]:
+    return {"error": "invalid_arguments", "message": message}
+
+
+@mcp.tool(
+    name="add_media",
+    annotations=_annot("Add media", open_world=True),
+    meta={"openai/fileParams": ["file"]},
+)
 @requires("media")
-async def upload_media(
-    image_url: str,
-    mime_type: str = "image/png",
+async def add_media(
+    file: _ChatGptFileArg = None,
+    url: str | None = None,
+    upload: UploadRequest | None = None,
+    media_ids: list[str] | None = None,
+    media_urls: list[str] | None = None,
     attach_to_post_ids: list[str] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Add a file to the workspace media library from a public HTTPS URL.
+    """Store a file in the workspace media library and attach it to posts, in one call.
 
-    Antwork downloads the URL server-side and stores it. Use this for
-    AI-generated content or anything else already reachable over HTTP.
-    `attach_to_post_ids` lists every draft the file goes on, so one call
-    stores it and attaches it to all of them; nothing already on a draft is
-    removed. The result says which posts got it (`attached`), which did not
-    and why (`notAttached`), and which still cannot publish
-    (`publishBlockers`).
+    Pass exactly one source:
+    - `file`: a file the user attached in ChatGPT. ChatGPT fills it in; Antwork
+      downloads it server-side.
+    - `url`: a public https link to an image, video or PDF. Antwork downloads it
+      server-side.
+    - `upload`: a file in a shell or code-execution sandbox. Returns a one-time
+      `uploadUrl` (10 minutes); `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'`
+      stores the file and attaches it, and its JSON response is the result.
+    - `media_ids` or `media_urls`: items already in the library (`list_media`).
 
-    For a file on disk or in a code-execution sandbox, `request_upload_url`
-    gives an address to send it to with one curl. Reading the file into this
-    call as base64 is not supported: it rides the transcript and is slow.
+    `attach_to_post_ids` lists every post the media goes on. It is added after
+    what each post already has; nothing is removed (`attach_media` sets the
+    exact list). The result says which posts got it (`attached`), which did not
+    and why (`notAttached`), and which still cannot publish (`publishBlockers`).
+    Reading a local file into this call as base64 is not supported.
 
-    Supported types:
-      - Images: image/png, image/jpeg, image/gif, image/webp, image/avif
-      - Videos: video/mp4, video/quicktime, video/webm
-      - Documents: application/pdf (LinkedIn document posts only)
+    Supported: PNG, JPEG, GIF, WebP and AVIF images (up to 10 MB); MP4, MOV and
+    WebM video and PDF (up to 1 GB by `upload`, 100 MB by `url` or `file`).
 
     Args:
-        image_url: Public HTTPS URL of the file. Despite the name, accepts images, videos, and PDFs.
-        mime_type: MIME type (e.g. "image/png", "application/pdf", "video/mp4").
-        attach_to_post_ids: Every draft to add the file to. Optional.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        file: The attachment, supplied by ChatGPT. Do not synthesize this; it
+            only arrives when the user attached a file.
+        url: Public HTTPS URL of the file.
+        upload: `{}` for a file to send with curl; `mime_type` and `byte_size`
+            are optional.
+        media_ids: Library media ids to add to the posts.
+        media_urls: Library media URLs to add to the posts.
+        attach_to_post_ids: Every post to add the media to.
+        workspace_id: Workspace ID or name. Optional if the user has only one.
     """
+    sources = [
+        name
+        for name, present in (
+            ("file", file is not None),
+            ("url", bool(url and url.strip())),
+            ("upload", upload is not None),
+            ("library", bool(media_ids) or bool(media_urls)),
+        )
+        if present
+    ]
+    if len(sources) != 1:
+        given = ", ".join(sources) if sources else "none"
+        return _invalid_add_media(
+            f"Pass exactly one source: {_ADD_MEDIA_SOURCES}. Got: {given}."
+        )
+
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
-    if not image_url:
-        return {"error": "image_url is required."}
     post_ids = _merge_post_ids(attach_to_post_ids)
     if isinstance(post_ids, dict):
         return post_ids
+
+    source = sources[0]
+    if source == "file":
+        return await _add_chatgpt_file(wid, file, post_ids)
+    if source == "url":
+        return await _add_from_url(wid, url.strip(), post_ids)
+    if source == "upload":
+        return await _add_upload_address(wid, upload, post_ids)
+    return await _add_library_items(wid, media_ids or [], media_urls or [], post_ids)
+
+
+async def _stored_response(
+    wid: str, url: str, post_ids: list[str], mime_type: str, url_hint: str | None, **extra: Any
+) -> dict[str, Any]:
+    """Register a stored file in the library, attach it, and say what happened."""
+    duration_seconds = await _measure_video_duration(url, mime_type)
+    media_id, media_type = await asyncio.to_thread(
+        register_media_record,
+        wid,
+        url,
+        mime_type=mime_type,
+        url_hint=url_hint,
+        duration_seconds=duration_seconds,
+    )
+    response: dict[str, Any] = {
+        "success": True,
+        "url": url,
+        "mediaId": media_id,
+        "type": media_type,
+        **extra,
+    }
+    if post_ids:
+        response.update(await _attach_to_posts(wid, url, post_ids, updated_by=get_user_id()))
+    return response
+
+
+async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) -> dict[str, Any]:
+    """`add_media(file=...)`: download a ChatGPT attachment server-side.
+
+    The only local-file path on ChatGPT: its tool runtime has no shell holding
+    the attachment, so an upload address has nothing to send. The bytes never
+    enter the conversation, so a 100 MB video costs the same context as a 10 KB
+    one.
+
+    KNOWN LIMITATION: the ChatGPT mobile apps send a placeholder string with no
+    URL, an OpenAI bug (openai/openai-apps-sdk-examples#185). The refusal below
+    routes the user to the web app.
+    """
+    if not _is_chatgpt_file_url(file.download_url):
+        # The mobile placeholder lands here: `download_url` is a bare token
+        # like "chat_upload", which is a valid string and so passes schema
+        # validation, but is not a URL and never will be.
+        # The SHAPE, never the value: a working `download_url` is a signed
+        # URL and therefore a credential. Scheme and host are what
+        # discriminate between the known failures, and logging only
+        # `client` and `file_id` is what made the first real occurrence
+        # take a log dig, a PostHog query and a code read to identify.
+        logger.warning(
+            "[MCP add_media file] unusable download_url "
+            "(client=%r, scheme=%r, host=%r, file_id_scheme=%r, url_is_file_id=%s)",
+            get_client_name(),
+            _url_scheme(file.download_url),
+            _url_host(file.download_url),
+            _url_scheme(file.file_id),
+            file.download_url == file.file_id,
+        )
+        return {
+            "error": (
+                "ChatGPT did not send a fetchable file reference, so there are "
+                "no bytes to download. The user can add the file in Antwork: "
+                "the post's `mediaUrl` opens it in the composer with media open, "
+                "and `libraryUrl` is the Media page, after which `list_media` and "
+                "`add_media(media_ids=[...])` put it on the post. If the image is "
+                "already hosted somewhere public, `add_media(url=...)` works "
+                "instead."
+            ),
+            "recoverable": True,
+            "libraryUrl": _workspace_page_url(wid, "media"),
+            **(
+                {"mediaUrl": _post_edit_url(wid, post_ids[0], "media")}
+                if post_ids
+                else {}
+            ),
+        }
+
+    try:
+        logger.info(
+            "[MCP add_media file] workspace=%s file_id=%s mime=%s",
+            wid, file.file_id, file.mime_type,
+        )
+        try:
+            url = await asyncio.wait_for(
+                asyncio.to_thread(upload_from_url, wid, file.download_url, prefix="upload"),
+                timeout=120,
+            )
+        except asyncio.TimeoutError:
+            # error-reporting: log-only — no `exc_info`, so the bridge in
+            # `analytics/errors.py` leaves it alone. A slow fetch from
+            # OpenAI's file host is their latency, not a line of our code.
+            logger.error("[MCP add_media file] download timed out after 120s")
+            return {"error": "Downloading the file from ChatGPT timed out after 120 seconds."}
+
+        if not url:
+            # `upload_from_url` returns None for both "too big" and "fetch
+            # failed", and the caps are the interesting half of that.
+            return {
+                "error": (
+                    "Could not store the file. It may exceed the size limit "
+                    "(10 MB for images, 100 MB for video and PDF from a "
+                    "ChatGPT attachment), or the download link from ChatGPT "
+                    "may have expired — those are short-lived, so ask the "
+                    "user to re-attach and try again. A bigger video or PDF "
+                    "(up to 1 GB) can be uploaded on the Media page of the "
+                    "antwork.io web app and then attached with `list_media` + "
+                    "`add_media(media_ids=[...])`."
+                )
+            }
+
+        return await _stored_response(
+            wid,
+            url,
+            post_ids,
+            file.mime_type or "application/octet-stream",
+            file.file_name or None,
+            fileName=file.file_name,
+        )
+    except Exception as e:
+        logger.error("[MCP add_media file] Error: %s", e, exc_info=True)
+        return {"error": "Failed to store the file from ChatGPT."}
+
+
+async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[str, Any]:
+    """`add_media(url=...)`: fetch a public link server-side (SSRF-safe)."""
     wait = url_fetch_limiter.retry_after(get_user_id())
     if wait:
-        logger.warning("[MCP upload_media] rate limited user=%s", get_user_id())
+        logger.warning("[MCP add_media url] rate limited user=%s", get_user_id())
         return {
             "error": (
                 f"Too many URL uploads in a short time. Try again in {max(1, round(wait / 60))} "
-                "minute(s), or use request_upload_url for local files."
+                "minute(s), or use `add_media(upload={})` for local files."
             )
         }
     try:
-        logger.info("[MCP upload_media] workspace=%s, url=%s, mime=%s", wid, image_url, mime_type)
+        logger.info("[MCP add_media url] workspace=%s host=%s", wid, _url_host(source_url))
         try:
-            url = await asyncio.wait_for(
-                asyncio.to_thread(fetch_and_upload_from_url, wid, image_url, prefix="upload"),
+            stored = await asyncio.wait_for(
+                asyncio.to_thread(fetch_and_upload_from_url, wid, source_url, prefix="upload"),
                 timeout=60,
             )
-            if isinstance(url, UrlUploadFailure):
-                return _url_upload_failure_response(url)
         except asyncio.TimeoutError:
             # error-reporting: log-only — deliberately. No `exc_info`, so the
             # bridge in `analytics/errors.py` leaves it alone: a 60s timeout
             # fetching a user-supplied URL is a slow remote host, not a line of
             # our code anyone would change.
-            logger.error("[MCP upload_media] upload timed out after 60s")
+            logger.error("[MCP add_media url] upload timed out after 60s")
             return {"error": "Upload timed out after 60 seconds."}
-        logger.info("[MCP upload_media] Uploaded to: %s", url)
+        if isinstance(stored, UrlUploadFailure):
+            return _url_upload_failure_response(stored)
 
-        duration_seconds = await _measure_video_duration(url, mime_type)
-        media_id, media_type = await asyncio.to_thread(
-            register_media_record,
-            wid,
-            url,
-            mime_type=mime_type,
-            url_hint=image_url,
-            duration_seconds=duration_seconds,
-        )
-        logger.info("[MCP upload_media] Media doc created: %s (type=%s)", media_id, media_type)
-        response: dict[str, Any] = {"success": True, "url": url, "mediaId": media_id, "type": media_type}
-        if post_ids:
-            response.update(
-                await _attach_to_posts(wid, url, post_ids, updated_by=get_user_id())
-            )
-        return response
+        # The type was read from the bytes when the file was stored; the
+        # library record and the duration probe take it from the stored URL.
+        return await _stored_response(wid, stored, post_ids, _mime_from_stored_url(stored), source_url)
     except Exception as e:
-        logger.error("[MCP upload_media] Error: %s", e, exc_info=True)
+        logger.error("[MCP add_media url] Error: %s", e, exc_info=True)
         return {"error": "Failed to upload media."}
 
 
-@mcp.tool(annotations=_annot("Request signed upload URL"))
-@requires("media")
-async def request_upload_url(
-    mime_type: str | None = None,
-    byte_size: int | None = None,
-    attach_to_post_ids: list[str] | None = None,
-    workspace_id: str | None = None,
+_EXT_TO_MIME = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "gif": "image/gif",
+    "webp": "image/webp",
+    "avif": "image/avif",
+    "mp4": "video/mp4",
+    "mov": "video/quicktime",
+    "webm": "video/webm",
+    "pdf": "application/pdf",
+}
+
+
+def _mime_from_stored_url(stored_url: str) -> str:
+    """The type of a file we stored, from the extension our store gave it."""
+    path = unquote(urlparse(stored_url).path)
+    ext = path.rsplit(".", 1)[-1].lower() if "." in path.rsplit("/", 1)[-1] else ""
+    return _EXT_TO_MIME.get(ext, "application/octet-stream")
+
+
+async def _add_upload_address(
+    wid: str, upload: UploadRequest, post_ids: list[str]
 ) -> dict[str, Any]:
-    """An address a shell or code-execution sandbox sends a file to, with one curl.
-
-    For a file on disk, or attached to the chat in a sandbox. Call this once
-    per file, with every draft the file goes on in `attach_to_post_ids`, then
-    run the returned `instruction`:
-
-        curl -sS -X PUT --data-binary @<local_path> '<uploadUrl>'
+    """`add_media(upload=...)`: a one-time address for one curl.
 
     That one request stores the file, adds it to the library and attaches it
-    to every listed post. Its JSON response is the result (`mediaId`, `url`,
-    `attached`, `notAttached`, `publishBlockers`); no further Antwork call is
-    needed. The address works once, for 10 minutes. The file type is read from
-    the bytes, so `mime_type` and `byte_size` are optional; when given, they
-    are checked against the caps before the address is issued.
-
-    Bytes go straight to storage and never enter the chat transcript. Where
-    nothing can run curl, the user adds the file at the post's `mediaUrl`;
-    `attach_chatgpt_file` takes a file attached in ChatGPT and `upload_media`
-    a public URL.
-
-    Supported: PNG, JPEG, GIF, WebP and AVIF images (up to 10 MB); MP4, MOV
-    and WebM video and PDF documents (up to 1 GB).
-
-    Args:
-        mime_type: The file's type, if known. Optional.
-        byte_size: The file's size in bytes, if known. Optional.
-        attach_to_post_ids: Every draft to attach the file to. Optional.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    to every listed post (`app/uploads/router.py`); its JSON response is the
+    result, so no further Antwork call is needed.
     """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
+    mime_type, byte_size = upload.mime_type, upload.byte_size
     cap = None
     if mime_type:
         cap = upload_size_cap_for_mime(mime_type)
@@ -5381,28 +5399,24 @@ async def request_upload_url(
                 )
             }
 
-    post_ids = _merge_post_ids(attach_to_post_ids)
-    if isinstance(post_ids, dict):
-        return post_ids
-
     try:
-        token = mint_upload_ticket(get_user_id(), wid, post_ids)
-    except RuntimeError:
-        logger.exception("[MCP request_upload_url] cannot mint an upload ticket")
+        ticket = await asyncio.to_thread(mint_upload_ticket, get_user_id(), wid, post_ids)
+    except Exception:
+        logger.exception("[MCP add_media upload] cannot mint an upload ticket")
         return {
             "error": (
                 "Antwork could not issue an upload address. The user can add the "
                 "file at the post's `mediaUrl` (the post in the Antwork composer "
                 "with media open) or on the Media page at `libraryUrl`; "
-                "`upload_media` takes a public URL."
+                "`add_media(url=...)` takes a public URL."
             ),
             "libraryUrl": _workspace_page_url(wid, "media"),
         }
 
-    upload_url = f"{AGENT_PUBLIC_URL}/uploads/{token}"
+    upload_url = f"{AGENT_PUBLIC_URL}/uploads/{ticket}"
     upload_host = urlparse(AGENT_PUBLIC_URL).hostname or AGENT_PUBLIC_URL
     logger.info(
-        "[MCP request_upload_url] workspace=%s posts=%d mime=%s size=%s",
+        "[MCP add_media upload] workspace=%s posts=%d mime=%s size=%s",
         wid, len(post_ids), mime_type, byte_size,
     )
     return {
@@ -5434,90 +5448,67 @@ async def request_upload_url(
     }
 
 
-@mcp.tool(annotations=_annot("Finalize signed upload"))
-@requires("media")
-async def register_uploaded_media(
-    gcs_path: str,
-    mime_type: str,
-    byte_size: int,
-    workspace_id: str | None = None,
-    attach_to_post_id: str | None = None,
-    attach_to_post_ids: list[str] | None = None,
+def _is_workspace_storage_url(media_url: str, wid: str) -> bool:
+    """A Firebase Storage download URL for an object under this workspace."""
+    try:
+        parsed = urlparse(media_url)
+    except ValueError:
+        # error-reporting: log-only — an unparseable string is simply not one.
+        return False
+    if parsed.scheme != "https" or (parsed.hostname or "").lower() != "firebasestorage.googleapis.com":
+        return False
+    _, sep, encoded = parsed.path.partition("/o/")
+    return bool(sep) and unquote(encoded).startswith(f"workspaces/{wid}/")
+
+
+async def _add_library_items(
+    wid: str, media_ids: list[str], media_urls: list[str], post_ids: list[str]
 ) -> dict[str, Any]:
-    """Validate a signed-PUT upload and register it in the workspace media library.
+    """`add_media(media_ids=... | media_urls=...)`: append library items to posts.
 
-    Finishes an upload made to a signed storage URL (`signedUrl` + `gcsPath`).
-    `request_upload_url` now returns an `uploadUrl` that needs no second call,
-    so this is only for a signed URL issued earlier. Verifies the GCS object
-    exists, matches the declared mime + size, attaches a download token, and
-    writes the workspace media record.
-
-    `attach_to_post_ids` lists every draft the file goes on; it is added after
-    whatever each already has, and nothing attached is removed (unlike
-    `attach_media`, which sets the whole list). A post that cannot take it
-    (another workspace, already published) is listed in `notAttached` while
-    the media record still lands, so `attach_media` can retry cleanly.
-
-    Args:
-        gcs_path: The path returned by request_upload_url (under
-            workspaces/{wid}/media/). Refused if it points outside this
-            workspace's prefix.
-        mime_type: Same value passed to request_upload_url. Checked
-            against the object's stored Content-Type.
-        byte_size: Same value passed to request_upload_url. Checked
-            against the object's actual byte length.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        attach_to_post_id: One draft; the older spelling of the list below.
-        attach_to_post_ids: Every draft to add the new media to.
+    Every item is checked against the workspace: an id must name a media doc
+    in it, a URL must be one of its library files or its storage. One that is
+    not is listed in `notFound`, and the rest still go on the posts.
     """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    post_ids = _merge_post_ids(attach_to_post_ids, attach_to_post_id)
-    if isinstance(post_ids, dict):
-        return post_ids
-
-    result = await asyncio.to_thread(
-        finalize_signed_upload, wid, gcs_path, mime_type, byte_size
-    )
-    if result is None:
-        return {
-            "error": (
-                "Failed to finalize upload. The object may not exist at gcs_path, "
-                "its Content-Type or size may not match what you declared, or the "
-                "path may be outside your workspace prefix. Re-check the curl PUT "
-                "succeeded with HTTP 200 and the matching Content-Type header."
-            )
-        }
-    download_url, actual_size = result
-
-    duration_seconds = await _measure_video_duration(download_url, mime_type)
-    media_id, media_type = await asyncio.to_thread(
-        register_media_record,
-        wid,
-        download_url,
-        mime_type=mime_type,
-        url_hint=None,
-        duration_seconds=duration_seconds,
-    )
-    logger.info(
-        "[MCP register_uploaded_media] workspace=%s media_id=%s type=%s size=%d",
-        wid, media_id, media_type, actual_size,
-    )
-
-    response: dict[str, Any] = {
-        "success": True,
-        "url": download_url,
-        "mediaId": media_id,
-        "type": media_type,
-        "byteSize": actual_size,
-    }
-
-    if post_ids:
-        response.update(
-            await _attach_to_posts(wid, download_url, post_ids, updated_by=get_user_id())
+    if not post_ids:
+        return _invalid_add_media(
+            "`media_ids` / `media_urls` are already in the library; pass "
+            "`attach_to_post_ids` with the posts to add them to."
         )
 
+    urls: list[str] = []
+    not_found: list[str] = []
+    for mid in dict.fromkeys(m.strip() for m in media_ids if isinstance(m, str) and m.strip()):
+        item = await asyncio.to_thread(get_media_by_id, mid)
+        if not item or item.get("workspaceId") != wid or not item.get("url"):
+            not_found.append(mid)
+        elif item["url"] not in urls:
+            urls.append(item["url"])
+
+    wanted = list(dict.fromkeys(u.strip() for u in media_urls if isinstance(u, str) and u.strip()))
+    if wanted:
+        in_library = await asyncio.to_thread(get_media_types_by_url, wid, wanted)
+        for media_url in wanted:
+            if media_url in in_library or _is_workspace_storage_url(media_url, wid):
+                if media_url not in urls:
+                    urls.append(media_url)
+            else:
+                not_found.append(media_url)
+
+    if not urls:
+        return {
+            "error": "media_not_found",
+            "message": (
+                "None of those are in this workspace's media library. `list_media` "
+                "lists what is there."
+            ),
+            "notFound": not_found,
+        }
+
+    result = await _attach_to_posts(wid, urls, post_ids, updated_by=get_user_id())
+    response: dict[str, Any] = {"success": True, "mediaUrls": urls, **result}
+    if not_found:
+        response["notFound"] = not_found
     return response
 
 
@@ -5873,7 +5864,7 @@ _INSTRUMENTED_TOOL_COUNT = _instrument_registered_tools(mcp)
 def _inline_schema_refs(server) -> int:
     """Rewrite every advertised input schema without `$ref` / `$defs`.
 
-    A Pydantic model parameter (`ChatGptFile` on `attach_chatgpt_file`) is
+    A Pydantic model parameter (`UploadRequest` on `add_media`) is
     emitted as `{"$ref": "#/$defs/ChatGptFile"}`, a property with no `type`.
     Anthropic's connector directory asks for a `type` on every parameter,
     and OpenAI's Apps SDK documents a file

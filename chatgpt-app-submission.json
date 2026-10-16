@@ -272,52 +272,16 @@
         "destructive_justification": "Sets the full list of media on a draft, so any attachment not in the new list is removed from the post, and an empty list removes them all. The files stay in the media library."
       }
     },
-    "attach_chatgpt_file": {
+    "add_media": {
       "annotations": {
         "readOnlyHint": false,
         "openWorldHint": true,
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Stores a file the user attached in ChatGPT into the workspace media library and can attach it to a draft.",
-        "open_world_justification": "Downloads the file the user attached in ChatGPT from OpenAI's file storage before saving it to the workspace library.",
-        "destructive_justification": "When given a post, it adds the new file to the media the post already has and removes nothing. The file itself is only added to the library."
-      }
-    },
-    "upload_media": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Downloads a file from a public HTTPS URL, adds it to the workspace media library and can attach it to drafts.",
-        "open_world_justification": "Downloads the file from the public HTTPS URL the user or model provides, which is an arbitrary external host, then stores a copy in the workspace library.",
-        "destructive_justification": "Only adds a new media item to the library. When given posts, it adds the file to the media each post already has and removes nothing."
-      }
-    },
-    "request_upload_url": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Issues a short-lived, single-use upload address on Antwork's own API; a file sent to it is stored in the workspace library and attached to the drafts named when the address was issued.",
-        "open_world_justification": "Issues a credential scoped to Antwork's own API and the user's own workspace, and creates nothing publicly visible.",
-        "destructive_justification": "Returns a time-limited upload address. An upload to it adds a file to the library and to the media of the named drafts, and removes nothing."
-      }
-    },
-    "register_uploaded_media": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Validates a completed signed upload and records the resulting media item in the workspace library.",
-        "open_world_justification": "Registers the file in Antwork's own private storage and publishes nothing.",
-        "destructive_justification": "When given a post, it adds the new file to the media the post already has and removes nothing. The file itself is only added to the library."
+        "read_only_justification": "Adds a file to the workspace media library and to the drafts the user names: a file attached in ChatGPT, a file at a public HTTPS URL, a file sent to a single-use upload address it issues, or items already in the library.",
+        "open_world_justification": "Downloads the file from the ChatGPT attachment's OpenAI file storage or from the public HTTPS URL the user provides, which is an arbitrary external host, before saving a copy in the workspace library. Nothing is published.",
+        "destructive_justification": "Only adds: a new item to the library, and that media to each named draft after what the draft already has. Nothing is removed or overwritten; setting or clearing a draft's media is the separate attach_media tool."
       }
     },
     "delete_media": {
@@ -416,7 +380,7 @@
       "file_attachment_urls": [
         "https://antwork.io/demo-social-image.png"
       ],
-      "tools_triggered": "get_post_context, create_post, attach_chatgpt_file",
+      "tools_triggered": "get_post_context, create_post, add_media",
       "expected_output": "Stores the uploaded image in the workspace media library, attaches it to the new draft, and replies with the caption and a link to open the draft in Antwork. Nothing is published.",
       "expected_output_url": null
     },

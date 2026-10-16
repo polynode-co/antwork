@@ -1,7 +1,7 @@
 """Attaching a chat file on ChatGPT, and the three ways it dead-ended.
 
 A real prd session on 2026-08-31 (19:19-19:21 Madrid): `create_post` ok,
-`attach_chatgpt_file` refused, `get_post` ok — and the model then told the user
+`attach_chatgpt_file` (now `add_media(file=...)`) refused, `get_post` ok — and the model then told the user
 "use Add media on the post card above", which on ChatGPT does nothing at all.
 The user was left with a drafted post, an unattached image and no working path.
 
@@ -42,7 +42,7 @@ class TestGetPostRoutesToTheComposer:
         assert "tell the user to drop the file on Add media" not in doc
 
 
-class TestAttachChatgptFileRefusal:
+class TestChatgptFileRefusal:
     """The refusal has to be diagnosable and has to route somewhere that works."""
 
     def test_logs_the_shape_of_the_rejected_reference(self):
@@ -55,7 +55,7 @@ class TestAttachChatgptFileRefusal:
 
     def test_never_logs_the_url_itself(self):
         # A working `download_url` is a signed URL, i.e. a credential.
-        warn = SERVER[SERVER.index("[MCP attach_chatgpt_file] unusable download_url") :][:600]
+        warn = SERVER[SERVER.index("[MCP add_media file] unusable download_url") :][:600]
         assert "file.download_url," not in warn
 
     def test_stops_blaming_the_mobile_apps(self):
@@ -71,7 +71,7 @@ class TestAttachChatgptFileRefusal:
         assert "`mediaUrl`" in refusal
         assert "Add media" not in refusal
         assert "Media page" in refusal and '"libraryUrl"' in refusal
-        assert "list_media" in refusal and "attach_media" in refusal
+        assert "list_media" in refusal and "add_media(media_ids=" in refusal
 
 
 class TestHandshakeNameSurvivesTheInstance:

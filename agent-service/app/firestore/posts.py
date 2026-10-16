@@ -590,17 +590,18 @@ def get_workspace_media(
     return items, next_cursor
 
 
-def append_media_to_post(post_id: str, media_url: str, updated_by: str) -> None:
-    """Add one media URL to a post, keeping what is already attached.
+def append_media_to_post(post_id: str, media_url: str | list[str], updated_by: str) -> None:
+    """Add media URLs to a post, keeping what is already attached.
 
-    For the upload-then-attach paths (`attach_chatgpt_file`,
-    `register_uploaded_media`). They used `attach_media_to_post([url])`, which
-    REPLACES the list, so uploading a second image for a carousel silently
-    dropped the first. ArrayUnion appends atomically and skips a URL that is
-    already there, so two uploads landing together cannot overwrite each other.
+    For `add_media` and the upload endpoint. The upload paths used to call
+    `attach_media_to_post([url])`, which REPLACES the list, so uploading a
+    second image for a carousel silently dropped the first. ArrayUnion appends
+    atomically and skips a URL that is already there, so two uploads landing
+    together cannot overwrite each other.
     """
+    urls = [media_url] if isinstance(media_url, str) else list(media_url)
     get_db().collection("posts").document(post_id).update({
-        "content.mediaUrls": ArrayUnion([media_url]),
+        "content.mediaUrls": ArrayUnion(urls),
         "updatedAt": SERVER_TIMESTAMP,
         "updatedBy": updated_by,
     })

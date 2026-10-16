@@ -27,8 +27,8 @@ describe('Instagram is JPEG-only', () => {
   // The Content Publishing API accepts JPEG and nothing else — no PNG, no GIF,
   // no WEBP. This matters more than it looks: `adaptImageForPlatform` converts
   // an image only when its type is NOT in `mimeTypes`, so listing PNG here
-  // meant PNGs passed through unconverted, and MCP's `upload_media` defaults to
-  // `image/png`. Every AI-generated image would have been rejected.
+  // meant PNGs passed through unconverted, and most AI-generated images reach
+  // MCP's `add_media` as `image/png`. Every one of them would have been rejected.
   it('does not list png as a supported image type', () => {
     expect(PLATFORM_SPECS.instagram.mediaTypes.image!.mimeTypes).not.toContain('image/png')
     expect(PLATFORM_SPECS.instagram.mediaTypes.image!.extensions).not.toContain('.png')

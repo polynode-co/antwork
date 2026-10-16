@@ -2,8 +2,8 @@
 
 The sandbox path used to be `request_upload_url` → PUT to
 storage.googleapis.com → `register_uploaded_media` → `attach_media` per extra
-post. These pin the one-request replacement: the ticket is the only auth and
-works once, the body streams (never held whole) under the per-type cap, the
+post. These pin the one-request replacement (`add_media(upload=...)` mints the
+ticket): the ticket is the only auth, an opaque id, and works once, the body streams (never held whole) under the per-type cap, the
 type is read from the bytes, and every post on the ticket gets the file or is
 listed with the reason it did not.
 """
@@ -64,35 +64,41 @@ POSTS = {
 }
 
 
+class _Spent:
+    """The ids of the tickets the fake collection holds as used."""
+
+    def __init__(self, db):
+        self._db = db
+
+    def __eq__(self, other):
+        return {k for k, v in self._db.docs.items() if v.get("used")} == other
+
+
 @pytest.fixture
-def env(monkeypatch):
+def env(monkeypatch, ticket_db):
     FakeUpload.instances = []
-    spent: set[str] = set()
     appended: list[tuple[str, str, str]] = []
     registered: list[dict] = []
-
-    def consume(ticket):
-        if ticket.jti in spent:
-            return False
-        spent.add(ticket.jti)
-        return True
 
     def register(wid, url, **kw):
         registered.append({"wid": wid, "url": url, **kw})
         return "media-1", "video" if kw["mime_type"].startswith("video/") else "image"
 
     monkeypatch.setattr(upload_router, "StreamingMediaUpload", FakeUpload)
-    monkeypatch.setattr(upload_router, "consume_upload_ticket", consume)
     monkeypatch.setattr(upload_router, "register_media_record", register)
     monkeypatch.setattr(server, "get_post_by_id", POSTS.get)
-    monkeypatch.setattr(server, "append_media_to_post", lambda pid, url, by: appended.append((pid, url, by)))
+    def append(pid, urls, by):
+        (url,) = urls  # one upload is one file
+        appended.append((pid, url, by))
+
+    monkeypatch.setattr(server, "append_media_to_post", append)
 
     async def no_probe(url, mime):
         return None
 
     monkeypatch.setattr(server, "_measure_video_duration", no_probe)
     upload_router.upload_limiter._hits.clear()
-    return {"appended": appended, "registered": registered, "spent": spent}
+    return {"appended": appended, "registered": registered, "spent": _Spent(ticket_db)}
 
 
 def _url(post_ids=("p1", "p2"), ttl=600) -> str:
@@ -164,7 +170,18 @@ class TestTicket:
         again = _put(path, PNG)
         assert again.status_code == 410
         assert again.json()["error"] == "ticket_used"
-        assert FakeUpload.instances[1].aborted and not FakeUpload.instances[1].finished
+        # Refused on arrival, before any byte goes to storage.
+        assert len(FakeUpload.instances) == 1
+
+    def test_a_racing_second_upload_loses_and_is_deleted(self, env):
+        # Both PUTs read the ticket as unused; the transaction lets one spend it.
+        ticket = tickets.get_upload_ticket(_url().rsplit("/", 1)[1])
+        assert tickets.consume_upload_ticket(ticket.id) is True
+        res = asyncio.run(upload_router._stream_and_store(ticket, _StreamingRequest(PNG), None))
+        assert res.status_code == 410
+        (upload,) = FakeUpload.instances
+        assert upload.aborted and not upload.finished
+        assert env["registered"] == [] and env["appended"] == []
 
     def test_expired_is_410(self, env):
         res = _put(_url(ttl=-1), PNG)
@@ -172,19 +189,32 @@ class TestTicket:
         assert res.json()["error"] == "ticket_expired"
         assert FakeUpload.instances == []
 
-    def test_tampered_is_401(self, env):
+    def test_an_unknown_id_is_401(self, env):
         path = _url()
-        payload, sig = path.rsplit("/", 1)[1].split(".")
-        forged = f"/uploads/{payload[:-2]}AA.{sig}"
-        res = _put(forged, PNG)
+        guessed = path[:-2] + ("AA" if not path.endswith("AA") else "BB")
+        res = _put(guessed, PNG)
         assert res.status_code == 401
         assert res.json()["error"] == "invalid_ticket"
+        assert FakeUpload.instances == []
+
+    def test_the_address_names_no_user_or_workspace(self, env):
+        path = _url()
+        assert UID not in path and WID not in path and "." not in path
+
+    def test_a_ticket_store_failure_is_503(self, env, monkeypatch):
+        def broken(_id):
+            raise RuntimeError("firestore down")
+
+        monkeypatch.setattr(upload_router, "get_upload_ticket", broken)
+        res = _put(_url(), PNG)
+        assert res.status_code == 503
+        assert FakeUpload.instances == []
 
     def test_garbage_is_401(self, env):
         assert _put("/uploads/not-a-token", PNG).status_code == 401
 
-    def test_another_intents_token_is_401(self, env):
-        # A social-connect token is signed with the same secret.
+    def test_a_signed_token_is_401(self, env):
+        # The old ticket format: a signed payload, like a social-connect token.
         res = _put(f"/uploads/{mint_connect_token(UID, WID)}", PNG)
         assert res.status_code == 401
 
@@ -282,7 +312,7 @@ class _StreamingRequest:
 
 
 def _stream(*parts: bytes, disconnect_after: bool = False, post_ids=("p1", "p2")):
-    ticket = tickets.verify_upload_ticket(_url(post_ids).rsplit("/", 1)[1])
+    ticket = tickets.get_upload_ticket(_url(post_ids).rsplit("/", 1)[1])
     req = _StreamingRequest(*parts, disconnect_after=disconnect_after)
     return asyncio.run(upload_router._stream_and_store(ticket, req, None))
 

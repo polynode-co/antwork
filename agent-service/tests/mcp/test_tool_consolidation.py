@@ -31,6 +31,11 @@ REMOVED = {
     "set_tiktok_post_options",
     "report_ui_error",
     "upload_media_inline",
+    # Folded into `add_media` (2026-10-16).
+    "upload_media",
+    "attach_chatgpt_file",
+    "request_upload_url",
+    "register_uploaded_media",
 }
 
 
@@ -55,7 +60,9 @@ def test_removed_tools_stay_removed():
 
 
 def test_merged_tools_exist():
-    assert {"list_posts", "get_engagement_history", "update_workspace", "get_workspace_settings"} <= set(_tools())
+    assert {
+        "list_posts", "get_engagement_history", "update_workspace", "get_workspace_settings", "add_media",
+    } <= set(_tools())
 
 
 def test_model_facing_tools_are_not_hidden():
@@ -183,14 +190,14 @@ def test_every_parameter_declares_a_type(name):
 
 
 def test_chatgpt_file_schema_keeps_the_apps_sdk_shape():
-    file_schema = _tools()["attach_chatgpt_file"].parameters["properties"]["file"]
+    file_schema = _tools()["add_media"].parameters["properties"]["file"]
     assert file_schema["type"] == "object"
     assert set(file_schema["properties"]) == {"download_url", "file_id", "mime_type", "file_name"}
     assert sorted(file_schema["required"]) == ["download_url", "file_id"]
 
 
 def test_inlining_does_not_change_argument_validation():
-    tool = _tools()["attach_chatgpt_file"]
+    tool = _tools()["add_media"]
     parsed = tool.fn_metadata.arg_model.model_validate(
         {"file": {"download_url": "https://x/y", "file_id": "f1", "size": 3}}
     )

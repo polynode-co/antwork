@@ -114,11 +114,10 @@ _IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".bmp")
 # names the tools, because the failure mode we're fixing is the model
 # publishing anyway rather than stopping to attach something.
 _FIX_HINT = (
-    "Attach media first, then retry: use `list_media` to find something already "
-    "in the workspace and `attach_media(post_id, media_urls)`, or `upload_media"
-    "(image_url=...)` for a public URL. A file attached to a ChatGPT chat goes "
-    "through `attach_chatgpt_file`; a local file you can run code with goes "
-    "through `request_upload_url(attach_to_post_ids=[...])` and one curl PUT. "
+    "Attach media first, then retry: `add_media(attach_to_post_ids=[...])` with "
+    "one source: `media_ids` for something already in the workspace (`list_media`), "
+    "`url` for a public URL, `file` for a file attached to a ChatGPT chat, or "
+    "`upload={}` and one curl PUT for a local file you can run code with. "
     "`mediaUrl` opens this post in the Antwork composer with media open, where "
     "the user can add the file themselves. Do NOT retry publishing until the "
     "post has media — the platform will reject it every time."
@@ -196,7 +195,7 @@ def media_rules_for(platform: str) -> dict | None:
     """Public per-platform rule block, safe to surface on a tool result.
 
     Includes the accepted formats and size ceilings per media type, because the
-    model choosing what to attach has no other way to know them — `upload_media`
+    model choosing what to attach has no other way to know them — `add_media`
     enforces Antwork's own caps (10 MB images, 100 MB video/PDF) and reports
     those, but says nothing about the platform's, which are lower in places:
     Facebook takes 4 MB images, Instagram is JPEG-only.
@@ -611,11 +610,11 @@ def _media_word(requires: str) -> str:
 def _chat_media_paths() -> str:
     """The ways a file reaches a draft from chat, for the model to pick from."""
     return (
-        "A file already in their Antwork library attaches with `list_media` + "
-        "`attach_media`; a file attached to a ChatGPT chat with "
-        "`attach_chatgpt_file`; a local file you can run code with through "
-        "`request_upload_url` and one `curl -X PUT`, which attaches it to "
-        "every post listed in `attach_to_post_ids`."
+        "`add_media` attaches in one call to every post listed in "
+        "`attach_to_post_ids`: a file already in their Antwork library with "
+        "`media_ids` (from `list_media`); a file attached to a ChatGPT chat "
+        "with `file`; a local file you can run code with through `upload={}` "
+        "and one `curl -X PUT`."
     )
 
 

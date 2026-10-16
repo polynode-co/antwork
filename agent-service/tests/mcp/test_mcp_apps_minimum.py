@@ -52,7 +52,7 @@ def test_no_tool_carries_ui_meta():
         meta = tool.meta or {}
         assert "ui" not in meta, tool.name
         # ChatGPT's spellings of the same thing. `openai/fileParams` on
-        # attach_chatgpt_file is a file argument, not a UI, and stays.
+        # add_media is a file argument, not a UI, and stays.
         for key in ("openai/outputTemplate", "openai/visibility", "openai/widgetDomain", "openai/widgetCSP"):
             assert key not in meta, (tool.name, key)
 

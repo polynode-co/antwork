@@ -52,9 +52,9 @@ class TestMediaNextStep:
 
     def test_offers_every_chat_path(self):
         step = rules.media_next_step("instagram", MEDIA_URL)
-        assert "attach_chatgpt_file" in step
-        assert "request_upload_url" in step and "attach_to_post_ids" in step
-        assert "list_media" in step and "attach_media" in step
+        assert "add_media" in step and "attach_to_post_ids" in step
+        assert "`file`" in step and "`upload={}`" in step and "`media_ids`" in step
+        assert "list_media" in step
 
     def test_video_only_platforms_ask_for_a_video(self):
         assert "TikTok needs a video" in rules.media_next_step("tiktok", MEDIA_URL)
@@ -74,7 +74,7 @@ class TestMediaFirstNotice:
         assert notice["requires"] == "media"
         assert "Before drafting, ask the user" in notice["message"]
         assert "`mediaUrl`" in notice["howToAdd"]
-        assert "attach_chatgpt_file" in notice["howToAdd"]
+        assert "add_media" in notice["howToAdd"]
 
 
 @pytest.fixture

@@ -1,0 +1,414 @@
+"""`add_media`: every way of adding media is one call, onto any number of posts.
+
+It replaced four tools on 2026-10-16: `upload_media` (a public URL),
+`attach_chatgpt_file` (a ChatGPT attachment), `request_upload_url` (a one-time
+address for curl) and `register_uploaded_media` (finishing a signed storage
+upload, no longer needed since the upload endpoint streams any size). Library
+items append through it too; `attach_media` stays only for setting the exact
+list. These pin that each source still does what its old tool did, that the
+sources are exclusive, and that the old names stay gone.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from app.analytics import mcp_results
+from app.mcp import context, server
+from app.storage.firebase_storage import UrlUploadFailure
+from app.uploads import tickets
+
+WID = "ws-1"
+URL = "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-1%2Fmedia%2Fa.png?alt=media&token=t"
+URL2 = "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-1%2Fmedia%2Fb.mp4?alt=media&token=u"
+POSTS = {
+    "p1": {"id": "p1", "workspaceId": WID, "platform": "linkedin", "status": "draft"},
+    "p2": {"id": "p2", "workspaceId": WID, "platform": "instagram", "status": "scheduled"},
+    "p-live": {"id": "p-live", "workspaceId": WID, "platform": "x", "status": "published"},
+    "p-other": {"id": "p-other", "workspaceId": "ws-2", "platform": "x", "status": "draft"},
+}
+MEDIA = {
+    "m-a": {"id": "m-a", "workspaceId": WID, "url": URL},
+    "m-b": {"id": "m-b", "workspaceId": WID, "url": URL2},
+    "m-other": {"id": "m-other", "workspaceId": "ws-2", "url": "https://elsewhere/x.png"},
+}
+
+REMOVED = ("upload_media", "attach_chatgpt_file", "request_upload_url", "register_uploaded_media")
+
+
+@pytest.fixture
+def env(monkeypatch):
+    token = context._scopes.set(frozenset({"read", "write", "publish", "media"}))
+    appended: list[tuple[str, tuple[str, ...]]] = []
+    registered: list[dict] = []
+    minted: list[tuple] = []
+
+    async def wid(_w):
+        return WID
+
+    async def no_probe(url, mime):
+        return None
+
+    def register(wid, url, **kw):
+        registered.append({"wid": wid, "url": url, **kw})
+        return "m1", "image"
+
+    def append(pid, urls, by):
+        appended.append((pid, tuple([urls] if isinstance(urls, str) else urls)))
+
+    def mint(uid, wid, post_ids=None, **_kw):
+        minted.append((uid, wid, list(post_ids or [])))
+        return f"T{len(minted):042d}"
+
+    monkeypatch.setattr(server, "_resolve_wid", wid)
+    monkeypatch.setattr(server, "get_post_by_id", POSTS.get)
+    monkeypatch.setattr(server, "get_media_by_id", MEDIA.get)
+    monkeypatch.setattr(
+        server, "get_media_types_by_url", lambda w, urls: {u: "image" for u in urls if u == URL and w == WID}
+    )
+    monkeypatch.setattr(server, "append_media_to_post", append)
+    monkeypatch.setattr(server, "register_media_record", register)
+    monkeypatch.setattr(server, "_measure_video_duration", no_probe)
+    monkeypatch.setattr(server, "upload_from_url", lambda *a, **k: URL)
+    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: URL)
+    monkeypatch.setattr(server, "mint_upload_ticket", mint)
+    server.url_fetch_limiter._hits.clear()
+    try:
+        yield {"appended": appended, "registered": registered, "minted": minted}
+    finally:
+        context._scopes.reset(token)
+
+
+def _chatgpt_file(download_url="https://files.oaiusercontent.com/file-abc?sig=x"):
+    return server.ChatGptFile(
+        download_url=download_url, file_id="file-abc", mime_type="image/png", file_name="a.png"
+    )
+
+
+async def _file(**kw):
+    return await server.add_media(file=_chatgpt_file(), **kw)
+
+
+async def _url(**kw):
+    return await server.add_media(url="https://example.com/a.png", **kw)
+
+
+STORING = [_file, _url]
+
+
+def _tools() -> dict:
+    return {t.name: t for t in server.mcp._tool_manager.list_tools()}
+
+
+# --- the tool list -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", REMOVED)
+def test_the_four_tools_are_gone(name):
+    assert name not in _tools()
+    assert not hasattr(server, name)
+
+
+def test_media_tools_are_four():
+    media = {n for n in _tools() if "media" in n}
+    assert media == {"add_media", "attach_media", "list_media", "delete_media"}
+
+
+def test_annotations_scope_and_file_param():
+    tool = _tools()["add_media"]
+    a = tool.annotations
+    assert a.title == "Add media"
+    assert a.open_world_hint is True and a.read_only_hint is False and a.destructive_hint is False
+    assert tool.meta == {"openai/fileParams": ["file"]}
+    props = tool.parameters["properties"]
+    assert set(props) == {
+        "file", "url", "upload", "media_ids", "media_urls", "attach_to_post_ids", "workspace_id",
+    }
+    assert "required" not in tool.parameters
+
+
+def test_the_file_argument_accepts_null():
+    # Advertised as a plain object, but a model filling unused arguments with
+    # null must not fail a call that uses another source.
+    model = _tools()["add_media"].fn_metadata.arg_model
+    assert model.model_validate({"file": None, "url": "https://x/y"}).file is None
+
+
+async def test_requires_the_media_scope(env):
+    token = context._scopes.set(frozenset({"read", "write"}))
+    try:
+        with pytest.raises(Exception, match="media"):
+            await _url()
+    finally:
+        context._scopes.reset(token)
+
+
+# --- source validation -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        {"url": "   "},
+        {"media_ids": []},
+        {"url": "https://x/a.png", "media_ids": ["m-a"]},
+        {"url": "https://x/a.png", "upload": {}},
+        {"upload": {}, "media_urls": [URL]},
+    ],
+)
+async def test_exactly_one_source(env, kwargs):
+    if "upload" in kwargs:
+        kwargs = {**kwargs, "upload": server.UploadRequest(**kwargs["upload"])}
+    result = await server.add_media(**kwargs)
+    assert result["error"] == "invalid_arguments"
+    for name in ("`file`", "`url`", "`upload`", "`media_ids`"):
+        assert name in result["message"]
+    assert env["registered"] == [] and env["minted"] == [] and env["appended"] == []
+
+
+async def test_two_sources_are_named_in_the_refusal(env):
+    result = await server.add_media(file=_chatgpt_file(), url="https://x/a.png")
+    assert "Got: file, url." in result["message"]
+
+
+def test_invalid_arguments_is_an_expected_refusal():
+    assert "invalid_arguments" in mcp_results._EXPECTED_CODES
+    assert "media_not_found" in mcp_results._EXPECTED_CODES
+
+
+# --- file and url: store, register, attach -------------------------------------
+
+
+@pytest.mark.parametrize("call", STORING)
+async def test_appends_to_every_listed_post(env, call):
+    result = await call(attach_to_post_ids=["p1", "p2", "p1"])
+    assert result["success"] is True and result["mediaId"] == "m1" and result["url"] == URL
+    assert result["attached"] == ["p1", "p2"]
+    assert result["notAttached"] == []
+    assert env["appended"] == [("p1", (URL,)), ("p2", (URL,))]
+
+
+@pytest.mark.parametrize("call", STORING)
+async def test_a_target_fails_alone(env, call):
+    result = await call(attach_to_post_ids=["p-live", "p1", "p-other"])
+    assert result["attached"] == ["p1"]
+    reasons = {n["postId"]: n["reason"] for n in result["notAttached"]}
+    assert reasons == {"p-live": "post_already_published", "p-other": "post_not_found"}
+
+
+@pytest.mark.parametrize("call", STORING)
+async def test_no_posts_stores_only(env, call):
+    result = await call()
+    assert result["success"] is True and result["mediaId"] == "m1"
+    assert "attached" not in result and env["appended"] == []
+
+
+@pytest.mark.parametrize("call", STORING)
+async def test_too_many_posts_is_refused_before_anything_is_stored(env, call):
+    result = await call(attach_to_post_ids=[f"p{i}" for i in range(server._MAX_ATTACH_POSTS + 1)])
+    assert result["error"] == "too_many_posts"
+    assert env["registered"] == []
+
+
+async def test_publish_blockers_name_the_posts_that_still_cannot_go_out(env, monkeypatch):
+    posts = {**POSTS, "p-tt": {"id": "p-tt", "workspaceId": WID, "platform": "tiktok", "status": "draft"}}
+    monkeypatch.setattr(server, "get_post_by_id", posts.get)
+    result = await _url(attach_to_post_ids=["p1", "p-tt"])
+    assert set(result["publishBlockers"]) == {"p-tt"}
+
+
+async def test_url_registers_the_type_read_from_the_stored_file(env, monkeypatch):
+    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: URL2)
+    await server.add_media(url="https://example.com/clip")
+    assert env["registered"][0]["mime_type"] == "video/mp4"
+    assert env["registered"][0]["url_hint"] == "https://example.com/clip"
+
+
+async def test_file_registers_its_declared_type_and_name(env):
+    result = await _file()
+    assert env["registered"][0]["mime_type"] == "image/png"
+    assert result["fileName"] == "a.png"
+
+
+# --- file: the ChatGPT host allowlist ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    "download_url",
+    [
+        "chat_upload",
+        "sediment://file_abc",
+        "https://example.com/a.png",
+        "https://evil.blob.core.windows.net/a.png",
+        "http://files.oaiusercontent.com/a.png",
+    ],
+)
+async def test_file_keeps_the_host_allowlist(env, monkeypatch, download_url):
+    monkeypatch.setattr(server, "upload_from_url", lambda *a, **k: pytest.fail("must not fetch"))
+    result = await server.add_media(file=_chatgpt_file(download_url), attach_to_post_ids=["p1"])
+    assert "did not send a fetchable file reference" in result["error"]
+    assert result["recoverable"] is True
+    assert result["mediaUrl"].endswith("focus=media")
+    assert env["registered"] == []
+
+
+async def test_file_from_openai_blob_storage_is_fetched(env):
+    result = await server.add_media(
+        file=_chatgpt_file("https://oaisdmntprdenmarkeast.blob.core.windows.net/f/a.png?sig=1")
+    )
+    assert result["success"] is True
+
+
+async def test_file_store_failure_names_the_caps(env, monkeypatch):
+    monkeypatch.setattr(server, "upload_from_url", lambda *a, **k: None)
+    result = await _file()
+    assert "10 MB for images" in result["error"]
+
+
+# --- url: SSRF-safe fetch failures and the rate limit ---------------------------
+
+
+@pytest.mark.parametrize(
+    ("failure", "needle"),
+    [
+        (UrlUploadFailure("remote_http_error", status=404), "does not exist"),
+        (UrlUploadFailure("not_a_file"), "web page, not a file"),
+        (UrlUploadFailure("blocked_url"), "not a public internet address"),
+        (UrlUploadFailure("too_large", size=300 * 1024 * 1024, max_size=100 * 1024 * 1024), "add_media(upload={})"),
+    ],
+)
+async def test_url_failures_keep_their_codes(env, monkeypatch, failure, needle):
+    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: failure)
+    result = await _url(attach_to_post_ids=["p1"])
+    assert result["code"] == failure.code
+    assert needle in result["error"]
+    assert env["registered"] == [] and env["appended"] == []
+
+
+async def test_url_is_rate_limited(env, monkeypatch):
+    monkeypatch.setattr(server.url_fetch_limiter, "retry_after", lambda _uid: 120)
+    result = await _url()
+    assert "Too many URL uploads" in result["error"]
+    assert "add_media(upload={})" in result["error"]
+
+
+# --- upload: a one-time address -------------------------------------------------
+
+
+async def test_upload_returns_an_address_on_our_host(env):
+    result = await server.add_media(upload=server.UploadRequest(), attach_to_post_ids=["p1", "p2", "p1"])
+    assert result["uploadUrl"] == f"{server.AGENT_PUBLIC_URL}/uploads/T{1:042d}"
+    assert "curl -sS -X PUT --data-binary @<local_path>" in result["instruction"]
+    assert result["uploadUrl"] in result["instruction"]
+    assert result["attachesTo"] == ["p1", "p2"]
+    assert result["expiresInSeconds"] == tickets.UPLOAD_TICKET_TTL
+    assert env["minted"] == [("test-user", WID, ["p1", "p2"])]
+    assert "signedUrl" not in result and "gcsPath" not in result
+    assert "storage.googleapis.com" not in str(result)
+
+
+async def test_upload_accepts_a_plain_dict_through_the_tool(env):
+    tool = _tools()["add_media"]
+    args = tool.fn_metadata.arg_model.model_validate({"upload": {}})
+    assert isinstance(args.upload, server.UploadRequest)
+
+
+async def test_upload_large_video_also_uses_the_endpoint(env):
+    result = await server.add_media(upload=server.UploadRequest(mime_type="video/mp4", byte_size=900 * 1024 * 1024))
+    assert "/uploads/" in result["uploadUrl"]
+
+
+async def test_upload_checks_a_declared_type_or_size(env):
+    up = server.UploadRequest
+    assert "Unsupported mime_type" in (await server.add_media(upload=up(mime_type="image/svg+xml")))["error"]
+    assert "out of range" in (await server.add_media(upload=up(mime_type="image/png", byte_size=11 * 1024 * 1024)))["error"]
+    assert "out of range" in (await server.add_media(upload=up(mime_type="video/mp4", byte_size=2 * 1024**3)))["error"]
+    assert "out of range" in (await server.add_media(upload=up(byte_size=0)))["error"]
+    assert env["minted"] == []
+
+
+async def test_upload_blocked_hint_names_our_host_and_the_fallback(env, monkeypatch):
+    monkeypatch.setattr("app.config.NEXTJS_PUBLIC_URL", "https://antwork.io")
+    result = await server.add_media(upload=server.UploadRequest())
+    hint = result["ifUploadBlocked"]
+    assert "api.antwork.io" in hint and "storage.googleapis.com" not in hint
+    assert "Settings > Capabilities" in hint and "`mediaUrl`" in hint
+    assert result["libraryUrl"] == "https://antwork.io/workspace/ws-1/media"
+
+
+async def test_upload_mint_failure_points_at_the_composer(env, monkeypatch):
+    def broken(*_a, **_k):
+        raise RuntimeError("firestore down")
+
+    monkeypatch.setattr(server, "mint_upload_ticket", broken)
+    result = await server.add_media(upload=server.UploadRequest())
+    assert "`mediaUrl`" in result["error"] and "uploadUrl" not in result
+
+
+# --- library items: append, workspace-checked ---------------------------------
+
+
+async def test_library_ids_append_to_several_posts(env):
+    result = await server.add_media(media_ids=["m-a", "m-b", "m-a"], attach_to_post_ids=["p1", "p2"])
+    assert result["success"] is True
+    assert result["mediaUrls"] == [URL, URL2]
+    assert result["attached"] == ["p1", "p2"]
+    assert env["appended"] == [("p1", (URL, URL2)), ("p2", (URL, URL2))]
+    assert env["registered"] == []
+
+
+async def test_library_urls_are_checked_against_the_workspace(env):
+    foreign = "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-2%2Fmedia%2Fz.png?alt=media"
+    result = await server.add_media(
+        media_urls=[URL, URL2, foreign, "https://example.com/x.png"], attach_to_post_ids=["p1"]
+    )
+    # URL is a library doc; URL2 is in this workspace's storage; the rest are not ours.
+    assert result["mediaUrls"] == [URL, URL2]
+    assert result["notFound"] == [foreign, "https://example.com/x.png"]
+    assert env["appended"] == [("p1", (URL, URL2))]
+
+
+async def test_library_ids_from_another_workspace_are_not_found(env):
+    result = await server.add_media(media_ids=["m-other", "nope"], attach_to_post_ids=["p1"])
+    assert result["error"] == "media_not_found"
+    assert result["notFound"] == ["m-other", "nope"]
+    assert env["appended"] == []
+
+
+async def test_library_items_need_a_post(env):
+    result = await server.add_media(media_ids=["m-a"])
+    assert result["error"] == "invalid_arguments"
+    assert "attach_to_post_ids" in result["message"]
+
+
+async def test_library_items_skip_published_posts(env):
+    result = await server.add_media(media_ids=["m-a"], attach_to_post_ids=["p-live", "p1"])
+    assert result["attached"] == ["p1"]
+    assert result["notAttached"][0]["reason"] == "post_already_published"
+
+
+# --- the description -----------------------------------------------------------
+
+
+def test_description_is_short_and_names_every_source():
+    desc = _tools()["add_media"].description
+    for source in ("`file`", "`url`", "`upload`", "`media_ids`", "`media_urls`", "`attach_to_post_ids`"):
+        assert source in desc
+    assert "attach_media" in desc
+    for gone in REMOVED:
+        assert gone not in desc
+    assert len(desc) < 2600
+
+
+def test_attach_media_is_documented_as_setting_the_exact_list():
+    desc = _tools()["attach_media"].description
+    assert desc.startswith("Set the exact media list on a post: reorder, remove or clear.")
+    assert "add_media" in desc
+
+
+def test_no_tool_text_names_a_removed_tool():
+    texts = [server.mcp.instructions or ""] + [t.description or "" for t in _tools().values()]
+    for text in texts:
+        for gone in REMOVED:
+            assert gone not in text, gone

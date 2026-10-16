@@ -44,7 +44,7 @@ async def test_a_too_large_link_points_to_the_paths_that_take_it():
     msg = await _too_large_message(
         UrlUploadFailure("too_large", size=300 * 1024 * 1024, max_size=LIMITS["urlFetchBytes"])
     )
-    assert "request_upload_url" in msg
+    assert "add_media(upload={})" in msg
     assert "Media page" in msg
     assert "1 GB" in msg
     assert "smaller version" not in msg

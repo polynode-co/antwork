@@ -1,7 +1,7 @@
 """`PUT /uploads/{token}`: one file, streamed to storage and attached to posts.
 
 The one-call upload for a client that holds a file in a shell or a code-
-execution sandbox. `request_upload_url` mints the ticket; the client runs
+execution sandbox. `add_media(upload=...)` mints the ticket; the client runs
 
     curl -sS -X PUT --data-binary @<file> '<uploadUrl>'
 
@@ -13,8 +13,8 @@ Before this existed the same job took three Antwork calls and a PUT to
 storage.googleapis.com, which Claude's sandbox blocks until the user allows
 all of Google Cloud Storage.
 
-Auth is the ticket alone (`app/uploads/tickets.py`): the client holding the
-file is not the MCP client and has no bearer. `MCPRoutingMiddleware` only
+Auth is the ticket alone (`app/uploads/tickets.py`), an opaque id looked up in
+Firestore: the client holding the file is not the MCP client and has no bearer. `MCPRoutingMiddleware` only
 intercepts `/mcp`, so nothing upstream asks for one here.
 
 The body is streamed, never buffered whole: the first bytes decide the type
@@ -52,11 +52,12 @@ from app.storage.firebase_storage import (
     upload_size_cap_for_mime,
 )
 from app.uploads.tickets import (
-    ExpiredToken,
-    InvalidToken,
+    ExpiredTicket,
+    InvalidTicket,
     UploadTicket,
+    UsedTicket,
     consume_upload_ticket,
-    verify_upload_ticket,
+    get_upload_ticket,
 )
 
 logger = logging.getLogger(__name__)
@@ -73,7 +74,7 @@ UPLOAD_ENDPOINT_MAX_BYTES = int(
 # Below this a recognised media file is a truncated upload.
 _MIN_BYTES = MIN_MEDIA_BYTES
 
-_NEW_URL = "Call `request_upload_url` for a new address."
+_NEW_URL = "Call `add_media` with `upload` for a new address."
 
 
 def _mb(n: int) -> str:
@@ -133,21 +134,28 @@ async def upload_file(token: str, request: Request) -> JSONResponse:
     sends a POST, and refusing it would only cost the model a retry.
     """
     try:
-        ticket = verify_upload_ticket(token)
-    except ExpiredToken:
+        ticket = await asyncio.to_thread(get_upload_ticket, token)
+    except UsedTicket:
+        # error-reporting: log-only — the single-use rule working.
+        logger.info("[uploads] ticket already used")
+        return _refuse(410, "ticket_used", f"This upload address was already used. {_NEW_URL}")
+    except ExpiredTicket:
         # error-reporting: log-only — an old address is the caller's, and the
         # refusal tells it to ask for a new one.
         logger.info("[uploads] expired ticket")
         return _refuse(410, "ticket_expired", f"This upload address has expired. {_NEW_URL}")
-    except InvalidToken:
-        # error-reporting: log-only — a forged or mangled address is caller
+    except InvalidTicket:
+        # error-reporting: log-only — a guessed or mangled address is caller
         # input (often a probe), never a line of ours.
         logger.warning("[uploads] invalid ticket")
         return _refuse(
             401,
             "invalid_ticket",
-            f"This is not a valid upload address. Use the exact `uploadUrl` from `request_upload_url`. {_NEW_URL}",
+            f"This is not a valid upload address. Use the exact `uploadUrl` from `add_media`. {_NEW_URL}",
         )
+    except Exception:
+        logger.exception("[uploads] could not read the upload ticket")
+        return _refuse(503, "ticket_check_failed", "The upload could not be checked. Try again.")
 
     wait = upload_limiter.retry_after(ticket.uid)
     if wait:
@@ -246,9 +254,15 @@ async def _stream_and_store(
 
     # Spent only now, after the bytes arrived whole: an interrupted or
     # over-cap upload leaves the address usable. Two PUTs racing with the
-    # same address both get here; Firestore lets one create the ticket doc.
+    # same address both get here; the transaction lets one spend it.
     try:
-        fresh = await asyncio.to_thread(consume_upload_ticket, ticket)
+        fresh = await asyncio.to_thread(consume_upload_ticket, ticket.id)
+    except InvalidTicket:
+        # error-reporting: log-only — the ticket document went away mid-upload
+        # (its TTL ran); the caller asks for a new address.
+        await asyncio.to_thread(upload.abort)
+        logger.info("[uploads] ticket vanished before it was spent")
+        return _refuse(410, "ticket_expired", f"This upload address has expired. {_NEW_URL}")
     except Exception:
         await asyncio.to_thread(upload.abort)
         logger.exception("[uploads] could not record the upload ticket")

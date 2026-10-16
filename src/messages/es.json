@@ -1749,34 +1749,19 @@
               "desc": "Biblioteca de medios del workspace — imágenes, vídeo, PDFs."
             },
             {
-              "name": "upload_media",
+              "name": "add_media",
               "kind": "write",
-              "desc": "Añade un archivo a la biblioteca desde una URL pública, p. ej. una imagen generada por IA alojada en otro sitio."
-            },
-            {
-              "name": "attach_chatgpt_file",
-              "kind": "write",
-              "desc": "Adjunta un archivo que el usuario añadió al chat; se descarga en el servidor, así que su tamaño no consume contexto."
+              "desc": "Añade media a la biblioteca y a todos los posts indicados en una sola llamada, desde una única fuente: un archivo adjunto en ChatGPT, una URL pública, una dirección de subida de un solo uso para un curl desde una shell o el sandbox de ejecución de código de Claude (permite api.antwork.io), o items que ya están en la biblioteca. Añade; no quita nada de lo que ya tiene el post."
             },
             {
               "name": "attach_media",
               "kind": "write",
-              "desc": "Adjunta items de media a un borrador."
+              "desc": "Fija la lista exacta de media de un post: reordenar, quitar o vaciar con una lista vacía."
             },
             {
               "name": "delete_media",
               "kind": "destructive",
               "desc": "Soft-delete de un item de media; no afecta a posts que ya lo referencian."
-            },
-            {
-              "name": "request_upload_url",
-              "kind": "write",
-              "desc": "Obtener una dirección de subida de un solo uso: un curl desde una shell o el sandbox de ejecución de código de Claude guarda el archivo y lo adjunta a todos los posts indicados (permite api.antwork.io en sus ajustes)."
-            },
-            {
-              "name": "register_uploaded_media",
-              "kind": "write",
-              "desc": "Terminar una subida hecha a una URL firmada de almacenamiento anterior y registrarla en la biblioteca de medios del workspace."
             }
           ],
           "tab": "Media"
@@ -1928,7 +1913,7 @@
             {
               "id": "media-upload-silently-drops-the-file",
               "title": "La subida de media se descarta silenciosamente",
-              "body": "`attach_media` requiere una URL de Firebase Storage — pasa primero las URLs externas por `upload_media` para que se almacenen en el storage del workspace. El publisher rechaza URLs que no sean de storage."
+              "body": "`attach_media` fija la media de un post a partir de URLs de Firebase Storage de tu workspace. Para una URL externa usa `add_media` con `url`: guarda el archivo en el storage del workspace y lo adjunta. El publisher rechaza URLs que no sean de storage."
             },
             {
               "id": "rate-limits",
@@ -1959,7 +1944,7 @@
     },
     "media": {
       "title": "Adjuntar imágenes y vídeos",
-      "intro": "Cómo llega un archivo a Antwork depende de dónde chateas. Todas las vías acaban en la biblioteca de medios de tu espacio, y una sola subida puede adjuntar el archivo a todos los posts que indiques.",
+      "intro": "Cómo llega un archivo a Antwork depende de dónde chateas. Todas las vías acaban en la biblioteca de medios de tu espacio, y una sola llamada a `add_media` puede adjuntar el archivo a todos los posts que indiques.",
       "composerTitle": "En el editor:",
       "composerBody": "abre el `mediaUrl` del post, que tu IA recibe con cada post. Abre el post en el editor de Antwork con el selector de multimedia abierto, para subir un archivo desde tu dispositivo o elegirlo de tu biblioteca. Funciona en cualquier cliente, también en Claude web, escritorio y móvil.",
       "sandboxTitle": "Claude con ejecución de código:",

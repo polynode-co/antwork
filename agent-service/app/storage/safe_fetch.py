@@ -1,6 +1,6 @@
 """Fetch a caller-supplied URL without letting it reach our own network.
 
-`upload_media(image_url=...)` and the workspace `logoUrl` both make this
+`add_media(url=...)` and the workspace `logoUrl` both make this
 service GET whatever URL a user hands it. Unchecked, that is a server-side request forgery: a URL pointing at `metadata.google.internal`, `169.254.169.254` or `127.0.0.1:8080` would try to read the service account's token, with only the metadata server's `Metadata-Flavor` header requirement in the way.
 
 So every such fetch goes through `safe_get`, which:

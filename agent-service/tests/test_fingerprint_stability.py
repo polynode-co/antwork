@@ -238,7 +238,7 @@ def test_the_registered_tool_set_is_populated() -> None:
     """
     from app.mcp.server import REGISTERED_TOOL_NAMES
 
-    assert len(REGISTERED_TOOL_NAMES) > 30
+    assert len(REGISTERED_TOOL_NAMES) > 20
     assert "create_post" in REGISTERED_TOOL_NAMES
     assert "attach_media" in REGISTERED_TOOL_NAMES
 

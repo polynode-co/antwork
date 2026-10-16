@@ -110,6 +110,11 @@ _EXPECTED_CODES = frozenset(
         # of another. Refusals the model acts on by rewording or rescheduling.
         "duplicate_post",
         "posting_too_close",
+        # `add_media` given no source or more than one, or library items with
+        # no target post. The refusal names the sources; the model retries.
+        "invalid_arguments",
+        # `add_media(media_ids=...)` naming nothing in this workspace's library.
+        "media_not_found",
     }
 )
 
@@ -123,8 +128,9 @@ _EXPECTED_CODES = frozenset(
 #
 # Every alternative below earned its place from a real prd message that scored
 # `unexpected` while being the product working as designed. In order: the
-# ChatGPT mobile placeholder (`attach_chatgpt_file`),
-# an iframe-internal tool called from chat (the since-removed
+# ChatGPT mobile placeholder (`add_media(file=...)`, `attach_chatgpt_file`
+# until 2026-10-16), an
+# iframe-internal tool called from chat (the since-removed
 # `upload_media_inline`), a signed-in-elsewhere user (`get_connection_urls`),
 # and two tools telling the model which argument to pass next
 # (`get_post_context`, and the since-removed `refresh_post_metrics`), and

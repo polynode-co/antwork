@@ -274,9 +274,9 @@ def upload_bytes_to_storage(
 
 # A link is fetched whole into memory (`safe_get` buffers the body) before it
 # is stored, on a service with 1 GiB of RAM, so this path stays well under the
-# store's own 1 GB video cap. Bigger files go through the signed-URL upload
-# (`request_upload_url`) or the web app's Media page, which never touch our
-# memory; the `too_large` refusal says so.
+# store's own 1 GB video cap. Bigger files go through the upload endpoint
+# (`add_media(upload=...)`, streamed) or the web app's Media page; the
+# `too_large` refusal says so.
 _UPLOAD_MAX_BYTES = _UPLOAD_LIMITS["urlFetchBytes"]
 
 
@@ -513,18 +513,9 @@ def upload_from_url(
 
 
 # ---------------------------------------------------------------------------
-# Signed-PUT direct upload (LLM-on-CLI path)
-#
-# Lets a host LLM with a local file PUT bytes straight to the workspace media
-# bucket via curl, bypassing both `image_url` (needs a public source URL) and
-# `image_base64` (bytes would ride the LLM transcript). The flow is:
-#
-#   1. mint_signed_upload_url(wid, mime, size)  → (signed_url, gcs_path, ttl)
-#   2. client: curl -X PUT --upload-file <path> -H 'Content-Type: <mime>' <signed_url>
-#   3. finalize_signed_upload(wid, gcs_path, mime, size)  → (download_url, size)
-#
-# Mirrors the supported-types list in upload_media's docstring and the size
-# caps in upload_from_url at firebase_storage.py:614.
+# Upload caps and the streaming writer behind `PUT /uploads/{ticket}`
+# (`app/uploads/router.py`). The caps mirror the supported-types list in the
+# `add_media` docstring and the web's (`src/lib/media/upload-limits.ts`).
 # ---------------------------------------------------------------------------
 
 _ALLOWED_UPLOAD_MIMES_IMAGE = frozenset(
@@ -632,144 +623,3 @@ class StreamingMediaUpload:
             # error-reporting: log-only — the usual outcome: no object was
             # ever finalized, so there is nothing to delete (404).
             logger.info("StreamingMediaUpload: nothing to delete at %s", self.storage_path)
-
-
-def mint_signed_upload_url(
-    workspace_id: str,
-    mime_type: str,
-    byte_size: int,
-    *,
-    ttl_seconds: int = 600,
-) -> tuple[str, str, int] | None:
-    """Mint a v4 signed PUT URL for a direct-to-GCS upload.
-
-    Returns (signed_url, gcs_path, ttl_seconds) on success. The signed URL
-    pins Content-Type so the client must send a matching header at PUT
-    time. The gcs_path lives under the caller's workspace media prefix
-    with a 16-byte random suffix, so a leaked URL is a single-shot
-    capability scoped to one nonexistent object.
-
-    Returns None when:
-      - mime_type isn't on the allow-list,
-      - byte_size is non-positive or above the per-type cap,
-      - the SA can't sign (no private key — same case ensure_firebase_token
-        falls through for GET). Local `gcloud auth application-default
-        login` creds hit this; Cloud Run + roles/iam.serviceAccountTokenCreator
-        works.
-
-    Size is NOT pinned in the signed URL — `finalize_signed_upload` checks
-    the actual blob size against the caller's declared size at register
-    time. Keeps the curl invocation a plain PUT with one header.
-    """
-    cap = upload_size_cap_for_mime(mime_type)
-    if cap is None:
-        logger.warning("mint_signed_upload_url: disallowed mime %r", mime_type)
-        return None
-    if byte_size <= 0 or byte_size > cap:
-        logger.warning(
-            "mint_signed_upload_url: byte_size %d out of range for %s (cap %d)",
-            byte_size, mime_type, cap,
-        )
-        return None
-
-    ext = _MIME_TO_EXT.get(mime_type, "bin")
-    rand_suffix = uuid.uuid4().hex[:16]
-    gcs_path = f"workspaces/{workspace_id}/media/upload-{int(time.time() * 1000)}-{rand_suffix}.{ext}"
-
-    try:
-        from datetime import timedelta
-
-        import google.auth
-        import google.auth.transport.requests
-
-        bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
-        blob = bucket.blob(gcs_path)
-
-        # Cloud Run metadata-server creds have no local private key, so
-        # blob.generate_signed_url() throws AttributeError if we don't tell
-        # it to sign via the IAM signBlob API. Pass service_account_email +
-        # a fresh access token to route signing through IAM (requires
-        # roles/iam.serviceAccountTokenCreator on the SA itself).
-        creds, _ = google.auth.default()
-        creds.refresh(google.auth.transport.requests.Request())
-        sa_email = getattr(creds, "service_account_email", None)
-
-        signed_url = blob.generate_signed_url(
-            version="v4",
-            method="PUT",
-            expiration=timedelta(seconds=ttl_seconds),
-            content_type=mime_type,
-            service_account_email=sa_email,
-            access_token=creds.token,
-        )
-    except Exception:
-        logger.exception("mint_signed_upload_url: signing failed for %s", gcs_path)
-        return None
-
-    return signed_url, gcs_path, ttl_seconds
-
-
-def finalize_signed_upload(
-    workspace_id: str,
-    gcs_path: str,
-    expected_mime_type: str,
-    expected_byte_size: int,
-) -> tuple[str, int] | None:
-    """Validate a freshly-PUT object, attach a download token, return its URL.
-
-    Returns (download_url, byte_size) on success. download_url has the same
-    shape upload_from_url / upload_bytes_to_storage
-    return, so it can be passed straight to attach_media.
-
-    Returns None when:
-      - gcs_path isn't under workspaces/{workspace_id}/media/,
-      - the object doesn't exist at gcs_path (LLM forgot to PUT or PUT 4xx'd),
-      - the object's stored Content-Type doesn't match expected_mime_type,
-      - the object's size doesn't match expected_byte_size.
-    """
-    expected_prefix = f"workspaces/{workspace_id}/media/"
-    if not gcs_path.startswith(expected_prefix):
-        logger.warning(
-            "finalize_signed_upload: rejected gcs_path %r (not under %r)",
-            gcs_path, expected_prefix,
-        )
-        return None
-
-    try:
-        bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
-        blob = bucket.blob(gcs_path)
-        blob.reload()
-    except Exception:
-        # Reported, unlike the three fallbacks above: there is no path after
-        # this one. The caller turns a None into "Failed to finalize upload" for
-        # the model, so the user's upload is simply lost — and the causes are
-        # all ours (wrong bucket, missing storage.objects.get, a path the signed
-        # URL never wrote to). `logger.exception`, not `warning(exc_info=True)`,
-        # because the bridge only sees ERROR and above.
-        logger.exception(
-            "finalize_signed_upload: blob not found or unreadable at %s",
-            gcs_path,
-        )
-        return None
-
-    actual_mime = (blob.content_type or "").lower().split(";")[0].strip()
-    if actual_mime != expected_mime_type.lower():
-        logger.warning(
-            "finalize_signed_upload: mime mismatch at %s — declared %s, stored %s",
-            gcs_path, expected_mime_type, actual_mime,
-        )
-        return None
-
-    byte_size = blob.size or 0
-    if byte_size != expected_byte_size:
-        logger.warning(
-            "finalize_signed_upload: size mismatch at %s — declared %d, stored %d",
-            gcs_path, expected_byte_size, byte_size,
-        )
-        return None
-
-    token = _attach_download_token(blob)
-    encoded_path = quote(gcs_path, safe="")
-    base_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media"
-    download_url = f"{base_url}&token={token}" if token else base_url
-    return download_url, byte_size
