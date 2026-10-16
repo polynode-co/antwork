@@ -1185,7 +1185,7 @@
             "Metadatos de cuentas sociales conectadas (plataforma, nombre, handle) — nunca los tokens de acceso subyacentes",
             "Configuración del workspace, calendario de publicación, métricas diarias y por publicación",
             "Elementos de tu biblioteca de medios (URLs, nombres, tipos) y el contenido binario que subas mediante el conector",
-            "Tu perfil básico (ID de usuario, email, plan) para la herramienta whoami"
+            "Tu perfil básico (ID de usuario, email, plan y cuota), que devuelve list_workspaces"
           ]
         },
         "scopes": {
@@ -1583,14 +1583,9 @@
           "title": "Identidad y workspaces",
           "rows": [
             {
-              "name": "whoami",
-              "kind": "read",
-              "desc": "Perfil del usuario autenticado."
-            },
-            {
               "name": "list_workspaces",
               "kind": "read",
-              "desc": "Lista todos los workspaces a los que pertenece el usuario. Muestra el flag `isDefault`."
+              "desc": "Lista los workspaces del usuario (con `isDefault`), la cuenta con sesión iniciada con su plan y su cuota de publicaciones, y las cuentas conectadas del workspace activo."
             },
             {
               "name": "set_default_workspace",
@@ -1603,14 +1598,9 @@
               "desc": "Crea un nuevo workspace propiedad del usuario autenticado."
             },
             {
-              "name": "get_workspace_settings",
-              "kind": "read",
-              "desc": "Nombre, web y logo del workspace, zona horaria, horas de publicación preferidas y qué cuentas están seleccionadas por plataforma."
-            },
-            {
               "name": "update_workspace",
               "kind": "destructive",
-              "desc": "Cambia el nombre, la web o el logo del workspace, su zona horaria y horas preferidas, o el etiquetado de enlaces salientes. Solo cambian los campos que se pasan."
+              "desc": "Cambia el nombre, la web o el logo del workspace, su zona horaria y horas preferidas, o el etiquetado de enlaces salientes. Solo cambian los campos que se pasan; el resultado devuelve el workspace tal como quedó guardado."
             }
           ],
           "tab": "Identidad"
@@ -1647,12 +1637,12 @@
             {
               "name": "get_post_context",
               "kind": "read",
-              "desc": "Bundle de contexto en una llamada: identidad del workspace, cuenta destino y sus posts recientes con engagement. Llámalo antes de escribir."
+              "desc": "Bundle de contexto en una llamada: identidad y ajustes del workspace (zona horaria, horas preferidas), cuenta destino y sus posts recientes con engagement. Llámalo antes de escribir."
             },
             {
               "name": "list_posts",
               "kind": "read",
-              "desc": "Lista borradores, programados, publicados y fallidos. Filtra por estado, palabra clave, plataforma, campaña o rango de fechas."
+              "desc": "Lista borradores, programados, publicados y fallidos. Filtra por estado, palabra clave, plataforma, campaña o rango de fechas; `group_by_day` los ordena como un calendario con enlace a la página Calendario."
             },
             {
               "name": "get_post",
@@ -1694,27 +1684,12 @@
             {
               "name": "publish_post",
               "kind": "destructive",
-              "desc": "Publica ya un borrador en su cuenta. Espera hasta ~25 segundos la respuesta de la plataforma y devuelve la URL del post."
+              "desc": "Publica ya una publicación, varias o una campaña entera, y espera una sola vez la respuesta de las plataformas con las URLs. Una publicación que falló se reintenta con las mismas comprobaciones."
             },
             {
               "name": "schedule_post",
               "kind": "destructive",
-              "desc": "Programa un borrador para un timestamp futuro. El servidor exige que la hora esté en el futuro."
-            },
-            {
-              "name": "schedule_campaign",
-              "kind": "destructive",
-              "desc": "Programa todos los posts de una campaña a la misma hora en una sola llamada."
-            },
-            {
-              "name": "publish_campaign",
-              "kind": "destructive",
-              "desc": "Publica ya todos los posts de una campaña en una sola llamada y espera la respuesta de las plataformas."
-            },
-            {
-              "name": "retry_failed_post",
-              "kind": "destructive",
-              "desc": "Reintenta una publicación que falló — útil cuando un token se ha refrescado o se han limpiado rate limits."
+              "desc": "Programa una publicación, varias o una campaña entera para una hora futura. La que no se pueda programar se informa por separado y las demás salen igual."
             }
           ],
           "tab": "Publicación"
@@ -1731,11 +1706,6 @@
               "name": "get_engagement_history",
               "kind": "read",
               "desc": "Engagement diario del workspace, o de un solo post con `post_id` (columnas acumuladas y diarias)."
-            },
-            {
-              "name": "get_calendar",
-              "kind": "read",
-              "desc": "Calendario semanal o mensual de posts programados y publicados, para ver la planificación día a día. Responde en texto con un enlace a la página del calendario. Para ver lo próximo como lista, usa `list_posts` con un rango de fechas."
             }
           ],
           "tab": "Analítica"
@@ -1898,7 +1868,7 @@
             {
               "id": "publish-failed-on-one-platform-but-succeeded-on-",
               "title": "La publicación falla en una plataforma pero funciona en las demás",
-              "body": "`publish_campaign` devuelve el estado de cada publicación. La causa más común es una cuenta social cuyo token expiró o se revocó desde la plataforma. Ejecuta `list_social_accounts` para encontrar cuentas con problemas y reconéctalas vía la URL de consentimiento que devuelve `get_connection_urls`, luego llama a `retry_failed_post`."
+              "body": "`publish_post` devuelve el estado de cada publicación. Una causa posible es una cuenta social cuyo token expiró o se revocó desde la plataforma. Ejecuta `list_social_accounts` para encontrar cuentas con problemas y reconéctalas vía la URL de consentimiento que devuelve `get_connection_urls`, luego llama a `publish_post` con la publicación fallida para reintentarla."
             },
             {
               "id": "post-stays-as-draft-after-i-asked-to-schedule-it",
@@ -1940,7 +1910,7 @@
         "`mediaUrl` lo abre con el selector de multimedia abierto, para subir un archivo desde tu dispositivo o elegir uno de tu biblioteca.",
         "`settingsUrl` lo abre con los ajustes de la plataforma abiertos, como la audiencia de TikTok o el tablero de Pinterest."
       ],
-      "outro": "`list_media` devuelve `libraryUrl`, la página Medios, y `get_calendar` devuelve `calendarUrl`, la página Calendario. Sin sesión iniciada, el enlace te pide entrar primero y luego abre la página a la que apunta."
+      "outro": "`list_media` devuelve `libraryUrl`, la página Medios, y `list_posts` con `group_by_day` devuelve `calendarUrl`, la página Calendario. Sin sesión iniciada, el enlace te pide entrar primero y luego abre la página a la que apunta."
     },
     "media": {
       "title": "Adjuntar imágenes y vídeos",

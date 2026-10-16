@@ -342,14 +342,13 @@ def _handshake_client_name(client_id: str) -> str | None:
     elsewhere resolved to None.
 
     That is a wrong answer that changes between consecutive calls. Observed in
-    prd on 2026-08-31: a ChatGPT session where `attach_chatgpt_file` logged
+    prd on 2026-08-31: a ChatGPT session where a file-attach tool logged
     `client=None` and `get_post` six seconds later identified ChatGPT.
 
     NOT `_canonical_client_name`, which reads the OAuth REGISTRATION name.
     Those differ where it matters most: a call can carry registration name
     "Claude" with handshake name "claude-code", and falling back to the
-    registration name would flip Claude Code from no-UI to UI-capable — telling
-    a terminal to press a button that does not exist.
+    registration name would report every Claude Code call as claude.ai.
     """
     cached = _CLIENT_NAME_CACHE.get(client_id)
     if cached:
@@ -893,7 +892,7 @@ class MCPRoutingMiddleware:
         # collection's retirement instead of going dark with it.
         #
         # Deliberately NOT part of the activation funnel — read-only tools
-        # (list_posts, whoami, get_calendar) dominate the volume. Exclude
+        # (list_posts, list_workspaces, get_post) dominate the volume. Exclude
         # `mcp_tool_invoked` from funnel queries; use it for tool-level adoption.
         #
         # `client_name` is the OAuth registration name, memoized per pod, so it

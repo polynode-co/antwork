@@ -29,7 +29,7 @@ Global flags: `--json` for machine-readable output, `--version`, `--help`.
 
 ### The escape hatch
 
-Antwork's MCP server exposes ~40 tools and this CLI only wraps the common ones, so `antwork tool`
+Antwork's MCP server exposes 23 tools and this CLI only wraps the common ones, so `antwork tool`
 reaches the rest:
 
 ```bash

@@ -35,12 +35,12 @@ export const ANTWORK_CLAUDE_AI_SKILL_URL =
   'https://github.com/polynode-co/antwork-skills/releases/download/claude-ai-skill/antwork-claude-ai-skill.zip'
 
 /**
- * The two reads the prompt asks for as proof of life. Both are free, neither
- * writes, and between them they prove the three separate things a connection
- * can fail at: the server answers, OAuth completed, and the account has a
- * workspace to act on.
+ * The read the prompt asks for as proof of life. It is free, writes nothing,
+ * and proves the three separate things a connection can fail at: the server
+ * answers, OAuth completed (it returns the signed-in account and plan), and
+ * the account has a workspace to act on.
  */
-export const SETUP_VERIFY_TOOLS = ['whoami', 'list_workspaces'] as const
+export const SETUP_VERIFY_TOOLS = ['list_workspaces'] as const
 
 /** Appended for `es`; the prompt body stays English because the docs, the tool
  *  names and the slash commands it quotes are. */
@@ -81,8 +81,8 @@ I need a free Antwork account first — https://antwork.io/login. MCP access is 
 ## 5. Reload and verify
 
 Use this agent's native reload flow, checking its installed version, help or official documentation. Prefer automatic discovery or an in-place reload; restart only if it is required to load the new tools.
-Once the tools load in this session, run \`${SETUP_VERIFY_TOOLS[0]}\` and \`${SETUP_VERIFY_TOOLS[1]}\`. Both are free reads. Check skill discovery too, if you installed the plugin.
-Track installation, sign-in and verification separately. A registered server is not proof that this session can call its tools. Never claim verification before those two reads succeed. If a reload needs my action, give me the instruction rather than retrying unavailable tools.
+Once the tools load in this session, run \`${SETUP_VERIFY_TOOLS[0]}\`. It is a free read. Check skill discovery too, if you installed the plugin.
+Track installation, sign-in and verification separately. A registered server is not proof that this session can call its tools. Never claim verification before that read succeeds. If a reload needs my action, give me the instruction rather than retrying unavailable tools.
 Do not create, schedule or publish anything during setup. Antwork's write tools reach real social accounts, so there is no harmless demo post.
 
 ## 6. Finish with a short handoff
@@ -105,7 +105,7 @@ Want to know what was set up? Just ask.
 Adapt the template to the actual result:
 - If installation failed, name the blocker and replace the reload line with the fix. If fully verified, say it is ready and omit the reload. Do not claim sign-in failed or is required merely because tools need reloading.
 - Recommend this agent's idiomatic way to invoke each installed skill: its native command, mention, picker or plain request. With the plugin these are \`/antwork setup\`, \`/antwork ideas\`, \`/antwork post <idea>\` and \`/antwork audit\`; do not assume that syntax works in an agent without it — there, give the equivalent plain-language request against the connected tools. Recommend workflows; do not run them during setup.
-- Keep tool names such as \`${SETUP_VERIFY_TOOLS[0]}\` and \`${SETUP_VERIFY_TOOLS[1]}\` in your checks, not in the final reply. Omit versions, paths, connection details, skill counts, other integrations and cleanup commands unless they explain the blocker or I ask. Do not add sections or a verification checklist.`
+- Keep tool names such as \`${SETUP_VERIFY_TOOLS[0]}\` in your checks, not in the final reply. Omit versions, paths, connection details, skill counts, other integrations and cleanup commands unless they explain the blocker or I ask. Do not add sections or a verification checklist.`
 
   const language = LANGUAGE_LINE[locale]
   return language ? `${body}\n\n${language}` : body

@@ -100,56 +100,6 @@ def get_workspace(workspace_id: str) -> dict[str, Any] | None:
     return result
 
 
-def get_workspace_settings(workspace_id: str) -> dict[str, Any]:
-    """Retrieve workspace settings for the agent."""
-    workspace = get_workspace(workspace_id)
-    if not workspace:
-        return {"error": "Workspace not found."}
-
-    settings = workspace.get("settings") or {}
-
-    # Resolve selectedSocialAccounts IDs to human-readable info
-    connections = settings.get("socialMediaConnections", {})
-    selected_raw = settings.get("selectedSocialAccounts", {})
-    connected_platforms = [
-        platform for platform, enabled in connections.items() if enabled
-    ]
-
-    # Resolve account doc IDs to names via social_accounts collection
-    selected_accounts: dict[str, list[dict[str, str]]] = {}
-    all_account_ids = [
-        aid for ids in selected_raw.values() for aid in (ids if isinstance(ids, list) else [])
-    ]
-    if all_account_ids:
-        from .social_accounts import get_social_accounts_by_ids
-
-        accounts_map = get_social_accounts_by_ids(all_account_ids)
-        for platform, ids in selected_raw.items():
-            if not isinstance(ids, list):
-                continue
-            resolved = []
-            for aid in ids:
-                acc = accounts_map.get(aid)
-                if acc:
-                    resolved.append({
-                        "platform": acc.get("platform", platform),
-                        "accountName": acc.get("accountName", ""),
-                        "accountHandle": acc.get("accountHandle", ""),
-                    })
-            if resolved:
-                selected_accounts[platform] = resolved
-
-    return {
-        "name": workspace.get("name", ""),
-        "website": workspace.get("website", ""),
-        "logoUrl": workspace.get("logoUrl", ""),
-        "brandVersion": workspace.get("brandVersion", 0),
-        "defaultPostingSchedule": settings.get("defaultPostingSchedule"),
-        "connectedPlatforms": connected_platforms,
-        "selectedAccounts": selected_accounts,
-    }
-
-
 def get_workspace_daily_metrics(
     workspace_id: str,
     *,

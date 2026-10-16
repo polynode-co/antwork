@@ -13,7 +13,7 @@ const adminDb = getAdminDb();
 /**
  * POST /api/posts/retry — the Posts list's Retry button.
  *
- * Same transition as the agent's `retry_failed_post` (see `requeueFailedPost`).
+ * Same transition as the agent's `publish_post` on a failed post (see `requeueFailedPost`).
  * Before this route the web could only "retry" by opening the composer, so a
  * post that failed on a transient error took an edit-and-save to resend.
  *

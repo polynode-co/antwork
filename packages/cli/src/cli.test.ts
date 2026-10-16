@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { UsageError, parseToolArgs } from './args.js'
 import { mcpUrl } from './config.js'
-import { formatWhoami } from './format.js'
+import { formatWhoami, whoamiPayload } from './format.js'
 import { ToolError, callTool } from './mcp.js'
 import { LOGIN_TIMEOUT_MS, challengeFor, pkce } from './oauth.js'
 import * as store from './store.js'
@@ -152,9 +152,10 @@ describe('tool argument parsing', () => {
 })
 
 describe('whoami rendering', () => {
-  // The exact payload `agent-service/app/mcp/server.py` returns. Both bugs this
-  // guards were the CLI reading a shape the server does not send, so these
-  // fixtures are only useful while they stay faithful to that function.
+  // The `account` payload `list_workspaces` in `agent-service/app/mcp/server.py`
+  // returns, flattened by `whoamiPayload`. Both bugs this guards were the CLI
+  // reading a shape the server does not send, so these fixtures are only
+  // useful while they stay faithful to it.
   const payload = {
     userId: 'RedactedUid05000000000000000',
     email: 'someone@example.com',
@@ -167,6 +168,37 @@ describe('whoami rendering', () => {
       workspaces: { used: 1, limit: null, remaining: null, unlimited: true },
     },
   }
+
+  const listed = {
+    workspaces: [
+      { id: 'w0', name: 'Other', isDefault: false },
+      { id: 'AcmeWorkspace0000001', name: 'Acme', isDefault: true },
+    ],
+    totalCount: 2,
+    defaultWorkspaceId: 'AcmeWorkspace0000001',
+    account: {
+      userId: payload.userId,
+      email: payload.email,
+      displayName: payload.displayName,
+      plan: payload.plan,
+      subscriptionStatus: payload.subscriptionStatus,
+      quota: payload.quota,
+    },
+    activeWorkspace: { id: 'AcmeWorkspace0000001', name: 'Acme', switchedAt: 1 },
+  }
+
+  it('reads the account from list_workspaces and names the active workspace', () => {
+    const me = whoamiPayload(listed)
+    expect(me.email).toBe('someone@example.com')
+    expect(me.defaultWorkspaceId).toBe('AcmeWorkspace0000001')
+    expect(formatWhoami(me)).toContain('Acme')
+    expect(formatWhoami(me)).toContain('3 / 20 this cycle')
+  })
+
+  it('falls back to the default workspace when none is active', () => {
+    const me = whoamiPayload({ ...listed, activeWorkspace: undefined })
+    expect(formatWhoami(me)).toContain('Acme')
+  })
 
   it('shows the workspace, which is sent as defaultWorkspaceId', () => {
     // This read `me.defaultWorkspace.name`. No such field is ever sent, so the
@@ -293,7 +325,7 @@ describe('tool call failures', () => {
   // legitimate result into a failure.
   it('does not treat a missing isError as a failure', async () => {
     rpcResult = { content: [{ type: 'text', text: '{"ok":true}' }] }
-    await expect(callTool('whoami', {})).resolves.toEqual({ ok: true })
+    await expect(callTool('list_workspaces', {})).resolves.toEqual({ ok: true })
   })
 })
 

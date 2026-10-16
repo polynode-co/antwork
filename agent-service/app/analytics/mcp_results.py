@@ -84,7 +84,7 @@ _EXPECTED_CODES = frozenset(
         # because it was prose that the message heuristic below used to match
         # and no longer did after a copy edit.
         "account_ambiguous",
-        # `schedule_post` / `schedule_campaign` past the 30-day Cloud Tasks
+        # `schedule_post` (one post or a campaign) past the 30-day Cloud Tasks
         # horizon, refused by the Next.js schedule route before anything is
         # written (#1436). The user picks an earlier date; nothing of ours to fix.
         "schedule_too_far",
@@ -94,7 +94,7 @@ _EXPECTED_CODES = frozenset(
         "schedule_queue_full",
         # The same route refusing a time that has already passed, or a date it
         # cannot parse. Prose until 2026-10-13, when one past timestamp on a
-        # five-post `schedule_campaign` filed five $exceptions.
+        # five-post campaign schedule filed five $exceptions.
         "schedule_in_past",
         "invalid_scheduled_for",
         # publish / schedule / unschedule on a post that is already live. Was
@@ -115,6 +115,12 @@ _EXPECTED_CODES = frozenset(
         "invalid_arguments",
         # `add_media(media_ids=...)` naming nothing in this workspace's library.
         "media_not_found",
+        # A batched publish_post / schedule_post / create_campaign past the
+        # 10-post bound; the refusal says to split the set.
+        "too_many_posts",
+        # The retry route finding the post no longer failed (publish_post
+        # retries a failed post): it is already queued or published.
+        "post_not_failed",
     }
 )
 
@@ -335,7 +341,7 @@ def _reported_error(result: dict) -> ToolOutcome | None:
       failures, and a future nested ``{"error": {...}}`` is left alone rather
       than guessed at.
 
-    ``whoami`` returning ``{"userId": ..., "error": "User profile not found."}``
+    A result like ``{"postId": ..., "error": "Post not found."}``
     is intentionally caught: it has other keys, but it genuinely did fail.
     """
     structured = result.get("structuredContent")

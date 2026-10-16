@@ -106,17 +106,18 @@ def _assert_links(result):
     assert result["settingsUrl"] == BASE + "&focus=settings"
 
 
-async def test_get_calendar_links_to_the_calendar_page(monkeypatch, public_url):
+async def test_the_calendar_view_links_to_the_calendar_page(monkeypatch, public_url):
     monkeypatch.setattr(server, "_resolve_wid", _async("ws1"))
     monkeypatch.setattr(server, "get_workspace_posts", lambda *_a, **_k: [])
     monkeypatch.setattr(server, "_stamp_connections", lambda r, *a, **k: _async(r)())
-    result = await server.get_calendar()
+    result = await server.list_posts(group_by_day=True)
     assert result["calendarUrl"] == "https://antwork.io/workspace/ws1/calendar"
 
 
 async def test_list_media_links_to_the_library_page(monkeypatch, public_url):
     monkeypatch.setattr(server, "_resolve_wid", _async("ws1"))
     monkeypatch.setattr(server, "get_workspace_media", lambda *_a, **_k: ([], None))
+    monkeypatch.setattr(server, "_stamp_connections", lambda r, *a, **k: _async(r)())
     result = await server.list_media()
     assert result["libraryUrl"] == "https://antwork.io/workspace/ws1/media"
 

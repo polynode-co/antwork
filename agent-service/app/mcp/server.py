@@ -5,9 +5,9 @@ Authenticates via OAuth Bearer token. The token is user-scoped — a single
 token grants access to all workspaces the user belongs to.
 
 If the user has one workspace, it's auto-selected. If multiple, the resolution
-ladder in `_resolve_wid` handles it and every workspace-scoped result carries
-the workspace list inline (`workspaceHeader`), so `list_workspaces` is a tool
-of last resort rather than a required first step.
+ladder in `_resolve_wid` handles it. Every workspace-scoped result carries a
+compact freshness stamp (`_stamp_connections`); the full workspace and account
+lists come from list_workspaces / list_social_accounts.
 """
 
 from __future__ import annotations
@@ -57,7 +57,6 @@ from app.firestore.workspace import (
     get_connections_modified_at,
     get_workspace,
     get_workspace_daily_metrics,
-    get_workspace_settings,
 )
 from app.firestore.workspace import (
     update_workspace as _update_workspace,
@@ -331,8 +330,8 @@ def _post_edit_url(wid: str | None, post_id: str | None, focus: str | None = Non
 def _post_links(wid: str | None, post_id: str | None) -> dict[str, str]:
     """`editUrl`, `mediaUrl` and `settingsUrl` for one post, for every post result.
 
-    These replace the MCP-App post card: the composer is where a person adds a
-    file, picks a TikTok audience or a Pinterest board, on any client.
+    The web composer is where a person adds a file, picks a TikTok audience or
+    a Pinterest board, from any client.
     """
     links = {
         "editUrl": _post_edit_url(wid, post_id),
@@ -385,30 +384,30 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
     return wid
 
 
-async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
-    """Annotate a tool response with workspace-context freshness signals.
+async def _stamp_connections(payload: dict, wid: str, *, full: bool = False) -> dict[str, Any]:
+    """Annotate a workspace-scoped result with the workspace's freshness stamps.
 
-    The account list rides on EVERY workspace-scoped result. It used to be
-    peek-only unless a caller opted in,
-    which meant it was absent from about two thirds of results — and the model
-    is told to read it instead of calling `list_social_accounts`, so an absence
-    sends it straight back to the tool. One Firestore query here replaces an
-    entire MCP round-trip the user waits for.
+    The rule, in one place (the server instructions state it in one line):
 
-    Adds:
-      - `connectionsModifiedAt`: workspace's social-account mutation stamp
-        (bumped on OAuth callback / disconnect).
-      - `activeWorkspace`: `{id, name, switchedAt}` for the resolved
-        workspace. `switchedAt` is bumped whenever the user's default
-        workspace changes (via `set_default_workspace` or
-        `resolve_workspace_id`'s auto-promotion). The default is account-wide,
-        so a switch made in one client shows up in every other one.
-      - `recentWorkspaceSwitch` (only when fresh — switched in the last
-        2 minutes): human-readable hint the LLM can quote to the user.
+      - EVERY workspace-scoped result carries the compact stamp:
+        `connectionsModifiedAt` (bumped on connect / disconnect) and
+        `activeWorkspace: {id, name, switchedAt}` (`switchedAt` bumps whenever
+        the account-wide default workspace changes, from any client). Plus,
+        only when they apply, `recentWorkspaceSwitch` (a switch in the last
+        two minutes), `workspaceSetup` (nothing connected, so nothing can
+        publish) and the accounts waiting on payment.
+      - The full lists, `workspaceAccounts` and `workspaceHeader`, ride only
+        on the tools whose job is the workspace itself (`full=True`:
+        list_workspaces, set_default_workspace). list_social_accounts returns
+        its own richer `accounts`.
 
-    Both stamps let the LLM detect that state mutated between turns:
-    timestamp deltas signal stale context, the human-readable notice
-    surfaces intent so the assistant can mention the switch upfront.
+    The server is stateless (no MCP session id survives across Cloud Run
+    instances), so "send the list only when it changed" cannot be computed
+    here. The stamps are what let the model compute it: a stamp that moved
+    past the value it last saw means its account list is stale, and
+    `list_social_accounts` refreshes it. Until 2026-10-16 both lists rode on
+    every result, which made a typical create_post / get_post / list_posts
+    result carry the whole workspace twice.
     """
     try:
         connections_ts, switch_ts, pending_payment = await asyncio.gather(
@@ -429,12 +428,13 @@ async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
     if connections_ts is not None:
         payload["connectionsModifiedAt"] = connections_ts
 
-    # Resolve the workspace name from the cached user-workspaces list so we
-    # don't add an extra Firestore round trip per tool call. get_user_workspaces
-    # is already memoized per-request in app.mcp.context.
+    # Resolved from the per-request memoized workspace list, so the name costs
+    # no extra Firestore read.
     workspace_name = ""
+    ws_list: list[dict[str, Any]] = []
     try:
-        for w in await get_user_workspaces():
+        ws_list = await get_user_workspaces()
+        for w in ws_list:
             if w.get("id") == wid:
                 workspace_name = w.get("name", "") or ""
                 break
@@ -443,62 +443,44 @@ async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
         # identifies the workspace everywhere it matters.
         logger.warning("[MCP _stamp_connections] workspace name read failed: %s", e)
 
-    # The user's workspace list, piggybacked so the model can answer "which
-    # workspaces do I have" and resolve a name the user typed without calling
-    # `list_workspaces`. That tool plus `list_social_accounts` are frequent
-    # calls, often repeated within seconds.
-    #
-    # Named `workspaceHeader` because it was first added to seed the MCP-App
-    # iframes' workspace header, which is gone; the field name is part of the
-    # instructions the model reads, so it stays.
-    #
-    # `get_user_workspaces()` is already memoized per-request and is loaded
-    # just above to resolve the name, so shipping the list costs no extra
-    # read. Kept lean (no logos) because it rides on every workspace-scoped
-    # result the model reads.
-    try:
-        ws_list = await get_user_workspaces()
-        default_wid = await get_user_default_workspace_id()
-        payload["workspaceHeader"] = {
-            "workspaces": [
-                {
-                    "id": w["id"],
-                    "name": w.get("name", "") or "",
-                    "isDefault": default_wid is not None and w["id"] == default_wid,
-                }
-                for w in ws_list
-            ],
-            "defaultWorkspaceId": default_wid,
-        }
-    except Exception as e:
-        # error-reporting: log-only — purely an optimization; the header
-        # re-fetches on its own if absent.
-        logger.warning("[MCP _stamp_connections] header payload failed: %s", e)
-
-    # Same principle as the header list: the account rows, so the model need
-    # not call list_social_accounts for an id. Reuses the list when this
-    # request already loaded it. Kept lean (no tokens, no avatars) because this
-    # rides on results the model reads.
-    cached_accounts = peek_social_accounts(wid)
-    if cached_accounts is None:
+    if full:
+        # Named `workspaceHeader` for the MCP-App header it first fed; the
+        # name stays because clients that cached the shape still read it.
         try:
-            cached_accounts = await asyncio.to_thread(
-                get_workspace_social_accounts, wid
-            )
+            default_wid = await get_user_default_workspace_id()
+            payload["workspaceHeader"] = {
+                "workspaces": [
+                    {
+                        "id": w["id"],
+                        "name": w.get("name", "") or "",
+                        "isDefault": default_wid is not None and w["id"] == default_wid,
+                    }
+                    for w in ws_list
+                ],
+                "defaultWorkspaceId": default_wid,
+            }
         except Exception as e:
-            # error-reporting: log-only — same contract as the header above.
-            # Without the list the model calls list_social_accounts, so a
-            # failure here costs a round-trip, not the answer.
-            logger.warning("[MCP _stamp_connections] account preload failed: %s", e)
-            cached_accounts = None
-    # Accounts waiting on payment ride alongside, never inside
-    # `workspaceAccounts`: that list reads as "accounts you can post to", and
-    # these cannot post. Present only when
-    # there are some, so the common result carries nothing extra.
-    if pending_payment and "pendingPaymentAccounts" not in payload:
-        payload["pendingPaymentAccounts"] = pending_payment
+            # error-reporting: log-only — list_workspaces carries the same data.
+            logger.warning("[MCP _stamp_connections] header payload failed: %s", e)
 
-    if cached_accounts is not None:
+    # Whether anything can publish. The full stamp needs the rows anyway; the
+    # compact one reuses this request's list when loaded, else asks a
+    # one-document existence query.
+    cached_accounts = peek_social_accounts(wid)
+    has_active: bool | None = None
+    try:
+        if full and cached_accounts is None:
+            cached_accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+        if cached_accounts is not None:
+            has_active = any(a.get("isActive", True) for a in cached_accounts)
+        else:
+            has_active = await asyncio.to_thread(workspace_has_active_social_account, wid)
+    except Exception as e:
+        # error-reporting: log-only — without it the result simply carries no
+        # setup note and no list; list_social_accounts answers either.
+        logger.warning("[MCP _stamp_connections] account read failed: %s", e)
+
+    if full and cached_accounts is not None:
         payload["workspaceAccounts"] = [
             {
                 "id": a.get("id"),
@@ -508,38 +490,40 @@ async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
             }
             for a in cached_accounts
         ]
+
+    # Accounts waiting on payment ride alongside, never inside the account
+    # list: that reads as "accounts you can post to", and these cannot post.
+    # One message and one link for all of them, not one per row.
+    if pending_payment and "pendingPaymentAccounts" not in payload:
+        payload["pendingPaymentAccounts"] = pending_payment
+        payload["pendingPaymentMessage"] = PENDING_PAYMENT_MESSAGE
+        payload.setdefault("resumeCheckoutUrl", _build_resume_checkout_url(wid))
+
+    if has_active is False:
         # Nothing to post to. A signup that connects the AI first and never
-        # opens the app sees no step for this anywhere: on a phone the consent
-        # page cannot open the first-account tab (it broke the connector's
-        # sign-in), so the chat is the only place left to say it. Stated as a
-        # fact, not an instruction; the server instructions say what to do.
-        if not any(a.get("isActive", True) for a in cached_accounts):
-            payload["workspaceSetup"] = {
-                "hasSocialAccounts": False,
-                "note": (
-                    "No social account is connected to this workspace, so nothing "
-                    "can be published yet. get_connection_urls returns the links "
-                    "to connect one."
-                ),
-            }
+        # opens the app sees no step for this anywhere, so the chat says it.
+        payload["workspaceSetup"] = {
+            "hasSocialAccounts": False,
+            "note": (
+                "No social account is connected to this workspace, so nothing "
+                "can be published yet. get_connection_urls returns the links "
+                "to connect one."
+            ),
+        }
 
     active: dict[str, Any] = {"id": wid}
     if workspace_name:
         active["name"] = workspace_name
     if switch_ts is not None:
         active["switchedAt"] = switch_ts
-        # Recent switch → also emit a plain-English hint. 120s window covers
-        # the "user switched, then asked something" interleave without
-        # bothering the LLM with stale notices on every subsequent tool call.
+        # 120s covers the "user switched, then asked something" interleave
+        # without repeating a stale notice on every later call.
         delta = int(time.time()) - switch_ts
         if 0 <= delta < 120:
             label = workspace_name or wid
             payload["recentWorkspaceSwitch"] = (
-                f"The active workspace became '{label}' {delta}s ago. If you did "
-                "not switch it yourself in this turn, it was switched from another "
-                "session — mention it to the user in your reply. Either way, treat "
-                "any prior workspace-scoped data you'd cached as stale and re-fetch "
-                "what you need from the new workspace before answering."
+                f"The active workspace became '{label}' {delta}s ago. Data read "
+                "from the previous workspace no longer applies."
             )
     payload["activeWorkspace"] = active
     return payload
@@ -559,10 +543,10 @@ async def _with_first_draft_hint(
     """Add `nextStep: FIRST_DRAFT_NEXT_STEP` to a workspace with accounts and no posts.
 
     Costs at most two Firestore reads and usually one. The account side is
-    free whenever the caller already knows it (`has_active_account`) or the
-    stamp put `workspaceAccounts` on the payload, which is every
-    workspace-scoped result. The posts side is a `.limit(1)` existence check,
-    one read. Only when neither is known (whoami) does it pay for both, and it
+    free whenever the caller already knows it (`has_active_account`), the
+    stamp marked the workspace empty (`workspaceSetup`) or put
+    `workspaceAccounts` on the payload. The posts side is a `.limit(1)`
+    existence check, one read. Only when neither is known does it pay for both, and it
     asks about posts first there, because a workspace that has posts settles
     the answer in one read.
 
@@ -572,6 +556,8 @@ async def _with_first_draft_hint(
     if not isinstance(payload, dict) or payload.get("error") or "nextStep" in payload:
         return payload
 
+    if has_active_account is None and "workspaceSetup" in payload:
+        has_active_account = False
     if has_active_account is None and isinstance(payload.get("workspaceAccounts"), list):
         has_active_account = any(
             a.get("isActive", True) for a in payload["workspaceAccounts"]
@@ -680,8 +666,9 @@ async def _pending_payment_accounts(wid: str) -> list[dict[str, Any]]:
     """The workspace's accounts parked as `billingState: pending_payment`.
 
     These are `isActive: false`, so every active-only account list leaves them
-    out and the user who just connected one is told nothing is there. Each
-    entry carries `resumeCheckoutUrl`, the same place the web app sends them.
+    out and the user who just connected one is told nothing is there. The
+    rows are bare; the stamp adds one `pendingPaymentMessage` and one
+    `resumeCheckoutUrl` (the same page for every account) beside them.
 
     Memoized per request; best-effort, since it only ever adds to a result.
     """
@@ -699,16 +686,8 @@ async def _pending_payment_accounts(wid: str) -> list[dict[str, Any]]:
         # without it; the user still sees the account on the web.
         logger.warning("[MCP pending-payment accounts] read failed: %s", e)
         return []
-    url = _build_resume_checkout_url(wid)
     pending = [
-        {
-            **row,
-            "isActive": False,
-            "billingState": "pending_payment",
-            "resumeCheckoutUrl": url,
-            "message": PENDING_PAYMENT_MESSAGE,
-        }
-        for row in rows
+        {**row, "isActive": False, "billingState": "pending_payment"} for row in rows
     ]
     cache_pending_payment_accounts(wid, pending)
     return pending
@@ -858,292 +837,71 @@ mcp = MCPServer(
         Icon(src=f"{AGENT_PUBLIC_URL}/icons/icon-192.png", mime_type="image/png", sizes=["192x192"]),
         Icon(src=f"{AGENT_PUBLIC_URL}/icons/icon-512.png", mime_type="image/png", sizes=["512x512"]),
     ],
+    # Cross-tool rules only. Anything one tool needs lives in its own
+    # description, which every session already loads; this block used to
+    # repeat them at ~4.3k tokens. Stated as facts rather than orders where it
+    # can be: ChatGPT flags imperative tool text as a "Suspicious Instruction".
     instructions=(
-        "Antwork is a social media management platform. Use these tools to manage "
-        "posts, view connected social accounts, and access analytics for a workspace.\n\n"
-        "Workspace selection (READ THIS):\n"
-        "- The server auto-selects when the user has one workspace OR when "
-        "they've set a default via `set_default_workspace`. In both cases "
-        "you can omit `workspace_id` and tools will still work.\n"
-        "- If the user has multiple workspaces and no default, the FIRST "
-        "thing to do when they name a workspace is call "
-        "`set_default_workspace(workspace_id=\"<name or id>\")`. After that, "
-        "every workspace-scoped tool resolves to it automatically — you do "
-        "NOT need to thread `workspace_id` through follow-up calls.\n"
-        "- If the user wants a one-off call against a different workspace "
-        "without changing their default, pass `workspace_id` explicitly on "
-        "that call. Explicit `workspace_id` always overrides the default.\n"
-        "- If a tool returns 'you have multiple workspaces', call "
-        "`list_workspaces` (it shows which is `isDefault`) and either pass "
-        "`workspace_id` or call `set_default_workspace`. DON'T just ask the "
-        "user the same question every turn — set the default once.\n"
-        "- `workspace_id` accepts IDs and names, but IDs are exact; prefer "
-        "the IDs returned by `list_workspaces` over names that might match "
-        "multiple workspaces.\n\n"
-        "The answer is usually already in your hand (READ THIS FIRST):\n"
-        "- Every workspace-scoped tool result carries `workspaceHeader.workspaces` "
-        "— the user's full workspace list with `id`, `name` and `isDefault`. "
-        "That is the same data `list_workspaces` returns. If you already have a "
-        "result from this turn or the previous one, READ IT. Do not call "
-        "`list_workspaces` to learn something the last response already told you.\n"
-        "- Every workspace-scoped tool result also carries `workspaceAccounts` "
-        "— the workspace's connected accounts as `{id, platform, accountName, "
-        "isActive}`. That is what you need to pick an `account_id`. Read it "
-        "instead of calling `list_social_accounts` for the ID.\n"
-        "- Call `list_workspaces` only when you have no recent result to read, "
-        "or when the user asks for workspace detail those two fields omit "
-        "(logos, counts). Call `list_social_accounts` only when you need a "
-        "field `workspaceAccounts` omits (handles, token health, avatars), or "
-        "when the freshness rule below says the stamp moved.\n"
-        "- These two often open a conversation, and a repeat call "
-        "can re-ask a question answered minutes "
-        "earlier. Every one of them costs the user a round-trip they wait for.\n\n"
-        "Workspace switches (IMPORTANT — read this once and apply it):\n"
-        "- Switching workspace is something the user asks YOU to do. When they say "
-        "'switch to X' or 'show me X instead', call "
-        "`set_default_workspace(workspace_id=\"X\")`; every later call "
-        "without an explicit `workspace_id` then routes to X.\n"
-        "- The default is account-wide, so it can also move because another "
-        "session switched it. When it does, future tool calls without an "
-        "explicit `workspace_id` route to the NEW workspace — your prior "
-        "workspace-scoped data goes stale.\n"
-        "- Every workspace-scoped tool result includes `activeWorkspace: "
-        "{id, name, switchedAt}` (unix seconds). Track the `switchedAt` "
-        "value: if a fresh tool call returns a HIGHER `switchedAt` than the "
-        "value you saw in your previous workspace-scoped result, the user "
-        "switched between turns. Treat prior workspace-scoped data "
-        "(list_posts, list_social_accounts, get_performance, …) as stale "
-        "and re-fetch what you need from the new workspace before answering.\n"
-        "- When a tool response also carries a `recentWorkspaceSwitch` "
-        "field (only present briefly after the switch — about 2 minutes), "
-        "confirm the workspace in your reply, quoting the name from "
-        "`activeWorkspace.name` (e.g. \"You're now looking at 'Sunrise "
-        "Coffee' — here's what I see there.\"). Say so even when you made "
-        "the switch yourself: it is the user's only confirmation that it "
-        "took. Don't repeat the notice across multiple tool calls in the "
-        "same turn; once is enough.\n\n"
-        "Connection freshness (IMPORTANT — read this once and apply it):\n"
-        "- Account connections are mutable. The user can connect or disconnect "
-        "accounts in Antwork between turns. Your prior view of "
-        "list_social_accounts can go stale silently.\n"
-        "- Every workspace-scoped tool result includes `connectionsModifiedAt` "
-        "(unix seconds, bumped whenever an account is connected or "
-        "disconnected) AND the current `workspaceAccounts` list. They travel "
-        "together, so a result whose stamp has moved is already carrying the "
-        "fresh list — the stamp tells you to distrust the account list from "
-        "EARLIER turns, not to fetch a new one. Re-read `workspaceAccounts` "
-        "from the newest result instead.\n"
-        "- Call `list_social_accounts` when the newest result has no "
-        "`workspaceAccounts`, or when the user asks about a field it omits "
-        "(handles, token health, avatars). It is TEXT-ONLY and fast, so "
-        "reaching for it is cheap — but not free, and answering from the "
-        "payload you already have is faster still. Do NOT call it just to "
-        "show the user a UI.\n"
-        "- When the user wants to MANAGE connections — connect a new account, "
-        "reconnect / re-auth a stale one, or see the connect options — call "
-        "`get_connection_urls`. It returns one connect link per platform for the "
-        "user to open.\n"
-        "- When a result carries `workspaceSetup.hasSocialAccounts: false`, the "
-        "workspace has nowhere to post. Before drafting, tell the user once and "
-        "offer `get_connection_urls` so they can connect an account; do not "
-        "repeat it on every turn.\n\n"
-        "Post workflow (IMPORTANT):\n"
-        "- create_post creates ONE draft for ONE specific social account.\n"
-        "- ONE IDEA ON SEVERAL ACCOUNTS: use create_campaign. It takes a list "
-        "of variants, one per account, each carrying ITS OWN copy, and writes "
-        "them as separate posts grouped under one campaign. Shared media goes "
-        "on every post in the same call. Then schedule_campaign or "
-        "publish_campaign sends the whole set at once — publish_campaign "
-        "matters most, because publishing posts one at a time makes the user "
-        "wait out a separate platform round trip for each.\n"
-        "- create_campaign does NOT take one body and a list of accounts, and "
-        "you must not simulate that by sending identical text in every "
-        "variant. The same words on LinkedIn and on X read badly on both. "
-        "Write each variant for its account. If the user hasn't pinned the "
-        "copy, plan the variants in plain text and get agreement first.\n"
-        "- `account_id` MUST be a social_account doc ID from "
-        "list_social_accounts — NEVER a platform name like 'linkedin'. The "
-        "platform is derived from the account. If the user is vague ('post "
-        "this on linkedin') and they have more than one account on that "
-        "platform, ASK which account before drafting — don't guess.\n"
-        "- VOICE IS MANDATORY: before you write copy for ANY account, call "
-        "get_post_context(platform, account_id) for THAT SPECIFIC account. It "
-        "returns that account's own recent posts — those ARE the voice. Read "
-        "them and match them. Voice is per-account: a LinkedIn org page and a "
-        "personal profile sound different, so load them FRESH for each target "
-        "account, every drafting session. Never reuse one account's voice for "
-        "another, and never skip straight to create_post from memory. For "
-        "several accounts, call get_post_context(account_ids=[...]) once — it "
-        "returns each account's posts under its own entry, which is still "
-        "per-account voice, just without a round trip each.\n"
-        "- create_post only creates a DRAFT. It does NOT publish or schedule.\n"
-        "- To schedule: call create_post, then call schedule_post with the returned postId.\n"
-        "- To publish now: call create_post, then call publish_post with the returned postId.\n"
-        "- For a campaign the pair is create_campaign, then schedule_campaign "
-        "or publish_campaign with the returned campaignId.\n"
-        "- Always complete both steps when the user asks to schedule or publish.\n"
-        "- CHARACTER LIMITS are per-platform and HARD: "
-        f"{_char_limit_sentence()}. "
-        "create_post / update_post return "
-        "`characterCount` + `characterLimit`; if a result has `overLimit: true`, "
-        "DON'T offer to publish — trim to fit first. Never guess whether the "
-        "limit applies (it always does) or rely on 'extended length'.\n"
-        "- MEDIA IS MANDATORY ON SOME PLATFORMS, and text alone will NOT "
-        "publish there: TikTok and YouTube need a VIDEO (an image does not "
-        "count); Instagram and Pinterest need an image or a video. X, "
-        "LinkedIn, Facebook and Threads are fine text-only. When the user asks "
-        "for a TikTok / YouTube / Instagram / Pinterest post, say up front "
-        "that it needs media and ask what to attach — don't draft a text-only "
-        "post and discover it at publish time. create_post returns "
-        "`platformMediaRules` for the target platform and a `mediaRequired` "
-        "block when the draft can't publish as-is; publish_post, "
-        "schedule_post and retry_failed_post REFUSE with `error: "
-        "\"media_required\"` until media is attached. Retrying without "
-        "attaching something first fails identically every time.\n"
-        "- PINTEREST PINS GO TO A BOARD. get_post_context returns the "
-        "account's `boards` and a `boardInstruction`; follow it. With several "
-        "boards, ask which one and pass it as `pinterest_board_id` "
-        "(create_post, update_post, or per variant in create_campaign). With "
-        "`boards: []` the account cannot publish until the user creates a "
-        "board: say so before drafting. A draft with no board chosen returns a "
-        "`pinterestBoard` block — relay its `message`.\n\n"
-        "Drafts and links:\n"
-        "- `create_post` saves the draft to the user's Antwork workspace. "
-        "Every post result (create_post, get_post, update_post, schedule_post, "
-        "each create_campaign row) carries three links to the draft in the "
-        "Antwork web composer: `editUrl` opens it, `mediaUrl` opens it with "
-        "the media picker open, `settingsUrl` opens it with its platform "
-        "settings open. A signed-out user signs in and lands on the same "
-        "page. Show the copy in your reply and give the link that fits the "
-        "next step. A draft exists in the workspace only once `create_post` "
-        "has saved it.\n"
-        "- When the user asks for a post to be drafted, previewed, or shown "
-        "(including open-ended asks like 'show me what you'd write'), "
-        "`create_post` is the tool that does that, one call per distinct "
-        "draft. Brainstorming ideas or angles needs no tool call.\n"
-        "- HOW MANY DRAFTS: FOLLOW THE USER'S OWN NUMBER. Every version is a "
-        "saved draft the user has to read and keep or delete. Read the ask "
-        "literally:\n"
-        "    * SINGULAR or a definite article — 'a post', 'a draft', 'write "
-        "the post for today', 'draft something for X' — means ONE "
-        "create_post call with no `variants`. Do not helpfully add "
-        "alternatives.\n"
-        "    * PLURAL or a request for choice — 'posts', 'options', "
-        "'ideas', 'variations', 'a few', 'brainstorm', 'show me some' — "
-        "means ONE create_post call with `variants`: the first version "
-        "in `text`, 2-3 more in `variants`, each a genuinely different "
-        "angle / hook / structure, not minor rewordings. Each version is its "
-        "own draft. Show them, ask which one to keep, and `delete_post` the "
-        "others. Never call create_post in a loop for alternatives.\n"
-        "    * AMBIGUOUS and you think options would help: draft ONE, then "
-        "OFFER more in plain text ('want a couple of other angles?'). "
-        "Offering costs a sentence; guessing wrong costs the user three "
-        "drafts they have to read and delete.\n"
-        "  (This is about how many drafts for ONE account. Cross-account "
-        "variants below are different ACCOUNTS and are counted separately.)\n"
-        "- For cross-account variants (one idea, multiple platforms or "
-        "accounts): ONE create_campaign call, one variant per account. Its "
-        "result lists the drafts, each with its own links. Inline mockups "
-        "force the user to copy-paste back into Antwork manually — don't make "
-        "them do that.\n"
-        "- Get the copy right in the `create_post` call — you have the voice "
-        "from `get_post_context` and the character limit before you call, so "
-        "there is nothing to discover afterwards. `update_post` is for a "
-        "LATER turn, when the user asks for a change. Batch the changes into "
-        "one call.\n"
-        "- To schedule a draft, call `schedule_post(post_id, ...)` once the "
-        "user has said when — never `update_post(post_id, scheduled_for=...)`, "
-        "and never combine a copy rewrite with the scheduling into one "
-        "`update_post`. Publishing now is `publish_post`, on the user's say-so.\n"
-        "- When you already know the send time, pass `scheduled_for` to "
-        "`create_post` AS WELL as calling `schedule_post`. On `create_post` "
-        "it only PROPOSES the time, saved on the draft; nothing is queued until `schedule_post` succeeds. Never "
-        "tell the user a post is scheduled on the strength of `create_post` "
-        "alone: its result says `scheduled: false`, and only a successful "
-        "`schedule_post` makes it true.\n"
-        "- If you genuinely just need to discuss copy with the user "
-        "BEFORE drafting (e.g. they asked 'what angle should I take?'), "
-        "answer in plain text. Once they say go, draft via `create_post`.\n\n"
-        "Writing on-brand posts:\n"
-        "- You write the copy yourself. Antwork does not generate content server-side.\n"
-        "- Before drafting, call `get_post_context(platform, account_id?)` ONCE. "
-        "It returns a single bundle: the workspace's brand identity (name, "
-        "website, logoUrl, brandVersion), the target account, and up to 15 of "
-        "that account's own recent posts with their engagement metrics. Use it "
-        "to ground the copy — do not hallucinate URLs, product names, or stats.\n"
-        "- THE RECENT POSTS ARE THE VOICE. There is no stored voice profile to "
-        "fetch or refresh. Read those posts and infer how this account writes: "
-        "sentence length, hooks, emoji and hashtag habits, how it opens and "
-        "closes, words it never uses. Weight the ones that performed better — "
-        "each post carries its metrics. Then write something new in that voice, "
-        "on a theme those posts have not already covered.\n"
-        "- If `recentPosts` is empty, this account has no history to imitate. "
-        "Say so and ask the user for 3-5 sample posts, or for the tone they "
-        "want, rather than inventing a voice.\n"
-        "- Then call create_post with the text you wrote. Follow up with schedule_post or publish_post.\n"
-        "- Memory hint: the `workspace` block from `get_post_context` is safe to "
-        "cache in host memory keyed by `antwork:ws:<workspaceId>:brand`. "
-        "Re-fetch when `brandVersion` differs. Never cache voice / recentPosts / "
-        "tokens / drafts.\n"
-        "- `fetch_platform_posts` is for analytics-style asks ('how is my LinkedIn "
-        "doing?') — `get_post_context` already includes recent posts for drafting.\n\n"
-        "Media:\n"
-        "- `add_media` puts media into the library and onto posts in one call. "
-        "It takes exactly one source, plus `attach_to_post_ids` listing every "
-        "post the media goes on (one call per file, however many posts). The "
-        "result says which posts got it (`attached` / `notAttached`) and which "
-        "still cannot publish (`publishBlockers`). Pick the source that fits "
-        "where the file is:\n"
-        "    * A file you can run code with (a shell, or a code execution "
-        "sandbox holding a file attached to this chat): `upload={}` returns "
-        "`uploadUrl`; then `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'`. "
-        "That one request stores the file and attaches it to every listed "
-        "post, and its JSON response is the result; no further Antwork call "
-        "is needed. Reading the file into a tool call with `base64`/`cat`/Read "
-        "is not supported: it bloats the transcript and is extremely slow. If "
-        "the PUT cannot connect, the response's `ifUploadBlocked` says what to do.\n"
-        "    * ChatGPT, with a file attached to the conversation: `file=...`. "
-        "ChatGPT fills `file` in and Antwork downloads the bytes server-side. "
-        "If ChatGPT sends no usable file (its mobile apps do not), the tool "
-        "says so.\n"
-        "    * A public HTTPS link (an AI-generated image already hosted "
-        "somewhere): `url=...`. Antwork downloads it server-side.\n"
-        "    * Already in the library: `media_ids=[...]` or `media_urls=[...]` "
-        "from `list_media`.\n"
-        "    * None of those: the post's `mediaUrl` opens it in the Antwork "
-        "composer with the media picker open, where the user adds the file "
-        "from their device or library. Give them that link.\n"
-        "- `add_media` only appends. `attach_media` sets a post's exact media "
-        "list: reorder, remove, or clear with an empty list.\n"
-        "- LIBRARY-ONLY stockpiling without a target post: `add_media` without "
-        "`attach_to_post_ids`, or the web app's Media page (`libraryUrl` on "
-        "list_media).\n\n"
-        "Analytics:\n"
-        "- get_performance and get_engagement_history "
-        "both return BigQuery-style tabular payloads: "
-        "`{schema: {fields: [{name, type, mode}, ...]}, rows: [{...}, ...], "
-        "rowCount}`. Render visualizations "
-        "yourself (bar charts for rankings, line charts for time series, "
-        "tables when granularity matters). Pick the chart that fits the "
-        "user's question.\n"
-        "- get_performance: one row per published post, lifetime totals — "
-        "best for 'top performers' rankings and aggregate breakdowns. "
-        "Includes a `totalEngagement` column (likes+comments+shares) for "
-        "easy sorting.\n"
-        "- get_engagement_history: long-format daily series, one row per "
-        "(date, platform), plus an 'all' aggregate row per date. Use for "
-        "'how am I doing this week', 'compare this week vs last', 'show "
-        "engagement over the last 30 days'.\n"
-        "- get_engagement_history(post_id=...): one post's daily series, "
-        "with both cumulative and daily-delta columns. Use for a single "
-        "post's growth curve or daily-earning pattern.\n"
-        "- Call get_engagement_history at most ONCE per user request. If "
-        "the response includes a `message` field saying no daily data is "
-        "available yet, surface that to the user verbatim — do NOT retry "
-        "with a different `days` value, the result will be the same.\n"
-        "- Metrics refresh on their own every 6 hours; there is no tool to "
-        "force a refresh. A post published minutes ago shows its first "
-        "numbers after the next refresh."
+        "Antwork drafts, schedules and publishes social posts for the user's "
+        "workspaces. The assistant writes the copy; Antwork does not generate "
+        "content.\n\n"
+        "Workspaces:\n"
+        "- Tools resolve the workspace on their own when the user has one, or "
+        "has a default (set_default_workspace, account-wide, any client). "
+        "`workspace_id` (id or name) overrides it for one call. 'Switch to X' "
+        "is set_default_workspace.\n"
+        "- Every workspace-scoped result carries `activeWorkspace {id, name, "
+        "switchedAt}` and `connectionsModifiedAt`. The account list comes from "
+        "list_social_accounts (also list_workspaces and set_default_workspace "
+        "as `workspaceAccounts`); when either stamp is newer than the one seen "
+        "with that list, the list and any earlier workspace data are stale. "
+        "`recentWorkspaceSwitch` means the default moved in the last two "
+        "minutes, possibly from another session; the user hears which "
+        "workspace is now active once.\n"
+        "- `workspaceSetup.hasSocialAccounts: false` means nothing can publish "
+        "yet; get_connection_urls returns the connect links.\n\n"
+        "Drafting, in order:\n"
+        "1. get_post_context for the target account (`account_ids` for "
+        "several). Its `recentPosts` are that account's voice: sentence "
+        "length, hooks, emoji and hashtag habits, weighted by what performed. "
+        "Voice is per account, never reused across accounts. Empty "
+        "`recentPosts` means no history, and sample posts or a tone come from "
+        "the user. `account_id` is always an account id, never a platform "
+        "name; with several accounts on a platform the user picks.\n"
+        "2. create_post saves one draft for one account (`variants` for "
+        "alternatives on the same account, only when the user asks for "
+        "options). create_campaign saves one idea on several accounts, each "
+        "variant with its own copy. Both save drafts only: a draft result "
+        "says `scheduled: false`, and only a successful schedule_post "
+        "schedules it (`scheduled_for` on a draft only proposes a time). If the user wants several posts, a plan of the angles comes "
+        "first, agreed before any draft is created.\n"
+        "3. schedule_post or publish_post sends it, only once the user has "
+        "approved that post. Both take one `post_id`, `post_ids`, or a "
+        "`campaign_id`; a set goes in one call, which waits once. publish_post "
+        "on a failed post retries it.\n"
+        "update_post is for a later change the user asks for, batched into "
+        "one call.\n\n"
+        "Platform rules (refused at publish, flagged at draft):\n"
+        f"- Character limits are hard: {_char_limit_sentence()}. "
+        "`overLimit: true` means the text cannot publish until trimmed.\n"
+        "- TikTok and YouTube need a video; Instagram and Pinterest an image "
+        "or video. A draft without it carries `mediaRequired`, and dispatch "
+        "refuses with `media_required` until media is attached.\n"
+        "- A Pinterest pin goes to a board: `pinterest_board_id`, from the "
+        "account's `boards` in get_post_context.\n\n"
+        "Links: every post result carries `editUrl` (the draft in the "
+        "Antwork web composer), `mediaUrl` (same, media picker open) and "
+        "`settingsUrl` (platform settings open). The copy shown in chat plus "
+        "the link that fits the next step is the whole answer; a signed-out "
+        "user signs in and lands on the same page.\n\n"
+        "Media: add_media stores one file and attaches it to every post in "
+        "`attach_to_post_ids`; its parameters say which source fits where the "
+        "file is. attach_media sets a post's exact media list. Without any "
+        "usable source, the post's `mediaUrl` is where the user adds it.\n\n"
+        "Analytics: get_performance (lifetime per post) and "
+        "get_engagement_history (per day) return `{schema, rows, rowCount}` "
+        "tables to chart. Metrics refresh every 6 hours; nothing forces a "
+        "refresh."
     ),
 )
 
@@ -1161,6 +919,7 @@ def _annot(
     read_only: bool = False,
     destructive: bool = False,
     open_world: bool = False,
+    idempotent: bool | None = None,
 ) -> ToolAnnotations:
     """Build ToolAnnotations with the conventions Anthropic's connector
     directory expects: a human-readable `title`, plus either `readOnlyHint`
@@ -1173,11 +932,13 @@ def _annot(
     explicit true/false on every tool, so we always emit a bool.
     False is the truthful value for a read-only tool anyway.
     """
+    extra = {} if idempotent is None else {"idempotentHint": idempotent}
     return ToolAnnotations(
         title=title,
         readOnlyHint=read_only,
         destructiveHint=False if read_only else destructive,
         openWorldHint=open_world,
+        **extra,
     )
 
 
@@ -1253,155 +1014,124 @@ def _to_tabular(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool(annotations=_annot("Who am I?", read_only=True))
-@requires("read")
-async def whoami() -> dict[str, Any]:
-    """Get the current authenticated user's profile.
+async def _account_summary(user_id: str) -> dict[str, Any]:
+    """The signed-in user's profile, plan and quota position, for list_workspaces.
 
-    Returns user ID, email, display name, subscription status, and the
-    persisted default workspace (if set).
+    Folded in from `whoami` (2026-10-16): list_workspaces is the call a session
+    opens with, and a separate tool for four profile fields was one more
+    description in every session's tool list.
+
+    The quota is there because there is no usage display anywhere in the
+    product: without it the first sign of the post cap is a refusal mid-batch.
+    Best-effort, like every part of this block.
     """
-    user_id = get_user_id()
     from app.firestore.client import get_db
-    doc = await asyncio.to_thread(lambda: get_db().collection("users").document(user_id).get())
-    if not doc.exists:
-        return {"userId": user_id, "error": "User profile not found."}
-    data = doc.to_dict() or {}
-    result: dict[str, Any] = {
-        "userId": user_id,
+
+    account: dict[str, Any] = {"userId": user_id}
+    try:
+        doc = await asyncio.to_thread(lambda: get_db().collection("users").document(user_id).get())
+        data = (doc.to_dict() or {}) if doc.exists else {}
+    except Exception as e:
+        # error-reporting: log-only — advisory profile data; the workspace
+        # list is the answer and is complete without it.
+        logger.warning("[MCP list_workspaces] profile read failed: %s", e)
+        data = {}
+    account.update({
         "email": data.get("email", ""),
         "displayName": data.get("displayName", ""),
         "plan": data.get("plan", ""),
         "subscriptionStatus": data.get("subscriptionStatus", ""),
-        "defaultWorkspaceId": data.get("defaultWorkspaceId") or None,
-    }
+    })
 
-    # How much room is left before the plan's post limit refuses a commit.
-    #
-    # There is no usage display anywhere in the product, so without this the
-    # first signal a user gets that the cap exists is a refusal — and it lands
-    # mid-batch, because the calendar flow drafts every slot before scheduling
-    # any of them. Carrying the numbers here lets the model say "two slots left
-    # in August" before it starts, instead of walking back five drafts.
-    #
-    # Best-effort by design: whoami is called by everything, and a quota read is
-    # never worth failing it over.
     try:
         quota = await asyncio.to_thread(nextjs_client.get_post_quota, user_id)
     except Exception as quota_err:
-        # error-reporting: log-only — advisory data. whoami's own answer is
-        # still correct without it, and the enforcement does not depend on it.
-        logger.warning("[MCP whoami] Quota lookup failed: %s", quota_err)
-    else:
-        post_limit = quota.get("limit")
-        posts: dict[str, Any] = {
-            "used": quota.get("used"),
-            "limit": post_limit,
-            "remaining": quota.get("remaining"),
-            "cycleEnd": quota.get("cycleEnd"),
-            "unlimited": post_limit is None,
-        }
-        if quota.get("indexUnavailable"):
-            # `used` is not a real count in this state; say so rather than let
-            # the model report zero usage as fact.
-            posts["usageUnavailable"] = True
-
-        workspaces = quota.get("workspaces") or {}
-        workspace_limit = workspaces.get("limit")
-
-        result["quota"] = {
-            "posts": posts,
-            "workspaces": {
-                "used": workspaces.get("used"),
-                "limit": workspace_limit,
-                "remaining": workspaces.get("remaining"),
-                "unlimited": workspace_limit is None,
-            },
-        }
-
-    # whoami is not workspace-scoped, so the hint resolves the workspace the
-    # same way a tool would with no `workspace_id` (single or default). That
-    # read has no side effects; an ambiguous user simply gets no hint.
-    try:
-        wid = await resolve_workspace_id(None)
-    except Exception as e:
-        # error-reporting: log-only — only the advisory hint depends on it.
-        logger.warning("[MCP whoami] workspace resolve failed: %s", e)
-        wid = None
-    if wid:
-        result = await _with_first_draft_hint(result, wid)
-
-    return result
+        # error-reporting: log-only — advisory data; enforcement does not
+        # depend on it.
+        logger.warning("[MCP list_workspaces] Quota lookup failed: %s", quota_err)
+        return account
+    post_limit = quota.get("limit")
+    posts: dict[str, Any] = {
+        "used": quota.get("used"),
+        "limit": post_limit,
+        "remaining": quota.get("remaining"),
+        "cycleEnd": quota.get("cycleEnd"),
+        "unlimited": post_limit is None,
+    }
+    if quota.get("indexUnavailable"):
+        # `used` is not a real count in this state; say so rather than let
+        # the model report zero usage as fact.
+        posts["usageUnavailable"] = True
+    workspaces = quota.get("workspaces") or {}
+    workspace_limit = workspaces.get("limit")
+    account["quota"] = {
+        "posts": posts,
+        "workspaces": {
+            "used": workspaces.get("used"),
+            "limit": workspace_limit,
+            "remaining": workspaces.get("remaining"),
+            "unlimited": workspace_limit is None,
+        },
+    }
+    return account
 
 
 @mcp.tool(annotations=_annot("List workspaces", read_only=True))
 @requires("read")
 async def list_workspaces() -> dict[str, Any]:
-    """List all workspaces the authenticated user belongs to.
+    """The user's workspaces, their Antwork account (plan, post quota), and the active workspace's connected accounts.
 
-    USUALLY UNNECESSARY. Every workspace-scoped tool result already carries
-    `workspaceHeader.workspaces` — the same list, with `id`, `name` and
-    `isDefault`. Read that from the newest result you have instead of calling
-    this. Reach for this tool only when you have no recent result to read, or
-    when you need a field the piggybacked list omits (`logoUrl`, `website`).
-
-    If the user has only one workspace, other tools auto-select it.
-    Each entry is flagged with `isDefault: true` when it matches the
-    user's persisted default workspace — that's the one any tool will
-    auto-select when `workspace_id` is omitted.
+    `isDefault` marks the workspace every tool uses when `workspace_id` is
+    omitted. `account.quota.posts.remaining` is what the plan still allows
+    this cycle.
     """
-    workspaces, default_wid = await asyncio.gather(
+    user_id = get_user_id()
+    workspaces, default_wid, account = await asyncio.gather(
         get_user_workspaces(),
         get_user_default_workspace_id(),
+        _account_summary(user_id),
     )
 
-    # No `logoData` here. Logos used to be fetched from GCS and base64'd into
-    # every entry (30-80KB each, on a thread pool) for the MCP-App workspace
-    # header, which was the only thing that could render a data: URL. That
-    # header is gone — workspace switching happens by asking the model — and
-    # the model reading this result cannot render an image, so inlining was
-    # pure weight in every result of this tool.
+    # No `logoData`: the model reading this cannot render an image, and it
+    # used to cost 30-80KB per workspace on every call.
     out = [
-        {
-            **w,
-            "isDefault": (default_wid is not None and w["id"] == default_wid),
-        }
+        {**w, "isDefault": (default_wid is not None and w["id"] == default_wid)}
         for w in workspaces
     ]
-
-    return {
+    result: dict[str, Any] = {
         "workspaces": out,
         "totalCount": len(out),
         "defaultWorkspaceId": default_wid,
+        "account": account,
     }
 
+    # The workspace a tool would use with no `workspace_id` (single or
+    # default). No side effects; an ambiguous user simply gets no block.
+    try:
+        wid = await resolve_workspace_id(None)
+    except Exception as e:
+        # error-reporting: log-only — only the account list depends on it.
+        logger.warning("[MCP list_workspaces] workspace resolve failed: %s", e)
+        wid = None
+    if not wid:
+        return result
+    result = await _stamp_connections(result, wid, full=True)
+    # The workspace list is this result's own `workspaces`; no second copy.
+    result.pop("workspaceHeader", None)
+    return await _with_first_draft_hint(result, wid)
 
-@mcp.tool(annotations=_annot("Set or clear default workspace", destructive=True))
+
+@mcp.tool(annotations=_annot("Set or clear default workspace", idempotent=True))
 @requires("write")
 async def set_default_workspace(workspace_id: str | None = None) -> dict[str, Any]:
-    """Pin (or clear) the user's default workspace for subsequent tool calls.
+    """Set (or clear) the workspace every tool uses when `workspace_id` is omitted.
 
-    Pass a workspace ID or name to PIN: every workspace-scoped tool
-    called without an explicit `workspace_id` thereafter resolves to
-    this workspace — instead of erroring out with "multiple workspaces".
-    Use this the moment the user names which workspace they want to
-    work in for the conversation; you won't need to thread
-    `workspace_id` through every follow-up call.
-
-    Pass `null` (or an empty string) to CLEAR the default. The next
-    ambiguous tool call will again return "multiple workspaces" until a
-    new default is set. Use this when the user says "stop defaulting to
-    X" or wants to be prompted each time.
-
-    The default persists across conversations and clients (it lives on
-    the user's account). Calling this with a different ID overwrites
-    the previous one — no clearing required first. An explicit
-    `workspace_id` on any individual tool call always overrides the
-    default for that one call without changing what's persisted.
+    The default lives on the user's account, so it holds across conversations
+    and clients; an explicit `workspace_id` on a call still overrides it. The
+    result carries the workspace's connected accounts.
 
     Args:
-        workspace_id: Workspace ID or name to make the default. Pass
-            null or an empty string to clear the persisted default.
+        workspace_id: Workspace ID or name. Null or empty clears the default.
     """
     user_id = get_user_id()
     from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP
@@ -1450,7 +1180,11 @@ async def set_default_workspace(workspace_id: str | None = None) -> dict[str, An
         return {"error": "Couldn't save default workspace. Please try again."}
 
     name = next((w["name"] for w in await get_user_workspaces() if w["id"] == wid), "")
-    return {"success": True, "workspaceId": wid, "name": name}
+    # The full stamp: a switch is when the model needs the new workspace's
+    # accounts and the workspace list.
+    return await _stamp_connections(
+        {"success": True, "workspaceId": wid, "name": name}, wid, full=True
+    )
 
 
 @mcp.tool(annotations=_annot("Create workspace"))
@@ -1547,16 +1281,16 @@ async def list_posts(
     date_from: str | None = None,
     date_to: str | None = None,
     limit: int = 50,
+    group_by_day: bool = False,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """List the workspace's posts, optionally filtered.
+    """List the workspace's posts, optionally filtered, or laid out by day.
 
-    Sorted scheduled (soonest first) → draft → published → failed, the rest
-    newest-first. `get_post(post_id)` returns one in full, with its links.
-
-    `status="scheduled"` with `date_from` / `date_to` lists what is coming
-    up in a window, soonest first. `get_calendar` groups the same posts by
-    day instead.
+    Sorted scheduled (soonest first), then draft, published, failed.
+    `get_post(post_id)` returns one in full. `group_by_day=true` is the
+    calendar view: `calendar` maps each date (YYYY-MM-DD) to that day's posts
+    by time, `calendarUrl` is the calendar page, and the range defaults to the
+    Monday of this week through 30 days ahead.
 
     Args:
         status: "draft", "scheduled", "published", or "failed".
@@ -1565,41 +1299,42 @@ async def list_posts(
         campaign_id: Only the posts of one campaign (from create_campaign).
         date_from: Scheduled on or after this date (ISO 8601, e.g. "2026-03-01").
         date_to: Scheduled on or before this date (ISO 8601).
-        limit: Max posts to return (default 50, max 50).
+        limit: Max posts to return (default 50, max 50). Ignored by group_by_day.
+        group_by_day: Group the posts by date instead of listing them.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    # `search_posts` folded in here: it was this tool plus four filters, and a
-    # second description in every session for a tool chats called four times.
+    # `search_posts` (2026-10-03) and `get_calendar` (2026-10-16) folded in
+    # here: each was this tool plus a filter or a grouping, and a second
+    # description in every session's tool list.
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
     clamped_limit = min(max(1, limit), 50)
-    filtered = bool(query or platform or campaign_id or date_from or date_to)
 
-    if not filtered:
-        posts = await asyncio.to_thread(get_workspace_posts, wid, limit=clamped_limit, status=status)
-    else:
+    if group_by_day:
+        return await _calendar_view(
+            wid, status=status, query=query, platform=platform,
+            campaign_id=campaign_id, date_from=date_from, date_to=date_to,
+        )
+
+    filtered = bool(query or platform or date_from or date_to)
+    if campaign_id:
+        # Its own query on `campaignId`: a campaign is a handful of posts, and
+        # filtering the newest 200 in memory missed the ones older than that.
+        candidates = await asyncio.to_thread(
+            get_workspace_posts, wid, limit=200, status=status, campaign_id=campaign_id
+        )
+    elif filtered:
         # Firestore has no full-text search, so the filters run in memory over
-        # the most recent 200 — the same window search_posts always used.
+        # the most recent 200.
         candidates = await asyncio.to_thread(get_workspace_posts, wid, limit=200, status=status)
-        query_lower = (query or "").lower()
-        posts = []
-        for post in candidates:
-            if query_lower and query_lower not in (post.get("text") or "").lower():
-                continue
-            if platform and post.get("platform") != platform:
-                continue
-            if campaign_id and post.get("campaignId") != campaign_id:
-                continue
-            scheduled = post.get("scheduledFor")
-            if isinstance(scheduled, str):
-                if date_from and scheduled < date_from:
-                    continue
-                if date_to and scheduled > date_to + "T23:59:59":
-                    continue
-            posts.append(post)
-            if len(posts) >= clamped_limit:
-                break
+    else:
+        candidates = await asyncio.to_thread(
+            get_workspace_posts, wid, limit=clamped_limit, status=status
+        )
+    posts = _filter_posts(
+        candidates, query=query, platform=platform, date_from=date_from, date_to=date_to
+    )[:clamped_limit]
 
     result: dict[str, Any] = {"posts": posts, "totalCount": len(posts)}
     if query:
@@ -1607,32 +1342,101 @@ async def list_posts(
     return await _stamp_connections(result, wid)
 
 
+def _filter_posts(
+    posts: list[dict],
+    *,
+    query: str | None,
+    platform: str | None,
+    date_from: str | None,
+    date_to: str | None,
+) -> list[dict]:
+    """The in-memory filters list_posts applies to its Firestore window."""
+    query_lower = (query or "").lower()
+    out = []
+    for post in posts:
+        if query_lower and query_lower not in (post.get("text") or "").lower():
+            continue
+        if platform and post.get("platform") != platform:
+            continue
+        scheduled = post.get("scheduledFor")
+        if isinstance(scheduled, str):
+            if date_from and scheduled < date_from:
+                continue
+            if date_to and scheduled > date_to + "T23:59:59":
+                continue
+        out.append(post)
+    return out
+
+
+async def _calendar_view(
+    wid: str,
+    *,
+    status: str | None,
+    query: str | None,
+    platform: str | None,
+    campaign_id: str | None,
+    date_from: str | None,
+    date_to: str | None,
+) -> dict[str, Any]:
+    """`list_posts(group_by_day=True)`: the newest 200 posts, grouped by date."""
+    # A calendar reads from the start of the week: a default that started
+    # today showed the days already gone this week as empty.
+    if not date_from:
+        today = datetime.now(timezone.utc)
+        date_from = (today - timedelta(days=today.weekday())).strftime("%Y-%m-%d")
+        if not date_to:
+            date_to = (today + timedelta(days=30)).strftime("%Y-%m-%d")
+    if not date_to:
+        try:
+            from_dt = datetime.fromisoformat(date_from)
+        except ValueError:
+            # error-reporting: log-only — refusal tier; the model retries.
+            return {"error": "Invalid date_from format. Use ISO 8601, e.g. 2026-03-24."}
+        date_to = (from_dt + timedelta(days=30)).strftime("%Y-%m-%d")
+
+    posts = await asyncio.to_thread(
+        get_workspace_posts, wid, limit=200, status=status, campaign_id=campaign_id
+    )
+    posts = _filter_posts(posts, query=query, platform=platform, date_from=None, date_to=None)
+
+    calendar: dict[str, list] = {}
+    for post in posts:
+        scheduled = post.get("scheduledFor")
+        if not scheduled:
+            continue
+        day = scheduled[:10]
+        if day < date_from[:10] or day > date_to[:10]:
+            continue
+        calendar.setdefault(day, []).append({
+            "postId": post["id"],
+            "text": (post.get("text") or "")[:100],
+            "platform": post.get("platform") or "",
+            "status": post.get("status", ""),
+            "time": scheduled[11:16] if len(scheduled) > 11 else "",
+        })
+    for entries in calendar.values():
+        entries.sort(key=lambda p: p.get("time", ""))
+
+    return await _stamp_connections(
+        {
+            "calendar": dict(sorted(calendar.items())),
+            "dateRange": {"from": date_from, "to": date_to},
+            "totalPosts": sum(len(v) for v in calendar.values()),
+            "calendarUrl": _workspace_page_url(wid, "calendar"),
+        },
+        wid,
+    )
+
+
 @mcp.tool(annotations=_annot("List connected social accounts", read_only=True))
 @requires("read")
 async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any]:
-    """List the social media accounts currently connected to the workspace.
+    """The workspace's connected social accounts: the ids `account_id` takes.
 
-    USUALLY UNNECESSARY for picking an `account_id`. Every workspace-scoped
-    tool result already carries `workspaceAccounts` — `{id, platform,
-    accountName, isActive}` for each connected account. Read that from the
-    newest result you have. Call this when you need a field it omits (handles,
-    token health, avatars), or when nothing recent carries the list.
-
-    Text-only and fast. Use it to answer account questions and to confirm
-    target platforms are connected before drafting / scheduling / publishing.
-    When the user wants to connect or re-authenticate an account, call
-    `get_connection_urls` instead — it returns the connect links.
-
-    Returns one entry per active connection with platform, account name,
-    handle, account ID, token health, and a per-account `reauthUrl` the user
-    can open to refresh the OAuth token. Call get_connection_urls if any
-    expected platform is missing.
-
-    Account state is mutable across turns — the user may connect or
-    disconnect accounts in Antwork without telling you. Other
-    tools return a `connectionsModifiedAt` stamp; when it's newer than the
-    one you got from your most recent list_social_accounts, the cached
-    account list is stale and you should re-call this tool before answering.
+    One entry per active connection: id, platform, name, handle, token health
+    and a `reauthUrl` that refreshes its OAuth token. Accounts waiting on
+    payment are listed apart in `pendingPaymentAccounts`. Connecting a new
+    account is get_connection_urls.
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
@@ -1670,12 +1474,10 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
             acct["reauthUrl"] = url
 
     result: dict[str, Any] = {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid}
-    # Connected past the allowance and not yet paid for: `isActive: false`, so
-    # absent from `accounts`. Listed apart, with the link that finishes it,
-    # rather than letting a just-connected account read as never connected.
-    pending = await _pending_payment_accounts(wid)
-    if pending:
-        result["pendingPaymentAccounts"] = pending
+    # Accounts connected past the allowance and not yet paid for are
+    # `isActive: false`, so absent from `accounts`; the stamp lists them apart
+    # with the link that finishes checkout. `accounts` IS the account list, so
+    # no `workspaceAccounts` copy rides along.
     payload = await _stamp_connections(result, wid)
     return await _with_first_draft_hint(payload, wid, has_active_account=bool(accounts))
 
@@ -1683,19 +1485,13 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
 @mcp.tool(annotations=_annot("Disconnect social account", destructive=True))
 @requires("write")
 async def disconnect_social_account(account_id: str, workspace_id: str | None = None) -> dict[str, Any]:
-    """Disconnect a connected social media account (SOFT DELETE).
+    """Disconnect a social account from Antwork (reversible).
 
-    This is a soft-delete — the social_accounts doc stays in Firestore with
-    `isActive: false`. Nothing on the user's social platform is touched: no
-    OAuth revocation, no app uninstall, no post deletion. The user's posts
-    and analytics history remain attached to the account, so if they
-    reconnect later (via get_connection_urls) the same account stitches
-    back into the workspace without losing history.
-
-    Tell the user this clearly when they ask to disconnect — don't say
-    "deleted" or "removed permanently," say "disconnected from Antwork."
-    Scheduled posts targeting this account stay in place but won't publish
-    until the user reconnects.
+    Nothing on the platform is touched: no revocation, no post deletion. Posts
+    and analytics stay attached, and reconnecting (get_connection_urls)
+    restores the same account with its history. Scheduled posts for it stay
+    but do not publish until it is reconnected. "Disconnected from Antwork"
+    is the accurate description; "deleted" is not.
 
     Args:
         account_id: The social account document ID (from `list_social_accounts`).
@@ -1869,38 +1665,17 @@ async def fetch_platform_posts(
     max_posts: int = 10,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Fetch recent posts from connected social media platforms.
+    """Recent posts read back from the platforms themselves (not only Antwork's), with metrics and permalinks.
 
-    Retrieves actual published posts from your social accounts (not just
-    Antwork drafts), including text, engagement metrics, publish date,
-    and permalink. Useful for understanding what you've been posting
-    and what's performing well.
-
-    A workspace can have MULTIPLE accounts on the same platform (e.g., a
-    personal LinkedIn + a brand LinkedIn). When that's the case, posts
-    from every matching account are returned side-by-side in `accounts`,
-    each tagged with its `accountId`. If the user is asking about a
-    specific account, pass `account_id` (from `list_social_accounts`) to
-    narrow the result.
-
-    Platform limitations to know about (surface these to the user when
-    relevant — they explain "why am I seeing no posts?" upfront):
-      - LinkedIn personal accounts: NOT fetchable. LinkedIn closed the
-        r_member_social scope, so this tool can only read posts from
-        LinkedIn Organization pages, never from personal profiles. If the
-        only connected LinkedIn account is personal, tell the user this
-        before calling — they'll save a round trip. If you do call anyway,
-        the response marks unfetched accounts with `unsupported: true`
-        and an `unsupportedReason` you can quote.
-
-    For Antwork-published LinkedIn posts on personal accounts: metrics
-    still work (memberCreatorPostAnalytics), and you can see them via
-    get_performance or get_post. It's only the
-    "list the user's posts FROM LinkedIn" path that's blocked.
+    One entry per account in `accounts`, so two LinkedIn accounts come back
+    side by side. LinkedIn personal profiles cannot be read this way (LinkedIn
+    closed that API): they come back `unsupported: true` with a reason.
+    Antwork-published posts on them still have metrics in get_performance
+    and get_post.
 
     Args:
-        platform: Filter to a specific platform (e.g., "linkedin", "x"). If omitted, fetches from all connected platforms.
-        account_id: Filter to a specific connected account. Use this when the workspace has multiple accounts on the same platform and the user means one in particular.
+        platform: One platform, e.g. "linkedin". Omitted = every connected one.
+        account_id: One connected account.
         max_posts: Maximum posts per account (1-25, default 10).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
@@ -1981,22 +1756,26 @@ async def fetch_platform_posts(
     return await _with_first_draft_hint(payload, wid)
 
 
-@mcp.tool(name="get_workspace_settings", annotations=_annot("Get workspace settings", read_only=True))
-@requires("read")
-async def get_workspace_settings_tool(workspace_id: str | None = None) -> dict[str, Any]:
-    """Get the workspace's configuration: name, default posting schedule, timezone, and connected platforms.
+def _workspace_block(wid: str, workspace: dict[str, Any]) -> dict[str, Any]:
+    """Identity plus the scheduling settings, as get_post_context and update_workspace return them.
 
-    Use this to discover the workspace's preferred posting times and
-    timezone before suggesting schedule slots, or to confirm which
-    platforms the user has selected as their primary publishing targets.
-
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    `get_workspace_settings` was a tool of its own until 2026-10-16. Its
+    useful fields (timezone, preferred times) are what the model needs when it
+    proposes a slot, which is while drafting, so they ride on the drafting
+    bundle instead: no extra read, `get_workspace` already loads `settings`.
     """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    return await asyncio.to_thread(get_workspace_settings, wid)
+    settings = workspace.get("settings") or {}
+    schedule = settings.get("defaultPostingSchedule") or {}
+    return {
+        "id": wid,
+        "name": workspace.get("name", ""),
+        "website": workspace.get("website", ""),
+        "logoUrl": workspace.get("logoUrl", ""),
+        "brandVersion": workspace.get("brandVersion", 0),
+        "timezone": schedule.get("timezone") or None,
+        "preferredTimes": schedule.get("preferredTimes") or [],
+        "tagOutboundLinks": bool(settings.get("tagOutboundLinks")),
+    }
 
 
 # How much history `get_post_context` hands the model to read voice from.
@@ -2378,13 +2157,7 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
     cap_context = await asyncio.gather(*[_daily_cap_context(account, tier) for account in accounts])
 
     payload: dict[str, Any] = {
-        "workspace": {
-            "id": wid,
-            "name": workspace.get("name", ""),
-            "website": workspace.get("website", ""),
-            "logoUrl": workspace.get("logoUrl", ""),
-            "brandVersion": workspace.get("brandVersion", 0),
-        },
+        "workspace": _workspace_block(wid, workspace),
         "accounts": [
             {
                 "platform": account.get("platform", ""),
@@ -2405,6 +2178,7 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
     }
     if unknown:
         payload["unknownAccountIds"] = unknown
+    payload = await _stamp_connections(payload, wid)
     return await _with_first_draft_hint(payload, wid, has_active_account=True)
 
 
@@ -2416,48 +2190,25 @@ async def get_post_context(
     account_ids: list[str] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """One-stop drafting bundle: brand identity, voice, and recent posts.
+    """The drafting bundle for one account, or several: workspace, account, and the account's recent posts.
 
-    Call this BEFORE writing a post. It returns everything the model needs to
-    produce on-brand, on-tone copy for a specific (workspace, platform,
-    account) target in a single round-trip:
-
-      - `workspace`: name, website, logoUrl, brandVersion
-      - `account`: platform, accountId, accountName, accountHandle
-      - `recentPosts`: up to 15 recent published posts on this account, each
-        with its engagement metrics. These ARE the voice — read them and
-        match how the account writes, weighting the ones that performed.
-        They also tell you which themes not to repeat. Empty means no
-        history to imitate: ask the user for samples instead of inventing.
-      - `account.dailyPostCap`: the account's limit of posts per rolling
-        24h on the owner's plan (`limit`, `tier`), with `publishedLast24h`
-        and `remaining`. Scheduled posts count toward it, and a post past it
-        is refused with `daily_cap_reached`.
-
-    Workspace identity (`name + website + logoUrl + brandVersion`) is safe to
-    cache in host memory keyed by `antwork:ws:<workspaceId>:brand`. Re-fetch
-    when `brandVersion` differs from the value in `get_workspace_settings`.
+    - `workspace`: name, website, logoUrl, brandVersion, timezone,
+      preferredTimes, tagOutboundLinks.
+    - `account`: id, name, handle, token health, `dailyPostCap` (posts per
+      rolling 24h on the owner's plan, scheduled ones included), and for
+      Pinterest its `boards`.
+    - `recentPosts`: up to 15 of the account's published posts with their
+      metrics. They are the account's voice. Empty means no history.
 
     Args:
-        platform: Platform key ("linkedin", "x", "facebook", "instagram",
-            "threads", "tiktok", "youtube", "pinterest"). Optional — if omitted,
-            this returns a `connectedPlatforms` error that lists the workspace's
-            connected platforms and active accounts, so you can retry with one of
-            them in a single hop.
-        account_ids: SEVERAL accounts at once, for drafting a campaign. Pass
-            every account you are about to write for and the response carries
-            an `accounts` list, each entry with that account's own recent
-            posts. One call instead of one per account, which matters because
-            each of those hits the platform's API. Fewer posts are returned per
-            account when you ask for several, so the bundle stays a readable
-            size — enough to hear each voice, and it is still per-account.
-            Overrides `platform` / `account_id` when given.
-        account_id: Specific social account ID. Optional — if omitted and the
-            platform has exactly one active account, it's used. If the platform
-            has MORE THAN ONE active account (e.g. a LinkedIn org page + a
-            personal profile), this returns `error: "account_ambiguous"` with the
-            candidates in `ambiguousAccounts` instead of guessing — ask the user
-            which one, then retry with account_id.
+        platform: "linkedin", "x", "facebook", "instagram", "threads",
+            "tiktok", "youtube" or "pinterest". Omitted, the error lists the
+            connected platforms and accounts.
+        account_ids: Several accounts at once (a campaign): an `accounts`
+            list, each with its own recent posts (fewer per account).
+            Overrides `platform` / `account_id`.
+        account_id: One account. Needed when the platform has several:
+            otherwise `error: "account_ambiguous"` lists them.
         workspace_id: Workspace ID or name. Optional if user has only one
             workspace.
     """
@@ -2504,13 +2255,7 @@ async def get_post_context(
     )
 
     payload = {
-        "workspace": {
-            "id": wid,
-            "name": workspace.get("name", ""),
-            "website": workspace.get("website", ""),
-            "logoUrl": workspace.get("logoUrl", ""),
-            "brandVersion": workspace.get("brandVersion", 0),
-        },
+        "workspace": _workspace_block(wid, workspace),
         "account": {
             "platform": platform,
             "accountId": sid,
@@ -2537,6 +2282,7 @@ async def get_post_context(
         ),
     }
     # The account resolved above is active, so only the posts read is paid.
+    payload = await _stamp_connections(payload, wid)
     return await _with_first_draft_hint(payload, wid, has_active_account=True)
 
 
@@ -2576,26 +2322,14 @@ async def get_performance(
     platform: str | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Get engagement per published post, per platform, as a tabular result.
+    """Lifetime engagement per published post, as a table, with totals per platform.
 
-    Returns a BigQuery-style payload:
-      - `schema.fields`: column definitions (name, type, mode)
-      - `rows`: one row per (post, platform) with that post's lifetime totals
-      - `rowCount`: number of rows
-      - `platformTotals`: totals PER PLATFORM — never summed across them
-
-    NEVER ADD A COLUMN ACROSS PLATFORMS. `impressions` means something
-    different on each: true impressions on linkedin (and x with elevated
-    scope), views on threads/youtube/tiktok/instagram, reach on facebook
-    pages, and a rolling 30-day window on pinterest that shrinks as a pin
-    ages. Every row carries `reachBasis` saying which. Rows whose basis
-    differs are not comparable and must not be added, averaged or ranked
-    together.
-
-    A blank cell means the platform does not report that metric — pinterest
-    exposes no likes, youtube no shares, a linkedin personal profile no
-    clicks. It does NOT mean zero. `degraded` lists counters carried forward
-    from an earlier failed read rather than measured on this one.
+    `{schema, rows, rowCount, platformTotals}`, one row per post, with
+    `totalEngagement` for ranking. `impressions` means a different quantity
+    per platform (impressions, views, reach, a rolling 30-day window), named
+    by each row's `reachBasis`, so rows with different bases do not add or
+    compare. A blank cell is a metric the platform does not report, not a
+    zero. `degraded` lists counters carried forward from a failed read.
 
     Args:
         limit: Max rows to return (default 30, max 50).
@@ -2629,11 +2363,6 @@ async def get_performance(
             {
                 **empty,
                 "platformTotals": [],
-                # Kept present but null for one release. Removing the key
-                # outright would break any client reading `summary.impressions`,
-                # and the value it used to hold — a cross-platform sum — is
-                # exactly what this change exists to stop reporting.
-                "summary": None,
                 "message": "No published posts with metrics in this period.",
             },
             wid,
@@ -2676,7 +2405,6 @@ async def get_performance(
         {
             **payload,
             "platformTotals": report.get("platforms") or [],
-            "summary": None,
             "window": report.get("window"),
         },
         wid,
@@ -2713,55 +2441,19 @@ async def get_engagement_history(
     post_id: str | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Get historical per-day engagement, as a tabular result.
+    """Engagement earned per day, as a long-format table: one row per (date, platform), plus an "all" row per date.
 
-    Returns a BigQuery-style payload in *long format* — one row per
-    (date, platform) tuple, plus an "all" platform aggregate row per date.
-    The host LLM can chart this directly (line per platform, stacked bars,
-    pie of platform share, etc.) without a prebuilt visualization.
+    Columns: date, platform, likes, comments, shares, impressions, reachBasis,
+    degraded, awaitingPermission. A null is a day not measured (draw a gap),
+    a 0 is a measured zero. `reachBasis` names what `impressions` counts;
+    different bases do not add, so the "all" row's impressions is null on a
+    mixed day. `degraded` marks zeros that are artefacts. Also returns
+    `platformTotals`, `rangeTotals`, `startDate` / `endDate`. A `message`
+    saying there is no daily data yet is the answer for any `days` value.
 
-    Schema:
-      - date (DATE), platform (STRING), likes, comments, shares, impressions
-        (INTEGER), reachBasis (STRING), degraded (STRING)
-      - "platform" values: each connected platform (e.g. "linkedin", "x")
-        plus "all" for the daily total across platforms.
-
-    A NULL is not a zero. A null in likes/comments/shares/impressions means
-    that day was not measured for that platform — no rollup, or the platform
-    does not report the field — and it must be drawn as a GAP, never as a
-    point at zero. A 0 means the platform reported 0.
-
-    `reachBasis` says what `impressions` counts on that row: "impressions",
-    "views", "reach" or "reach_30d". Do not add impressions across rows with
-    different bases, and do not compare them; they are different quantities.
-    On the "all" row `impressions` is NULL whenever the day spanned more than
-    one basis, because no such total exists.
-
-    `degraded` lists fields whose 0 on that row is an artefact rather than a
-    measurement — carried forward from a failed read, or rebased because the
-    counter changed meaning that day. Exclude them from trend claims.
-
-    Also returned at the top level:
-      - `platforms`: list of platforms that appeared in the window
-      - `platformTotals`: per-platform range totals
-      - `rangeTotals`: workspace-wide range totals
-      - `startDate` / `endDate`: window bounds
-
-    This is the *real* day-by-day engagement earned during the window, not
-    lifetime totals on posts published in the window. Numbers come from
-    diffing cumulative metrics_history snapshots.
-
-    Use this for: "how am I doing this week", "compare last week vs this
-    week", "show me engagement over the last 30 days", "which day peaked".
-    For per-post lifetime totals, use get_performance.
-
-    Pass `post_id` for ONE post's history instead. The rows then carry
-    cumulativeLikes / Comments / Shares / Impressions (totals as of that day)
-    and dailyLikes / Comments / Shares / Impressions (earned since the previous
-    row; NULL when unknowable), plus `spanDays` (how many days a daily value
-    covers; older posts are read every few days, so do not chart a multi-day
-    value as one day's spike) and `unreadableFields`. With `post_id` and no
-    `days`, the post's full history comes back.
+    With `post_id`, one post instead: cumulative* and daily* columns per
+    platform, `spanDays` (a daily value can cover several days) and
+    `unreadableFields`; without `days`, its whole history.
 
     Args:
         days: Trailing window in days (1–365, default 30). Includes today.
@@ -2896,23 +2588,13 @@ async def get_engagement_history(
 @mcp.tool(annotations=_annot("Get post by ID", read_only=True))
 @requires("read")
 async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, Any]:
-    """Get a single post by ID, including aggregated and per-platform metrics.
+    """One post in full: text, account, status, schedule, media, links, and for a published post its lifetime metrics.
 
-    Returns the post content, target platforms, status, and the latest
-    LIFETIME engagement metrics:
-      - `metrics`: aggregated totals across all platforms
-        ({likes, comments, shares, impressions})
-      - `platformMetrics`: per-platform breakdown
-        ({linkedin: {likes, comments, shares, impressions, ...}, x: {...}})
-      - `metricsUpdatedAt`: when these numbers were last refreshed
-      - `editUrl`: the post in the Antwork web composer. The user may have
-        edited the text there since an earlier result; this read is current.
-      - `mediaUrl` / `settingsUrl`: the same page with the media picker or
-        the platform settings open.
-
-    For per-day historical engagement on this specific post (e.g.
-    "what did this post earn each day for the last 14 days"),
-    use get_engagement_history(post_id=...) instead.
+    `metricCells` holds each metric with whether it was measured (a 0 the
+    platform reported vs a field it does not report). The text is current
+    even if the user edited it in the web composer (`editUrl`; `mediaUrl`
+    and `settingsUrl` open its media picker and platform settings).
+    Per-day history is get_engagement_history(post_id=...).
 
     Args:
         post_id: The post ID.
@@ -2929,21 +2611,28 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
     options_block = platform_settings.describe(post)
     if options_block:
         post["platformOptions"] = options_block
-    # Interpreted engagement, for a post that has any. `platformMetrics` above
-    # is the raw Firestore row, where a 0 can mean "measured zero" or "this
+    # One copy of the metrics. The raw Firestore row (`platformMetrics`, and
+    # `metrics` summed from it) cannot tell "measured zero" from "this
     # platform has no such field" — the fetchers write both. Next.js owns the
-    # table that tells them apart, so the result carries cells rather than
-    # counters, each marked `measured` or not.
+    # table that tells them apart, so a published post carries its cells, and
+    # the raw `metrics` only when the cells could not be read.
+    post.pop("platformMetrics", None)
     if post.get("status") == "published":
         try:
             result = await asyncio.to_thread(nextjs_client.post_metrics, user_wid, post_id)
             if isinstance(result, dict) and result.get("metrics"):
                 post["metricCells"] = result["metrics"]
                 post["metricsFetchedAt"] = result.get("fetchedAt")
+                post.pop("metrics", None)
+                post.pop("metricsUpdatedAt", None)
         except Exception:
             # error-reporting: log-only — best-effort enrichment. The post
             # itself is the answer; missing metrics render as no metrics.
             logger.warning("[MCP get_post] metric enrichment failed", exc_info=True)
+    else:
+        # A draft or scheduled post has no engagement to report.
+        post.pop("metrics", None)
+        post.pop("metricsUpdatedAt", None)
     return await _stamp_connections(post, user_wid)
 
 
@@ -3179,7 +2868,6 @@ async def _draft_one_post(
         result: dict[str, Any] = {
             "success": True,
             "postId": post_id,
-            "id": post_id,
             "workspaceId": wid,
             "text": text,
             "accountId": account_id,
@@ -3258,8 +2946,12 @@ async def _draft_one_post(
             )
             if board_notice:
                 result["pinterestBoard"] = board_notice
+        # The platform's media table (formats, sizes, counts), only where it
+        # decides something now: the platform requires media, or this draft
+        # carries some. On a text post to X or LinkedIn it was ~800 bytes the
+        # model had no use for.
         rules = platform_rules.media_rules_for(platform)
-        if rules:
+        if rules and (media_notice or media_urls):
             result["platformMediaRules"] = rules
         title_notice = platform_rules.derived_title_notice(
             platform, text, has_explicit_title=bool(chosen.get("title"))
@@ -3298,45 +2990,29 @@ async def create_post(
     variants: list[str] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Create ONE draft for ONE social account. Drafts only: schedule_post or publish_post sends it.
+    """Save ONE draft for ONE social account. Nothing is sent: schedule_post or publish_post does that.
 
-    - Saves the draft to the user's workspace. The result carries `editUrl`
-      (the draft in the Antwork composer), `mediaUrl` (same page, media picker
-      open) and `settingsUrl` (same page, platform settings open).
-    - `account_id` is a social_account id from `workspaceAccounts` or
-      list_social_accounts, never a platform name. With several accounts on a
-      platform and no clear choice, ask the user first.
-    - Voice comes from get_post_context(platform, account_id) for this account.
-      Per account: a company page and a personal profile differ.
-    - One idea on several accounts is create_campaign, not a loop of this tool.
-    - Several versions for this account is ONE call: `text` is version A and
-      `variants` holds up to 3 more, each a genuinely different angle. Each
-      version is its own draft, listed in `variants`; the ones the user does
-      not keep are removed with delete_post.
-
-    Platform rules the response enforces (details in the server instructions):
-      - TikTok and YouTube need a video; Instagram and Pinterest need an image
-        or video. Such a draft returns `mediaRequired`, and publish/schedule
-        refuse it until attach_media runs, so ask for media in the same turn.
-      - YouTube uses the first 100 characters as the title unless
-        `platform_options.title` is set; `derivedTitle` says when that applies.
-      - TikTok's audience is the account owner's choice, set at `settingsUrl`;
-        it cannot be preselected, and publishing refuses with
-        `tiktok_privacy_required` until it is.
-      - Pinterest needs `pinterest_board_id` (from `boards` in get_post_context);
-        without one the response carries a `pinterestBoard` message to follow.
+    Several versions for the same account are one call: `text` is version A,
+    `variants` up to 3 more, each its own draft. One idea on several accounts
+    is create_campaign. The result carries `characterCount` /
+    `characterLimit` (`overLimit` when the text cannot publish), and, when
+    they apply: `mediaRequired` (TikTok and YouTube need a video, Instagram
+    and Pinterest an image or video), `derivedTitle` (YouTube takes the first
+    100 characters unless `platform_options.title` is set), `settingsRequired`
+    (TikTok's audience is chosen by the user at `settingsUrl`) and
+    `pinterestBoard`.
 
     Args:
         text: Post copy. @mentions in text auto-link on X, Threads, TikTok and Facebook; LinkedIn rich mentions and Instagram photo tags go in `user_tags`.
-        account_id: Social-account id the post publishes to. Required.
+        account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Without the # prefix. A list, or a comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
-        scheduled_for: ISO 8601. Pre-fills the date only; schedule_post schedules.
+        scheduled_for: ISO 8601. Proposes a time on the draft; only schedule_post schedules.
         campaign_id: Add this draft to an existing campaign.
         user_tags: [{username, platform, platformId (LinkedIn URN), type ("mention" | "photo_tag"), x, y (0-1, Instagram photo tags)}].
-        pinterest_board_id: Pinterest only. Omitted = the account's first board.
+        pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
         platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set by the user at `settingsUrl`, not here.
-        variants: Up to 3 alternative versions for the same account (see above).
+        variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
@@ -3388,11 +3064,9 @@ async def create_post(
     # unavoidably in context at draft time — and tell the model to
     # self-check and redraft if the copy is off.
     result["voiceReminder"] = (
-        "The voice for THIS account is the account's own recent posts, "
-        "returned by get_post_context. If you drafted without loading them "
-        "first, load them now and compare: if the copy doesn't sound like "
-        "that account, delete it (delete_post) and redraft. Voice is "
-        "per-account — never reuse one account's voice for another."
+        "This account's voice is its own recent posts (get_post_context). A "
+        "draft written without them, or that does not sound like them, can be "
+        "deleted (delete_post) and redrafted."
     )
     if alt_texts:
         result["variants"] = await _draft_variants(
@@ -3478,7 +3152,7 @@ async def _draft_variants(
 def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
     """One version's own fields and links, nothing account-wide."""
     keep = (
-        "postId", "id", "workspaceId", "text", "accountId", "platform",
+        "postId", "workspaceId", "text", "accountId", "platform",
         "accountName", "accountHandle", "hashtags", "status", "campaignId",
         "goal", "scheduledFor", "userTags", "characterCount", "characterLimit",
         "charactersRemaining", "editUrl", "mediaUrl", "settingsUrl",
@@ -3522,30 +3196,22 @@ async def update_post_tool(
     platform_options: dict[str, Any] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Update an existing post.
+    """Change a draft or scheduled post; returns it as saved, with its links. A published post cannot be edited.
 
-    Posts are single-account. To switch the target account, pass `account_id`
-    and we re-bind the post (the platform is re-derived from the new account).
-    There is no per-platform text variant — if the user wants the same idea
-    on a different account with different copy, call `create_post` for a new
-    draft (optionally sharing `campaign_id` to link them).
-
-    Returns the post as saved, with `editUrl`, `mediaUrl` and `settingsUrl`.
-    Batch your changes into one call rather than several small ones.
+    `account_id` moves the post to another account (its platform follows).
+    The same idea on another account with its own copy is a new draft.
 
     Args:
         post_id: The post ID to update.
         text: New post text.
-        account_id: Optional — switch the post's target social account (also
-            re-derives `platform`). Must be a social_account doc ID in this
-            workspace, from list_social_accounts.
-        hashtags: Updated hashtags without # prefix. A list; a comma- or space-separated string is also accepted.
+        account_id: A different social account id to publish to.
+        hashtags: Without the # prefix. A list, or a comma/space-separated string.
         goal: Updated goal.
         status: "draft" or "scheduled".
         scheduled_for: ISO 8601 datetime for scheduling. Scheduling or moving the time needs the publish scope.
-        campaign_id: Optional grouping ID; reuse across related drafts.
-        pinterest_board_id: Pinterest posts only. Set the board the pin publishes to, an id from `boards` in get_post_context.
-        platform_options: Per-platform settings to change, merged into the post's existing ones (see create_post for the keys). Pass a setting as null to clear it back to the platform default. Pinterest also takes newBoardName: a board with that name is created on the account and set as the pin's board. TikTok settings are not accepted — the user sets them at `settingsUrl`.
+        campaign_id: Grouping id shared by related drafts.
+        pinterest_board_id: Pinterest only, an id from `boards` in get_post_context.
+        platform_options: Settings to change, merged into the post's own (keys as in create_post); null resets one to the platform default. Pinterest also takes newBoardName, which creates that board and sets it. TikTok settings are set by the user at `settingsUrl`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     from app.firestore.social_accounts import get_social_account
@@ -3818,7 +3484,11 @@ async def update_post_tool(
             "success": True,
             "postId": post_id,
             "updatedFields": updated_fields,
-            **fresh,
+            # `postId` above is the id; an editable post has no metrics yet.
+            **{
+                k: v for k, v in fresh.items()
+                if k not in ("id", "metrics", "platformMetrics", "metricsUpdatedAt")
+            },
             **_char_limit_info(fresh.get("platform", ""), fresh.get("text", "")),
             **_post_links(wid, post_id),
         }
@@ -3863,22 +3533,14 @@ async def delete_post_tool(
     preserve_analytics: bool | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Delete a post from the workspace.
-
-    Drafts and scheduled posts are hard-deleted. Published posts are soft-deleted
-    by default (the post is hidden from lists but metrics history is preserved);
-    pass preserve_analytics=False to hard-delete a published post instead.
+    """Delete a post. Drafts and scheduled posts are removed; a published post is hidden but keeps its metrics history unless `preserve_analytics=false`.
 
     Args:
         post_id: The post ID to delete.
-        delete_from_platforms: If True, also delete the post from every social
-            platform it was successfully published to. Pass a list of platform
-            names (e.g. ["linkedin", "x"]) to delete from a subset only.
-            TikTok does not expose a delete API and is never included.
-            Omit or pass None to leave platform posts live.
-        preserve_analytics: For published posts, keep metrics history and
-            soft-delete the post. Defaults to True for published posts and
-            False for drafts/scheduled. Pass False to force hard-delete.
+        delete_from_platforms: True also deletes it from every platform it
+            was published to; a list of platform names limits that to those.
+            TikTok has no delete API. Omitted, the live posts stay.
+        preserve_analytics: Published posts only; defaults to true.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     post = await asyncio.to_thread(get_post_by_id, post_id)
@@ -3912,7 +3574,7 @@ async def delete_post_tool(
                 f"from Antwork but is still live on {names}; it has to be "
                 "removed in that platform's own app."
             )
-        return response
+        return await _stamp_connections(response, wid)
     except Exception as e:
         logger.error("[MCP delete_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to delete post {post_id}."}
@@ -3997,224 +3659,41 @@ def _format_publish_results(
     return formatted, all_urls
 
 
-@mcp.tool(annotations=_annot("Publish post now", destructive=True, open_world=True))
-@requires("publish")
-async def publish_post(post_id: str, workspace_id: str | None = None) -> dict[str, Any]:
-    """Publish a draft post immediately to its target account. Call this after create_post to publish right away instead of scheduling for later.
-
-    Waits for the publish to complete on the target platform (up to about
-    half a minute) and returns the live post URL in `url`.
-
-    Publishing several posts? Call publish_campaign instead. Each publish_post
-    waits out its own polling window, so running them back to back multiplies
-    that wait; publish_campaign dispatches them together and waits once.
-
-    Args:
-        post_id: The post ID returned by create_post.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    post = await asyncio.to_thread(get_post_by_id, post_id)
-    if not post:
-        return {"error": "Post not found."}
-    user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or post.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
-    wid = user_wid
-
-    target_account_id = _post_account_id(post)
-    target_platform = post.get("platform") or ""
-
-    # Refuse to dispatch text that exceeds the platform's hard character limit —
-    # the platform API would reject it (or it'd publish truncated). Surface the
-    # count so the model trims instead of retrying blindly.
-    char_info = _char_limit_info(target_platform, post.get("text"))
-    if char_info.get("overLimit"):
-        return {
-            "error": "over_character_limit",
-            "message": char_info["characterLimitWarning"],
-            "postId": post_id,
-            **char_info,
-        }
-
-    # Refuse to dispatch a post the platform is guaranteed to reject: no copy,
-    # missing required media, or an attachment it can't render. The web app
-    # blocks all three before it will publish (compose validation bar +
-    # posts/create); the internal publish-post route this tool calls does not,
-    # so without this the post queues, fails inside a Cloud Task, and the model
-    # reports success it never got.
-    blocker = _publish_blockers(post)
-    if blocker:
-        return {**blocker, "postId": post_id}
-
-    # Refuse to dispatch when the target account is missing or unhealthy.
-    # Without this guard the Next.js dispatcher silently drops unhealthy
-    # accounts (publish/[platform]/route.ts) and the user thinks the post
-    # went out when it didn't.
-    health_issues = await _check_account_health(wid, target_account_id)
-    if pending_refusal := _pending_payment_refusal(health_issues, "publish"):
-        return await _stamp_connections({**pending_refusal, "postId": post_id}, wid)
-    if health_issues:
-        return await _stamp_connections({
-            "error": "account_needs_reconnect",
-            "message": (
-                "Cannot publish: the target account is missing or needs to be "
-                "reconnected. Tell the user which account is affected and share "
-                "the reauthUrl so they can fix it."
-            ),
-            "postId": post_id,
-            "issues": health_issues,
-        }, wid)
-
-    try:
-        queue_result = await asyncio.to_thread(nextjs_client.publish_post, wid, post_id)
-    except nextjs_client.InternalRefusal as refusal:
-        # error-reporting: log-only — refusal tier. A plan limit declining a
-        # request is a product outcome, not a defect; the payload is the answer.
-        # Re-emit it so the model reports the real reason instead of retrying.
-        return {**refusal.payload, "postId": post_id}
-    except Exception as e:
-        logger.error("[MCP publish_post] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to publish post {post_id}."}
-
-    # _wait_for_publish_completion + _format_publish_results still operate over
-    # a list (so the polling loop stays compatible with the per-platform
-    # platformStatus shape Firestore writes). With single-account that list
-    # always has length 1.
-    poll_platforms = [target_platform] if target_platform else []
-    if not poll_platforms:
-        return await _stamp_connections({"postId": post_id, **queue_result}, wid)
-
-    completion = await _wait_for_publish_completion(post_id, poll_platforms)
-    per_platform, all_urls = _format_publish_results(
-        completion["platformStatus"], poll_platforms
-    )
-
-    response: dict[str, Any] = {
-        "postId": post_id,
-        "platforms": per_platform,
-    }
-    if all_urls:
-        response["url"] = all_urls[0]
-        if len(all_urls) > 1:
-            response["urls"] = all_urls
-    if not completion["complete"]:
-        response["pending"] = True
-        response["message"] = (
-            "Publish is still in progress on at least one platform. "
-            "Call get_post in a few seconds to retrieve the final URL."
-        )
-
-    return await _stamp_connections(response, wid)
-
-
-@mcp.tool(annotations=_annot("Schedule post", destructive=True, open_world=True))
-@requires("publish")
-async def schedule_post(
-    post_id: str,
-    scheduled_for: str,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Schedule a draft post for automatic publishing at a specific time. Call this after create_post to actually schedule the post. The post must exist and be bound to a social account.
-
-    Args:
-        post_id: The post ID returned by create_post.
-        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"). Must be in the future and at most 30 days ahead.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    post = await asyncio.to_thread(get_post_by_id, post_id)
-    if not post:
-        return {"error": "Post not found."}
-    user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or post.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
-    wid = user_wid
-
-    # Refuse to schedule text over the platform's hard character limit — it would
-    # just fail at publish time. Same guard as publish_post.
-    char_info = _char_limit_info(post.get("platform") or "", post.get("text"))
-    if char_info.get("overLimit"):
-        return {
-            "error": "over_character_limit",
-            "message": char_info["characterLimitWarning"],
-            "postId": post_id,
-            **char_info,
-        }
-
-    # Same platform-rule gate as publish_post. Scheduling a post that can't
-    # publish just moves the failure to a time when nobody is watching — which
-    # is exactly how these die today.
-    blocker = _publish_blockers(post)
-    if blocker:
-        return {**blocker, "postId": post_id}
-
-    # Block scheduling against unhealthy/missing accounts. Same rationale as
-    # publish_post — we only check current state (the token could expire again
-    # before the scheduled time), but this catches the common "reconnected the
-    # wrong account, scheduling to the broken one" footgun.
-    target_account_id = _post_account_id(post)
-    health_issues = await _check_account_health(wid, target_account_id)
-    if pending_refusal := _pending_payment_refusal(health_issues, "schedule"):
-        return await _stamp_connections({**pending_refusal, "postId": post_id}, wid)
-    if health_issues:
-        return await _stamp_connections({
-            "error": "account_needs_reconnect",
-            "message": (
-                "Cannot schedule: the target account is missing or needs to be "
-                "reconnected. Tell the user which account is affected and share "
-                "the reauthUrl so they can fix it before scheduling."
-            ),
-            "postId": post_id,
-            "issues": health_issues,
-        }, wid)
-
-    try:
-        result = await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for)
-    except nextjs_client.InternalRefusal as refusal:
-        # error-reporting: log-only — refusal tier. A plan limit declining a
-        # request is a product outcome, not a defect; the payload is the answer.
-        # Re-emit it so the model reports the real reason instead of retrying.
-        return {**refusal.payload, "postId": post_id}
-    except Exception as e:
-        logger.error("[MCP schedule_post] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to schedule post {post_id} for {scheduled_for}."}
-    payload = result if isinstance(result, dict) else {"result": result}
-    payload.update(_post_links(wid, post_id))
-    return await _stamp_connections(payload, wid)
-
-
 # ---------------------------------------------------------------------------
-# Campaigns — one action, N accounts
+# Dispatch — publish_post / schedule_post, for one post or several
 # ---------------------------------------------------------------------------
 #
-# A campaign is N independent post documents sharing a `campaignId`. Nothing
-# about the documents is special: each still binds to exactly one account, gets
-# its own Cloud Task and fails on its own. What these tools add is that one
-# tool call can create or dispatch the whole set.
+# A campaign is N independent post documents sharing a `campaignId`. Each still
+# binds to exactly one account, gets its own Cloud Task and fails on its own.
+# What batching adds is that one tool call can dispatch the whole set.
 #
-# Two reasons that matters, and only one of them is convenience:
+# One tool per verb (2026-10-16). `schedule_campaign` / `publish_campaign`
+# were the batched twins of these two, and a model had to know which of four
+# to pick; now each takes `post_ids` or `campaign_id`, and a single id keeps
+# the exact single-post contract (top-level refusal codes, which
+# `mcp_results` reads to classify outcomes).
 #
-#   Round trips. `publish_post` waits for the platform to answer — it polls one
-#   document for up to _PUBLISH_POLL_TIMEOUT seconds. Four sequential calls is
-#   four times that, past most hosts' tool timeout. `publish_campaign` fires
-#   all N at once and runs ONE polling loop that reads every document per tick,
-#   so a four-account publish costs what a one-account publish costs.
-#
-#   Media. Attaching one image to four posts was an upload plus four
-#   `attach_media` calls. `create_campaign` takes `media_urls` once and hands
-#   it to every draft.
-#
-# What they deliberately do NOT do is take one body and a list of accounts.
-# `variants` carries the copy per account, because the voice is per account —
-# a LinkedIn company page and a personal profile do not sound alike, and a
-# shape that made the shared body the easy path would quietly undo that.
+# Why batching matters: `publish_post` waits for the platform to answer — it
+# polls for up to `_PUBLISH_POLL_TIMEOUT` seconds. Four sequential calls is
+# four times that, past most hosts' tool timeout. The batch fires all N at
+# once and runs ONE polling loop that reads every document per tick, so a
+# four-account publish costs what a one-account publish costs.
 
 #: Above this a "campaign" is a bulk operation with different failure
 #: characteristics, and the poll loop stops being cheap.
 _MAX_CAMPAIGN_POSTS = 10
 
+#: Seconds publish_post waits for the platform before answering `pending`.
+_PUBLISH_POLL_TIMEOUT = 25.0
+
+RETRY_QUEUED_MESSAGE = (
+    "This post had failed to publish. It was requeued and goes out in about "
+    "a minute; get_post shows the outcome."
+)
+
 
 async def _campaign_dispatch_guards(post: dict, wid: str, *, verb: str) -> dict | None:
-    """The checks `publish_post` and `schedule_post` each run before dispatch.
+    """The checks every dispatch runs first: publish, schedule, retry, reschedule.
 
     Character limit, then platform rules, then account health — in that order,
     because the cheapest and most likely failure should be the one reported.
@@ -4239,12 +3718,35 @@ async def _campaign_dispatch_guards(post: dict, wid: str, *, verb: str) -> dict 
         return {
             "error": "account_needs_reconnect",
             "message": (
-                f"Cannot {verb}: this account is missing or needs to be reconnected. "
-                "Share the reauthUrl with the user."
+                f"Cannot {verb}: the target account is missing or needs to be "
+                "reconnected. The reauthUrl in `issues` fixes it."
             ),
             "issues": health_issues,
         }
     return None
+
+
+def _dispatch_ids(post_ids: list[str] | None, post_id: str | None) -> list[str]:
+    """`post_ids` plus the `post_id` alias, deduplicated, in the order given."""
+    ids: list[str] = []
+    for pid in [*(post_ids or []), post_id]:
+        pid = pid.strip() if isinstance(pid, str) else ""
+        if pid and pid not in ids:
+            ids.append(pid)
+    return ids
+
+
+async def _single_target(
+    post_id: str, workspace_id: str | None
+) -> tuple[dict, str] | dict[str, Any]:
+    """`(post, wid)` for a single-post dispatch, or the not-found refusal."""
+    post = await asyncio.to_thread(get_post_by_id, post_id)
+    if not post:
+        return {"error": "Post not found."}
+    user_wid = await resolve_workspace_id(workspace_id)
+    if not user_wid or post.get("workspaceId") != user_wid:
+        return {"error": "Post not found."}
+    return post, user_wid
 
 
 async def _resolve_campaign_targets(
@@ -4252,31 +3754,31 @@ async def _resolve_campaign_targets(
     post_ids: list[str] | None,
     campaign_id: str | None,
 ) -> tuple[list[dict], list[dict]] | dict:
-    """The posts a campaign action applies to.
+    """The posts a batched dispatch applies to.
 
-    Accepts either explicit `post_ids` or a `campaign_id` to look them up. A
-    post that cannot be found is reported as its own failed entry rather than
-    aborting the batch — the same rule the rest of this file follows, because
-    one bad ID should not cancel three healthy posts.
+    Accepts explicit `post_ids` or a `campaign_id` to look them up. A post
+    that cannot be found is reported as its own failed entry rather than
+    aborting the batch, because one bad ID should not cancel three healthy
+    posts.
 
     Returns `(posts, failures)` or an error dict when there is nothing to act on.
     """
     ids = [pid for pid in (post_ids or []) if isinstance(pid, str) and pid]
     if campaign_id and not ids:
         listed = await asyncio.to_thread(
-            get_workspace_posts, wid, limit=_MAX_CAMPAIGN_POSTS, campaign_id=campaign_id
+            get_workspace_posts, wid, limit=_MAX_CAMPAIGN_POSTS + 1, campaign_id=campaign_id
         )
         ids = [p["id"] for p in listed]
         if not ids:
             return {"error": f"No posts found for campaign {campaign_id!r} in this workspace."}
 
     if not ids:
-        return {"error": "Pass post_ids, or a campaign_id whose posts you want to act on."}
+        return {"error": "Pass post_ids (or post_id), or a campaign_id whose posts to act on."}
     if len(ids) > _MAX_CAMPAIGN_POSTS:
         return {
             "error": "too_many_posts",
             "message": (
-                f"A campaign action covers at most {_MAX_CAMPAIGN_POSTS} posts. "
+                f"One call covers at most {_MAX_CAMPAIGN_POSTS} posts. "
                 "Split the set and call again."
             ),
         }
@@ -4295,15 +3797,15 @@ async def _resolve_campaign_targets(
 async def _wait_for_campaign_completion(
     post_platforms: dict[str, str],
     *,
-    timeout_seconds: float = 25.0,
+    timeout_seconds: float = _PUBLISH_POLL_TIMEOUT,
     poll_interval: float = 1.5,
 ) -> dict[str, dict[str, Any]]:
     """Poll every post in one loop, reading them all per tick.
 
     The single-post helper reads one document every 1.5s. Running it N times
-    over would be N times the reads AND N times the wall clock, since each call
-    waits out its own timeout before the next begins. `get_all` fetches the
-    whole set in one round trip, so N posts cost one publish's worth of both.
+    over would be N times the reads AND N times the wall clock. `get_all`
+    fetches the whole set in one round trip, so N posts cost one publish's
+    worth of both.
 
     Returns `{postId: platformStatus}` — partial when the deadline passes,
     which the caller reports as `pending` rather than as failure.
@@ -4337,6 +3839,303 @@ async def _wait_for_campaign_completion(
         await asyncio.sleep(poll_interval)
 
 
+async def _retry_failed(post: dict, wid: str) -> dict[str, Any]:
+    """Requeue a post whose publish failed, through the same guards as a publish.
+
+    Was `retry_failed_post` until 2026-10-16. That tool checked platform
+    rules only, so a retry against a token that had died, or text over the
+    limit, queued a task that could only fail again; it now runs every
+    dispatch guard. The Next.js route requeues it a minute out (a fresh Cloud
+    Task), so there is nothing to wait for here.
+    """
+    post_id = post["id"]
+    refusal = await _campaign_dispatch_guards(post, wid, verb="retry")
+    if refusal:
+        return {**refusal, "postId": post_id}
+    try:
+        queued = await asyncio.to_thread(nextjs_client.retry_post, wid, post_id)
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier. A plan limit declining a
+        # request is a product outcome, not a defect; the payload is the answer.
+        return {**refusal.payload, "postId": post_id}
+    except Exception as e:
+        logger.error("[MCP publish_post retry] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to retry post {post_id}."}
+    return {
+        **(queued if isinstance(queued, dict) else {}),
+        "postId": post_id,
+        "status": "scheduled",
+        "retried": True,
+        "message": RETRY_QUEUED_MESSAGE,
+    }
+
+
+async def _publish_single(post: dict, wid: str) -> dict[str, Any]:
+    """publish_post for one post: dispatch, then wait for the platform."""
+    post_id = post["id"]
+    if post.get("status") == "failed":
+        return await _stamp_connections(await _retry_failed(post, wid), wid)
+
+    # Refuse what the platform is guaranteed to reject — over the limit, no
+    # copy, missing media, a dead token. The internal publish route does not
+    # check these, so without this the post queues, fails inside a Cloud Task,
+    # and the model reports a success it never got.
+    refusal = await _campaign_dispatch_guards(post, wid, verb="publish")
+    if refusal:
+        return await _stamp_connections({**refusal, "postId": post_id}, wid)
+
+    try:
+        queue_result = await asyncio.to_thread(nextjs_client.publish_post, wid, post_id)
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier. A plan limit declining a
+        # request is a product outcome, not a defect; the payload is the answer.
+        # Re-emit it so the model reports the real reason instead of retrying.
+        return {**refusal.payload, "postId": post_id}
+    except Exception as e:
+        logger.error("[MCP publish_post] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to publish post {post_id}."}
+
+    target_platform = post.get("platform") or ""
+    if not target_platform:
+        return await _stamp_connections({"postId": post_id, **queue_result}, wid)
+
+    completion = await _wait_for_publish_completion(
+        post_id, [target_platform], timeout_seconds=_PUBLISH_POLL_TIMEOUT
+    )
+    per_platform, all_urls = _format_publish_results(
+        completion["platformStatus"], [target_platform]
+    )
+    response: dict[str, Any] = {"postId": post_id, "platforms": per_platform}
+    if all_urls:
+        response["url"] = all_urls[0]
+    if not completion["complete"]:
+        response["pending"] = True
+        response["message"] = (
+            "Publish is still in progress. get_post in a few seconds returns "
+            "the final URL."
+        )
+    return await _stamp_connections(response, wid)
+
+
+@mcp.tool(annotations=_annot("Publish posts now", destructive=True, open_world=True))
+@requires("publish")
+async def publish_post(
+    post_ids: list[str] | None = None,
+    campaign_id: str | None = None,
+    post_id: str | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Publish one post, several, or a whole campaign now, and wait for the platforms to answer (about half a minute).
+
+    A post whose earlier publish failed is retried (requeued about a minute
+    out, `retried: true`). Every post first passes the same checks: character
+    limit, required media and settings, a connected account. One post answers
+    with its live `url`; several come back per post in `posts` with
+    `publishedCount`, and a post that cannot go is reported on its own while
+    the rest still publish (at most 10 per call).
+
+    Args:
+        post_ids: The posts to publish.
+        campaign_id: Every post of a campaign (from create_campaign) instead.
+        post_id: One post; the same as `post_ids=[post_id]`.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    ids = _dispatch_ids(post_ids, post_id)
+    if len(ids) == 1 and not campaign_id:
+        target = await _single_target(ids[0], workspace_id)
+        if isinstance(target, dict):
+            return target
+        return await _publish_single(*target)
+
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    resolved = await _resolve_campaign_targets(wid, ids, campaign_id)
+    if isinstance(resolved, dict):
+        return resolved
+    posts, results = resolved
+
+    dispatchable: list[dict] = []
+    for post in posts:
+        if post.get("status") == "failed":
+            results.append(await _retry_failed(post, wid))
+            continue
+        refusal = await _campaign_dispatch_guards(post, wid, verb="publish")
+        if refusal:
+            results.append({"postId": post["id"], "status": "refused", **refusal})
+            continue
+        dispatchable.append(post)
+
+    async def _queue(post: dict) -> dict[str, Any]:
+        try:
+            await asyncio.to_thread(nextjs_client.publish_post, wid, post["id"])
+        except nextjs_client.InternalRefusal as refusal:
+            # error-reporting: log-only — refusal tier, same as a single publish.
+            return {"postId": post["id"], "status": "refused", **refusal.payload}
+        except Exception as e:
+            logger.error("[MCP publish_post batch] Error: %s", e, exc_info=True)
+            return {"postId": post["id"], "status": "failed", "error": "Failed to publish."}
+        return {"postId": post["id"], "status": "queued"}
+
+    queued = await asyncio.gather(*[_queue(p) for p in dispatchable])
+    by_id = {p["id"]: p for p in dispatchable}
+    live = {r["postId"]: by_id[r["postId"]].get("platform") or "" for r in queued if r["status"] == "queued"}
+    live = {pid: platform for pid, platform in live.items() if platform}
+
+    statuses = await _wait_for_campaign_completion(live) if live else {}
+
+    urls: list[str] = []
+    pending = False
+    for entry in queued:
+        pid = entry["postId"]
+        platform = live.get(pid)
+        if entry["status"] != "queued" or not platform:
+            results.append(entry)
+            continue
+        formatted, post_urls = _format_publish_results(statuses.get(pid, {}), [platform])
+        detail = formatted.get(platform, {})
+        if detail.get("status") == "pending":
+            pending = True
+        urls.extend(u for u in post_urls if u not in urls)
+        results.append({"postId": pid, "platform": platform, **detail})
+
+    published = [r for r in results if r.get("status") == "success"]
+    payload: dict[str, Any] = {
+        "success": bool(published) or any(r.get("retried") for r in results),
+        "publishedCount": len(published),
+        "posts": results,
+    }
+    if campaign_id:
+        payload["campaignId"] = campaign_id
+    if urls:
+        payload["urls"] = urls
+    if pending:
+        payload["pending"] = True
+        payload["message"] = (
+            "At least one post is still publishing. list_posts with the "
+            "campaign_id, or get_post, returns the final URLs in a few seconds."
+        )
+    return await _stamp_connections(payload, wid)
+
+
+async def _schedule_single(post: dict, wid: str, scheduled_for: str) -> dict[str, Any]:
+    """schedule_post for one post: guards, then the Next.js schedule endpoint."""
+    post_id = post["id"]
+    # Scheduling a post that cannot publish only moves the failure to a time
+    # when nobody is watching. The token could still die before the time; the
+    # check catches the common "scheduling to the broken account" case.
+    refusal = await _campaign_dispatch_guards(post, wid, verb="schedule")
+    if refusal:
+        return await _stamp_connections({**refusal, "postId": post_id}, wid)
+    try:
+        result = await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for)
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier. A plan limit declining a
+        # request is a product outcome, not a defect; the payload is the answer.
+        # Re-emit it so the model reports the real reason instead of retrying.
+        return {**refusal.payload, "postId": post_id}
+    except Exception as e:
+        logger.error("[MCP schedule_post] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to schedule post {post_id} for {scheduled_for}."}
+    payload = result if isinstance(result, dict) else {"result": result}
+    payload.update(_post_links(wid, post_id))
+    return await _stamp_connections(payload, wid)
+
+
+@mcp.tool(annotations=_annot("Schedule posts", destructive=True, open_world=True))
+@requires("publish")
+async def schedule_post(
+    scheduled_for: str,
+    post_ids: list[str] | None = None,
+    campaign_id: str | None = None,
+    post_id: str | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Schedule one post, several, or a whole campaign to publish automatically at `scheduled_for`.
+
+    Every post first passes the same checks as publish_post. Several posts
+    come back per post in `posts` with `scheduledCount`; one that cannot be
+    scheduled is reported on its own and the rest still go (at most 10 per
+    call). Different times per post are separate calls.
+
+    Args:
+        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future and at most 30 days ahead.
+        post_ids: The posts to schedule.
+        campaign_id: Every post of a campaign (from create_campaign) instead.
+        post_id: One post; the same as `post_ids=[post_id]`.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    ids = _dispatch_ids(post_ids, post_id)
+    if len(ids) == 1 and not campaign_id:
+        target = await _single_target(ids[0], workspace_id)
+        if isinstance(target, dict):
+            return target
+        return await _schedule_single(*target, scheduled_for)
+
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    resolved = await _resolve_campaign_targets(wid, ids, campaign_id)
+    if isinstance(resolved, dict):
+        return resolved
+    posts, results = resolved
+
+    dispatchable: list[dict] = []
+    for post in posts:
+        refusal = await _campaign_dispatch_guards(post, wid, verb="schedule")
+        if refusal:
+            results.append({"postId": post["id"], "status": "refused", **refusal})
+            continue
+        dispatchable.append(post)
+
+    async def _one(post: dict) -> dict[str, Any]:
+        try:
+            await asyncio.to_thread(nextjs_client.schedule_post, wid, post["id"], scheduled_for)
+        except nextjs_client.InternalRefusal as refusal:
+            # error-reporting: log-only — refusal tier. A plan limit declining
+            # a request is a product outcome, not a defect.
+            return {"postId": post["id"], "status": "refused", **refusal.payload}
+        except Exception as e:
+            logger.error("[MCP schedule_post batch] Error: %s", e, exc_info=True)
+            return {"postId": post["id"], "status": "failed", "error": "Failed to schedule."}
+        return {
+            "postId": post["id"],
+            "platform": post.get("platform"),
+            "status": "scheduled",
+            "scheduledFor": scheduled_for,
+        }
+
+    results.extend(await asyncio.gather(*[_one(p) for p in dispatchable]))
+    scheduled = [r for r in results if r.get("status") == "scheduled"]
+    payload: dict[str, Any] = {
+        "success": bool(scheduled),
+        "scheduledCount": len(scheduled),
+        "posts": results,
+    }
+    if campaign_id:
+        payload["campaignId"] = campaign_id
+    return await _stamp_connections(payload, wid)
+
+
+# What create_campaign deliberately does NOT do is take one body and a list of
+# accounts. `variants` carries the copy per account, because the voice is per
+# account — a LinkedIn company page and a personal profile do not sound alike,
+# and a shape that made the shared body the easy path would quietly undo that.
+# Shared media, on the other hand, goes on once: `media_urls` reaches every
+# draft in the same call.
+
+#: Per-draft fields a campaign row keeps. The rest of `_draft_one_post`'s
+#: result (account-wide rules, the full text the model just wrote) would repeat
+#: once per variant.
+_CAMPAIGN_ROW_KEYS = (
+    "postId", "accountId", "platform", "accountName", "status",
+    "mediaRequired", "settingsRequired", "derivedTitle", "pinterestBoard",
+    "prefilledSettings", "accountHealthWarnings",
+    "characterCount", "characterLimit", "overLimit",
+    "editUrl", "mediaUrl", "settingsUrl",
+)
+
+
 @mcp.tool(annotations=_annot("Create a campaign (one idea, several accounts)"))
 @requires("write")
 async def create_campaign(
@@ -4346,38 +4145,21 @@ async def create_campaign(
     scheduled_for: str | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Draft the same idea across several accounts in one call. Each variant carries its OWN copy, written for that account. Creates DRAFTS only — follow with schedule_campaign or publish_campaign.
+    """Draft one idea across several accounts in one call: one independent draft per account, grouped as a campaign. Nothing is sent.
 
-    Use this instead of calling create_post once per account when the user
-    wants one idea on several accounts. It writes one independent post per
-    account, all sharing a campaign so the user sees them as a set, and
-    attaches shared media to every one of them in the same call.
-
-    WRITE EACH VARIANT SEPARATELY. `variants` takes per-account copy on
-    purpose: there is no "one body, many accounts" parameter, because the same
-    text on LinkedIn and X is worse on both. Before drafting, call
-    `get_post_context(account_ids=[...])` once for every target account and
-    match each account's own recent posts.
-
-    The response lists the drafts in `posts`, each with its own `editUrl`,
-    `mediaUrl` and `settingsUrl`.
-
-    Media, character limits and account health work exactly as in create_post,
-    per variant. A variant that fails validation is reported in `posts` with
-    its reason and the others still get created.
+    Each variant carries its own copy for its account; there is no shared-body
+    parameter. `media_urls` goes on every draft. The result's `posts` has one
+    row per variant with its `postId` and links, or the reason it was not
+    created (the others are still created). schedule_post / publish_post with
+    the `campaignId` sends the set.
 
     Args:
-        variants: One entry per target account: `{"account_id": str, "text": str}`
-            plus optional `hashtags`, `goal`, `user_tags`, `pinterest_board_id`,
-            `platform_options` —
-            the same fields create_post takes. Account IDs come from
-            list_social_accounts.
-        campaign_id: Reuse an existing campaign to add accounts to it. Omit to
-            mint a new one.
-        media_urls: Attached to EVERY post in the campaign. Use it for the one
-            image or video the whole set shares.
-        scheduled_for: ISO 8601. Pre-fills the date on every draft. Does NOT
-            schedule anything — call schedule_campaign.
+        variants: One per account: `{"account_id": str, "text": str}` plus
+            optional `hashtags`, `goal`, `user_tags`, `pinterest_board_id`,
+            `platform_options`, as in create_post.
+        campaign_id: An existing campaign to add these to. Omitted = a new one.
+        media_urls: Library media URLs attached to every post in the campaign.
+        scheduled_for: ISO 8601. Proposes a time on every draft; nothing is scheduled.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
@@ -4405,8 +4187,8 @@ async def create_campaign(
 
     effective_campaign = campaign_id or f"camp-{uuid.uuid4().hex[:12]}"
 
-    created: list[dict[str, Any]] = []
-    results: list[dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
+    created = 0
 
     # Sequential, not gathered. Each draft is one small Firestore write, and
     # running them in order keeps the campaign's createdAt ordering equal to
@@ -4414,12 +4196,12 @@ async def create_campaign(
     # entry that stands for the set.
     for variant in variants:
         if not isinstance(variant, dict):
-            results.append({"status": "rejected", "error": "Each variant must be an object."})
+            rows.append({"status": "rejected", "error": "Each variant must be an object."})
             continue
         account_id = variant.get("account_id") or variant.get("accountId")
         text = variant.get("text") or ""
         if not account_id or not isinstance(account_id, str):
-            results.append({"status": "rejected", "error": "variant.account_id is required."})
+            rows.append({"status": "rejected", "error": "variant.account_id is required."})
             continue
 
         drafted = await _draft_one_post(
@@ -4440,269 +4222,32 @@ async def create_campaign(
             rejected = {"accountId": account_id, "status": "rejected", "error": drafted["error"]}
             if drafted.get("boards") is not None:
                 rejected["boards"] = drafted["boards"]
-            results.append(rejected)
+            rows.append(rejected)
             continue
 
-        created.append(drafted)
-        results.append({
-            "postId": drafted["postId"],
-            "accountId": account_id,
-            "platform": drafted.get("platform"),
-            "accountName": drafted.get("accountName"),
-            "status": "draft",
-            **{
-                k: drafted[k]
-                for k in ("mediaRequired", "settingsRequired", "derivedTitle", "pinterestBoard", "prefilledSettings")
-                if k in drafted
-            },
-            **{k: drafted[k] for k in ("characterCount", "characterLimit", "overLimit") if k in drafted},
-            **{k: drafted[k] for k in ("editUrl", "mediaUrl", "settingsUrl") if k in drafted},
-        })
+        created += 1
+        rows.append({k: drafted[k] for k in _CAMPAIGN_ROW_KEYS if k in drafted})
 
     if not created:
-        return {
-            "error": "No posts were created.",
-            "posts": results,
-        }
+        return {"error": "No posts were created.", "posts": rows}
 
-    # `posts`: one row per draft, the fields the model needs to talk about the
-    # set (and `list_posts(campaign_id=…)` returns the same posts later).
     payload: dict[str, Any] = {
         "success": True,
         "campaignId": effective_campaign,
-        "posts": [
-            {
-                "id": post["postId"],
-                "text": post.get("text", ""),
-                "accountId": post.get("accountId"),
-                "platform": post.get("platform"),
-                "campaignId": effective_campaign,
-                "status": "draft",
-                "scheduled": False,
-                "scheduledFor": scheduled_for,
-                "mediaUrls": media_urls or [],
-            }
-            for post in created
-        ],
-        "totalCount": len(created),
-        "results": results,
-        # The id is spelled out because an account created
-        # campaigns and never called either follow-up — every post was
-        # scheduled one by one, which is right only when the times differ.
-        "nextStep": (
-            f"These are DRAFTS. Same time for every post: "
-            f"schedule_campaign(campaign_id=\"{effective_campaign}\", scheduled_for=...). "
-            f"Right now: publish_campaign(campaign_id=\"{effective_campaign}\"). "
-            "Different times per account: schedule_post for each post id."
-        ),
+        "scheduled": False,
+        "createdCount": created,
+        "posts": rows,
         "voiceReminder": (
-            "Each post must sound like ITS OWN account. If you wrote these from "
-            "memory rather than from get_post_context, read each account's recent "
-            "posts now and redraft any that do not match."
+            "Each post sounds like its own account only if it was written from "
+            "that account's recent posts (get_post_context)."
         ),
     }
-    # Stamped ONCE, for the whole set, and without avatars: a per-post stamp
-    # would repeat the workspace's entire account list N times, and inlined
-    # avatars on top of that is what overruns a host's tool-result cap.
+    if scheduled_for:
+        payload["scheduledFor"] = scheduled_for
+    if media_urls:
+        payload["mediaUrls"] = media_urls
+    # Stamped ONCE, for the whole set.
     return await _stamp_connections(payload, wid)
-
-
-@mcp.tool(annotations=_annot("Schedule a whole campaign", destructive=True, open_world=True))
-@requires("publish")
-async def schedule_campaign(
-    scheduled_for: str,
-    campaign_id: str | None = None,
-    post_ids: list[str] | None = None,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Schedule every post in a campaign for the same time, in one call.
-
-    Renders nothing, like schedule_post. A post that cannot be scheduled —
-    over the character limit, missing required media, disconnected account —
-    is reported on its own and the rest still go.
-
-    Args:
-        scheduled_for: ISO 8601 datetime, at most 30 days ahead. Applied to every post in the set.
-        campaign_id: The campaign to schedule. Returned by create_campaign.
-        post_ids: Explicit posts instead of a whole campaign.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    resolved = await _resolve_campaign_targets(wid, post_ids, campaign_id)
-    if isinstance(resolved, dict):
-        return resolved
-    posts, results = resolved
-
-    dispatchable: list[dict] = []
-    for post in posts:
-        refusal = await _campaign_dispatch_guards(post, wid, verb="schedule")
-        if refusal:
-            results.append({"postId": post["id"], "status": "refused", **refusal})
-            continue
-        dispatchable.append(post)
-
-    async def _one(post: dict) -> dict[str, Any]:
-        try:
-            await asyncio.to_thread(nextjs_client.schedule_post, wid, post["id"], scheduled_for)
-        except nextjs_client.InternalRefusal as refusal:
-            # error-reporting: log-only — refusal tier. A plan limit declining
-            # a request is a product outcome, not a defect.
-            return {"postId": post["id"], "status": "refused", **refusal.payload}
-        except Exception as e:
-            logger.error("[MCP schedule_campaign] Error: %s", e, exc_info=True)
-            return {"postId": post["id"], "status": "failed", "error": "Failed to schedule."}
-        return {
-            "postId": post["id"],
-            "platform": post.get("platform"),
-            "status": "scheduled",
-            "scheduledFor": scheduled_for,
-        }
-
-    results.extend(await asyncio.gather(*[_one(p) for p in dispatchable]))
-    scheduled = [r for r in results if r.get("status") == "scheduled"]
-    return await _stamp_connections(
-        {
-            "success": bool(scheduled),
-            "campaignId": campaign_id,
-            "scheduledCount": len(scheduled),
-            "posts": results,
-        },
-        wid,
-    )
-
-
-@mcp.tool(annotations=_annot("Publish a whole campaign now", destructive=True, open_world=True))
-@requires("publish")
-async def publish_campaign(
-    campaign_id: str | None = None,
-    post_ids: list[str] | None = None,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Publish every post in a campaign right now, in one call, and wait for the platforms to answer.
-
-    Prefer this over calling publish_post once per post. Each publish_post
-    waits out its own polling window, so four of them in a row can take four
-    times as long as one and exceed the host's tool timeout. This dispatches
-    all of them at once and polls the whole set together, so the wait is the
-    same as for a single post.
-
-    A post that cannot publish is reported on its own and the rest still go.
-    Live URLs come back per post in `posts[].url`.
-
-    Args:
-        campaign_id: The campaign to publish. Returned by create_campaign.
-        post_ids: Explicit posts instead of a whole campaign.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    resolved = await _resolve_campaign_targets(wid, post_ids, campaign_id)
-    if isinstance(resolved, dict):
-        return resolved
-    posts, results = resolved
-
-    dispatchable: list[dict] = []
-    for post in posts:
-        refusal = await _campaign_dispatch_guards(post, wid, verb="publish")
-        if refusal:
-            results.append({"postId": post["id"], "status": "refused", **refusal})
-            continue
-        dispatchable.append(post)
-
-    async def _queue(post: dict) -> dict[str, Any]:
-        try:
-            await asyncio.to_thread(nextjs_client.publish_post, wid, post["id"])
-        except nextjs_client.InternalRefusal as refusal:
-            # error-reporting: log-only — refusal tier, same as publish_post.
-            return {"postId": post["id"], "status": "refused", **refusal.payload}
-        except Exception as e:
-            logger.error("[MCP publish_campaign] Error: %s", e, exc_info=True)
-            return {"postId": post["id"], "status": "failed", "error": "Failed to publish."}
-        return {"postId": post["id"], "status": "queued"}
-
-    queued = await asyncio.gather(*[_queue(p) for p in dispatchable])
-    by_id = {p["id"]: p for p in dispatchable}
-    live = {r["postId"]: by_id[r["postId"]].get("platform") or "" for r in queued if r["status"] == "queued"}
-    live = {pid: platform for pid, platform in live.items() if platform}
-
-    statuses = await _wait_for_campaign_completion(live) if live else {}
-
-    urls: list[str] = []
-    pending = False
-    for entry in queued:
-        post_id = entry["postId"]
-        platform = live.get(post_id)
-        if entry["status"] != "queued" or not platform:
-            results.append(entry)
-            continue
-        formatted, post_urls = _format_publish_results(statuses.get(post_id, {}), [platform])
-        detail = formatted.get(platform, {})
-        if detail.get("status") == "pending":
-            pending = True
-        urls.extend(u for u in post_urls if u not in urls)
-        results.append({
-            "postId": post_id,
-            "platform": platform,
-            "accountName": by_id[post_id].get("accountName"),
-            **detail,
-        })
-
-    published = [r for r in results if r.get("status") == "success"]
-    payload: dict[str, Any] = {
-        "success": bool(published),
-        "campaignId": campaign_id,
-        "publishedCount": len(published),
-        "posts": results,
-    }
-    if urls:
-        payload["urls"] = urls
-    if pending:
-        payload["pending"] = True
-        payload["message"] = (
-            "At least one post is still publishing. Call list_posts with the "
-            "campaign_id in a few seconds for the final URLs."
-        )
-    return await _stamp_connections(payload, wid)
-
-
-@mcp.tool(annotations=_annot("Retry failed publish", destructive=True, open_world=True))
-@requires("publish")
-async def retry_failed_post(post_id: str, workspace_id: str | None = None) -> dict[str, Any]:
-    """Retry a post that failed to publish.
-
-    Args:
-        post_id: The failed post ID to retry.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    post = await asyncio.to_thread(get_post_by_id, post_id)
-    if not post:
-        return {"error": "Post not found."}
-    user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or post.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
-    wid = user_wid
-
-    # A retry that changes nothing fails identically. This is the loop the
-    # rules exist to break: seven TikTok drafts, no video, retried blind.
-    blocker = _publish_blockers(post)
-    if blocker:
-        return {**blocker, "postId": post_id}
-
-    try:
-        return await asyncio.to_thread(nextjs_client.retry_post, wid, post_id)
-    except nextjs_client.InternalRefusal as refusal:
-        # error-reporting: log-only — refusal tier. A plan limit declining a
-        # request is a product outcome, not a defect; the payload is the answer.
-        # Re-emit it so the model reports the real reason instead of retrying.
-        return {**refusal.payload, "postId": post_id}
-    except Exception as e:
-        logger.error("[MCP retry_failed_post] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to retry post {post_id}."}
 
 
 @mcp.tool(annotations=_annot("List media library", read_only=True))
@@ -4713,23 +4258,16 @@ async def list_media(
     workspace_id: str | None = None,
     cursor: str | None = None,
 ) -> dict[str, Any]:
-    """List media files in the workspace media library.
+    """The workspace media library: images, videos and PDFs, with URLs to attach.
 
-    Returns uploaded images, videos, and PDF documents with URLs that can be
-    attached to posts. Use this to find existing media before creating posts
-    for visual platforms like Instagram, TikTok, or Pinterest, or for
-    LinkedIn document posts. When the user wants to browse the library
-    themselves, give them `libraryUrl`, the library page in the web app.
-
-    For libraries larger than `limit`, the response includes `nextCursor` —
-    pass it back as `cursor` to fetch the next page. `nextCursor` is null
-    when there are no more items.
+    `libraryUrl` is the library page in the web app. `nextCursor`, when not
+    null, is passed back as `cursor` for the next page.
 
     Args:
-        media_type: Filter by type: "image", "video", "document" (PDFs), or None for all.
+        media_type: "image", "video", "document" (PDFs), or omitted for all.
         limit: Max items per page (default 30, max 100).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        cursor: Pagination cursor from a previous call's `nextCursor`. Omit for the first page.
+        cursor: `nextCursor` from the previous page.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -4744,13 +4282,16 @@ async def list_media(
         limit=clamped,
         cursor_id=cursor or None,
     )
-    return {
-        "media": items,
-        "totalCount": len(items),
-        "workspaceId": wid,
-        "nextCursor": next_cursor,
-        "libraryUrl": _workspace_page_url(wid, "media"),
-    }
+    return await _stamp_connections(
+        {
+            "media": items,
+            "totalCount": len(items),
+            "workspaceId": wid,
+            "nextCursor": next_cursor,
+            "libraryUrl": _workspace_page_url(wid, "media"),
+        },
+        wid,
+    )
 
 
 @mcp.tool(annotations=_annot("Attach media to post", destructive=True))
@@ -4762,22 +4303,14 @@ async def attach_media(
 ) -> dict[str, Any]:
     """Set the exact media list on a post: reorder, remove or clear.
 
-    REPLACES the post's media with `media_urls`, in that order, so pass the
-    full list the post should end up with; an EMPTY list removes all media.
-    Use URLs from list_media or any Firebase Storage URL from the workspace.
-    To append while keeping what is there, use `add_media`.
-
-    Required for publishing to visual platforms like Instagram, TikTok,
-    and Pinterest which require at least one media file. PDFs are only
-    rendered natively by LinkedIn (as document posts); other platforms
-    will skip PDF attachments at publish time. Clearing the media on a post
-    for a platform that requires it returns a `publishBlocker` saying so —
-    the write still happens, because a draft is allowed to be incomplete.
+    Replaces the post's media with `media_urls` in that order; an empty list
+    removes all of it. Appending is `add_media`. PDFs render only on LinkedIn
+    (document posts). Leaving a post without media its platform requires
+    still saves, with a `publishBlocker` in the result.
 
     Args:
         post_id: The post ID to set media on.
-        media_urls: List of media URLs (from list_media or Firebase Storage).
-            Empty list clears the post's media.
+        media_urls: Media URLs from list_media (or this workspace's storage).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     post = await asyncio.to_thread(get_post_by_id, post_id)
@@ -4829,7 +4362,7 @@ async def attach_media(
                     ),
                     "reusedIn": reused[:5],
                 }
-        return result
+        return await _stamp_connections(result, user_wid)
     except Exception as e:
         logger.error("[MCP attach_media] Error: %s", e, exc_info=True)
         return {"error": f"Failed to attach media to post {post_id}."}
@@ -5147,33 +4680,31 @@ async def add_media(
     attach_to_post_ids: list[str] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Store a file in the workspace media library and attach it to posts, in one call.
+    """Store one file in the media library and append it to posts, in one call.
 
-    Pass exactly one source:
-    - `file`: a file the user attached in ChatGPT. ChatGPT fills it in; Antwork
-      downloads it server-side.
-    - `url`: a public https link to an image, video or PDF. Antwork downloads it
-      server-side.
-    - `upload`: a file in a shell or code-execution sandbox. Returns a one-time
-      `uploadUrl` (10 minutes); `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'`
-      stores the file and attaches it, and its JSON response is the result.
-    - `media_ids` or `media_urls`: items already in the library (`list_media`).
+    Exactly one source: `file`, `url`, `upload`, or `media_ids` / `media_urls`
+    (already in the library, from list_media).
 
-    `attach_to_post_ids` lists every post the media goes on. It is added after
-    what each post already has; nothing is removed (`attach_media` sets the
-    exact list). The result says which posts got it (`attached`), which did not
-    and why (`notAttached`), and which still cannot publish (`publishBlockers`).
-    Reading a local file into this call as base64 is not supported.
+    `attach_to_post_ids` lists every post it goes on; nothing already there is
+    removed (`attach_media` sets the exact list). The result names the posts
+    that got it (`attached`), those that did not and why (`notAttached`), and
+    those that still cannot publish (`publishBlockers`). A file is never read
+    into the call as base64.
 
-    Supported: PNG, JPEG, GIF, WebP and AVIF images (up to 10 MB); MP4, MOV and
-    WebM video and PDF (up to 1 GB by `upload`, 100 MB by `url` or `file`).
+    PNG, JPEG, GIF, WebP, AVIF images up to 10 MB; MP4, MOV, WebM video and
+    PDF up to 1 GB by `upload`, 100 MB by `url` or `file`.
 
     Args:
-        file: The attachment, supplied by ChatGPT. Do not synthesize this; it
-            only arrives when the user attached a file.
-        url: Public HTTPS URL of the file.
-        upload: `{}` for a file to send with curl; `mime_type` and `byte_size`
-            are optional.
+        file: A file the user attached to a ChatGPT conversation. ChatGPT
+            fills it in and Antwork downloads it; it is never synthesized.
+            ChatGPT's mobile apps send no usable file, which the result says.
+        url: Public HTTPS URL of the file (e.g. an AI-generated image already
+            hosted). Antwork downloads it.
+        upload: A file in a shell or code-execution sandbox: `{}` returns a
+            one-time `uploadUrl` (10 minutes), and
+            `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'` stores and
+            attaches it; that response is the result. `mime_type` and
+            `byte_size` are optional.
         media_ids: Library media ids to add to the posts.
         media_urls: Library media URLs to add to the posts.
         attach_to_post_ids: Every post to add the media to.
@@ -5204,12 +4735,14 @@ async def add_media(
 
     source = sources[0]
     if source == "file":
-        return await _add_chatgpt_file(wid, file, post_ids)
-    if source == "url":
-        return await _add_from_url(wid, url.strip(), post_ids)
-    if source == "upload":
-        return await _add_upload_address(wid, upload, post_ids)
-    return await _add_library_items(wid, media_ids or [], media_urls or [], post_ids)
+        result = await _add_chatgpt_file(wid, file, post_ids)
+    elif source == "url":
+        result = await _add_from_url(wid, url.strip(), post_ids)
+    elif source == "upload":
+        result = await _add_upload_address(wid, upload, post_ids)
+    else:
+        result = await _add_library_items(wid, media_ids or [], media_urls or [], post_ids)
+    return await _stamp_connections(result, wid)
 
 
 async def _stored_response(
@@ -5581,7 +5114,7 @@ async def delete_media(media_id: str, workspace_id: str | None = None) -> dict[s
 
     try:
         await asyncio.to_thread(delete_media_item, media_id)
-        return {"success": True, "deletedMediaId": media_id}
+        return await _stamp_connections({"success": True, "deletedMediaId": media_id}, user_wid)
     except Exception as e:
         logger.error("[MCP delete_media] Error: %s", e, exc_info=True)
         return {"error": f"Failed to delete media {media_id}."}
@@ -5644,94 +5177,6 @@ async def _fetch_recent_posts_for_platforms(
 
 
 # ---------------------------------------------------------------------------
-# Search & calendar tools
-# ---------------------------------------------------------------------------
-
-
-@mcp.tool(annotations=_annot("View content calendar", read_only=True))
-@requires("read")
-async def get_calendar(
-    date_from: str | None = None,
-    date_to: str | None = None,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """The workspace's posts grouped by day, for a week / month view.
-
-    The answer when the user asks to see their calendar or their schedule
-    laid out by day. A question about what is scheduled or
-    coming up is a list question: `list_posts` with `status="scheduled"`
-    and `date_from` / `date_to` returns the same posts in order.
-
-    Returns posts grouped by date (YYYY-MM-DD), each with id, text,
-    platform, status and time. Lay them out by day in your reply, and give
-    the user `calendarUrl`, the calendar page in the web app, for the full
-    view.
-
-    Args:
-        date_from: Start date (ISO 8601, e.g., "2026-03-24"). Defaults to the
-            Monday of the current week, so the week shown is complete.
-        date_to: End date (ISO 8601, e.g., "2026-03-31"). Defaults to 30 days
-            after today when `date_from` is defaulted, else 30 days after it.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    # Fetch scheduled + published posts
-    posts = await asyncio.to_thread(get_workspace_posts, wid, limit=200)
-
-    # Determine date range. A calendar reads from the start of the week, so a default
-    # that started today left the days already gone this week reading
-    # "No posts" even when something went out on them.
-    if not date_from:
-        today = datetime.now(timezone.utc)
-        date_from = (today - timedelta(days=today.weekday())).strftime("%Y-%m-%d")
-        if not date_to:
-            date_to = (today + timedelta(days=30)).strftime("%Y-%m-%d")
-    if not date_to:
-        from_dt = datetime.fromisoformat(date_from)
-        if not from_dt.tzinfo:
-            from_dt = from_dt.replace(tzinfo=timezone.utc)
-        date_to = (from_dt + timedelta(days=30)).strftime("%Y-%m-%d")
-
-    # Group by date
-    calendar: dict[str, list] = {}
-    for post in posts:
-        scheduled = post.get("scheduledFor")
-        if not scheduled:
-            continue
-        post_date = scheduled[:10]  # YYYY-MM-DD
-        if post_date < date_from or post_date > date_to:
-            continue
-        if post_date not in calendar:
-            calendar[post_date] = []
-        plat = post.get("platform") or ""
-        calendar[post_date].append({
-            "id": post["id"],
-            "text": (post.get("text") or "")[:100],
-            "platform": plat,
-            "status": post.get("status", ""),
-            "time": scheduled[11:16] if len(scheduled) > 11 else "",
-        })
-
-    # Sort each day's posts by time
-    for day in calendar:
-        calendar[day].sort(key=lambda p: p.get("time", ""))
-
-    return await _stamp_connections(
-        {
-            "calendar": calendar,
-            "dateRange": {"from": date_from, "to": date_to},
-            "totalPosts": sum(len(v) for v in calendar.values()),
-            "workspaceId": wid,
-            "calendarUrl": _workspace_page_url(wid, "calendar"),
-        },
-        wid,
-    )
-
-
-# ---------------------------------------------------------------------------
 # Workspace identity tools
 # ---------------------------------------------------------------------------
 
@@ -5749,7 +5194,8 @@ async def update_workspace_tool(
 ) -> dict[str, Any]:
     """Update the workspace's identity (name, website, logo) or its settings.
 
-    Only the fields passed change; everything else is left as it is.
+    Only the fields passed change. The result's `workspace` is the workspace
+    as saved, settings included.
 
     Args:
         name: The workspace / brand name (60 characters max).
@@ -5814,10 +5260,23 @@ async def update_workspace_tool(
 
     try:
         await asyncio.to_thread(_update_workspace, wid, updates)
-        return {"success": True, "workspaceId": wid, "updatedFields": updated_fields}
     except Exception:
         logger.exception("[MCP update_workspace] failed for workspace %s", wid)
         return {"error": "Failed to update the workspace."}
+
+    result: dict[str, Any] = {"success": True, "workspaceId": wid, "updatedFields": updated_fields}
+    # The workspace as saved (identity and scheduling settings), which is what
+    # `get_workspace_settings` used to be called for afterwards. The write
+    # drops the cached document, so this read is fresh.
+    try:
+        workspace = await asyncio.to_thread(get_workspace, wid)
+    except Exception as e:
+        # error-reporting: log-only — the write committed; only the echo is lost.
+        logger.warning("[MCP update_workspace] re-read failed: %s", e)
+        workspace = None
+    if workspace:
+        result["workspace"] = _workspace_block(wid, workspace)
+    return await _stamp_connections(result, wid)
 
 
 # ---------------------------------------------------------------------------

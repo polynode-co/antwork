@@ -50,11 +50,14 @@ class TestMediaNextStep:
     def test_names_the_field_when_there_is_no_url(self):
         assert "`mediaUrl`" in rules.media_next_step("instagram", None)
 
-    def test_offers_every_chat_path(self):
+    def test_names_add_media_without_host_specific_routing(self):
+        # Which source fits which client (a ChatGPT attachment, a sandbox
+        # file) is said once, in add_media's parameter descriptions, not in
+        # every refusal and every draft notice.
         step = rules.media_next_step("instagram", MEDIA_URL)
         assert "add_media" in step and "attach_to_post_ids" in step
-        assert "`file`" in step and "`upload={}`" in step and "`media_ids`" in step
-        assert "list_media" in step
+        assert "ChatGPT" not in step and "curl" not in step
+        assert "ChatGPT" not in rules._FIX_HINT
 
     def test_video_only_platforms_ask_for_a_video(self):
         assert "TikTok needs a video" in rules.media_next_step("tiktok", MEDIA_URL)

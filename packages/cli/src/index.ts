@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util'
 
 import { UsageError, parseToolArgs } from './args.js'
 import { CLIENT_VERSION, mcpUrl } from './config.js'
-import { formatWhoami } from './format.js'
+import { formatWhoami, whoamiPayload } from './format.js'
 import { ToolError, callTool, initialize, listTools } from './mcp.js'
 import * as oauth from './oauth.js'
 import * as store from './store.js'
@@ -43,7 +43,8 @@ function emit(value: unknown, json: boolean): void {
 }
 
 async function whoami(json: boolean): Promise<void> {
-  const me = (await callTool('whoami', {})) as Record<string, unknown>
+  // The profile, plan and quota ride on `list_workspaces` (`account`).
+  const me = whoamiPayload((await callTool('list_workspaces', {})) as Record<string, unknown>)
   if (json) {
     emit(me, true)
     return

@@ -217,7 +217,7 @@ class TestToolReportedError:
         assert outcome.kind == "tool_reported"
 
     def test_a_tool_that_also_returns_data_still_counts_as_failed(self):
-        # `whoami` answers {"userId": ..., "error": "User profile not found."}.
+        # A refusal can carry other keys, e.g. {"postId": ..., "error": "Post not found."}.
         outcome = mcp_results.read_tool_outcome(
             200,
             "application/json",

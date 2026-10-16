@@ -167,7 +167,13 @@ def test_the_hint_is_written_as_facts_not_orders():
 # --- the tools ---------------------------------------------------------------
 
 
-async def test_list_social_accounts_carries_it(reads, stamped):
+async def test_list_social_accounts_carries_it(reads, stamped, monkeypatch):
+    # The request-scoped account cache, as in production: the list this tool
+    # loads is what the stamp reads, so neither check costs an account read.
+    store: dict = {}
+    monkeypatch.setattr(server, "cache_social_accounts", lambda w, a: store.__setitem__(w, a))
+    monkeypatch.setattr(server, "peek_social_accounts", lambda w: store.get(w))
+
     out = await server.list_social_accounts()
 
     assert out["nextStep"] == server.FIRST_DRAFT_NEXT_STEP
@@ -221,7 +227,9 @@ async def test_get_performance_with_rows_skips_the_read(reads, stamped, monkeypa
     assert reads["posts_reads"] == 0
 
 
-async def test_whoami_carries_it_for_the_resolved_workspace(reads, monkeypatch):
+async def test_list_workspaces_carries_it_for_the_resolved_workspace(reads, stamped, monkeypatch):
+    # `whoami` carried it until 2026-10-16; list_workspaces is its successor
+    # as the call a session opens with.
     snap = MagicMock()
     snap.exists = True
     snap.to_dict.return_value = {"email": "someone@example.com"}
@@ -231,12 +239,12 @@ async def test_whoami_carries_it_for_the_resolved_workspace(reads, monkeypatch):
     monkeypatch.setattr(server.nextjs_client, "get_post_quota", lambda _uid: {})
     monkeypatch.setattr(server, "resolve_workspace_id", _async(WID))
 
-    out = await server.whoami()
+    out = await server.list_workspaces()
 
     assert out["nextStep"] == server.FIRST_DRAFT_NEXT_STEP
 
 
-async def test_whoami_without_a_resolvable_workspace_reads_nothing(reads, monkeypatch):
+async def test_list_workspaces_without_a_resolvable_workspace_reads_nothing(reads, stamped, monkeypatch):
     snap = MagicMock()
     snap.exists = True
     snap.to_dict.return_value = {}
@@ -246,7 +254,7 @@ async def test_whoami_without_a_resolvable_workspace_reads_nothing(reads, monkey
     monkeypatch.setattr(server.nextjs_client, "get_post_quota", lambda _uid: {})
     monkeypatch.setattr(server, "resolve_workspace_id", _async(None))
 
-    out = await server.whoami()
+    out = await server.list_workspaces()
 
     assert "nextStep" not in out
     assert reads["posts_reads"] == 0

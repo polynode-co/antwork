@@ -7,7 +7,7 @@ import type { QuotaSurface } from '@/lib/quota-helpers';
  * Re-queue a failed post one minute out.
  *
  * Shared by the agent's internal route and the web's `/api/posts/retry`, so a
- * retry from the Posts list and one from `retry_failed_post` are the same
+ * retry from the Posts list and one from `publish_post` on a failed post are the same
  * transition: platform errors cleared, a slot committed, a fresh Cloud Task.
  * Callers own auth and the "is it actually failed" refusal, because each
  * answers that differently (a machine code for the agent, a sentence for the

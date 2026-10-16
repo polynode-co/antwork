@@ -4,8 +4,12 @@
  * Its own module rather than a function in `index.ts`, which has a shebang and
  * calls `main()` at import time — a test that imported it would run the CLI.
  *
- * Every field here is read from the `whoami` tool's payload, which is defined
- * in `agent-service/app/mcp/server.py`. Both bugs this file exists to fix were
+ * `antwork whoami` reads the `list_workspaces` tool (the server's `whoami`
+ * tool was folded into it on 2026-10-16): the profile, plan and quota arrive
+ * under `account`, beside `workspaces` and `activeWorkspace`. `whoamiPayload`
+ * flattens that back into the shape this command has always printed, so
+ * `--json` keeps its fields. Every field is defined in
+ * `agent-service/app/mcp/server.py`. Both bugs this file exists to fix were
  * the same mistake: the CLI guessed a shape the server never sent, and because
  * every read was optional-chained, the guess failed silently rather than
  * loudly. Keep the shape assertions in `cli.test.ts` pinned to that payload.
@@ -53,17 +57,33 @@ function postsLine(posts: Quota): string | null {
   return `${used ?? 0} / ${limit} this cycle`
 }
 
+/**
+ * `list_workspaces` → the flat `whoami` shape: the account's own fields, the
+ * default workspace id, and the workspace this session resolves to by name.
+ */
+export function whoamiPayload(listed: Record<string, unknown>): Record<string, unknown> {
+  const account = (listed.account as Record<string, unknown> | undefined) ?? {}
+  const workspaces = Array.isArray(listed.workspaces) ? (listed.workspaces as Record<string, unknown>[]) : []
+  const active = listed.activeWorkspace as Record<string, unknown> | undefined
+  const fallback =
+    workspaces.find((w) => w.isDefault === true) ?? (workspaces.length === 1 ? workspaces[0] : undefined)
+  const workspace = present(active?.name) ? active : fallback
+  return {
+    ...account,
+    defaultWorkspaceId: listed.defaultWorkspaceId ?? null,
+    ...(workspace ? { defaultWorkspace: { id: workspace.id, name: workspace.name } } : {}),
+    workspaceCount: workspaces.length,
+  }
+}
+
 export function formatWhoami(me: Record<string, unknown>): string {
   const lines = [
     label('Signed in as', present(me.email) ?? present(me.userId) ?? 'unknown'),
     label('Plan', present(me.plan) ?? 'unknown'),
   ]
 
-  // `whoami` returns `defaultWorkspaceId`, a bare string — there is no
-  // `defaultWorkspace` object, which is what this used to read, so the line
-  // never rendered at all while both `--help` and the docs promised it. The
-  // object branch stays first because it is the better thing to show a human;
-  // if the tool ever carries a name, this picks it up with no further change.
+  // The resolved workspace's name when there is one (a single workspace, or a
+  // default), else the bare `defaultWorkspaceId`.
   const workspace = me.defaultWorkspace as Record<string, unknown> | undefined
   const workspaceName = present(workspace?.name) ?? present(me.defaultWorkspaceId)
   if (workspaceName) lines.push(label('Workspace', workspaceName))

@@ -45,3 +45,17 @@ def _no_pending_payment_read(monkeypatch):
     monkeypatch.setattr(
         social_accounts, "get_workspace_pending_payment_accounts", lambda _wid: []
     )
+
+
+@pytest.fixture(autouse=True)
+def _no_active_account_read(monkeypatch):
+    """Keep the stamp's one-document "anything connected?" read off Firestore.
+
+    `_stamp_connections` asks it on every workspace-scoped result whose
+    request has not already loaded the account list. Tests that care patch it
+    (or `peek_social_accounts`) themselves; everywhere else the workspace
+    reads as having an account, so no `workspaceSetup` note appears.
+    """
+    from app.mcp import server
+
+    monkeypatch.setattr(server, "workspace_has_active_social_account", lambda _wid: True)

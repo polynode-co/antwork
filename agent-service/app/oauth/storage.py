@@ -186,7 +186,7 @@ def set_client_info_name(client_id: str, name: str) -> None:
 
     It used to live only in a process-wide dict populated by `initialize`. On
     Cloud Run a `tools/call` routed to a different instance found nothing, and
-    the host was then treated as unidentified. Observed in prd on 2026-08-31: `attach_chatgpt_file` logged `client=None`
+    the host was then treated as unidentified. Observed in prd on 2026-08-31: a file-attach tool logged `client=None`
     while `get_post` six seconds later saw ChatGPT, so two calls in one
     conversation disagreed about which host it was.
 

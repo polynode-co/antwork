@@ -165,7 +165,7 @@ class TestCreateCampaign:
                     ]
                 )
             )
-        rejected = [p for p in result["results"] if p.get("status") == "rejected"]
+        rejected = [p for p in result["posts"] if p.get("status") == "rejected"]
         assert len(rejected) == 1 and rejected[0]["accountId"] == "acc-pin"
         assert rejected[0]["boards"]
         assert [d["account_id"] for d in drafts] == ["acc-li"]

@@ -5,7 +5,7 @@
  *
  * Nothing about the manager is stored: the configuration lives in the task the
  * user creates, so the prompt is the product. It is generic on purpose. The
- * accounts are read at run time from `workspaceAccounts`, so it keeps working
+ * accounts are read at run time with `list_social_accounts`, so it keeps working
  * when an account is connected or removed after setup.
  *
  * Shaped by two real runs on 2026-10-15 (see the plan):
@@ -70,8 +70,6 @@ export function draftsPerRun(settings: Pick<ManagerSettings, 'days' | 'budget'>)
 export const MANAGER_FORBIDDEN_TOOLS = [
   'schedule_post',
   'publish_post',
-  'schedule_campaign',
-  'publish_campaign',
   'delete_post',
   'disconnect_social_account',
   'update_workspace',
@@ -87,7 +85,7 @@ export function managerInstructions(settings: Pick<ManagerSettings, 'days' | 'bu
   return [
     'You are my Antwork social media manager. You run unattended: never ask me questions and never wait for confirmation. Use only the Antwork connector.',
     '',
-    '1. ACCOUNTS. Call get_post_context with account_ids for every ACTIVE account in my default Antwork workspace (read them from workspaceAccounts in the first tool result). Never assume a platform. Each account\'s recentPosts ARE its voice: match how it writes, including its language. If an account has no recent posts, keep its drafts simple and say so in the summary.',
+    '1. ACCOUNTS. Call get_post_context with account_ids for every ACTIVE account in my default Antwork workspace (call list_social_accounts first to get them). Never assume a platform. Each account\'s recentPosts ARE its voice: match how it writes, including its language. If an account has no recent posts, keep its drafts simple and say so in the summary.',
     '',
     `${budget} Spread them across accounts and days, favouring the accounts and formats that performed best. At most one draft per account per day.`,
     '',

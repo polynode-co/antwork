@@ -54,7 +54,7 @@ def test_a_tiktok_draft_says_the_audience_is_still_to_choose():
 
 def test_a_tiktok_campaign_row_carries_the_same_notice():
     result = _run(server.create_campaign(variants=[{"account_id": "acc-tt", "text": "A clip."}]))
-    row = next(r for r in result["results"] if r.get("accountId") == "acc-tt")
+    row = next(r for r in result["posts"] if r.get("accountId") == "acc-tt")
     assert row["settingsRequired"]["setting"] == "privacyLevel"
 
 

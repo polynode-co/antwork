@@ -36,6 +36,15 @@ REMOVED = {
     "attach_chatgpt_file",
     "request_upload_url",
     "register_uploaded_media",
+    # Folded 2026-10-16: whoami -> list_workspaces, get_workspace_settings ->
+    # get_post_context / update_workspace, get_calendar -> list_posts,
+    # the campaign twins and retry_failed_post -> schedule_post / publish_post.
+    "whoami",
+    "get_workspace_settings",
+    "get_calendar",
+    "schedule_campaign",
+    "publish_campaign",
+    "retry_failed_post",
 }
 
 
@@ -61,8 +70,10 @@ def test_removed_tools_stay_removed():
 
 def test_merged_tools_exist():
     assert {
-        "list_posts", "get_engagement_history", "update_workspace", "get_workspace_settings", "add_media",
+        "list_posts", "get_engagement_history", "update_workspace", "add_media",
+        "list_workspaces", "get_post_context", "schedule_post", "publish_post",
     } <= set(_tools())
+    assert len(_tools()) == 23
 
 
 def test_model_facing_tools_are_not_hidden():
@@ -84,9 +95,13 @@ POSTS = [
 async def _list(**kwargs):
     calls = []
 
-    def fake_posts(wid, limit, status=None):
-        calls.append(limit)
-        return [p for p in POSTS if status is None or p["status"] == status]
+    def fake_posts(wid, limit, status=None, campaign_id=None):
+        calls.append((limit, campaign_id) if campaign_id else limit)
+        return [
+            p for p in POSTS
+            if (status is None or p["status"] == status)
+            and (campaign_id is None or p["campaignId"] == campaign_id)
+        ]
 
     with (
         patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
@@ -111,8 +126,11 @@ class TestListPostsFilters:
         assert result["query"] == "SCHEDULER"
 
     async def test_platform_campaign_and_dates_combine(self):
-        result, _ = await _list(platform="x", campaign_id="c1")
+        result, calls = await _list(platform="x", campaign_id="c1")
         assert [p["id"] for p in result["posts"]] == ["p2"]
+        # The campaign is its own Firestore query, not a filter over the
+        # newest 200, which missed campaigns older than that window.
+        assert calls == [(200, "c1")]
 
         result, _ = await _list(date_from="2026-10-01", date_to="2026-10-10")
         assert [p["id"] for p in result["posts"]] == ["p1"]
@@ -120,6 +138,45 @@ class TestListPostsFilters:
     async def test_limit_caps_filtered_results(self):
         result, _ = await _list(query="o", limit=1)
         assert result["totalCount"] == 1
+
+
+class TestListPostsGroupByDay:
+    """`get_calendar` folded in as `group_by_day=True` (2026-10-16)."""
+
+    async def test_groups_by_date_sorted_with_the_calendar_link(self, monkeypatch):
+        monkeypatch.setattr(server, "_workspace_page_url", lambda wid, page: f"https://a/{wid}/{page}")
+        result, calls = await _list(group_by_day=True, date_from="2026-08-01", date_to="2026-10-31")
+        assert calls == [200]
+        assert list(result["calendar"]) == ["2026-09-01", "2026-10-05", "2026-10-20"]
+        entry = result["calendar"]["2026-10-05"][0]
+        assert entry == {
+            "postId": "p1",
+            "text": "Launching the new scheduler",
+            "platform": "linkedin",
+            "status": "scheduled",
+            "time": "09:00",
+        }
+        assert result["totalPosts"] == 3
+        assert result["calendarUrl"] == "https://a/ws-1/calendar"
+        assert "posts" not in result
+
+    async def test_filters_still_apply_when_grouped(self):
+        result, _ = await _list(group_by_day=True, platform="x", date_from="2026-08-01", date_to="2026-10-31")
+        assert sorted(result["calendar"]) == ["2026-09-01", "2026-10-20"]
+
+    async def test_text_is_cut_as_the_calendar_cut_it(self):
+        long = [{**POSTS[0], "text": "y" * 300}]
+        with (
+            patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
+            patch.object(server, "get_workspace_posts", side_effect=lambda *a, **k: long),
+            patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
+        ):
+            result = await server.list_posts(group_by_day=True, date_from="2026-10-01", date_to="2026-10-31")
+        assert len(result["calendar"]["2026-10-05"][0]["text"]) == 100
+
+    async def test_a_bad_date_is_a_readable_refusal(self):
+        result, _ = await _list(group_by_day=True, date_from="next tuesday")
+        assert "error" in result
 
 
 class TestEngagementHistoryPostId:
@@ -148,12 +205,30 @@ class TestEngagementHistoryPostId:
 class TestUpdateWorkspace:
     async def _call(self, **kwargs):
         writes = []
+        saved = {
+            "name": "Antwork", "website": "https://antwork.io", "logoUrl": "", "brandVersion": 4,
+            "settings": {
+                "defaultPostingSchedule": {"timezone": "Europe/Madrid", "preferredTimes": ["09:00"]},
+                "tagOutboundLinks": True,
+            },
+        }
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "_update_workspace", side_effect=lambda wid, u: writes.append(u)),
+            patch.object(server, "get_workspace", return_value=saved),
+            patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
         ):
             result = await server.update_workspace_tool(**kwargs)
         return result, writes
+
+    async def test_the_result_is_the_workspace_as_saved(self):
+        # What `get_workspace_settings` used to be called for afterwards.
+        result, _ = await self._call(timezone="Europe/Madrid")
+        assert result["workspace"] == {
+            "id": WID, "name": "Antwork", "website": "https://antwork.io", "logoUrl": "",
+            "brandVersion": 4, "timezone": "Europe/Madrid", "preferredTimes": ["09:00"],
+            "tagOutboundLinks": True,
+        }
 
     async def test_identity_and_settings_in_one_write(self):
         result, writes = await self._call(name=" Antwork ", timezone="Europe/Madrid", preferred_times=["09:00"])

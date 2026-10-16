@@ -1185,7 +1185,7 @@
             "Connected social-account metadata (platform, account name, handle) — never the underlying access tokens",
             "Workspace settings, posting schedule, daily and per-post engagement metrics",
             "Items in your media library (URLs, names, types) and the binary content you upload through the connector",
-            "Your basic profile (user ID, email, plan) for the whoami tool"
+            "Your basic profile (user ID, email, plan and quota), returned by list_workspaces"
           ]
         },
         "scopes": {
@@ -1583,14 +1583,9 @@
           "title": "Identity & workspaces",
           "rows": [
             {
-              "name": "whoami",
-              "kind": "read",
-              "desc": "Profile of the authenticated user."
-            },
-            {
               "name": "list_workspaces",
               "kind": "read",
-              "desc": "List all workspaces the user belongs to. Shows `isDefault` flag."
+              "desc": "List the user's workspaces (with `isDefault`), the signed-in account with its plan and post quota, and the active workspace's connected accounts."
             },
             {
               "name": "set_default_workspace",
@@ -1603,14 +1598,9 @@
               "desc": "Create a new workspace owned by the authenticated user."
             },
             {
-              "name": "get_workspace_settings",
-              "kind": "read",
-              "desc": "Workspace name, website, logo, timezone, preferred posting times, and which accounts are selected per platform."
-            },
-            {
               "name": "update_workspace",
               "kind": "destructive",
-              "desc": "Change the workspace name, website or logo, its timezone and preferred posting times, or outbound link tagging. Only the fields passed change."
+              "desc": "Change the workspace name, website or logo, its timezone and preferred posting times, or outbound link tagging. Only the fields passed change; the result returns the workspace as saved."
             }
           ],
           "tab": "Identity"
@@ -1647,12 +1637,12 @@
             {
               "name": "get_post_context",
               "kind": "read",
-              "desc": "One-call drafting bundle: workspace identity, the target account, and its recent posts with engagement. Call this before writing."
+              "desc": "One-call drafting bundle: workspace identity and settings (timezone, preferred posting times), the target account, and its recent posts with engagement. Call this before writing."
             },
             {
               "name": "list_posts",
               "kind": "read",
-              "desc": "List drafts, scheduled, published and failed posts. Filter by status, keyword, platform, campaign, or date range."
+              "desc": "List drafts, scheduled, published and failed posts. Filter by status, keyword, platform, campaign, or date range; `group_by_day` lays them out as a calendar with a link to the calendar page."
             },
             {
               "name": "get_post",
@@ -1694,27 +1684,12 @@
             {
               "name": "publish_post",
               "kind": "destructive",
-              "desc": "Publish a draft to its account now. Waits up to ~25 seconds for the platform's answer and returns the live post URL."
+              "desc": "Publish one post, several, or a whole campaign now, and wait once for the platforms' answer with the live URLs. A post whose publish failed is retried through the same checks."
             },
             {
               "name": "schedule_post",
               "kind": "destructive",
-              "desc": "Schedule a draft for a future timestamp. Server enforces that the time is in the future."
-            },
-            {
-              "name": "schedule_campaign",
-              "kind": "destructive",
-              "desc": "Schedule every post in a campaign for the same time in one call."
-            },
-            {
-              "name": "publish_campaign",
-              "kind": "destructive",
-              "desc": "Publish every post in a campaign now, in one call, and wait for the platforms to answer."
-            },
-            {
-              "name": "retry_failed_post",
-              "kind": "destructive",
-              "desc": "Retry a previously-failed publish — useful when a token was refreshed or rate limits cleared."
+              "desc": "Schedule one post, several, or a whole campaign for a future time. A post that cannot be scheduled is reported on its own and the rest still go."
             }
           ],
           "tab": "Publishing"
@@ -1731,11 +1706,6 @@
               "name": "get_engagement_history",
               "kind": "read",
               "desc": "Per-day engagement across the workspace, or for one post with `post_id` (cumulative and daily columns)."
-            },
-            {
-              "name": "get_calendar",
-              "kind": "read",
-              "desc": "Week or month calendar of scheduled and published posts, for seeing the schedule laid out by day. Answers in text with a link to the calendar page. For what is coming up as a list, use `list_posts` with a date range."
             }
           ],
           "tab": "Analytics"
@@ -1898,7 +1868,7 @@
             {
               "id": "publish-failed-on-one-platform-but-succeeded-on-",
               "title": "Publish failed on one platform but succeeded on others",
-              "body": "`publish_campaign` returns a status for each post. The most common cause is a social account whose token expired or was revoked from the platform side. Run `list_social_accounts` to find unhealthy accounts and reconnect them via the consent URL returned by `get_connection_urls`, then call `retry_failed_post`."
+              "body": "`publish_post` returns a status for each post. One cause is a social account whose token expired or was revoked from the platform side. Run `list_social_accounts` to find unhealthy accounts and reconnect them via the consent URL returned by `get_connection_urls`, then call `publish_post` on the failed post to retry it."
             },
             {
               "id": "post-stays-as-draft-after-i-asked-to-schedule-it",
@@ -1940,7 +1910,7 @@
         "`mediaUrl` opens it with the media picker open, to upload a file from your device or pick one from your library.",
         "`settingsUrl` opens it with its platform settings open, such as the TikTok audience or the Pinterest board."
       ],
-      "outro": "`list_media` returns `libraryUrl`, the Media page, and `get_calendar` returns `calendarUrl`, the Calendar page. Signed out, a link asks you to sign in first and then opens where it points."
+      "outro": "`list_media` returns `libraryUrl`, the Media page, and `list_posts` with `group_by_day` returns `calendarUrl`, the Calendar page. Signed out, a link asks you to sign in first and then opens where it points."
     },
     "media": {
       "title": "Attaching images and videos",

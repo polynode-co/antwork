@@ -113,14 +113,15 @@ _IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".bmp")
 # How to fix it, per requirement. Written for the model, not the user — it
 # names the tools, because the failure mode we're fixing is the model
 # publishing anyway rather than stopping to attach something.
+#
+# Host-neutral on purpose: which `add_media` source fits which client (a
+# ChatGPT attachment, a sandbox file) is said once, in add_media's own
+# parameter descriptions, not repeated in every refusal.
 _FIX_HINT = (
-    "Attach media first, then retry: `add_media(attach_to_post_ids=[...])` with "
-    "one source: `media_ids` for something already in the workspace (`list_media`), "
-    "`url` for a public URL, `file` for a file attached to a ChatGPT chat, or "
-    "`upload={}` and one curl PUT for a local file you can run code with. "
-    "`mediaUrl` opens this post in the Antwork composer with media open, where "
-    "the user can add the file themselves. Do NOT retry publishing until the "
-    "post has media — the platform will reject it every time."
+    "`add_media(attach_to_post_ids=[...])` attaches media to this post; "
+    "`mediaUrl` opens it in the Antwork composer with media open, where the "
+    "user can add the file. Until the post has media, the platform rejects "
+    "every publish."
 )
 
 
@@ -610,11 +611,8 @@ def _media_word(requires: str) -> str:
 def _chat_media_paths() -> str:
     """The ways a file reaches a draft from chat, for the model to pick from."""
     return (
-        "`add_media` attaches in one call to every post listed in "
-        "`attach_to_post_ids`: a file already in their Antwork library with "
-        "`media_ids` (from `list_media`); a file attached to a ChatGPT chat "
-        "with `file`; a local file you can run code with through `upload={}` "
-        "and one `curl -X PUT`."
+        "`add_media` attaches a file to every post listed in "
+        "`attach_to_post_ids` in one call."
     )
 
 

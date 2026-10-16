@@ -7,7 +7,7 @@ import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
  * POST /api/internal/user/[userId]/quota
  *
  * Internal endpoint called by the agent service (OIDC auth) to read a user's
- * post-quota position, so `whoami` can tell the model how much room is left
+ * post-quota position, so `list_workspaces` (and `create_workspace`) can tell the model how much room is left
  * before it starts drafting.
  *
  * The numbers come from the same functions the enforcement uses, deliberately.

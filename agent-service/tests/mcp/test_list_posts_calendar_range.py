@@ -1,4 +1,6 @@
-"""`get_calendar`'s default range opens on the current week.
+"""`list_posts(group_by_day=True)`'s default range opens on the current week.
+
+Folded in from `get_calendar` (2026-10-16), range rules unchanged.
 
 The grid shows a whole week, and a range that started today left the days
 already gone reading "No posts" even when something went out on them.
@@ -24,7 +26,7 @@ def _run(monkeypatch, **kwargs):
     monkeypatch.setattr(server, "get_workspace_posts", lambda *_a, **_k: [])
     monkeypatch.setattr(server, "_stamp_connections", passthrough)
     set_user_context("u1", ["read"])
-    return asyncio.run(server.get_calendar(**kwargs))
+    return asyncio.run(server.list_posts(group_by_day=True, **kwargs))
 
 
 def test_default_starts_on_monday_and_runs_30_days_past_today(monkeypatch):

@@ -127,17 +127,19 @@ async def test_pending_accounts_ride_beside_workspace_accounts(monkeypatch, stam
 
     monkeypatch.setattr(social_accounts, "get_workspace_pending_payment_accounts", _pending)
 
-    first = await server._stamp_connections({"ok": True}, "ws1")
+    first = await server._stamp_connections({"ok": True}, "ws1", full=True)
     second = await server._stamp_connections({"ok": True}, "ws1")
 
-    # Never inside workspaceAccounts: the iframes' pickers read that as
-    # "accounts you can post to".
+    # Never inside workspaceAccounts, which reads as "accounts you can post to".
     assert [a["id"] for a in first["workspaceAccounts"]] == ["a1"]
     [pending] = first["pendingPaymentAccounts"]
     assert pending["id"] == "acc3"
     assert pending["billingState"] == "pending_payment"
     assert pending["isActive"] is False
-    assert pending["resumeCheckoutUrl"].endswith("/workspace/ws1/connections")
+    # One message and one link for the whole set, not one per row.
+    assert "message" not in pending and "resumeCheckoutUrl" not in pending
+    assert first["resumeCheckoutUrl"].endswith("/workspace/ws1/connections")
+    assert "waiting on payment" in first["pendingPaymentMessage"]
     assert second["pendingPaymentAccounts"] == first["pendingPaymentAccounts"]
     assert reads == ["ws1"], "one read per request, however many stamps"
 
@@ -154,7 +156,7 @@ async def test_a_failed_pending_read_does_not_break_the_result(monkeypatch, stam
 
     monkeypatch.setattr(social_accounts, "get_workspace_pending_payment_accounts", _boom)
 
-    result = await server._stamp_connections({"ok": True}, "ws1")
+    result = await server._stamp_connections({"ok": True}, "ws1", full=True)
 
     assert result["workspaceAccounts"]
     assert "pendingPaymentAccounts" not in result
