@@ -64,6 +64,8 @@ def _derive_media_rules() -> dict[str, dict]:
             "supports": set(media_types),
             "maxTotalItems": spec["maxTotalItems"],
             "maxVideoSeconds": media_types.get("video", {}).get("maxDurationSeconds"),
+            "canMixImageAndVideo": spec.get("canMixImageAndVideo", True),
+            "maxVideoItems": media_types.get("video", {}).get("maxItemsPerPost"),
         }
     return derived
 
@@ -88,6 +90,12 @@ DERIVED_TITLE_LIMITS: dict[str, int] = dict(_RULES["derivedTitleLimits"])
 # Platforms that publish a post with no text. TikTok only: its Content Posting
 # API marks `post_info.title` optional, and a captionless video is a normal post.
 CAPTION_OPTIONAL: frozenset[str] = frozenset(_RULES.get("captionOptional", []))
+
+# Platforms whose post is photos OR one video, never both, with that rule
+# enforced before publish. Facebook only: a Page feed post is a multi-photo
+# post (`attached_media` of unpublished photo ids on /feed) or a video post on
+# /videos. Mirrors `findMediaMixProblem` in media-specs.ts.
+PHOTOS_OR_ONE_VIDEO: frozenset[str] = frozenset(_RULES.get("photosOrOneVideo", []))
 
 #: Most posts one account may publish per rolling 24 hours, by owner tier
 #: (`free` / `paid`) and platform. Enforced by the Next.js app
@@ -262,6 +270,46 @@ def check_duration_seconds(platform: str, seconds: float | None) -> str | None:
     )
 
 
+def media_mix_problem(platform: str, types: list[str | None]) -> dict | None:
+    """Photos with a video, or more than one video, where the platform takes neither.
+
+    Mirrors `findMediaMixProblem` + `mediaMixMessage` (media-specs.ts), message
+    included, so the composer, posts/create, the publisher and this guard all
+    refuse the same post with the same sentence. A GIF counts as a photo;
+    unclassifiable media is ignored. None means OK.
+    """
+    key = (platform or "").lower()
+    if key not in PHOTOS_OR_ONE_VIDEO:
+        return None
+    rule = PLATFORM_MEDIA_RULES.get(key)
+    if not rule:
+        return None
+    videos = sum(1 for t in types if t == "video")
+    photos = sum(1 for t in types if t in ("image", "gif"))
+    name = rule["displayName"]
+    if not rule["canMixImageAndVideo"] and videos and photos:
+        return {
+            "kind": "photos_and_video",
+            "videoCount": videos,
+            "photoCount": photos,
+            "message": (
+                f"{name} posts take photos or one video, not both. "
+                "Remove the video or the photos."
+            ),
+        }
+    if videos > (rule.get("maxVideoItems") or 1):
+        return {
+            "kind": "multiple_videos",
+            "videoCount": videos,
+            "photoCount": photos,
+            "message": (
+                f"{name} posts take photos or one video, and this one has {videos} "
+                "videos. Keep one video."
+            ),
+        }
+    return None
+
+
 def _requirement_message(display_name: str, requires: str) -> str:
     if requires == "video":
         return (
@@ -283,7 +331,7 @@ def check_media_for_publish(
     """Validate a post's media against its platform. None means OK.
 
     Returns the error payload a publish/schedule tool should hand straight back
-    to the model. Three checks, all mirroring the web app:
+    to the model. Four checks, all mirroring the web app:
 
       1. required media missing — the compose validation bar's three-way branch
          (validation-bar.tsx), which is stricter than posts/create's presence-
@@ -296,8 +344,14 @@ def check_media_for_publish(
          The web app enforces the same cap in `posts/create` and, as a
          backstop for media with no recorded length, inside the publishers
          themselves.
+      4. photos and a video together, or two videos, on a platform whose post
+         is one or the other (`photosOrOneVideo`: Facebook). The web app
+         refuses it in the composer, in posts/create and in the publisher,
+         which used to publish the video and drop the photos silently. Same
+         `unsupported_media` code: what is attached is what the platform
+         refuses; `mediaMix` says which combination.
 
-    Deliberately NOT checked: item counts, file sizes, resolutions and aspect
+    Deliberately NOT checked elsewhere: item counts, file sizes, resolutions and aspect
     ratios. `PLATFORM_SPECS` carries all of them but the web app's own
     validators for them (`isMediaCountValid`, `isFileSizeValid`,
     `validateImageDimensions`, `canMixMediaTypes`) are called from nowhere —
@@ -344,6 +398,22 @@ def check_media_for_publish(
             "platform": platform,
             "unsupportedTypes": unsupported,
             "supportedMedia": sorted(rule["supports"]),
+        }
+
+    mix = media_mix_problem(platform, types)
+    if mix:
+        return {
+            "error": "unsupported_media",
+            "message": mix["message"],
+            "platform": platform,
+            "mediaMix": mix["kind"],
+            "videoCount": mix["videoCount"],
+            "photoCount": mix["photoCount"],
+            "howToFix": (
+                "Remove the extra media with `attach_media` (pass the URLs to keep), "
+                "or split it into separate posts: one with the photos, one with the "
+                "video. Do NOT retry publishing as-is."
+            ),
         }
 
     # Length, for whatever we measured at upload. An unmeasured video yields

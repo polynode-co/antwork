@@ -13,7 +13,8 @@ import {
   isMediaRequired,
   getRequiredMediaTypes,
   isTextRequired,
-  detectMediaTypeFromPath
+  detectMediaTypeFromPath,
+  findMediaMixProblemForUrls
 } from '@/lib/platforms/client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
@@ -300,6 +301,19 @@ export function ValidationBar({
               mediaError = t('requiresMedia', { platform: displayName })
             }
           }
+        }
+      }
+
+      // Photos and a video in one Facebook post, or two videos. The platform
+      // takes one or the other, and the publisher used to send the video and
+      // quietly drop the photos.
+      if (mediaValid && hasAnyMedia) {
+        const mix = findMediaMixProblemForUrls(platformName, mediaUrls)
+        if (mix) {
+          mediaValid = false
+          mediaError = mix.kind === 'photos_and_video'
+            ? t('photosAndVideo', { platform: displayName })
+            : t('multipleVideos', { platform: displayName, count: mix.videoCount })
         }
       }
 

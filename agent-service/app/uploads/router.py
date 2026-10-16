@@ -43,6 +43,7 @@ from starlette.requests import ClientDisconnect
 from app.firestore.posts import register_media_record
 from app.mcp.rate_limit import upload_limiter
 from app.storage.firebase_storage import (
+    MIN_MEDIA_BYTES,
     SNIFF_HEAD_BYTES,
     STREAM_CHUNK_BYTES,
     StreamingMediaUpload,
@@ -69,8 +70,8 @@ UPLOAD_ENDPOINT_MAX_BYTES = int(
     os.environ.get("UPLOAD_ENDPOINT_MAX_BYTES") or upload_size_cap_for_mime("video/mp4") or 0
 )
 
-# Below this a "file" is a truncated upload or an empty `--data-binary @`.
-_MIN_BYTES = 100
+# Below this a recognised media file is a truncated upload.
+_MIN_BYTES = MIN_MEDIA_BYTES
 
 _NEW_URL = "Call `request_upload_url` for a new address."
 
@@ -185,12 +186,18 @@ async def _stream_and_store(
         logger.info("[uploads] client went away before sending a file")
         return _refuse(400, "client_disconnected", "The upload was interrupted.")
 
-    if ended and len(head) < _MIN_BYTES:
-        return _refuse(400, "empty_file", "The request carried no file, or a truncated one. Check the path after `@`.")
+    # Nothing at all is the one case decided before the type: an empty
+    # `--data-binary @` path. Anything else is sniffed first, so a 6-byte text
+    # file hears "not a supported type" rather than "truncated", and only a
+    # real media header that stops short is called truncated.
+    if ended and not head:
+        return _refuse(400, "empty_file", "The request carried no file. Check the path after `@`.")
     content_type = classify_media_head(bytes(head))
     if isinstance(content_type, UrlUploadFailure):
         logger.info("[uploads] refused type (%s)", content_type.code)
         return _type_refusal(content_type)
+    if ended and len(head) < _MIN_BYTES:
+        return _refuse(400, "empty_file", "The request carried a truncated file.", size=len(head))
 
     cap = min(upload_size_cap_for_mime(content_type) or 0, UPLOAD_ENDPOINT_MAX_BYTES)
     if (declared is not None and declared > cap) or len(head) > cap:

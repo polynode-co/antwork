@@ -18,6 +18,9 @@
  *    (`canMixDocumentWithMedia`).
  *  - Instagram and Threads allow images and video in one carousel; X and
  *    LinkedIn do not.
+ *  - `photosOrOneVideo` lists the platforms where that mix rule (and the
+ *    one-video cap) is a pre-publish blocker everywhere: see
+ *    `findMediaMixProblem`. Facebook only so far.
  *  - Pinterest is the only platform with a `minResolution` — small images are
  *    upscaled to it by `adaptImageForPlatform`, not rejected.
  *  - YouTube's `maxDurationSeconds` of 180 is the Shorts cutoff, not YouTube's:
@@ -669,6 +672,78 @@ export function findUnsupportedMediaForPlatform(
     }
   }
   return unsupported;
+}
+
+/** Why a post's attachments cannot go out together on a `photosOrOneVideo` platform. */
+export type MediaMixProblem =
+  | { kind: 'photos_and_video'; videoCount: number; photoCount: number }
+  | { kind: 'multiple_videos'; videoCount: number; photoCount: number };
+
+/**
+ * The attachment combination a `photosOrOneVideo` platform cannot publish, or null.
+ *
+ * Facebook only, today. A Page feed post is either a multi-photo post (photos
+ * uploaded unpublished, then `attached_media` of their ids on `/{page-id}/feed`,
+ * which takes photo ids) or a video post on `/{page-id}/videos`, one video per
+ * call. Nothing publishes both in one post, so the publisher used to send the
+ * video and drop the photos without a word. The rule is the platform's own
+ * `canMixImageAndVideo: false` and `video.maxItemsPerPost: 1`; the list in
+ * `photosOrOneVideo` is what makes those two fields enforced rather than
+ * informational for a platform. Unclassifiable URLs are ignored, as in
+ * `findUnsupportedMediaForPlatform`. A GIF counts as a photo.
+ */
+export function findMediaMixProblem(
+  platform: string,
+  mediaTypes: Array<MediaType | null | undefined>,
+): MediaMixProblem | null {
+  const key = platform.toLowerCase();
+  if (!(rules.photosOrOneVideo as string[]).includes(key)) return null;
+  const specs = getPlatformSpecs(key);
+  if (!specs) return null;
+  const videoCount = mediaTypes.filter(t => t === 'video').length;
+  const photoCount = mediaTypes.filter(t => t === 'image' || t === 'gif').length;
+  if (!specs.canMixImageAndVideo && videoCount > 0 && photoCount > 0) {
+    return { kind: 'photos_and_video', videoCount, photoCount };
+  }
+  if (videoCount > (specs.mediaTypes.video?.maxItemsPerPost ?? 1)) {
+    return { kind: 'multiple_videos', videoCount, photoCount };
+  }
+  return null;
+}
+
+/** `findMediaMixProblem` for the post's media URLs, classified by extension. */
+export function findMediaMixProblemForUrls(platform: string, mediaUrls: string[]): MediaMixProblem | null {
+  return findMediaMixProblem(
+    platform,
+    mediaUrls.map(url => {
+      const storageUrl = extractFirebaseStorageUrl(url) || url;
+      const pathMatch = storageUrl.match(/\/o\/(.+?)\?/);
+      let path = storageUrl.split('?')[0];
+      if (pathMatch?.[1]) {
+        try {
+          path = decodeURIComponent(pathMatch[1]);
+        } catch {
+          // error-reporting: log-only — an undecodable path keeps its raw
+          // form; the extension test still runs on it.
+          path = pathMatch[1];
+        }
+      }
+      return detectMediaTypeFromPath(path);
+    }),
+  );
+}
+
+/**
+ * The English refusal for a mix problem. Server surfaces (posts/create, the
+ * publisher) speak English; the composer has its own translated copy under
+ * `compose.validation.photosAndVideo` / `multipleVideos`.
+ */
+export function mediaMixMessage(platform: string, problem: MediaMixProblem): string {
+  const name = getPlatformSpecs(platform)?.displayName ?? platform;
+  if (problem.kind === 'photos_and_video') {
+    return `${name} posts take photos or one video, not both. Remove the video or the photos.`;
+  }
+  return `${name} posts take photos or one video, and this one has ${problem.videoCount} videos. Keep one video.`;
 }
 
 /**

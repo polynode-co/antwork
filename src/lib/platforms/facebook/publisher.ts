@@ -2,7 +2,14 @@ import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
-import { resolveMediaContentType, ensureMediaFileName, isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
+import {
+  resolveMediaContentType,
+  ensureMediaFileName,
+  isPathMediaType,
+  extractFirebaseStorageUrl,
+  findMediaMixProblemForUrls,
+  mediaMixMessage,
+} from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
 import { PreflightRejectionError } from '../common/error-parser';
 import { facebookPublishType, publishFacebookStory, storyMediaCountError, type StoryMedia } from './story';
@@ -44,7 +51,15 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     throw new Error('Post text is required for Facebook');
   }
 
-  // Process media if available - Facebook supports both photos and videos
+  // A feed post is photos (attached_media on /feed) or one video (/videos),
+  // never both. The loop below publishes the first video and returns, so a
+  // mixed post used to go out as the video alone with its photos dropped and
+  // no error. The composer, posts/create and the MCP guards refuse this
+  // already; this is the backstop for a post that reached here anyway.
+  const mix = findMediaMixProblemForUrls('facebook', post.content?.mediaUrls ?? []);
+  if (mix) throw new PreflightRejectionError(mediaMixMessage('facebook', mix));
+
+  // Process media if available: photos, or a single video
   const photoIds: string[] = []; // Collect all photo IDs for carousel support
   let videoId: string | null = null;
   let videoPublished = false; // Track if we've already published a video

@@ -552,6 +552,9 @@
   "captionOptional": [
     "tiktok"
   ],
+  "photosOrOneVideo": [
+    "facebook"
+  ],
   "uploadLimits": {
     "imageBytes": 10485760,
     "videoPdfBytes": 1073741824,

@@ -347,6 +347,10 @@ def _looks_like_html(data: bytes) -> bool:
 # web page from an unknown type looks at the first 512.
 SNIFF_HEAD_BYTES = 512
 
+# Below this a recognised media file is a truncated one: no image, video or
+# PDF we can publish fits in fewer bytes.
+MIN_MEDIA_BYTES = 100
+
 
 def classify_media_head(head: bytes) -> str | UrlUploadFailure:
     """The MIME type a file's first bytes say it is, or why it is refused."""
@@ -370,6 +374,11 @@ def classify_media_bytes(
     which is the ceiling of whichever path carried the bytes (a link fetch, or
     one direct request).
     """
+    # Order matters: no bytes at all is `empty_file`; anything else is typed
+    # first, so a short non-media file is `unsupported_type` / `not_a_file`
+    # and only a recognised media header below the minimum is truncated.
+    if not data:
+        return UrlUploadFailure("empty_file", size=0)
     content_type = classify_media_head(data)
     if isinstance(content_type, UrlUploadFailure):
         return content_type
@@ -377,7 +386,7 @@ def classify_media_bytes(
     is_pdf = content_type == "application/pdf"
     is_video = content_type.startswith("video/")
     max_size = max_video_pdf_bytes if (is_pdf or is_video) else _IMAGE_MAX_BYTES
-    if len(data) < 100:
+    if len(data) < MIN_MEDIA_BYTES:
         return UrlUploadFailure("empty_file", size=len(data))
     if len(data) > max_size:
         return UrlUploadFailure("too_large", size=len(data), max_size=max_size)

@@ -218,6 +218,28 @@ class TestRefusals:
         assert res.status_code == 400
         assert res.json()["error"] == "empty_file"
 
+    def test_a_tiny_text_file_is_415_not_empty(self, env):
+        # A 6-byte .txt is a file of the wrong type, not a truncated one. It
+        # used to hear "no file, or a truncated one" because the minimum size
+        # was checked before the bytes were sniffed.
+        res = _put(_url(), b"hello\n")
+        assert res.status_code == 415
+        assert res.json()["error"] == "unsupported_type"
+        assert FakeUpload.instances == []
+
+    def test_a_tiny_web_page_is_not_a_file(self, env):
+        res = _put(_url(), b"<html></html>")
+        assert res.status_code == 415
+        assert res.json()["error"] == "not_a_file"
+
+    def test_a_truncated_media_header_is_400_empty_file(self, env):
+        res = _put(_url(), b"\x89PNG\r\n\x1a\n" + b"\x00" * 42)
+        assert res.status_code == 400
+        assert res.json()["error"] == "empty_file"
+        assert res.json()["size"] == 50
+        assert FakeUpload.instances == []
+        assert env["spent"] == set()
+
     def test_a_declared_length_over_the_image_cap_is_413_before_reading(self, env):
         cap = firebase_storage.upload_size_cap_for_mime("image/png")
         res = _put(_url(), PNG, headers={"Content-Length": str(cap + 1)})
@@ -377,3 +399,34 @@ class TestStreamingMediaUpload:
         up.write(b"a")
         up.abort()
         assert blob.writer.terminated and blob.deleted and not blob.writer.closed
+
+
+class TestClassifyMediaBytes:
+    """The whole-file path (`store_bytes`, link fetches) orders its checks the
+    same way as the stream: nothing → empty, else sniff, else truncated."""
+
+    def _classify(self, data: bytes):
+        return firebase_storage.classify_media_bytes(data, max_video_pdf_bytes=10**9)
+
+    def test_zero_bytes_is_empty_file(self):
+        assert self._classify(b"").code == "empty_file"
+
+    def test_a_tiny_text_file_is_unsupported_type(self):
+        assert self._classify(b"hello\n").code == "unsupported_type"
+
+    def test_a_tiny_web_page_is_not_a_file(self):
+        assert self._classify(b"<html></html>").code == "not_a_file"
+
+    def test_a_truncated_png_header_is_empty_file(self):
+        result = self._classify(b"\x89PNG\r\n\x1a\n" + b"\x00" * 42)
+        assert result.code == "empty_file"
+        assert result.size == 50
+
+    def test_a_whole_png_is_its_type(self):
+        assert self._classify(PNG) == "image/png"
+
+    def test_store_bytes_refuses_a_tiny_text_file_before_storage(self):
+        with patch.object(firebase_storage.storage, "bucket") as bucket:
+            result = firebase_storage.store_bytes(WID, b"hello\n")
+        assert result.code == "unsupported_type"
+        bucket.assert_not_called()

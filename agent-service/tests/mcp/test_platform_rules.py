@@ -127,6 +127,57 @@ class TestCountsAreNotEnforced:
         assert rules.media_rules_for("tiktok")["maxMediaItems"] == 1
 
 
+FB_MIX_MESSAGE = (
+    "Facebook posts take photos or one video, not both. Remove the video or the photos."
+)
+
+
+class TestFacebookPhotosOrOneVideo:
+    """A Facebook feed post is photos or one video. The publisher used to send
+    the video and drop the photos with no error; the web app now refuses it in
+    the composer, posts/create and the publisher, and so does this guard."""
+
+    def test_photos_and_a_video_is_blocked(self):
+        err = rules.check_media_for_publish("facebook", [IMAGE, VIDEO, IMAGE])
+        assert err["error"] == "unsupported_media"
+        assert err["mediaMix"] == "photos_and_video"
+        assert err["message"] == FB_MIX_MESSAGE
+        assert err["videoCount"] == 1 and err["photoCount"] == 2
+
+    def test_a_gif_counts_as_a_photo(self):
+        # A GIF on Facebook is already refused as unsupported; either way it
+        # never publishes alongside a video.
+        assert rules.check_media_for_publish("facebook", [GIF, VIDEO]) is not None
+
+    def test_two_videos_are_blocked(self):
+        err = rules.check_media_for_publish("facebook", [VIDEO, FIREBASE_VIDEO])
+        assert err["error"] == "unsupported_media"
+        assert err["mediaMix"] == "multiple_videos"
+        assert "2 videos" in err["message"]
+
+    def test_photos_only_is_fine(self):
+        assert rules.check_media_for_publish("facebook", [IMAGE] * 10) is None
+
+    def test_one_video_is_fine(self):
+        assert rules.check_media_for_publish("facebook", [FIREBASE_VIDEO]) is None
+
+    def test_library_type_counts_for_extensionless_urls(self):
+        bare = "https://cdn.test/media/abc"
+        err = rules.check_media_for_publish("facebook", [IMAGE, bare], {bare: "video"})
+        assert err["mediaMix"] == "photos_and_video"
+
+    def test_other_platforms_are_untouched(self):
+        # Instagram and Threads carousels mix; the rest stay informational.
+        assert rules.check_media_for_publish("instagram", [IMAGE, VIDEO]) is None
+        assert rules.check_media_for_publish("threads", [IMAGE, VIDEO]) is None
+        assert rules.check_media_for_publish("linkedin", [IMAGE, VIDEO]) is None
+
+    def test_draft_notice_carries_it(self):
+        notice = rules.draft_media_notice("facebook", [IMAGE, VIDEO])
+        assert notice["blocksPublish"] is True
+        assert notice["message"] == FB_MIX_MESSAGE
+
+
 class TestVideoDuration:
     """Length caps, from the duration recorded on the media doc at upload.
 

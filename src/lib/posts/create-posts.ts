@@ -3,7 +3,13 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
-import { isMediaRequired, isTextRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
+import {
+  isMediaRequired,
+  isTextRequired,
+  findUnsupportedMediaForPlatform,
+  findMediaMixProblemForUrls,
+  mediaMixMessage,
+} from '@/lib/platforms/common/media-specs';
 import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
@@ -362,6 +368,18 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         if (unsupported.length > 0) {
           const types = Array.from(new Set(unsupported.map(u => u.mediaType))).join(', ');
           const message = `${displayName} does not support ${types} files`;
+          diagnostics.unsupportedMediaErrors.push(message);
+          reject(target, 'unsupported_media', message);
+          continue;
+        }
+
+        // Photos and a video together, or two videos, on a platform whose post
+        // is one or the other (Facebook). The publisher used to send the video
+        // and drop the photos. Same reason code as above: the platform does not
+        // accept what is attached, and the API's documented reasons stay put.
+        const mix = findMediaMixProblemForUrls(platform, mediaUrls);
+        if (mix) {
+          const message = mediaMixMessage(platform, mix);
           diagnostics.unsupportedMediaErrors.push(message);
           reject(target, 'unsupported_media', message);
           continue;

@@ -4,7 +4,12 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
-import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
+import {
+  isMediaRequired,
+  findUnsupportedMediaForPlatform,
+  findMediaMixProblemForUrls,
+  mediaMixMessage,
+} from '@/lib/platforms/common/media-specs';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -207,6 +212,8 @@ export async function PUT(request: NextRequest) {
             const types = Array.from(new Set(unsupported.map(u => u.mediaType))).join(', ');
             validationWarnings.push(`${accountName || platformName} does not support ${types} files`);
           }
+          const mix = findMediaMixProblemForUrls(platformName, mediaUrls);
+          if (mix) validationWarnings.push(mediaMixMessage(platformName, mix));
         }
 
         const postText = contentToValidate?.text?.trim() || '';
