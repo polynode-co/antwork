@@ -110,7 +110,7 @@ _FIX_HINT = (
     "in the workspace and `attach_media(post_id, media_urls)`, or `upload_media"
     "(image_url=...)` for a public URL. A file attached to a ChatGPT chat goes "
     "through `attach_chatgpt_file`; a local file you can run code with goes "
-    "through `request_upload_url` → curl PUT → `register_uploaded_media`. "
+    "through `request_upload_url(attach_to_post_ids=[...])` and one curl PUT. "
     "`mediaUrl` opens this post in the Antwork composer with media open, where "
     "the user can add the file themselves. Do NOT retry publishing until the "
     "post has media — the platform will reject it every time."
@@ -544,7 +544,8 @@ def _chat_media_paths() -> str:
         "A file already in their Antwork library attaches with `list_media` + "
         "`attach_media`; a file attached to a ChatGPT chat with "
         "`attach_chatgpt_file`; a local file you can run code with through "
-        "`request_upload_url` → `curl -X PUT` → `register_uploaded_media`."
+        "`request_upload_url` and one `curl -X PUT`, which attaches it to "
+        "every post listed in `attach_to_post_ids`."
     )
 
 

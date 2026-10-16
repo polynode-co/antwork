@@ -1,0 +1,379 @@
+"""`PUT /uploads/{token}`: one request stores a file and attaches it to posts.
+
+The sandbox path used to be `request_upload_url` → PUT to
+storage.googleapis.com → `register_uploaded_media` → `attach_media` per extra
+post. These pin the one-request replacement: the ticket is the only auth and
+works once, the body streams (never held whole) under the per-type cap, the
+type is read from the bytes, and every post on the ticket gets the file or is
+listed with the reason it did not.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from unittest.mock import patch
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.requests import ClientDisconnect
+
+from app.main import app
+from app.mcp import server
+from app.mcp.connect_token import mint_connect_token
+from app.storage import firebase_storage
+from app.uploads import router as upload_router
+from app.uploads import tickets
+
+WID = "ws-1"
+UID = "user-1"
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 2000
+MP4 = b"\x00\x00\x00\x18ftypisom" + b"\x00" * 5000
+STORED_URL = "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-1%2Fmedia%2Fupload-1.png?alt=media&token=t"
+
+
+class FakeUpload:
+    """Stands in for `StreamingMediaUpload`; records what reached storage."""
+
+    instances: list[FakeUpload] = []
+
+    def __init__(self, workspace_id, content_type, *, prefix="upload"):
+        self.workspace_id = workspace_id
+        self.content_type = content_type
+        self.writes: list[bytes] = []
+        self.finished = False
+        self.aborted = False
+        FakeUpload.instances.append(self)
+
+    def write(self, data: bytes) -> None:
+        assert not self.finished and not self.aborted
+        self.writes.append(data)
+
+    def finish(self) -> str:
+        self.finished = True
+        return STORED_URL
+
+    def abort(self) -> None:
+        self.aborted = True
+
+
+POSTS = {
+    "p1": {"id": "p1", "workspaceId": WID, "platform": "instagram", "status": "draft", "content": {"mediaUrls": []}},
+    "p2": {"id": "p2", "workspaceId": WID, "platform": "linkedin", "status": "draft", "content": {"mediaUrls": ["https://x/a.jpg"]}},
+    "p-live": {"id": "p-live", "workspaceId": WID, "platform": "x", "status": "published"},
+    "p-other": {"id": "p-other", "workspaceId": "ws-other", "platform": "x", "status": "draft"},
+}
+
+
+@pytest.fixture
+def env(monkeypatch):
+    FakeUpload.instances = []
+    spent: set[str] = set()
+    appended: list[tuple[str, str, str]] = []
+    registered: list[dict] = []
+
+    def consume(ticket):
+        if ticket.jti in spent:
+            return False
+        spent.add(ticket.jti)
+        return True
+
+    def register(wid, url, **kw):
+        registered.append({"wid": wid, "url": url, **kw})
+        return "media-1", "video" if kw["mime_type"].startswith("video/") else "image"
+
+    monkeypatch.setattr(upload_router, "StreamingMediaUpload", FakeUpload)
+    monkeypatch.setattr(upload_router, "consume_upload_ticket", consume)
+    monkeypatch.setattr(upload_router, "register_media_record", register)
+    monkeypatch.setattr(server, "get_post_by_id", POSTS.get)
+    monkeypatch.setattr(server, "append_media_to_post", lambda pid, url, by: appended.append((pid, url, by)))
+
+    async def no_probe(url, mime):
+        return None
+
+    monkeypatch.setattr(server, "_measure_video_duration", no_probe)
+    upload_router.upload_limiter._hits.clear()
+    return {"appended": appended, "registered": registered, "spent": spent}
+
+
+def _url(post_ids=("p1", "p2"), ttl=600) -> str:
+    return f"/uploads/{tickets.mint_upload_ticket(UID, WID, list(post_ids), ttl_seconds=ttl)}"
+
+
+def _put(path, body, **kw):
+    return TestClient(app).put(path, content=body, **kw)
+
+
+class TestStoresAndAttaches:
+    def test_stores_registers_and_appends_to_every_post(self, env):
+        res = _put(_url(), PNG)
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert body["success"] is True
+        assert body["mediaId"] == "media-1" and body["url"] == STORED_URL and body["type"] == "image"
+        assert body["attached"] == ["p1", "p2"]
+        assert body["notAttached"] == []
+        assert env["appended"] == [("p1", STORED_URL, UID), ("p2", STORED_URL, UID)]
+        (reg,) = env["registered"]
+        assert reg["wid"] == WID and reg["mime_type"] == "image/png"
+        (upload,) = FakeUpload.instances
+        assert upload.finished and b"".join(upload.writes) == PNG
+
+    def test_post_works_too(self, env):
+        # `curl --data-binary` without `-X PUT` sends a POST.
+        res = TestClient(app).post(_url(), content=PNG)
+        assert res.status_code == 200
+
+    def test_needs_no_bearer_and_is_not_routed_to_mcp(self, env):
+        res = _put(_url(), PNG)
+        assert res.status_code == 200
+        assert "WWW-Authenticate" not in res.headers
+
+    def test_a_target_fails_alone(self, env):
+        res = _put(_url(("p1", "p-live", "p-other")), PNG)
+        body = res.json()
+        assert body["attached"] == ["p1"]
+        reasons = {n["postId"]: n["reason"] for n in body["notAttached"]}
+        assert reasons == {"p-live": "post_already_published", "p-other": "post_not_found"}
+        assert [a[0] for a in env["appended"]] == ["p1"]
+
+    def test_says_when_an_attached_post_still_cannot_publish(self, env):
+        # An image on an Instagram post is fine; on TikTok it is not a video.
+        POSTS["p-tt"] = {"id": "p-tt", "workspaceId": WID, "platform": "tiktok", "status": "draft"}
+        try:
+            body = _put(_url(("p1", "p-tt")), PNG).json()
+        finally:
+            del POSTS["p-tt"]
+        assert body["attached"] == ["p1", "p-tt"]
+        assert "p-tt" in body["publishBlockers"] and "p1" not in body["publishBlockers"]
+
+    def test_no_posts_is_library_only(self, env):
+        body = _put(_url(()), PNG).json()
+        assert body["attached"] == [] and env["appended"] == []
+
+    def test_the_type_comes_from_the_bytes(self, env):
+        res = _put(_url(), MP4, headers={"Content-Type": "application/x-www-form-urlencoded"})
+        assert res.status_code == 200
+        assert FakeUpload.instances[0].content_type == "video/mp4"
+        assert res.json()["type"] == "video"
+
+
+class TestTicket:
+    def test_reuse_is_410(self, env):
+        path = _url()
+        assert _put(path, PNG).status_code == 200
+        again = _put(path, PNG)
+        assert again.status_code == 410
+        assert again.json()["error"] == "ticket_used"
+        assert FakeUpload.instances[1].aborted and not FakeUpload.instances[1].finished
+
+    def test_expired_is_410(self, env):
+        res = _put(_url(ttl=-1), PNG)
+        assert res.status_code == 410
+        assert res.json()["error"] == "ticket_expired"
+        assert FakeUpload.instances == []
+
+    def test_tampered_is_401(self, env):
+        path = _url()
+        payload, sig = path.rsplit("/", 1)[1].split(".")
+        forged = f"/uploads/{payload[:-2]}AA.{sig}"
+        res = _put(forged, PNG)
+        assert res.status_code == 401
+        assert res.json()["error"] == "invalid_ticket"
+
+    def test_garbage_is_401(self, env):
+        assert _put("/uploads/not-a-token", PNG).status_code == 401
+
+    def test_another_intents_token_is_401(self, env):
+        # A social-connect token is signed with the same secret.
+        res = _put(f"/uploads/{mint_connect_token(UID, WID)}", PNG)
+        assert res.status_code == 401
+
+    def test_an_interrupted_upload_leaves_the_address_usable(self, env):
+        path = _url()
+        upload_router.UPLOAD_ENDPOINT_MAX_BYTES, saved = 1000, upload_router.UPLOAD_ENDPOINT_MAX_BYTES
+        try:
+            assert _put(path, PNG).status_code == 413
+        finally:
+            upload_router.UPLOAD_ENDPOINT_MAX_BYTES = saved
+        assert env["spent"] == set()
+
+
+class TestRefusals:
+    def test_unsupported_type_is_415(self, env):
+        res = _put(_url(), b"just some text, not a file " * 20)
+        assert res.status_code == 415
+        assert res.json()["error"] == "unsupported_type"
+
+    def test_a_web_page_is_415_not_a_file(self, env):
+        res = _put(_url(), b"<!doctype html><html>" + b" " * 600)
+        assert res.status_code == 415
+        assert res.json()["error"] == "not_a_file"
+
+    def test_svg_is_refused(self, env):
+        res = _put(_url(), b'<svg xmlns="http://www.w3.org/2000/svg">' + b" " * 600)
+        assert res.status_code == 415
+
+    def test_empty_body_is_400(self, env):
+        res = _put(_url(), b"")
+        assert res.status_code == 400
+        assert res.json()["error"] == "empty_file"
+
+    def test_a_declared_length_over_the_image_cap_is_413_before_reading(self, env):
+        cap = firebase_storage.upload_size_cap_for_mime("image/png")
+        res = _put(_url(), PNG, headers={"Content-Length": str(cap + 1)})
+        assert res.status_code == 413
+        assert res.json()["maxBytes"] == cap
+        assert FakeUpload.instances == []
+
+    def test_a_declared_length_over_the_endpoint_cap_is_413(self, env):
+        res = _put(_url(), PNG, headers={"Content-Length": str(upload_router.UPLOAD_ENDPOINT_MAX_BYTES + 1)})
+        assert res.status_code == 413
+
+    def test_rate_limited_per_user(self, env, monkeypatch):
+        monkeypatch.setattr(upload_router.upload_limiter, "limit", 1)
+        assert _put(_url(), PNG).status_code == 200
+        res = _put(_url(), PNG)
+        assert res.status_code == 429
+        assert "Retry-After" in res.headers
+
+
+class _StreamingRequest:
+    """A request whose body arrives in the given pieces, as uvicorn delivers it.
+
+    TestClient joins a streamed body into one message before the app sees it,
+    so these drive the route's streaming loop directly.
+    """
+
+    def __init__(self, *parts: bytes, disconnect_after: bool = False):
+        self.parts = parts
+        self.disconnect_after = disconnect_after
+
+    def stream(self):
+        async def gen():
+            for part in self.parts:
+                yield part
+            if self.disconnect_after:
+                raise ClientDisconnect()
+            yield b""
+
+        return gen()
+
+
+def _stream(*parts: bytes, disconnect_after: bool = False, post_ids=("p1", "p2")):
+    ticket = tickets.verify_upload_ticket(_url(post_ids).rsplit("/", 1)[1])
+    req = _StreamingRequest(*parts, disconnect_after=disconnect_after)
+    return asyncio.run(upload_router._stream_and_store(ticket, req, None))
+
+
+class TestStreaming:
+    def test_a_body_bigger_than_one_chunk_is_written_in_pieces(self, env, monkeypatch):
+        monkeypatch.setattr(upload_router, "STREAM_CHUNK_BYTES", 1024)
+        body = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 20  # ~5 KB
+        pieces = [body[i : i + 300] for i in range(0, len(body), 300)]
+        res = _stream(*pieces)
+        assert res.status_code == 200, res.body
+        (upload,) = FakeUpload.instances
+        assert len(upload.writes) > 1
+        assert all(len(w) >= 1024 for w in upload.writes[:-1])
+        assert max(len(w) for w in upload.writes) < 1024 + 300
+        assert b"".join(upload.writes) == body
+        assert upload.finished
+        assert env["appended"] == [("p1", STORED_URL, UID), ("p2", STORED_URL, UID)]
+
+    def test_overflow_mid_stream_aborts_and_deletes(self, env, monkeypatch):
+        # No Content-Length, so only the running total can catch it.
+        monkeypatch.setattr(upload_router, "UPLOAD_ENDPOINT_MAX_BYTES", 4096)
+        monkeypatch.setattr(upload_router, "STREAM_CHUNK_BYTES", 1024)
+        pieces = [b"\x89PNG\r\n\x1a\n" + b"\x00" * 1000] + [b"\x01" * 1000] * 6
+        res = _stream(*pieces)
+        assert res.status_code == 413
+        (upload,) = FakeUpload.instances
+        assert upload.writes  # some bytes had already gone to storage
+        assert upload.aborted and not upload.finished
+        assert env["registered"] == [] and env["appended"] == [] and env["spent"] == set()
+
+    def test_a_disconnect_aborts(self, env):
+        res = _stream(PNG, b"\x00" * 100, disconnect_after=True)
+        assert res.status_code == 400
+        (upload,) = FakeUpload.instances
+        assert upload.aborted and not upload.finished
+        assert env["spent"] == set() and env["registered"] == []
+
+    def test_a_disconnect_before_any_bytes(self, env):
+        res = _stream(disconnect_after=True)
+        assert res.status_code == 400
+        assert FakeUpload.instances == []
+
+
+class TestStreamingMediaUpload:
+    """The real writer: a resumable session, cancelled and deleted on abort."""
+
+    class _Writer:
+        def __init__(self):
+            self.data = b""
+            self.closed = False
+            self.terminated = False
+
+        def write(self, b):
+            self.data += b
+
+        def close(self):
+            self.closed = True
+
+        def terminate(self):
+            self.terminated = True
+
+    class _Blob:
+        def __init__(self, path):
+            self.path = path
+            self.writer = TestStreamingMediaUpload._Writer()
+            self.open_kwargs = None
+            self.deleted = False
+            self.metadata = None
+
+        def open(self, mode, **kw):
+            assert mode == "wb"
+            self.open_kwargs = kw
+            return self.writer
+
+        def delete(self):
+            self.deleted = True
+
+        def patch(self):
+            pass
+
+    class _Bucket:
+        name = "bkt"
+
+        def __init__(self):
+            self.blobs = []
+
+        def blob(self, path):
+            b = TestStreamingMediaUpload._Blob(path)
+            self.blobs.append(b)
+            return b
+
+    def _make(self, monkeypatch):
+        bucket = self._Bucket()
+        with patch.object(firebase_storage.storage, "bucket", return_value=bucket):
+            up = firebase_storage.StreamingMediaUpload(WID, "video/mp4")
+        return up, bucket.blobs[0]
+
+    def test_writes_through_a_chunked_resumable_upload(self, monkeypatch):
+        up, blob = self._make(monkeypatch)
+        assert blob.path.startswith(f"workspaces/{WID}/media/upload-") and blob.path.endswith(".mp4")
+        assert blob.open_kwargs["chunk_size"] == firebase_storage.STREAM_CHUNK_BYTES
+        assert blob.open_kwargs["content_type"] == "video/mp4"
+        up.write(b"a" * 10)
+        up.write(b"b" * 5)
+        url = up.finish()
+        assert blob.writer.closed and blob.writer.data == b"a" * 10 + b"b" * 5
+        assert up.size == 15
+        assert url.startswith("https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws-1%2Fmedia%2F")
+        assert "&token=" in url
+
+    def test_abort_cancels_the_session_and_deletes(self, monkeypatch):
+        up, blob = self._make(monkeypatch)
+        up.write(b"a")
+        up.abort()
+        assert blob.writer.terminated and blob.deleted and not blob.writer.closed

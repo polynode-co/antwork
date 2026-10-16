@@ -53,7 +53,7 @@ class TestMediaNextStep:
     def test_offers_every_chat_path(self):
         step = rules.media_next_step("instagram", MEDIA_URL)
         assert "attach_chatgpt_file" in step
-        assert "request_upload_url" in step and "register_uploaded_media" in step
+        assert "request_upload_url" in step and "attach_to_post_ids" in step
         assert "list_media" in step and "attach_media" in step
 
     def test_video_only_platforms_ask_for_a_video(self):

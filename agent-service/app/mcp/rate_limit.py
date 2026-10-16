@@ -53,3 +53,8 @@ class SlidingWindowLimiter:
 
 # 20 URL uploads per user per 10 minutes.
 url_fetch_limiter = SlidingWindowLimiter(limit=20, window_seconds=600)
+
+# 30 direct uploads (`PUT /uploads/{token}`) per user per 10 minutes. Each one
+# needs a ticket from `request_upload_url`, so this only slows a client
+# replaying fresh tickets as fast as it can mint them.
+upload_limiter = SlidingWindowLimiter(limit=30, window_seconds=600)

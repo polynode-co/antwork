@@ -1,7 +1,7 @@
 """Uploading a file to a post adds it; it never wipes what is already there.
 
-`attach_chatgpt_file` and `register_uploaded_media` both take an
-`attach_to_post_id`, and both used to call `attach_media_to_post(post, [url])`,
+`attach_chatgpt_file` and `register_uploaded_media` both took an
+`attach_to_post_id` (a list, `attach_to_post_ids`, since 2026-10-16), and both used to call `attach_media_to_post(post, [url])`,
 which SETS the list. Uploading the second image of a carousel therefore
 silently removed the first, which made `register_uploaded_media`
 destructive in effect.
@@ -66,5 +66,17 @@ def test_only_attach_media_replaces_a_posts_media():
     assert _tools_calling("attach_media_to_post") == {"attach_media"}
 
 
-def test_both_upload_paths_append():
-    assert {"attach_chatgpt_file", "register_uploaded_media"} <= _tools_calling("append_media_to_post")
+def test_every_upload_path_appends():
+    # One shared helper appends for all of them, so they answer in one shape.
+    assert _tools_calling("append_media_to_post") == {"_attach_to_posts"}
+    assert {"attach_chatgpt_file", "register_uploaded_media", "upload_media"} <= _tools_calling(
+        "_attach_to_posts"
+    )
+
+
+def test_the_upload_endpoint_appends_through_the_same_helper():
+    from app.uploads import router
+
+    source = inspect.getsource(router)
+    assert "_attach_to_posts" in source
+    assert "attach_media_to_post" not in source

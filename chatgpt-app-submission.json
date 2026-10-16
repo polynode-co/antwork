@@ -291,9 +291,9 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Downloads a file from a public HTTPS URL and adds it to the workspace media library.",
+        "read_only_justification": "Downloads a file from a public HTTPS URL, adds it to the workspace media library and can attach it to drafts.",
         "open_world_justification": "Downloads the file from the public HTTPS URL the user or model provides, which is an arbitrary external host, then stores a copy in the workspace library.",
-        "destructive_justification": "Only adds a new media item to the library."
+        "destructive_justification": "Only adds a new media item to the library. When given posts, it adds the file to the media each post already has and removes nothing."
       }
     },
     "request_upload_url": {
@@ -303,9 +303,9 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Mints a short-lived signed URL for a direct upload to the workspace's own storage bucket.",
-        "open_world_justification": "Issues a credential scoped to Antwork's own private storage and creates nothing publicly visible.",
-        "destructive_justification": "Only returns a time-limited upload URL and modifies no existing data."
+        "read_only_justification": "Issues a short-lived, single-use upload address on Antwork's own API; a file sent to it is stored in the workspace library and attached to the drafts named when the address was issued.",
+        "open_world_justification": "Issues a credential scoped to Antwork's own API and the user's own workspace, and creates nothing publicly visible.",
+        "destructive_justification": "Returns a time-limited upload address. An upload to it adds a file to the library and to the media of the named drafts, and removes nothing."
       }
     },
     "register_uploaded_media": {

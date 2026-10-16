@@ -1771,12 +1771,12 @@
             {
               "name": "request_upload_url",
               "kind": "write",
-              "desc": "Generar una URL PUT firmada y de corta vida para subir directo, desde una shell o desde el sandbox de ejecución de código de Claude (permite storage.googleapis.com en sus ajustes)."
+              "desc": "Obtener una dirección de subida de un solo uso: un curl desde una shell o el sandbox de ejecución de código de Claude guarda el archivo y lo adjunta a todos los posts indicados (permite api.antwork.io en sus ajustes)."
             },
             {
               "name": "register_uploaded_media",
               "kind": "write",
-              "desc": "Validar una subida por PUT firmado y registrarla en la biblioteca de medios del workspace."
+              "desc": "Terminar una subida hecha a una URL firmada de almacenamiento anterior y registrarla en la biblioteca de medios del workspace."
             }
           ],
           "tab": "Media"
@@ -1959,18 +1959,18 @@
     },
     "media": {
       "title": "Adjuntar imágenes y vídeos",
-      "intro": "Cómo llega un archivo a Antwork depende de dónde chateas. Todas las vías acaban en la biblioteca de medios de tu espacio, adjuntas al post que indiques.",
+      "intro": "Cómo llega un archivo a Antwork depende de dónde chateas. Todas las vías acaban en la biblioteca de medios de tu espacio, y una sola subida puede adjuntar el archivo a todos los posts que indiques.",
       "composerTitle": "En el editor:",
       "composerBody": "abre el `mediaUrl` del post, que tu IA recibe con cada post. Abre el post en el editor de Antwork con el selector de multimedia abierto, para subir un archivo desde tu dispositivo o elegirlo de tu biblioteca. Funciona en cualquier cliente, también en Claude web, escritorio y móvil.",
       "sandboxTitle": "Claude con ejecución de código:",
-      "sandboxBody": "adjunta el archivo al chat y pide a Claude que lo añada a tu post. Claude lo sube desde su entorno aislado, que necesita acceso de red a `storage.googleapis.com`. En claude.ai, añade ese dominio en Settings → Capabilities.",
+      "sandboxBody": "adjunta el archivo al chat y pide a Claude que lo añada a tus posts. Claude lo sube desde su entorno aislado en una sola petición, que necesita acceso de red a `api.antwork.io`. En claude.ai, añade ese dominio en Settings → Capabilities.",
       "chatgptTitle": "ChatGPT:",
       "chatgptBody": "adjunta el archivo al chat y pide que lo añada. ChatGPT entrega el archivo a Antwork directamente.",
       "terminalTitle": "Claude Code, Codex y otros clientes de terminal:",
-      "terminalBody": "indica el archivo en disco. El cliente lo sube directamente, hasta 1 GB para vídeo y PDF.",
+      "terminalBody": "indica el archivo en disco. El cliente lo sube directamente en una sola petición, hasta 1 GB para vídeo y PDF.",
       "libraryTitle": "Desde cualquier sitio:",
       "libraryBody": "súbelo en la página Medios de antwork.io y pide a tu IA que lo adjunte desde tu biblioteca.",
-      "sandboxNote": "Permitir `storage.googleapis.com` deja que el entorno de Claude llegue a cualquier dirección de Google Cloud Storage, no solo a la de Antwork. Las subidas van a una dirección firmada que sirve una vez, para un archivo, durante unos minutos. Si prefieres no permitirlo, el `mediaUrl` del post abre el editor, donde añades el archivo tú."
+      "sandboxNote": "`api.antwork.io` es la API de Antwork, así que permitirlo no abre nada más al entorno. Cada dirección de subida sirve una vez, para un archivo, durante 10 minutos, y su respuesta dice a qué posts se adjuntó el archivo. Si prefieres no permitirlo, el `mediaUrl` del post abre el editor, donde añades el archivo tú."
     },
     "limits": {
       "title": "Límites y cuotas",

@@ -276,8 +276,8 @@ export default async function McpDocsPage({
     {
       // How a file gets from a conversation into Antwork, per client. The
       // sandbox path (Claude with code execution) only works once the user
-      // allows storage.googleapis.com, which is a setting we cannot change for
-      // them; request_upload_url says the same when the upload is blocked.
+      // allows api.antwork.io, which is a setting we cannot change for them;
+      // request_upload_url says the same when the upload is blocked.
       id: 'media',
       title: t('media.title'),
       content: (

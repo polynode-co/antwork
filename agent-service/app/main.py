@@ -37,6 +37,7 @@ from app.mcp.server import REGISTERED_TOOL_NAMES
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
 from app.oauth.storage import get_client, set_client_info_name, set_client_surface, update_client_last_active
+from app.uploads.router import router as uploads_router
 
 # Structured JSON on stderr with an explicit `severity`, replacing the previous
 # plain-text basicConfig. See app/logging_config.py for why: every line this
@@ -1068,6 +1069,10 @@ app.add_middleware(
 )
 
 app.include_router(oauth_router)
+# `PUT /uploads/{token}`: ticket-authenticated, no bearer, streamed body. Not
+# under `/mcp`, so `MCPRoutingMiddleware` passes it straight through and the MCP
+# transport's 30 MiB body limit does not apply; the route enforces its own caps.
+app.include_router(uploads_router)
 
 # Add MCP middleware (runs before FastAPI routing)
 app.add_middleware(MCPRoutingMiddleware)

@@ -1771,12 +1771,12 @@
             {
               "name": "request_upload_url",
               "kind": "write",
-              "desc": "Mint a short-lived signed PUT URL for a direct upload, from a shell or from Claude's code execution sandbox (allow storage.googleapis.com in its settings)."
+              "desc": "Get a one-time upload address: one curl from a shell or Claude's code execution sandbox stores the file and attaches it to every listed post (allow api.antwork.io in its settings)."
             },
             {
               "name": "register_uploaded_media",
               "kind": "write",
-              "desc": "Validate a signed-PUT upload and register it in the workspace media library."
+              "desc": "Finish an upload made to an older signed storage URL and register it in the workspace media library."
             }
           ],
           "tab": "Media"
@@ -1959,18 +1959,18 @@
     },
     "media": {
       "title": "Attaching images and videos",
-      "intro": "How a file reaches Antwork depends on where you chat. Every route ends in your workspace's media library, attached to the post you name.",
+      "intro": "How a file reaches Antwork depends on where you chat. Every route ends in your workspace's media library, and one upload can attach the file to every post you name.",
       "composerTitle": "In the composer:",
       "composerBody": "open the post's `mediaUrl`, which your AI gets with every post. It opens the post in the Antwork composer with the media picker open, so you can upload from your device or pick from your library. This works in any client, including Claude on the web, desktop and mobile.",
       "sandboxTitle": "Claude with code execution:",
-      "sandboxBody": "attach the file to the chat and ask Claude to add it to your post. Claude uploads it from its sandbox, which needs network access to `storage.googleapis.com`. On claude.ai, add that domain under Settings → Capabilities.",
+      "sandboxBody": "attach the file to the chat and ask Claude to add it to your posts. Claude uploads it from its sandbox in one request, which needs network access to `api.antwork.io`. On claude.ai, add that domain under Settings → Capabilities.",
       "chatgptTitle": "ChatGPT:",
       "chatgptBody": "attach the file to the chat and ask to add it. ChatGPT hands the file to Antwork directly.",
       "terminalTitle": "Claude Code, Codex and other terminal clients:",
-      "terminalBody": "name the file on disk. The client uploads it directly, up to 1 GB for video and PDF.",
+      "terminalBody": "name the file on disk. The client uploads it directly in one request, up to 1 GB for video and PDF.",
       "libraryTitle": "Anywhere:",
       "libraryBody": "upload on the Media page at antwork.io, then ask your AI to attach it from your library.",
-      "sandboxNote": "Allowing `storage.googleapis.com` lets Claude's sandbox reach any Google Cloud Storage address, not only Antwork's. Uploads go to a signed address that works once, for one file, for a few minutes. If you'd rather not allow it, the post's `mediaUrl` opens the composer, where you add the file yourself."
+      "sandboxNote": "`api.antwork.io` is Antwork's own API, so allowing it opens nothing else to the sandbox. Each upload address works once, for one file, for 10 minutes, and its response says which posts the file was attached to. If you'd rather not allow it, the post's `mediaUrl` opens the composer, where you add the file yourself."
     },
     "limits": {
       "title": "Limits & quotas",

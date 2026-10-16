@@ -343,6 +343,101 @@ def _looks_like_html(data: bytes) -> bool:
     return head.startswith((b"<!doctype html", b"<html", b"<head", b"<body")) or b"<html" in head
 
 
+# Enough of a file to sniff it: the magic numbers need 12 bytes, and telling a
+# web page from an unknown type looks at the first 512.
+SNIFF_HEAD_BYTES = 512
+
+
+def classify_media_head(head: bytes) -> str | UrlUploadFailure:
+    """The MIME type a file's first bytes say it is, or why it is refused."""
+    content_type = sniff_media_type(head)
+    if content_type is None:
+        return UrlUploadFailure("not_a_file" if _looks_like_html(head) else "unsupported_type")
+    return content_type
+
+
+def classify_media_bytes(
+    data: bytes,
+    *,
+    max_video_pdf_bytes: int,
+) -> str | UrlUploadFailure:
+    """The sniffed MIME type of *data*, or why it cannot be stored.
+
+    The bytes decide what this is, never a caller's Content-Type or file name.
+    Taken on the remote's word, JSON and HTML could be stored in the public media bucket as "images".
+
+    Images are held to the image cap; video and PDF to *max_video_pdf_bytes*,
+    which is the ceiling of whichever path carried the bytes (a link fetch, or
+    one direct request).
+    """
+    content_type = classify_media_head(data)
+    if isinstance(content_type, UrlUploadFailure):
+        return content_type
+
+    is_pdf = content_type == "application/pdf"
+    is_video = content_type.startswith("video/")
+    max_size = max_video_pdf_bytes if (is_pdf or is_video) else _IMAGE_MAX_BYTES
+    if len(data) < 100:
+        return UrlUploadFailure("empty_file", size=len(data))
+    if len(data) > max_size:
+        return UrlUploadFailure("too_large", size=len(data), max_size=max_size)
+    return content_type
+
+
+@dataclass(frozen=True)
+class StoredMedia:
+    """A file now in the workspace's media folder."""
+
+    url: str
+    content_type: str
+    size: int
+
+
+def store_bytes(
+    workspace_id: str,
+    data: bytes,
+    *,
+    prefix: str = "upload",
+    max_video_pdf_bytes: int = _UPLOAD_MAX_BYTES,
+) -> StoredMedia | UrlUploadFailure:
+    """Sniff, check and store *data* under the workspace's media folder.
+
+    Returns the stored object's download URL and sniffed type, or a
+    `UrlUploadFailure` naming why not. For a caller already holding the whole
+    file (a link fetch, `fetch_and_upload_from_url`); the upload endpoint
+    streams instead, through `StreamingMediaUpload`.
+
+    A storage failure is ours, so it is reported (`logger.exception`) and
+    comes back as `storage_failed`; every other refusal is the caller's file.
+    """
+    checked = classify_media_bytes(data, max_video_pdf_bytes=max_video_pdf_bytes)
+    if isinstance(checked, UrlUploadFailure):
+        return checked
+    content_type = checked
+
+    # From the sniffed type, never a name: a `.svg` or `.html` path on a PNG
+    # would otherwise name the stored object after the caller's claim. The
+    # random suffix keeps two uploads in the same millisecond apart.
+    ext = _MIME_TO_EXT.get(content_type, "bin")
+    file_name = f"{prefix}-{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}.{ext}"
+    storage_path = f"workspaces/{workspace_id}/media/{file_name}"
+
+    try:
+        bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
+        blob = bucket.blob(storage_path)
+        blob.upload_from_string(data, content_type=content_type)
+    except Exception:
+        logger.exception("store_bytes: upload to %s failed", storage_path)
+        return UrlUploadFailure("storage_failed")
+    token = _attach_download_token(blob)
+
+    encoded_path = quote(storage_path, safe="")
+    base_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media"
+    download_url = f"{base_url}&token={token}" if token else base_url
+    logger.info("store_bytes: stored %d bytes (%s) at %s", len(data), content_type, storage_path)
+    return StoredMedia(download_url, content_type, len(data))
+
+
 def fetch_and_upload_from_url(
     workspace_id: str,
     source_url: str,
@@ -364,44 +459,16 @@ def fetch_and_upload_from_url(
             # non-200 is their link, not a line of our code.
             logger.warning("upload_from_url: %s -> %d", host, resp.status_code)
             return UrlUploadFailure("remote_http_error", status=resp.status_code)
-        data = resp.content
-
-        # The bytes decide what this is, not the server's Content-Type.
-        content_type = sniff_media_type(data)
-        if content_type is None:
-            code = "not_a_file" if _looks_like_html(data) else "unsupported_type"
-            logger.warning("upload_from_url: %s is not a supported image, video or PDF (%s)", host, code)
-            return UrlUploadFailure(code)
 
         # Size limits: the URL-fetch cap for PDFs/videos, the image cap for images.
-        is_pdf = content_type == "application/pdf"
-        is_video = content_type.startswith("video/")
-        max_size = _UPLOAD_MAX_BYTES if (is_pdf or is_video) else _IMAGE_MAX_BYTES
-        if len(data) < 100:
-            logger.warning("upload_from_url: %s returned %d bytes", host, len(data))
-            return UrlUploadFailure("empty_file", size=len(data))
-        if len(data) > max_size:
-            logger.warning("upload_from_url: %s is %d bytes (max %d)", host, len(data), max_size)
-            return UrlUploadFailure("too_large", size=len(data), max_size=max_size)
+        stored = store_bytes(workspace_id, resp.content, prefix=prefix)
+        if isinstance(stored, UrlUploadFailure):
+            if stored.code != "storage_failed":
+                logger.warning("upload_from_url: %s refused (%s)", host, stored.code)
+            return stored
 
-        # From the sniffed type, never the URL: a `.svg` or `.html` path on a
-        # PNG would otherwise name the stored object after the caller's claim.
-        ext = _MIME_TO_EXT.get(content_type, "bin")
-
-        file_name = f"{prefix}-{int(time.time() * 1000)}.{ext}"
-        storage_path = f"workspaces/{workspace_id}/media/{file_name}"
-
-        bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
-        blob = bucket.blob(storage_path)
-        blob.upload_from_string(data, content_type=content_type)
-        token = _attach_download_token(blob)
-
-        encoded_path = quote(storage_path, safe="")
-        base_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media"
-        download_url = f"{base_url}&token={token}" if token else base_url
-
-        logger.info("Uploaded media from %s to Storage: %s", host, storage_path)
-        return download_url
+        logger.info("Uploaded media from %s to Storage", host)
+        return stored.url
     except ResponseTooLarge:
         # error-reporting: log-only — the caller's file is over the cap.
         logger.warning("upload_from_url: %s exceeds %d bytes", host, _UPLOAD_MAX_BYTES)
@@ -487,6 +554,75 @@ def upload_size_cap_for_mime(mime_type: str) -> int | None:
     if mime_type in _ALLOWED_UPLOAD_MIMES_VIDEO or mime_type in _ALLOWED_UPLOAD_MIMES_DOC:
         return _MAX_BYTES_VIDEO_PDF
     return None
+
+
+# GCS resumable uploads take chunks in multiples of 256 KiB. 8 MiB keeps a
+# request's memory to about one chunk however large the file is.
+STREAM_CHUNK_BYTES = 8 * 1024 * 1024
+
+
+class StreamingMediaUpload:
+    """One file written to the workspace media folder as it arrives.
+
+    For `PUT /uploads/{token}`, which must never hold a 1 GB video in memory:
+    the bytes go to a GCS resumable upload session `STREAM_CHUNK_BYTES` at a
+    time. Synchronous (the storage client is); the endpoint runs each call in a
+    worker thread.
+
+    `finish()` finalizes the object and returns its download URL. `abort()`
+    cancels the session and deletes anything that was written, for a stream
+    that went over its cap or a client that went away. Until `finish()`, a
+    resumable session has created no object, so an abandoned upload leaves
+    nothing in the bucket for anyone to find.
+    """
+
+    def __init__(self, workspace_id: str, content_type: str, *, prefix: str = "upload"):
+        ext = _MIME_TO_EXT.get(content_type, "bin")
+        self.content_type = content_type
+        self.storage_path = (
+            f"workspaces/{workspace_id}/media/"
+            f"{prefix}-{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}.{ext}"
+        )
+        self._bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
+        self._blob = self._bucket.blob(self.storage_path)
+        self._writer = self._blob.open(
+            "wb",
+            chunk_size=STREAM_CHUNK_BYTES,
+            content_type=content_type,
+            ignore_flush=True,
+        )
+        self.size = 0
+
+    def write(self, data: bytes) -> None:
+        self._writer.write(data)
+        self.size += len(data)
+
+    def finish(self) -> str:
+        self._writer.close()
+        token = _attach_download_token(self._blob)
+        encoded_path = quote(self.storage_path, safe="")
+        base_url = (
+            f"https://firebasestorage.googleapis.com/v0/b/{self._bucket.name}/o/{encoded_path}?alt=media"
+        )
+        logger.info(
+            "StreamingMediaUpload: stored %d bytes (%s) at %s",
+            self.size, self.content_type, self.storage_path,
+        )
+        return f"{base_url}&token={token}" if token else base_url
+
+    def abort(self) -> None:
+        try:
+            self._writer.terminate()
+        except Exception:
+            # error-reporting: log-only — an unfinished resumable session
+            # creates no object and expires on its own after a week.
+            logger.warning("StreamingMediaUpload: could not cancel the session for %s", self.storage_path)
+        try:
+            self._blob.delete()
+        except Exception:
+            # error-reporting: log-only — the usual outcome: no object was
+            # ever finalized, so there is nothing to delete (404).
+            logger.info("StreamingMediaUpload: nothing to delete at %s", self.storage_path)
 
 
 def mint_signed_upload_url(

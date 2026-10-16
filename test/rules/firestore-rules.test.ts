@@ -554,6 +554,8 @@ describe('default deny', () => {
     'oauth_refresh_tokens',
     'oauth_auth_requests',
     'oauth_sessions',
+    // Spent media-upload tickets (agent-service `app/uploads/tickets.py`).
+    'upload_tickets',
     'dataDeletionRequests',
   ];
 
