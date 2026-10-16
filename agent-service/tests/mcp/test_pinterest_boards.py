@@ -259,8 +259,10 @@ class TestInstructionText:
     def test_server_instructions_mention_the_board_parameter(self):
         assert "pinterest_board_id" in server.mcp.instructions
 
-    def test_no_boards_names_the_way_to_create_one(self):
-        assert "New board" in pinterest_boards.board_instruction([])
+    def test_no_boards_names_the_ways_to_create_one(self):
+        text = pinterest_boards.board_instruction([])
+        assert "newBoardName" in text
+        assert "settingsUrl" in text
 
 
 class TestCreateBoard:
