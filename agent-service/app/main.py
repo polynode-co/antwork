@@ -12,6 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from mcp.server.transport_security import TransportSecuritySettings
+from posthog.mcp.asgi import get_mcp_session
 from starlette.responses import JSONResponse as StarletteJSONResponse
 from starlette.responses import PlainTextResponse, RedirectResponse
 from starlette.responses import Response as StarletteResponse
@@ -747,8 +748,10 @@ class MCPRoutingMiddleware:
         )
         if fallback_surface:
             surface = fallback_surface
+        posthog_session = get_mcp_session(scope)
         await mcp_sdk.begin_call(
             token_data["userId"],
+            session_token_id=posthog_session.session_id if posthog_session else None,
             client_id=client_id,
             client_name=_canonical_client_name(client_id) if client_id else None,
             # One label per app. Without it a tool call from Claude Code is

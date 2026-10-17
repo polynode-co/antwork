@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import hashlib
 import logging
 import os
 import re
@@ -82,7 +83,7 @@ _client: Any = None
 _analytics: Any = None
 
 
-async def begin_call(user_id: str, **dims: Any) -> dict:
+async def begin_call(user_id: str, *, session_token_id: str | None = None, **dims: Any) -> dict:
     """Open the state for one request. Called by the middleware.
 
     `is_internal` is resolved here, off the event loop, because it reads
@@ -92,7 +93,12 @@ async def begin_call(user_id: str, **dims: Any) -> dict:
     MCP.
     """
     internal = await asyncio.to_thread(_is_internal, user_id)
-    state = {"dims": {**dims, "is_internal": internal, "user_id": user_id}}
+    state = {
+        "dims": {**dims, "is_internal": internal, "user_id": user_id},
+        # The session PostHog's middleware decoded from the replayed
+        # `Mcp-Session-Id` header, if the client sent one. See `_session_id`.
+        "session_token_id": session_token_id,
+    }
     CALL_STATE.set(state)
     return state
 
@@ -174,6 +180,38 @@ def _identify(request: Any, extra: Any) -> Any:
     return UserIdentity(distinct_id=uid) if uid else None
 
 
+_SESSION_WINDOW_SECONDS = 30 * 60
+
+
+def _session_id(props: dict, state: dict) -> str | None:
+    """The `$session_id` to send: the SDK's, unless it is the per-process fallback.
+
+    The SDK takes a session from the agent's `conversation_id`, else from the
+    session token the client replays, else from memory shared by the whole
+    process. We are stateless on Cloud Run, so that last one is one id per
+    instance: every user an instance served within 30 minutes landed in one
+    "session" (prd 2026-10-17, two unrelated users three minutes apart). That
+    fallback is replaced with an id scoped to the user, their AI client and a
+    30-minute window, so a session never spans two people.
+    """
+    from posthog.mcp.session import derive_session_id_from_conversation
+
+    sid = props.get("$session_id")
+    conversation = props.get("$mcp_conversation_id")
+    if conversation and sid == derive_session_id_from_conversation(str(conversation)):
+        return sid
+    token_sid = state.get("session_token_id")
+    if token_sid and sid == token_sid:
+        return sid
+    dims = state.get("dims") or {}
+    uid = dims.get("user_id")
+    if not uid:
+        return sid
+    window = int(datetime.now(timezone.utc).timestamp()) // _SESSION_WINDOW_SECONDS
+    key = f"{uid}|{dims.get('client_id') or ''}|{window}"
+    return "ses_" + hashlib.sha256(key.encode()).hexdigest()[:32]
+
+
 def _last_tool_person_properties(tool_name: Any, dims: dict) -> dict:
     """Stall detection: "connected an AI months ago, no tool call since"."""
     return {
@@ -200,6 +238,9 @@ def _before_send(event: dict) -> dict | None:
     if uid:
         event["distinct_id"] = uid
     props.update({k: v for k, v in dims.items() if k != "user_id"})
+
+    if "$session_id" in props:
+        props["$session_id"] = _session_id(props, state)
 
     props.pop("$mcp_response", None)
     if "$mcp_parameters" in props:

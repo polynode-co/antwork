@@ -42,7 +42,7 @@ async def _running():
         yield
 
 
-async def _rpc(method: str, params: dict | None = None) -> dict:
+async def _rpc(method: str, params: dict | None = None, *, uid: str = "uid-1") -> dict:
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode()
     delivered = False
     chunks: list[bytes] = []
@@ -76,7 +76,7 @@ async def _rpc(method: str, params: dict | None = None) -> dict:
             (b"mcp-protocol-version", b"2025-11-25"),
         ],
     }
-    token_data = {"userId": "uid-1", "scopes": ["read", "write", "publish", "media"], "clientId": "mcp_abc"}
+    token_data = {"userId": uid, "scopes": ["read", "write", "publish", "media"], "clientId": "mcp_abc"}
     with anyio.move_on_after(5):
         await main.MCPRoutingMiddleware(app=None)._handle_authenticated(scope, receive, send, token_data)
     raw = b"".join(chunks)
@@ -296,3 +296,35 @@ class TestSessions:
         assert len(calls) == 2
         assert calls[0][1]["$session_id"] == calls[1][1]["$session_id"]
         assert calls[0][1]["$mcp_client_name"] == "claude-code"
+
+
+class TestFallbackSessions:
+    """Connection events carry no conversation id, and without a replayed token
+    the SDK falls back to one session per process, which on stateless Cloud Run
+    merged unrelated users."""
+
+    async def test_two_users_never_share_a_session(self, sent):
+        async with _running():
+            await _rpc("tools/list", uid="uid-1")
+            await _rpc("tools/list", uid="uid-2")
+            await _rpc("tools/list", uid="uid-1")
+        lists = [(d, p) for e, d, p in sent["events"] if e == "$mcp_tools_list"]
+        assert [d for d, _ in lists] == ["uid-1", "uid-2", "uid-1"]
+        first, other, again = (p["$session_id"] for _, p in lists)
+        assert first != other
+        assert first == again
+
+    async def test_a_conversation_session_is_kept(self, sent, probe_tools):
+        import re
+
+        from posthog.mcp.session import derive_session_id_from_conversation
+
+        async with _running():
+            first = await _rpc("tools/call", {"name": "zz_probe_ok", "arguments": {"text": "x"}})
+            conversation = re.search(r"conversation_id[^0-9a-f]*([0-9a-f-]{36})", json.dumps(first)).group(1)
+            await _rpc(
+                "tools/call",
+                {"name": "zz_probe_ok", "arguments": {"text": "x", "conversation_id": conversation}},
+            )
+        sessions = [p["$session_id"] for _, p in _tool_calls(sent)]
+        assert sessions == [derive_session_id_from_conversation(conversation)] * 2
