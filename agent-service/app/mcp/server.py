@@ -4327,6 +4327,26 @@ async def attach_media(
     refusal = _published_post_refusal(post, post_id)
     if refusal:
         return refusal
+    # Only files Antwork holds. The publishers read media from this workspace's
+    # storage and refuse anything else, so an outside URL saved here only fails
+    # at publish: on 2026-10-16 five CloudFront JPEGs went onto an Instagram
+    # post, passed the extension-based publish check, and every attempt failed
+    # with "Expected Firebase Storage URL". An outside file goes in through
+    # add_media(url=...), which downloads it. URLs already on the post stay
+    # allowed, so reordering an older post never fails on its own media.
+    foreign = await asyncio.to_thread(
+        _media_outside_workspace, user_wid, media_urls, set(_post_media_urls(post))
+    )
+    if foreign:
+        return {
+            "error": "media_not_in_library",
+            "message": (
+                "attach_media takes files already in this workspace's media library. "
+                "Import an outside URL with add_media(url=..., attach_to_post_ids=[post_id]) "
+                "first; list_media lists what is there."
+            ),
+            "notInLibrary": foreign,
+        }
     # An empty list is "remove everything", not a mistake.
     #
     # This used to refuse it. `attach_media` is the only writer of
@@ -5006,6 +5026,18 @@ async def _add_upload_address(
         ),
         "libraryUrl": _workspace_page_url(wid, "media"),
     }
+
+
+def _media_outside_workspace(wid: str, media_urls: list[str], allowed: set[str]) -> list[str]:
+    """The URLs that are neither this workspace's library or storage nor in `allowed`."""
+    candidates = [
+        u for u in dict.fromkeys(media_urls or [])
+        if isinstance(u, str) and u and u not in allowed and not _is_workspace_storage_url(u, wid)
+    ]
+    if not candidates:
+        return []
+    in_library = get_media_types_by_url(wid, candidates)
+    return [u for u in candidates if u not in in_library]
 
 
 def _is_workspace_storage_url(media_url: str, wid: str) -> bool:

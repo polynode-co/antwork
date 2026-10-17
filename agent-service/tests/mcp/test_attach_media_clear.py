@@ -37,6 +37,8 @@ def stored(monkeypatch):
 
     monkeypatch.setattr(server, "get_post_by_id", lambda _pid, *_: post)
     monkeypatch.setattr(server, "resolve_workspace_id", _async("ws1"))
+    # Every URL here stands for a library file (attach_media takes no others).
+    monkeypatch.setattr(server, "get_media_types_by_url", lambda _wid, urls: {u: "image" for u in urls})
     monkeypatch.setattr(server, "get_user_id", lambda: "u1")
     monkeypatch.setattr(
         server,
