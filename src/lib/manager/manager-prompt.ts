@@ -71,7 +71,6 @@ export const MANAGER_FORBIDDEN_TOOLS = [
   'schedule_post',
   'publish_post',
   'delete_post',
-  'disconnect_social_account',
   'update_workspace',
 ] as const
 

@@ -124,11 +124,15 @@ describe('billingState writes', () => {
     expect(predicate).toContain('state === undefined')
   })
 
-  it('releases the slot from the MCP disconnect too', () => {
+  // A disconnect can move the Stripe quantity, and only the web route syncs
+  // it. The MCP tool that released the slot without syncing was cut
+  // (2026-10-17); this keeps a slot release from creeping back in there.
+  it('never releases the slot from MCP', () => {
     const server = readFileSync(
       join(process.cwd(), 'agent-service/app/mcp/server.py'),
       'utf8'
     )
-    expect(server).toContain('"billingState": "released"')
+    expect(server).not.toContain('"billingState": "released"')
+    expect(server).not.toContain('def disconnect_social_account')
   })
 })

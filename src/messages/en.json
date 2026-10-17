@@ -1619,11 +1619,6 @@
               "desc": "OAuth URLs for connecting new social accounts."
             },
             {
-              "name": "disconnect_social_account",
-              "kind": "destructive",
-              "desc": "Revoke a connected social account; tokens are deleted server-side."
-            },
-            {
               "name": "fetch_platform_posts",
               "kind": "read",
               "desc": "Read an account's recent posts straight from the platform, with their engagement."

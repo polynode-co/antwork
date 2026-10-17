@@ -45,6 +45,9 @@ REMOVED = {
     "schedule_campaign",
     "publish_campaign",
     "retry_failed_post",
+    # Disconnecting can change the Stripe bill; it lives in the web app only
+    # (2026-10-17).
+    "disconnect_social_account",
 }
 
 
@@ -73,7 +76,7 @@ def test_merged_tools_exist():
         "list_posts", "get_engagement_history", "update_workspace", "add_media",
         "list_workspaces", "get_post_context", "schedule_post", "publish_post",
     } <= set(_tools())
-    assert len(_tools()) == 23
+    assert len(_tools()) == 22
 
 
 def test_model_facing_tools_are_not_hidden():

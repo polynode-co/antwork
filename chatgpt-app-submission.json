@@ -68,18 +68,6 @@
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
       }
     },
-    "disconnect_social_account": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      },
-      "justifications": {
-        "read_only_justification": "Marks a connected social account inactive and clears its stored platform tokens.",
-        "open_world_justification": "Revokes Antwork's own stored access locally and does not delete or alter anything on the social platform itself.",
-        "destructive_justification": "Removes the stored access tokens for the account, so the user must run the OAuth connect flow again to restore posting."
-      }
-    },
     "get_connection_urls": {
       "annotations": {
         "readOnlyHint": true,

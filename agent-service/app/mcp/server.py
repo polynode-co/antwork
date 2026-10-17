@@ -53,7 +53,6 @@ from app.firestore.social_accounts import (
     workspace_has_active_social_account,
 )
 from app.firestore.workspace import (
-    bump_connections_modified_at,
     get_connections_modified_at,
     get_workspace,
     get_workspace_daily_metrics,
@@ -1485,82 +1484,6 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     # no `workspaceAccounts` copy rides along.
     payload = await _stamp_connections(result, wid)
     return await _with_first_draft_hint(payload, wid, has_active_account=bool(accounts))
-
-
-@mcp.tool(annotations=_annot("Disconnect social account", destructive=True))
-@requires("write")
-async def disconnect_social_account(account_id: str, workspace_id: str | None = None) -> dict[str, Any]:
-    """Disconnect a social account from Antwork (reversible).
-
-    Nothing on the platform is touched: no revocation, no post deletion. Posts
-    and analytics stay attached, and reconnecting (get_connection_urls)
-    restores the same account with its history. Scheduled posts for it stay
-    but do not publish until it is reconnected. "Disconnected from Antwork"
-    is the accurate description; "deleted" is not.
-
-    Args:
-        account_id: The social account document ID (from `list_social_accounts`).
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    from datetime import datetime
-    from datetime import timezone as _tz
-
-    from app.firestore.social_accounts import get_social_account, update_social_account
-
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    account = await asyncio.to_thread(get_social_account, account_id)
-    if not account:
-        return {"error": "Social account not found."}
-
-    user_id = get_user_id()
-    if account.get("workspaceId") != wid or account.get("ownerId") != user_id:
-        return {"error": "You do not have permission to disconnect this account."}
-
-    if account.get("isActive") is False:
-        return {"success": True, "alreadyDisconnected": True, "accountId": account_id}
-
-    try:
-        await asyncio.to_thread(
-            update_social_account,
-            account_id,
-            {
-                "isActive": False,
-                # Releases the billing slot. Deliberately NOT written by the
-                # publishers or token refreshers, which also set isActive False
-                # when a token dies — see `src/lib/socials/account-billing.ts`.
-                # A disconnect through this tool is a user decision, so it
-                # counts; a token expiring is not, so it does not.
-                "billingState": "released",
-                "updatedAt": datetime.now(_tz.utc),
-            },
-        )
-    except Exception as e:
-        logger.error("[MCP disconnect_social_account] %s", e, exc_info=True)
-        return {"error": "Failed to disconnect."}
-
-    # Bump the workspace's connectionsModifiedAt so account-dependent tools
-    # can signal to the LLM (via the timestamp delta) that its cached view of
-    # connected accounts is stale.
-    try:
-        await asyncio.to_thread(bump_connections_modified_at, wid)
-    except Exception as e:
-        # error-reporting: log-only — the disconnect itself already committed;
-        # this only costs the cache-invalidation hint on the next tool call.
-        logger.warning("[MCP disconnect_social_account] stamp bump failed: %s", e)
-
-    return await _stamp_connections(
-        {
-            "success": True,
-            "accountId": account_id,
-            "platform": account.get("platform", ""),
-            "accountName": account.get("accountName", ""),
-            "workspaceId": wid,
-        },
-        wid,
-    )
 
 
 # A connection finishes in the platform's own window, often minutes later or

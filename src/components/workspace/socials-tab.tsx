@@ -595,9 +595,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // How many scheduled posts would be stranded by the disconnect. They stay
   // bound to this account and fail at their slot, and a reconnect of a
   // DIFFERENT account does not rescue them (2026-10-13: two scheduled posts
-  // lost that way after an X "use a different account" reconnect). MCP's
-  // `disconnect_social_account` already tells the model this; the dialog
-  // never said it.
+  // lost that way after an X "use a different account" reconnect).
   const [strandedScheduled, setStrandedScheduled] = useState<number | null>(null);
 
   const handleDisconnectAccount = (accountId: string, accountName: string, platform: string) => {

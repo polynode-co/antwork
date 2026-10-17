@@ -15,7 +15,7 @@ regenerate it.
 
 ## ✨ Key Features
 
-- **🤖 MCP-Native**: A full MCP server (`agent-service/`) with 23 tools — draft, schedule, publish, analyse. Tools answer in text and link into the web app (`editUrl` / `mediaUrl` / `settingsUrl`), so every MCP client gets the same thing
+- **🤖 MCP-Native**: A full MCP server (`agent-service/`) with 22 tools — draft, schedule, publish, analyse. Tools answer in text and link into the web app (`editUrl` / `mediaUrl` / `settingsUrl`), so every MCP client gets the same thing
 - **📅 Visual Calendar**: Schedule posts across all connected accounts from the web dashboard
 - **🔗 9 Platforms**: LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, Pinterest
 - **🗣 Per-Account Voice**: Voice profiles extracted from each account's own post history, so drafts sound like the account
