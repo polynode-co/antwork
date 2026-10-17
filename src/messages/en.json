@@ -1394,7 +1394,7 @@
         },
         "cancellation": {
           "title": "Cancellation and Refunds",
-          "content": "You may cancel your subscription at any time through your account settings. Refunds are handled on a case-by-case basis according to our refund policy. No refunds will be provided for partial subscription periods."
+          "content": "You may cancel your subscription at any time through your account settings. Payments are non-refundable, including for partial billing periods. When you remove a connected account partway through a billing period, the unused portion of that account's fee is added to your Antwork account as credit. Credit is applied automatically to future Antwork invoices only. It has no cash value and is not refunded to your payment method, including if you cancel your subscription or close your account. Any refund we choose to issue is at our sole discretion and does not create a right to one."
         }
       },
       "termination": {
@@ -8839,7 +8839,7 @@
         "free": "Free",
         "ceiling": "Above {ceiling, number} accounts",
         "ceilingValue": "Talk to us",
-        "note": "Add an account and the bill goes up ${price}, prorated that day. Remove it and it goes back down. There is nothing else to cancel."
+        "note": "Add an account and the bill goes up ${price}, prorated that day. Remove it and it goes back down, with the unused days kept as Antwork credit for future bills. There is nothing else to cancel."
       },
       "strip": {
         "drivenFrom": "Driven from",
@@ -8861,7 +8861,7 @@
         },
         "q4": {
           "q": "Can I stop paying for an account?",
-          "a": "Yes. Disconnect it and it stops billing, prorated that day. No cancellation fee, no minimum term, and nothing to downgrade — the price simply follows what you have connected."
+          "a": "Yes. Disconnect it and it stops billing that day. The unused days become credit on your Antwork account for future bills; they are not refunded to your card. No cancellation fee, no minimum term, and nothing to downgrade: the price simply follows what you have connected."
         },
         "q5": {
           "q": "Can I switch AIs without losing my work?",
@@ -9073,7 +9073,7 @@
       "over": "{billed, plural, one {# account} other {# accounts}} beyond the free {free}, at ${total} a month.",
       "plan": "{count} of {max} accounts on your plan.",
       "acrossWorkspaces": "Counted across all {count} of your workspaces.",
-      "prorated": "Prorated the day you add it. Disconnect and it comes straight back off.",
+      "prorated": "Prorated the day you add it. Disconnect and the unused days become credit for future bills, not a refund.",
       "add": "Add another account"
     },
     "claudeSkill": {

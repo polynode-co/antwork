@@ -1394,7 +1394,7 @@
         },
         "cancellation": {
           "title": "Cancelación y Reembolsos",
-          "content": "Puedes cancelar tu suscripción en cualquier momento a través de la configuración de tu cuenta. Los reembolsos se manejan caso por caso según nuestra política de reembolsos. No se proporcionarán reembolsos por períodos de suscripción parciales."
+          "content": "Puedes cancelar tu suscripción en cualquier momento a través de la configuración de tu cuenta. Los pagos no son reembolsables, tampoco por periodos de facturación parciales. Si quitas una cuenta conectada a mitad de un periodo de facturación, la parte no utilizada de su cuota se añade a tu cuenta de Antwork como crédito. El crédito se aplica automáticamente solo a futuras facturas de Antwork. No tiene valor monetario y no se reembolsa a tu método de pago, tampoco si cancelas tu suscripción o cierras tu cuenta. Cualquier reembolso que decidamos hacer queda a nuestra entera discreción y no genera derecho a recibirlo."
         }
       },
       "termination": {
@@ -8839,7 +8839,7 @@
         "free": "Gratis",
         "ceiling": "Más de {ceiling, number} cuentas",
         "ceilingValue": "Habla con nosotros",
-        "note": "Añade una cuenta y la factura sube ${price}, prorrateado ese mismo día. Quítala y vuelve a bajar. No hay nada más que cancelar."
+        "note": "Añade una cuenta y la factura sube ${price}, prorrateado ese mismo día. Quítala y vuelve a bajar, y los días no usados quedan como crédito de Antwork para futuras facturas. No hay nada más que cancelar."
       },
       "strip": {
         "drivenFrom": "Se maneja desde",
@@ -8861,7 +8861,7 @@
         },
         "q4": {
           "q": "¿Puedo dejar de pagar por una cuenta?",
-          "a": "Sí. Desconéctala y deja de facturarse, prorrateado ese mismo día. Sin penalización, sin permanencia y sin nada que degradar: el precio sigue simplemente a lo que tengas conectado."
+          "a": "Sí. Desconéctala y deja de facturarse ese mismo día. Los días no usados pasan a ser crédito en tu cuenta de Antwork para futuras facturas; no se reembolsan a tu tarjeta. Sin penalización, sin permanencia y sin nada que degradar: el precio sigue simplemente a lo que tengas conectado."
         },
         "q5": {
           "q": "¿Puedo cambiar de IA sin perder mi trabajo?",
@@ -9073,7 +9073,7 @@
       "over": "{billed, plural, one {# cuenta} other {# cuentas}} más allá de las {free} gratuitas, por {total} $ al mes.",
       "plan": "{count} de {max} cuentas en tu plan.",
       "acrossWorkspaces": "Contadas en todos tus {count} espacios de trabajo.",
-      "prorated": "Se prorratea el día que la añades. Desconéctala y se descuenta igual de rápido.",
+      "prorated": "Se prorratea el día que la añades. Desconéctala y los días no usados quedan como crédito para futuras facturas, no como reembolso.",
       "add": "Añadir otra cuenta"
     },
     "claudeSkill": {
