@@ -17,6 +17,7 @@ import anyio
 import pytest
 
 from app import main
+from app.analytics import mcp_sdk
 from app.analytics.client_identity import (
     CLIENT_INFO_META_KEY,
     PROTOCOL_VERSION_META_KEY,
@@ -144,6 +145,19 @@ def captured(monkeypatch):
     async def fake_exception(*_a, **_k):
         return None
 
+    # `$mcp_tool_call` comes from the PostHog SDK's own client, not ours.
+    def fake_sdk_capture(event, distinct_id=None, properties=None, **_):
+        props = properties or {}
+        events.append((event, props, props.get("$set")))
+
+    monkeypatch.setattr(mcp_sdk._client, "capture", fake_sdk_capture)
+    monkeypatch.setattr(mcp_sdk._client, "disabled", False)
+    monkeypatch.setattr(mcp_sdk._client, "flush", lambda *a, **k: None)
+    # `is_internal` reads Firestore, which this suite does not run against.
+    monkeypatch.setattr(
+        mcp_sdk, "_standard_properties", lambda uid, props: {**(props or {}), "is_internal": False}
+    )
+
     persisted: list[tuple[str, str]] = []
     monkeypatch.setattr(main.analytics, "capture_async", fake_capture)
     monkeypatch.setattr(main.analytics, "capture_exception_async", fake_exception)
@@ -183,7 +197,7 @@ class TestThroughTheMiddleware:
     async def test_tool_call_reports_the_app_from_meta(self, captured):
         async with _running_session_manager():
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}})
-        calls = [(p, s) for e, p, s in captured["events"] if e == "mcp_tool_invoked"]
+        calls = [(p, s) for e, p, s in captured["events"] if e == "$mcp_tool_call"]
         assert len(calls) == 1
         props, person = calls[0]
         assert props["mcp_client_info_name"] == "claude-ai"
@@ -221,7 +235,7 @@ class TestThroughTheMiddleware:
         async with _running_session_manager():
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}})
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
-        calls = [(p, s) for e, p, s in captured["events"] if e == "mcp_tool_invoked"]
+        calls = [(p, s) for e, p, s in captured["events"] if e == "$mcp_tool_call"]
         props, person = calls[1]
         assert props["mcp_client_info_name"] == "claude-ai"
         assert props["client_surface"] == "claude_web"
@@ -232,7 +246,7 @@ class TestThroughTheMiddleware:
         monkeypatch.setattr(main, "get_client", lambda cid: {"client_name": "Claude", "last_client_surface": "claude_code"})
         async with _running_session_manager():
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
-        props = [p for e, p, _ in captured["events"] if e == "mcp_tool_invoked"][0]
+        props = [p for e, p, _ in captured["events"] if e == "$mcp_tool_call"][0]
         assert props["client_surface"] == "claude_code"
         assert props["client_name_source"] == "last_surface"
 
@@ -240,7 +254,7 @@ class TestThroughTheMiddleware:
         caplog.set_level("INFO", logger="app.main")
         async with _running_session_manager():
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
-        props = [p for e, p, _ in captured["events"] if e == "mcp_tool_invoked"][0]
+        props = [p for e, p, _ in captured["events"] if e == "$mcp_tool_call"][0]
         assert props["client_surface"] == "unknown"
         assert props["client_name_source"] is None
         assert "tool call from unidentified client" in caplog.text

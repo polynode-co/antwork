@@ -535,7 +535,7 @@ describe('posthog last_active_at transformation', () => {
     for (const event of [
       'sign_up', 'sign_in_completed', 'mcp_consent_decided', 'social_account_connected',
       'post_created', 'post_published', 'subscription_started', 'ai_client_connected',
-      'mcp_tool_invoked',
+      'mcp_tool_invoked', '$mcp_tool_call',
     ]) {
       expect(tf).toContain(`"${event}"`);
     }
@@ -551,7 +551,7 @@ describe('posthog last_active_at transformation', () => {
     // while explaining why it is excluded.
     const allowlist = tf.slice(tf.indexOf('last_active_events'), tf.indexOf(']', tf.indexOf('last_active_events')));
     expect(allowlist).not.toContain('mcp_session_started');
-    expect(allowlist).toContain('mcp_tool_invoked');
+    expect(allowlist).toContain('$mcp_tool_call');
   });
 
   it('trims the hog source', () => {

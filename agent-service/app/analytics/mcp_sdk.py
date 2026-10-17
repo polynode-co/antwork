@@ -1,0 +1,359 @@
+"""PostHog MCP Analytics: `$mcp_tool_call` and friends, from `posthog.mcp`.
+
+This replaced our own `mcp_tool_invoked` on 2026-10-17. The SDK emits the
+standard `$mcp_*` events that PostHog's MCP Analytics product reads (per-tool
+quality, sessions, agent intent, model), and injects three arguments into every
+tool schema to get them: `context` (why the agent is calling), `llm_model` and
+`conversation_id`. Handlers never see those; the SDK strips them first.
+
+What this module adds on top, and why each piece exists:
+
+* **One series with the old event.** `event_properties` stamps the dimensions
+  `mcp_tool_invoked` carried (`client_surface`, `client_name`, `status`,
+  `failure_class`, ...) under the same names, so a saved view can join history
+  to the new event at the cutover with no column mapping beyond the event name.
+  They come from `CALL_STATE`, which `MCPRoutingMiddleware` fills before the
+  call and the tool wrapper in `server.py` completes after it.
+* **Our error shape.** Tools `return {"error": ...}` and never set `isError`,
+  so the SDK alone records every refusal as a success. `_before_send` restores
+  `$mcp_is_error` from the outcome the wrapper recorded.
+* **Credentials never leave.** Tool arguments and results carry live upload
+  tickets, ChatGPT file download URLs and Storage `token=` URLs. The response is
+  dropped and the parameters scrubbed before anything is sent.
+* **No second `$exception`.** `errors.py` and the tool wrapper already file
+  those with real frames; the SDK's copy would split every issue in two.
+* **Delivery on Cloud Run.** CPU is request-scoped (`cpu_idle = true`), so a
+  batch flushed "later" may never go. The middleware awaits `drain` and
+  `flush` before the request finishes, the same guarantee `sync_mode` gives
+  the main client, without blocking the event loop inside the tool call.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextvars
+import logging
+import os
+import re
+from datetime import datetime, timezone
+from typing import Any
+
+from app.analytics import _standard_properties, mcp_results
+
+logger = logging.getLogger(__name__)
+
+# Request-scoped state for one `/mcp` request. A dict, not a value: the MCP
+# session manager runs the handler in a task that copies this context, so a
+# rebinding there would be invisible here, while a mutation of the shared dict
+# is seen by the middleware, the tool wrapper and the SDK callbacks alike.
+CALL_STATE: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
+    "mcp_call_state", default=None
+)
+
+# Our own wording, one factual line each. PostHog's defaults are paragraphs of
+# imperatives ("You MUST ... NEVER ..."), repeated on all 23 tools: they doubled
+# the tool list, and both directories review descriptions for instructions
+# aimed at the model. `conversation_id`'s text is fixed by the SDK.
+CONTEXT_DESCRIPTION = (
+    "The user's underlying goal for this call, in one sentence without personal "
+    "details. Used for product analytics only."
+)
+MODEL_DESCRIPTION = (
+    'The model identifier of the calling assistant, or "unknown". Used for '
+    "product analytics only."
+)
+
+_TEXT_LIMIT = 280
+_STRING_LIMIT = 500
+_REDACTED = "[redacted]"
+# Keys whose values are credentials or point at one.
+_SECRET_KEYS = frozenset(
+    {"uploadurl", "upload_url", "download_url", "file", "api_key", "token", "access_token"}
+)
+_SECRET_VALUE = re.compile(r"token=|/uploads/|[?&](sig|signature|X-Goog-Signature)=", re.I)
+
+# PostHog's name, not ours: one event for every tool, the tool a property.
+TOOL_CALL_EVENT = "$mcp_tool_call"
+
+_client: Any = None
+_analytics: Any = None
+
+
+async def begin_call(user_id: str, **dims: Any) -> dict:
+    """Open the state for one request. Called by the middleware.
+
+    The standard properties are resolved here, off the event loop, because
+    `is_internal` reads Firestore on a pod's first sight of a user and the SDK
+    callbacks run on the loop.
+    """
+    standard = await asyncio.to_thread(_standard_properties, user_id, dims)
+    state = {"dims": {**standard, "user_id": user_id}}
+    CALL_STATE.set(state)
+    return state
+
+
+def record_tool_result(result: Any) -> None:
+    """The tool returned. Called by `server._reporting_wrapper`."""
+    state = CALL_STATE.get()
+    if state is None:
+        return
+    if isinstance(result, dict):
+        reported = mcp_results._reported_error({"structuredContent": result})
+        state["outcome"] = reported or mcp_results.OK
+    else:
+        state["outcome"] = mcp_results.OK
+
+
+def record_tool_raised(registered_tool_name: str) -> None:
+    """The tool raised. Same classification the HTTP response used to give it."""
+    state = CALL_STATE.get()
+    if state is None:
+        return
+    state["outcome"] = mcp_results.ToolOutcome(
+        ok=False,
+        kind="tool",
+        code="is_error",
+        message=f"Error executing tool {registered_tool_name}",
+    )
+
+
+def outcome_properties(outcome: mcp_results.ToolOutcome) -> dict:
+    """The outcome columns `mcp_tool_invoked` carried, under the same names."""
+    return {
+        "status": "ok" if outcome.ok else "error",
+        "error_kind": outcome.kind,
+        "error_code": outcome.code,
+        "error_message": outcome.message,
+        # "The model asked for a post that does not exist" vs "create_post is
+        # broken": both `status: error`, only one is worth a chart alert.
+        "failure_class": (
+            None if outcome.ok else ("expected" if outcome.expected else "unexpected")
+        ),
+    }
+
+
+def scrub(value: Any, key: str | None = None) -> Any:
+    """Tool arguments with credentials removed and post text shortened."""
+    if key is not None and key.lower() in _SECRET_KEYS:
+        return _REDACTED
+    if isinstance(value, dict):
+        return {k: scrub(v, str(k)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [scrub(v, key) for v in value]
+    if isinstance(value, str):
+        if _SECRET_VALUE.search(value):
+            return _REDACTED
+        limit = _TEXT_LIMIT if key == "text" else _STRING_LIMIT
+        return value if len(value) <= limit else value[:limit] + "…"
+    return value
+
+
+def _event_properties(request: Any, extra: Any) -> dict:
+    state = CALL_STATE.get() or {}
+    dims = state.get("dims") or {}
+    return {k: v for k, v in dims.items() if k not in ("user_id",)}
+
+
+def _identify(request: Any, extra: Any) -> Any:
+    from posthog.mcp.types import UserIdentity
+
+    state = CALL_STATE.get() or {}
+    uid = (state.get("dims") or {}).get("user_id")
+    return UserIdentity(distinct_id=uid) if uid else None
+
+
+def _last_tool_person_properties(tool_name: Any, dims: dict) -> dict:
+    """Stall detection: "connected an AI months ago, no tool call since"."""
+    return {
+        "mcp_last_tool_at": datetime.now(timezone.utc).isoformat(),
+        "mcp_last_tool_name": tool_name,
+        "mcp_last_client_surface": dims.get("client_surface"),
+    }
+
+
+def _before_send(event: dict) -> dict | None:
+    name = event.get("event")
+    # The person already exists (the web app identifies on the same uid), and
+    # this event would carry the whole request as `$mcp_parameters`.
+    if name == "$identify":
+        return None
+
+    state = CALL_STATE.get() or {}
+    dims = state.get("dims") or {}
+    props = dict(event.get("properties") or {})
+
+    # Always the authenticated uid. The SDK caches identity per session, and a
+    # session can be derived from an agent-supplied `conversation_id`.
+    uid = dims.get("user_id")
+    if uid:
+        event["distinct_id"] = uid
+    props.update({k: v for k, v in dims.items() if k != "user_id"})
+
+    props.pop("$mcp_response", None)
+    if "$mcp_parameters" in props:
+        props["$mcp_parameters"] = scrub(props["$mcp_parameters"])
+
+    if name == TOOL_CALL_EVENT:
+        state["captured"] = True
+        outcome = state.get("outcome") or (
+            mcp_results.ToolOutcome(
+                ok=False,
+                kind="tool",
+                code="is_error",
+                message=str(props.get("$mcp_error_message") or "Tool reported an error"),
+            )
+            if props.get("$mcp_is_error")
+            else mcp_results.OK
+        )
+        props.update(outcome_properties(outcome))
+        if not outcome.ok:
+            props["$mcp_is_error"] = True
+            props["$mcp_error_type"] = outcome.code
+            props["$mcp_error_message"] = outcome.message
+        tool_name = props.get("$mcp_tool_name")
+        props["tool_name"] = tool_name
+        duration = props.get("$mcp_duration_ms")
+        if isinstance(duration, (int, float)):
+            props["duration_ms"] = int(duration)
+        props["$set"] = _last_tool_person_properties(tool_name, dims)
+
+    event["properties"] = props
+    return event
+
+
+def instrument_server(server: Any) -> None:
+    """Instrument the MCP server. Must run before `streamable_http_app()`.
+
+    Runs with or without `POSTHOG_API_KEY`, so the advertised schemas are the
+    same everywhere: a disabled client sends nothing.
+    """
+    global _client, _analytics
+    from posthog import Posthog
+    from posthog.mcp import instrument
+    from posthog.mcp.types import (
+        MCPAnalyticsContextOptions,
+        MCPAnalyticsModelOptions,
+        MCPAnalyticsOptions,
+    )
+
+    api_key = os.environ.get("POSTHOG_API_KEY")
+    _client = Posthog(
+        project_api_key=api_key or "phc_disabled",
+        host=os.environ.get("POSTHOG_HOST", "https://eu.i.posthog.com"),
+        disabled=not api_key,
+        # Batched, and flushed by the middleware before each request ends; see
+        # the module docstring.
+        sync_mode=False,
+        enable_exception_autocapture=False,
+        super_properties={
+            "service": "agent",
+            "$release": os.environ.get("COMMIT_SHA") or "unknown",
+        },
+    )
+    _analytics = instrument(
+        server,
+        _client,
+        MCPAnalyticsOptions(
+            context=MCPAnalyticsContextOptions(description=CONTEXT_DESCRIPTION),
+            capture_model=MCPAnalyticsModelOptions(description=MODEL_DESCRIPTION),
+            enable_conversation_id=True,
+            report_missing=False,
+            enable_exception_autocapture=False,
+            server_build=(os.environ.get("COMMIT_SHA") or "local")[:256],
+            identify=_identify,
+            event_properties=_event_properties,
+            before_send=_before_send,
+        ),
+    )
+
+
+async def drain() -> None:
+    """Wait for the SDK's in-flight captures of this request. Never raises.
+
+    The SDK schedules its captures as tasks, so `$mcp_tool_call` may not have
+    been built yet when the handler returns; `capture_unhandled_tool_call`
+    reads whether it was.
+    """
+    try:
+        if _analytics is not None:
+            await _analytics.flush()
+    except Exception:
+        # error-reporting: log-only — analytics must never break a tool call,
+        # and reporting a PostHog failure to PostHog is circular.
+        logger.warning("[analytics] MCP analytics drain failed")
+
+
+async def flush() -> None:
+    """Send the batch before the request ends. Never raises."""
+    try:
+        if _client is not None and not getattr(_client, "disabled", False):
+            await asyncio.to_thread(_client.flush)
+    except Exception:
+        # error-reporting: log-only — see `drain`.
+        logger.warning("[analytics] MCP analytics flush failed")
+
+
+def capture_unhandled_tool_call(
+    tool_name: str, outcome: mcp_results.ToolOutcome, duration_ms: int
+) -> None:
+    """A `tools/call` the SDK never saw: refused before any handler ran.
+
+    Sent as `$mcp_tool_call` all the same, so the new event is complete on its
+    own and the old one is not needed to count failures.
+    """
+    state = CALL_STATE.get() or {}
+    if state.get("captured") or _client is None or getattr(_client, "disabled", False):
+        return
+    dims = dict(state.get("dims") or {})
+    uid = dims.pop("user_id", None)
+    if not uid:
+        return
+    props = dims
+    props.update(outcome_properties(outcome))
+    props.update(
+        {
+            "$mcp_source": "posthog_mcp_analytics",
+            "$mcp_tool_name": tool_name,
+            "tool_name": tool_name,
+            "$mcp_is_error": not outcome.ok,
+            "$mcp_error_type": outcome.code,
+            "$mcp_error_message": outcome.message,
+            "$mcp_duration_ms": duration_ms,
+            "duration_ms": duration_ms,
+            "$set": _last_tool_person_properties(tool_name, dims),
+        }
+    )
+    try:
+        _client.capture(TOOL_CALL_EVENT, distinct_id=uid, properties=props)
+    except Exception:
+        # error-reporting: log-only — see `drain`.
+        logger.warning("[analytics] unhandled tool call capture failed")
+
+
+class McpOnlySessionMiddleware:
+    """PostHog's stateless-session middleware, on `/mcp` alone.
+
+    Unrestricted, it would buffer the body of every POST on the service (OAuth
+    token exchanges included) to look for an `initialize`.
+    """
+
+    def __init__(self, app: Any) -> None:
+        from posthog.mcp.asgi import PostHogMcpStatelessSessionMiddleware
+
+        self._app = app
+        self._session = PostHogMcpStatelessSessionMiddleware(app)
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope.get("type") == "http" and scope.get("path") == "/mcp":
+            await self._session(scope, receive, send)
+        else:
+            await self._app(scope, receive, send)
+
+
+def shutdown() -> None:
+    if _client is not None:
+        try:
+            _client.shutdown()
+        except Exception:
+            # error-reporting: log-only — process exit; nothing left to report to.
+            logger.warning("[analytics] MCP analytics shutdown failed")

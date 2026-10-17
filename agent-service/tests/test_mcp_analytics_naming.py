@@ -63,7 +63,14 @@ class TestEventNames:
         every existing insight, and "total tool calls" becomes an enumeration
         that goes stale on the next release.
         """
-        assert events.MCP_TOOL_INVOKED == "mcp_tool_invoked"
+        from app.analytics import mcp_sdk
+
+        assert mcp_sdk.TOOL_CALL_EVENT == "$mcp_tool_call"
+        assert not any(
+            isinstance(v, str) and v.startswith("mcp_tool")
+            for k, v in vars(events).items()
+            if k.isupper()
+        )
 
 
 @pytest.fixture(autouse=True)

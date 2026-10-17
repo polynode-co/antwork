@@ -26,7 +26,7 @@ from mcp.types import Icon, ToolAnnotations
 from pydantic import BaseModel, WithJsonSchema
 
 from app import analytics
-from app.analytics import errors, events
+from app.analytics import errors, events, mcp_sdk
 from app.config import AGENT_PUBLIC_URL
 from app.firestore.posts import (
     UNMEASURED_RETRY_PLATFORMS,
@@ -5359,8 +5359,9 @@ def _reporting_wrapper(registered_tool_name: str, fn):
     @functools.wraps(fn)
     async def wrapped(*args, **kwargs):
         try:
-            return await fn(*args, **kwargs)
+            result = await fn(*args, **kwargs)
         except Exception as exc:
+            mcp_sdk.record_tool_raised(registered_tool_name)
             # Grouped per (tool, exception type). Not per user, not per message
             # — one broken tool is one issue however many people hit it.
             errors.report_error(
@@ -5372,6 +5373,10 @@ def _reporting_wrapper(registered_tool_name: str, fn):
                 tool_name=registered_tool_name,
             )
             raise
+        # The outcome `$mcp_tool_call` reports: tools refuse by returning
+        # `{"error": ...}`, which the SDK alone reads as a success.
+        mcp_sdk.record_tool_result(result)
+        return result
 
     return wrapped
 

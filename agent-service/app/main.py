@@ -7,7 +7,6 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -19,7 +18,7 @@ from starlette.responses import Response as StarletteResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
-from app.analytics import errors, events, mcp_results
+from app.analytics import errors, events, mcp_results, mcp_sdk
 from app.analytics.client_identity import request_client_name, request_protocol_version
 from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT, NEXTJS_PUBLIC_URL
@@ -136,6 +135,11 @@ MCP_MAX_REQUEST_BODY_BYTES = 30 * 1024 * 1024
 # protection stays off because the service is reached through the load balancer
 # under a different Host than it binds.
 
+# Before the app is built: `instrument()` wraps `streamable_http_app()`, and an
+# app built first would carry no PostHog session middleware. See
+# `app/analytics/mcp_sdk.py`.
+mcp_sdk.instrument_server(mcp_server)
+
 _ = mcp_server.streamable_http_app(
     stateless_http=True,
     json_response=True,
@@ -154,7 +158,10 @@ async def lifespan(app: FastAPI):
     # does not start reporting to PostHog as a side effect.
     errors.install()
     async with mcp_server.session_manager.run():
-        yield
+        try:
+            yield
+        finally:
+            mcp_sdk.shutdown()
 
 
 # ---------------------------------------------------------------------------
@@ -736,7 +743,7 @@ class MCPRoutingMiddleware:
                         await asyncio.to_thread(set_client_info_name, client_id, name)
             # One event per MCP session, which is what "is this user still
             # using Antwork through their AI?" actually means. Tool-level
-            # volume is a separate event (`mcp_tool_invoked`, below) so that
+            # volume is a separate event (`$mcp_tool_call`, from the SDK) so that
             # read-only tools cannot swamp the activation funnel.
             #
             # A session opens with `initialize` on the 2025-11-25 protocol and
@@ -759,7 +766,7 @@ class MCPRoutingMiddleware:
                     properties={
                         "client_id": client_id,
                         # OAuth registration name, so this groups with
-                        # `ai_client_connected` and `mcp_tool_invoked`.
+                        # `ai_client_connected` and `$mcp_tool_call`.
                         "client_name": _canonical_client_name(client_id),
                         # The handshake name, kept separately for debugging
                         # — it varies per subsystem and must never be the
@@ -791,6 +798,49 @@ class MCPRoutingMiddleware:
             # Web app only (which AI to open, which setup to offer). Never
             # read by a tool.
             await _remember_client_surface(client_id, request_name or _CLIENT_NAME_CACHE.get(client_id))
+
+        # Who is calling, for analytics. Resolved before the call because the
+        # PostHog SDK captures `$mcp_tool_call` inside it, and every one of its
+        # events carries these under the names `mcp_tool_invoked` used, so the
+        # two join into one series (`app/analytics/mcp_sdk.py`).
+        #
+        # `client_name` is the OAuth registration name, memoized per pod, so it
+        # matches every other event. The handshake name differs per subsystem
+        # and is last-write-wins, so it is kept separately and never grouped on.
+        #
+        # The request's own `_meta` first: on the 2026-07-28 protocol there is
+        # no handshake to fall back on. Looked up only when needed, because
+        # this now runs for every request, not just tool calls.
+        handshake_name = (
+            _handshake_client_name(client_id) if client_id and not request_name else None
+        )
+        analytics_name = request_name or handshake_name
+        surface = client_surface(analytics_name)
+        fallback_surface = (
+            None if analytics_name or not client_id else _last_known_surface(client_id)
+        )
+        if fallback_surface:
+            surface = fallback_surface
+        await mcp_sdk.begin_call(
+            token_data["userId"],
+            client_id=client_id,
+            client_name=_canonical_client_name(client_id) if client_id else None,
+            # Without these a tool call from Claude Code is "Claude",
+            # indistinguishable from claude.ai.
+            mcp_client_info_name=analytics_name or "Unknown",
+            client_surface=surface,
+            client_name_source=(
+                "request_meta"
+                if request_name
+                else (
+                    "handshake"
+                    if handshake_name
+                    else ("last_surface" if fallback_surface else None)
+                )
+            ),
+            protocol_version=protocol_version,
+            auth_method=token_data.get("authMethod") or "oauth",
+        )
 
         # Replay body to the MCP handler: yield the buffered body once, then
         # hand back the real `receive`.
@@ -883,160 +933,89 @@ class MCPRoutingMiddleware:
                     rpc_method or "?",
                 )
 
-        # After the request is handled, report the tool call.
+        # After the request is handled, report what the SDK could not see.
         #
-        # #681 removed the Firestore `mcp_tool_calls` write on the grounds that
-        # "PostHog already covers tool-usage analytics". It did not — the agent
-        # service had no PostHog at all until this branch. This is the capture
-        # that makes that statement true, so tool-level usage survives the
-        # collection's retirement instead of going dark with it.
-        #
-        # Deliberately NOT part of the activation funnel — read-only tools
-        # (list_posts, list_workspaces, get_post) dominate the volume. Exclude
-        # `mcp_tool_invoked` from funnel queries; use it for tool-level adoption.
-        #
-        # `client_name` is the OAuth registration name, memoized per pod, so it
-        # matches every other event. Reporting `_CLIENT_NAME_CACHE` here was a
-        # bug: that holds the MCP handshake name, which differs per subsystem
-        # and is last-write-wins, so which name a tool call carried was a race.
-        #
-        # `status` / `duration_ms` are what turn this from a usage counter into
-        # something operable: without them the data cannot separate a user who
-        # never called a tool from one whose every call failed, and those need
-        # opposite fixes. A failure additionally files an `$exception`, because
-        # error tracking only sees
-        # exceptions, not properties on a product event.
-        if client_id and isinstance(parsed_body, dict):
+        # `$mcp_tool_call` itself is captured by the PostHog SDK inside the
+        # call (`app/analytics/mcp_sdk.py`). What stays here is the part only
+        # the HTTP response knows: a call refused before any handler ran
+        # (protocol errors, a 413, an unknown tool) is sent as `$mcp_tool_call`
+        # too, and transport/protocol failures still file an `$exception`,
+        # because nothing in-process saw them.
+        await mcp_sdk.drain()
+        tool_name = None
+        if is_tool_call:
             try:
-                if is_tool_call:
-                    raw_tool_name = (parsed_body.get("params") or {}).get("name", "unknown")
-                    # The property keeps what the client actually sent — knowing
-                    # which non-existent tool an LLM reached for is the useful
-                    # signal — but bounded in length so a hostile name cannot
-                    # bloat every event.
-                    tool_name = str(raw_tool_name)[:_MAX_TOOL_NAME_LENGTH]
-                    # The FINGERPRINT gets the bounded name. `params.name` is
-                    # client-supplied and unvalidated, and it flows into
-                    # `mcp_results.fingerprint()` below; without this fold, a
-                    # client calling a tool that does not exist files a brand-new
-                    # PostHog issue per name it invents.
-                    fingerprint_tool = (
-                        tool_name
-                        if tool_name in REGISTERED_TOOL_NAMES
-                        else "unregistered"
+                raw_tool_name = (parsed_body.get("params") or {}).get("name", "unknown")
+                # The property keeps what the client actually sent — knowing
+                # which non-existent tool an LLM reached for is the useful
+                # signal — but bounded in length so a hostile name cannot
+                # bloat every event.
+                tool_name = str(raw_tool_name)[:_MAX_TOOL_NAME_LENGTH]
+                # The FINGERPRINT gets the bounded name. `params.name` is
+                # client-supplied and unvalidated, and it flows into
+                # `mcp_results.fingerprint()` below; without this fold, a
+                # client calling a tool that does not exist files a brand-new
+                # PostHog issue per name it invents.
+                fingerprint_tool = (
+                    tool_name
+                    if tool_name in REGISTERED_TOOL_NAMES
+                    else "unregistered"
+                )
+                outcome = mcp_results.read_tool_outcome(
+                    response_status,
+                    response_content_type,
+                    b"".join(response_chunks),
+                )
+                if not analytics_name and not fallback_surface:
+                    # Feeds the `mcp_unidentified_tool_calls` log metric,
+                    # whose alert fires when this becomes common.
+                    logger.info(
+                        "[mcp] tool call from unidentified client protocol=%s",
+                        protocol_version or "?",
                     )
-                    outcome = mcp_results.read_tool_outcome(
-                        response_status,
-                        response_content_type,
-                        b"".join(response_chunks),
-                    )
-                    handshake_name = _handshake_client_name(client_id)
-                    # The request's own `_meta` first: on the 2026-07-28
-                    # protocol there is no handshake to fall back on.
-                    analytics_name = request_name or handshake_name
-                    surface = client_surface(analytics_name)
-                    fallback_surface = None if analytics_name else _last_known_surface(client_id)
-                    if fallback_surface:
-                        surface = fallback_surface
-                    if not analytics_name and not fallback_surface:
-                        # Feeds the `mcp_unidentified_tool_calls` log metric,
-                        # whose alert fires when this becomes common.
-                        logger.info(
-                            "[mcp] tool call from unidentified client protocol=%s",
-                            protocol_version or "?",
-                        )
-                    await analytics.capture_async(
-                        distinct_id=token_data["userId"],
-                        event=events.MCP_TOOL_INVOKED,
-                        properties={
+                if not outcome.ok:
+                    mcp_sdk.capture_unhandled_tool_call(tool_name, outcome, duration_ms)
+                # `tool_reported` and `tool` are both excluded on purpose.
+                # Each was raised or caught inside the tool, so the bridge in
+                # `analytics/errors.py` has already filed it — with real stack
+                # frames, which a payload-synthesized exception cannot have.
+                # Filing either here as well would give one defect two issues
+                # under two fingerprints. `transport` and `protocol` stay
+                # reported — nothing in-process saw those.
+                #
+                # A 413 is the body limit above refusing a file bigger than
+                # any we accept. The user's file, not our code: counted on the
+                # event, never filed.
+                if (
+                    not outcome.ok
+                    and outcome.kind not in ("tool_reported", "tool")
+                    and not mcp_results.is_oversized_request(outcome)
+                ):
+                    await analytics.capture_exception_async(
+                        token_data["userId"],
+                        mcp_results.exception_for(outcome, tool_name),
+                        {
                             "tool_name": tool_name,
                             "client_id": client_id,
-                            "client_name": _canonical_client_name(client_id),
-                            # Handshake name and the app it maps to. Without
-                            # these a tool call from Claude Code is "Claude",
-                            # indistinguishable from claude.ai.
-                            "mcp_client_info_name": analytics_name or "Unknown",
-                            "client_surface": surface,
-                            "client_name_source": (
-                                "request_meta"
-                                if request_name
-                                else (
-                                    "handshake"
-                                    if handshake_name
-                                    else ("last_surface" if fallback_surface else None)
-                                )
-                            ),
-                            "protocol_version": protocol_version,
-                            "auth_method": token_data.get("authMethod") or "oauth",
-                            "status": "ok" if outcome.ok else "error",
+                            "client_name": _canonical_client_name(client_id) if client_id else None,
                             "error_kind": outcome.kind,
                             "error_code": outcome.code,
-                            "error_message": outcome.message,
-                            # Separates "the model asked for a post that does
-                            # not exist" from "create_post is broken". Both are
-                            # `status: error`; only one is worth a chart alert.
-                            "failure_class": (
-                                None
-                                if outcome.ok
-                                else ("expected" if outcome.expected else "unexpected")
-                            ),
                             "duration_ms": duration_ms,
-                        },
-                        # Stall detection for the MCP surface, which is where
-                        # this product is actually used. "Connected an AI months
-                        # ago, has not called a tool since" is a churn signal, and
-                        # it cannot be read off an event in a rolling window —
-                        # the absence of an event looks identical to never having
-                        # connected at all. Last-write-wins is exactly right here.
-                        set_properties={
-                            "mcp_last_tool_at": datetime.now(timezone.utc).isoformat(),
-                            "mcp_last_tool_name": tool_name,
-                            "mcp_last_client_surface": surface,
+                            "$exception_fingerprint": mcp_results.fingerprint(
+                                outcome, fingerprint_tool
+                            ),
                         },
                     )
-                    # `tool_reported` and `tool` are both excluded on purpose.
-                    # Each was raised or caught inside the tool, so the bridge in
-                    # `analytics/errors.py` has already filed it — with real stack
-                    # frames, which a payload-synthesized exception cannot have.
-                    # `tool_reported` is a `{"error": ...}` the tool returned;
-                    # `tool` is an `isError` response the SDK synthesized after the
-                    # tool raised. Filing either here as well would give one defect
-                    # two issues under two fingerprints, and split its occurrence
-                    # count in half. `transport` and `protocol` stay reported —
-                    # nothing in-process saw those.
-                    #
-                    # A 413 is the body limit above refusing a file bigger than
-                    # any we accept. The user's file, not our code: counted on the
-                    # event, never filed.
-                    if (
-                        not outcome.ok
-                        and outcome.kind not in ("tool_reported", "tool")
-                        and not mcp_results.is_oversized_request(outcome)
-                    ):
-                        await analytics.capture_exception_async(
-                            token_data["userId"],
-                            mcp_results.exception_for(outcome, tool_name),
-                            {
-                                "tool_name": tool_name,
-                                "client_id": client_id,
-                                "client_name": _canonical_client_name(client_id),
-                                "error_kind": outcome.kind,
-                                "error_code": outcome.code,
-                                "duration_ms": duration_ms,
-                                "$exception_fingerprint": mcp_results.fingerprint(
-                                    outcome, fingerprint_tool
-                                ),
-                            },
-                        )
             except Exception:
                 # Telemetry must never break request handling — but it must not
-                # vanish either. This block wraps the `capture_exception_async`
-                # above, so a bare `pass` erased the report AND the event that
-                # would have hinted at it, leaving a failed tool call with no
-                # trace anywhere. `logger.exception` keeps the request alive and
+                # vanish either. `logger.exception` keeps the request alive and
                 # still reaches the bridge, which is under `app.main` and so is
                 # not excluded from itself.
                 logger.exception("[mcp] telemetry block failed for tool %s", tool_name)
+
+        # Cloud Run takes CPU away once the request ends, so events batched by
+        # the SDK go now or possibly never.
+        await mcp_sdk.flush()
 
 
 # No /docs, /redoc or /openapi.json. Nothing consumes them — MCP clients discover tools over
@@ -1075,6 +1054,12 @@ app.include_router(uploads_router)
 
 # Add MCP middleware (runs before FastAPI routing)
 app.add_middleware(MCPRoutingMiddleware)
+# Outermost, so it sees `initialize` first and its header reaches the client.
+# We are stateless and Cloud Run has no sticky sessions, so without it every
+# request on the 2025-11-25 protocol is its own PostHog session and loses the
+# client's handshake name. It mints a self-describing `Mcp-Session-Id` the
+# client replays; our transport ignores the header. `/mcp` only.
+app.add_middleware(mcp_sdk.McpOnlySessionMiddleware)
 
 
 @app.exception_handler(Exception)

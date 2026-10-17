@@ -26,8 +26,17 @@ import json
 from contextlib import asynccontextmanager
 
 import anyio
+import pytest
 
+from app.analytics import mcp_sdk
 from app.main import MCPRoutingMiddleware
+
+
+@pytest.fixture(autouse=True)
+def _no_firestore_for_analytics(monkeypatch):
+    # Every request now resolves `is_internal` for PostHog before the call,
+    # which reads Firestore; this suite does not run against it.
+    monkeypatch.setattr(mcp_sdk, "_standard_properties", lambda uid, props: dict(props or {}))
 
 _META = {
     "io.modelcontextprotocol/protocolVersion": "2026-07-28",

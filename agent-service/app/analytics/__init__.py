@@ -168,7 +168,7 @@ def capture_exception(
     kind of event: it feeds Error Tracking, which groups exceptions into issues,
     and issues are what Self-driving reads when it decides whether there is a
     fix worth opening a pull request for. A tool failure recorded only as a
-    property on ``mcp_tool_invoked`` is queryable but invisible to all of that.
+    property on ``$mcp_tool_call`` is queryable but invisible to all of that.
 
     These exceptions are synthesized from a response payload rather than caught
     off a raised error, so they arrive with no stack trace. Grouping therefore

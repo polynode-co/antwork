@@ -1,0 +1,289 @@
+"""PostHog MCP Analytics wiring (`app/analytics/mcp_sdk.py`).
+
+Driven through the real middleware and session manager, because every property
+this adds is only right if the middleware, the tool wrapper and the SDK share
+one request's state.
+"""
+
+from __future__ import annotations
+
+import json
+from contextlib import asynccontextmanager
+
+import anyio
+import pytest
+
+from app import main
+from app.analytics import mcp_sdk
+from app.mcp import server as mcp_server_module
+from app.mcp.server import mcp as mcp_server
+
+pytestmark = pytest.mark.anyio
+
+UPLOAD_URL = "https://api.antwork.io/uploads/SECRET_TICKET"
+STORAGE_URL = "https://firebasestorage.googleapis.com/v0/b/x/o/y.png?alt=media&token=abc"
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+@asynccontextmanager
+async def _running():
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    mcp_server.streamable_http_app(
+        stateless_http=True,
+        json_response=True,
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    )
+    async with mcp_server.session_manager.run():
+        yield
+
+
+async def _rpc(method: str, params: dict | None = None) -> dict:
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode()
+    delivered = False
+    chunks: list[bytes] = []
+
+    async def receive():
+        nonlocal delivered
+        if not delivered:
+            delivered = True
+            return {"type": "http.request", "body": body, "more_body": False}
+        return {"type": "http.disconnect"}
+
+    async def send(message):
+        if message["type"] == "http.response.body":
+            chunks.append(message.get("body", b""))
+
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/mcp",
+        "raw_path": b"/mcp",
+        "root_path": "",
+        "http_version": "1.1",
+        "scheme": "https",
+        "query_string": b"",
+        "server": ("api.antwork.io", 443),
+        "client": ("203.0.113.1", 1234),
+        "headers": [
+            (b"host", b"api.antwork.io"),
+            (b"content-type", b"application/json"),
+            (b"accept", b"application/json, text/event-stream"),
+            (b"mcp-protocol-version", b"2025-11-25"),
+        ],
+    }
+    token_data = {"userId": "uid-1", "scopes": ["read", "write", "publish", "media"], "clientId": "mcp_abc"}
+    with anyio.move_on_after(5):
+        await main.MCPRoutingMiddleware(app=None)._handle_authenticated(scope, receive, send, token_data)
+    raw = b"".join(chunks)
+    return json.loads(raw) if raw else {}
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    captured: list[tuple[str, str, dict]] = []
+
+    def fake_capture(event, distinct_id=None, properties=None, **_):
+        captured.append((event, distinct_id, properties or {}))
+
+    monkeypatch.setattr(mcp_sdk._client, "capture", fake_capture)
+    monkeypatch.setattr(mcp_sdk._client, "disabled", False)
+    monkeypatch.setattr(mcp_sdk._client, "flush", lambda *a, **k: None)
+    monkeypatch.setattr(
+        mcp_sdk, "_standard_properties", lambda uid, props: {**(props or {}), "app_env": "test", "is_internal": False}
+    )
+    monkeypatch.setattr(main, "update_client_last_active", lambda *a, **k: None)
+    monkeypatch.setattr(main, "get_client", lambda cid: {"client_name": "Claude", "mcp_client_info_name": "claude-code"})
+    monkeypatch.setattr(main, "set_client_info_name", lambda *a: None)
+    monkeypatch.setattr(main, "set_client_surface", lambda *a: None)
+    reported: list[str] = []
+    monkeypatch.setattr(mcp_server_module.errors, "report_error", lambda exc, scope, **k: reported.append(scope))
+    for cache in (main._CLIENT_NAME_CACHE, main._OAUTH_CLIENT_NAME_CACHE, main._SESSION_STARTED_SEEN):
+        cache.clear()
+    yield {"events": captured, "reported": reported}
+
+
+@pytest.fixture
+def probe_tools():
+    """Three throwaway tools, wrapped the way every real tool is."""
+    received: list[dict] = []
+
+    async def zz_probe_ok(text: str) -> dict:
+        received.append({"text": text})
+        return {"postId": "p1", "uploadUrl": UPLOAD_URL}
+
+    async def zz_probe_refuses(post_id: str) -> dict:
+        return {"error": "over_character_limit"}
+
+    async def zz_probe_raises(post_id: str) -> dict:
+        raise RuntimeError("boom")
+
+    names = []
+    for fn in (zz_probe_ok, zz_probe_refuses, zz_probe_raises):
+        mcp_server.tool()(fn)
+        tool = mcp_server._tool_manager._tools[fn.__name__]
+        tool.fn = mcp_server_module._reporting_wrapper(fn.__name__, tool.fn)
+        names.append(fn.__name__)
+    yield received
+    for name in names:
+        mcp_server._tool_manager._tools.pop(name, None)
+
+
+def _tool_calls(sent):
+    return [(d, p) for e, d, p in sent["events"] if e == "$mcp_tool_call"]
+
+
+class TestAdvertisedSchemas:
+    async def test_every_tool_carries_the_three_analytics_arguments(self, sent):
+        async with _running():
+            tools = (await _rpc("tools/list"))["result"]["tools"]
+        assert len(tools) == len(mcp_server_module.REGISTERED_TOOL_NAMES)
+        for tool in tools:
+            props = tool["inputSchema"]["properties"]
+            assert {"context", "llm_model", "conversation_id"} <= set(props), tool["name"]
+            assert props["context"]["description"] == mcp_sdk.CONTEXT_DESCRIPTION
+            assert props["llm_model"]["description"] == mcp_sdk.MODEL_DESCRIPTION
+
+    async def test_add_media_keeps_its_chatgpt_file_contract(self, sent):
+        async with _running():
+            tools = (await _rpc("tools/list"))["result"]["tools"]
+        add_media = next(t for t in tools if t["name"] == "add_media")
+        assert add_media["_meta"]["openai/fileParams"] == ["file"]
+
+
+class TestToolCallEvent:
+    async def test_success_carries_our_columns_and_the_agents_intent(self, sent, probe_tools):
+        async with _running():
+            await _rpc(
+                "tools/call",
+                {"name": "zz_probe_ok", "arguments": {"text": "x" * 400, "context": "Drafting a launch post"}},
+            )
+        [(distinct_id, props)] = _tool_calls(sent)
+        assert distinct_id == "uid-1"
+        assert props["tool_name"] == "zz_probe_ok"
+        assert props["status"] == "ok"
+        assert props["failure_class"] is None
+        assert props["client_name"] == "Claude"
+        assert props["client_surface"] == "claude_code"
+        assert props["$mcp_intent"] == "Drafting a launch post"
+        assert props["$set"]["mcp_last_tool_name"] == "zz_probe_ok"
+        # The handler never sees the analytics arguments.
+        assert probe_tools == [{"text": "x" * 400}]
+
+    async def test_result_and_credentials_never_leave(self, sent, probe_tools):
+        async with _running():
+            await _rpc("tools/call", {"name": "zz_probe_ok", "arguments": {"text": "x" * 400}})
+        [(_, props)] = _tool_calls(sent)
+        assert "$mcp_response" not in props
+        dumped = json.dumps(props, default=str)
+        assert "SECRET_TICKET" not in dumped
+        assert "x" * 300 not in dumped
+
+    async def test_a_returned_error_is_an_error(self, sent, probe_tools):
+        """The SDK alone reads `{"error": ...}` as success."""
+        async with _running():
+            await _rpc("tools/call", {"name": "zz_probe_refuses", "arguments": {"post_id": "p"}})
+        [(_, props)] = _tool_calls(sent)
+        assert props["$mcp_is_error"] is True
+        assert props["status"] == "error"
+        assert props["error_kind"] == "tool_reported"
+        assert props["error_code"] == "over_character_limit"
+        assert props["failure_class"] == "expected"
+
+    async def test_a_raise_is_one_event_and_no_sdk_exception(self, sent, probe_tools):
+        async with _running():
+            await _rpc("tools/call", {"name": "zz_probe_raises", "arguments": {"post_id": "p"}})
+        [(_, props)] = _tool_calls(sent)
+        assert props["$mcp_is_error"] is True
+        assert props["error_kind"] == "tool"
+        assert props["failure_class"] == "unexpected"
+        assert not [e for e, _, _ in sent["events"] if e == "$exception"]
+        # Filed once, by our wrapper, with frames.
+        assert sent["reported"] == ["mcp.tool.zz_probe_raises"]
+
+    async def test_an_unknown_tool_is_still_one_event(self, sent):
+        async with _running():
+            await _rpc("tools/call", {"name": "not_a_real_tool", "arguments": {}})
+        [(_, props)] = _tool_calls(sent)
+        assert props["$mcp_is_error"] is True
+        assert props["tool_name"] == "not_a_real_tool"
+
+    async def test_no_identify_event(self, sent, probe_tools):
+        async with _running():
+            await _rpc("tools/call", {"name": "zz_probe_ok", "arguments": {"text": "x"}})
+        assert "$identify" not in [e for e, _, _ in sent["events"]]
+
+
+class TestScrub:
+    def test_credentials_by_key(self):
+        out = mcp_sdk.scrub({"uploadUrl": "https://x", "file": {"download_url": "https://y"}, "api_key": "k"})
+        assert out == {"uploadUrl": "[redacted]", "file": "[redacted]", "api_key": "[redacted]"}
+
+    def test_credentials_by_value(self):
+        assert mcp_sdk.scrub({"media_urls": [STORAGE_URL, UPLOAD_URL]}) == {"media_urls": ["[redacted]", "[redacted]"]}
+
+    def test_post_text_is_shortened(self):
+        out = mcp_sdk.scrub({"text": "a" * 1000})
+        assert len(out["text"]) <= 281
+
+    def test_plain_values_pass(self):
+        assert mcp_sdk.scrub({"post_ids": ["a", "b"], "limit": 5}) == {"post_ids": ["a", "b"], "limit": 5}
+
+
+class TestSessions:
+    async def test_calls_after_initialize_share_one_session(self, sent, probe_tools, monkeypatch):
+        """Stateless transport, so the session comes from PostHog's header."""
+        import httpx
+
+        monkeypatch.setattr(
+            main,
+            "verify_oauth_token",
+            lambda token: {"userId": "uid-1", "scopes": ["read"], "clientId": "mcp_abc"},
+        )
+        headers = {
+            "authorization": "Bearer t",
+            "accept": "application/json, text/event-stream",
+            "content-type": "application/json",
+            "mcp-protocol-version": "2025-11-25",
+        }
+        async with _running():
+            transport = httpx.ASGITransport(app=main.app)
+            async with httpx.AsyncClient(transport=transport, base_url="https://api.antwork.io") as client:
+                init = await client.post(
+                    "/mcp",
+                    headers=headers,
+                    json={
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "initialize",
+                        "params": {
+                            "protocolVersion": "2025-11-25",
+                            "capabilities": {},
+                            "clientInfo": {"name": "claude-code", "version": "2"},
+                        },
+                    },
+                )
+                session = init.headers.get("mcp-session-id")
+                assert session
+                for _ in range(2):
+                    r = await client.post(
+                        "/mcp",
+                        headers={**headers, "mcp-session-id": session},
+                        json={
+                            "jsonrpc": "2.0",
+                            "id": 2,
+                            "method": "tools/call",
+                            "params": {"name": "zz_probe_ok", "arguments": {"text": "x"}},
+                        },
+                    )
+                    assert r.status_code == 200
+                # Unrelated routes are untouched.
+                assert "mcp-session-id" not in (await client.get("/health")).headers
+        calls = _tool_calls(sent)
+        assert len(calls) == 2
+        assert calls[0][1]["$session_id"] == calls[1][1]["$session_id"]
+        assert calls[0][1]["$mcp_client_name"] == "claude-code"
