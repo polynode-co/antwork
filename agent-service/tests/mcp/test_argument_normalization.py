@@ -107,6 +107,64 @@ class TestConnectedPlatformsError:
         assert "connect" in result["error"].lower()
 
 
+class TestPlatformFromAccountId:
+    """An `account_id` names its platform, so `get_post_context` needs nothing else.
+
+    On 2026-10-17 a new user's agent sent `account_id` alone, got "needs a
+    `platform`", and retried with the platform it already knew.
+    """
+
+    ACCOUNT = {"workspaceId": "ws1", "platform": "facebook", "isActive": True}
+
+    def _stub_account(self, monkeypatch, acc):
+        monkeypatch.setattr(
+            "app.firestore.social_accounts.get_social_account", lambda _id: acc
+        )
+
+    def test_the_resolver_takes_the_platform_from_the_account(self, monkeypatch):
+        self._stub_account(monkeypatch, dict(self.ACCOUNT))
+        acc = server._resolve_account_for_platform("ws1", None, "fb1")
+        assert (acc["id"], acc["platform"]) == ("fb1", "facebook")
+
+    def test_a_platform_that_disagrees_is_still_refused(self, monkeypatch):
+        self._stub_account(monkeypatch, dict(self.ACCOUNT))
+        assert "error" in server._resolve_account_for_platform("ws1", "x", "fb1")
+
+    def test_another_workspaces_account_is_refused(self, monkeypatch):
+        self._stub_account(monkeypatch, {**self.ACCOUNT, "workspaceId": "ws2"})
+        assert "error" in server._resolve_account_for_platform("ws1", None, "fb1")
+
+    async def test_get_post_context_answers_without_platform(self, monkeypatch):
+        async def wid(_w):
+            return "ws1"
+
+        async def passthrough(payload, *_a, **_k):
+            return payload
+
+        async def empty(*_a, **_k):
+            return {}
+
+        async def no_posts(*_a, **_k):
+            return {"fb1": []}
+
+        self._stub_account(monkeypatch, dict(self.ACCOUNT))
+        monkeypatch.setattr(server, "_resolve_wid", wid)
+        monkeypatch.setattr(server, "get_workspace", lambda _w: {"name": "Mine"})
+        monkeypatch.setattr(server, "_context_posts_for_accounts", no_posts)
+        monkeypatch.setattr(server, "_pinterest_board_context", empty)
+        monkeypatch.setattr(server, "_daily_cap_context", empty)
+        monkeypatch.setattr(server, "_cap_tier", lambda _u: "free")
+        monkeypatch.setattr(server, "get_user_id", lambda: "u1")
+        monkeypatch.setattr(server, "_stamp_connections", passthrough)
+        monkeypatch.setattr(server, "_with_first_draft_hint", passthrough)
+
+        out = await server.get_post_context(account_id="fb1")
+
+        assert "error" not in out
+        assert out["account"]["platform"] == "facebook"
+        assert out["account"]["accountId"] == "fb1"
+
+
 class TestGetPostContextSignature:
     def test_platform_is_optional(self):
         # The premise of the fix: `platform` must have a default at the schema

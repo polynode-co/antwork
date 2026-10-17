@@ -1819,7 +1819,7 @@ def _active_platform_accounts(wid: str, platform: str) -> list[dict]:
     return candidates
 
 
-def _resolve_account_for_platform(wid: str, platform: str, account_id: str | None) -> dict:
+def _resolve_account_for_platform(wid: str, platform: str | None, account_id: str | None) -> dict:
     """Resolve the target social account for the drafting tools.
 
     Used by `get_post_context`. Returns the account dict on success, or an error dict
@@ -1832,15 +1832,22 @@ def _resolve_account_for_platform(wid: str, platform: str, account_id: str | Non
     use, then retry with an explicit `account_id` — no separate
     `list_social_accounts` round-trip needed. With exactly one account it
     auto-resolves to it.
+
+    `platform` may be None only with an `account_id`: the account already
+    names its platform, so asking the model for it too only cost a round trip.
     """
     from app.firestore.social_accounts import get_social_account
 
     if account_id:
         acc = get_social_account(account_id)
-        if not acc or acc.get("workspaceId") != wid or acc.get("platform") != platform:
-            return {"error": f"No active {platform} account '{account_id}' in this workspace."}
-        if not acc.get("isActive"):
-            return {"error": f"No active {platform} account '{account_id}' in this workspace."}
+        label = f"{platform} account" if platform else "account"
+        if (
+            not acc
+            or acc.get("workspaceId") != wid
+            or (platform and acc.get("platform") != platform)
+            or not acc.get("isActive")
+        ):
+            return {"error": f"No active {label} '{account_id}' in this workspace."}
         acc["id"] = account_id
         return acc
 
@@ -2130,8 +2137,8 @@ async def get_post_context(
 
     Args:
         platform: "linkedin", "x", "facebook", "instagram", "threads",
-            "tiktok", "youtube" or "pinterest". Omitted, the error lists the
-            connected platforms and accounts.
+            "tiktok", "youtube" or "pinterest". Implied by `account_id`.
+            With neither, the error lists the connected platforms and accounts.
         account_ids: Several accounts at once (a campaign): an `accounts`
             list, each with its own recent posts (fewer per account).
             Overrides `platform` / `account_id`.
@@ -2147,7 +2154,7 @@ async def get_post_context(
     if account_ids:
         return await _multi_account_context(wid, account_ids)
 
-    if platform is None:
+    if platform is None and not account_id:
         # `platform` now has a schema default, so the SDK accepts a no-argument
         # call and this body runs. Answer it the way the workspace and account
         # ladders do: a readable error that carries the choices, so the model
@@ -2155,13 +2162,15 @@ async def get_post_context(
         # failure.
         return await asyncio.to_thread(_connected_platforms_error, wid)
 
-    err = _validate_platforms([platform])
-    if err:
-        return {"error": err}
+    if platform is not None:
+        err = _validate_platforms([platform])
+        if err:
+            return {"error": err}
 
     account = await asyncio.to_thread(_resolve_account_for_platform, wid, platform, account_id)
     if account.get("error"):
         return account
+    platform = platform or account.get("platform", "")
 
     sid = account["id"]
     workspace = await asyncio.to_thread(get_workspace, wid)
