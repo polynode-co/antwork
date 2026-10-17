@@ -1993,7 +1993,8 @@ export default function ComposePage() {
 
       const result = await response.json()
       if (!result.success) {
-        throw new Error(result.error || 'Failed to create post')
+        // Every target was refused: the server's verdict, not a defect here.
+        throw new ApiResponseError(result.error || 'Failed to create post', response.status)
       }
 
       // Only `post_created` here. "Post now" queues a Cloud Task exactly like a
@@ -2184,7 +2185,8 @@ export default function ComposePage() {
 
       const result = await response.json()
       if (!result.success) {
-        throw new Error(result.error || 'Failed to schedule post')
+        // Every target was refused: the server's verdict, not a defect here.
+        throw new ApiResponseError(result.error || 'Failed to schedule post', response.status)
       }
 
       emitPostCreated(result, 'scheduled', finalMediaUrls.length)

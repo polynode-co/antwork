@@ -154,8 +154,17 @@ export async function POST(request: NextRequest) {
       if (writeRefusal) return writeRefusal;
     }
 
+    // Several targets and none went out: still 200 with per-target `posts`
+    // (callers read those), but say why at the top as well. Without it the
+    // composer had nothing to show but "Failed to create post" and filed that
+    // as a defect of ours (2026-10-17: X + Threads, both refused).
+    const refusals = result.queued.length === 0
+      ? Array.from(new Set(result.posts.map((p) => p.error).filter((e): e is string => Boolean(e))))
+      : [];
+
     return NextResponse.json({
       success: result.queued.length > 0,
+      ...(refusals.length > 0 ? { error: refusals.join(' ') } : {}),
       // Kept for the single-account callers that read it directly.
       postId: result.queued[0]?.postId,
       scheduledFor: scheduledDate.toISOString(),

@@ -363,6 +363,32 @@ describe('fan-out', () => {
  * fields out of, and each is produced by a mid-write failure rather than by
  * validation, which is the part of the route hardest to move safely.
  */
+describe('fan-out where every target is refused after validation', () => {
+  it('stays 200 with per-target posts, and says why at the top', async () => {
+    const quotaError = () =>
+      new (PostQuotaExceededError as new (q: unknown) => Error)({
+        plan: 'free',
+        used: 30,
+        limit: 30,
+        cycle: { start: new Date('2026-09-01'), end: new Date('2026-10-01') },
+      })
+    ;(commitPost as jest.Mock).mockRejectedValueOnce(quotaError()).mockRejectedValueOnce(quotaError())
+
+    const res = await post(base({ accountIds: ['acc-li', 'acc-x'] }))
+    const json = await res.json()
+
+    // 2026-10-17: the composer got `success: false` with no `error`, showed
+    // "Failed to create post" and filed it as a defect.
+    expect(res.status).toBe(200)
+    expect(json.success).toBe(false)
+    expect(json.posts.every((p: { status: string }) => p.status !== 'queued')).toBe(true)
+    // Two identical refusals read as one sentence, not the same one twice.
+    expect(json.error).toBe(
+      "You've used all 30 posts on the free plan for this cycle. Upgrade, or delete a scheduled post to free a slot.",
+    )
+  })
+})
+
 describe('single-target failure shapes', () => {
   it('429s with the quota code, counts and cycle end when the plan is spent', async () => {
     ;(commitPost as jest.Mock).mockRejectedValueOnce(
