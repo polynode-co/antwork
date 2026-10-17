@@ -172,27 +172,21 @@ def captured(monkeypatch):
     main._CLIENT_SURFACE_READ.clear()
     main._CLIENT_NAME_CACHE.clear()
     main._OAUTH_CLIENT_NAME_CACHE.clear()
-    main._SESSION_STARTED_SEEN.clear()
     yield {"events": events, "persisted": persisted, "surfaces": surfaces}
     main._CLIENT_SURFACE_WRITTEN.clear()
     main._CLIENT_SURFACE_READ.clear()
     main._CLIENT_NAME_CACHE.clear()
     main._OAUTH_CLIENT_NAME_CACHE.clear()
-    main._SESSION_STARTED_SEEN.clear()
 
 
 class TestThroughTheMiddleware:
-    async def test_discover_opens_a_session_with_the_app_named(self, captured):
+    async def test_discover_teaches_the_web_app_the_client(self, captured):
         async with _running_session_manager():
             await _drive("server/discover", {})
-        sessions = [p for e, p, _ in captured["events"] if e == "mcp_session_started"]
-        assert len(sessions) == 1
-        assert sessions[0]["mcp_client_info_name"] == "claude-ai"
-        assert sessions[0]["client_surface"] == "claude_web"
-        assert sessions[0]["protocol_version"] == "2026-07-28"
         # The web app learns the app too, so it can tell Claude Code from claude.ai.
         assert [s for _, s in captured["surfaces"]] == ["claude_web"]
-        assert sessions[0]["rpc_method"] == "server/discover"
+        # The removed per-handshake event stays removed.
+        assert "mcp_session_started" not in [e for e, _, _ in captured["events"]]
 
     async def test_tool_call_reports_the_app_from_meta(self, captured):
         async with _running_session_manager():

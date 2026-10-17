@@ -102,7 +102,7 @@ def sent(monkeypatch):
     monkeypatch.setattr(main, "set_client_surface", lambda *a: None)
     reported: list[str] = []
     monkeypatch.setattr(mcp_server_module.errors, "report_error", lambda exc, scope, **k: reported.append(scope))
-    for cache in (main._CLIENT_NAME_CACHE, main._OAUTH_CLIENT_NAME_CACHE, main._SESSION_STARTED_SEEN):
+    for cache in (main._CLIENT_NAME_CACHE, main._OAUTH_CLIENT_NAME_CACHE):
         cache.clear()
     yield {"events": captured, "reported": reported}
 

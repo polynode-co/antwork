@@ -40,7 +40,7 @@ p AS (
 ai AS (
   SELECT DISTINCT distinct_id AS uid
   FROM events
-  WHERE event IN ('mcp_session_started', 'mcp_tool_invoked', '$mcp_tool_call')
+  WHERE event IN ('mcp_session_started', 'mcp_tool_invoked', '$mcp_tools_list', '$mcp_tool_call')
     AND timestamp > now() - INTERVAL 400 DAY
 ),
 seg AS (

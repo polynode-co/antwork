@@ -18,7 +18,7 @@ from starlette.responses import Response as StarletteResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
-from app.analytics import errors, events, mcp_results, mcp_sdk
+from app.analytics import errors, mcp_results, mcp_sdk
 from app.analytics.client_identity import request_client_name, request_protocol_version
 from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT, NEXTJS_PUBLIC_URL
@@ -278,10 +278,6 @@ def _last_known_surface(client_id: str) -> str | None:
         _CLIENT_SURFACE_READ[client_id] = surface
     return surface if surface and surface not in ("unknown", "other") else None
 
-# Emitted `mcp_session_started` keyed by (user_id, client_id) -> monotonic time.
-# See `_should_emit_session_started`.
-_SESSION_STARTED_SEEN: dict[tuple[str, str], float] = {}
-_SESSION_DEDUP_WINDOW_SECONDS = 30 * 60
 
 # API-key Bearer tokens (see `app/mcp/api_keys.py`). Failed attempts are limited
 # per client address, so a key-guessing sweep is slow and costs one Firestore
@@ -375,34 +371,6 @@ def _handshake_client_name(client_id: str) -> str | None:
         _CLIENT_NAME_CACHE[client_id] = name
         return name
     return None
-
-
-def _should_emit_session_started(user_id: str, client_id: str) -> bool:
-    """Collapse a burst of `initialize` handshakes into one session event.
-
-    A single Claude.ai connection handshakes several times in a few seconds
-    (one per client subsystem), so emitting per handshake inflated the session
-    count roughly threefold — and by a multiplier that varies per client, which
-    is worse than a constant one because it cannot be corrected for.
-
-    Deliberately in-process and approximate: a pod restart or a second pod can
-    still let a duplicate through. Trading exactness for a dedup that costs no
-    round-trip, since the number this feeds is "is this user still using their
-    AI", where a rare double-count is tolerable and a 3x one is not.
-    """
-    key = (user_id, client_id)
-    now = time.monotonic()
-    last = _SESSION_STARTED_SEEN.get(key)
-    if last is not None and (now - last) < _SESSION_DEDUP_WINDOW_SECONDS:
-        return False
-    _SESSION_STARTED_SEEN[key] = now
-    # Bound growth: entries are only useful inside the window.
-    if len(_SESSION_STARTED_SEEN) > 1000:
-        cutoff = now - _SESSION_DEDUP_WINDOW_SECONDS
-        for k, ts in list(_SESSION_STARTED_SEEN.items()):
-            if ts < cutoff:
-                del _SESSION_STARTED_SEEN[k]
-    return True
 
 
 async def _read_request_body(receive: Receive) -> bytes:
@@ -741,48 +709,6 @@ class MCPRoutingMiddleware:
                     # sessions have no `oauth_clients` document to persist to.
                     if not is_api_key_client(client_id):
                         await asyncio.to_thread(set_client_info_name, client_id, name)
-            # One event per MCP session, which is what "is this user still
-            # using Antwork through their AI?" actually means. Tool-level
-            # volume is a separate event (`$mcp_tool_call`, from the SDK) so that
-            # read-only tools cannot swamp the activation funnel.
-            #
-            # A session opens with `initialize` on the 2025-11-25 protocol and
-            # with `server/discover` on the stateless 2026-07-28 one, which has
-            # no `initialize` at all. Counting only the first made most
-            # current Claude and ChatGPT connections invisible here.
-            #
-            # Deduped: a single connection handshakes once per client
-            # subsystem, so one event per handshake counted ~3x.
-            if rpc_method in ("initialize", "server/discover") and _should_emit_session_started(
-                token_data["userId"], client_id
-            ):
-                # The name for analytics comes off the request itself, never
-                # from the UI-routing cache when the request carries one. See
-                # `app/analytics/client_identity.py`.
-                session_name = request_name or _CLIENT_NAME_CACHE.get(client_id)
-                await analytics.capture_async(
-                    distinct_id=token_data["userId"],
-                    event=events.MCP_SESSION_STARTED,
-                    properties={
-                        "client_id": client_id,
-                        # OAuth registration name, so this groups with
-                        # `ai_client_connected` and `$mcp_tool_call`.
-                        "client_name": _canonical_client_name(client_id),
-                        # The handshake name, kept separately for debugging
-                        # — it varies per subsystem and must never be the
-                        # thing a per-client breakdown groups on.
-                        "mcp_client_info_name": session_name or "Unknown",
-                        # The app, not the connection: Claude Code users who
-                        # added the connector on claude.ai register as
-                        # "Claude", so only this tells them apart. See
-                        # `app/analytics/client_surface.py`.
-                        "client_surface": client_surface(session_name),
-                        "protocol_version": protocol_version,
-                        "rpc_method": rpc_method,
-                        # oauth | api_key. The key itself never travels.
-                        "auth_method": token_data.get("authMethod") or "oauth",
-                    },
-                )
             # The name THIS request carries comes first. The stateless
             # 2026-07-28 protocol has no `initialize`, so claude.ai names
             # itself only in `_meta`; reading the handshake alone left every

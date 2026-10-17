@@ -145,7 +145,7 @@ export async function callTool(name: string, args: Record<string, unknown>): Pro
 /**
  * Optional in stateless mode — the server pre-marks the session initialized —
  * but it is what populates `clientInfo.name` for the connected-clients list and
- * the `mcp_session_started` analytics event. One round trip on login only.
+ * the client name on PostHog's MCP events. One round trip on login only.
  */
 export async function initialize(): Promise<void> {
   const token = await accessToken()

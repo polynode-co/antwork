@@ -55,7 +55,10 @@ AI_CLIENT_RECONNECT_REQUIRED = "ai_client_reconnect_required"
 # TTL. Do not read a low disconnect count as low churn.
 AI_CLIENT_DISCONNECTED = "ai_client_disconnected"
 
-MCP_SESSION_STARTED = "mcp_session_started"
+# `mcp_session_started` (one per MCP handshake, deduped) was removed on
+# 2026-10-17. It tracked a client process loading the connector, not a person
+# acting, and PostHog's `$mcp_tools_list` now records the same thing on both
+# protocols. Its history stays queryable under the old name.
 
 # Tool-level usage is PostHog's own `$mcp_tool_call`, captured by the
 # `posthog.mcp` SDK (`app/analytics/mcp_sdk.py`) since 2026-10-17. It replaced
