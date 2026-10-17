@@ -2023,6 +2023,23 @@ export default function ComposePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
 
+  // One send at a time. Each call creates fresh post documents, so a second
+  // tap while the first request is in flight is a second post, not a retry:
+  // on 2026-10-16 three taps on the mobile schedule sheet (its button stays
+  // enabled until the request returns) scheduled the same reel three times,
+  // and all three went out. A ref, not state, because the taps land before
+  // React re-renders anything disabled.
+  const sendInFlightRef = React.useRef(false)
+  const sendOnce = useCallback(async (send: () => Promise<void>) => {
+    if (sendInFlightRef.current) return
+    sendInFlightRef.current = true
+    try {
+      await send()
+    } finally {
+      sendInFlightRef.current = false
+    }
+  }, [])
+
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
     if (!user?.uid || !workspaceId) {
@@ -2188,6 +2205,9 @@ export default function ComposePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
 
+  const guardedSchedule = useCallback(() => sendOnce(handleSchedule), [sendOnce, handleSchedule])
+  const guardedPostNow = useCallback(() => sendOnce(handlePostNow), [sendOnce, handlePostNow])
+
   // Only runs once a save exists: with nothing to age this would be a timer
   // re-rendering the editor every half minute for no visible change.
   useEffect(() => {
@@ -2340,9 +2360,9 @@ export default function ComposePage() {
               isSavingDraft={isSaving}
               mobilePreviewOpen={mobilePreviewOpen}
               onMobilePreviewOpenChange={setMobilePreviewOpen}
-              onPostNow={handlePostNow}
+              onPostNow={guardedPostNow}
               isPosting={isPublishing}
-              onSchedule={handleSchedule}
+              onSchedule={guardedSchedule}
               publishMode={publishMode}
               scheduledDate={scheduledDate}
               scheduledTime={scheduledTime}

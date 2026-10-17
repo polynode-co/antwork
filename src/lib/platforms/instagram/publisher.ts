@@ -2,6 +2,7 @@ import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
+import { PreflightRejectionError } from '../common/error-parser';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
@@ -290,7 +291,10 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     if (mediaUrlCount > 0) {
       throw new Error(`Instagram requires at least one image or video. ${mediaUrlCount} media URL(s) were provided but could not be processed. Please check that the media files exist and are accessible.`);
     } else {
-      throw new Error('Instagram requires at least one image or video. Please add media to your post.');
+      // Nothing attached at all: deterministic, so a refusal rather than an
+      // error. As a plain Error it would be retried and filed
+      // `publish:instagram:unclassified` on every attempt.
+      throw new PreflightRejectionError('Instagram requires at least one image or video. Please add media to your post.');
     }
   }
 

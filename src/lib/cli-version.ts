@@ -11,4 +11,4 @@
  * `test/unit/cli-version.test.ts` reads the real package.json and fails if this
  * drifts, so the copy cannot go stale unnoticed.
  */
-export const CLI_VERSION = '0.1.0'
+export const CLI_VERSION = '0.2.0'

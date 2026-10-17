@@ -181,7 +181,7 @@ export function MobileScheduleSheet({
   scheduledTime: string
   onDateChange: (date: string) => void
   onTimeChange: (time: string) => void
-  onSchedule: () => void
+  onSchedule: () => void | Promise<void>
 }) {
   const t = useTranslations('compose.mobile')
   const locale = useLocale()
@@ -193,6 +193,18 @@ export function MobileScheduleSheet({
   )
   const times = React.useMemo(() => suggestedTimes(posts), [posts])
   const [customTime, setCustomTime] = React.useState(false)
+  // The sheet stays open until the schedule request returns, so without this
+  // its button kept taking taps: three on 2026-10-16 scheduled one reel three
+  // times. The page guards the send as well; this is what the user sees.
+  const [submitting, setSubmitting] = React.useState(false)
+  const submit = async () => {
+    setSubmitting(true)
+    try {
+      await onSchedule()
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   // Open on tomorrow at the best time when nothing is chosen yet, so the
   // button is usable on the first tap.
@@ -310,8 +322,8 @@ export function MobileScheduleSheet({
           {past && <p className="font-sans text-[12.5px] text-danger">{t('inThePast')}</p>}
           <button
             type="button"
-            onClick={onSchedule}
-            disabled={!chosenLabel || past}
+            onClick={() => void submit()}
+            disabled={!chosenLabel || past || submitting}
             className={raisedClass('primary', 'w-full justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold disabled:opacity-45')}
           >
             <CalendarClock className="w-4 h-4" />

@@ -110,7 +110,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
   // Pinterest requires an image or video - check if we have media files
   if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
-    throw new Error('Pinterest requires an image or video. Please add media to your post.');
+    throw new PreflightRejectionError('Pinterest requires an image or video. Please add media to your post.');
   }
 
   // Find the first image or video file
