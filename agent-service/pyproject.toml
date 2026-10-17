@@ -44,7 +44,7 @@ dependencies = [
     # Exact: `posthog.mcp` (app/analytics/mcp_sdk.py) is a beta that hooks MCP
     # SDK internals and may change in a minor release. Bump deliberately, and
     # run tests/analytics/test_mcp_sdk.py when you do.
-    "posthog==7.67.0",
+    "posthog==7.69.0",
     "hypercorn>=0.17",
 ]
 
