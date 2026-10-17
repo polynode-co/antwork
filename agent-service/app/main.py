@@ -726,13 +726,13 @@ class MCPRoutingMiddleware:
             await _remember_client_surface(client_id, request_name or _CLIENT_NAME_CACHE.get(client_id))
 
         # Who is calling, for analytics. Resolved before the call because the
-        # PostHog SDK captures `$mcp_tool_call` inside it, and every one of its
-        # events carries these under the names `mcp_tool_invoked` used, so the
-        # two join into one series (`app/analytics/mcp_sdk.py`).
+        # PostHog SDK captures `$mcp_tool_call` inside it; these are the
+        # dimensions its own `$mcp_*` fields lack (`app/analytics/mcp_sdk.py`).
         #
         # `client_name` is the OAuth registration name, memoized per pod, so it
         # matches every other event. The handshake name differs per subsystem
-        # and is last-write-wins, so it is kept separately and never grouped on.
+        # and is last-write-wins; PostHog records it as `$mcp_client_name`, and
+        # here it only decides `client_surface`.
         #
         # The request's own `_meta` first: on the 2026-07-28 protocol there is
         # no handshake to fall back on. Looked up only when needed, because
@@ -751,20 +751,10 @@ class MCPRoutingMiddleware:
             token_data["userId"],
             client_id=client_id,
             client_name=_canonical_client_name(client_id) if client_id else None,
-            # Without these a tool call from Claude Code is "Claude",
-            # indistinguishable from claude.ai.
-            mcp_client_info_name=analytics_name or "Unknown",
+            # One label per app. Without it a tool call from Claude Code is
+            # "Claude", indistinguishable from claude.ai, and claude.ai alone
+            # splits across the several names it sends.
             client_surface=surface,
-            client_name_source=(
-                "request_meta"
-                if request_name
-                else (
-                    "handshake"
-                    if handshake_name
-                    else ("last_surface" if fallback_surface else None)
-                )
-            ),
-            protocol_version=protocol_version,
             auth_method=token_data.get("authMethod") or "oauth",
         )
 

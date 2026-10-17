@@ -155,7 +155,7 @@ def captured(monkeypatch):
     monkeypatch.setattr(mcp_sdk._client, "flush", lambda *a, **k: None)
     # `is_internal` reads Firestore, which this suite does not run against.
     monkeypatch.setattr(
-        mcp_sdk, "_standard_properties", lambda uid, props: {**(props or {}), "is_internal": False}
+        mcp_sdk, "_is_internal", lambda uid: False
     )
 
     persisted: list[tuple[str, str]] = []
@@ -194,11 +194,11 @@ class TestThroughTheMiddleware:
         calls = [(p, s) for e, p, s in captured["events"] if e == "$mcp_tool_call"]
         assert len(calls) == 1
         props, person = calls[0]
-        assert props["mcp_client_info_name"] == "claude-ai"
         assert props["client_surface"] == "claude_web"
-        assert props["client_name_source"] == "request_meta"
-        assert props["protocol_version"] == "2026-07-28"
         assert props["client_name"] == "Claude"  # registration, unchanged
+        # The raw name and protocol are PostHog's own fields; not duplicated.
+        assert "mcp_client_info_name" not in props
+        assert "protocol_version" not in props
         assert person["mcp_last_client_surface"] == "claude_web"
 
     async def test_meta_name_routes_the_ui_and_is_persisted_once(self, captured, monkeypatch):
@@ -231,9 +231,7 @@ class TestThroughTheMiddleware:
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
         calls = [(p, s) for e, p, s in captured["events"] if e == "$mcp_tool_call"]
         props, person = calls[1]
-        assert props["mcp_client_info_name"] == "claude-ai"
         assert props["client_surface"] == "claude_web"
-        assert props["client_name_source"] == "handshake"
         assert person["mcp_last_client_surface"] == "claude_web"
 
     async def test_unnamed_call_reads_the_stored_surface_on_a_fresh_pod(self, captured, monkeypatch):
@@ -242,7 +240,6 @@ class TestThroughTheMiddleware:
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
         props = [p for e, p, _ in captured["events"] if e == "$mcp_tool_call"][0]
         assert props["client_surface"] == "claude_code"
-        assert props["client_name_source"] == "last_surface"
 
     async def test_unnamed_call_with_no_history_stays_unidentified(self, captured, caplog):
         caplog.set_level("INFO", logger="app.main")
@@ -250,5 +247,4 @@ class TestThroughTheMiddleware:
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
         props = [p for e, p, _ in captured["events"] if e == "$mcp_tool_call"][0]
         assert props["client_surface"] == "unknown"
-        assert props["client_name_source"] is None
         assert "tool call from unidentified client" in caplog.text

@@ -36,7 +36,7 @@ from app.main import MCPRoutingMiddleware
 def _no_firestore_for_analytics(monkeypatch):
     # Every request now resolves `is_internal` for PostHog before the call,
     # which reads Firestore; this suite does not run against it.
-    monkeypatch.setattr(mcp_sdk, "_standard_properties", lambda uid, props: dict(props or {}))
+    monkeypatch.setattr(mcp_sdk, "_is_internal", lambda uid: False)
 
 _META = {
     "io.modelcontextprotocol/protocolVersion": "2026-07-28",

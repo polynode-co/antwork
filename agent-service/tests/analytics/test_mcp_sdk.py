@@ -94,7 +94,7 @@ def sent(monkeypatch):
     monkeypatch.setattr(mcp_sdk._client, "disabled", False)
     monkeypatch.setattr(mcp_sdk._client, "flush", lambda *a, **k: None)
     monkeypatch.setattr(
-        mcp_sdk, "_standard_properties", lambda uid, props: {**(props or {}), "app_env": "test", "is_internal": False}
+        mcp_sdk, "_is_internal", lambda uid: False
     )
     monkeypatch.setattr(main, "update_client_last_active", lambda *a, **k: None)
     monkeypatch.setattr(main, "get_client", lambda cid: {"client_name": "Claude", "mcp_client_info_name": "claude-code"})
@@ -164,13 +164,22 @@ class TestToolCallEvent:
             )
         [(distinct_id, props)] = _tool_calls(sent)
         assert distinct_id == "uid-1"
-        assert props["tool_name"] == "zz_probe_ok"
-        assert props["status"] == "ok"
+        assert props["$mcp_tool_name"] == "zz_probe_ok"
+        assert props["$mcp_is_error"] is False
         assert props["failure_class"] is None
         assert props["client_name"] == "Claude"
         assert props["client_surface"] == "claude_code"
         assert props["$mcp_intent"] == "Drafting a launch post"
         assert props["$set"]["mcp_last_tool_name"] == "zz_probe_ok"
+        # Only what PostHog's own `$mcp_*` fields cannot say; the view maps
+        # these old column names for history.
+        for duplicate in (
+            "tool_name", "status", "duration_ms", "error_code", "error_message",
+            "mcp_client_info_name", "client_name_source", "protocol_version",
+            "app_env", "surface",
+        ):
+            assert duplicate not in props, duplicate
+        assert props["is_internal"] is False
         # The handler never sees the analytics arguments.
         assert probe_tools == [{"text": "x" * 400}]
 
@@ -189,9 +198,9 @@ class TestToolCallEvent:
             await _rpc("tools/call", {"name": "zz_probe_refuses", "arguments": {"post_id": "p"}})
         [(_, props)] = _tool_calls(sent)
         assert props["$mcp_is_error"] is True
-        assert props["status"] == "error"
+
         assert props["error_kind"] == "tool_reported"
-        assert props["error_code"] == "over_character_limit"
+        assert props["$mcp_error_type"] == "over_character_limit"
         assert props["failure_class"] == "expected"
 
     async def test_a_raise_is_one_event_and_no_sdk_exception(self, sent, probe_tools):
@@ -210,7 +219,7 @@ class TestToolCallEvent:
             await _rpc("tools/call", {"name": "not_a_real_tool", "arguments": {}})
         [(_, props)] = _tool_calls(sent)
         assert props["$mcp_is_error"] is True
-        assert props["tool_name"] == "not_a_real_tool"
+        assert props["$mcp_tool_name"] == "not_a_real_tool"
 
     async def test_no_identify_event(self, sent, probe_tools):
         async with _running():

@@ -8,12 +8,14 @@ tool schema to get them: `context` (why the agent is calling), `llm_model` and
 
 What this module adds on top, and why each piece exists:
 
-* **One series with the old event.** `event_properties` stamps the dimensions
-  `mcp_tool_invoked` carried (`client_surface`, `client_name`, `status`,
-  `failure_class`, ...) under the same names, so a saved view can join history
-  to the new event at the cutover with no column mapping beyond the event name.
-  They come from `CALL_STATE`, which `MCPRoutingMiddleware` fills before the
-  call and the tool wrapper in `server.py` completes after it.
+* **Only what PostHog's fields cannot say.** `client_surface` (one label per
+  app, where clients send several names), `client_name` / `client_id` (the
+  OAuth registration, which `ai_client_connected` shares), `auth_method`,
+  `error_kind`, `failure_class` and `is_internal`. Everything else the old
+  `mcp_tool_invoked` carried is a `$mcp_*` field, and the `mcp_tool_calls`
+  view maps those back to the old column names for history. They come from
+  `CALL_STATE`, which `MCPRoutingMiddleware` fills before the call and the
+  tool wrapper in `server.py` completes after it.
 * **Our error shape.** Tools `return {"error": ...}` and never set `isError`,
   so the SDK alone records every refusal as a success. `_before_send` restores
   `$mcp_is_error` from the outcome the wrapper recorded.
@@ -38,7 +40,8 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from app.analytics import _standard_properties, mcp_results
+from app.analytics import mcp_results
+from app.analytics.internal import is_internal_user
 
 logger = logging.getLogger(__name__)
 
@@ -82,12 +85,14 @@ _analytics: Any = None
 async def begin_call(user_id: str, **dims: Any) -> dict:
     """Open the state for one request. Called by the middleware.
 
-    The standard properties are resolved here, off the event loop, because
-    `is_internal` reads Firestore on a pod's first sight of a user and the SDK
-    callbacks run on the loop.
+    `is_internal` is resolved here, off the event loop, because it reads
+    Firestore on a pod's first sight of a user and the SDK callbacks run on the
+    loop. `app_env` and `surface`, which our other events carry, are left out:
+    dev and prd are separate PostHog projects, and a `$mcp_*` name already says
+    MCP.
     """
-    standard = await asyncio.to_thread(_standard_properties, user_id, dims)
-    state = {"dims": {**standard, "user_id": user_id}}
+    internal = await asyncio.to_thread(_is_internal, user_id)
+    state = {"dims": {**dims, "is_internal": internal, "user_id": user_id}}
     CALL_STATE.set(state)
     return state
 
@@ -117,15 +122,22 @@ def record_tool_raised(registered_tool_name: str) -> None:
     )
 
 
+def _is_internal(user_id: str) -> bool:
+    return is_internal_user(user_id)
+
+
 def outcome_properties(outcome: mcp_results.ToolOutcome) -> dict:
-    """The outcome columns `mcp_tool_invoked` carried, under the same names."""
+    """What PostHog's own fields cannot say about an outcome.
+
+    Status, code and message are `$mcp_is_error` / `$mcp_error_type` /
+    `$mcp_error_message`; the `mcp_tool_calls` view maps them to the old
+    `status` / `error_code` / `error_message` columns.
+    """
     return {
-        "status": "ok" if outcome.ok else "error",
+        # transport | protocol | tool | tool_reported: where it failed.
         "error_kind": outcome.kind,
-        "error_code": outcome.code,
-        "error_message": outcome.message,
         # "The model asked for a post that does not exist" vs "create_post is
-        # broken": both `status: error`, only one is worth a chart alert.
+        # broken": both errors, only one is worth a chart alert.
         "failure_class": (
             None if outcome.ok else ("expected" if outcome.expected else "unexpected")
         ),
@@ -210,12 +222,7 @@ def _before_send(event: dict) -> dict | None:
             props["$mcp_is_error"] = True
             props["$mcp_error_type"] = outcome.code
             props["$mcp_error_message"] = outcome.message
-        tool_name = props.get("$mcp_tool_name")
-        props["tool_name"] = tool_name
-        duration = props.get("$mcp_duration_ms")
-        if isinstance(duration, (int, float)):
-            props["duration_ms"] = int(duration)
-        props["$set"] = _last_tool_person_properties(tool_name, dims)
+        props["$set"] = _last_tool_person_properties(props.get("$mcp_tool_name"), dims)
 
     event["properties"] = props
     return event
@@ -314,12 +321,10 @@ def capture_unhandled_tool_call(
         {
             "$mcp_source": "posthog_mcp_analytics",
             "$mcp_tool_name": tool_name,
-            "tool_name": tool_name,
             "$mcp_is_error": not outcome.ok,
             "$mcp_error_type": outcome.code,
             "$mcp_error_message": outcome.message,
             "$mcp_duration_ms": duration_ms,
-            "duration_ms": duration_ms,
             "$set": _last_tool_person_properties(tool_name, dims),
         }
     )
