@@ -91,10 +91,14 @@ describe('per-account pricing', () => {
     expect(SYNC).not.toMatch(/subscriptions\.update\(/)
   })
 
-  it('never prorates', () => {
-    // Behaviour is covered in `account-subscription-reuse.test.ts`; this only
-    // keeps a prorating mode from being reintroduced as an option.
-    expect(SYNC).not.toContain('create_prorations')
+  it('offers both proration modes', () => {
+    // Only the TYPE is asserted here. The behaviour — none before the first
+    // invoice, prorations after, and always none for reconciliation — is
+    // covered behaviourally in `account-subscription-reuse.test.ts`, because
+    // this assertion used to grep for the literal default expression and passed
+    // happily throughout the period when the whole card-on-file decision was
+    // missing from the codebase.
+    expect(SYNC).toMatch(/'create_prorations'\s*\|\s*'none'/)
   })
 
   it('does no work when there is no usage subscription', () => {

@@ -5154,7 +5154,7 @@
         "saveFailed": "No hemos podido conectar esas cuentas. Inténtalo de nuevo.",
         "authRequired": "Vuelve a iniciar sesión para terminar de conectar."
       },
-      "priceOnSubscription": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, añadidas a tu suscripción a ${each} al mes cada una. Se cobra desde tu próxima renovación, sin pasar por el pago.",
+      "priceOnSubscription": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, añadidas a tu suscripción a ${each} al mes cada una. Prorrateado desde hoy, sin pasar por el pago.",
       "allowanceRemaining": "Tus primeras {free} cuentas son gratis y te {remaining, plural, one {queda #} other {quedan #}}. Hemos marcado las que caben. Cada cuenta extra cuesta {price} $ al mes.",
       "allowanceSpent": "Tus {free} cuentas gratuitas están en uso, así que cada cuenta que marques aquí cuesta {price} $ al mes."
     },
@@ -8839,7 +8839,7 @@
         "free": "Gratis",
         "ceiling": "Más de {ceiling, number} cuentas",
         "ceilingValue": "Habla con nosotros",
-        "note": "Añade una cuenta y tu próxima factura sube ${price}. Quítala y tu próxima factura vuelve a bajar. No hay nada más que cancelar."
+        "note": "Añade una cuenta y la factura sube ${price}, prorrateado ese mismo día. Quítala y vuelve a bajar. No hay nada más que cancelar."
       },
       "strip": {
         "drivenFrom": "Se maneja desde",
@@ -8861,7 +8861,7 @@
         },
         "q4": {
           "q": "¿Puedo dejar de pagar por una cuenta?",
-          "a": "Sí. Desconéctala y deja de facturarse desde tu próxima renovación. Sin penalización, sin permanencia y sin nada que degradar: el precio sigue simplemente a lo que tengas conectado."
+          "a": "Sí. Desconéctala y deja de facturarse, prorrateado ese mismo día. Sin penalización, sin permanencia y sin nada que degradar: el precio sigue simplemente a lo que tengas conectado."
         },
         "q5": {
           "q": "¿Puedo cambiar de IA sin perder mi trabajo?",
@@ -9073,7 +9073,7 @@
       "over": "{billed, plural, one {# cuenta} other {# cuentas}} más allá de las {free} gratuitas, por {total} $ al mes.",
       "plan": "{count} de {max} cuentas en tu plan.",
       "acrossWorkspaces": "Contadas en todos tus {count} espacios de trabajo.",
-      "billedAtRenewal": "Los cambios se aplican desde tu próxima renovación mensual.",
+      "prorated": "Se prorratea el día que la añades. Desconéctala y se descuenta igual de rápido.",
       "add": "Añadir otra cuenta"
     },
     "claudeSkill": {

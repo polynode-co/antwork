@@ -11,7 +11,7 @@ import { join } from 'path'
  *
  * Until this existed, nothing did. SIX comments across the billing code and one
  * test name asserted a nightly reconciliation that had never been written, and
- * nothing ever ran it.
+ * the `proration: 'none'` option existed solely for a caller that did not exist.
  */
 /**
  * Strip comments before asserting on structure.
@@ -36,10 +36,8 @@ describe('billing reconciliation', () => {
     // THE MONEY PROPERTY. A drift is our defect; the corrected quantity takes
     // effect from the next invoice rather than billing a partial month for a
     // period the customer was under-billed through no fault of theirs.
-    // Every quantity change is unprorated now, so the route needs no option;
-    // `account-subscription-reuse.test.ts` holds the sync to `none`.
-    expect(ROUTE).toContain('syncAccountQuantity(doc.id)')
-    expect(ROUTE).not.toContain('create_prorations')
+    expect(ROUTE).toContain("syncAccountQuantity(doc.id, { proration: 'none' })")
+    expect(ROUTE).not.toContain("proration: 'create_prorations'")
   })
 
   it('selects subscribers with the field-exists idiom, not a null comparison', () => {

@@ -24,13 +24,11 @@ export const ACCOUNT_BILLING_FLOW = 'account_billing';
  *
  * Per-account pricing is a seat model, not consumption: one licensed price whose
  * `quantity` is `max(0, billableAccounts - allowance)`, the allowance coming
- * from the user rather than the module constant so a comp reaches Stripe.
- *
- * NO PRORATION, in either direction (2026-10-17). A change mid-cycle moves the
- * quantity and nothing else: an added account is free until the next renewal,
- * a removed one is not credited. Every invoice is then just "accounts over the
- * allowance on renewal day × price", one rule a user can predict. The first
- * paid account is still charged up front by Checkout.
+ * from the user rather than the module constant so a comp reaches Stripe. Stripe
+ * prorates the mid-cycle difference in both directions, so connecting on the
+ * 10th costs two thirds of a month and disconnecting credits the remainder,
+ * with no user interaction. That is what makes the payment frictionless once a
+ * card is on file.
  *
  * IDEMPOTENT BY CONSTRUCTION. `subscriptionItems.update({ quantity })` sets an
  * absolute value rather than appending, so calling this twice — a retried
@@ -125,7 +123,10 @@ export type QuantitySyncResult =
     }
   | { changed: true; from: number; to: number; billable: number };
 
-export async function syncAccountQuantity(userId: string): Promise<QuantitySyncResult> {
+export async function syncAccountQuantity(
+  userId: string,
+  options: { proration?: 'create_prorations' | 'none' } = {}
+): Promise<QuantitySyncResult> {
   if (!isAccountPriceConfigured()) {
     return { changed: false, reason: 'not_configured' };
   }
@@ -174,14 +175,20 @@ export async function syncAccountQuantity(userId: string): Promise<QuantitySyncR
     return { changed: false, reason: 'already_correct', quantity: desired, billable };
   }
 
+  const proration = options.proration ?? 'create_prorations';
+
   await retryStripeCall(() =>
     // The ITEM, never `subscriptions.update` with an `items` array — that form
     // can replace items and orphan the id stored on the user document.
     stripe.subscriptionItems.update(item.id, {
       quantity: desired,
-      // `none`: no proration line items and no immediate invoice. The new
-      // quantity is simply what the next renewal bills. See the docblock.
-      proration_behavior: 'none',
+      // `create_prorations` writes proration LINE ITEMS; it does not invoice.
+      // The difference rides the next monthly invoice instead of firing an
+      // immediate charge that could fail mid-OAuth-redirect — `always_invoice`
+      // is the option that would charge now, and it is not wanted here.
+      // Reconciliation passes `none` explicitly, because back-charging a
+      // customer for OUR drift is wrong.
+      proration_behavior: proration,
     })
   );
 
@@ -191,6 +198,7 @@ export async function syncAccountQuantity(userId: string): Promise<QuantitySyncR
     billable,
     from: current,
     to: desired,
+    proration,
   });
 
   return { changed: true, from: current, to: desired, billable };
@@ -411,7 +419,7 @@ export async function createAccountCheckoutSession(input: {
         // Pinned, because the API version this SDK targets flipped the default.
         // Subscriptions created under 2025-09-30.clover or newer default to
         // `flexible` billing mode, which computes prorations and credits
-        // differently from `classic` — and this flow could prorate on every account
+        // differently from `classic` — and this flow prorates on every account
         // added or removed mid-cycle, so it is exactly where the difference
         // would show up. Every subscription already live in prd is classic.
         // Adopting flexible is a billing decision with its own testing, not a

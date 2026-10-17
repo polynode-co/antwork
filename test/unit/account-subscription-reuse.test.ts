@@ -288,8 +288,10 @@ describe('legacy plan handlers ignore per-account subscriptions', () => {
 /**
  * Proration.
  *
- * None, in either direction: a quantity change mid-cycle writes no line items
- * and fires no invoice. The next renewal bills the quantity on that day.
+ * One rule, everywhere: a quantity change writes proration LINE ITEMS onto the
+ * next invoice, so the customer pays for exactly the days an account was
+ * connected. There is no partial-first-month special case to reason about,
+ * because anniversary billing leaves no partial month to have one.
  */
 describe('syncAccountQuantity proration', () => {
   const subscription = {
@@ -304,7 +306,7 @@ describe('syncAccountQuantity proration', () => {
     mockSubscriptionsRetrieve.mockResolvedValue(subscription)
   })
 
-  it('changes the quantity without prorating', async () => {
+  it('prorates a change by default', async () => {
     const { syncAccountQuantity } = require('@/lib/billing/account-subscription')
 
     const result = await syncAccountQuantity('u1')
@@ -313,7 +315,28 @@ describe('syncAccountQuantity proration', () => {
     // re-read a count this function just took — a second read at a different
     // instant could disagree with the invoice it is describing.
     expect(result).toEqual({ changed: true, from: 1, to: 2, billable: 4 })
+    expect(prorationUsed()).toBe('create_prorations')
+  })
+
+  it('lets reconciliation opt out', async () => {
+    // A drift is OUR defect. Back-charging a customer a partial month for it is
+    // wrong, so the corrected quantity takes effect from the next invoice.
+    const { syncAccountQuantity } = require('@/lib/billing/account-subscription')
+
+    await syncAccountQuantity('u1', { proration: 'none' })
+
     expect(prorationUsed()).toBe('none')
+  })
+
+  it('never invoices immediately', async () => {
+    // `always_invoice` is the option that would charge on the spot, and it must
+    // not appear: a payment fired mid-OAuth-redirect can fail, and a proration
+    // below Stripe's minimum charge amount cannot be collected at all.
+    const { syncAccountQuantity } = require('@/lib/billing/account-subscription')
+
+    await syncAccountQuantity('u1')
+
+    expect(prorationUsed()).not.toBe('always_invoice')
   })
 
   it('touches nothing when the quantity already agrees', async () => {
@@ -324,7 +347,7 @@ describe('syncAccountQuantity proration', () => {
     })
     const { syncAccountQuantity } = require('@/lib/billing/account-subscription')
 
-    const result = await syncAccountQuantity('u1')
+    const result = await syncAccountQuantity('u1', { proration: 'none' })
 
     expect(result).toEqual({
       changed: false,

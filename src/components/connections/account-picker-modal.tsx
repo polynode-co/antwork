@@ -183,7 +183,7 @@ export function AccountPickerModal({
    * whether a payment step is coming. A subscribed user past the allowance was
    * told "Continue to payment" and then watched four accounts connect with no
    * payment step at all — `resolveSelectionBilling` adds the seats to the
-   * existing subscription and bills them from the next renewal, which is the
+   * existing subscription and prorates onto the next invoice, which is the
    * frictionless path the pricing model was sold on. The charge was right; the
    * button lied about how it would arrive.
    */
