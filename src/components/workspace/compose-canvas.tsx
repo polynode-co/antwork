@@ -115,7 +115,9 @@ interface ComposeCanvasProps {
   onPinterestBoardChange?: (accountId: string, boardId: string) => void
   // Pinterest pin title props
   pinterestPinTitles?: Record<string, string>
+  pinterestLinks?: Record<string, string>
   onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
+  onPinterestLinkChange?: (accountId: string, link: string) => void
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig>
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
@@ -364,7 +366,9 @@ export function ComposeCanvas({
   onPinterestBoardChange,
   // Pinterest pin title props
   pinterestPinTitles = EMPTY_RECORD_STRING,
+  pinterestLinks = EMPTY_RECORD_STRING,
   onPinterestPinTitleChange,
+  onPinterestLinkChange,
   // TikTok configuration props
   tiktokConfigs = EMPTY_TIKTOK_CONFIGS,
   onTiktokConfigChange,
@@ -1638,7 +1642,9 @@ export function ComposeCanvas({
           pinterestBoardIds={pinterestBoardIds}
           onPinterestBoardChange={onPinterestBoardChange}
           pinterestPinTitles={pinterestPinTitles}
+          pinterestLinks={pinterestLinks}
           onPinterestPinTitleChange={onPinterestPinTitleChange}
+          onPinterestLinkChange={onPinterestLinkChange}
           tiktokConfigs={tiktokConfigs}
           onTiktokConfigChange={onTiktokConfigChange}
           onTiktokMaxDurationChange={handleTiktokMaxDuration}
@@ -1795,7 +1801,9 @@ export function ComposeCanvas({
                   pinterestBoardIds={pinterestBoardIds}
                   onPinterestBoardChange={onPinterestBoardChange}
                   pinterestPinTitles={pinterestPinTitles}
+                  pinterestLinks={pinterestLinks}
                   onPinterestPinTitleChange={onPinterestPinTitleChange}
+                  onPinterestLinkChange={onPinterestLinkChange}
                   tiktokConfigs={tiktokConfigs}
                   onTiktokConfigChange={onTiktokConfigChange}
                   onTiktokMaxDurationChange={handleTiktokMaxDuration}

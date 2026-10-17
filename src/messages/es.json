@@ -4365,7 +4365,8 @@
         "refreshBoards": "Actualizar lista de tableros de Pinterest",
         "youtubeTitle": "El título del vídeo en YouTube. Si lo dejas vacío se usan los primeros 100 caracteres de tu post, que es lo que Antwork ha hecho siempre.",
         "youtubeCategory": "Cómo clasifica YouTube el vídeo. Gente y blogs es la opción por defecto y es segura para la mayoría de contenidos.",
-        "youtubeMadeForKids": "YouTube lo exige en cada subida. Actívalo solo si el vídeo está dirigido a niños: desactiva los comentarios y los anuncios personalizados."
+        "youtubeMadeForKids": "YouTube lo exige en cada subida. Actívalo solo si el vídeo está dirigido a niños: desactiva los comentarios y los anuncios personalizados.",
+        "pinterestLink": "Adónde llega la gente al hacer clic en el pin. Los pines con enlace llevan tráfico a tu web."
       },
       "disabledReasons": {
         "noAccountsConnected": "Conecta una cuenta social primero para publicar",
@@ -4423,7 +4424,10 @@
         "scienceTechnology": "Ciencia y tecnología",
         "nonprofitsActivism": "ONG y activismo"
       },
-      "tiktokPostingAs": "Publicando en TikTok como {nickname}"
+      "tiktokPostingAs": "Publicando en TikTok como {nickname}",
+      "linkOptional": "Enlace de destino (opcional)",
+      "pinLinkPlaceholder": "https://tusitio.com/pagina",
+      "pinLinkInvalid": "Escribe una dirección web completa que empiece por https://"
     },
     "sidebar": {
       "preview": "Vista Previa",

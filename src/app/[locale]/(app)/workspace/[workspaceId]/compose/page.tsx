@@ -173,6 +173,7 @@ export default function ComposePage() {
     scheduledTime: string
     pinterestBoardIds?: Record<string, string>
     pinterestPinTitles?: Record<string, string>
+    pinterestLinks?: Record<string, string>
     tiktokConfigs?: Record<string, TikTokPostConfig>
     instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
     instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
@@ -292,6 +293,7 @@ export default function ComposePage() {
     initialPlatformConfigs: {
       pinterestBoardIds: persistedState?.pinterestBoardIds || {},
       pinterestPinTitles: persistedState?.pinterestPinTitles || {},
+      pinterestLinks: persistedState?.pinterestLinks || {},
       tiktokConfigs: persistedState?.tiktokConfigs || {},
       instagramReelConfigs: persistedState?.instagramReelConfigs || {},
       instagramFacebookPostConfigs: persistedState?.instagramFacebookPostConfigs || {},
@@ -319,6 +321,7 @@ export default function ComposePage() {
   const {
     pinterestBoardIds, handlePinterestBoardChange,
     pinterestPinTitles, handlePinterestPinTitleChange,
+    pinterestLinks, handlePinterestLinkChange,
     tiktokConfigs, handleTiktokConfigChange,
     instagramReelConfigs, handleInstagramReelConfigChange,
     instagramFacebookPostConfigs, handleInstagramFacebookPostConfigChange,
@@ -912,6 +915,7 @@ export default function ComposePage() {
         scheduledTime,
         pinterestBoardIds,
         pinterestPinTitles,
+        pinterestLinks,
         tiktokConfigs,
         instagramReelConfigs,
         instagramFacebookPostConfigs,
@@ -922,7 +926,7 @@ export default function ComposePage() {
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, forkedTexts, userTags, draftId, savePersistedState])
+  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, forkedTexts, userTags, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -2022,7 +2026,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
+  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
 
   // One send at a time. Each call creates fresh post documents, so a second
   // tap while the first request is in flight is a second post, not a retry:
@@ -2205,7 +2209,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
+  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
 
   const guardedSchedule = useCallback(() => sendOnce(handleSchedule), [sendOnce, handleSchedule])
   const guardedPostNow = useCallback(() => sendOnce(handlePostNow), [sendOnce, handlePostNow])
@@ -2374,7 +2378,9 @@ export default function ComposePage() {
               pinterestBoardIds={pinterestBoardIds}
               onPinterestBoardChange={handlePinterestBoardChange}
               pinterestPinTitles={pinterestPinTitles}
+              pinterestLinks={pinterestLinks}
               onPinterestPinTitleChange={handlePinterestPinTitleChange}
+              onPinterestLinkChange={handlePinterestLinkChange}
               tiktokConfigs={tiktokConfigs}
               onTiktokConfigChange={handleTiktokConfigChange}
               instagramReelConfigs={instagramReelConfigs}

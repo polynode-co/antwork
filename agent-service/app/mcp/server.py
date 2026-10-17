@@ -3016,7 +3016,7 @@ async def create_post(
         campaign_id: Add this draft to an existing campaign.
         user_tags: [{username, platform, platformId (LinkedIn URN), type ("mention" | "photo_tag"), x, y (0-1, Instagram photo tags)}].
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
-        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set by the user at `settingsUrl`, not here.
+        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """

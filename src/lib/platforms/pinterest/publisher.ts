@@ -7,6 +7,7 @@ import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-spec
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { PreflightRejectionError } from '../common/error-parser';
+import { isPinterestLink } from './link';
 import { resolvePinterestBoard, NO_PINTEREST_BOARD_MESSAGE } from './boards';
 import { truncateChars } from '../common/truncate';
 
@@ -354,13 +355,23 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   // Docs: https://developers.pinterest.com/docs/api/v5/#operation/pins/create
   // board_id comes from the composer's picker, else the account's first board.
   let pinTitle: string | undefined;
+  let pinLink: string | undefined;
   if (post.platformMetadata && typeof post.platformMetadata === 'object') {
-    const metadata = post.platformMetadata as Record<string, { pinTitle?: string }>;
+    const metadata = post.platformMetadata as Record<string, { pinTitle?: string; link?: string }>;
     const accountMetadata = metadata[account.id];
     if (accountMetadata?.pinTitle) {
       pinTitle = accountMetadata.pinTitle;
       console.log('Using pin title from post platformMetadata:', pinTitle);
     }
+    pinLink = accountMetadata?.link?.trim() || undefined;
+  }
+  // Every writer checks the link, so a bad one here is a stale or hand-edited
+  // document. Refuse it once, with the fix, rather than let Pinterest's 400
+  // read as an unknown failure.
+  if (pinLink && !isPinterestLink(pinLink)) {
+    throw new PreflightRejectionError(
+      `The pin's destination link is not a valid web address: ${pinLink.slice(0, 120)}. Fix it in the post's Pinterest settings.`
+    );
   }
 
   // A lookup failure propagates as an ordinary error: that is Pinterest or our
@@ -384,6 +395,12 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   // Add title if provided (Pinterest API v5 supports title field)
   if (pinTitle && pinTitle.trim()) {
     pinData.title = truncateChars(pinTitle.trim(), 100); // Pinterest title limit is 100 chars
+  }
+
+  // Where a click on the pin goes. Without it a pin links to nothing, which
+  // defeats the point of a pin.
+  if (pinLink) {
+    pinData.link = pinLink;
   }
 
   if (isVideo && mediaId) {

@@ -121,6 +121,13 @@ _EXPECTED_CODES = frozenset(
         # The retry route finding the post no longer failed (publish_post
         # retries a failed post): it is already queued or published.
         "post_not_failed",
+        # A Pinterest board id or name the account does not have. The refusal
+        # lists the account's boards and how to create one; the model retries
+        # with a real one.
+        "unknown_pinterest_board",
+        # `attach_media` given a URL outside the workspace's library (#1864).
+        # The refusal names add_media(url=...), which imports it.
+        "media_not_in_library",
     }
 )
 
@@ -141,14 +148,15 @@ _EXPECTED_CODES = frozenset(
 # and two tools telling the model which argument to pass next
 # (`get_post_context`, and the since-removed `refresh_post_metrics`), and
 # `get_post_context` asked for a platform the workspace has no account on
-# (2026-10-09). Do NOT add a pattern here
+# (2026-10-09), and `platform_options` naming a setting the platform does not
+# have ("Unknown pinterest setting 'link'", 2026-10-16). Do NOT add a pattern here
 # speculatively — a phrase nothing in prd has said is a phrase that will match
 # something we did not intend.
 _EXPECTED_MESSAGE = re.compile(
     r"(not found|is required|no fields to update|invalid |must be|"
     r"do not have permission|cannot be empty|access denied|"
     r"did not send|cannot be called|\bneeds an? |provide at least|"
-    r"no antwork account found|no active \w+ account)",
+    r"no antwork account found|no active \w+ account|unknown \w+ setting)",
     re.IGNORECASE,
 )
 

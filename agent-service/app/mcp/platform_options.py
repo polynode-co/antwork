@@ -16,6 +16,7 @@ composer (a person choosing) writes them.
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlparse
 
 # Mirrors src/lib/platforms/youtube/categories.ts. `test_platform_options.py`
 # fails when the ids drift.
@@ -38,6 +39,8 @@ YOUTUBE_CATEGORIES: list[dict[str, str]] = [
 ]
 
 TITLE_MAX = 100
+# Pinterest's cap on a pin's `link`.
+PINTEREST_LINK_MAX = 2048
 
 # One entry per field: `type` is enum | bool | text. `default` is what the
 # publisher does when the key is absent, shown so the model never implies a
@@ -82,6 +85,15 @@ _FIELDS: dict[str, list[dict[str, Any]]] = {
             "type": "text",
             "maxLength": TITLE_MAX,
             "placeholder": "Optional",
+        },
+        {
+            # Where a click on the pin goes. Same rule as `isPinterestLink` in
+            # src/lib/platforms/pinterest/link.ts: http(s), at most 2048.
+            "key": "link",
+            "label": "Destination link",
+            "type": "url",
+            "maxLength": PINTEREST_LINK_MAX,
+            "placeholder": "https://…",
         },
     ],
     "youtube": [
@@ -233,6 +245,19 @@ def _check(field: dict[str, Any], value: Any) -> str | None:
     if kind == "enum":
         allowed = [o["value"] for o in field["options"]]
         return None if value in allowed else f"{key} must be one of: {', '.join(allowed)}."
+    if kind == "url":
+        if not isinstance(value, str):
+            return f"{key} must be a web address."
+        text = value.strip()
+        if not text:
+            return None
+        limit = field.get("maxLength")
+        if limit and len(text) > limit:
+            return f"{key} is {len(text)} characters; the limit is {limit}."
+        parsed = urlparse(text)
+        if parsed.scheme not in ("http", "https") or "." not in (parsed.hostname or ""):
+            return f"{key} must be a full web address starting with https://."
+        return None
     if kind == "text":
         if not isinstance(value, str):
             return f"{key} must be text."

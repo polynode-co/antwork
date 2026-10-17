@@ -4347,7 +4347,8 @@
         "refreshBoards": "Refresh boards list from Pinterest",
         "youtubeTitle": "The video's title on YouTube. Left empty, the first 100 characters of your post are used, which is what Antwork has always done.",
         "youtubeCategory": "How YouTube files the video. People & Blogs is the default and is a safe choice for most content.",
-        "youtubeMadeForKids": "Required by YouTube on every upload. Turn this on only if the video is directed at children — it disables comments and personalised ads."
+        "youtubeMadeForKids": "Required by YouTube on every upload. Turn this on only if the video is directed at children — it disables comments and personalised ads.",
+        "pinterestLink": "Where people land when they click the pin. Pins with a link send traffic to your site."
       },
       "disabledReasons": {
         "noAccountsConnected": "Connect a social account first to publish",
@@ -4386,7 +4387,10 @@
         "scienceTechnology": "Science & Technology",
         "nonprofitsActivism": "Nonprofits & Activism"
       },
-      "tiktokPostingAs": "Posting to TikTok as {nickname}"
+      "tiktokPostingAs": "Posting to TikTok as {nickname}",
+      "linkOptional": "Destination link (optional)",
+      "pinLinkPlaceholder": "https://yoursite.com/page",
+      "pinLinkInvalid": "Enter a full web address starting with https://"
     },
     "sidebar": {
       "preview": "Preview",
