@@ -57,7 +57,40 @@ export const METRICS_MAX_AGE_DAYS = 30
 export const UNMEASURED_MAX_AGE_DAYS = 90
 export const UNMEASURED_RETRY_PLATFORMS: readonly string[] = ['instagram', 'threads']
 
-export type RefreshCadence = 'sixHourly' | 'daily' | 'everyThreeDays' | 'ended'
+/**
+ * Free accounts' X posts are read at these ages only, then never again.
+ *
+ * X bills every post a read returns ($0.005 each, deduplicated within a UTC
+ * day), so the age ladder above cost about 15 billable reads per X post, the
+ * same for a free account as a paid one. On a free account posting its daily
+ * cap, that adds up. Three reads still
+ * show a first-day number, the early curve and a settled total.
+ */
+export const FREE_X_CHECKPOINT_DAYS: readonly number[] = [1, 3, 7]
+
+/** Whether a post's metrics follow the free-X checkpoints instead of the ladder. */
+export function usesCheckpoints(platform: string | undefined, tier: 'free' | 'paid'): boolean {
+  return platform === 'x' && tier === 'free'
+}
+
+/**
+ * Due when the post has passed a checkpoint it has not been read at since.
+ * Nothing before the first one: an unread post is NOT due until it is a day old.
+ */
+export function isCheckpointDue(
+  publishedAt: Date | undefined,
+  metricsUpdatedAt: Date | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!publishedAt) return false
+  for (const days of [...FREE_X_CHECKPOINT_DAYS].reverse()) {
+    const at = publishedAt.getTime() + days * 86_400_000
+    if (now.getTime() >= at) return !metricsUpdatedAt || metricsUpdatedAt.getTime() < at
+  }
+  return false
+}
+
+export type RefreshCadence = 'sixHourly' | 'daily' | 'everyThreeDays' | 'checkpoints' | 'checkpointsEnded' | 'ended'
 
 /**
  * What a reader can expect for THIS post, right now.
@@ -73,11 +106,15 @@ export function refreshCadence(
    * (`hasUnmeasuredField`). Such a post keeps refreshing past the 30-day
    * window, on the slowest tier, until UNMEASURED_MAX_AGE_DAYS.
    */
-  opts: { unmeasured?: boolean } = {}
+  opts: { unmeasured?: boolean; checkpoints?: boolean } = {}
 ): RefreshCadence | null {
   if (!publishedAt) return null
 
   const ageDays = (now.getTime() - publishedAt.getTime()) / 86_400_000
+  if (opts.checkpoints) {
+    const last = FREE_X_CHECKPOINT_DAYS[FREE_X_CHECKPOINT_DAYS.length - 1]
+    return ageDays < last ? 'checkpoints' : 'checkpointsEnded'
+  }
   if (ageDays >= METRICS_MAX_AGE_DAYS) {
     return opts.unmeasured && ageDays < UNMEASURED_MAX_AGE_DAYS ? 'everyThreeDays' : 'ended'
   }

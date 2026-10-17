@@ -3307,6 +3307,8 @@
         "sixHourly": "Se actualiza cada 6 horas",
         "daily": "Se actualiza una vez al día aproximadamente",
         "everyThreeDays": "Se actualiza cada 3 días aproximadamente",
+        "checkpoints": "Se actualiza a 1, 3 y 7 días",
+        "checkpointsEnded": "Ya no se actualiza. En el plan gratuito, las publicaciones de X dejan de refrescarse a los 7 días",
         "ended": "Ya no se actualiza. Las publicaciones dejan de refrescarse a los 30 días"
       },
       "statusNotPublished": "No publicado",

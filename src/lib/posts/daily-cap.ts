@@ -1,32 +1,16 @@
 import { Timestamp } from 'firebase-admin/firestore'
 import { adminDb } from '@/lib/firebase-admin'
-import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { reportServerError } from '@/lib/server-error-reporting'
 import type { SocialAccount } from '@/types/database'
-import { DAILY_POST_CAPS, QUEUED_POST_CAPS, type CapTier } from '@/lib/posts/daily-cap-limits'
+import { DAILY_POST_CAPS, QUEUED_POST_CAPS, capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits'
 
 type Platform = SocialAccount['platform']
 
 // The figures live in an import-free module so public pages can render them.
-export { DAILY_POST_CAPS, QUEUED_POST_CAPS, type CapTier } from '@/lib/posts/daily-cap-limits'
+export { DAILY_POST_CAPS, QUEUED_POST_CAPS, capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits'
 
 export function dailyCapFor(platform: Platform, tier: CapTier): number {
   return DAILY_POST_CAPS[tier][platform]
-}
-
-/**
- * The owner's tier, from the user document.
- *
- * Paid means an account subscription exists (`accountSubscriptionId`) or the
- * allowance is unlimited (a comp). Not a live Stripe check: this runs on every
- * publish, and a cancelled subscription keeping the higher cap for a while is
- * an acceptable miss. An unreadable document reads as free.
- */
-export function capTierFromUser(user: Record<string, unknown> | undefined): CapTier {
-  if (!user) return 'free'
-  if (typeof user.accountSubscriptionId === 'string' && user.accountSubscriptionId) return 'paid'
-  if (normalizeAccountAllowance(user.accountAllowance) === null) return 'paid'
-  return 'free'
 }
 
 const WINDOW_MS = 24 * 60 * 60 * 1000

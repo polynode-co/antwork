@@ -1,4 +1,5 @@
 import type { SocialAccount } from '@/types/database'
+import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import rules from '@/lib/platforms/common/platform-rules.json'
 
 /**
@@ -43,3 +44,20 @@ export const DAILY_POST_CAPS: Record<CapTier, Record<Platform, number>> = rules.
  * Here rather than in `daily-cap.ts` so /docs/limits can print it.
  */
 export const QUEUED_POST_CAPS: Record<CapTier, number> = { free: 100, paid: 1000 }
+
+/**
+ * The owner's tier, from the user document.
+ *
+ * Paid means an account subscription exists (`accountSubscriptionId`) or the
+ * allowance is unlimited (a comp). Not a live Stripe check: this runs on every
+ * publish, and a cancelled subscription keeping the higher cap for a while is
+ * an acceptable miss. An unreadable document reads as free.
+ *
+ * Pure, so the browser can share it (the post panel's refresh caption).
+ */
+export function capTierFromUser(user: Record<string, unknown> | undefined): CapTier {
+  if (!user) return 'free'
+  if (typeof user.accountSubscriptionId === 'string' && user.accountSubscriptionId) return 'paid'
+  if (normalizeAccountAllowance(user.accountAllowance) === null) return 'paid'
+  return 'free'
+}

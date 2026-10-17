@@ -78,13 +78,11 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
           return false;
         }
 
-        // Token should still be valid, validate with API call
-        const response = await fetch('https://api.x.com/2/users/me', {
-          headers: {
-            'Authorization': `Bearer ${account.accessToken}`,
-          },
-        });
-        return response.ok;
+        // No `/2/users/me` probe. X bills every user read ($0.010), and this ran
+        // daily for every connected X account whatever its plan, to learn
+        // something the next publish and the token refresh already find out: a
+        // revoked token fails both, loudly. An unexpired token counts as healthy.
+        return true;
       }
       
       case 'facebook': {

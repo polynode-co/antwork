@@ -9,6 +9,37 @@ import { serverErrorResponse } from '@/lib/api-error';
 const adminDb = getAdminDb();
 
 /**
+ * Drafting reads for X, cached in Firestore.
+ *
+ * `get_post_context` reads an account's recent posts before every draft. The
+ * agent kept them five minutes, in one instance's memory, and X bills every
+ * post a read returns ($0.005 each, deduplicated within a UTC day). A voice does
+ * not change by the hour, so X reads are kept a week, the same as Home's
+ * (`recent-posts-store.ts`). Its own collection rather than Home's document:
+ * Home stores a truncated, filtered selection, and drafting needs the posts as
+ * the platform returned them.
+ */
+const DRAFT_POSTS_COLLECTION = 'account_draft_posts';
+const DRAFT_CACHE_MS: Record<string, number> = { x: 7 * 24 * 60 * 60 * 1000 };
+
+type DraftCache = { posts?: unknown[]; requested?: number; fetchedAt?: number };
+
+async function cachedDraftPosts(accountId: string, platform: string, maxPosts: number): Promise<unknown[] | null> {
+  const ttl = DRAFT_CACHE_MS[platform];
+  if (!ttl) return null;
+  try {
+    const data = (await adminDb.collection(DRAFT_POSTS_COLLECTION).doc(accountId).get()).data() as DraftCache | undefined;
+    if (!data?.posts || typeof data.fetchedAt !== 'number' || Date.now() - data.fetchedAt > ttl) return null;
+    if (data.posts.length >= maxPosts) return data.posts.slice(0, maxPosts);
+    // Fewer than asked for is still a hit when the account had no more to give.
+    return (data.requested ?? 0) >= maxPosts ? data.posts : null;
+  } catch {
+    // error-reporting: log-only — a cache read; on failure the platform is asked directly.
+    return null;
+  }
+}
+
+/**
  * POST /api/internal/workspace/[workspaceId]/fetch-posts
  *
  * Internal endpoint called by the Python agent service to fetch posts
@@ -52,6 +83,11 @@ export async function POST(
       return NextResponse.json({ error: 'Account does not belong to workspace' }, { status: 403 });
     }
 
+    const cached = await cachedDraftPosts(socialAccountId, platform, maxPosts);
+    if (cached) {
+      return NextResponse.json({ posts: cached, postCount: cached.length });
+    }
+
     if (!account.isActive || !account.accessToken) {
       return NextResponse.json({ error: 'Account is inactive or has no token' }, { status: 400 });
     }
@@ -84,6 +120,16 @@ export async function POST(
       mediaType: post.mediaType,
       permalink: post.permalink,
     }));
+
+    if (DRAFT_CACHE_MS[platform]) {
+      await adminDb
+        .collection(DRAFT_POSTS_COLLECTION)
+        .doc(socialAccountId)
+        .set({ workspaceId, platform, posts: serializedPosts, requested: maxPosts, fetchedAt: Date.now() })
+        .catch(() => {
+          // error-reporting: log-only — best-effort cache write; the next draft refetches.
+        });
+    }
 
     return NextResponse.json({
       posts: serializedPosts,

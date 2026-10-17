@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { accountPostCacheRefs } from '@/lib/platforms/account-post-caches';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { StorageAdminService } from '@/services/storage-admin-service';
 const adminDb = getAdminDb();
@@ -41,6 +42,9 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
 
     for (const accountDoc of socialAccountsQuery.docs) {
       await accountDoc.ref.delete();
+      for (const ref of accountPostCacheRefs<FirebaseFirestore.DocumentReference>(adminDb, accountDoc.id)) {
+        await ref.delete();
+      }
     }
   } catch (error) {
     // error-reporting: log-only — best-effort teardown; the remaining deletions

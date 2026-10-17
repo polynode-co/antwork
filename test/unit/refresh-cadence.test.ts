@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-import { refreshCadence, REFRESH_TIERS, METRICS_MAX_AGE_DAYS } from '@/lib/metrics/refresh-cadence';
+import { refreshCadence, REFRESH_TIERS, METRICS_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints, FREE_X_CHECKPOINT_DAYS } from '@/lib/metrics/refresh-cadence';
 
 /**
  * What the Performance card promises has to be what the cron does.
@@ -64,5 +64,39 @@ describe('the tier ladder has exactly one home', () => {
   it('still exposes the three bands the caption maps onto', () => {
     expect(REFRESH_TIERS).toHaveLength(3);
     expect(REFRESH_TIERS[0].minIntervalMs).toBe(0);
+  });
+});
+
+describe('free X posts follow checkpoints, not the ladder', () => {
+  // X bills every post a read returns, so a free account's X post is read at
+  // 1, 3 and 7 days and never again; the ladder would read it about 15 times.
+
+  const at = (days: number, from: Date) => new Date(from.getTime() + days * 86_400_000);
+
+  it('applies to free X only', () => {
+    expect(usesCheckpoints('x', 'free')).toBe(true);
+    expect(usesCheckpoints('x', 'paid')).toBe(false);
+    expect(usesCheckpoints('linkedin', 'free')).toBe(false);
+  });
+
+  it('reads each checkpoint once and nothing in between', () => {
+    expect(FREE_X_CHECKPOINT_DAYS).toEqual([1, 3, 7]);
+    const published = new Date('2026-10-01T00:00:00Z');
+    // Nothing before day 1, even never read.
+    expect(isCheckpointDue(published, undefined, at(0.5, published))).toBe(false);
+    // Day 1 due, then not again until day 3.
+    expect(isCheckpointDue(published, undefined, at(1.01, published))).toBe(true);
+    expect(isCheckpointDue(published, at(1.01, published), at(2, published))).toBe(false);
+    expect(isCheckpointDue(published, at(1.01, published), at(3.01, published))).toBe(true);
+    // Day 7, then never again.
+    expect(isCheckpointDue(published, at(3.01, published), at(7.01, published))).toBe(true);
+    expect(isCheckpointDue(published, at(7.01, published), at(20, published))).toBe(false);
+    // A missed tick still catches the latest checkpoint once.
+    expect(isCheckpointDue(published, at(1.01, published), at(10, published))).toBe(true);
+  });
+
+  it('captions the schedule the cron keeps', () => {
+    expect(refreshCadence(ago(2), new Date(), { checkpoints: true })).toBe('checkpoints');
+    expect(refreshCadence(ago(8), new Date(), { checkpoints: true })).toBe('checkpointsEnded');
   });
 });

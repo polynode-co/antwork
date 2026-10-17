@@ -5,7 +5,8 @@ import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
 import { isFacebookStoryPost } from '@/lib/platforms/facebook/story';
-import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS } from '@/lib/metrics/refresh-cadence';
+import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
+import { capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits';
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured';
 
 // Re-exported: the refresh's own tests read it from here.
@@ -737,6 +738,24 @@ export async function fetchAllPostMetrics(
 
   const now = new Date();
   const accountsByWorkspace = new Map<string, SocialAccount[]>();
+  // One user read per owner per run, and only for X posts: the plan decides
+  // whether an X post follows the free checkpoints (see refresh-cadence.ts).
+  const tierByOwner = new Map<string, CapTier>();
+  const ownerTier = async (ownerId: string | undefined): Promise<CapTier> => {
+    if (!ownerId) return 'free';
+    const known = tierByOwner.get(ownerId);
+    if (known) return known;
+    let tier: CapTier = 'free';
+    try {
+      tier = capTierFromUser((await adminDb.collection('users').doc(ownerId).get()).data());
+    } catch {
+      // error-reporting: log-only — an unreadable owner reads as free, which only
+      // means fewer metric reads for that post; the next tick tries again.
+      log.warn('owner tier unreadable; treating as free', { job: 'metrics_refresh' });
+    }
+    tierByOwner.set(ownerId, tier);
+    return tier;
+  };
 
   for (const post of posts) {
     /**
@@ -759,7 +778,14 @@ export async function fetchAllPostMetrics(
 
     // Skip posts whose tier does not want a refresh yet. Cheap check, and it is
     // what turns ~120 fetches per post lifetime into ~29.
-    if (!isRefreshDue(post.publishedAt, post.metricsUpdatedAt, now)) {
+    const platform = (post as ScheduledPost & { platform?: string }).platform;
+    const checkpoints =
+      platform === 'x' &&
+      usesCheckpoints(platform, await ownerTier((post as ScheduledPost & { ownerId?: string }).ownerId));
+    const due = checkpoints
+      ? isCheckpointDue(post.publishedAt, post.metricsUpdatedAt, now)
+      : isRefreshDue(post.publishedAt, post.metricsUpdatedAt, now);
+    if (!due) {
       result.notDue++;
       continue;
     }

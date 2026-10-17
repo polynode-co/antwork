@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { accountPostCacheRefs } from '@/lib/platforms/account-post-caches';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
@@ -142,6 +143,9 @@ export async function POST(
           const accountData = doc.data();
           deletedPlatforms.push(accountData.platform || 'unknown');
           batch.delete(doc.ref);
+          for (const ref of accountPostCacheRefs<FirebaseFirestore.DocumentReference>(db, doc.id)) {
+            batch.delete(ref);
+          }
           deletedCount++;
         });
         await batch.commit();
