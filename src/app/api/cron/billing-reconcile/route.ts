@@ -29,9 +29,9 @@ const PENDING_TTL_HOURS = 48;
  * single failed sync left a user permanently over- or under-billed with no path
  * back.
  *
- * `proration: 'none'`, always. A drift is OUR defect, and back-charging a
- * customer a partial month for it is wrong — the corrected quantity takes effect
- * from the next invoice.
+ * No proration (as for every quantity change, see `syncAccountQuantity`). A
+ * drift is OUR defect, and back-charging a customer a partial month for it is
+ * wrong — the corrected quantity takes effect from the next invoice.
  *
  * Idempotent and safe to run repeatedly: `syncAccountQuantity` recounts
  * Firestore, compares against the live item, and no-ops when they already agree.
@@ -116,7 +116,7 @@ async function reconcileQuantities(dryRun: boolean): Promise<{
       if (dryRun) {
         continue;
       }
-      const result = await syncAccountQuantity(doc.id, { proration: 'none' });
+      const result = await syncAccountQuantity(doc.id);
       if (result.changed) {
         repaired.push({ userId: doc.id, from: result.from, to: result.to });
 

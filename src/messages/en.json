@@ -5154,7 +5154,7 @@
         "saveFailed": "Couldn't connect those accounts. Please try again.",
         "authRequired": "Please sign in again to finish connecting."
       },
-      "priceOnSubscription": "{billed, plural, =1 {1 account} other {# accounts}} beyond the {allowance} included, added to your subscription at ${each} a month each. Prorated from today, no checkout.",
+      "priceOnSubscription": "{billed, plural, =1 {1 account} other {# accounts}} beyond the {allowance} included, added to your subscription at ${each} a month each. Billed from your next renewal, no checkout.",
       "allowanceRemaining": "Your first {free} accounts are free and you have {remaining} left. We ticked what fits. Each extra account is ${price} a month.",
       "allowanceSpent": "Your {free} free accounts are in use, so each account you tick here is ${price} a month."
     },
@@ -8839,7 +8839,7 @@
         "free": "Free",
         "ceiling": "Above {ceiling, number} accounts",
         "ceilingValue": "Talk to us",
-        "note": "Add an account and the bill goes up ${price}, prorated that day. Remove it and it goes back down. There is nothing else to cancel."
+        "note": "Add an account and your next bill goes up ${price}. Remove it and your next bill goes back down. There is nothing else to cancel."
       },
       "strip": {
         "drivenFrom": "Driven from",
@@ -8861,7 +8861,7 @@
         },
         "q4": {
           "q": "Can I stop paying for an account?",
-          "a": "Yes. Disconnect it and it stops billing, prorated that day. No cancellation fee, no minimum term, and nothing to downgrade — the price simply follows what you have connected."
+          "a": "Yes. Disconnect it and it stops billing from your next renewal. No cancellation fee, no minimum term, and nothing to downgrade: the price simply follows what you have connected."
         },
         "q5": {
           "q": "Can I switch AIs without losing my work?",
@@ -9073,7 +9073,7 @@
       "over": "{billed, plural, one {# account} other {# accounts}} beyond the free {free}, at ${total} a month.",
       "plan": "{count} of {max} accounts on your plan.",
       "acrossWorkspaces": "Counted across all {count} of your workspaces.",
-      "prorated": "Prorated the day you add it. Disconnect and it comes straight back off.",
+      "billedAtRenewal": "Changes apply from your next monthly renewal.",
       "add": "Add another account"
     },
     "claudeSkill": {

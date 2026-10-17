@@ -79,7 +79,7 @@ export function AccountBillingBar({
   // number above them and neither earns its own row.
   const notes = [
     workspaceCount > 1 ? t('acrossWorkspaces', { count: workspaceCount }) : null,
-    usageBilled && !comped ? t('prorated') : null,
+    usageBilled && !comped ? t('billedAtRenewal') : null,
   ]
     .filter(Boolean)
     .join(' ')
