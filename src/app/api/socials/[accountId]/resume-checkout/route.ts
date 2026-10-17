@@ -3,6 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
+import type { AccountCheckoutTrigger } from '@/lib/billing-analytics';
 
 const adminDb = getAdminDb();
 
@@ -25,6 +26,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       return authResult;
     }
     const userId = authResult.userId;
+
+    // `PaywallDialog` names itself; the banner's button sends no body. Anything
+    // else is the banner, so a missing or malformed body cannot fail the request.
+    const body = (await request.json().catch(
+      // error-reporting: log-only — an absent body is the banner's normal call.
+      () => null
+    )) as { trigger?: unknown } | null;
+    const trigger: AccountCheckoutTrigger =
+      body?.trigger === 'paywall_prompt' || body?.trigger === 'paywall_swap'
+        ? body.trigger
+        : 'resume_banner';
 
     const ref = adminDb.collection('social_accounts').doc(params.accountId);
     const doc = await ref.get();
@@ -69,7 +81,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       // The clicked account is always among them — it was verified
       // `pending_payment` above — but fall back rather than send an empty list.
       pendingAccountIds: pendingAccountIds.length ? pendingAccountIds : [params.accountId],
-      trigger: 'resume_banner',
+      trigger,
     });
 
     if (billing.outcome === 'failed') {

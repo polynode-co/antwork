@@ -122,8 +122,5 @@ describe('reconnect gate coverage', () => {
     expect(helper).toContain('existingAccountId')
     const fn = helper.slice(helper.indexOf('export async function provisionPaidAccount'))
     expect(fn).toContain("input.existingAccountId\n      ? adminDb.collection('social_accounts').doc(input.existingAccountId)")
-    // And a failed checkout must not delete a document it did not create.
-    expect(fn).toContain('if (input.existingAccountId) {')
-    expect(fn).toContain('await ref.update(abandonedAccountFields())')
   })
 })

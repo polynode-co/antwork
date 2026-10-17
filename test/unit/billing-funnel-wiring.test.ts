@@ -124,14 +124,30 @@ describe('every caller declares which user action it is', () => {
     expect(callers.sort()).toEqual([...EXPECTED_CALLERS].sort())
   })
 
-  it.each(EXPECTED_CALLERS)('%s passes a trigger', (file) => {
-    const call = read(file).slice(read(file).indexOf('resolveSelectionBilling({'))
-    expect(call.slice(0, call.indexOf('})'))).toMatch(/trigger: '(account_select|resume_banner)'/)
+  it.each(EXPECTED_CALLERS.filter((f) => !f.includes('resume-checkout')))(
+    '%s passes a trigger',
+    (file) => {
+      const call = read(file).slice(read(file).indexOf('resolveSelectionBilling({'))
+      expect(call.slice(0, call.indexOf('})'))).toMatch(/trigger: '(account_select|resume_banner)'/)
+    }
+  )
+
+  it('resume-checkout takes its trigger from the dialog, defaulting to the banner', () => {
+    // The banner sends no body; PaywallDialog sends paywall_prompt (pay) or
+    // paywall_swap (swap). Nothing else may reach the funnel.
+    const route = read('src/app/api/socials/[accountId]/resume-checkout/route.ts')
+    expect(route).toContain("body?.trigger === 'paywall_prompt' || body?.trigger === 'paywall_swap'")
+    expect(route).toContain(": 'resume_banner'")
   })
 
-  it('the OAuth callback path declares itself too', () => {
-    const call = PROVISION.slice(PROVISION.indexOf('createAccountCheckoutSession({'))
-    expect(call.slice(0, call.indexOf('})'))).toContain("trigger: 'oauth_callback'")
+  it('the OAuth callback path no longer opens a checkout; the dialog does', () => {
+    const fn = PROVISION.slice(PROVISION.indexOf('export async function provisionPaidAccount'))
+    expect(fn.slice(0, fn.indexOf('export async function gateReconnect'))).not.toContain(
+      'createAccountCheckoutSession('
+    )
+    const tab = read('src/components/workspace/socials-tab.tsx')
+    expect(tab).toContain("resumeCheckout(paywall.id, 'paywall_prompt')")
+    expect(tab).toContain("JSON.stringify({ trigger: 'paywall_swap' })")
   })
 })
 

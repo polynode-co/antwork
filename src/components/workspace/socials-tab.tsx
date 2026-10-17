@@ -45,6 +45,7 @@ import {
 } from '@/components/socials/platform-brand';
 import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
+import { PaywallDialog } from '@/components/connections/paywall-dialog';
 import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/account-allowance';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
@@ -100,6 +101,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const tConfigToasts = useTranslations('socials.toasts.configMissing');
   const tErrorToasts = useTranslations('socials.toasts.errors');
   const tPending = useTranslations('socials.pendingPayment');
+  const tPaywall = useTranslations('socials.paywall');
   const tSwitch = useTranslations('socials.switchAccount');
   const tPlatforms = useTranslations('socials.platforms');
   const tRequirements = useTranslations('socials.requirements');
@@ -164,6 +166,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false);
   const [releasingPendingId, setReleasingPendingId] = useState<string | null>(null);
   const [resumingCheckout, setResumingCheckout] = useState(false);
+  // Set from `?paywall=` when an OAuth connect came back past the allowance;
+  // see `PaywallDialog`. Held in state so cleaning the URL does not close it.
+  const [paywall, setPaywall] = useState<{ id: string; platform: string } | null>(null);
 
   const loadSocialAccounts = useCallback(async () => {
     if (!user?.uid || !currentWorkspace?.id) return;
@@ -285,7 +290,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     // `select` is the account picker, which the page opens. It is an outcome
     // too, and this effect can run before the page's on the same commit — a
     // child's effects fire first.
-    if (success || error || notice || searchParams.get('select')) {
+    if (success || error || notice || searchParams.get('select') || searchParams.get('paywall')) {
       // An outcome came back, so whatever connect was pending is accounted for.
       clearPendingConnect();
     } else if (!abandonCheckedRef.current) {
@@ -592,6 +597,17 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     }
   }, [currentWorkspace?.id, user?.uid, loadSocialAccounts]);
 
+  useEffect(() => {
+    const id = searchParams.get('paywall');
+    if (!id) return;
+    setPaywall({ id, platform: searchParams.get('platform') ?? '' });
+    const cleanParams = new URLSearchParams(window.location.search);
+    cleanParams.delete('paywall');
+    cleanParams.delete('platform');
+    const cleanSearch = cleanParams.toString();
+    window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
+  }, [searchParams]);
+
   // How many scheduled posts would be stranded by the disconnect. They stay
   // bound to this account and fail at their slot, and a reconnect of a
   // DIFFERENT account does not rescue them (2026-10-13: two scheduled posts
@@ -828,14 +844,15 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, searchParams]);
 
-  const resumeCheckout = async (accountId: string) => {
+  const resumeCheckout = async (accountId: string, trigger?: 'paywall_prompt') => {
     if (!user) return;
     setResumingCheckout(true);
     try {
       const token = await user.getIdToken();
       const response = await fetch(`/api/socials/${accountId}/resume-checkout`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: trigger ? JSON.stringify({ trigger }) : undefined,
       });
       if (!response.ok) throw await apiResponseError(response, 'Could not resume checkout');
       const result = (await response.json()) as { url?: string; activated?: boolean };
@@ -845,6 +862,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       if (result.activated) {
         toast.success(tPending('activated'));
         setResumingCheckout(false);
+        setPaywall(null);
         await loadSocialAccounts();
         return;
       }
@@ -854,6 +872,47 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       reportClientFailure(error, 'socials_tab.resume_checkout');
       toast.error(tPending('resumeError'));
       setResumingCheckout(false);
+    }
+  };
+
+  /**
+   * `PaywallDialog`'s swap: free one slot, then let the parked account take it.
+   *
+   * Two existing calls rather than a new endpoint. The disconnect route already
+   * releases the slot and moves the Stripe quantity; `resume-checkout` already
+   * activates a parked account when the allowance has room, which the
+   * disconnect has just made. If the second call fails the parked account stays
+   * in the pending rows, where "Finish setup" activates it for free.
+   */
+  const swapIntoPaywall = async (replaceId: string) => {
+    if (!user || !paywall) return;
+    try {
+      const token = await user.getIdToken();
+      const off = await fetch(`/api/socials/${replaceId}/disconnect`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!off.ok) throw await apiResponseError(off, 'Could not disconnect the account being swapped out');
+      const response = await fetch(`/api/socials/${paywall.id}/resume-checkout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trigger: 'paywall_swap' }),
+      });
+      if (!response.ok) throw await apiResponseError(response, 'Could not activate the swapped-in account');
+      const result = (await response.json()) as { url?: string; activated?: boolean };
+      // Still over the allowance after the disconnect (a comp shrank, or an
+      // account connected elsewhere meanwhile): the server opened Checkout.
+      if (result.url) {
+        window.location.href = result.url;
+        return;
+      }
+      toast.success(tPaywall('swapped'));
+      setPaywall(null);
+      await loadSocialAccounts();
+    } catch (error) {
+      reportClientFailure(error, 'socials_tab.paywall_swap');
+      toast.error(tPaywall('swapError'));
+      await loadSocialAccounts();
     }
   };
 
@@ -1152,6 +1211,20 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           </p>
         </div>
       )}
+
+      <PaywallDialog
+        // An unlimited allowance never parks an account, so never has a price.
+        open={paywall !== null && allowance !== null}
+        onOpenChange={(open) => {
+          if (!open) setPaywall(null);
+        }}
+        pending={pendingAccounts.find((a) => a.id === paywall?.id) ?? null}
+        platform={paywall?.platform ?? ''}
+        allowance={allowance ?? 0}
+        price={ACCOUNT_PRICE_USD}
+        onAdd={() => (paywall ? resumeCheckout(paywall.id, 'paywall_prompt') : Promise.resolve())}
+        onSwap={swapIntoPaywall}
+      />
 
       {/* Disconnect Confirmation Dialog */}
       <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>

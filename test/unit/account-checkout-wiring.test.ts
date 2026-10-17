@@ -78,11 +78,16 @@ describe('account checkout wiring', () => {
     expect(threads).not.toMatch(/^let pending/m)
   })
 
-  it('never leaves an account with no checkout to resolve it', () => {
-    // If the session cannot be created the row is deleted and the user is
-    // refused. An account parked forever is worse than a retry.
+  it('hands a parked account to the paywall dialog, not straight to Stripe', () => {
+    // Not straight from a platform's sign-in to a card form:
+    // Checkout only when the user chooses to pay, and the nightly sweep
+    // drains a parked row nobody resolves.
     const fn = HELPER.slice(HELPER.indexOf('export async function provisionPaidAccount'))
-    expect(fn).toContain('await ref.delete()')
+    const body = fn.slice(0, fn.indexOf('\nexport async function gateReconnect'))
+    expect(body).not.toContain('createAccountCheckoutSession(')
+    expect(body).toContain('paywall: ref.id')
+    expect(TAB).toContain("searchParams.get('paywall')")
+    expect(TAB).toContain('<PaywallDialog')
   })
 
   it('shows a pending account instead of hiding it', () => {

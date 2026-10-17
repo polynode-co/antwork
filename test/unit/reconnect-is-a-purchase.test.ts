@@ -204,7 +204,8 @@ describe('gateReconnect', () => {
 
     expect(res).not.toBeNull()
     expect(res!.status).toBe(307)
-    expect(res!.headers.get('location')).toBe('https://checkout.stripe.test/s')
+    // Back to the connections page and its PaywallDialog, not on to Stripe.
+    expect(res!.headers.get('location')).toContain('paywall=target')
 
     // Written onto the SAME document — posts and metrics reference the id.
     const write = writes.find((w) => w.id === 'target')
@@ -212,21 +213,19 @@ describe('gateReconnect', () => {
     expect(deleted).toEqual([])
     expect(write!.fields.billingState).toBe('pending_payment')
     expect(write!.fields.isActive).toBe(false)
-    expect(createAccountCheckoutSession).toHaveBeenCalledWith(
-      expect.objectContaining({ pendingAccountIds: ['target'] })
-    )
+    expect(createAccountCheckoutSession).not.toHaveBeenCalled()
   })
 
   it('charges for a dormant legacy account coming back past the allowance', async () => {
     seed({ isActive: false })
     const res = await gate('target')
-    expect(res!.headers.get('location')).toBe('https://checkout.stripe.test/s')
+    expect(res!.headers.get('location')).toContain('paywall=target')
   })
 
   it('charges for an abandoned account coming back past the allowance', async () => {
     seed({ billingState: 'abandoned', isActive: false })
     const res = await gate('target')
-    expect(res!.headers.get('location')).toBe('https://checkout.stripe.test/s')
+    expect(res!.headers.get('location')).toContain('paywall=target')
   })
 
   it('adds it to an existing subscription instead, when a card is on file', async () => {
@@ -273,18 +272,16 @@ describe('gateReconnect', () => {
     expect(writes).toEqual([])
   })
 
-  it('does not resurrect the account when the checkout cannot be created', async () => {
+  it('parks it without touching Stripe, so an outage cannot fail the connect', async () => {
     seed({ billingState: 'released', isActive: false })
     createAccountCheckoutSession.mockRejectedValue(new Error('stripe down'))
 
     const res = await gate('target')
 
-    expect(res!.headers.get('location')).toContain('error=account_billing_unavailable')
-    // Not deleted: the document predates this request. Left inert, with the
-    // tokens it was just handed discarded.
+    expect(res!.headers.get('location')).toContain('paywall=target')
     expect(deleted).toEqual([])
     const row = accounts.find((r) => r.id === 'target')!
-    expect(row.data.billingState).toBe('abandoned')
+    expect(row.data.billingState).toBe('pending_payment')
     expect(row.data.isActive).toBe(false)
   })
 

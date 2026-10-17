@@ -7,7 +7,6 @@ import {
   syncAccountQuantity,
 } from '@/lib/billing/account-subscription';
 import {
-  abandonedAccountFields,
   isBillableAccount,
   newAccountBillingFields,
   pendingAccountBillingFields,
@@ -66,19 +65,15 @@ async function billingFieldsFor(
  *    real defect: every connection past the allowance opened a fresh Checkout,
  *    so one more account created a SECOND subscription beside the first and
  *    billed the user twice.
- *  - No card yet. Park the account in `pending_payment` and redirect to
- *    Checkout, which bills the first month and starts the subscription. The two
- *    included accounts are the free tier, so anyone reaching this point has
- *    chosen to buy.
+ *  - No card yet. Park the account in `pending_payment` and send the user back
+ *    to the connections page, where `PaywallDialog` asks: pay for it (Checkout,
+ *    via `resume-checkout`), swap it for an account they already have, or
+ *    leave it for later.
  *
  * The pending document is written NOW rather than parked in `oauth_sessions`,
- * whose ten-minute TTL a user looking for their card will blow straight
- * through. `accountUsable` excludes `pending_payment`, so nothing can publish
- * from it while it waits, and the Checkout session's own 24h life is the TTL.
- *
- * Every failure path refuses rather than connecting. An account created without
- * a checkout to resolve it is worse than a connection the user has to retry: it
- * sits unusable, un-billed, and nothing will ever come back for it.
+ * whose ten-minute TTL a user deciding what to do will blow straight through.
+ * `accountUsable` excludes `pending_payment`, so nothing can publish from it
+ * while it waits, and `cron/billing-reconcile` sweeps it after 48h.
  */
 export async function provisionPaidAccount(input: {
   userId: string;
@@ -210,32 +205,18 @@ export async function provisionPaidAccount(input: {
     { merge: true }
   );
 
-  try {
-    const { url, sessionId } = await createAccountCheckoutSession({
-      userId: input.userId,
-      userEmail,
-      pendingAccountIds: [ref.id],
-      workspaceId: input.workspaceId,
-      platform: input.platform,
-      trigger: 'oauth_callback',
-    });
-    await ref.update({ pendingCheckoutSessionId: sessionId });
-    return NextResponse.redirect(url);
-  } catch (error) {
-    // Drop the row rather than leave an account nobody will ever resolve — but
-    // only a row this call created. A reconnect target predates the request and
-    // is referenced by posts, schedules and metrics; it stays parked, and the
-    // nightly `cron/billing-reconcile` drains it to `abandoned`.
-    if (input.existingAccountId) {
-      await ref.update(abandonedAccountFields());
-    } else {
-      await ref.delete();
-    }
-    await reportServerError(error, 'billing.account_checkout_create', {
-      distinctId: input.userId,
-    });
-    return refuse('account_checkout_unavailable', 'account_billing_unavailable');
-  }
+  // Back to Antwork, not on to Stripe. Going straight from the platform's
+  // sign-in to a card form reads as an error: a user can redo the connect as
+  // if it had failed, or swap an account out by hand to stay inside the
+  // allowance. The connections page opens
+  // `PaywallDialog` on `?paywall=`, which states the price and offers the
+  // swap; its "add" button opens Checkout through `resume-checkout`.
+  //
+  // No session exists until then, so nothing here can fail on Stripe. A row
+  // the user walks away from is swept by `cron/billing-reconcile` after 48h on
+  // its `connectedAt`, the same as one whose checkout expired.
+  const params = new URLSearchParams({ paywall: ref.id, platform: input.platform });
+  return NextResponse.redirect(`${connectionsUrl}?${params.toString()}`);
 }
 
 /**

@@ -213,6 +213,11 @@ export const EVENTS = {
   ACCOUNT_CHECKOUT_STARTED: 'account_checkout_started',
   ACCOUNT_CHECKOUT_ABANDONED: 'account_checkout_abandoned',
   ACCOUNT_BILLING_ACTIVATED: 'account_billing_activated',
+  // The choice made in `PaywallDialog` (`action`: add | swap | later), which an
+  // OAuth connect past the allowance opens instead of jumping to Checkout.
+  // `account_checkout_started` follows an `add`; nothing in Stripe follows the
+  // other two, so this is the only record of them.
+  ACCOUNT_PAYWALL_CHOICE: 'account_paywall_choice',
 
   // The churn signal, and the partner of `social_account_connected`.
   //

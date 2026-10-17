@@ -4398,6 +4398,25 @@
       "removed": "Cuenta eliminada.",
       "removeError": "No se pudo eliminar la cuenta. Por favor, inténtalo de nuevo."
     },
+    "paywall": {
+      "title": "Tu plan gratis incluye {allowance} cuentas",
+      "body": "Ya tienes {allowance} conectadas, así que {account} costaría ${price} al mes. O cámbiala por una de las que ya tienes, gratis.",
+      "accountOn": "{name} en {platform}",
+      "add": "Añadirla por ${price}/mes",
+      "opening": "Abriendo el pago…",
+      "swap": "Cambiarla por una de las mías",
+      "later": "Ahora no",
+      "laterHint": "{account} te espera en esta página durante 48 horas.",
+      "swapTitle": "¿Qué cuenta debe sustituir {account}?",
+      "swapHint": "La que elijas se desconecta. Sus publicaciones e historial siguen en Antwork y puedes volver a conectarla cuando quieras.",
+      "inWorkspace": "en {workspace}",
+      "back": "Atrás",
+      "swapping": "Cambiando…",
+      "swapConfirm": "Sustituir {name}",
+      "swapConfirmFallback": "esta cuenta",
+      "swapped": "Hecho. La nueva cuenta ya está conectada.",
+      "swapError": "No se pudieron cambiar las cuentas. Inténtalo de nuevo."
+    },
     "connectPrice": {
       "perMonth": "{price} $/mes"
     },

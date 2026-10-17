@@ -4398,6 +4398,25 @@
       "removed": "Account removed.",
       "removeError": "Couldn't remove the account. Please try again."
     },
+    "paywall": {
+      "title": "Your free plan includes {allowance} accounts",
+      "body": "You already have {allowance} connected, so {account} would cost ${price} a month. Or swap it in for one you have now, for free.",
+      "accountOn": "{name} on {platform}",
+      "add": "Add it for ${price}/month",
+      "opening": "Opening checkout…",
+      "swap": "Swap it for one of mine",
+      "later": "Not now",
+      "laterHint": "{account} waits on this page for 48 hours.",
+      "swapTitle": "Which account should {account} replace?",
+      "swapHint": "The one you pick is disconnected. Its posts and history stay in Antwork, and you can reconnect it later.",
+      "inWorkspace": "in {workspace}",
+      "back": "Back",
+      "swapping": "Swapping…",
+      "swapConfirm": "Replace {name}",
+      "swapConfirmFallback": "it",
+      "swapped": "Swapped. The new account is connected.",
+      "swapError": "Couldn't swap the accounts. Please try again."
+    },
     "connectPrice": {
       "perMonth": "${price}/month"
     },

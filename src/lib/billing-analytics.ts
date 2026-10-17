@@ -14,8 +14,18 @@ import { getAccountAllowance } from '@/lib/billing/account-allowance-server'
  * `oauth_callback`   a single-account connect ran past the allowance
  * `account_select`   a picker selection did, one or several at once
  * `resume_banner`    the user came back to accounts already parked unpaid
+ * `paywall_prompt`   the user chose "add it" in `PaywallDialog`, right after an
+ *                    OAuth connect parked the account (since 2026-10-17 the
+ *                    callback no longer opens Checkout itself)
+ * `paywall_swap`     the user chose "swap" there instead: one of their accounts
+ *                    was disconnected and the parked one took its free slot
  */
-export type AccountCheckoutTrigger = 'oauth_callback' | 'account_select' | 'resume_banner'
+export type AccountCheckoutTrigger =
+  | 'oauth_callback'
+  | 'account_select'
+  | 'resume_banner'
+  | 'paywall_prompt'
+  | 'paywall_swap'
 
 /**
  * Revenue signals, from the Stripe webhook.
