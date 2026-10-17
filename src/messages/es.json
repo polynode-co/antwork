@@ -182,722 +182,6 @@
     "deleting": "Eliminando...",
     "cancel": "Cancelar"
   },
-  "landing": {
-    "hero": {
-      "title": "Genera, Programa y Publica Contenido en Redes Sociales con",
-      "titleAudiences": [
-        "IA",
-        "Community Managers",
-        "Creadores Contenido",
-        "Agencias",
-        "Empresas",
-        "Startups"
-      ],
-      "subtitle": "Antwork te ayuda a crear contenido para redes sociales alineado con tu marca que suena como tú, no como texto genérico de ChatGPT. Genera publicaciones para más de 8 plataformas, revísalas y prográmalas.",
-      "platforms": "Publica en todas las plataformas principales",
-      "watchDemo": "Ver Demo de 60 Segundos"
-    },
-    "brandDnaDemo": {
-      "badge": "Extracción de Marca",
-      "title": "Múltiples Señales, Una Voz de Marca",
-      "subtitle": "Nuestra IA analiza tu sitio web, perfiles sociales y datos de rendimiento para construir un perfil completo de voz de marca.",
-      "signalsTitle": "Señales de Datos",
-      "signals": {
-        "website": {
-          "title": "Sitio Web",
-          "description": "Extrae colores de marca, voz e identidad de tu sitio"
-        },
-        "socials": {
-          "title": "Perfiles Sociales",
-          "description": "Analiza tu estilo de publicación, tono y patrones de engagement"
-        },
-        "performance": {
-          "title": "Datos de Rendimiento",
-          "description": "Aprende de lo que funciona y optimiza contenido futuro"
-        }
-      },
-      "signalsConverge": "Todas las señales alimentan tu voz de marca",
-      "demoSteps": {
-        "colors": "Extrayendo colores de marca...",
-        "voice": "Analizando la voz de marca...",
-        "audience": "Identificando audiencia objetivo...",
-        "profile": "Construyendo el perfil de ADN de marca..."
-      },
-      "identitySection": {
-        "logoDetected": "Logo detectado",
-        "typography": "Tipografía",
-        "primary": "Principal",
-        "secondary": "Secundaria",
-        "brandColors": "Colores de marca"
-      },
-      "voiceItems": {
-        "professional": "Profesional",
-        "clear": "Claro",
-        "actionOriented": "Orientado a la acción",
-        "transparent": "Transparente"
-      },
-      "audienceItems": {
-        "marketingTeams": "Equipos de marketing",
-        "agencyOwners": "Dueños de agencias",
-        "saasFounders": "Fundadores SaaS",
-        "contentCreators": "Creadores de contenido"
-      },
-      "analyzing": "Leyendo tu sitio web...",
-      "extracting": "Aprendiendo tu marca",
-      "understanding": "Entendiendo quién es tu audiencia",
-      "building": "Configurando tu voz",
-      "complete": "Listo",
-      "extracted": {
-        "identity": "Lo Que Encontré",
-        "voice": "Cómo Suenas",
-        "audience": "A Quién Te Diriges",
-        "viewFullProfile": "Ver Todo"
-      }
-    },
-    "howItWorks": {
-      "badge": "Cómo Funciona",
-      "title": "Automatización de Redes Sociales en 6 Pasos",
-      "subtitle": "Del registro a la publicación automatizada en redes sociales en minutos.",
-      "step1Visual": {
-        "createAccount": "Crear Cuenta",
-        "freeSignup": "Plan gratuito",
-        "website": "Sitio Web",
-        "socials": "Redes"
-      },
-      "steps": {
-        "step1": {
-          "title": "Regístrate y Conecta",
-          "description": "Crea tu cuenta y opcionalmente añade la URL de tu web o conecta tus cuentas sociales."
-        },
-        "step2": {
-          "title": "La IA Aprende Tu Marca",
-          "description": "La IA analiza tu sitio web, perfiles sociales e historial de publicaciones para extraer tu voz de marca, colores y audiencia."
-        },
-        "step3": {
-          "title": "Conecta Tus Redes Sociales",
-          "description": "Vincula tus cuentas sociales. LinkedIn, X, Instagram, TikTok y 4 plataformas más."
-        },
-        "step4": {
-          "title": "Crea Campañas de Marketing en Redes Sociales",
-          "description": "Define los temas de tu campaña. La IA genera 30+ posts adaptados a tu identidad de marca y audiencia."
-        },
-        "step5": {
-          "title": "Revisa y Programa",
-          "description": "Revisa posts, edita según necesites y establece tu programación. Auto-publicación o aprobación manual."
-        },
-        "step6": {
-          "title": "Publica en Todas Partes",
-          "description": "El contenido se publica en LinkedIn, X, Instagram, TikTok y 4 plataformas más."
-        }
-      },
-      "identity": {
-        "title": "Identidad"
-      },
-      "voice": {
-        "title": "Tono de Voz",
-        "professional": "Profesional",
-        "clear": "Claro",
-        "direct": "Directo"
-      },
-      "goals": {
-        "title": "Objetivos",
-        "item1": "Crecer presencia social",
-        "item2": "Impulsar engagement"
-      },
-      "audience": {
-        "title": "Audiencia",
-        "item1": "Equipos de marketing",
-        "item2": "Fundadores de SaaS"
-      },
-      "cta": "Empieza Gratis"
-    },
-    "crossPosting": {
-      "badge": "Cross-Posting",
-      "title": "Un Post,",
-      "titleHighlight": "Todas las Plataformas",
-      "description": "Escribe una vez y publica en todas partes. Antwork adapta tu contenido al formato, tono y mejores prácticas de cada plataforma automáticamente.",
-      "ctaPrimary": "Empieza a Publicar",
-      "ctaSecondary": "Ver Plataformas"
-    },
-    "aiCapabilities": {
-      "badge": "Contenido IA",
-      "title": "Contenido para Redes Sociales Que Coincide con Tu Marca",
-      "subtitle": "IA entrenada en tu sitio web. Escribe con tu voz y se adapta a cada plataforma.",
-      "contentGeneration": {
-        "title": "La Diferencia",
-        "subtitle": "Compruébalo tú mismo",
-        "generic": "IA Genérica",
-        "antwork": "Antwork",
-        "genericExample": "¡Mira nuestra última actualización de producto! Es increíble y te encantará. ¡Haz clic en el enlace para saber más!",
-        "antworkExample": "Hemos lanzado la publicación multi-plataforma. Te permite publicar en 8 plataformas desde un solo lugar.",
-        "feature1": "Realmente suena como tú",
-        "feature2": "Contenido consciente del contexto",
-        "feature3": "Se adapta a cada plataforma",
-        "citations": "Usando tu conocimiento de marca",
-        "genericFeatures": {
-          "genericVoice": "Voz genérica",
-          "noSources": "Sin fuentes",
-          "oneSizeFitsAll": "Talla única para todos"
-        }
-      },
-      "campaignIntelligence": {
-        "title": "Campañas de Marketing en Redes Sociales Completas",
-        "subtitle": "Genera campañas completas desde una sola idea.",
-        "description": "Proporciona una idea de campaña. La IA crea 30+ posts con diferentes ángulos, todos con la voz de tu marca.",
-        "feature1": "30 posts en minutos",
-        "feature2": "Todos suenan como tú",
-        "feature3": "Ya formateados correctamente",
-        "themes": {
-          "introduction": "Introducción y propuesta de valor",
-          "problemAwareness": "Conciencia del problema y puntos de dolor",
-          "solutionShowcase": "Presentación de solución y características",
-          "socialProof": "Prueba social y testimonios",
-          "callToAction": "Llamada a la acción y conversiones"
-        },
-        "postsCount": "{count} posts",
-        "stats": {
-          "generationTime": "Tiempo de generación"
-        }
-      },
-      "aiChat": {
-        "title": "Refina con Chat IA",
-        "subtitle": "Edita contenido a través de conversación",
-        "description": "Dile a la IA qué cambiar. Acepta las sugerencias que te gusten, omite las que no.",
-        "feature1": "Te ayuda a mejorarlo",
-        "feature2": "Tú decides cada cambio",
-        "feature3": "Ya conoce tu marca",
-        "userMessage": "Haz este post más atractivo y añade un llamado a la acción",
-        "suggestionsLabel": "Sugerencias:",
-        "addOpening": "Añadir apertura:",
-        "openingExample": "Las redes sociales consistentes son difíciles.",
-        "addCta": "Añadir CTA:",
-        "ctaExample": "Empieza gratis",
-        "applyButton": "Aplicar",
-        "ignoreButton": "Ignorar"
-      }
-    },
-    "platformPreviews": {
-      "badge": "Formato Inteligente",
-      "title": "Una Voz, Todas las Plataformas",
-      "subtitle": "La misma marca, adaptada perfectamente para cada plataforma",
-      "samplePost": "Emocionado de compartir nuestra última función impulsada por IA: extracción instantánea de ADN de marca desde cualquier sitio web. Solo ingresa tu URL y observa cómo tu perfil de marca se construye en tiempo real.",
-      "tryItYourself": "Pruébalo tú mismo",
-      "platforms": {
-        "linkedin": "LinkedIn",
-        "x": "X",
-        "facebook": "Facebook",
-        "instagram": "Instagram",
-        "youtube": "YouTube",
-        "threads": "Threads",
-        "tiktok": "TikTok",
-        "pinterest": "Pinterest"
-      },
-      "optimizations": {
-        "title": "Optimizaciones de Plataforma",
-        "characterCount": "Conteo de Caracteres",
-        "optimizedFor": "Optimizado para {count} caracteres",
-        "toneAdjustment": "Ajuste de Tono",
-        "formatStyle": "Estilo de Formato",
-        "bestPractices": "Mejores Prácticas",
-        "tones": {
-          "professional": "Profesional y detallado",
-          "casual": "Casual y auténtico",
-          "concise": "Conciso y directo",
-          "engaging": "Atractivo y conversacional"
-        },
-        "practices": {
-          "videoFirst": "Enfoque en video con descripción",
-          "visualFirst": "Enfoque visual con CTA para guardar",
-          "hashtagStrategy": "Estrategia de hashtags incluida",
-          "nativeFormatting": "Formato nativo aplicado"
-        }
-      },
-      "aiGenerated": "Generado por IA",
-      "hoursAgo": "hace {hours} horas",
-      "sameContentNote": "El mismo contenido, formateado diferente para cada plataforma",
-      "content": {
-        "linkedin": {
-          "text": "Emocionado de compartir nuestra última función impulsada por IA: extracción instantánea de ADN de marca desde cualquier sitio web.\n\nSolo ingresa tu URL y observa cómo tu perfil de marca se construye en tiempo real.\n\nEsto es revolucionario para agencias que gestionan múltiples clientes. Pruébalo gratis: antwork.io",
-          "format": "Profesional, formato largo"
-        },
-        "x": {
-          "text": "Acabamos de lanzar: IA que extrae el ADN de tu marca desde cualquier sitio web en 30 segundos 🚀\n\nNo más guías de marca manuales. Ingresa tu URL → Obtén tu perfil de marca completo.\n\nPruébalo gratis: antwork.io",
-          "format": "Conciso, con emoji"
-        },
-        "facebook": {
-          "text": "¡Acabamos de lanzar algo emocionante! 🎉\n\nNuestra nueva función de IA extrae instantáneamente el ADN de tu marca desde tu sitio web—colores, voz, audiencia y más—en solo 30 segundos.\n\nPerfecto para agencias que manejan múltiples clientes. Pruébalo gratis en antwork.io",
-          "format": "Conversacional, con emojis"
-        },
-        "instagram": {
-          "text": "✨ Extracción de ADN de marca en 30 segundos\n\n🎨 Colores, voz y audiencia—auto-detectados\n🚀 Perfecto para agencias y equipos multi-marca\n💯 Pruébalo gratis\n\n👉 Link en bio",
-          "format": "Con muchos emojis, líneas cortas"
-        },
-        "youtube": {
-          "text": "Nuevo Video: Cómo Nuestra IA Extrae el ADN de Tu Marca en 30 Segundos\n\nMira cómo hemos construido una IA que analiza tu sitio web y crea automáticamente tu perfil de marca completo—colores, voz, audiencia objetivo y más.\n\nPerfecto para creadores de contenido que gestionan múltiples marcas. Link en la descripción.",
-          "format": "Enfocado en video, descriptivo"
-        },
-        "threads": {
-          "text": "acabamos de lanzar extracción de ADN de marca con IA 🔥\n\ningresa la url de tu sitio → obtén el perfil completo de tu marca en 30 seg\n\ncolores, voz, audiencia, todo\n\nprobarlo se siente como magia",
-          "format": "Casual, estilo minúsculas"
-        },
-        "tiktok": {
-          "text": "POV: Estás viendo a la IA extraer todo el ADN de tu marca desde tu sitio web en 30 segundos 🤯\n\n#IA #EstrategiaDeMarca #CreaciónDeContenido #MarketingEnRedesSociales #TechTok",
-          "format": "Enfocado en video, con muchos hashtags"
-        },
-        "pinterest": {
-          "text": "Extracción de ADN de Marca Simplificada con IA\n\nDescubre cómo extraer automáticamente los colores, voz y audiencia de tu marca desde cualquier sitio web en segundos. Perfecto para agencias y gestión multi-marca.\n\n📌 Guarda esto para después\n🔗 Pruébalo gratis: antwork.io",
-          "format": "Enfocado en visual, con CTA para guardar"
-        }
-      }
-    },
-    "features": {
-      "badge": "Casos de Uso",
-      "title": "Hecho para Community Managers y Equipos de Contenido",
-      "subtitle": "Marcas, agencias y community managers gestionando contenido en múltiples plataformas.",
-      "tabs": {
-        "brands": "Para Marcas",
-        "agencies": "Para Agencias",
-        "saas": "Para Fundadores SaaS"
-      },
-      "brands": {
-        "title": "Para Creadores de Contenido",
-        "description": "Genera posts de marca sin escritura manual",
-        "timeSaved": "ahorradas por semana",
-        "consistency": "Consistencia de Marca",
-        "setupTime": "Tiempo de Configuración",
-        "autoPosts": "Posts Automáticos"
-      },
-      "agencies": {
-        "title": "Para Agencias",
-        "description": "Gestiona contenido para múltiples clientes con voces de marca separadas.",
-        "timeSaved": "ahorradas por cliente por semana",
-        "brandsClients": "Marcas/Clientes",
-        "dnaExtraction": "Extracción de ADN de Marca",
-        "allClients": "Todos los Clientes"
-      },
-      "saas": {
-        "title": "Para Fundadores SaaS",
-        "description": "Genera contenido social para múltiples productos desde un dashboard",
-        "management": "gestión",
-        "oneDashboard": "Un Dashboard",
-        "contentFromDocs": "Contenido de Documentos",
-        "brandVoice": "Voz de Marca"
-      },
-      "outcomes": {
-        "consistency": {
-          "title": "Consistencia",
-          "item1": "Aprendizaje de voz de marca",
-          "item2": "IA aprende marca desde tu sitio web",
-          "item3": "Formato específico de plataforma"
-        },
-        "speed": {
-          "title": "Velocidad",
-          "item1": "Configuración de 5 minutos",
-          "item2": "Creación de contenido guiada por IA",
-          "item3": "Programación inteligente"
-        },
-        "control": {
-          "title": "Control",
-          "item1": "Revisión y aprobación",
-          "item2": "Editar antes de publicar",
-          "item3": "Espacios de trabajo multi-marca"
-        }
-      },
-      "cta": "Empieza Gratis"
-    },
-    "websiteInputCta": {
-      "button": "Empieza Gratis",
-      "noSignup": "Plan gratuito",
-      "noCreditCard": "Sin tarjeta de crédito",
-      "cancelAnytime": "Cancela cuando quieras"
-    },
-    "coreFeatures": {
-      "label": "FUNCIONALIDADES",
-      "headline": "Todo lo que necesitas para dominar las redes sociales",
-      "feat1": {
-        "title": "Agente de IA que Conoce tu Marca",
-        "description": "Solo dile a Antwork lo que necesitas. Crea publicaciones, planifica campañas, investiga tendencias — todo en una conversación natural. La IA entiende el contexto de tu marca, así que el resultado siempre está alineado."
-      },
-      "feat2": {
-        "title": "Una Publicación, Todas las Plataformas",
-        "description": "Escribe una vez, publica en LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest y Threads. El contenido se adapta automáticamente al formato, tono y límites de cada plataforma."
-      },
-      "feat3": {
-        "title": "Voz de Marca que Realmente Aprende",
-        "description": "Antwork analiza tu sitio web, publicaciones existentes y datos de rendimiento. Extrae el ADN de tu marca — tono, temas, audiencia — y lo usa para escribir contenido que suena como tú, no como un robot."
-      },
-      "feat4": {
-        "title": "Analíticas Unificadas de Todas las Plataformas",
-        "description": "Visualiza el rendimiento de tu contenido en todas las plataformas desde un solo panel. Monitorea engagement, alcance y tendencias de crecimiento — sin cambiar entre 8 pestañas diferentes."
-      }
-    },
-    "comparison": {
-      "badge": "Comparación",
-      "title": "Antwork vs.",
-      "titleHighlight": "Alternativas",
-      "subtitle": "Cómo se compara Antwork con la publicación manual y otras herramientas.",
-      "table": {
-        "header": {
-          "feature": "Característica",
-          "antwork": "Antwork",
-          "manual": "Publicación Manual",
-          "otherTools": "Otras Herramientas"
-        },
-        "quickComparison": "Comparación Rápida",
-        "setupTime": "Tiempo de Configuración",
-        "brandVoice": "Voz de Marca",
-        "scaling": "Escalado",
-        "oneUrl": "1 URL",
-        "hoursDays": "Horas / Días",
-        "autoLearned": "Auto-aprendido",
-        "manual": "Manual",
-        "unlimited": "Ilimitado",
-        "limited": "Limitado",
-        "perSeat": "Por asiento"
-      },
-      "features": {
-        "aiContentGeneration": "Generación de Contenido con IA",
-        "autoExtractBrandDna": "IA Aprende Marca desde Tu Sitio Web",
-        "platformSupport": "Soporte para 8+ Plataformas",
-        "smartScheduling": "Programación Inteligente",
-        "reviewApproval": "Flujo de Trabajo de Revisión y Aprobación",
-        "realTimeNews": "Integración de Noticias en Tiempo Real",
-        "multiBrandManagement": "Gestión Multi-Marca",
-        "timeToFirstPost": "Tiempo hasta el Primer Post",
-        "autoAudienceDetection": "Detección Automática de Audiencia Objetivo",
-        "limited": "Limitado",
-        "threeToFivePlatforms": "3-5 plataformas",
-        "extraCost": "Costo adicional",
-        "fiveMinutes": "5 minutos",
-        "twoToThreeHours": "2-3 horas",
-        "thirtyToSixtyMinutes": "30-60 minutos"
-      },
-      "differentiators": {
-        "autoExtract": {
-          "title": "Aprendizaje de Marca con IA",
-          "description": "Extrae identidad corporativa, audiencia y base de conocimiento desde tu sitio web."
-        },
-        "multiBrand": {
-          "title": "Soporte Multi-Marca",
-          "description": "Gestiona marcas ilimitadas con espacios de trabajo separados y perfiles de voz IA."
-        },
-        "reviewApproval": {
-          "title": "Revisión y Aprobación",
-          "description": "Auto-publicación o revisión de todo antes de publicar."
-        }
-      },
-      "cta": "Empieza Gratis"
-    },
-    "benefits": {
-      "badge": "Antes y Después",
-      "title": "Reemplaza el Trabajo Manual",
-      "subtitle": "Cómo Antwork automatiza tu flujo de trabajo de redes sociales.",
-      "items": [
-        {
-          "problem": "Deja de configurar perfiles de marca manualmente",
-          "solution": "IA aprende tu marca desde tu sitio web",
-          "before": "Horas de entrada manual de datos",
-          "after": "Aprendizaje de IA en minutos",
-          "outcome": "Configuración de marca en menos de un minuto"
-        },
-        {
-          "problem": "Deja de adivinar la audiencia objetivo",
-          "solution": "IA aprende desde tu sitio web",
-          "before": "Investigación manual y conjeturas",
-          "after": "Aprendido desde tu sitio web",
-          "outcome": "Contenido segmentado desde el primer día"
-        },
-        {
-          "problem": "Deja de tener voz de marca inconsistente",
-          "solution": "El ADN de Marca asegura autenticidad",
-          "before": "Contenido genérico de IA",
-          "after": "Tu voz de marca",
-          "outcome": "Mensajes de marca consistentes"
-        },
-        {
-          "problem": "Deja de gestionar múltiples marcas manualmente",
-          "solution": "Espacios de trabajo multi-marca para agencias y fundadores SaaS",
-          "before": "Herramientas separadas por cliente/producto",
-          "after": "Una plataforma, marcas ilimitadas",
-          "outcome": "Escala con tu negocio"
-        }
-      ]
-    },
-    "founder": {
-      "title": "Hola, soy Iker",
-      "name": "Iker",
-      "role": "Fundador",
-      "story": {
-        "paragraph1": "He pasado años construyendo sistemas para grandes empresas y startups. Del tipo que necesitan escalar, ser confiables y funcionar de verdad. En el camino, trabajé con muchos fundadores y equipos de marketing.",
-        "paragraph2": "Seguía viendo el mismo problema en todas partes: equipos haciendo malabares con herramientas desconectadas, copiando y pegando entre plataformas, y obteniendo contenido genérico de IA que no suena nada a su marca. Ninguna herramienta realmente aprendía de ellos.",
-        "paragraph3": "Así que construí Antwork, un agente IA que aprende tu voz de marca desde tu web, tus cuentas sociales conectadas y tus datos de rendimiento. No solo genera posts. Entiende tu marca y te ayuda a gestionar toda tu presencia en redes sociales en 8+ plataformas."
-      }
-    },
-    "aiContentDemo": {
-      "title": "Chatea con la IA para refinar tu contenido en tiempo real",
-      "postPreview": "Vista Previa del Post",
-      "aiAssistant": "Asistente IA",
-      "active": "Activo",
-      "aiGenerated": "Generado por IA",
-      "brandMatchedImage": "Imagen acorde a tu marca",
-      "suggestionsStatus": "{accepted} sugerencias aceptadas • {pending} pendientes",
-      "acceptAll": "Aceptar Todo",
-      "publishPost": "Publicar Post",
-      "inputPlaceholder": "Pide a la IA que refine tu post...",
-      "brandSearch": "Búsqueda de Marca",
-      "webSearch": "Búsqueda Web",
-      "generateImage": "Generar Imagen",
-      "brandSearchActive": "Búsqueda de Marca Activa",
-      "webSearchActive": "Búsqueda Web Activa",
-      "imageGenActive": "Generación de Imagen Activa",
-      "generatingImage": "Generando Imagen",
-      "legend": {
-        "addedText": "Texto añadido",
-        "removedText": "Texto eliminado",
-        "acceptSuggestion": "Aceptar sugerencia",
-        "rejectSuggestion": "Rechazar sugerencia",
-        "aiTools": "Herramientas IA"
-      },
-      "post": {
-        "removedLine1": "La IA lo está cambiando todo.",
-        "addedLine1": "La IA está transformando cómo los equipos gestionan sus redes sociales.",
-        "addedLine2": "Esto es lo que estamos viendo:",
-        "removedLine2": "Hace las cosas más rápido",
-        "bulletPoints": "• 70% más rápido en creación de contenido\n• Consistencia de marca perfecta\n• Datos que respaldan cada decisión",
-        "closingLine": "El futuro de la gestión de redes sociales ya está aquí. 🚀"
-      },
-      "chat": {
-        "userMessage1": "Escribe un post de LinkedIn sobre IA en gestión de redes sociales",
-        "aiMessage1": "Voy a crear un post de LinkedIn usando la voz de tu marca. Déjame buscar tus guías de marca primero.",
-        "aiMessage2": "Encontré tu voz de marca: profesional pero cercana, basada en datos. He creado un borrador con sugerencias inline a la izquierda. Revisa los cambios marcados en verde (añadidos) y rojo (eliminados).",
-        "userMessage2": "¿Puedes añadir una imagen relevante?",
-        "aiMessage3": "Creando una imagen personalizada que coincide con los colores y estilo de tu marca..."
-      }
-    },
-    "allFeatures": {
-      "badge": "Características",
-      "title": "Todo lo que tus redes sociales",
-      "titleHighlight": "necesitan.",
-      "titleSuffix": "",
-      "subtitle": "Un agente. Todas las plataformas. Desde aprender tu marca hasta publicar.",
-      "cta": {
-        "note": "Nuevas funciones se agregan regularmente según los comentarios de los usuarios.",
-        "button": "Empieza Gratis"
-      },
-      "features": {
-        "brandLearning": {
-          "title": "Aprende Tu Voz de Marca",
-          "description": "Antwork aprende tu marca desde tu web, cuentas sociales y datos de rendimiento. No es una configuración única, sigue aprendiendo."
-        },
-        "agentChat": {
-          "title": "Chatea con Antwork",
-          "description": "Pide lo que necesites en lenguaje natural. Redacta posts, analiza rendimiento, investiga tendencias o planifica tu estrategia."
-        },
-        "contentCreation": {
-          "title": "Contenido On-Brand",
-          "description": "Cada post suena como tú, no como IA genérica. Antwork escribe con tu voz, tono, estilo y terminología."
-        },
-        "crossPlatform": {
-          "title": "8+ Plataformas",
-          "description": "LinkedIn, X, Facebook, Instagram, YouTube, TikTok, Pinterest y Threads. Un post, adaptado por plataforma."
-        },
-        "scheduling": {
-          "title": "Programación Inteligente",
-          "description": "Programa y publica en todas las plataformas. Antwork sugiere horarios óptimos según tu audiencia."
-        },
-        "imageGeneration": {
-          "title": "Generación de Imágenes IA",
-          "description": "Genera imágenes alineadas con tu marca directamente en la conversación. Sin cambiar de herramienta."
-        },
-        "webResearch": {
-          "title": "Investigación Web",
-          "description": "Antwork busca en la web temas tendencia, análisis de competidores y noticias de tu industria para informar tu contenido."
-        },
-        "teamWorkspaces": {
-          "title": "Equipos y Workspaces",
-          "description": "Gestiona múltiples marcas con workspaces separados. Invita miembros del equipo con permisos por rol."
-        },
-        "analytics": {
-          "title": "Analítica de Rendimiento",
-          "description": "Mide qué funciona en todas las plataformas. Antwork aprende de tus resultados para mejorar contenido futuro."
-        }
-      }
-    },
-    "pricing": {
-      "badge": "Precios",
-      "title": "Elige Tu Plan",
-      "subtitle": "Plan gratuito disponible. Cancela cuando quieras.",
-      "buttons": {
-        "currentPlan": "Plan Actual",
-        "choosePlan": "Elegir Plan",
-        "choosePlanLower": "Elegir plan",
-        "upgradeNow": "Actualizar Ahora",
-        "downgrade": "Degradar",
-        "loading": "Cargando..."
-      },
-      "trustIndicators": {
-        "secureAndPrivate": "Seguro y Privado",
-        "noSetupFees": "Sin tarifas de configuración",
-        "noCreditCard": "Sin tarjeta de crédito",
-        "cancelAnytime": "Cancela en cualquier momento"
-      },
-      "tooltips": {
-        "brandDna": "El brand dna y voz es el ADN de tu marca extraído de tu web y tus posts publicados: identidad, tono, audiencia, objetivos. La IA lo usa para que cada post suene como tú, no como ChatGPT."
-      },
-      "viewDetailedComparison": "Ver comparación detallada de precios",
-      "creditNote": "* Los créditos se basan en el uso de IA. Posts simples usan ~1 crédito, imágenes y tareas más largas usan más.",
-      "planCard": {
-        "currentPlan": "PLAN ACTUAL",
-        "popular": "POPULAR",
-        "perMonth": "/mes",
-        "featureTooltips": {
-          "socialAccounts": "Conecta Instagram, X, LinkedIn, Facebook y más",
-          "scheduledPosts": "Posts en cola para publicación automática en el horario elegido",
-          "unlimitedWorkspaces": "Crea todos los workspaces que necesites, cada uno con su propia marca y configuración",
-          "brandDna": "La IA aprende la voz, tono y estilo únicos de tu marca para generar contenido fiel a ella",
-          "aiAssistant": "Chatea con IA para crear, refinar y optimizar posts usando los datos de tu marca y búsqueda web",
-          "aiImages": "Genera imágenes personalizadas con IA para complementar tus publicaciones",
-          "analytics": "Rastrea interacción, alcance y rendimiento en todas tus plataformas conectadas",
-          "mediaLibrary": "Almacena, organiza y reutiliza imágenes y videos en todas tus publicaciones",
-          "contentCalendar": "Calendario visual para planificar, programar y gestionar tu contenido",
-          "teamMembers": "Invita colaboradores a tu workspace con acceso basado en roles",
-          "teamCollaboration": "Borradores compartidos, aprobaciones y flujos de trabajo en equipo",
-          "prioritySupport": "Tiempos de respuesta más rápidos de nuestro equipo de soporte"
-        }
-      },
-      "comparison": {
-        "title": "Todas las características",
-        "subtitle": "Mira qué está incluido en cada plan",
-        "sections": {
-          "socialAccounts": "Cuentas sociales",
-          "content": "Contenido",
-          "ai": "IA",
-          "collaboration": "Colaboración",
-          "support": "Soporte"
-        },
-        "features": {
-          "allowedSocialAccounts": "Cuentas sociales permitidas",
-          "socialPlatforms": "Plataformas sociales",
-          "scheduledPosts": "Posts programados",
-          "campaignGeneration": "Generación de campañas",
-          "calendarView": "Vista de calendario",
-          "mediaUpload": "Carga de medios (imágenes y videos)",
-          "mediaUploadShort": "Carga de medios",
-          "draftPosts": "Borradores de posts",
-          "aiPostGeneration": "Generación de posts con IA",
-          "autoGenerateCampaignPosts": "Generación automática de posts de campaña",
-          "autoCampaignPosts": "Posts automáticos de campaña",
-          "brandDnaIntegration": "Integración de ADN de Marca",
-          "brandDna": "ADN de Marca y voz",
-          "aiChatAssistant": "Asistente de IA (búsqueda de marca y web)",
-          "aiChatAssistantShort": "Asistente de IA",
-          "aiImages": "Imágenes generadas por IA",
-          "aiVideos": "Vídeos generados por IA (Veo 3.1)",
-          "aiImageGeneration": "Generación de imágenes con IA",
-          "aiImageGenerationShort": "Gen. de imágenes IA",
-          "contentVariety": "Mecanismos de variedad de contenido",
-          "analytics": "Analíticas",
-          "mediaLibrary": "Biblioteca multimedia",
-          "contentCalendar": "Calendario de contenido",
-          "unlimitedWorkspaces": "Workspaces ilimitados",
-          "indexedPages": "Páginas indexadas",
-          "workspaces": "Espacios de trabajo",
-          "teamMembers": "Miembros del equipo",
-          "rolesAndPermissions": "Permisos basados en roles de equipo",
-          "clientApprovals": "Aprobaciones de clientes",
-          "whiteLabel": "Marca blanca / branding personalizado",
-          "brandedReports": "Exportar informes personalizados",
-          "priority": "Prioridad"
-        },
-        "values": {
-          "all": "Todas",
-          "unlimited": "Ilimitado",
-          "unlimitedSymbol": "∞",
-          "medium": "Medio",
-          "high": "Alto",
-          "highest": "Más Alto",
-          "perWorkspace": "/ espacio de trabajo",
-          "perWorkspaceShort": "/esp",
-          "dash": "—"
-        },
-        "tooltip": {
-          "aiChatAssistant": "Chat impulsado por IA con búsqueda de marca (usando los datos de tu sitio web) y capacidades de búsqueda web para refinamiento y creación de contenido.",
-          "aiImageGeneration": "Genera imágenes usando IA para complementar tus publicaciones en redes sociales.",
-          "contentVariety": "Mecanismos avanzados de variedad de contenido que incluyen 8 ángulos de contenido y 8 estilos de gancho para garantizar publicaciones únicas y atractivas."
-        }
-      },
-      "hero": {
-        "badge": "// ahora con acceso mcp + api",
-        "title": "construye con antwork.",
-        "subtitle": "infraestructura de redes sociales para agentes de ia y desarrolladores.\npaga por lo que uses. escala sin límites.",
-        "ctaPrimary": "Empieza gratis",
-        "ctaSecondary": "// lee la documentación"
-      },
-      "metrics": {
-        "mcpTools": "herramientas mcp",
-        "platforms": "plataformas",
-        "uptimeSla": "sla de uptime",
-        "avgResponse": "respuesta media"
-      },
-      "section": {
-        "label": "// precios",
-        "title": "precios simples basados en uso",
-        "subtitle": "empieza gratis. mejora cuando tus agentes necesiten más."
-      },
-      "planDescriptions": {
-        "pro": "todo, sin límites."
-      },
-      "tierLabels": {
-        "pro": "pro"
-      },
-      "cardLabels": {
-        "perMonth": "/mes",
-        "mostPopular": "// más popular",
-        "currentPlan": "// plan actual",
-        "includes": "incluye:"
-      },
-      "codeDemo": {
-        "label": "// cómo funciona",
-        "title": "un comando. acceso completo.",
-        "subtitle": "conecta antwork a cualquier cliente mcp y empieza a gestionar redes sociales con agentes de ia."
-      },
-      "finalCta": {
-        "title": "¿listo para construir?",
-        "subtitle": "conéctate en segundos. sin tarjeta de crédito.",
-        "primary": "Empieza gratis",
-        "secondary": "// habla con ventas"
-      },
-      "errors": {
-        "portalUnable": "No se puede abrir el portal de facturación.",
-        "portalFailed": "Error al abrir el portal de facturación. Inténtalo de nuevo."
-      },
-      "billing": {
-        "monthly": "mensual",
-        "yearly": "anual",
-        "save20": "-20%",
-        "billedYearly": "/año — facturado anualmente"
-      }
-    },
-    "brandedVisuals": {
-      "title": "Crea Impactantes",
-      "titleHighlight": "Visuales de Marca",
-      "subtitle": "Genera imágenes y gráficos alineados con tu marca que reflejen tu identidad en todas tus plataformas sociales.",
-      "cards": {
-        "minimalist": {
-          "label": "Minimalista",
-          "brand": "Limpio y Elegante"
-        },
-        "bold": {
-          "label": "Llamativo",
-          "brand": "Impactante y Vibrante"
-        },
-        "playful": {
-          "label": "Divertido",
-          "brand": "Creativo y Original"
-        }
-      }
-    }
-  },
   "privacy": {
     "title": "Política de Privacidad",
     "subtitle": "Tu privacidad es nuestra prioridad. Aprende cómo protegemos tus datos.",
@@ -1502,9 +786,9 @@
       "capabilities": [
         "Crear borradores on-brand con la voz que se deduce del historial de cada cuenta.",
         "Programar o publicar en LinkedIn, X, Threads, Facebook, Instagram, YouTube, TikTok y Pinterest.",
-        "Leer métricas de engagement, historial de posts y series temporales diarias de cualquier post.",
+        "Leer las métricas acumuladas de cualquier post publicado y su historial de engagement día a día.",
         "Gestionar borradores, posts programados y la biblioteca de medios.",
-        "Conectar / desconectar cuentas sociales e inspeccionar su salud."
+        "Conectar cuentas sociales y revisar su estado (desconectar se hace en la web)."
       ],
       "serverUrlTitle": "URL del servidor",
       "serverUrlNote1": "Una sola URL sirve a todos los usuarios — no hay subdominios por tenant. La autenticación se hace vía OAuth en la primera llamada a una tool (ver ",
@@ -1577,7 +861,7 @@
     },
     "tools": {
       "title": "Referencia de tools",
-      "intro": "Las tools read-only nunca mutan estado; las destructivas (publish, delete, disconnect) lanzan confirmación explícita en los clientes que respetan la anotación `destructiveHint`.",
+      "intro": "Las tools read-only nunca mutan estado; las destructivas (publish, delete) lanzan confirmación explícita en los clientes que respetan la anotación `destructiveHint`.",
       "categories": {
         "identity": {
           "title": "Identidad y workspaces",
@@ -2034,7 +1318,7 @@
       "statusBody": "Todavía temprano. Hoy funcionan `login`, `whoami`, `tools` y la pasarela directa `tool`. Los atajos para publicar y programar llegan después. Hasta la versión 1.0 las opciones pueden cambiar.",
       "notForTitle": "Lo que no es",
       "notForItems": [
-        "No sustituye a la integración con IA: redactar con tu propia voz sigue funcionando mejor desde un asistente que puede leer tu perfil de voz.",
+        "No sustituye a la integración con IA: redactar con tu propia voz sigue funcionando mejor desde un asistente que puede leer los posts recientes de cada cuenta.",
         "No se puede usar en CI ni en cron. Abajo, en Automatización, está el motivo y qué usar en su lugar.",
         "No es una forma de evitar iniciar sesión. No hay claves de API."
       ]
@@ -2099,7 +1383,7 @@
     },
     "toolsSection": {
       "title": "Llamar a herramientas",
-      "intro": "El servidor expone más de treinta herramientas y la CLI solo da atajo a las habituales. `antwork tool` llega al resto, así que nunca hay nada inaccesible por falta de un subcomando.",
+      "intro": "Todavía no hay atajos, así que `antwork tool` es la forma de llamar a cualquier herramienta que liste el servidor. Nunca hay nada inaccesible por falta de un subcomando.",
       "typingTitle": "Cómo se interpretan los valores",
       "typingBody": "Los valores se interpretan por su forma, no adivinando desde un esquema:",
       "typingRows": [
@@ -5664,244 +4948,258 @@
     "learnMore": "Más información",
     "aiContent": {
       "meta": {
-        "title": "Generador de Posts con IA para Redes Sociales | Antwork",
-        "description": "Generador de posts con IA para redes sociales: Instagram, LinkedIn, Facebook, X, TikTok y más. Textos acordes a tu marca en minutos."
+        "title": "Generador de Posts para Redes Sociales con IA en Claude y ChatGPT | Antwork",
+        "description": "Usa Claude, ChatGPT o Cursor como generador de posts para redes sociales. Antwork le pasa los posts recientes de cada cuenta para que el borrador suene a ti, y luego lo programa y publica."
       },
       "hero": {
-        "title": "Generador de Posts con IA para Redes Sociales",
-        "subtitle": "El generador de posts con IA que sabe cómo crear contenido para redes sociales acorde a tu marca. Genera posts para Instagram, LinkedIn, Facebook, X, TikTok, YouTube, Threads y Pinterest en minutos. Creación de contenido digital multiplataforma desde una sola idea.",
-        "cta": "Probar el Generador de Posts con IA Gratis"
+        "title": "Generador de Posts para Redes Sociales con IA",
+        "subtitle": "Los posts los escribe tu propia IA. Claude, ChatGPT, Cursor o el asistente que conectes redacta para LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads y Pinterest, con la voz de cada cuenta, y Antwork los guarda, programa y publica.",
+        "cta": "Conecta tu IA gratis"
       },
       "demo": {
-        "title": "Mira el Generador de Posts con IA en Acción",
-        "description": "Descubre cómo nuestra IA genera contenido para redes sociales optimizado por plataforma a partir de tu ADN de marca"
+        "title": "Míralo en un chat real",
+        "description": "Pide un post a tu IA, revisa el borrador en el chat y ábrelo en Antwork con un enlace"
       },
       "howItWorks": {
-        "title": "Cómo Crear Contenido para Redes Sociales con IA",
+        "title": "Cómo funciona",
         "steps": [
           {
-            "title": "Describe tu Idea o Tema",
-            "description": "Dile a nuestro generador de posts con IA sobre qué quieres publicar: un lanzamiento de producto, contenido educativo, noticias de la industria o ideas para publicaciones en redes sociales."
+            "title": "Dile a tu IA de qué quieres publicar",
+            "description": "Un lanzamiento, una lección, un enlace, una nota a medias. Pídelo en el chat que ya usas, para una cuenta o para varias a la vez."
           },
           {
-            "title": "La IA Genera Textos Multiplataforma",
-            "description": "El redactor IA crea variaciones optimizadas para LinkedIn, Instagram, X, TikTok y más. Cada texto respeta tu voz de marca y el formato ideal de cada plataforma."
+            "title": "Lee cómo escribe cada cuenta",
+            "description": "Antwork entrega a tu IA hasta 15 posts recientes de la cuenta para la que escribes, con lo que rindió cada uno. El borrador sigue los ganchos, la longitud y el tono de esa cuenta, no una voz genérica de IA."
           },
           {
-            "title": "Revisa y Refina con Chat IA",
-            "description": "Chatea con la IA para ajustar tono, longitud o estilo. Acepta o rechaza sugerencias en línea para perfeccionar tu contenido para redes sociales."
+            "title": "Revisa y edita",
+            "description": "Cámbialo en la conversación (\"más corto\", \"sin emoji\", \"empieza con el dato\") o abre el borrador en el editor de Antwork desde el enlace de la respuesta."
           },
           {
-            "title": "Programa y Publica",
-            "description": "Publica tus textos directamente o prográmalos en el calendario de contenido. Tu estrategia de contenidos para redes sociales lista en minutos, no horas."
+            "title": "Programa o publica",
+            "description": "No sale nada hasta que tú lo digas. Apruébalo y tu IA lo programa o lo publica, un post o el conjunto entero en un solo paso."
           }
         ]
       },
       "highlights": {
-        "title": "Creación de Contenido Digital Inteligente",
-        "subtitle": "Generador de posts con IA que entiende tu marca y optimiza contenido para cada red social",
+        "title": "Por qué tu IA, con Antwork",
+        "subtitle": "Antwork no tiene un modelo de escritura propio. Le da a la IA en la que ya confías el contexto y la publicación.",
         "items": [
           {
-            "title": "Textos para 8 Redes Sociales",
-            "description": "Genera contenido para redes sociales optimizado para Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads y Pinterest desde una sola idea."
+            "title": "Ocho plataformas, una petición",
+            "description": "Una idea se convierte en un borrador distinto para cada cuenta que elijas, escrito para esa plataforma y su límite de caracteres."
           },
           {
-            "title": "Redactor IA con Chat en Vivo",
-            "description": "Refina tus textos para redes sociales conversando con la IA. Ajusta tono, longitud y estilo con sugerencias en línea que puedes aceptar o rechazar."
+            "title": "El modelo que prefieras",
+            "description": "Usa Claude, ChatGPT, Cursor, VS Code o Claude Code. Antwork funciona igual en todos, así que cambiar de IA no significa empezar de cero."
           },
           {
-            "title": "Voz de Marca Consistente",
-            "description": "La IA usa tu ADN de marca para asegurar que cada publicación suene auténticamente como tu marca. Marketing de contenidos coherente en todas las plataformas."
+            "title": "La voz de cada cuenta",
+            "description": "Tu LinkedIn personal y la página de tu empresa suenan distinto, porque cada borrador se escribe a partir de los posts recientes de esa cuenta."
           },
           {
-            "title": "Ideas para Publicaciones con IA",
-            "description": "¿Sin ideas? Nuestro generador de ideas para redes sociales te propone temas, ángulos y formatos basados en tu industria y tendencias actuales."
+            "title": "Ideas a partir de lo que funcionó",
+            "description": "Pide ideas y tu IA parte de tus posts con mejores resultados y de lo que no has tocado últimamente, no de una lista genérica."
           }
         ]
       },
       "useCases": {
-        "title": "Crear Contenido para Redes Sociales Nunca Fue Tan Fácil",
-        "subtitle": "Descubre cómo equipos de marketing de contenidos usan nuestro generador de posts con IA para crear más, mejor y más rápido",
+        "title": "Qué se escribe con ello",
+        "subtitle": "Tres peticiones que vemos cada semana",
         "cases": [
           {
-            "title": "Contenido de Liderazgo de Pensamiento",
-            "description": "Crea publicaciones profesionales para LinkedIn y X que establezcan autoridad en tu industria. El redactor IA genera textos bien estructurados con datos y fuentes."
+            "title": "Liderazgo de opinión en LinkedIn",
+            "description": "\"Convierte esta nota en un post de LinkedIn con mi voz.\" El borrador usa cómo abres y cierras de verdad tus posts ahí."
           },
           {
-            "title": "Lanzamientos y Anuncios de Producto",
-            "description": "Genera textos para redes sociales que presenten nuevos productos o características. Contenido optimizado para cada plataforma desde Instagram Stories hasta posts de LinkedIn."
+            "title": "Lanzamientos en todas tus cuentas",
+            "description": "\"Anuncia la nueva función en LinkedIn, X e Instagram.\" Cada cuenta recibe su propio texto, guardado como una campaña que programas de una vez."
           },
           {
-            "title": "Contenido Educativo y de Valor",
-            "description": "Crea guías, consejos y tutoriales que aporten valor real a tu audiencia. La creación de contenido digital educativo acelera tu estrategia de marketing de contenidos."
+            "title": "Una semana de contenido en un chat",
+            "description": "\"Planifica la semana que viene: tres posts, dos plataformas.\" Primero acordáis los enfoques y luego los borradores llegan a tu calendario."
           }
         ]
       },
       "faq": {
-        "title": "Preguntas Frecuentes",
+        "title": "Preguntas frecuentes",
         "items": [
           {
-            "question": "¿Qué es un generador de posts con IA para redes sociales?",
-            "answer": "Un generador de posts con IA para redes sociales es una herramienta de inteligencia artificial que crea publicaciones listas para compartir en múltiples plataformas. El generador de posts con IA de Antwork va más allá: usa tu ADN de Marca — tu voz, tono, colores y audiencia — para producir contenido para redes sociales que suena auténticamente como tu marca. Genera textos optimizados para Instagram, LinkedIn, Facebook, X, TikTok, YouTube, Threads y Pinterest desde un solo tema."
+            "question": "¿Qué es un generador de posts para redes sociales con IA?",
+            "answer": "Una herramienta que redacta posts listos para publicar con IA. Con Antwork, el generador es el asistente que ya usas (Claude, ChatGPT, Cursor y otros). Antwork lo conecta con tus cuentas, le da los posts recientes de cada cuenta para que el borrador suene a ti, y después programa y publica lo que apruebas."
           },
           {
-            "question": "¿El generador de posts con IA es gratis?",
-            "answer": "Sí. Tus dos primeras cuentas conectadas son gratis para siempre, sin tope mensual de publicaciones, y el generador de posts con IA está incluido. A partir de dos cuentas son 5 $ por cuenta al mes."
+            "question": "¿Es gratis?",
+            "answer": "Sí. Tus dos primeras cuentas conectadas son gratis para siempre, sin límite mensual de posts. A partir de dos cuentas son 5 $ por cuenta al mes. Para escribir usas tu propia suscripción de IA."
           },
           {
-            "question": "¿Cómo crear contenido para redes sociales con IA?",
-            "answer": "Con Antwork es muy sencillo: (1) La IA extrae tu ADN de Marca desde tu sitio web. (2) Describes tu idea o tema. (3) El generador de posts con IA crea variaciones optimizadas para cada plataforma. (4) Refinas con chat IA y publicas. Todo el proceso de creación de contenido digital tarda minutos, no horas."
+            "question": "¿En qué se diferencia de otras herramientas de escritura con IA?",
+            "answer": "La mayoría escribe desde un prompt genérico, así que todo suena a IA. Antwork no tiene voz propia: tu IA lee los posts recientes de esa cuenta concreta y sus resultados antes de escribir. Y el borrador no se queda en una ventana de chat: se guarda en tu espacio de trabajo, listo para programar o publicar."
           },
           {
-            "question": "¿En qué se diferencia de otros generadores de contenido?",
-            "answer": "La mayoría de herramientas generan textos genéricos que suenan robóticos. Antwork primero extrae tu ADN de Marca — voz, tono, identidad visual y audiencia objetivo. Funciona como un redactor IA que ya conoce tu marca, así que cada publicación está alineada desde el inicio. Pasas minutos editando en lugar de horas reescribiendo."
+            "question": "¿Puedo usarlo como generador de posts de Instagram con IA?",
+            "answer": "Sí. Pide a tu IA un texto para Instagram y lo escribe con la voz de tu cuenta y dentro de los límites de Instagram. Instagram necesita imagen o vídeo, así que el borrador te avisa si falta; tu IA puede adjuntar un archivo o un enlace, o lo añades en Antwork."
           },
           {
-            "question": "¿Funciona como generador de contenido para Instagram?",
-            "answer": "Absolutamente. Antwork genera subtítulos atractivos para Instagram, ideas para Stories, guiones de Reels y textos para carruseles. El generador de hashtags incluye hashtags relevantes automáticamente. Todo optimizado para el formato visual de Instagram y alineado con tu voz de marca."
+            "question": "¿Sirve también como generador de posts de LinkedIn con IA?",
+            "answer": "Sí, y trata un perfil personal y una página de empresa como voces distintas. Si gestionas las dos, cada borrador se escribe a partir de los posts de la cuenta en la que se va a publicar."
           },
           {
-            "question": "¿También genera textos para LinkedIn y otras redes?",
-            "answer": "Sí. El generador de posts con IA crea contenido profesional optimizado para LinkedIn, publicaciones creativas para X, descripciones para TikTok, guiones para YouTube y textos para Facebook, Threads y Pinterest. Cada red social tiene sus propias reglas y nuestro redactor IA las conoce todas."
+            "question": "¿Puedo generar posts de Facebook con IA?",
+            "answer": "Sí. Las páginas de Facebook funcionan igual: tu IA redacta a partir de los posts recientes de la página y Antwork publica como la página."
           },
           {
-            "question": "¿Incluye un generador de hashtags?",
-            "answer": "Sí, Antwork incluye un generador de hashtags inteligente que analiza tu contenido y sugiere hashtags relevantes y en tendencia específicos para cada plataforma. Los hashtags se generan automáticamente para maximizar alcance y visibilidad de tus publicaciones en redes sociales."
+            "question": "¿Qué asistentes de IA funcionan con Antwork?",
+            "answer": "Cualquier asistente compatible con conectores MCP, incluidos Claude (web, escritorio y Claude Code), ChatGPT, Cursor, VS Code y Codex. Conectas Antwork una vez y tienes el mismo espacio de trabajo en todos."
           },
           {
-            "question": "¿Sirve para mi estrategia de marketing de contenidos?",
-            "answer": "Totalmente. Antwork es la herramienta ideal para equipos de marketing de contenidos que necesitan crear contenido para redes sociales de forma consistente. La creación de contenido digital multiplataforma desde una sola idea permite mantener una estrategia de contenidos activa sin dedicar horas a la redacción manual."
+            "question": "¿Puedo usarlo como generador de ideas de contenido?",
+            "answer": "Sí. Pregunta a tu IA qué publicar esta semana. Puede leer tus posts recientes y sus métricas a través de Antwork, así que las ideas parten de lo que funcionó con tu audiencia y de lo que aún no has tratado."
           }
         ]
       },
       "related": {
-        "title": "Explora Funciones Relacionadas"
+        "title": "Explora funciones relacionadas"
       },
       "cta": {
-        "title": "¿Listo para Crear Contenido para Redes Sociales con IA?",
-        "description": "Únete a equipos que usan nuestro generador de posts con IA para crear contenido para redes sociales auténtico y acorde a su marca en minutos.",
-        "button": "Probar el Generador de Posts con IA"
+        "title": "Tu IA escribe. Antwork publica.",
+        "description": "Conecta Claude, ChatGPT o Cursor y redacta tu primer post con la voz de la cuenta en la que va a salir.",
+        "button": "Conecta tu IA gratis"
       }
     },
     "scheduling": {
       "meta": {
-        "title": "Calendario de Contenido para Redes Sociales | Antwork",
-        "description": "Calendario de publicaciones para redes sociales con mejores horarios, automatización multiplataforma y gestión con IA. Programa en todas tus redes."
+        "title": "Programador de Redes Sociales y Calendario | Antwork",
+        "description": "Herramienta gratuita para programar en Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads y Pinterest. Programa desde tu IA o desde la web, con calendario de contenido."
       },
       "hero": {
-        "title": "Tu Calendario de Contenido para Redes Sociales",
-        "subtitle": "Programa publicaciones en ocho plataformas, publica cuando tu audiencia está conectada y ve todo el calendario en un solo sitio.",
+        "title": "Programador de Redes Sociales y Calendario de Contenido",
+        "subtitle": "Programa posts en ocho plataformas desde tu IA o desde la web, a las horas que elijas, y ve todo el calendario en un solo sitio.",
         "cta": "Conecta tu IA"
       },
       "demo": {
-        "title": "Gestión de Redes Sociales en Acción",
-        "description": "Descubre cómo organizar tu calendario de publicaciones y programar contenido en múltiples plataformas"
+        "title": "Mira el programador en acción",
+        "description": "Mira cómo un borrador pasa del chat al calendario y de ahí a cada plataforma"
       },
       "howItWorks": {
         "title": "Cómo funciona la programación",
         "steps": [
           {
-            "title": "Crea Contenido con IA",
-            "description": "Escribe o genera contenido con inteligencia artificial alineado con tu marca. Añade medios y elige en qué plataformas publicar en redes sociales."
+            "title": "Redacta",
+            "description": "Tu IA redacta el post con la voz de la cuenta, o lo escribes tú en el editor de Antwork. Añade medios, menciones y hashtags, y elige a qué cuentas va."
           },
           {
-            "title": "Descubre los Mejores Horarios para Publicar",
-            "description": "La IA analiza los patrones de engagement de tu audiencia y sugiere los mejores horarios para publicar en redes sociales en cada plataforma."
+            "title": "Elige la hora",
+            "description": "Elige una hora o usa las horas preferidas de tu espacio de trabajo. Todo va en la zona horaria del espacio."
           },
           {
-            "title": "Organiza tu Calendario de Publicaciones",
-            "description": "Visualiza todo tu calendario de contenido para redes sociales de un vistazo. Arrastra y suelta para reprogramar publicaciones fácilmente."
+            "title": "Míralo en el calendario",
+            "description": "Cada post programado aparece en el calendario. Detecta huecos, arrastra un post a otro día o pregunta a tu IA qué sale esta semana."
           },
           {
-            "title": "Publica Automáticamente",
-            "description": "La automatización de redes sociales se encarga de todo: tus publicaciones se publican a la hora programada con formato optimizado para cada plataforma."
+            "title": "Se publica a su hora",
+            "description": "Cada post sale a la hora programada con las reglas de esa plataforma aplicadas. Si uno falla, ves por qué y puedes volver a enviarlo."
           }
         ]
       },
       "highlights": {
-        "title": "Qué incluye",
+        "title": "Qué obtienes",
         "subtitle": "Lo que importa cuando publicas cada semana.",
         "items": [
           {
             "title": "Ocho plataformas, una cola",
-            "description": "LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads y Pinterest — programadas desde el mismo sitio."
+            "description": "LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads y Pinterest, programados desde el mismo sitio."
           },
           {
-            "title": "Horarios que encajan con tu audiencia",
-            "description": "Antwork usa tu propio historial de engagement y sugiere horas por plataforma, en vez de una tabla genérica."
+            "title": "Tus horas de publicación",
+            "description": "Define las horas preferidas una vez por espacio de trabajo. Tu IA las usa cuando dices \"prográmalo para mañana por la mañana\"."
           },
           {
             "title": "Un calendario que puedes arrastrar",
-            "description": "Ve la semana o el mes de un vistazo y mueve un post arrastrándolo. Los huecos se ven antes de convertirse en una semana en blanco."
+            "description": "Ve la semana o el mes de un vistazo y mueve un post arrastrándolo. Los huecos se ven antes de convertirse en una semana en silencio."
           },
           {
-            "title": "Formato por plataforma resuelto",
-            "description": "Los límites de caracteres, las menciones y el tamaño del contenido se aplican por plataforma, para que un borrador no se rompa en la más estricta."
+            "title": "Una campaña entera en un paso",
+            "description": "Una idea en varias cuentas es una campaña. Programa o publica el conjunto de una vez, cada cuenta con su propio texto."
           }
         ]
       },
       "useCases": {
         "title": "Quién programa así",
-        "subtitle": "Los tres patrones que más vemos.",
+        "subtitle": "Los tres casos que más vemos.",
         "cases": [
           {
-            "title": "Calendario de Contenido Semanal",
-            "description": "Organiza tu calendario de contenido para redes sociales con publicaciones planificadas para toda la semana. Mantén presencia constante sin esfuerzo diario."
+            "title": "Fundadores que publican entre otras tareas",
+            "description": "Pide a tu IA los posts de la semana en una conversación, apruébalos y salen a su hora mientras sigues construyendo."
           },
           {
-            "title": "Lanzamientos Coordinados",
-            "description": "Coordina anuncios de lanzamiento en todas las plataformas. Programa publicaciones simultáneas para máximo impacto el día del lanzamiento."
+            "title": "Lanzamientos y campañas",
+            "description": "Coordina un lanzamiento en todas tus cuentas para que salga a la vez, cada post escrito para su plataforma."
           },
           {
-            "title": "Series y Campañas de Contenido",
-            "description": "Planifica series completas de contenido en tu calendario de publicaciones. Programa campañas por adelantado y mantén flujo narrativo."
+            "title": "Creadores con una cadencia constante",
+            "description": "Planifica semanas por adelantado en el calendario y mantén una presencia constante en cada plataforma sin entrar en cada una."
           }
         ]
       },
       "faq": {
-        "title": "Preguntas Frecuentes sobre Gestión de Redes Sociales",
+        "title": "Preguntas frecuentes",
         "items": [
           {
-            "question": "¿Qué es un planificador de redes sociales y cómo funciona?",
-            "answer": "Un planificador de redes sociales es una herramienta de gestión de redes sociales que te permite organizar, crear y programar publicaciones en múltiples plataformas con anticipación. En lugar de publicar manualmente, usas un calendario de contenido para redes sociales donde planificas todo y configuras la publicación automática. Antwork es un gestor de redes sociales que soporta 8 plataformas — Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads y Pinterest — para que gestiones todas tus cuentas desde un solo lugar."
+            "question": "¿Qué es un programador de redes sociales y para qué lo necesito?",
+            "answer": "Un programador de redes sociales te deja planificar posts por adelantado y los publica por ti a la hora que fijes, en varias plataformas. Antwork programa en Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads y Pinterest, desde tu asistente de IA o desde la web."
           },
           {
-            "question": "¿Cuáles son los mejores horarios para publicar en redes sociales?",
-            "answer": "Los mejores horarios para publicar en redes sociales varían según la plataforma y tu audiencia. Como referencia general: LinkedIn y Facebook funcionan mejor entre semana de 9-11 AM y 1-3 PM, mientras que Instagram y TikTok tienen mayor engagement por las noches (7-9 PM). Sin embargo, cada audiencia es diferente. El planificador de redes sociales de Antwork usa IA para analizar los patrones de engagement de tu audiencia específica y recomienda automáticamente los mejores horarios para publicar en cada plataforma."
+            "question": "¿Cuál es la mejor hora para publicar en redes sociales?",
+            "answer": "Depende de la plataforma y de tu audiencia. Como punto de partida, las mañanas y primeras horas de la tarde entre semana suelen funcionar en LinkedIn y Facebook, y las tardes-noches en Instagram y TikTok. Nuestra herramienta gratuita de mejor hora para publicar muestra las referencias publicadas por plataforma en tu zona horaria. En Antwork defines tus propias horas preferidas por espacio de trabajo, y los resultados de tus posts te dicen qué funcionó."
           },
           {
-            "question": "¿Cómo puedo publicar en redes sociales en múltiples plataformas a la vez?",
-            "answer": "Con Antwork puedes publicar en redes sociales en 8 plataformas desde un solo lugar. Creas o generas contenido con IA una vez, seleccionas las plataformas destino y eliges la hora de publicación. El gestor de redes sociales formatea automáticamente cada publicación según los requisitos de cada plataforma — límites de caracteres, hashtags, tamaño de medios — y la publica a la hora programada en tu calendario de publicaciones."
+            "question": "¿Cómo programo posts en varias plataformas?",
+            "answer": "Pide a tu IA un post para varias cuentas o elígelas en el editor. Cada cuenta recibe su propio borrador, escrito para esa plataforma. Apruébalos y programa el conjunto en un paso; cada uno se publica a su hora tras comprobar los límites de caracteres y las reglas de medios de la plataforma."
           },
           {
-            "question": "¿Cómo creo un calendario de contenido para redes sociales?",
-            "answer": "Un calendario de contenido para redes sociales es un plan visual de qué publicarás, cuándo y en qué plataformas. En Antwork, simplemente programa tus publicaciones y aparecerán en el calendario de publicaciones visual. Puedes arrastrar y soltar para reprogramar, ver por día, semana o mes, y gestionar toda tu estrategia de contenido. También puedes generar contenido con IA alineado a tu marca y añadirlo directamente al calendario para redes sociales."
+            "question": "¿Qué es un calendario de contenido y cómo creo uno?",
+            "answer": "Un calendario de contenido es un plan visual de qué sale, cuándo y dónde. En Antwork se crea solo: cada post programado aparece en el calendario, y puedes arrastrar posts entre días, filtrar por cuenta o pedir a tu IA que te enseñe lo planificado."
           },
           {
-            "question": "¿Qué automatización de redes sociales ofrece Antwork?",
-            "answer": "La automatización de redes sociales de Antwork incluye: publicación automática en 8 plataformas simultáneamente, formato automático adaptado a cada red social, sugerencias de los mejores horarios para publicar con IA, colas de publicación recurrentes y generación de contenido con inteligencia artificial. Todo desde un único calendario de contenido para redes sociales que centraliza tu gestión de redes sociales."
+            "question": "¿Puedo publicar automáticamente en todas las redes a la vez?",
+            "answer": "Sí. Una campaña pone una idea en varias cuentas con un texto distinto para cada una, y puedes programar o publicar la campaña entera de una vez. Si un post falla en una plataforma, los demás salen igual."
           },
           {
-            "question": "¿Antwork ofrece un planificador de redes sociales gratuito?",
-            "answer": "Sí, y no es una prueba. Tus 2 primeras cuentas sociales son gratis para siempre, sin tope mensual de publicaciones y con todas las funciones incluidas: programación multiplataforma, calendario de contenido, mejores horarios para publicar, generación de contenido con IA y automatización en las 8 plataformas soportadas. Sin tarjeta. Cada cuenta a partir de la segunda son 5 $ al mes, y si desconectas una, la factura baja."
+            "question": "¿Hay un programador de redes sociales gratis?",
+            "answer": "Sí, y no es una prueba. Tus 2 primeras cuentas son gratis para siempre, sin límite mensual de posts y con todas las funciones: programación multiplataforma, calendario de contenido, analítica y publicación en las 8 plataformas. Sin tarjeta. Cada cuenta a partir de la segunda cuesta 5 $ al mes, y desconectar una baja la factura."
           },
           {
-            "question": "¿Cómo ahorra tiempo un gestor de redes sociales?",
-            "answer": "Un gestor de redes sociales como Antwork elimina tareas repetitivas: publicar manualmente en cada plataforma, reformatear contenido, buscar los mejores horarios para publicar y alternar entre aplicaciones. Con el planificador de redes sociales de Antwork, creas contenido por lotes para una semana o mes, configuras la automatización de redes sociales y dejas que el calendario de publicaciones se encargue del resto."
+            "question": "¿Cómo ahorra tiempo la automatización de redes sociales?",
+            "answer": "Quita la parte repetitiva: entrar en cada app, adaptar la misma idea a cada plataforma y publicar en el momento justo. Con Antwork puedes planificar una semana en una conversación con tu IA, aprobar los borradores y dejar que la programación haga el resto."
           },
           {
-            "question": "¿Qué diferencia a Antwork de otros gestores de redes sociales?",
-            "answer": "Antwork combina un calendario de contenido para redes sociales con generación de contenido con IA y tecnología Brand DNA. Mientras otros gestores de redes sociales solo permiten programar contenido preescrito, Antwork genera contenido alineado a tu marca, sugiere los mejores horarios para publicar en redes sociales y automatiza toda la gestión desde un único planificador. Es una solución completa: desde la creación de contenido hasta la publicación automática."
+            "question": "¿Qué diferencia a Antwork de otros programadores de redes sociales?",
+            "answer": "Antwork funciona dentro de la IA que ya usas. Puedes redactar, programar y revisar resultados desde Claude, ChatGPT o Cursor, y los borradores siguen la voz de cada cuenta porque tu IA lee antes sus posts recientes. La web está para el calendario, los medios y lo que prefieras hacer a mano."
           }
         ]
       },
       "related": {
-        "title": "Explora Funciones Relacionadas"
+        "title": "Explora funciones relacionadas"
       },
       "cta": {
-        "title": "¿Listo para Organizar tu Calendario de Redes Sociales?",
-        "description": "Únete a equipos que simplifican la gestión de redes sociales con un planificador inteligente, calendario de contenido y automatización multiplataforma.",
-        "button": "Empezar Gratis"
+        "title": "¿Listo para programar tus publicaciones?",
+        "description": "Conecta tu IA y programa tu primera semana en todas las plataformas que usas.",
+        "button": "Empieza a programar gratis"
+      }
+    },
+    "list": {
+      "aiContent": {
+        "title": "Generador de posts con IA",
+        "description": "Tu IA redacta cada post con la voz de esa cuenta."
+      },
+      "scheduling": {
+        "title": "Programación y calendario",
+        "description": "Programa un post o una campaña entera y míralo en el calendario."
+      },
+      "analytics": {
+        "title": "Analítica",
+        "description": "Resultados por post en todas tus cuentas conectadas."
       }
     }
   },
@@ -9365,7 +8663,7 @@
       "intro": "Estos techos se aplican a lo que subes, antes de que la plataforma opine:",
       "image": "Imágenes hasta {size}",
       "video": "Vídeo y PDF hasta {size}",
-      "link": "Archivos que tu IA añade desde un enlace, hasta {size}",
+      "link": "Archivos que tu IA añade desde un enlace o un adjunto de ChatGPT, hasta {size}",
       "platformNote": "Estos son los límites de Antwork. Después cada plataforma aplica los suyos, normalmente más estrictos y a veces mucho mayores.",
       "platformLink": "Cifras exactas por red"
     },

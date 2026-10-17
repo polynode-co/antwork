@@ -76,7 +76,6 @@
     "embla-carousel-react": "^8.6.0",
     "firebase": "^12.19.0",
     "firebase-admin": "^14.5.0",
-    "framer-motion": "^13.5.0",
     "google-auth-library": "^11.1.0",
     "gray-matter": "^4.0.3",
     "lucide-react": "^1.50.0",

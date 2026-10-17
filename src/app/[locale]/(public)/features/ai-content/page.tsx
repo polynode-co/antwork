@@ -5,7 +5,6 @@ import { generatePageMetadata, featureStructuredData, faqStructuredData, siteCon
 import { getMessages, createTranslator } from '@/lib/translations';
 import { AiContentFeature } from '@/components/features/pages/ai-content-feature';
 import { StructuredData } from '@/components/seo/structured-data';
-import { AIContentChatDemo } from '@/components/features/ai-content-chat-demo';
 
 export const revalidate = 3600;
 

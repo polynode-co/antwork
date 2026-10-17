@@ -20,7 +20,7 @@ though the exit codes and `--json` shape are already treated as a contract.
 ```
 antwork login                     Sign in through your browser
 antwork logout                    Forget the stored credentials
-antwork whoami                    Your plan, workspace and post quota
+antwork whoami                    Your plan, workspaces and quota (from list_workspaces)
 antwork tools                     List every available tool
 antwork tool <name> [key=value]   Call any tool directly
 ```
@@ -29,8 +29,8 @@ Global flags: `--json` for machine-readable output, `--version`, `--help`.
 
 ### The escape hatch
 
-Antwork's MCP server exposes 22 tools and this CLI only wraps the common ones, so `antwork tool`
-reaches the rest:
+The CLI has no shorthand verbs yet, so `antwork tool` calls any tool the server lists
+(`antwork tools` shows them):
 
 ```bash
 antwork tool list_posts status=draft limit=20

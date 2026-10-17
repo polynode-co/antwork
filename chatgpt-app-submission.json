@@ -362,7 +362,7 @@
       "Which of my posts performed best this month?"
     ],
     "demoRecordingURL": "https://firebasestorage.googleapis.com/v0/b/antwork-app-prd-01.firebasestorage.app/o/landing%2Fantwork-chatgpt-demo-2026-10.mp4?alt=media",
-    "releaseNotes": "Repackaged for plugin upload. Fixes the Terms of Service link, and the scheduling test case now uses a date inside the 30-day scheduling window.",
+    "releaseNotes": "A smaller, simpler tool set: 22 tools, with one add_media tool that attaches a ChatGPT file, a link or an upload to several posts in one call. Results now come back as text with links that open the post in Antwork, instead of cards in the chat. Scheduling and publishing take a single post or a whole campaign in one call.",
     "countries": [],
     "translations": {
       "es-ES": {

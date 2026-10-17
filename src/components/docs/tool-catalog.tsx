@@ -17,7 +17,7 @@ export interface ToolCategory {
 /**
  * The tool reference, with a category filter over it.
  *
- * Thirty-five tools in seven stacked tables is a wall: a reader who knows they
+ * Twenty-odd tools in stacked tables is a wall: a reader who knows they
  * want the publishing tools scrolls past four unrelated tables to reach them.
  * The tabs pick one category, the text field matches on name and description
  * across all of them, and both narrow the same list rather than fighting.

@@ -89,8 +89,8 @@ const CONTENT = {
           "description": "How a specific post did over time, not just its final number."
         },
         {
-          "title": "Your best posting times",
-          "description": "Derived from your own results per platform, not a generic industry chart."
+          "title": "What worked",
+          "description": "Rank your published posts by engagement to see which hooks and formats land, per account."
         },
         {
           "title": "Post history",
@@ -176,8 +176,8 @@ const CONTENT = {
           "description": "Cómo evolucionó un post concreto, no solo su número final."
         },
         {
-          "title": "Tus mejores horas",
-          "description": "Derivadas de tus propios resultados por plataforma, no de una tabla genérica."
+          "title": "Lo que funcionó",
+          "description": "Ordena tus posts publicados por interacción para ver qué ganchos y formatos funcionan, por cuenta."
         },
         {
           "title": "Histórico de posts",

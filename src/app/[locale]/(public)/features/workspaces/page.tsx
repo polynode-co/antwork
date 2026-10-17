@@ -57,7 +57,7 @@ const CONTENT = {
   "en": {
     "hero": {
       "title": "One account, several brands",
-      "subtitle": "Each workspace keeps its own connected accounts, voice profiles, media and calendar — so a client's post can't go out on another client's account.",
+      "subtitle": "Each workspace keeps its own connected accounts, media and calendar, and each account keeps its own voice — so a client's post can't go out on another client's account.",
       "cta": "Connect your AI"
     },
     "howItWorks": {
@@ -86,7 +86,7 @@ const CONTENT = {
         },
         {
           "title": "Voice profiles",
-          "description": "Voice is learned per account, so brands don't bleed into each other."
+          "description": "Voice is read per account from its own recent posts, so brands don't bleed into each other."
         },
         {
           "title": "Media",
@@ -144,7 +144,7 @@ const CONTENT = {
   "es": {
     "hero": {
       "title": "Una cuenta, varias marcas",
-      "subtitle": "Cada espacio mantiene sus cuentas conectadas, sus perfiles de voz, su multimedia y su calendario, para que el post de un cliente no salga en la cuenta de otro.",
+      "subtitle": "Cada espacio mantiene sus cuentas conectadas, su multimedia y su calendario, y cada cuenta conserva su propia voz, para que el post de un cliente no salga en la cuenta de otro.",
       "cta": "Conecta tu IA"
     },
     "howItWorks": {
@@ -173,7 +173,7 @@ const CONTENT = {
         },
         {
           "title": "Perfiles de voz",
-          "description": "La voz se aprende por cuenta, así las marcas no se mezclan."
+          "description": "La voz se lee por cuenta a partir de sus posts recientes, así las marcas no se mezclan."
         },
         {
           "title": "Multimedia",
@@ -208,7 +208,7 @@ const CONTENT = {
         {
           "slug": "voice-profiles",
           "title": "Perfiles de voz",
-          "description": "Aprendidos por cuenta y espacio."
+          "description": "Leída de los posts recientes de cada cuenta."
         },
         {
           "slug": "scheduling",

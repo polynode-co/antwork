@@ -15,7 +15,7 @@ export interface DocsSection {
   content: React.ReactNode
   /** Right-aligned mono note on the section head — a count, a scope. */
   headMeta?: string
-  /** Mono note beside this entry in the rail — "35 tools", "4 scopes". */
+  /** Mono note beside this entry in the rail — "22 tools", "4 scopes". */
   tocMeta?: string
   /** Optional nested entries in the rail. Each id must exist inside `content`. */
   subItems?: { id: string; title: string }[]

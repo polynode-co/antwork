@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 export interface DocsTocItem {
   id: string
   title: string
-  /** Mono note on the right of the row — "35 tools", "4 scopes". */
+  /** Mono note on the right of the row — "22 tools", "4 scopes". */
   meta?: string
   /** Optional nested entries (e.g. per-client subsections under "Quick start").
    *  Renders indented under the parent and participates in scroll-spy. */
