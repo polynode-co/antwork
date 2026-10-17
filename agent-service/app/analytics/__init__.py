@@ -92,12 +92,11 @@ def _standard_properties(distinct_id: str, properties: dict | None) -> dict:
     """The dimensions every event from this service carries.
 
     Shared by ``capture`` and ``capture_exception`` on purpose: an exception
-    that lacks ``is_internal`` or ``app_env`` cannot be filtered out of the same
+    that lacks ``is_internal`` cannot be filtered out of the same
     charts as the event that describes the same tool call, so the two would
     disagree about how many failures a real user saw.
     """
     props = dict(properties or {})
-    props["app_env"] = os.environ.get("APP_ENV", "unknown")
     # The MCP server is not a "surface" the browser knows about, but every
     # funnel query splits on this dimension, so it has to be present.
     props.setdefault("surface", "mcp")

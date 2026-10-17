@@ -117,13 +117,14 @@ describe('reserved server-stamped properties', () => {
     expect((captured[0] as Payload).properties.surface).toBe('app')
   })
 
-  it('keeps app_env, server and is_internal server-owned', async () => {
+  it('keeps server and is_internal server-owned, and sends no app_env', async () => {
     await captureServer('uid-1', EVENTS.POST_PUBLISHED, { platform: 'x' })
 
     const { properties } = captured[0] as Payload
     expect(properties.server).toBe(true)
     expect(properties.is_internal).toBe(false)
-    expect(properties.app_env).toBeDefined()
+    // Dev and prd are separate PostHog projects; it read `prd` on every prd event.
+    expect(properties).not.toHaveProperty('app_env')
   })
 
   it('no analytics helper sends a bare `surface` into captureServer', () => {

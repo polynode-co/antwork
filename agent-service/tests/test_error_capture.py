@@ -81,7 +81,6 @@ class TestWhatItCaptures:
         props = captured[0]["properties"]
         # Without these an exception cannot be filtered out of the same charts
         # as the events describing the same request.
-        assert props["app_env"]
         assert "is_internal" in props
         assert props["scope"] == "app.oauth.router"
 

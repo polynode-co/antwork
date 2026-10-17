@@ -51,7 +51,7 @@ const exception = (
 const GSI = 'https://accounts.google.com/gsi/client'
 
 describe('createBeforeSend', () => {
-  const beforeSend = createBeforeSend('prd')
+  const beforeSend = createBeforeSend()
 
   it('drops the client ChunkLoadError by type', () => {
     expect(beforeSend(exception([{ type: 'ChunkLoadError' }]))).toBeNull()
@@ -367,21 +367,24 @@ describe('createBeforeSend', () => {
     expect(offenders).toEqual([])
   })
 
-  it('keeps a real exception and stamps env, release, and automation', () => {
+  it('keeps a real exception and stamps release and automation', () => {
     process.env.NEXT_PUBLIC_COMMIT_SHA = 'abc123'
     const result = beforeSend(exception([{ type: 'TypeError', value: 'x is undefined' }]))
     expect(result).not.toBeNull()
     expect(result?.properties).toMatchObject({
-      app_env: 'prd',
       $release: 'abc123',
       is_automated: false,
       automation_reason: null,
     })
   })
 
-  it('stamps non-exception events too', () => {
+  it('stamps non-exception events too, without app_env or channel', () => {
+    process.env.NEXT_PUBLIC_COMMIT_SHA = 'abc123'
     const pageview = { event: '$pageview', properties: {} } as unknown as CaptureResult
-    expect(beforeSend(pageview)?.properties).toMatchObject({ app_env: 'prd' })
+    const props = beforeSend(pageview)?.properties
+    expect(props).toMatchObject({ $release: 'abc123', is_automated: false })
+    expect(props).not.toHaveProperty('app_env')
+    expect(props).not.toHaveProperty('channel')
   })
 })
 
@@ -395,7 +398,7 @@ describe('createBeforeSend', () => {
  * real people.
  */
 describe('createBeforeSend and the internal-visitor tag', () => {
-  const beforeSend = createBeforeSend('prd')
+  const beforeSend = createBeforeSend()
   const pageview = () => ({ event: '$pageview', properties: {} }) as unknown as CaptureResult
 
   afterEach(() => {
@@ -439,7 +442,7 @@ describe('createBeforeSend and the internal-visitor tag', () => {
  * `identified_only` in the first place. These tests hold the thing that stops it.
  */
 describe('createBeforeSend and person profiles', () => {
-  const beforeSend = createBeforeSend('prd')
+  const beforeSend = createBeforeSend()
   const pageview = () => ({ event: '$pageview', properties: {} }) as unknown as CaptureResult
 
   afterEach(() => {
@@ -467,32 +470,5 @@ describe('createBeforeSend and person profiles', () => {
     // `crash-reporting.ts`, which stays `identified_only` on purpose — writing
     // `true` here would override it and mint a person for anonymous crashes.
     expect(beforeSend(pageview())?.properties).not.toHaveProperty('$process_person_profile')
-  })
-})
-
-describe('channel stamping', () => {
-  const send = createBeforeSend('prd')
-  const stamp = (properties: Record<string, unknown>) =>
-    send({
-      event: '$pageview',
-      properties,
-    } as unknown as Parameters<ReturnType<typeof createBeforeSend>>[0])?.properties?.channel
-
-  it('stamps a channel on every event', () => {
-    // Not only pageviews: an event with no acquisition context still carries a
-    // channel, so a funnel can group by it without a join.
-    expect(stamp({ $referring_domain: 'www.linkedin.com', $host: 'antwork.io' })).toBe('social')
-    expect(stamp({ $referring_domain: '$direct', $host: 'antwork.io' })).toBe('direct')
-  })
-
-  it('files our own domain as internal rather than a source', () => {
-    expect(stamp({ $referring_domain: 'antwork.io', $host: 'antwork.io' })).toBe('internal')
-  })
-
-  it('survives an event with no properties at all', () => {
-    // The SDK sends some events before any of our context exists; a throw here
-    // would drop the event entirely.
-    expect(() => stamp({})).not.toThrow()
-    expect(stamp({})).toBe('direct')
   })
 })

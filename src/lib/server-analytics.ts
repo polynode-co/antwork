@@ -147,7 +147,6 @@ export async function captureServer(
         // Every funnel query splits on this. The browser sets it as a super
         // property; server events have to carry it explicitly.
         surface: 'app',
-        app_env: process.env.NEXT_PUBLIC_ENV ?? 'unknown',
         server: true,
         is_internal: isInternal,
         // The server is authoritative for facts the browser cannot see —

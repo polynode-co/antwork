@@ -113,8 +113,9 @@ def test_capture_stamps_env_and_surface(monkeypatch):
     assert len(sent) == 1
     props = sent[0]["properties"]
     assert sent[0]["distinct_id"] == "uid-1"
-    # Every funnel query splits on these two, so they must always be present.
-    assert props["app_env"] == "dev"
+    # Every funnel query splits on surface, so it must always be present. No
+    # app_env: dev and prd are separate PostHog projects.
+    assert "app_env" not in props
     assert props["surface"] == "mcp"
     assert props["via"] == "mcp"
     assert props["$set"] == {"mcp_connected": True}

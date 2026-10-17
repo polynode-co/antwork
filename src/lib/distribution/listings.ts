@@ -4,8 +4,8 @@
  *
  * The tagged URL is DERIVED from `id`, never stored, so a listing cannot carry
  * a `utm_source` this file does not know about. That matters because the whole
- * point of tagging is the read-back: `classifyChannel` has to resolve what we
- * submit, and `distribution-ledger.test.ts` asserts the round-trip.
+ * point of tagging is the read-back: PostHog's `$channel_type` and the
+ * acquisition insights resolve these tags, so every listing must carry one.
  */
 
 /**
@@ -114,9 +114,8 @@ export const LISTINGS: readonly Listing[] = [
 /**
  * The URL to hand a directory.
  *
- * `utm_medium=referral` is what `classifyChannel` keys on to keep these out of
- * `social` — `producthunt.com` sits in that classifier's SOCIAL_HOSTS list, so
- * an untagged or differently-tagged listing link is filed as the one channel
+ * `utm_medium=referral` keeps these out of `social`: `producthunt.com` and
+ * similar hosts would otherwise be filed as social traffic, the one channel
  */
 export function listingUrl(entry: Pick<Listing, 'id' | 'landingPath'>): string {
   const [path, existingQuery] = entry.landingPath.split('?')

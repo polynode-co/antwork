@@ -11,7 +11,6 @@ import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/postho
 // Initialize PostHog component
 export function PostHog() {
   const config = getConfig()
-  const appEnv = config.environment
 
   useEffect(() => {
     // Only initialize PostHog if API key is configured
@@ -33,11 +32,11 @@ export function PostHog() {
       // alone makes the SDK assume ingest and UI live together, so the toolbar
       // and replay links would point at the proxy, which serves no app.
       ui_host: config.analytics.posthog.uiHost,
-      // Filters unactionable exceptions and stamps `is_automated`, `app_env`,
-      // and `$release` on every event. Shared with the crash-path init in
+      // Filters unactionable exceptions and stamps `is_automated`,
+      // `is_internal` and `$release` on every event. Shared with the crash-path init in
       // `crash-reporting.ts` so both apply the same rules. See
       // `posthog-before-send.ts`.
-      before_send: createBeforeSend(appEnv),
+      before_send: createBeforeSend(),
       loaded: (posthog) => {
         if (process.env.NODE_ENV === 'development') {
           posthog.debug() // Enable debug mode in development
@@ -46,7 +45,6 @@ export function PostHog() {
         // alongside the pageview capture meant everything the SDK sends on its
         // own — autocapture, $pageleave, $web_vitals, $identify — fired before
         // the first route effect ran and carried no surface.
-        // `app_env` is stamped in before_send, not here — see posthog-before-send.ts.
         posthog.register({
           surface: surfaceFor(window.location.pathname),
         })
@@ -107,7 +105,7 @@ export function PostHog() {
       // impossible to check afterwards, and would have silenced a real visitor
       // on the same phone. It is now a tag — see automation-detection.ts.
     })
-  }, [config.analytics.posthog.apiKey, config.analytics.posthog.host, appEnv])
+  }, [config.analytics.posthog.apiKey, config.analytics.posthog.host])
 
   return null
 }
@@ -135,8 +133,7 @@ export function PostHogPageView() {
     // Re-register on every route change: `surface` flips when a visitor moves
     // between the marketing site and the product, and both are served from the
     // same host. The seed value is set at init (see `loaded`). A `reset()`
-    // clears it until this runs again; `app_env` no longer shares that risk
-    // because before_send stamps it on every event (see posthog-before-send.ts).
+    // clears it until this runs again.
     posthog.register({ surface: surfaceFor(pathname) })
 
     posthog.capture('$pageview', {

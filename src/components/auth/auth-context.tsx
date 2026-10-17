@@ -460,7 +460,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setUser(null);
       // Reset PostHog identification before signing out. Clearing the latch
       // keeps the `onAuthStateChanged` null that follows from resetting a
-      // second time — `reset()` also drops the `app_env` super property, so
+      // second time — `reset()` also drops registered super properties, so
       // fewer of them is strictly better.
       hasIdentifiedUser.current = false;
       posthogAnalytics.reset();

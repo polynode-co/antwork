@@ -88,9 +88,8 @@ async def begin_call(user_id: str, *, session_token_id: str | None = None, **dim
 
     `is_internal` is resolved here, off the event loop, because it reads
     Firestore on a pod's first sight of a user and the SDK callbacks run on the
-    loop. `app_env` and `surface`, which our other events carry, are left out:
-    dev and prd are separate PostHog projects, and a `$mcp_*` name already says
-    MCP.
+    loop. `surface`, which our other events carry, is left out: a `$mcp_*` name
+    already says MCP.
     """
     internal = await asyncio.to_thread(_is_internal, user_id)
     state = {

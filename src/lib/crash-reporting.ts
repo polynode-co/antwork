@@ -55,8 +55,8 @@ export function reportCrash(error: unknown, boundary: string): void {
         person_profiles: 'identified_only',
         // Same filters and property stamps as the normal init. Without it, this
         // path files unactionable exceptions (ChunkLoadError, Script error) as
-        // issues and sends them with no `app_env`, `$release`, or automation tag.
-        before_send: createBeforeSend(config.environment),
+        // issues and sends them with no `$release` or automation tag.
+        before_send: createBeforeSend(),
       })
       markPostHogReady()
     }

@@ -125,18 +125,6 @@ export const posthogAnalytics = {
       whenPostHogReady(() => {
         posthog.reset()
 
-        // `reset()` clears registered super properties along with the
-        // distinct_id, and `app_env` is only registered once, in `init`'s
-        // `loaded` callback — which does not run again on an already-loaded
-        // SDK. So every reset silently stripped `app_env` from every
-        // subsequent event until a full page load.
-        //
-        // Observed in dev on 2026-08-02: a signup produced three resets from
-        // auth-state churn, and the `sign_up` events themselves came through
-        // with no `app_env` at all. `surface` survived only because the
-        // pageview effect re-registers it on each route change.
-        posthog.register({ app_env: config.environment })
-
         // Deliberately re-enabling on logout. The alternative — staying opted
         // out — silently drops every later visitor on a shared or demo machine,
         // and losing real data is the worse failure. An internal user browsing
