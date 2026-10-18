@@ -163,6 +163,18 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(set.slice(0, set.indexOf('}'))).toContain('email')
   })
 
+  it('links the anonymous visitor before capturing', () => {
+    // `sign_up` first creates the uid's person, and the browser's later
+    // `$identify` then merges into it and drops `$initial_*`.
+    // A web signup that lost that race had no first touch.
+    const linkAt = HELPER.indexOf('await linkAnonymousVisitor(')
+    const captureAt = HELPER.indexOf('await captureServer(')
+    expect(linkAt).toBeGreaterThan(-1)
+    expect(linkAt).toBeLessThan(captureAt)
+    expect(ROUTE).toContain('anonDistinctId,')
+    expect(CLIENT_AUTH).toContain('anonDistinctId: readAnonymousDistinctId()')
+  })
+
   it('carries no acquisition properties of its own', () => {
     // PostHog owns first touch now: `person_profiles: 'always'` gives the
     // anonymous visitor a person, the SDK stamps $initial_referring_domain on

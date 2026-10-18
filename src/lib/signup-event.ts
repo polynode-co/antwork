@@ -1,6 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb } from '@/lib/firebase-admin'
-import { captureServer } from '@/lib/server-analytics'
+import { captureServer, linkAnonymousVisitor } from '@/lib/server-analytics'
 import { normalizeAuthMethod } from '@/lib/auth-method'
 import { EVENTS } from '@/lib/events'
 import { getLocale } from '@/i18n/config'
@@ -52,6 +52,10 @@ export type SignupSurface = 'web' | 'mcp'
  * person to stamp. That flag is now `'always'`, so PostHog records first touch
  * itself and `identify` merges it onto the user at signup.
  *
+ * That merge only keeps first touch when it reaches PostHog before this event,
+ * so this function sends it itself, from the browser's anonymous id, before
+ * capturing. See `linkAnonymousVisitor`.
+ *
  * Never throws — a signup must not fail because analytics did.
  *
  * Returns whether THIS call took the claim. The caller uses it to decide
@@ -61,7 +65,12 @@ export type SignupSurface = 'web' | 'mcp'
  */
 export async function captureSignUpOnce(
   userId: string,
-  options: { providerId?: unknown; surface: SignupSurface; locale?: unknown },
+  options: {
+    providerId?: unknown
+    surface: SignupSurface
+    locale?: unknown
+    anonDistinctId?: unknown
+  },
 ): Promise<boolean> {
   try {
     const db = getAdminDb()
@@ -88,6 +97,17 @@ export async function captureSignUpOnce(
 
     const providerId =
       typeof options.providerId === 'string' ? options.providerId : 'unknown'
+
+    // Client-supplied, so bounded. PostHog refuses to merge a person that is
+    // already identified, so a forged id can only claim an anonymous visitor.
+    const anonDistinctId =
+      typeof options.anonDistinctId === 'string' &&
+      options.anonDistinctId.length > 0 &&
+      options.anonDistinctId.length <= 200
+        ? options.anonDistinctId
+        : undefined
+
+    await linkAnonymousVisitor(userId, anonDistinctId)
 
     await captureServer(
       userId,

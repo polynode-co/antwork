@@ -98,6 +98,40 @@ export async function identifyServer(
 }
 
 /**
+ * Link the browser's anonymous PostHog id to `distinctId`, and wait for it.
+ *
+ * For `sign_up` only, which is the one server event that can create a person.
+ * Sent after the browser's own `$identify`, it becomes PostHog's first sight of
+ * the uid, so the browser's `$identify` arrives second and merges the anonymous
+ * visitor into a person that already exists. That merge keeps the events and
+ * loses the anonymous person's `$initial_*`.
+ *
+ * Sent before the event, this `$identify` gives the anonymous person the uid
+ * while no person holds it yet, so first touch carries over. A later browser
+ * `$identify` for the same pair is a no-op.
+ *
+ * Never throws. Must be awaited, and before the event it precedes.
+ */
+export async function linkAnonymousVisitor(
+  distinctId: string | undefined | null,
+  anonDistinctId: string | undefined
+): Promise<void> {
+  const posthog = getPostHogServerClient()
+  if (!posthog || !distinctId || !anonDistinctId || anonDistinctId === distinctId) {
+    return
+  }
+
+  try {
+    posthog.identify({ distinctId, properties: { $anon_distinct_id: anonDistinctId } })
+    await posthog.flush()
+  } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // the cost is one signup without first touch, as before this existed
+    console.error('[server-analytics] failed to link anonymous visitor', error)
+  }
+}
+
+/**
  * Event properties a caller may set — which is everything except the four this
  * function stamps itself.
  *

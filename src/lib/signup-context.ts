@@ -9,6 +9,22 @@ import type { SignupContext } from './signup-acquisition'
  * becomes the person's `$initial_*` properties, so the email agrees with
  * PostHog. Empty when PostHog never loaded (a blocker), which the email says.
  */
+/**
+ * The anonymous PostHog id this browser has been capturing under, sent with the
+ * signup so the server can link it before `sign_up` (`linkAnonymousVisitor`).
+ * Undefined once the browser has identified, or when PostHog never loaded.
+ */
+export function readAnonymousDistinctId(): string | undefined {
+  try {
+    if (!posthog.__loaded || posthog.get_property('$user_state') === 'identified') return undefined
+    const id = posthog.get_distinct_id()
+    return typeof id === 'string' && id ? id : undefined
+  } catch {
+    // error-reporting: log-only — without it the signup still records, only first touch can be lost.
+    return undefined
+  }
+}
+
 export function readSignupContext(): SignupContext {
   const ctx: SignupContext = {}
   try {

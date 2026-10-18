@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       return authResult;
     }
 
-    const { email, displayName, locale, providerId, surface, context } = await request.json();
+    const { email, displayName, locale, providerId, surface, context, anonDistinctId } = await request.json();
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
       providerId,
       surface: surface === 'mcp' ? 'mcp' : 'web',
       locale,
+      anonDistinctId,
     });
 
     // The same latch, reused. `onAuthStateChanged` fires several times during an
