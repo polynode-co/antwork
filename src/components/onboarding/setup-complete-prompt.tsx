@@ -113,28 +113,34 @@ export function SetupCompletePrompt({
         {prompt}
       </blockquote>
       <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
-        <button
-          type="button"
-          onClick={() => void copy('copy')}
-          className={raisedButtonClass('primary', 'md', 'justify-center sm:self-start')}
-        >
-          {copied ? <Check className="w-3.5 h-3.5" /> : <ClipboardCopy className="w-3.5 h-3.5" />}
-          {copied ? t('copied') : t('copy')}
-        </button>
         {openUrl && (
-          // Copies too: the reader is leaving to paste it, so the link that
-          // takes them there should carry it.
+          // The primary action where the client has a link that prefills the
+          // chat. One click is easier than a paste, so it leads with the link,
+          // not the copy. Copies too, so a client that drops
+          // the prefill still has it one paste away.
           <a
             href={openUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => void copy('open_app')}
-            className="inline-flex items-center justify-center gap-1.5 py-1 font-sans text-[13px] font-semibold text-ink underline decoration-rule underline-offset-4 hover:text-flame"
+            className={raisedButtonClass('primary', 'md', 'justify-center sm:self-start')}
           >
             {t('open', { client: clientName })}
             <ArrowUpRight className="w-3.5 h-3.5" aria-hidden />
           </a>
         )}
+        <button
+          type="button"
+          onClick={() => void copy('copy')}
+          className={
+            openUrl
+              ? 'inline-flex items-center justify-center gap-1.5 py-1 font-sans text-[13px] font-semibold text-ink underline decoration-rule underline-offset-4 hover:text-flame'
+              : raisedButtonClass('primary', 'md', 'justify-center sm:self-start')
+          }
+        >
+          {copied ? <Check className="w-3.5 h-3.5" /> : <ClipboardCopy className="w-3.5 h-3.5" />}
+          {copied ? t('copied') : t('copy')}
+        </button>
       </div>
     </section>
   )
