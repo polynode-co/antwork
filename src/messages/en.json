@@ -4592,13 +4592,14 @@
         "otherPlaceholder": "Tell us where",
         "options": {
           "google": "Google search",
-          "ai_assistant": "An AI assistant recommended it",
+          "ai_assistant": "ChatGPT, Claude or another AI recommended it",
           "claude_directory": "Claude's connector directory",
           "directory": "A tools directory",
           "reddit": "Reddit",
           "linkedin": "LinkedIn",
           "x": "X",
           "youtube": "YouTube",
+          "instagram": "Instagram",
           "friend": "A friend or colleague",
           "other": "Somewhere else"
         },

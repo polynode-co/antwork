@@ -21,6 +21,8 @@ export const FOUND_VIA = [
   'linkedin',
   'x',
   'youtube',
+  // Added 2026-10-18, so these are not typed into `other`.
+  'instagram',
   'friend',
   'other',
 ] as const

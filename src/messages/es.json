@@ -4592,13 +4592,14 @@
         "otherPlaceholder": "Cuéntanos dónde",
         "options": {
           "google": "Búsqueda en Google",
-          "ai_assistant": "Me lo recomendó una IA",
+          "ai_assistant": "Me lo recomendó ChatGPT, Claude u otra IA",
           "claude_directory": "El directorio de conectores de Claude",
           "directory": "Un directorio de herramientas",
           "reddit": "Reddit",
           "linkedin": "LinkedIn",
           "x": "X",
           "youtube": "YouTube",
+          "instagram": "Instagram",
           "friend": "Un amigo o compañero",
           "other": "En otro sitio"
         },
