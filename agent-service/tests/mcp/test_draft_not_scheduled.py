@@ -24,6 +24,14 @@ ACCOUNTS = {
         "isActive": True,
         "tokenHealthStatus": "healthy",
     },
+    "acc-ig": {
+        "id": "acc-ig",
+        "workspaceId": WID,
+        "platform": "instagram",
+        "accountName": "Jordan on Instagram",
+        "isActive": True,
+        "tokenHealthStatus": "healthy",
+    },
 }
 
 
@@ -58,7 +66,19 @@ def test_no_time_still_says_not_scheduled(env):
     result = _create()
     assert result["status"] == "draft"
     assert result["scheduled"] is False
-    assert "nextStep" not in result
+    # Asks for the next step instead of ending on the draft, and never takes it
+    # unasked: people's undated drafts went nowhere.
+    assert result["nextStep"] == server.DRAFT_SAVED_NEXT_STEP
+    assert "schedule_post" in result["nextStep"]
+    assert "only after they say yes" in result["nextStep"]
+
+
+def test_a_draft_that_cannot_publish_keeps_its_own_next_step(env):
+    # Instagram needs media: offering publish_post here would contradict the
+    # media notice, which carries the step that unblocks it.
+    result = asyncio.run(server.create_post(account_id="acc-ig", text="Hello"))
+    assert "mediaRequired" in result
+    assert result.get("nextStep") != server.DRAFT_SAVED_NEXT_STEP
 
 
 def test_analytics_never_reports_a_draft_as_scheduled(env):

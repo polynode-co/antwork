@@ -2681,6 +2681,15 @@ DRAFT_NOT_SCHEDULED_NEXT_STEP = (
     "schedule_post succeeds."
 )
 
+# An undated draft used to end on nothing, and the conversation could end with
+# it there. The server instructions say what
+# comes next, but by the draft they are far back in the context.
+DRAFT_SAVED_NEXT_STEP = (
+    "Saved as a draft: nothing is scheduled or published. Show the user the "
+    "text and editUrl, then ask whether to schedule it (schedule_post with a "
+    "time) or publish it now (publish_post). Call either only after they say yes."
+)
+
 
 async def _draft_one_post(
     wid: str,
@@ -2895,6 +2904,12 @@ async def _draft_one_post(
         )
         if title_notice:
             result["derivedTitle"] = title_notice
+        # Only when the draft could go out as it stands: anything above that
+        # blocks a publish carries its own next step, and this one would
+        # contradict it.
+        blocked = media_notice or settings_notice or result.get("pinterestBoard") or needs_reconnect
+        if "nextStep" not in result and not blocked:
+            result["nextStep"] = DRAFT_SAVED_NEXT_STEP
 
         if needs_reconnect:
             result["accountHealthWarnings"] = needs_reconnect
