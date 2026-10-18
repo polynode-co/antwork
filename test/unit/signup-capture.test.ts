@@ -164,9 +164,9 @@ describe('sign_up is emitted exactly once, from the server', () => {
   })
 
   it('links the anonymous visitor before capturing', () => {
-    // `sign_up` first creates the uid's person, and the browser's later
-    // `$identify` then merges into it and drops `$initial_*`.
-    // A web signup that lost that race had no first touch.
+    // Persons-on-events snapshots person properties at ingestion. A `sign_up`
+    // that beats the browser's `$identify` snapshots no `$initial_*`, so
+    // signups-by-source insights read "none". A web signup that lost that race did.
     const linkAt = HELPER.indexOf('await linkAnonymousVisitor(')
     const captureAt = HELPER.indexOf('await captureServer(')
     expect(linkAt).toBeGreaterThan(-1)

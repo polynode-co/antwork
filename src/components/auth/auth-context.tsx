@@ -120,8 +120,8 @@ async function requestSignupRecord(user: User): Promise<void> {
       surface: signupSurface,
       // Channel and country for the admin signup email only.
       context: readSignupContext(),
-      // So the server links this visitor to the uid before `sign_up` creates
-      // the person, which is what keeps first touch (`linkAnonymousVisitor`).
+      // So the server links this visitor to the uid before `sign_up`, which is
+      // what puts first touch on the event's snapshot (`linkAnonymousVisitor`).
       anonDistinctId: readAnonymousDistinctId(),
     }),
     // Deliberately not reported, and not merely downgraded.

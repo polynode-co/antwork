@@ -100,14 +100,17 @@ export async function identifyServer(
 /**
  * Link the browser's anonymous PostHog id to `distinctId`, and wait for it.
  *
- * For `sign_up` only, which is the one server event that can create a person.
- * Sent after the browser's own `$identify`, it becomes PostHog's first sight of
- * the uid, so the browser's `$identify` arrives second and merges the anonymous
- * visitor into a person that already exists. That merge keeps the events and
- * loses the anonymous person's `$initial_*`.
+ * For `sign_up` only, which is the one server event that can reach PostHog
+ * before the browser's own `$identify`. The project runs persons-on-events
+ * (`person_id_override_properties_on_events`), so every event stores the
+ * person's properties AS OF INGESTION. A `sign_up` that lands first snapshots a
+ * bare uid person, and every insight breaking signups down by
+ * `$initial_referring_domain` / `$initial_utm_*` reads that snapshot, not the
+ * person. The person itself is fine: the later merge fills it in. With identify first, the
+ * snapshot carries first touch; with `sign_up` first, it does not.
  *
- * Sent before the event, this `$identify` gives the anonymous person the uid
- * while no person holds it yet, so first touch carries over. A later browser
+ * Sent before the event, this `$identify` puts the anonymous person behind the
+ * uid first, so `sign_up` snapshots first touch too. A later browser
  * `$identify` for the same pair is a no-op.
  *
  * Never throws. Must be awaited, and before the event it precedes.

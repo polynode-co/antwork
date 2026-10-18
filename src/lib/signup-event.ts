@@ -52,9 +52,9 @@ export type SignupSurface = 'web' | 'mcp'
  * person to stamp. That flag is now `'always'`, so PostHog records first touch
  * itself and `identify` merges it onto the user at signup.
  *
- * That merge only keeps first touch when it reaches PostHog before this event,
- * so this function sends it itself, from the browser's anonymous id, before
- * capturing. See `linkAnonymousVisitor`.
+ * This event only snapshots that first touch (persons-on-events) when the merge
+ * reaches PostHog before it, so this function sends the merge itself, from the
+ * browser's anonymous id, before capturing. See `linkAnonymousVisitor`.
  *
  * Never throws — a signup must not fail because analytics did.
  *
