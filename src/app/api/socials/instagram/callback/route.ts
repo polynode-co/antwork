@@ -255,6 +255,10 @@ export async function GET(request: NextRequest) {
       platform: 'instagram',
     });
     let reauthConsumed = false;
+    // Instagram handed back an account that was already live here, unasked:
+    // the user wanted another one and Instagram's session decided for them.
+    // Connections says so instead of "connected".
+    let alreadyConnectedAs: string | null = null;
 
     for (const instagramAccount of instagramAccounts) {
       // Check if Instagram account already exists
@@ -310,6 +314,9 @@ export async function GET(request: NextRequest) {
       let updateDocId: string | null = null;
       if (!existingQuery.empty) {
         updateDocId = existingQuery.docs[0].id;
+        if (!stateData.reauthAccountId && existingQuery.docs[0].get('isActive') === true) {
+          alreadyConnectedAs = instagramAccount.username;
+        }
       } else if (reauthTarget && !reauthConsumed) {
         updateDocId = reauthTarget.id;
         reauthConsumed = true;
@@ -410,9 +417,10 @@ export async function GET(request: NextRequest) {
     await nameWorkspaceAfterAccount(workspaceId);
 
     // Redirect based on onboarding flag
+    const already = alreadyConnectedAs ? `&already=${encodeURIComponent(alreadyConnectedAs)}` : '';
     const redirectPath = stateData.onboarding
-      ? `/workspace/${workspaceId}/analytics?success=instagram_connected`
-      : `/workspace/${workspaceId}/connections?success=instagram_connected`;
+      ? `/workspace/${workspaceId}/analytics?success=instagram_connected${already}`
+      : `/workspace/${workspaceId}/connections?success=instagram_connected${already}`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in Instagram OAuth callback:', error);

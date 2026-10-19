@@ -351,8 +351,26 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       cleanParams.delete('error');
       cleanParams.delete('platform');
       cleanParams.delete('details');
+      cleanParams.delete('already');
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
+
+      // Instagram returned the account that was already connected: what the
+      // user asked for (another one) did not happen, so it is not a success.
+      // Long-lived, with the way out attached; the callback sets `already`.
+      const alreadyConnectedAs = searchParams.get('already');
+      if (success === 'instagram_connected' && alreadyConnectedAs) {
+        toast.warning(tSwitch('alreadyConnected', { handle: alreadyConnectedAs }), {
+          duration: 30000,
+          description: tSwitch('alreadyConnectedDescription'),
+          action: {
+            label: tSwitch('action'),
+            onClick: () => useDifferentAccountRef.current('instagram'),
+          },
+        });
+        loadSocialAccounts();
+        return;
+      }
 
       switch (success) {
         case 'x_connected':

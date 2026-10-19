@@ -4473,7 +4473,9 @@
       "menuItem": "Usar otra cuenta",
       "action": "Usar otra cuenta",
       "toastDescription": "Hemos conectado la cuenta con la que tienes la sesión iniciada. ¿No es la correcta? Usa otra cuenta e inicia sesión con ella.",
-      "threadsHint": "Threads conecta la cuenta que tenga la sesión iniciada en threads.net. Para conectar otra, cambia de cuenta en threads.net y vuelve a conectar."
+      "threadsHint": "Threads conecta la cuenta que tenga la sesión iniciada en threads.net. Para conectar otra, cambia de cuenta en threads.net y vuelve a conectar.",
+      "alreadyConnected": "@{handle} ya está conectada",
+      "alreadyConnectedDescription": "Instagram ha iniciado sesión con la cuenta que ya tienes. Para añadir otra, cierra sesión en Instagram en este navegador y usa otra cuenta para iniciar sesión."
     },
     "facebookRecovery": {
       "title": "Facebook no compartió ninguna Página con Antwork",

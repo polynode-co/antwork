@@ -92,9 +92,9 @@ export default function ConnectionsPage() {
   // gone. On 2026-10-10 a Facebook connect from a Claude link landed here and
   // stayed, exactly that way.
   const [arrival] = useState(() => {
-    if (typeof window === 'undefined') return { success: null, error: null }
+    if (typeof window === 'undefined') return { success: null, error: null, already: null }
     const q = new URLSearchParams(window.location.search)
-    return { success: q.get('success'), error: q.get('error') }
+    return { success: q.get('success'), error: q.get('error'), already: q.get('already') }
   })
   const inFinishFlow = Boolean(setupClient) || fromMcpLink
 
@@ -355,9 +355,14 @@ export default function ConnectionsPage() {
           : undefined
   const successParam = searchParams.get('success') ?? arrival.success
   const errorParam = searchParams.get('error') ?? arrival.error
+  const alreadyParam = searchParams.get('already') ?? arrival.already
   useEffect(() => {
     if (!finishClient) return
     const platform = connectedPlatformFromSuccess(successParam)
+    // The same account came back (`already`, from the callback): nothing new
+    // was connected, so stay here, where SocialsTab says so and offers the
+    // switch, rather than on the step's "connected" screen.
+    if (platform && alreadyParam) return
     if (platform) {
       clearMcpConnectOrigin()
       router.replace(firstAccountPath(finishClient, platform))
@@ -375,7 +380,7 @@ export default function ConnectionsPage() {
     if (errorParam === 'account_billing_cancelled') {
       router.replace(firstAccountPath(finishClient, undefined, 'checkout_cancelled'))
     }
-  }, [finishClient, successParam, errorParam, selectParam, sessionIdParam, router])
+  }, [finishClient, successParam, errorParam, alreadyParam, selectParam, sessionIdParam, router])
 
   // A new account answers three questions before it sees this page — see
   // `OnboardingQuestionnaire`. The questionnaire owns the stamp; this page only

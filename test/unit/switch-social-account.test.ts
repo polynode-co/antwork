@@ -91,11 +91,38 @@ describe('reconnecting right after a disconnect', () => {
 describe('connect routes', () => {
   const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
 
-  it('instagram adds force_reauth only for an explicit switch', () => {
+  it('instagram adds force_reauth for an explicit switch or a second account', () => {
     const route = read('src/app/api/socials/instagram/connect/route.ts')
     expect(route).toContain("searchParams.get('switchAccount') === 'true'")
     expect(route).toContain("switchAccount ? forceLoginParams('instagram') : {}")
     expect(route).not.toMatch(/`force_reauth=true/)
+    // 2026-10-19: an active Instagram account in the workspace means the user
+    // wants another one; a named reconnect keeps the fast path.
+    expect(route).toContain('if (!switchAccount && !reauthenticate)')
+    expect(route).toContain(".where('platform', '==', 'instagram')")
+    expect(route).toContain('switchAccount = !existing.empty')
+  })
+
+  it('instagram says when the account that came back was already connected', () => {
+    const callback = read('src/app/api/socials/instagram/callback/route.ts')
+    expect(callback).toContain("!stateData.reauthAccountId && existingQuery.docs[0].get('isActive') === true")
+    expect(callback).toContain('&already=${encodeURIComponent(alreadyConnectedAs)}')
+
+    const tab = read('src/components/workspace/socials-tab.tsx')
+    expect(tab).toContain("success === 'instagram_connected' && alreadyConnectedAs")
+    expect(tab).toContain("tSwitch('alreadyConnected', { handle: alreadyConnectedAs })")
+
+    // and does not forward to the first-account step's "connected" screen
+    const page = read('src/app/[locale]/(app)/workspace/[workspaceId]/connections/page.tsx')
+    expect(page).toContain('if (platform && alreadyParam) return')
+  })
+
+  it('has the warning copy in both locales', () => {
+    for (const locale of ['en', 'es']) {
+      const messages = JSON.parse(read(`src/messages/${locale}.json`))
+      expect(messages.socials.switchAccount.alreadyConnected).toContain('{handle}')
+      expect(messages.socials.switchAccount.alreadyConnectedDescription).toBeTruthy()
+    }
   })
 
   it('facebook reauthenticates only for an explicit switch, rerequests on reconnect', () => {

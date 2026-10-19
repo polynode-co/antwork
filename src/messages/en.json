@@ -4473,7 +4473,9 @@
       "menuItem": "Use a different account",
       "action": "Use a different account",
       "toastDescription": "We connected the account you're logged into. Not the right one? Use a different account and log in with it.",
-      "threadsHint": "Threads connects whichever account is logged in at threads.net. To connect a different one, switch accounts on threads.net first, then connect again."
+      "threadsHint": "Threads connects whichever account is logged in at threads.net. To connect a different one, switch accounts on threads.net first, then connect again.",
+      "alreadyConnected": "@{handle} is already connected",
+      "alreadyConnectedDescription": "Instagram signed you in as the account you already have. To add another, log out of Instagram in this browser, then use a different account and log in with it."
     },
     "facebookRecovery": {
       "title": "Facebook didn't share a Page with Antwork",
