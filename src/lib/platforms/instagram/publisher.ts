@@ -352,6 +352,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     const pollInterval = 5000; // Check every 5 seconds
     const startTime = Date.now();
     let containerStatus = 'IN_PROGRESS';
+    let statusDetail: string | undefined;
     let statusCheckCount = 0;
 
     while (containerStatus !== 'FINISHED' && containerStatus !== 'PUBLISHED' && (Date.now() - startTime) < maxWaitTime) {
@@ -366,7 +367,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         if (statusResponse.ok) {
           const statusData = await statusResponse.json();
           containerStatus = statusData.status_code || statusData.status || 'IN_PROGRESS';
-          
+          statusDetail = typeof statusData.status === 'string' ? statusData.status : undefined;
+
           if (statusCheckCount % 6 === 0) { // Log every 30 seconds
             console.log(`Container ${containerId} status check ${statusCheckCount}: ${containerStatus} (${Math.floor((Date.now() - startTime) / 1000)}s elapsed)`);
           }
@@ -376,9 +378,14 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
             return;
           }
 
-          if (containerStatus === 'ERROR') {
-            throw new Error(`Instagram container ${containerId} processing failed. The media may be invalid or corrupted.`);
-          }
+          // Terminal: Instagram has processed the file and refused it. Break
+          // out and throw below the loop — thrown in here, the catch swallowed
+          // it, polled a dead container for the full 5 minutes, then built the
+          // carousel anyway. Instagram answered that with a generic
+          // `500 is_transient`, so every attempt was retried and the user read
+          // "Instagram's servers are experiencing issues" for a video they
+          // needed to re-export (2026-10-19, a 100 Mbps MP4 in a carousel).
+          if (containerStatus === 'ERROR') break;
         }
       } catch (statusError) {
         // error-reporting: log-only — one poll iteration; the loop retries
@@ -388,6 +395,16 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
           console.warn(`Status check error for ${containerId}: ${errorMsg}, continuing to poll...`);
         }
       }
+    }
+
+    if (containerStatus === 'ERROR') {
+      console.warn(`Container ${containerId} processing failed: ${statusDetail ?? 'no detail'}`);
+      // Permanent: the same file fails the same way on every retry.
+      throw new PreflightRejectionError(
+        isVideo
+          ? "Instagram couldn't process this video. Re-export it as an MP4 (H.264, AAC audio) under 25 Mbps and 300 MB, then publish again."
+          : "Instagram couldn't process this image. Re-save it as a JPEG under 8 MB, then publish again."
+      );
     }
 
     if (containerStatus !== 'FINISHED' && containerStatus !== 'PUBLISHED') {
