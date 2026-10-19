@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshTikTokToken } from './token';
+import { planTikTokChunks, TIKTOK_MAX_VIDEO_BYTES } from './chunk-plan';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { checkVideoDuration } from '../common/video-duration-check';
@@ -236,6 +237,12 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     throw new PreflightRejectionError(durationError);
   }
 
+  if (fileBuffer.length > TIKTOK_MAX_VIDEO_BYTES) {
+    throw new PreflightRejectionError('TikTok accepts videos up to 4 GB. Use a smaller file.');
+  }
+  // Over 64 MB a video must go up in several chunks; see chunk-plan.ts.
+  const chunkPlan = planTikTokChunks(fileBuffer.length);
+
   // TikTok Content Posting API v2
   // Step 1: Initialize upload to get upload URL
   // Docs: https://developers.tiktok.com/doc/content-posting-api-v2-init-upload/
@@ -250,9 +257,10 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       body: JSON.stringify({
         source_info: {
           source: 'FILE_UPLOAD',
-          video_size: fileBuffer.length,
-          chunk_size: fileBuffer.length, // Upload entire file as single chunk
-          total_chunk_count: 1, // Single upload, not chunked
+          // Sized from the downloaded bytes, never from stored metadata.
+          video_size: chunkPlan.videoSize,
+          chunk_size: chunkPlan.chunkSize,
+          total_chunk_count: chunkPlan.totalChunkCount,
         },
         post_info: {
           // Capped at 2200 by assertTextValidForPlatform above. Optional in
@@ -333,39 +341,42 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
 
   console.log('TikTok upload initialized:', { uploadUrl, publishId });
 
-  // Step 2: Upload the video file
-  // According to TikTok API docs, Content-Range header is REQUIRED
-  // Docs: https://developers.tiktok.com/doc/content-posting-api-reference-upload-video
-  // Convert Buffer to ArrayBuffer for fetch body
-  const arrayBuffer = fileBuffer.buffer.slice(
-    fileBuffer.byteOffset,
-    fileBuffer.byteOffset + fileBuffer.byteLength
-  ) as ArrayBuffer;
+  // Step 2: Upload the video, one PUT per chunk, in order. Each carries
+  // Content-Range: bytes {FIRST_BYTE}-{LAST_BYTE}/{TOTAL_BYTE_LENGTH}.
+  // TikTok answers 206 for a partial chunk and 201 once the last one lands.
+  // Docs: https://developers.tiktok.com/doc/content-posting-api-media-transfer-guide
+  let uploadResponse: Response | null = null;
+  for (const chunk of chunkPlan.chunks) {
+    // Copy the slice into its own ArrayBuffer for the fetch body.
+    const body = fileBuffer.buffer.slice(
+      fileBuffer.byteOffset + chunk.start,
+      fileBuffer.byteOffset + chunk.end + 1
+    ) as ArrayBuffer;
 
-  const fileSize = fileBuffer.length;
-  const rangeStart = 0;
-  const rangeEnd = fileSize - 1;
-
-  // Content-Range format: bytes {FIRST_BYTE}-{LAST_BYTE}/{TOTAL_BYTE_LENGTH}
-  // Content-Length: Byte size of this chunk (for single chunk upload, this is the full file size)
-  const uploadResponse = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': videoContentType,
-      'Content-Length': fileSize.toString(),
-      'Content-Range': `bytes ${rangeStart}-${rangeEnd}/${fileSize}`,
-    },
-    body: arrayBuffer,
-  });
-
-  if (!uploadResponse.ok) {
-    const errorText = await uploadResponse.text();
-    console.error('TikTok video upload failed:', {
-      status: uploadResponse.status,
-      statusText: uploadResponse.statusText,
-      error: errorText,
+    uploadResponse = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': videoContentType,
+        'Content-Length': chunk.length.toString(),
+        'Content-Range': chunk.contentRange,
+      },
+      body,
     });
-    throw new Error(`TikTok video upload failed (${uploadResponse.status}): ${errorText}`);
+
+    if (!uploadResponse.ok) {
+      const errorText = await uploadResponse.text();
+      console.error('TikTok video upload failed:', {
+        status: uploadResponse.status,
+        statusText: uploadResponse.statusText,
+        contentRange: chunk.contentRange,
+        totalChunkCount: chunkPlan.totalChunkCount,
+        error: errorText,
+      });
+      throw new Error(`TikTok video upload failed (${uploadResponse.status}): ${errorText}`);
+    }
+  }
+  if (!uploadResponse) {
+    throw new Error('TikTok upload plan had no chunks');
   }
 
   // Check if upload response contains video_id (some TikTok endpoints return it)
