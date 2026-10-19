@@ -3679,7 +3679,6 @@
     },
     "sidebar": {
       "preview": "Preview",
-      "livePreview": "Live preview",
       "previewNow": "now",
       "previewEmpty": "Your post will appear here.",
       "previewPlayVideo": "Play video",
@@ -3703,6 +3702,8 @@
       "aiNotAvailable": "AI Chat not available",
       "aiNotAvailableDesc": "Configure your workspace to use AI chat",
       "tailored": "Tailored",
+      "railPreview": "Preview",
+      "railOptionsNone": "Nothing to set for this account",
       "railOptions": "Options",
       "railTabsLabel": "Preview or options",
       "railOptionsNeedAttention": "A setting is needed before this can publish"

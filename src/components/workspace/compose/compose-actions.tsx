@@ -66,6 +66,11 @@ interface ComposeActionsProps {
    * Post buttons stay pinned under both tabs.
    */
   optionsHidden?: boolean
+  /**
+   * The accounts whose options to show; defaults to every selected account.
+   * The rail passes the account open in the editor's "Copy for" row.
+   */
+  optionsAccountIds?: string[]
   /** Times to offer as chips under the date picker (compose only). */
   suggestedTimes?: SuggestedTime[]
   /** Non-zero opens the date picker once; `onDatePickerOpened` acknowledges it. */
@@ -134,6 +139,7 @@ export function ComposeActions({
   destinationOnly = false,
   hideDestinations = false,
   optionsHidden = false,
+  optionsAccountIds,
   suggestedTimes,
   datePickerOpenSignal,
   onDatePickerOpened,
@@ -272,26 +278,34 @@ export function ComposeActions({
 
 
   // Get selected Pinterest accounts
+  const optionAccountIds = optionsAccountIds ?? editPlatforms
+
   const selectedPinterestAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
-      const isSelected = editPlatforms.includes(account.id)
+      const isSelected = optionAccountIds.includes(account.id)
       return account.platform.toLowerCase() === 'pinterest' && isSelected
     })
-  }, [socialAccounts, editPlatforms])
+  }, [socialAccounts, optionAccountIds])
 
   // Get selected TikTok accounts
   const selectedTiktokAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
-      const isSelected = editPlatforms.includes(account.id)
+      const isSelected = optionAccountIds.includes(account.id)
       return account.platform.toLowerCase() === 'tiktok' && isSelected
     })
-  }, [socialAccounts, editPlatforms])
+  }, [socialAccounts, optionAccountIds])
 
   // TikTok's per-creator posting options: fetched once per account per mount,
   // with a manual "Try again" after a failure (see the hook for why).
+  // Every selected TikTok account, not only the ones on show: the creator
+  // info also carries each account's max video length, which validation needs
+  // whichever account the options panel is scoped to.
   const tiktokAccountIds = React.useMemo(
-    () => selectedTiktokAccounts.map(account => account.id),
-    [selectedTiktokAccounts]
+    () =>
+      socialAccounts
+        .filter(account => account.platform.toLowerCase() === 'tiktok' && editPlatforms.includes(account.id))
+        .map(account => account.id),
+    [socialAccounts, editPlatforms]
   )
   const {
     creatorInfo: tiktokCreatorInfo,
@@ -311,15 +325,15 @@ export function ComposeActions({
   const selectedInstagramFacebookPostAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
       const platform = account.platform.toLowerCase()
-      return (platform === 'instagram' || platform === 'facebook') && editPlatforms.includes(account.id)
+      return (platform === 'instagram' || platform === 'facebook') && optionAccountIds.includes(account.id)
     })
-  }, [socialAccounts, editPlatforms])
+  }, [socialAccounts, optionAccountIds])
 
   const selectedYoutubeAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
-      return account.platform.toLowerCase() === 'youtube' && editPlatforms.includes(account.id)
+      return account.platform.toLowerCase() === 'youtube' && optionAccountIds.includes(account.id)
     })
-  }, [socialAccounts, editPlatforms])
+  }, [socialAccounts, optionAccountIds])
 
 
   // Track which accounts we've attempted to fetch (to prevent infinite loops)

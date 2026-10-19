@@ -8,9 +8,9 @@ import { ScheduledPost, SocialAccount } from '@/types/database'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
-import { getPlatformFacts } from '@/lib/automation-pages'
 import { ComposePreviewCard } from './compose-preview-card'
 import { cn } from '@/lib/utils'
+import { Eye, SlidersHorizontal } from 'lucide-react'
 import { displayHandle } from '@/lib/platforms/display-handle'
 import type { SuggestedTime } from '@/lib/compose/suggested-times'
 
@@ -252,11 +252,18 @@ export function ComposeSidebar({
   // preview got whatever the options' 52% cap left, and with a few accounts
   // selected neither had room to show anything.
   const [railTab, setRailTab] = useState<'preview' | 'options'>('preview')
-  const hasOptions = selectedAccounts.some(a => OPTION_PLATFORMS.has(a.platform.toLowerCase()))
+  // Options follow the account open in the editor's "Copy for" row, like the
+  // preview does; on the shared copy, every selected account's.
+  const optionsAccounts = useMemo(() => {
+    const active = selectedAccounts.find(a => a.id === activeAccountId)
+    return active ? [active] : selectedAccounts
+  }, [selectedAccounts, activeAccountId])
+  const optionsAccountIds = useMemo(() => optionsAccounts.map(a => a.id), [optionsAccounts])
+  const hasOptions = optionsAccounts.some(a => OPTION_PLATFORMS.has(a.platform.toLowerCase()))
   const activeTab = hasOptions ? railTab : 'preview'
   // A setting the post cannot publish without, so the Options tab says so
   // from the Preview side.
-  const optionsNeedAttention = selectedAccounts.some(a => {
+  const optionsNeedAttention = optionsAccounts.some(a => {
     const platform = a.platform.toLowerCase()
     if (platform === 'tiktok') return !tiktokConfigs?.[a.id]?.privacyLevel
     if (platform === 'pinterest') return !pinterestBoardIds?.[a.id]
@@ -297,35 +304,6 @@ export function ComposeSidebar({
   const previewAccount =
     selectedAccounts.find(a => a.id === activeAccountId) ?? selectedAccounts[0] ?? null
 
-  // The platform tag beside the preview label. Names come from the same table
-  // the automation pages use, so "LinkedIn" and "TikTok" are not capitalised a
-  // third way — but guarded: getPlatformFacts THROWS for a platform it has no
-  // specs for, and a missing label is not worth taking the rail down for.
-  const previewPlatformLabel = useMemo(() => {
-    const names = Array.from(
-      new Set(
-        selectedAccounts.map((a) => {
-          try {
-            return getPlatformFacts(a.platform as Parameters<typeof getPlatformFacts>[0]).displayName
-          } catch {
-            // error-reporting: log-only — a platform with no entry in the
-            // facts table has no display name to look up, and the slug is a
-            // perfectly good label. Nothing failed for the user.
-            return a.platform
-          }
-        })
-      )
-    )
-    return names.length ? names.join(' · ') : null
-  }, [selectedAccounts])
-
-  // Only when one platform is selected — the tag names a single thing, and two
-  // platforms with one icon would be saying something untrue.
-  const previewPlatformLogo = useMemo(() => {
-    const platforms = Array.from(new Set(selectedAccounts.map((a) => a.platform)))
-    return platforms.length === 1 ? getPlatformLogo(platforms[0]) : null
-  }, [selectedAccounts])
-
   // Build media types map
 
   // Get platform icon for display
@@ -360,61 +338,48 @@ export function ComposeSidebar({
   //
   const tabsContent = (
       <div ref={railRef} className="flex flex-col h-full w-full overflow-hidden">
-        <div className="flex-shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
-          {hasOptions ? (
-            // A segmented control, not two labels. Bare uppercase words told
-            // nobody they could be clicked: the only difference between the
-            // two was a shade of grey, so Options went unnoticed.
-            <div
-              role="tablist"
-              aria-label={t('railTabsLabel')}
-              className="inline-flex items-center rounded-[5px] border border-[#E5E2DC] bg-[#F0ECE3] p-[3px]"
-            >
-              {(['preview', 'options'] as const).map(tab => (
+        <div className="flex-shrink-0 px-5 py-3.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
+          {/* Two plain buttons across the rail. The pill with uppercase mono
+              labels and the platform names beside it read as a caption, so
+              Options went unnoticed. What both panels show is the account open
+              in the editor's "Copy for" row, so the header names no platform. */}
+          <div
+            role="tablist"
+            aria-label={t('railTabsLabel')}
+            className="flex w-full overflow-hidden rounded-[4px] border-[1.5px] border-ink shadow-[0_2px_0_0_theme(colors.lift)]"
+          >
+            {(['preview', 'options'] as const).map(tab => {
+              const selected = activeTab === tab
+              const unavailable = tab === 'options' && !hasOptions
+              const Icon = tab === 'preview' ? Eye : SlidersHorizontal
+              return (
                 <button
                   key={tab}
                   type="button"
                   role="tab"
-                  aria-selected={activeTab === tab}
+                  aria-selected={selected}
+                  disabled={unavailable}
+                  title={unavailable ? t('railOptionsNone') : undefined}
                   onClick={() => setRailTab(tab)}
                   className={cn(
-                    'relative flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[1.3px] uppercase transition-colors',
-                    activeTab === tab
-                      ? 'bg-paper text-ink shadow-[0_1px_2px_rgba(34,34,34,0.12)]'
-                      : 'text-[#8C857D] hover:bg-paper/60 hover:text-ink-soft'
+                    'flex flex-1 items-center justify-center gap-2 px-3 py-[9px] font-sans text-[13px] font-semibold transition-colors',
+                    tab === 'preview' && 'border-r-[1.5px] border-ink',
+                    selected ? 'bg-flame-tint text-ink' : 'bg-paper text-ink-soft hover:bg-band hover:text-ink',
+                    unavailable && 'cursor-not-allowed text-ink-faint hover:bg-paper hover:text-ink-faint'
                   )}
                 >
-                  {tab === 'preview' ? t('livePreview') : t('railOptions')}
+                  <Icon className={cn('w-[14px] h-[14px]', selected ? 'text-flame' : 'text-current')} aria-hidden />
+                  {tab === 'preview' ? t('railPreview') : t('railOptions')}
                   {tab === 'options' && optionsNeedAttention && (
                     <span
-                      className="w-1.5 h-1.5 rounded-full bg-flame"
+                      className="w-[7px] h-[7px] rounded-full bg-flame"
                       aria-label={t('railOptionsNeedAttention')}
                     />
                   )}
                 </button>
-              ))}
-            </div>
-          ) : (
-            <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">
-              {t('livePreview')}
-            </span>
-          )}
-          {previewPlatformLabel && (
-            <span className="flex items-center gap-1.5 min-w-0">
-              {previewPlatformLogo && (
-                <Image
-                  src={previewPlatformLogo}
-                  alt=""
-                  width={13}
-                  height={13}
-                  className="w-[13px] h-[13px] object-contain shrink-0"
-                />
-              )}
-              <span className="font-sans text-[12px] font-semibold text-ink-soft truncate">
-                {previewPlatformLabel}
-              </span>
-            </span>
-          )}
+              )
+            })}
+          </div>
         </div>
 
         <div className={cn('flex-1 overflow-hidden m-0 mt-0 p-0', activeTab !== 'preview' && 'hidden')}>
@@ -535,6 +500,7 @@ export function ComposeSidebar({
               // per-platform options and the actions that follow them.
               hideDestinations
               optionsHidden={activeTab !== 'options'}
+              optionsAccountIds={optionsAccountIds}
               suggestedTimes={suggestedTimes}
               datePickerOpenSignal={datePickerOpenSignal}
               onDatePickerOpened={onDatePickerOpened}
