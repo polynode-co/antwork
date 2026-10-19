@@ -26,6 +26,7 @@ import {
   planCampaignSave,
   type CampaignEdit,
 } from '@/components/workspace/compose/campaign-targets'
+import { composerTextOf } from '@/components/workspace/compose/draft-text'
 import {
   buildTargetDraftPayload,
   campaignPlatformMetadata,
@@ -670,7 +671,7 @@ export default function ComposePage() {
       // If localStorage has newer content for this draft, use it instead
       if (hasUnsavedChanges && persistedState) {
         console.log('Found unsaved changes in localStorage, preserving them')
-        setContent(persistedState.content || draftPost.content.text || '')
+        setContent(persistedState.content || composerTextOf(draftPost))
         
         // Restore media files from localStorage
         if (persistedState.mediaFiles && persistedState.mediaFiles.length > 0) {
@@ -714,7 +715,9 @@ export default function ComposePage() {
           ? hydrateCampaign(draftPost, siblings)
           : null
 
-        setContent(campaign ? campaign.content : (draftPost.content.text || ''))
+        // `composerTextOf` folds a draft's stored `hashtags` into the copy, the
+        // composer's only place for them; without it a publish from here lost them.
+        setContent(campaign ? campaign.content : composerTextOf(draftPost))
         setForkedTexts(campaign ? campaign.forkedTexts : {})
         setCampaignEdit(campaign && !asClone ? campaign.edit : null)
 

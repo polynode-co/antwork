@@ -1,4 +1,5 @@
 import type { ScheduledPost } from '@/types/database'
+import { composerTextOf } from './draft-text'
 
 /**
  * Editing a fan-out campaign in the composer.
@@ -73,11 +74,11 @@ export function hydrateCampaign(
 
   const counts = new Map<string, number>()
   for (const post of targets) {
-    const text = post.content?.text ?? ''
+    const text = composerTextOf(post)
     counts.set(text, (counts.get(text) ?? 0) + 1)
   }
 
-  const clickedText = clicked.content?.text ?? ''
+  const clickedText = composerTextOf(clicked)
   let content = clickedText
   let best = counts.get(clickedText) ?? 0
   for (const [text, count] of counts) {
@@ -100,7 +101,7 @@ export function hydrateCampaign(
     accountIds.push(accountId)
     postIdByAccount[accountId] = post.id
 
-    const text = post.content?.text ?? ''
+    const text = composerTextOf(post)
     if (text !== content) forkedTexts[accountId] = text
   }
 
