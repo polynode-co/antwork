@@ -3869,20 +3869,10 @@
       "ownCopy": "Own copy"
     },
     "toRow": {
-      "to": "To",
-      "add": "Add",
-      "choose": "Choose accounts",
       "chooseHint": "Pick where this post goes.",
-      "remove": "Remove {name}",
-      "search": "Search accounts",
-      "noMatch": "No account matches.",
       "connectAnother": "Connect another account",
-      "moreAccounts": "{count, plural, one {# more account} other {# more accounts}}",
       "needsMedia": "needs media",
-      "needsVideo": "needs a video",
-      "sheetTitle": "Where does this go?",
-      "sheetSub": "Pick one or more. Each gets its own post.",
-      "done": "{count, plural, =0 {Done} one {Done · 1 account} other {Done · # accounts}}"
+      "needsVideo": "needs a video"
     },
     "mobile": {
       "post": "Post",

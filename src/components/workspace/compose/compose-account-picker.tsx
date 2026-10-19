@@ -18,7 +18,7 @@ import type { SocialAccount } from '@/types/database'
  * the editor showed the chosen accounts and hid the rest behind a "+"; with a
  * dozen accounts, choosing meant a search box. Here nothing is hidden: the
  * avatars wrap onto as many rows as they need, and a name costs a hover, so a
- * row holds twelve. The phone keeps ComposeToRow and its bottom sheet.
+ * row holds twelve. The phone shows the same picker inside the editor card.
  *
  * Sizes are px, not rem: the app sets html { font-size: 14px }.
  */

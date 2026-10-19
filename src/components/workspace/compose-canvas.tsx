@@ -21,7 +21,6 @@ import { ComposeSidebar } from './compose/compose-sidebar'
 import { ComposeActions } from './compose/compose-actions'
 import { MobileAddMediaSheet, MobileBlockedAlert, MobileComposeBar, MobilePreviewSheet, MobileScheduleSheet, blockedTargets } from '@/components/workspace/compose/mobile-compose'
 import { readVideoDurationFromFile } from '@/lib/media/video-duration-probe'
-import { ComposeToRow } from './compose/compose-to-row'
 import { ComposeAccountPicker, ComposeCopyTabs } from './compose/compose-account-picker'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
@@ -1338,7 +1337,7 @@ export function ComposeCanvas({
 
           {/* No accounts connected: ComposeActions owns that empty state and
               its "go to socials" action. With accounts, the choice is the
-              first line of the editor card instead (ComposeToRow below). */}
+              first thing above the editor instead (ComposeAccountPicker below). */}
           {mode === 'compose' && socialAccounts.length === 0 && (
             <ComposeActions
               destinationOnly
@@ -1416,23 +1415,26 @@ export function ComposeCanvas({
                     </button>
                   </div>
                 )}
-                {/* Phone only: who this goes out as is the "To" line of
-                    what you are writing. */}
+                {/* Phone: the same picture-only picker as the desktop, inside
+                    the edge-to-edge card. The named "To" chips repeated every
+                    account the "Copy for" row below already shows. */}
                 {mode === 'compose' && socialAccounts.length > 0 && isMobileDevice && (
-                  <ComposeToRow
-                    workspaceId={workspaceId}
-                    socialAccounts={socialAccounts}
-                    selectedIds={editPlatforms}
-                    platformValidations={platformValidations}
-                    disabled={isReadOnly}
-                    onAdd={handlePlatformAdd}
-                    onRemove={handlePlatformRemove}
-                  />
+                  <div className="px-4 pt-3 pb-[10px] border-b border-rule">
+                    <ComposeAccountPicker
+                      workspaceId={workspaceId}
+                      socialAccounts={socialAccounts}
+                      selectedIds={editPlatforms}
+                      platformValidations={editContent.trim() ? platformValidations : EMPTY_VALIDATIONS}
+                      disabled={isReadOnly}
+                      onAdd={handlePlatformAdd}
+                      onRemove={handlePlatformRemove}
+                    />
+                  </div>
                 )}
                 {mode === 'compose' && !isReadOnly && editorNotice}
                 {/* Post Content */}
                 <div className="flex flex-col">
-                  {/* Phone: the copy tabs follow the "To" line, inside the card. */}
+                  {/* Phone: the copy tabs follow the picker, inside the card. */}
                   {isMobileDevice && (
                     <div className="px-4 pt-[10px]">
                       <ComposeCopyTabs

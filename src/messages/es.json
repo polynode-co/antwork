@@ -3869,20 +3869,10 @@
       "ownCopy": "Texto propio"
     },
     "toRow": {
-      "to": "Para",
-      "add": "Añadir",
-      "choose": "Elegir cuentas",
       "chooseHint": "Elige dónde se publica.",
-      "remove": "Quitar {name}",
-      "search": "Buscar cuentas",
-      "noMatch": "Ninguna cuenta coincide.",
       "connectAnother": "Conectar otra cuenta",
-      "moreAccounts": "{count, plural, one {# cuenta más} other {# cuentas más}}",
       "needsMedia": "necesita imagen o vídeo",
-      "needsVideo": "necesita un vídeo",
-      "sheetTitle": "¿Dónde se publica?",
-      "sheetSub": "Elige una o varias. Cada una recibe su propio post.",
-      "done": "{count, plural, =0 {Listo} one {Listo · 1 cuenta} other {Listo · # cuentas}}"
+      "needsVideo": "necesita un vídeo"
     },
     "mobile": {
       "post": "Publicar",

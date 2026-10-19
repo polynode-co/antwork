@@ -16,8 +16,8 @@ import type { ScheduledPost, SocialAccount } from '@/types/database'
  * Compose on a phone, from "Compose — mobile flow" in antwork.pen
  * (2026-10-10): write → where → when → check.
  *
- * Where is the account picker's drawer (ComposeToRow). This file holds the
- * rest: the bottom bar, the alert for an account that cannot go out, the
+ * Where is the picture-only account picker in the editor card
+ * (ComposeAccountPicker). This file holds the rest: the bottom bar, the alert for an account that cannot go out, the
  * schedule sheet and the preview sheet. Desktop keeps its right-hand rail.
  */
 
