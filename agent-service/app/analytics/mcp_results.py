@@ -152,7 +152,10 @@ _EXPECTED_CODES = frozenset(
 # have ("Unknown pinterest setting 'link'", 2026-10-16), and a client with a
 # stale tool list calling a cut tool (`REMOVED_TOOLS` in server.py, e.g.
 # `request_upload_url`), and three on 2026-10-18..19: a
-# to `request_upload_url`). Do NOT add a pattern here
+# multi-workspace user's first call without `workspace_id` (the refusal lists
+# the workspaces and the retry sets the default), `publish_post` called with no
+# target, and `add_media(url=...)` given a chat or gallery page instead of a
+# file. Do NOT add a pattern here
 # speculatively — a phrase nothing in prd has said is a phrase that will match
 # something we did not intend.
 _EXPECTED_MESSAGE = re.compile(
@@ -160,7 +163,7 @@ _EXPECTED_MESSAGE = re.compile(
     r"do not have permission|cannot be empty|access denied|"
     r"did not send|cannot be called|\bneeds an? |provide at least|"
     r"no antwork account found|no active \w+ account|unknown \w+ setting|"
-    r"no longer exists)",
+    r"no longer exists|^multiple workspaces|^pass post_ids|is a web page, not a file)",
     re.IGNORECASE,
 )
 

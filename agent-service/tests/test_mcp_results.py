@@ -370,6 +370,17 @@ class TestFailureClass:
             # A stale tool list calling a cut tool (2026-10-17).
             "`request_upload_url` no longer exists. Use `add_media(upload={})`, "
             "which returns the upload address. Refresh this server's tool list.",
+            # A multi-workspace user's first call without workspace_id (2026-10-18).
+            "Multiple workspaces — pass `workspace_id` (the user's preferred one, "
+            "or pick from the `workspaces` list in this response). After this one "
+            "retry the workspace will be auto-set as default and follow-up tool "
+            "calls won't need workspace_id again.",
+            # publish_post / schedule_post with no target (2026-10-18).
+            "Pass post_ids (or post_id), or a campaign_id whose posts to act on.",
+            # add_media(url=...) given a chat page, not a file (2026-10-19).
+            "That link is a web page, not a file: a chat or share page (for "
+            "example a chatgpt.com or claude.ai conversation link) or a gallery "
+            "page. Pass a direct link to the image, video or PDF itself.",
         ):
             outcome = mcp_results.read_tool_outcome(
                 200, "application/json", _result({"error": message})
