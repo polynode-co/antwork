@@ -217,6 +217,20 @@ export function homeLink(
 }
 
 /**
+ * `/home?connect=<platform>`, in the reader's language: Connections starts
+ * that platform's OAuth as soon as the app has the user's token. `platform` may
+ * be Liquid (`{{ event.properties.platform }}`), filled per send.
+ *
+ * Not `homeLink(…, 'connections')` plus a param: `/home` handles `?to=` first
+ * and drops every other param, so `?to=connections&connect=x` lands on a
+ * Connections page that starts nothing. A signed-out reader keeps the query
+ * through `/login` (`withReturnUrl`).
+ */
+export function connectLink(locale: Locale, platform: string, utm: { campaign: string; content: string }): string {
+  return withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/home?connect=${platform}`, utm)
+}
+
+/**
  * The recipient's first name, or a fallback in their own language.
  *
  * Reads `displayName`, which is what the browser `identify` in

@@ -1,3 +1,4 @@
+import { connectAbandoned } from './connect-abandoned'
 import { connectedAiNoAccount } from './connected-ai-no-account'
 import { connectedAiNoDraft } from './connected-ai-no-draft'
 import { draftedNeverPublished } from './drafted-never-published'
@@ -24,6 +25,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   welcomeEs,
   signedUpNeverConnected,
   connectedAiNoAccount,
+  connectAbandoned,
   connectedAiNoDraft,
   exploredNoDraft,
   draftedNeverPublished,
