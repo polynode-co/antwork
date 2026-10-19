@@ -76,6 +76,7 @@ from app.mcp.context import (
     peek_social_accounts,
     resolve_workspace_id,
 )
+from app.mcp.hashtags import dispatch_text, fold_for_platform
 from app.mcp.rate_limit import url_fetch_limiter
 from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
@@ -2748,6 +2749,10 @@ async def _draft_one_post(
     if platform not in VALID_PLATFORMS:
         return {"error": f"Account is bound to an unknown platform: {platform!r}"}
 
+    # Into the text, so they publish and count toward the limit (YouTube keeps
+    # them as video tags). See app/mcp/hashtags.py.
+    text, hashtags = fold_for_platform(platform, text, hashtags)
+
     board_id = (pinterest_board_id or "").strip() or None
     platform_metadata: dict[str, dict[str, Any]] | None = None
     if board_id:
@@ -2973,7 +2978,7 @@ async def create_post(
     Args:
         text: Post copy. @mentions in text auto-link on X, Threads, TikTok and Facebook; LinkedIn rich mentions and Instagram photo tags go in `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
-        hashtags: Without the # prefix. A list, or a comma/space-separated string.
+        hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
         scheduled_for: ISO 8601. Proposes a time on the draft; only schedule_post schedules.
         campaign_id: Add this draft to an existing campaign.
@@ -3173,7 +3178,7 @@ async def update_post_tool(
         post_id: The post ID to update.
         text: New post text.
         account_id: A different social account id to publish to.
-        hashtags: Without the # prefix. A list, or a comma/space-separated string.
+        hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: Updated goal.
         status: "draft" or "scheduled".
         scheduled_for: ISO 8601 datetime for scheduling. Scheduling or moving the time needs the publish scope.
@@ -3308,6 +3313,14 @@ async def update_post_tool(
     # composer's other Pinterest settings for the account survive.
     target_account = account_id or post.get("accountId") or ""
     target_platform = new_platform or post.get("platform") or ""
+
+    # Hashtags fold into the text (the new text, else the stored one), as in
+    # create_post; a tag the text already carries is not added again.
+    if hashtags is not None:
+        base = text if text is not None else (post.get("text") or "")
+        folded, hashtags = fold_for_platform(target_platform, base, hashtags)
+        if text is not None or folded != base:
+            text = folded
     board_id = (pinterest_board_id or "").strip() or None
     metadata_patch: dict[str, dict[str, Any]] | None = None
     if board_id:
@@ -3667,7 +3680,7 @@ async def _campaign_dispatch_guards(post: dict, wid: str, *, verb: str) -> dict 
     because the cheapest and most likely failure should be the one reported.
     Returns a ready-to-return refusal, or None when the post can go.
     """
-    char_info = _char_limit_info(post.get("platform") or "", post.get("text"))
+    char_info = _char_limit_info(post.get("platform") or "", dispatch_text(post))
     if char_info.get("overLimit"):
         return {
             "error": "over_character_limit",

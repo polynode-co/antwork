@@ -5,6 +5,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { capTierFromUser, countRecentPublishes, dailyCapFor } from '@/lib/posts/daily-cap';
 import { tagPostText } from '@/lib/social-utm';
+import { foldHashtags, HASHTAG_FIELD_PLATFORMS } from '@/lib/posts/fold-hashtags';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
 import {
@@ -260,6 +261,12 @@ async function loadAccount(accountId: string): Promise<SocialAccount | null> {
   } as SocialAccount;
 }
 
+function withFoldedHashtags(post: ScheduledPost): ScheduledPost {
+  const text = post.content?.text ?? '';
+  const folded = foldHashtags(text, post.content?.hashtags);
+  return folded === text ? post : { ...post, content: { ...post.content, text: folded } };
+}
+
 async function publishWithPlatform(
   platform: SupportedPlatform,
   account: SocialAccount,
@@ -337,7 +344,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       });
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
-    const post = postSnap.data() as ScheduledPost;
+    const stored = postSnap.data() as ScheduledPost;
+    // Hashtags a draft stored apart from its copy (`content.hashtags`, MCP
+    // drafts written before the agent service folded them in) go into the text
+    // here, since no text publisher reads the array. YouTube keeps them as
+    // video tags instead: its text doubles as the title fallback.
+    const post: ScheduledPost = HASHTAG_FIELD_PLATFORMS.has(platform)
+      ? stored
+      : withFoldedHashtags(stored);
 
     // Skip if already published (re-fire of a stale Cloud Task).
     const existing = post.platformStatus?.[platform];
