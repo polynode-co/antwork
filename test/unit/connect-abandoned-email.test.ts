@@ -22,8 +22,11 @@ describe('connect-abandoned email', () => {
   it('tells Instagram readers they need a Professional account, in both languages', () => {
     for (const body of [connectAbandoned.html, connectAbandoned.text]) {
       expect(body).toContain("{% if event.properties.platform == 'instagram' %}")
-      expect(body).toContain('Professional account (Business or Creator) linked to a Facebook Page')
-      expect(body).toContain('cuenta profesional (de empresa o de creador) vinculada a una página de Facebook')
+      expect(body).toContain('Professional account (Business or Creator)')
+      expect(body).toContain('cuentas profesionales (de empresa o de creador)')
+      // Business Login for Instagram needs no Facebook Page (platform-rules.json connectRequirements).
+      expect(body).not.toContain('link it to your Facebook Page')
+      expect(body).not.toContain('vincúlala a tu página de Facebook')
       expect(body).not.toContain('&#39;instagram')
     }
   })
