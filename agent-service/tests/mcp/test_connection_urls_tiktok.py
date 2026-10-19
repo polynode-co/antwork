@@ -1,8 +1,5 @@
-"""TikTok is held behind "Coming soon".
-
-An unaudited client has every public post refused, so a connect link would
-only move the failure to the first publish. `get_connection_urls` must not
-offer one, and must say why instead of silently dropping the platform.
+"""With Direct Post enabled, `get_connection_urls` offers
+its connect link like any other platform and holds nothing as coming soon.
 """
 
 from __future__ import annotations
@@ -10,7 +7,7 @@ from __future__ import annotations
 from app.mcp import server
 
 
-async def test_tiktok_has_no_connect_url_and_says_why(monkeypatch):
+async def test_tiktok_gets_a_connect_url(monkeypatch):
     async def _wid(_w):
         return "ws1"
 
@@ -26,7 +23,6 @@ async def test_tiktok_has_no_connect_url_and_says_why(monkeypatch):
 
     result = await server.get_connection_urls()
 
-    assert "tiktok" not in result["connectionUrls"]
-    assert "tiktok" not in result["notConnected"]
-    assert "linkedin" in result["connectionUrls"]
-    assert result["comingSoon"]["tiktok"]
+    assert "/api/socials/tiktok/connect?" in result["connectionUrls"]["tiktok"]
+    assert "tiktok" in result["notConnected"]
+    assert result["comingSoon"] == {}

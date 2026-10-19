@@ -1498,13 +1498,7 @@ CONNECT_WAIT_NEXT_STEP = (
 )
 
 
-# `src/lib/connections/connect-intent.ts`. On a held platform an
-# unaudited client has every public post refused, so a connect URL would only
-# move the failure to the first publish. The Next.js connect route refuses
-# these too, so this list keeps the model from offering a link that bounces.
-COMING_SOON_PLATFORMS = {
-    "tiktok": "TikTok is coming soon: connecting opens later.",
-}
+COMING_SOON_PLATFORMS: dict[str, str] = {}
 
 
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True))

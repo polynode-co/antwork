@@ -24,16 +24,15 @@ export type ConnectPlatform = (typeof CONNECT_PLATFORMS)[number]
 export const CONNECT_PARAM = 'connect'
 
 /**
- * Platforms shown as "Coming soon" instead of a connect button.
- *
- * TikTok: while it is held, every public
- * post is refused with `unaudited_client_can_only_post_to_private_accounts`.
- * Letting someone connect only moved the failure to the end, after they had
- * written a post. Accounts already connected keep working (and can reconnect);
- * only new connects are held.
+ * Platforms shown as "Coming soon" instead of a connect button, for a platform
+ * whose API access is not open to every account yet: such a client only fails
+ * at the first publish, after the user has written a post. Accounts already connected
+ * keep working (and can reconnect); only new connects are held.
  * `COMING_SOON_PLATFORMS` in agent-service `app/mcp/server.py` mirrors this.
+ *
+ * Empty: no platform is held.
  */
-export const COMING_SOON_PLATFORMS: readonly ConnectPlatform[] = ['tiktok']
+export const COMING_SOON_PLATFORMS: readonly ConnectPlatform[] = []
 
 /**
  * Who may still connect a held platform: the founder, to test the flow, and
