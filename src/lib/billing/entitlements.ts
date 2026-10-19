@@ -60,12 +60,28 @@ export function hasPaidPro(user: Record<string, unknown> | undefined): boolean {
   );
 }
 
+/**
+ * When the trial ends: the stored `proTrialEndsAt`, or, before it has been
+ * stamped, 14 days after the document was born. Only a caller that knows the
+ * user is on `plans` may pass `createdAtMs`; the fallback would hand a trial to
+ * anyone else born in the last fortnight.
+ */
+export function trialEnd(
+  user: Record<string, unknown> | undefined,
+  createdAtMs?: number | null
+): number | null {
+  const stored = millis(user?.proTrialEndsAt);
+  if (stored !== null) return stored;
+  return typeof createdAtMs === 'number' ? createdAtMs + PLANS.trialDays * 86_400_000 : null;
+}
+
 /** The trial's end, if it has not passed yet. */
 export function activeTrialEnd(
   user: Record<string, unknown> | undefined,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  createdAtMs?: number | null
 ): number | null {
-  const end = millis(user?.proTrialEndsAt);
+  const end = trialEnd(user, createdAtMs);
   return end !== null && end > nowMs ? end : null;
 }
 
@@ -91,7 +107,8 @@ export function hasProAccess(
  */
 export function resolvePlanEntitlements(
   user: Record<string, unknown> | undefined,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  createdAtMs?: number | null
 ): PlanEntitlements {
   if (user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null) {
     return { tier: 'comped', accountLimit: null, postsPerMonth: null, trialEndsAt: null };
@@ -104,7 +121,7 @@ export function resolvePlanEntitlements(
       trialEndsAt: null,
     };
   }
-  const trialEndsAt = activeTrialEnd(user, nowMs);
+  const trialEndsAt = activeTrialEnd(user, nowMs, createdAtMs);
   if (trialEndsAt !== null) {
     // The trial has Pro's posts and Pro's 10 accounts. Accounts above 10 are
     // billed per account, which needs a card, so a trial stops at 10.

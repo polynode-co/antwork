@@ -14,6 +14,7 @@ import {
 } from './plan-limits';
 import { getBillingModel, isUsageBilled, resolveBillingModel } from './billing/billing-model';
 import { resolvePlanEntitlements, type PlanEntitlements } from './billing/entitlements';
+import { stampPlansTrial } from './billing/plans-trial';
 import { getAccountAllowance } from './billing/account-allowance-server';
 import { isBillableAccount } from './socials/account-billing';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
@@ -91,8 +92,8 @@ export async function getEffectivePlan(userId: string): Promise<PlanType> {
   if (isUsageBilled(model)) {
     return 'usage';
   }
-  const user = await readUser(userId);
-  if (model === 'plans') return planTypeOf(resolvePlanEntitlements(user));
+  const { data: user, createdAtMs } = await readUserDoc(userId);
+  if (model === 'plans') return planTypeOf(resolvePlanEntitlements(user, Date.now(), createdAtMs));
   return planFromUser(user);
 }
 
@@ -213,10 +214,14 @@ export async function getPostQuotaSnapshot(
   const { data: userData, createdAtMs } = await readUserDoc(userId, options.readWithin);
   // Free/Pro plans meter posts per calendar month; every other model keeps the
   // plan table, where posts are uncapped.
-  const plansEntitlements =
-    resolveBillingModel(userData?.billingModel, createdAtMs) === 'plans'
-      ? resolvePlanEntitlements(userData, now.getTime())
-      : null;
+  const onPlans = resolveBillingModel(userData?.billingModel, createdAtMs) === 'plans';
+  const plansEntitlements = onPlans
+    ? resolvePlanEntitlements(userData, now.getTime(), createdAtMs)
+    : null;
+  // Not inside a transaction: a write there would join the caller's commit.
+  if (onPlans && !options.readWithin) {
+    await stampPlansTrial(getAdminDb().collection('users').doc(userId), userData, createdAtMs);
+  }
   const plan = plansEntitlements ? planTypeOf(plansEntitlements) : planFromUser(userData);
   const limit = plansEntitlements
     ? plansEntitlements.postsPerMonth
@@ -613,7 +618,9 @@ export async function checkSocialAccountLimit(
   // 3 and Pro at 10; the upgrade prompt and billed extra accounts replace the
   // wall when the plans UI lands.
   if ((await getBillingModel(userId)) === 'plans') {
-    const entitlements = resolvePlanEntitlements(await readUser(userId));
+    const { data: planUser, createdAtMs } = await readUserDoc(userId);
+    const entitlements = resolvePlanEntitlements(planUser, Date.now(), createdAtMs);
+    await stampPlansTrial(getAdminDb().collection('users').doc(userId), planUser, createdAtMs);
     const planLimit = entitlements.accountLimit;
     if (planLimit === null || currentCount + adding <= planLimit) return;
     const tierPlan = planTypeOf(entitlements);

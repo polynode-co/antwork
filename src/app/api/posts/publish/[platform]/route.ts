@@ -130,6 +130,8 @@ type PublishFailureReason =
   // `account_unhealthy`, which it was reported as (with "reconnect" advice)
   // until 2026-10-08.
   | 'account_unpaid'
+  // Paused above the Free/Pro plan's account limit (`billingState: paused`).
+  | 'account_paused'
   // Bound to an account the user disconnected (`billingState: released`) or
   // whose document is gone. Split from `account_unhealthy` on 2026-10-13: the
   // fix is to move the post to another account, not to reconnect.
@@ -467,6 +469,27 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     if (unpaid && post.ownerId) {
       const ownerSnap = await adminDb.collection('users').doc(post.ownerId).get();
       if (normalizeAccountAllowance(ownerSnap.data()?.accountAllowance) === null) unpaid = false;
+    }
+
+    // Paused above the Free/Pro plan's account limit: refused like an unpaid
+    // account, with advice that names the plan rather than a payment.
+    if (account?.billingState === 'paused') {
+      const platformError: PlatformError = {
+        status: 'failed',
+        errorMessage: `This ${platform} account is paused because your plan includes fewer accounts than you have connected.`,
+        actionableAdvice: `Upgrade to Pro, or choose which accounts stay active on the Connections page, then publish or reschedule the post.`,
+      };
+      await postRef.update({
+        [`platformStatus.${platform}`]: platformError,
+        status: 'failed',
+        errorMessage: platformError.errorMessage,
+        updatedAt: Timestamp.now(),
+      });
+      await capturePublishFailure(post, platform, postId, 'account_paused', { retryable: false });
+      return NextResponse.json({
+        message: platformError.errorMessage, postId, platform,
+        status: 'failed', error: platformError,
+      }, { status: 402 });
     }
 
     if (account && unpaid) {

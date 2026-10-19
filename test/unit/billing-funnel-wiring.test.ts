@@ -85,14 +85,17 @@ describe('every checkout goes through one instrumented choke point', () => {
 
   it('is the only place a per-account checkout session is created', () => {
     // If a second creation site ever appears, the choke point stops being one
-    // and every assertion above becomes partial.
+    // and every assertion above becomes partial. `pro-subscription.ts` opens
+    // the Free/Pro plans' Pro checkout, a different product with its own
+    // funnel event (`pro_checkout_started`), never a per-account one.
     const files = fs
       .readdirSync(path.join(process.cwd(), 'src/lib/billing'))
       .filter((f) => f.endsWith('.ts'))
     const creators = files.filter((f) =>
       read(`src/lib/billing/${f}`).includes('checkout.sessions.create')
     )
-    expect(creators).toEqual(['account-subscription.ts'])
+    expect(creators).toEqual(['account-subscription.ts', 'pro-subscription.ts'])
+    expect(read('src/lib/billing/pro-subscription.ts')).not.toContain('getAccountPriceId')
   })
 })
 

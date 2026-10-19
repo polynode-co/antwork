@@ -26,6 +26,11 @@ import {
   getLiveAccountSubscription,
   syncAccountQuantity,
 } from '@/lib/billing/account-subscription';
+import {
+  PRO_PLAN_FLOW,
+  isProPlanSubscription,
+  syncProSubscription,
+} from '@/lib/billing/pro-subscription';
 
 /**
  * Process a webhook event
@@ -34,6 +39,28 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
   const eventTimestamp = new Date(event.created * 1000).toISOString();
   console.log(`[Webhook] ⏰ Processing event: ${event.type} (ID: ${event.id}, Created: ${eventTimestamp})`);
   
+  // Free/Pro plan subscriptions have one handler for their whole lifecycle and
+  // never reach the legacy plan handlers below, which would rewrite `plan`
+  // from a price they do not know.
+  if (
+    event.type === 'customer.subscription.created' ||
+    event.type === 'customer.subscription.updated' ||
+    event.type === 'customer.subscription.deleted'
+  ) {
+    const subscription = event.data.object as Stripe.Subscription;
+    if (isProPlanSubscription(subscription)) {
+      await syncProSubscription(subscription);
+      return;
+    }
+  }
+  if (
+    event.type === 'checkout.session.completed' &&
+    (event.data.object as Stripe.Checkout.Session).metadata?.flow === PRO_PLAN_FLOW
+  ) {
+    // `customer.subscription.created` carries everything; nothing to do here.
+    return;
+  }
+
   switch (event.type) {
     case 'customer.subscription.created':
       const subscriptionCreated = event.data.object as Stripe.Subscription;
@@ -115,7 +142,12 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
  * subscription object from creation onward and survives every later update.
  */
 function isAccountBillingSubscription(subscription: Stripe.Subscription): boolean {
-  return subscription.metadata?.flow === ACCOUNT_BILLING_FLOW;
+  return (
+    subscription.metadata?.flow === ACCOUNT_BILLING_FLOW ||
+    // A Free/Pro plan subscription is no legacy plan either, so the invoice
+    // handlers that ask this skip it too.
+    subscription.metadata?.flow === PRO_PLAN_FLOW
+  );
 }
 
 async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Subscription) {

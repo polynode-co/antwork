@@ -27,3 +27,8 @@ export function isBillableAccount(
   if (state === undefined) return data.isActive === true;
   return state === 'billable';
 }
+
+/** Paused above the Free/Pro plan's account limit (`pausedAccountBillingFields`). */
+export function isPausedAccount(data: { billingState?: unknown } | undefined | null): boolean {
+  return data?.billingState === 'paused';
+}

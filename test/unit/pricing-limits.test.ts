@@ -44,6 +44,24 @@ const LANDING = readFileSync(
 )
 const TERRAFORM = readFileSync(join(process.cwd(), 'terraform/app/stripe.tf'), 'utf8')
 
+describe('the Free/Pro plan prices are the ones Stripe charges', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { PLANS } = require('@/lib/billing/entitlements') as typeof import('@/lib/billing/entitlements')
+  const cents = (resource: string) => {
+    const block = TERRAFORM.slice(TERRAFORM.indexOf(`resource "stripe_price" "${resource}"`))
+    return Number(block.match(/unit_amount\s*=\s*(\d+)/)![1])
+  }
+
+  it.each([
+    ['plans_pro_monthly', PLANS.pro.monthlyUsd],
+    ['plans_pro_yearly', PLANS.pro.yearlyUsd],
+    ['plans_extra_account_monthly', PLANS.pro.extraAccountMonthlyUsd],
+    ['plans_extra_account_yearly', PLANS.pro.extraAccountYearlyUsd],
+  ])('%s matches plans.json', (resource, usd) => {
+    expect(cents(resource)).toBe(usd * 100)
+  })
+})
+
 describe('the advertised price is the charged price', () => {
   it('matches the Stripe unit_amount in Terraform', () => {
     const block = TERRAFORM.slice(TERRAFORM.indexOf('resource "stripe_price" "account_monthly"'))

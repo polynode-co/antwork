@@ -231,6 +231,18 @@ export const EVENTS = {
   // other two, so this is the only record of them.
   ACCOUNT_PAYWALL_CHOICE: 'account_paywall_choice',
 
+  // Free/Pro plans (pricing v2). `pro_checkout_started` → `pro_subscribed`
+  // (`during_trial`) is the conversion; `pro_ended` the churn. The trial is a
+  // date, not a Stripe object, so `pro_trial_ending` (day 10) and
+  // `pro_trial_ended` come from the daily trial sweep and drive the trial
+  // emails. `plan_accounts_paused` counts accounts paused above a tier's limit.
+  PRO_CHECKOUT_STARTED: 'pro_checkout_started',
+  PRO_SUBSCRIBED: 'pro_subscribed',
+  PRO_ENDED: 'pro_ended',
+  PRO_TRIAL_ENDING: 'pro_trial_ending',
+  PRO_TRIAL_ENDED: 'pro_trial_ended',
+  PLAN_ACCOUNTS_PAUSED: 'plan_accounts_paused',
+
   // The churn signal, and the partner of `social_account_connected`.
   //
   // Emitted by the disconnect route rather than the browser because billing

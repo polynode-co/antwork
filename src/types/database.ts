@@ -321,8 +321,11 @@ export interface SocialAccount {
    *   billable         occupies a paid slot.
    *   released         the user gave it back.
    *   abandoned        the checkout expired; tokens are discarded.
+   *   paused           above the Free/Pro plan's account limit (a trial ended
+   *                    or Pro was cancelled). Keeps its tokens, MUST NOT
+   *                    publish, and comes back when the user upgrades.
    */
-  billingState?: 'pending_payment' | 'billable' | 'released' | 'abandoned';
+  billingState?: 'pending_payment' | 'billable' | 'released' | 'abandoned' | 'paused';
   /** The Checkout session a `pending_payment` account is waiting on. */
   pendingCheckoutSessionId?: string;
   /**
