@@ -116,7 +116,9 @@ describe('first-account setup', () => {
     const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
     const consent = read('src/app/[locale]/(public)/oauth/consent/page.tsx')
     expect(consent).toContain('const offersSetupStep = needsFirstAccount && opensTabs')
-    expect(consent).toContain("action === 'approve' && offersSetupStep ? window.open(")
+    // The hold that opens the tab is desktop-only, so a phone never reaches it.
+    expect(consent).toContain("const holdsForPrompt = action === 'approve' && opensTabs")
+    expect(consent).toContain('if (offersSetupStep && activated) {')
     const oneTap = read('src/components/auth/google-one-tap.tsx')
     expect(oneTap).toContain('isConsentRoute(window.location.pathname) && isTouchDevice()')
   })

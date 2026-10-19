@@ -8281,7 +8281,14 @@
     "authorizedTitle": "Connection live.",
     "authorizedBody": "<name>{client}</name> can now talk to your Antwork workspace. You can close this tab and head back to the app.",
     "firstPromptLabel": "Try this first",
+    "held": {
+      "title": "Connected. Back in {client}, send this first:",
+      "continue": "Continue to {client}",
+      "continuing": "Opening {client}…",
+      "countdown": "Continuing in {seconds, plural, one {# second} other {# seconds}}"
+    },
     "firstPromptExample": "Draft a post about the project I'm working on right now",
+    "firstPromptNoAccounts": "Connect one of my social accounts to Antwork if none is connected yet. Then read my recent posts on it and draft one new post in the same style about something I'm working on this week. Ask me what that is first, and keep it as a draft.",
     "copyPrompt": "Copy prompt",
     "copiedPrompt": "Copied",
     "emailPlaceholder": "Email",

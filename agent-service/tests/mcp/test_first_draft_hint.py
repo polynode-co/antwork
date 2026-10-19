@@ -77,10 +77,10 @@ async def test_no_hint_once_the_workspace_has_a_post(reads):
     assert "nextStep" not in out
 
 
-async def test_no_accounts_costs_no_read_and_no_hint(reads):
+async def test_no_accounts_costs_no_read_and_points_at_connecting(reads):
     out = await server._with_first_draft_hint({"workspaceAccounts": []}, WID)
 
-    assert "nextStep" not in out
+    assert out["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
     assert (reads["posts_reads"], reads["account_reads"]) == (0, 0)
 
 
@@ -89,7 +89,7 @@ async def test_inactive_accounts_do_not_count(reads):
         {"workspaceAccounts": [{**ACCOUNTS[0], "isActive": False}]}, WID
     )
 
-    assert "nextStep" not in out
+    assert out["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
     assert reads["posts_reads"] == 0
 
 
@@ -115,7 +115,28 @@ async def test_unknown_accounts_none_connected(reads):
 
     out = await server._with_first_draft_hint({}, WID)
 
-    assert "nextStep" not in out
+    assert out["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
+    assert (reads["posts_reads"], reads["account_reads"]) == (1, 1)
+
+
+async def test_no_accounts_from_the_caller_or_the_stamp(reads):
+    explicit = await server._with_first_draft_hint({}, WID, has_active_account=False)
+    stamp = await server._with_first_draft_hint(
+        {"workspaceSetup": {"hasSocialAccounts": False}}, WID
+    )
+
+    assert explicit["nextStep"] == stamp["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
+    assert (reads["posts_reads"], reads["account_reads"]) == (0, 0)
+
+
+async def test_no_accounts_never_overwrites_or_touches_errors(reads):
+    theirs = await server._with_first_draft_hint(
+        {"workspaceAccounts": [], "nextStep": "theirs"}, WID
+    )
+    error = await server._with_first_draft_hint({"error": "nope"}, WID, has_active_account=False)
+
+    assert theirs["nextStep"] == "theirs"
+    assert "nextStep" not in error
 
 
 async def test_request_cache_answers_the_account_side(reads, monkeypatch):
@@ -155,13 +176,18 @@ async def test_a_failed_read_ships_the_result_without_the_hint(monkeypatch, read
     assert "nextStep" not in out
 
 
-def test_the_hint_is_written_as_facts_not_orders():
+@pytest.mark.parametrize("text", [server.FIRST_DRAFT_NEXT_STEP, server.NO_ACCOUNTS_NEXT_STEP])
+def test_the_hint_is_written_as_facts_not_orders(text):
     # ChatGPT flags imperative tool output as a "Suspicious Instruction".
-    text = server.FIRST_DRAFT_NEXT_STEP
     assert not re.search(r"\b(must|should|always|never|now|ask|call|tell)\b", text, re.I)
     assert not re.search(r"[A-Z]{4,}", text), "no shouting"
-    # It names the protocol's first two steps, in order.
+
+
+def test_the_hints_name_the_tool_that_comes_next():
+    # The first draft names the protocol's first two steps, in order.
+    text = server.FIRST_DRAFT_NEXT_STEP
     assert text.index("get_post_context") < text.index("create_post")
+    assert "get_connection_urls" in server.NO_ACCOUNTS_NEXT_STEP
 
 
 # --- the tools ---------------------------------------------------------------
@@ -187,8 +213,35 @@ async def test_list_social_accounts_without_accounts_pays_nothing(reads, stamped
 
     out = await server.list_social_accounts()
 
-    assert "nextStep" not in out
+    assert out["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
     assert reads["posts_reads"] == 0
+
+
+async def test_get_performance_without_accounts_points_at_connecting(reads, stamped, monkeypatch):
+    monkeypatch.setattr(server, "get_workspace_social_accounts", lambda _w: [])
+    reads["has_accounts"] = False
+    monkeypatch.setattr(server.nextjs_client, "get_performance", lambda *_a, **_k: {"rows": []})
+
+    out = await server.get_performance()
+
+    assert out["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
+
+
+async def test_list_workspaces_without_accounts_points_at_connecting(reads, stamped, monkeypatch):
+    monkeypatch.setattr(server, "get_workspace_social_accounts", lambda _w: [])
+    reads["has_accounts"] = False
+    snap = MagicMock()
+    snap.exists = True
+    snap.to_dict.return_value = {"email": "someone@example.com"}
+    mock_db = MagicMock()
+    mock_db.collection.return_value.document.return_value.get.return_value = snap
+    monkeypatch.setattr("app.firestore.client.get_db", lambda: mock_db)
+    monkeypatch.setattr(server.nextjs_client, "get_post_quota", lambda _uid: {})
+    monkeypatch.setattr(server, "resolve_workspace_id", _async(WID))
+
+    out = await server.list_workspaces()
+
+    assert out["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
 
 
 async def test_get_post_context_carries_it(reads, monkeypatch):

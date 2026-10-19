@@ -541,11 +541,21 @@ FIRST_DRAFT_NEXT_STEP = (
     "voice, and create_post saves a draft without publishing it."
 )
 
+# The step before the first draft. A sign-up without a social account can connect an AI client
+# and never ask it anything: the model
+# saw an empty account list and nothing said what comes next. Facts only, for
+# the same ChatGPT reason as above.
+NO_ACCOUNTS_NEXT_STEP = (
+    "This workspace has no connected social accounts yet; get_connection_urls "
+    "returns a connect link for each platform."
+)
+
 
 async def _with_first_draft_hint(
     payload: dict[str, Any], wid: str, *, has_active_account: bool | None = None
 ) -> dict[str, Any]:
-    """Add `nextStep: FIRST_DRAFT_NEXT_STEP` to a workspace with accounts and no posts.
+    """Add `nextStep: FIRST_DRAFT_NEXT_STEP` to a workspace with accounts and no posts,
+    or `NO_ACCOUNTS_NEXT_STEP` to one with no active social account.
 
     Costs at most two Firestore reads and usually one. The account side is
     free whenever the caller already knows it (`has_active_account`), the
@@ -553,7 +563,9 @@ async def _with_first_draft_hint(
     `workspaceAccounts` on the payload. The posts side is a `.limit(1)`
     existence check, one read. Only when neither is known does it pay for both, and it
     asks about posts first there, because a workspace that has posts settles
-    the answer in one read.
+    the answer in one read. (So a workspace with
+    posts and every account disconnected gets no hint there; that is not worth
+    a read on every call.)
 
     Best-effort: a failed read ships the payload without the hint. Never
     overwrites a `nextStep` the tool set itself, and skips error payloads.
@@ -572,6 +584,7 @@ async def _with_first_draft_hint(
         if cached is not None:
             has_active_account = any(a.get("isActive", True) for a in cached)
     if has_active_account is False:
+        payload["nextStep"] = NO_ACCOUNTS_NEXT_STEP
         return payload
 
     try:
@@ -580,6 +593,7 @@ async def _with_first_draft_hint(
         if has_active_account is None and not await asyncio.to_thread(
             workspace_has_active_social_account, wid
         ):
+            payload["nextStep"] = NO_ACCOUNTS_NEXT_STEP
             return payload
     except Exception as e:
         # error-reporting: log-only — an advisory hint. The tool's own answer
