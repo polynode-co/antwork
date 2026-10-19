@@ -184,13 +184,20 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
 
   const live = !ENDED_STATUSES.has(subscription.status) && subscription.status !== 'incomplete';
   if (live && !wasLive) {
-    await captureServer(userId, EVENTS.PRO_SUBSCRIBED, {
-      interval,
-      during_trial: activeTrialEnd(user) !== null,
-    });
+    await captureServer(
+      userId,
+      EVENTS.PRO_SUBSCRIBED,
+      { interval, during_trial: activeTrialEnd(user) !== null },
+      { set: { billing_model: 'plans', plan_tier: 'pro', is_paying: true } }
+    );
   }
   if (!live && wasLive) {
-    await captureServer(userId, EVENTS.PRO_ENDED, { status: subscription.status });
+    await captureServer(
+      userId,
+      EVENTS.PRO_ENDED,
+      { status: subscription.status },
+      { set: { billing_model: 'plans', plan_tier: 'free', is_paying: false } }
+    );
   }
 
   await enforcePlanAccountLimit(userId, subscription);

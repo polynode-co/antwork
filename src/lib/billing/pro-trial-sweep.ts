@@ -62,7 +62,12 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
       } else {
         if (user.proTrialEndedAt) continue;
         const moved = await enforcePlanAccountLimit(doc.id);
-        await captureServer(doc.id, EVENTS.PRO_TRIAL_ENDED, { accounts_paused: moved.paused });
+        await captureServer(
+          doc.id,
+          EVENTS.PRO_TRIAL_ENDED,
+          { accounts_paused: moved.paused },
+          { set: { billing_model: 'plans', plan_tier: 'free' } }
+        );
         await doc.ref.update({ proTrialEndedAt: Timestamp.fromMillis(nowMs) });
         ended += 1;
       }

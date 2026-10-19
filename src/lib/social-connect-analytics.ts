@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { billingPersonProperties } from '@/lib/billing/person-billing'
 import { getAdminDb } from '@/lib/firebase-admin'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
@@ -204,11 +205,7 @@ export async function captureSocialConnected(ctx: SocialConnectContext): Promise
           // connect two accounts, stay inside the
           // allowance, never see a checkout.
           ...(billableAccounts !== null
-            ? {
-                billing_model: 'usage',
-                billable_accounts: billableAccounts,
-                is_paying: isPayingForAccounts(billableAccounts, allowance),
-              }
+            ? await billingPersonProperties(ctx.userId, billableAccounts, allowance)
             : {}),
         },
       }

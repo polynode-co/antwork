@@ -316,8 +316,12 @@ describe('tier is written outside the billing paths', () => {
     expect(CONNECT).toContain('countBillableForPerson')
     // Against the user's own allowance, not the module default: a comped
     // account is never a payer, and this property is what every paid/free
-    // funnel splits on.
-    expect(CONNECT).toContain('is_paying: isPayingForAccounts(billableAccounts, allowance)')
+    // funnel splits on. `billingPersonProperties` answers it for every model
+    // (per-account against the allowance, Free/Pro plans from Pro).
+    expect(CONNECT).toContain('billingPersonProperties(ctx.userId, billableAccounts, allowance)')
+    expect(read('src/lib/billing/person-billing.ts')).toContain(
+      'is_paying: isPayingForAccounts(billableAccounts, allowance)'
+    )
   })
 
   it('a failed count costs one property, never the event', () => {

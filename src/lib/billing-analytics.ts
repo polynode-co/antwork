@@ -1,4 +1,5 @@
 import { captureServer, identifyServer } from '@/lib/server-analytics'
+import { billingPersonProperties } from '@/lib/billing/person-billing'
 import { EVENTS } from '@/lib/events'
 import type { EventName } from '@/lib/events'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
@@ -196,15 +197,17 @@ async function accountPersonProperties(
   state: AccountPersonState
 ): Promise<Record<string, unknown>> {
   const allowance = userId ? await getAccountAllowance(userId) : FREE_ACCOUNT_ALLOWANCE
-  const properties: Record<string, unknown> = {
-    billing_model: 'usage',
-    billable_accounts: state.billableAccounts,
-    // The one property that splits any funnel by paid/free in a single click,
-    // without the reader having to know which billing model applies. A usage
-    // user with two accounts pays nothing, so `plan` cannot answer this and
-    // neither can the presence of a subscription.
-    is_paying: isPayingForAccounts(state.billableAccounts, allowance),
-  }
+  // `is_paying` is the one property that splits any funnel by paid/free in a
+  // single click, without the reader having to know which billing model
+  // applies. A usage user with two accounts pays nothing, so `plan` cannot
+  // answer this and neither can the presence of a subscription.
+  const properties: Record<string, unknown> = userId
+    ? await billingPersonProperties(userId, state.billableAccounts, allowance)
+    : {
+        billing_model: 'usage',
+        billable_accounts: state.billableAccounts,
+        is_paying: isPayingForAccounts(state.billableAccounts, allowance),
+      }
   if (state.subscriptionStatus) properties.subscription_status = state.subscriptionStatus
   return properties
 }
