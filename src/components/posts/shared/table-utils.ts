@@ -1,5 +1,6 @@
 import { ScheduledPost, SocialAccount, PostMetrics } from '@/types/database'
 import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor'
+import { isTikTokPublishId, tiktokProfileUrl } from '@/lib/platforms/tiktok/post-url'
 
 // Extract the underlying file path from a URL, unwrapping Firebase Storage
 // object paths and internal image proxy URLs so extension checks work even
@@ -159,8 +160,9 @@ export const getPublishedUrl = (
 
     // Construct using account-specific info when available (pageId, accountHandle, etc.).
     if (account && successStatus.postId) {
-      if (platform === 'tiktok' && successStatus.postId.startsWith('v_pub_file~v2-1.')) {
-        return null
+      // A TikTok publish id is not a video id; see tiktok/post-url.ts.
+      if (platform === 'tiktok' && isTikTokPublishId(successStatus.postId)) {
+        return successStatus.publishedUrl || null
       }
       const constructedUrl = constructPlatformUrl(platform, successStatus.postId, account)
       if (constructedUrl) return constructedUrl
@@ -183,6 +185,29 @@ export const getPublishedUrl = (
     return null
   }
   
+  return null
+}
+
+/**
+ * The link to show for a published post: its permalink when there is one, or,
+ * for TikTok, the creator's profile. TikTok only hands out a video id for a
+ * public post once moderation finishes, so a followers-only post never has a
+ * permalink, and a public one may not yet. Showing nothing there read as "this
+ * didn't publish"; the profile is honest about where the video is.
+ */
+export const getPublishedLink = (
+  post: ScheduledPost,
+  platform: string,
+  account: SocialAccount | null
+): { url: string; kind: 'post' | 'profile' } | null => {
+  const url = getPublishedUrl(post, platform, account)
+  if (url) return { url, kind: 'post' }
+  const entry = post.platformStatus?.[platform as keyof typeof post.platformStatus]
+  const succeeded = typeof entry === 'object' && entry !== null && 'status' in entry && entry.status === 'success'
+  if (platform === 'tiktok' && succeeded) {
+    const profile = tiktokProfileUrl(account?.accountHandle)
+    if (profile) return { url: profile, kind: 'profile' }
+  }
   return null
 }
 

@@ -49,8 +49,15 @@ export interface PlatformError {
 
 export interface PlatformSuccess {
   status: 'success';
+  /**
+   * The platform's id for the post. On TikTok this is the publish id
+   * (`v_pub_…`) until TikTok reveals the video id, then the video id; see
+   * `tiktok/publish-status.ts`.
+   */
   postId?: string;
   publishedUrl?: string;
+  /** TikTok only: the Content Posting API `publish_id`, kept once the video id replaces it in `postId`. */
+  publishId?: string;
 }
 
 export interface User {

@@ -41,7 +41,7 @@ import {
   getAggregatedMetrics,
   getPlatformDisplayName,
   getPostOverallStatus,
-  getPublishedUrl,
+  getPublishedLink,
   isVideoUrl,
   type PostPlatformRow,
 } from '../shared/table-utils'
@@ -665,7 +665,7 @@ function AccountMark({
   )
 }
 
-/** Only rendered once the platform actually handed back a URL. */
+/** Only rendered once there is somewhere to link: the post, or a TikTok profile. */
 function PublishedLink({
   post,
   first,
@@ -675,20 +675,20 @@ function PublishedLink({
 }) {
   const t = useTranslations('posts.table')
   if (post.status !== 'published' || !first) return null
-  const url = getPublishedUrl(post, first.platform, first.account)
-  if (!url) return null
+  const link = getPublishedLink(post, first.platform, first.account)
+  if (!link) return null
   const name = getPlatformDisplayName(first.platform)
 
   return (
     <a
-      href={url}
+      href={link.url}
       target="_blank"
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
       className="inline-flex items-center gap-1.5 font-mono text-[10px] text-ink-muted hover:text-flame transition-colors"
     >
       <ExternalLink className="w-2.5 h-2.5" />
-      {t('viewOn', { platform: name })}
+      {t(link.kind === 'profile' ? 'viewProfileOn' : 'viewOn', { platform: name })}
     </a>
   )
 }

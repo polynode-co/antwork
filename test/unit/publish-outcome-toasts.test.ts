@@ -115,3 +115,26 @@ describe('watchPublishOutcomes', () => {
     jest.useRealTimers();
   });
 });
+
+describe('live toast action without a permalink', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { liveAction } = require('@/components/posts/publish-outcome-toasts') as typeof import('@/components/posts/publish-outcome-toasts');
+
+  it('opens the post when there is a URL', () => {
+    expect(liveAction('https://x.com/a/status/1', null, t)?.label).toBe('viewPost');
+  });
+
+  it('opens the TikTok profile instead of the posts list when TikTok gave no video id', () => {
+    const open = jest.fn();
+    (globalThis as { window?: unknown }).window = { open };
+    const action = liveAction(null, 'https://www.tiktok.com/@someone', t);
+    expect(action?.label).toBe('viewProfile');
+    action!.onClick();
+    expect(open).toHaveBeenCalledWith('https://www.tiktok.com/@someone', '_blank', 'noopener,noreferrer');
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  it('offers no action at all rather than a "View post" that is not one', () => {
+    expect(liveAction(null, null, t)).toBeUndefined();
+  });
+});

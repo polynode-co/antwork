@@ -1,4 +1,5 @@
 import type { SocialAccount } from '@/types/database';
+import { tiktokVideoUrl } from '../tiktok/post-url';
 
 /**
  * Construct platform-specific URLs from post IDs and account information
@@ -60,18 +61,10 @@ export function constructPlatformUrl(
       return `https://www.instagram.com/p/${postId}/`;
     
     case 'tiktok':
-      // TikTok URL format: https://www.tiktok.com/@username/video/{videoId}
-      // Don't construct URL if postId is a publishId (v_pub_file~v2-1.xxx format)
-      // This indicates a private post - TikTok API doesn't provide video ID for private posts
-      if (postId.startsWith('v_pub_file~v2-1.')) {
-        return undefined; // Private post, no URL available
-      }
-      if (account.accountHandle) {
-        const username = account.accountHandle.replace('@', '');
-        return `https://www.tiktok.com/@${username}/video/${postId}`;
-      }
-      return undefined;
-    
+      // https://www.tiktok.com/@username/video/{videoId}. A publish id
+      // (`v_pub_…`) is not a video id and makes no URL; see tiktok/publish-status.
+      return tiktokVideoUrl(account.accountHandle, postId) ?? undefined;
+
     case 'pinterest':
       // Pinterest URL format: https://www.pinterest.com/pin/{pinId}
       return `https://www.pinterest.com/pin/${postId}`;

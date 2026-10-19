@@ -5,6 +5,8 @@ import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
 import { isFacebookStoryPost } from '@/lib/platforms/facebook/story';
+import { isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
+import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
 import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
 import { capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits';
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured';
@@ -60,7 +62,7 @@ interface RefreshOnePostOutcome {
   status: 'updated' | 'skipped' | 'failed';
   platformMetrics: Record<string, PostMetrics>;
   errors: Array<{ postId: string; platform: string; error: string }>;
-  skipReason?: 'not_published' | 'no_active_bound_account' | 'facebook_story';
+  skipReason?: 'not_published' | 'no_active_bound_account' | 'facebook_story' | 'tiktok_awaiting_video_id';
   /** `platform:reason` for each read that left fields unavailable. */
   unreadable?: string[];
 }
@@ -454,10 +456,23 @@ async function refreshOnePost(
     ? workspaceAccounts.find(a => a.id === post.accountId)
     : undefined;
 
+  let awaitingTikTokVideo = false;
+
   for (const [platform, status] of Object.entries(post.platformStatus)) {
     if (!isMetricsSupportedPlatform(platform)) continue;
-    const postId = extractPostIdFromStatus(status);
+    let postId = extractPostIdFromStatus(status);
     if (!postId || !boundAccount || boundAccount.platform !== platform) continue;
+
+    // A TikTok publish id reads as "not found" from the video query; the video
+    // id has to be fetched first, and only a public post ever gets one.
+    if (platform === 'tiktok' && isTikTokPublishId(postId)) {
+      const videoId = await resolveTikTokVideo(post, boundAccount, postId, status as PlatformSuccess);
+      if (!videoId) {
+        awaitingTikTokVideo = true;
+        continue;
+      }
+      postId = videoId;
+    }
 
     try {
       const fetcher = METRICS_FETCHERS[platform];
@@ -537,7 +552,12 @@ async function refreshOnePost(
   if (!anyUpdated) {
     return errors.length
       ? { status: 'failed', platformMetrics, errors }
-      : { status: 'skipped', platformMetrics, errors, skipReason: 'no_active_bound_account' };
+      : {
+          status: 'skipped',
+          platformMetrics,
+          errors,
+          skipReason: awaitingTikTokVideo ? 'tiktok_awaiting_video_id' : 'no_active_bound_account',
+        };
   }
 
   try {
@@ -571,6 +591,67 @@ async function refreshOnePost(
     });
     errors.push({ postId: post.id, platform: 'firestore', error: errorMessage });
     return { status: 'failed', platformMetrics, errors };
+  }
+}
+
+/**
+ * TikTok privacy levels whose video id the API never returns: Get Post Status
+ * fills `publicaly_available_post_id` "only when the post is public and has
+ * passed moderation".
+ * https://developers.tiktok.com/doc/content-posting-api-reference-get-video-status
+ */
+const TIKTOK_NON_PUBLIC = new Set(['SELF_ONLY', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR']);
+
+/**
+ * Whether a TikTok post still holding its publish id is worth a status/fetch.
+ * Unknown privacy (older posts) is asked; a non-public one never is, since the
+ * answer can only be an empty list.
+ */
+export function shouldResolveTikTokVideo(
+  post: Pick<ScheduledPost, 'accountId' | 'platformMetadata'>,
+): boolean {
+  const meta = post.accountId ? post.platformMetadata?.[post.accountId] : undefined;
+  const privacy = typeof meta?.privacyLevel === 'string' ? meta.privacyLevel : null;
+  return !privacy || !TIKTOK_NON_PUBLIC.has(privacy);
+}
+
+/**
+ * Swap a TikTok post's publish id for its video id once TikTok reveals it, and
+ * store the permalink. The publish worker polls for a few minutes; moderation
+ * can finish after that, and posts published before this existed only ever
+ * stored the publish id — this tick is what backfills both.
+ *
+ * `postId` becomes the video id (what metrics and the URL need); the publish
+ * id moves to `publishId` and is never overwritten.
+ */
+async function resolveTikTokVideo(
+  post: PostWithRef,
+  account: SocialAccount,
+  storedPostId: string,
+  status: PlatformSuccess,
+): Promise<string | null> {
+  if (!shouldResolveTikTokVideo(post)) return null;
+  const publishId = status.publishId ?? storedPostId;
+  try {
+    const result = await fetchTikTokPublishStatus(account, publishId);
+    if (!result.videoId) return null;
+    const url = tiktokVideoUrl(account.accountHandle, result.videoId);
+    await post._ref.update({
+      'platformStatus.tiktok.postId': result.videoId,
+      'platformStatus.tiktok.publishId': publishId,
+      ...(url ? { 'platformStatus.tiktok.publishedUrl': url } : {}),
+    });
+    log.info('tiktok video id resolved', { job: 'metrics_refresh', postId: post.id });
+    return result.videoId;
+  } catch (error) {
+    // error-reporting: log-only — a status read that fails is retried on the
+    // next due tick; the post stays published with its profile link meanwhile
+    log.warn('tiktok status fetch failed', {
+      job: 'metrics_refresh',
+      postId: post.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
   }
 }
 

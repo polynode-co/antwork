@@ -17,6 +17,7 @@ import { ScheduledPost, UserTag } from '@/types/database'
 import { mergeUserTags } from '@/lib/posts/user-tags'
 import { toast } from 'sonner'
 import { watchPublishOutcomes } from '@/components/posts/publish-outcome-toasts'
+import { tiktokProfileUrl } from '@/lib/platforms/tiktok/post-url'
 import { shortPlatformName } from '@/lib/posts/publish-outcome'
 import { Save, X } from 'lucide-react'
 import { ComposePostsSidebar } from '@/components/workspace/compose/compose-posts-sidebar'
@@ -1646,11 +1647,16 @@ export default function ComposePage() {
       watchPublishOutcomes(
         queued
           .filter(p => p.postId)
-          .map(p => ({
-            postId: p.postId!,
-            platform: p.platform ?? accounts.find(a => a.id === p.accountId)?.platform ?? '',
-            account: accountLabel(p.accountId, accounts),
-          })),
+          .map(p => {
+            const account = accounts.find(a => a.id === p.accountId)
+            const platform = p.platform ?? account?.platform ?? ''
+            return {
+              postId: p.postId!,
+              platform,
+              account: accountLabel(p.accountId, accounts),
+              profileUrl: platform === 'tiktok' ? tiktokProfileUrl(account?.accountHandle) : null,
+            }
+          }),
         { t: tOutcome, workspaceId, navigate: (path) => router.push(path), retry: retryPost }
       )
       return

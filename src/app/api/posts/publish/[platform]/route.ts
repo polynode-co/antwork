@@ -264,7 +264,7 @@ async function publishWithPlatform(
   platform: SupportedPlatform,
   account: SocialAccount,
   post: ScheduledPost,
-): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+): Promise<{ postId?: string; publishedUrl?: string; publishId?: string } | undefined> {
   switch (platform) {
     case 'linkedin':  return publishToLinkedIn(account, post);
     case 'x':         return publishToX(account, post);
@@ -628,7 +628,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     }
 
     // Publish.
-    let result: { postId?: string; publishedUrl?: string } | undefined;
+    let result: { postId?: string; publishedUrl?: string; publishId?: string } | undefined;
     try {
       result = await publishWithPlatform(platform, account, postToPublish);
     } catch (rawErr) {
@@ -827,6 +827,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       status: 'success',
       ...(result?.postId !== undefined && { postId: result.postId }),
       ...(result?.publishedUrl !== undefined && { publishedUrl: result.publishedUrl }),
+      ...(result?.publishId !== undefined && { publishId: result.publishId }),
     };
 
     await postRef.update({

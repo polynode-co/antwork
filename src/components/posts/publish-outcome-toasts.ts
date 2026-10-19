@@ -28,6 +28,12 @@ export interface PublishTarget {
   platform: string
   /** Handle or name of the account, for the description line. Empty is fine. */
   account: string
+  /**
+   * Where the post lives when the platform returns no permalink: TikTok only
+   * shares a video id for public posts after review, so this is the creator's
+   * profile. See `getPublishedLink`.
+   */
+  profileUrl?: string | null
 }
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -141,9 +147,9 @@ function showOutcome(target: PublishTarget, outcome: PublishOutcome, id: string,
       id,
       description: target.account || null,
       duration: 8000,
-      action: outcome.url
-        ? { label: t('viewPost'), onClick: () => window.open(outcome.url!, '_blank', 'noopener,noreferrer') }
-        : { label: t('openPosts'), onClick: () => navigate(`/workspace/${workspaceId}/posts`) },
+      // No permalink is no "View post": that button used to open the posts
+      // list, which reads as a broken link to the post.
+      action: liveAction(outcome.url, target.profileUrl, t),
     })
     return
   }
@@ -177,4 +183,16 @@ function showOutcome(target: PublishTarget, outcome: PublishOutcome, id: string,
     duration: 20000,
     action,
   })
+}
+
+const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer')
+
+export function liveAction(
+  url: string | null,
+  profileUrl: string | null | undefined,
+  t: Translate
+): { label: string; onClick: () => void } | undefined {
+  if (url) return { label: t('viewPost'), onClick: () => openExternal(url) }
+  if (profileUrl) return { label: t('viewProfile'), onClick: () => openExternal(profileUrl) }
+  return undefined
 }

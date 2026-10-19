@@ -9,7 +9,7 @@ import { ScheduledPost, SocialAccount, PlatformError } from '@/types/database'
 import { ChevronRight, Copy, ExternalLink, FileText, ImageOff, Pencil, Play, Repeat2, Trash2, X } from 'lucide-react'
 import {
   getPostPlatformAccounts,
-  getPublishedUrl,
+  getPublishedLink,
   getPostOverallStatus,
   isPdfUrl,
   isVideoUrl,
@@ -313,7 +313,7 @@ export function PostPreviewModal({
   const account = isBoundPlatform ? platformAccounts[0]?.account || null : null
   const platformName = platform ? getPlatformDisplayName(platform) : ''
   const platformLogo = platform ? getPlatformLogo(platform) : null
-  const publishedUrl = platform ? getPublishedUrl(post, platform, account) : null
+  const publishedLink = platform ? getPublishedLink(post, platform, account) : null
   const handle = account ? `@${(account.accountHandle || account.accountName).replace(/^@/, '')}` : null
 
   const boundStatus = platform
@@ -505,14 +505,17 @@ export function PostPreviewModal({
             </div>
             {whenLine && <span className="font-mono text-[11px] text-ink-muted truncate">{whenLine}</span>}
           </div>
-          {publishedUrl && (
+          {publishedLink && (
             <a
-              href={publishedUrl}
+              href={publishedLink.url}
+              title={publishedLink.kind === 'profile' ? tDetails('profileLinkHint', { platform: platformName }) : undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="shrink-0 hidden sm:flex items-center gap-1.5 px-3 py-[7px] bg-paper border-[1.5px] border-ink rounded-[4px] font-sans text-[12.5px] font-semibold text-ink hover:bg-band transition-colors"
             >
-              {tDetails('viewOn', { platform: platformName })}
+              {publishedLink.kind === 'profile'
+                ? tDetails('viewProfileOn', { platform: platformName })
+                : tDetails('viewOn', { platform: platformName })}
               <ExternalLink className="w-[13px] h-[13px]" />
             </a>
           )}

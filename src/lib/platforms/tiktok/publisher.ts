@@ -24,7 +24,7 @@ const TIKTOK_ACCESS_TOKEN_REFRESH_AFTER_MS = 20 * 60 * 60 * 1000;
  * TikTok Content Posting API requires video upload
  * Docs: https://developers.tiktok.com/doc/content-posting-api-overview/
  */
-export async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+export async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string; publishId?: string } | undefined> {
   // Refresh before publishing when the 24-hour ACCESS token may be near its
   // end. Judged by `lastSyncAt` (when `refreshTikTokToken` last wrote a token),
   // not `expiresAt`: TikTok's `expiresAt` is pinned to the one-year refresh
@@ -489,13 +489,13 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
           videoId = String(publicPostIds[0]);
           const publishedUrl = constructPlatformUrl('tiktok', videoId, account);
       console.log(`✓ Successfully published to TikTok account: ${account.accountName}, video ID: ${videoId}`);
-          return { postId: videoId, publishedUrl };
+          return { postId: videoId, publishedUrl, publishId };
         } else if (possibleVideoId) {
           // Found video ID in other field
           videoId = String(possibleVideoId);
           const publishedUrl = constructPlatformUrl('tiktok', videoId, account);
           console.log(`✓ Successfully published to TikTok account: ${account.accountName}, video ID: ${videoId} (from alternative field)`);
-          return { postId: videoId, publishedUrl };
+          return { postId: videoId, publishedUrl, publishId };
         }
         
         // If PUBLISH_COMPLETE but no public post ID
@@ -555,13 +555,15 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     // For private posts, the video URL won't be available until:
     // 1. The post is made public (then publicaly_available_post_id will be populated)
     // 2. TikTok provides it via webhook (if webhooks are configured)
-    return { postId: publishId };
+    // `publishId` is stored on its own so the metrics refresh can swap postId
+    // for the video id later, if TikTok ever publishes one (public posts only).
+    return { postId: publishId, publishId };
   }
   
   const publishedUrl = constructPlatformUrl('tiktok', videoId, account);
   
   console.log(`✓ Successfully published to TikTok account: ${account.accountName}, video ID: ${videoId}`);
   
-  return { postId: videoId, publishedUrl };
+  return { postId: videoId, publishedUrl, publishId };
 }
 

@@ -1,0 +1,155 @@
+/**
+ * A TikTok Direct Post stores TikTok's `publish_id` (`v_pub_file~v2-1.…`),
+ * which is not a video id: no URL can be built from it and the video query
+ * returns nothing for it. prd 2026-10-19: a followers-only post published fine
+ * and the app showed no link at all, and the toast's "View post" opened the
+ * posts list. TikTok returns a video id only for public posts after moderation
+ * (Get Post Status, `publicaly_available_post_id`), so the fallback is the
+ * creator's profile.
+ */
+import {
+  isTikTokPublishId,
+  parseTikTokPublishStatus,
+  tiktokProfileUrl,
+  tiktokVideoUrl,
+} from '@/lib/platforms/tiktok/post-url';
+import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor';
+import { getPublishedLink, getPublishedUrl } from '@/components/posts/shared/table-utils';
+import { shouldResolveTikTokVideo } from '@/lib/services/metrics-refresh-service';
+import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
+import type { ScheduledPost, SocialAccount } from '@/types/database';
+
+jest.mock('@/lib/platforms/tiktok/token', () => ({ refreshTikTokToken: jest.fn(async () => 'fresh-token') }));
+
+const PUBLISH_ID = 'v_pub_file~v2-1.7644444444444444286';
+const account = { id: 'acc', platform: 'tiktok', accountHandle: '@user1234567890123', accountName: 'Someone', accessToken: 'tok', refreshToken: 'r' } as unknown as SocialAccount;
+
+const post = (entry: Record<string, unknown>, privacyLevel?: string): ScheduledPost =>
+  ({
+    id: 'p1',
+    accountId: 'acc',
+    platform: 'tiktok',
+    status: 'published',
+    platformStatus: { tiktok: entry },
+    platformMetadata: privacyLevel ? { acc: { privacyLevel } } : undefined,
+  }) as unknown as ScheduledPost;
+
+describe('TikTok ids and URLs', () => {
+  it('tells a publish id from a video id', () => {
+    expect(isTikTokPublishId(PUBLISH_ID)).toBe(true);
+    expect(isTikTokPublishId('v_pub_url~v2-1.123')).toBe(true);
+    expect(isTikTokPublishId('7644444444444444286')).toBe(false);
+    expect(isTikTokPublishId(undefined)).toBe(false);
+  });
+
+  it('builds the video URL only from a video id and a handle', () => {
+    expect(tiktokVideoUrl('@user1234567890123', '7600000000000000001')).toBe(
+      'https://www.tiktok.com/@user1234567890123/video/7600000000000000001'
+    );
+    expect(tiktokVideoUrl('@user1234567890123', PUBLISH_ID)).toBeNull();
+    expect(tiktokVideoUrl(undefined, '7600000000000000001')).toBeNull();
+    expect(constructPlatformUrl('tiktok', PUBLISH_ID, account)).toBeUndefined();
+    expect(constructPlatformUrl('tiktok', '76', account)).toBe('https://www.tiktok.com/@user1234567890123/video/76');
+  });
+
+  it('builds the profile URL from the handle', () => {
+    expect(tiktokProfileUrl('@user1234567890123')).toBe('https://www.tiktok.com/@user1234567890123');
+    expect(tiktokProfileUrl('plain')).toBe('https://www.tiktok.com/@plain');
+    expect(tiktokProfileUrl('  ')).toBeNull();
+  });
+});
+
+describe('parseTikTokPublishStatus', () => {
+  it('reads the video id of a completed public post', () => {
+    expect(
+      parseTikTokPublishStatus({
+        data: { status: 'PUBLISH_COMPLETE', publicaly_available_post_id: ["7600000000000000001"] },
+        error: { code: 'ok' },
+      })
+    ).toEqual({ status: 'PUBLISH_COMPLETE', videoId: '7600000000000000001', failReason: null });
+  });
+
+  it('has no video id for a completed non-public post', () => {
+    expect(
+      parseTikTokPublishStatus({ data: { status: 'PUBLISH_COMPLETE', publicaly_available_post_id: [] }, error: { code: 'ok' } })
+        .videoId
+    ).toBeNull();
+  });
+
+  it('ignores ids while still processing, and reports a failure reason', () => {
+    expect(
+      parseTikTokPublishStatus({ data: { status: 'PROCESSING_UPLOAD', publicaly_available_post_id: ['1'] } }).videoId
+    ).toBeNull();
+    expect(parseTikTokPublishStatus({ data: { status: 'FAILED', fail_reason: 'spam_risk' } })).toMatchObject({
+      status: 'FAILED',
+      failReason: 'spam_risk',
+    });
+  });
+
+  it('throws on an API error inside a 200', () => {
+    expect(() => parseTikTokPublishStatus({ error: { code: 'invalid_publish_id' } })).toThrow('invalid_publish_id');
+  });
+});
+
+describe('fetchTikTokPublishStatus', () => {
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it('posts the publish id and retries once with a refreshed token on 401', async () => {
+    const calls: Array<{ auth: string; body: string }> = [];
+    global.fetch = jest.fn(async (_url: unknown, init?: RequestInit) => {
+      const auth = (init?.headers as Record<string, string>).Authorization;
+      calls.push({ auth, body: String(init?.body) });
+      if (calls.length === 1) return new Response('expired', { status: 401 });
+      return new Response(
+        JSON.stringify({ data: { status: 'PUBLISH_COMPLETE', publicaly_available_post_id: ['42'] }, error: { code: 'ok' } }),
+        { status: 200 }
+      );
+    }) as typeof fetch;
+
+    const result = await fetchTikTokPublishStatus(account, PUBLISH_ID);
+    expect(result.videoId).toBe('42');
+    expect(calls.map((c) => c.auth)).toEqual(['Bearer tok', 'Bearer fresh-token']);
+    expect(JSON.parse(calls[0].body)).toEqual({ publish_id: PUBLISH_ID });
+  });
+});
+
+describe('display: getPublishedLink', () => {
+  it('falls back to the profile while TikTok has only the publish id', () => {
+    const p = post({ status: 'success', postId: PUBLISH_ID, publishId: PUBLISH_ID });
+    expect(getPublishedUrl(p, 'tiktok', account)).toBeNull();
+    expect(getPublishedLink(p, 'tiktok', account)).toEqual({
+      url: 'https://www.tiktok.com/@user1234567890123',
+      kind: 'profile',
+    });
+  });
+
+  it('links the video once the id is resolved', () => {
+    const p = post({ status: 'success', postId: '7600000000000000001', publishId: PUBLISH_ID });
+    expect(getPublishedLink(p, 'tiktok', account)).toEqual({
+      url: 'https://www.tiktok.com/@user1234567890123/video/7600000000000000001',
+      kind: 'post',
+    });
+  });
+
+  it('links nothing for a failed TikTok post or another platform without a URL', () => {
+    expect(getPublishedLink(post({ status: 'failed', errorMessage: 'x' }), 'tiktok', account)).toBeNull();
+    const li = { ...post({}), platform: 'linkedin', platformStatus: { linkedin: { status: 'success' } } } as unknown as ScheduledPost;
+    expect(getPublishedLink(li, 'linkedin', null)).toBeNull();
+  });
+});
+
+describe('metrics refresh: shouldResolveTikTokVideo', () => {
+  it('asks TikTok for public posts and posts with unknown privacy', () => {
+    expect(shouldResolveTikTokVideo(post({}, 'PUBLIC_TO_EVERYONE'))).toBe(true);
+    expect(shouldResolveTikTokVideo(post({}))).toBe(true);
+  });
+
+  it('never asks for a non-public post, whose id TikTok never returns', () => {
+    for (const level of ['FOLLOWER_OF_CREATOR', 'MUTUAL_FOLLOW_FRIENDS', 'SELF_ONLY']) {
+      expect(shouldResolveTikTokVideo(post({}, level))).toBe(false);
+    }
+  });
+});
