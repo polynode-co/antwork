@@ -3719,6 +3719,60 @@
       "previewNow": "ahora",
       "previewEmpty": "Tu publicación aparecerá aquí.",
       "previewPlayVideo": "Reproducir vídeo",
+      "previewJustNow": "Ahora mismo",
+      "previewMore": "más",
+      "previewSeeMore": "Ver más",
+      "previewSeeMoreEllipsis": "…ver más",
+      "previewFirstLike": "Sé el primero en indicar que te gusta",
+      "previewFirstReact": "Sé el primero en reaccionar",
+      "previewFollowing": "Siguiendo",
+      "previewForYou": "Para ti",
+      "previewOriginalSound": "sonido original - {name}",
+      "previewSubscribe": "Suscribirse",
+      "previewNoViews": "Sin visualizaciones",
+      "previewYoutubeTitle": "Añade un título en Opciones, o se usarán los primeros 100 caracteres",
+      "previewPinTitle": "Añade un título al pin en Opciones",
+      "previewVideoRequired": "Añade un vídeo: esta plataforma solo publica vídeo.",
+      "previewImageRequired": "Añade una imagen o un vídeo para crear el pin.",
+      "previewCount": "{count} / {limit}",
+      "previewNotes": {
+        "instagram": [
+          "El texto se corta con \"más\" tras unas dos líneas, así que el gancho va primero.",
+          "El feed muestra la imagen hasta 4:5; lo más alto se recorta.",
+          "Necesita una imagen o un vídeo."
+        ],
+        "linkedin": [
+          "Se corta con \"…ver más\" tras unas tres líneas.",
+          "Publica como la persona o la página que conectaste."
+        ],
+        "facebook": [
+          "Publica como la página, nunca como la persona que la conectó.",
+          "Los textos largos se cortan con \"Ver más\" tras unas líneas."
+        ],
+        "x": [
+          "Sin \"más\" en el timeline: lo que cabe es el post entero.",
+          "Cada enlace cuenta como 23 caracteres, mida lo que mida."
+        ],
+        "threads": [
+          "No se corta en el feed.",
+          "Una idea más larga va en una respuesta, no en un post cortado."
+        ],
+        "tiktok": [
+          "Solo vídeo, a pantalla completa en 9:16, con el texto sobre la parte de abajo.",
+          "Se ven unas dos líneas antes de \"más\".",
+          "La privacidad y las interacciones de Opciones son obligatorias para publicar."
+        ],
+        "youtube": [
+          "El título es un campo propio en Opciones; sin él, se usan los primeros 100 caracteres.",
+          "El texto del post es la descripción, bajo el vídeo.",
+          "Los vídeos verticales de hasta 3 minutos se publican como Shorts."
+        ],
+        "pinterest": [
+          "Va al tablero elegido en Opciones.",
+          "El título del pin es un campo propio; el texto del post es la descripción.",
+          "Pinterest recomienda imágenes 2:3."
+        ]
+      },
       "previewActions": {
         "like": "Me gusta",
         "comment": "Comentar",

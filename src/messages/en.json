@@ -3682,6 +3682,60 @@
       "previewNow": "now",
       "previewEmpty": "Your post will appear here.",
       "previewPlayVideo": "Play video",
+      "previewJustNow": "Just now",
+      "previewMore": "more",
+      "previewSeeMore": "See more",
+      "previewSeeMoreEllipsis": "…see more",
+      "previewFirstLike": "Be the first to like this",
+      "previewFirstReact": "Be the first to react",
+      "previewFollowing": "Following",
+      "previewForYou": "For You",
+      "previewOriginalSound": "original sound - {name}",
+      "previewSubscribe": "Subscribe",
+      "previewNoViews": "No views",
+      "previewYoutubeTitle": "Add a title in Options, or the first 100 characters become it",
+      "previewPinTitle": "Add a pin title in Options",
+      "previewVideoRequired": "Add a video: this platform only publishes video.",
+      "previewImageRequired": "Add an image or video to make a pin.",
+      "previewCount": "{count} / {limit}",
+      "previewNotes": {
+        "instagram": [
+          "The caption folds into \"more\" after about two lines, so the hook has to come first.",
+          "The feed shows a picture up to 4:5; anything taller is cropped to that.",
+          "Needs an image or video."
+        ],
+        "linkedin": [
+          "Folds into \"…see more\" after about three lines.",
+          "Posts as the person or Page you connected."
+        ],
+        "facebook": [
+          "Posts as the Page, never as the person who connected it.",
+          "Long posts fold into \"See more\" after a few lines."
+        ],
+        "x": [
+          "No \"more\" in the timeline: what fits is the whole post.",
+          "Every link counts as 23 characters, whatever its length."
+        ],
+        "threads": [
+          "No fold in the feed.",
+          "A longer idea goes in a reply, not a cut post."
+        ],
+        "tiktok": [
+          "Video only, full screen at 9:16, with the caption over the bottom of it.",
+          "About two lines show before \"more\".",
+          "Privacy and interaction settings in Options are required before it can post."
+        ],
+        "youtube": [
+          "The title is its own field in Options; without one, the first 100 characters become it.",
+          "The post text is the description, shown under the video.",
+          "Vertical videos up to 3 minutes go out as Shorts."
+        ],
+        "pinterest": [
+          "Goes to the board picked in Options.",
+          "The pin title is its own field; the post text is the description.",
+          "Pinterest recommends 2:3 images."
+        ]
+      },
       "previewActions": {
         "like": "Like",
         "comment": "Comment",

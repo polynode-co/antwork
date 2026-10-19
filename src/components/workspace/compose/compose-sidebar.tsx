@@ -466,6 +466,9 @@ export function ComposeSidebar({
                                   }
                             }
                             account={account}
+                            youtubeConfig={youtubeConfigs?.[account.id]}
+                            pinterestPinTitle={pinterestPinTitles?.[account.id]}
+                            pinterestBoardId={pinterestBoardIds?.[account.id]}
                           />
                         </div>
                       )

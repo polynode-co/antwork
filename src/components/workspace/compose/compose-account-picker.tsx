@@ -30,6 +30,7 @@ export function ComposeAccountPicker({
   disabled,
   onAdd,
   onRemove,
+  onSetAll,
 }: {
   workspaceId: string
   socialAccounts: SocialAccount[]
@@ -38,6 +39,8 @@ export function ComposeAccountPicker({
   disabled?: boolean
   onAdd: (accountId: string) => void
   onRemove: (accountId: string) => void
+  /** Replaces the whole selection in one update; see handlePlatformsSet. */
+  onSetAll: (accountIds: string[]) => void
 }) {
   const t = useTranslations('compose.picker')
   const tRow = useTranslations('compose.toRow')
@@ -50,13 +53,7 @@ export function ComposeAccountPicker({
   }
 
   const allSelected = socialAccounts.length > 0 && socialAccounts.every(a => selectedIds.includes(a.id))
-  const toggleAll = () => {
-    if (allSelected) {
-      for (const id of selectedIds) onRemove(id)
-    } else {
-      for (const a of socialAccounts) if (!selectedIds.includes(a.id)) onAdd(a.id)
-    }
-  }
+  const toggleAll = () => onSetAll(allSelected ? [] : socialAccounts.map(a => a.id))
 
   return (
     <section className="flex flex-col gap-3 min-w-0" aria-label={t('label')}>

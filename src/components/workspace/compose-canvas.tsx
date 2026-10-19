@@ -433,9 +433,16 @@ export function ComposeCanvas({
   const keptMediaUrlsRef = React.useRef(keptMediaUrls)
 
   // Sync editPlatformsLocal when initialPlatforms changes (only for compose mode)
+  //
+  // Unless the selection already leads with that account. Selecting several
+  // from an empty selection binds the draft to the first of them, and that
+  // binding arriving back here reset the selection to it alone: Select all
+  // selected one account.
   React.useEffect(() => {
     if (mode !== 'review') {
-      setEditPlatformsLocal(initialPlatforms)
+      setEditPlatformsLocal(prev =>
+        initialPlatforms.length === 1 && prev[0] === initialPlatforms[0] ? prev : initialPlatforms
+      )
     }
   }, [initialPlatforms, mode])
 
@@ -1239,6 +1246,22 @@ export function ComposeCanvas({
   }, [mode, onDraftUpdate, onAccountsChange, draftPost, setEditPlatforms])
 
   /**
+   * Replace the whole selection at once: the picker's Select all and Clear.
+   * One update and one save, instead of one per account.
+   */
+  const handlePlatformsSet = React.useCallback((ids: string[]) => {
+    setEditPlatforms(ids)
+    if (mode === 'compose') {
+      onAccountsChange?.(ids)
+      if (onDraftUpdate && draftPost && ids.length <= 1) {
+        onDraftUpdate({ accountId: ids[0] ?? undefined }).catch((error) =>
+          reportHandledError(error, 'compose_canvas.draft_account_set')
+        )
+      }
+    }
+  }, [mode, onDraftUpdate, onAccountsChange, draftPost, setEditPlatforms])
+
+  /**
    * Split an account off the shared body, seeded with what is there now — or,
    * if it is already split, just go to it.
    *
@@ -1368,6 +1391,7 @@ export function ComposeCanvas({
               disabled={isReadOnly}
               onAdd={handlePlatformAdd}
               onRemove={handlePlatformRemove}
+              onSetAll={handlePlatformsSet}
             />
           )}
           {!isMobileDevice && (
@@ -1428,6 +1452,7 @@ export function ComposeCanvas({
                       disabled={isReadOnly}
                       onAdd={handlePlatformAdd}
                       onRemove={handlePlatformRemove}
+                      onSetAll={handlePlatformsSet}
                     />
                   </div>
                 )}
