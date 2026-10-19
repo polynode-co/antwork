@@ -77,7 +77,9 @@ class TestPublishBlockers:
         post = {"platform": "tiktok", "text": "hello", "mediaUrls": ["x.mp4"]}
         assert server._publish_blockers(post)["error"] == "tiktok_privacy_required"
 
-    def test_tiktok_privacy_refusal_links_to_the_post(self):
+    def test_tiktok_privacy_refusal_links_to_the_post(self, monkeypatch):
+        # A workspace id makes the video-duration check read the library.
+        monkeypatch.setattr(server, "get_media_durations_by_url", lambda _wid, _urls: {})
         post = {
             "id": "post-1",
             "workspaceId": "ws-1",

@@ -33,6 +33,30 @@ def _seed_request_context():
 
 
 @pytest.fixture(autouse=True)
+def _no_real_firestore(monkeypatch):
+    """Fail fast on any read that reaches a real Firestore client.
+
+    An unmocked read used to depend on the developer's gcloud: with expired
+    credentials it errored instantly, with valid ones it reached Firestore over
+    gRPC and stalled the run with no output (2026-10-17). The fixtures below
+    each patched one such read after it had hung someone. This closes the
+    class: every client goes through `get_db` -> `_ensure_app` ->
+    `credentials.ApplicationDefault()`, so refusing the credential turns a
+    missing mock into an immediate, named failure. Tests of the client itself
+    patch `ApplicationDefault` on top of this and are unaffected.
+    """
+    from app.firestore import client as client_mod
+
+    def _refuse(*_args, **_kwargs):
+        raise RuntimeError(
+            "This test reached a real Firestore client. Patch the read it makes "
+            "(the traceback names it); tests never talk to Firestore."
+        )
+
+    monkeypatch.setattr(client_mod.credentials, "ApplicationDefault", _refuse)
+
+
+@pytest.fixture(autouse=True)
 def _no_pending_payment_read(monkeypatch):
     """Keep the pending-payment lookup off Firestore unless a test opts in.
 
