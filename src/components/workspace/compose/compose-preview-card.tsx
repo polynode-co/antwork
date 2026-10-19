@@ -3,13 +3,32 @@
 import React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { ThumbsUp, MessageSquare, MessageCircle, Repeat2, Send, Play, Heart, Share2, Bookmark } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { raisedCardClass } from '@/components/ui/raised-button'
+import {
+  Bookmark,
+  ChartNoAxesColumn,
+  ChevronDown,
+  Ellipsis,
+  Forward,
+  Globe,
+  Heart,
+  MessageCircle,
+  MessageCircleMore,
+  MessageSquare,
+  Music2,
+  Play,
+  Plus,
+  Repeat2,
+  Send,
+  ThumbsUp,
+  Upload,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { mediaDisplayUrl, resolveMediaKind, seekToPosterFrame } from '@/lib/media/media-display'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { tagPostText } from '@/lib/social-utm'
+import { PLATFORM_TEXT_LIMITS, DERIVED_TITLE_LIMITS, validateTextForPlatform } from '@/lib/platforms/common/text-validations'
 import type { Platform } from '@/lib/platforms/common/text-validations'
+import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { displayHandle } from '@/lib/platforms/display-handle'
 
@@ -22,7 +41,7 @@ import { displayHandle } from '@/lib/platforms/display-handle'
  * native controls, so the author can check the cut they are about to publish
  * without leaving the composer.
  */
-function PreviewVideo({ src }: { src: string }) {
+function PreviewVideo({ src, showPlay = true }: { src: string; showPlay?: boolean }) {
   const t = useTranslations('compose.sidebar')
   const videoRef = React.useRef<HTMLVideoElement>(null)
   const [started, setStarted] = React.useState(false)
@@ -64,93 +83,562 @@ function PreviewVideo({ src }: { src: string }) {
           aria-label={t('previewPlayVideo')}
           className="absolute inset-0 flex items-center justify-center bg-black/5 transition-colors hover:bg-black/15"
         >
-          <span className="rounded-full bg-black/45 p-2.5">
-            <Play className="h-5 w-5 text-white fill-white" />
-          </span>
+          {showPlay && (
+            <span className="rounded-full bg-black/45 p-2.5">
+              <Play className="h-5 w-5 text-white fill-white" />
+            </span>
+          )}
         </button>
       )}
     </>
   )
 }
 
-type PreviewAction = { key: 'like' | 'comment' | 'reply' | 'repost' | 'send' | 'share' | 'save'; Icon: typeof Heart }
-
-/**
- * The action row under the card, per platform. The card is otherwise
- * platform-agnostic, but one row for all of them put LinkedIn's
- * Like / Comment / Repost / Send under an Instagram post.
- */
-const PREVIEW_ACTIONS: Record<string, readonly PreviewAction[]> = {
-  linkedin: [
-    { key: 'like', Icon: ThumbsUp },
-    { key: 'comment', Icon: MessageSquare },
-    { key: 'repost', Icon: Repeat2 },
-    { key: 'send', Icon: Send },
-  ],
-  instagram: [
-    { key: 'like', Icon: Heart },
-    { key: 'comment', Icon: MessageCircle },
-    { key: 'share', Icon: Send },
-    { key: 'save', Icon: Bookmark },
-  ],
-  facebook: [
-    { key: 'like', Icon: ThumbsUp },
-    { key: 'comment', Icon: MessageSquare },
-    { key: 'share', Icon: Share2 },
-  ],
-  x: [
-    { key: 'reply', Icon: MessageCircle },
-    { key: 'repost', Icon: Repeat2 },
-    { key: 'like', Icon: Heart },
-    { key: 'save', Icon: Bookmark },
-  ],
-  threads: [
-    { key: 'like', Icon: Heart },
-    { key: 'reply', Icon: MessageCircle },
-    { key: 'repost', Icon: Repeat2 },
-    { key: 'share', Icon: Send },
-  ],
-  youtube: [
-    { key: 'like', Icon: ThumbsUp },
-    { key: 'comment', Icon: MessageSquare },
-    { key: 'share', Icon: Share2 },
-  ],
-  tiktok: [
-    { key: 'like', Icon: Heart },
-    { key: 'comment', Icon: MessageCircle },
-    { key: 'save', Icon: Bookmark },
-    { key: 'share', Icon: Share2 },
-  ],
-  pinterest: [
-    { key: 'save', Icon: Bookmark },
-    { key: 'comment', Icon: MessageCircle },
-    { key: 'share', Icon: Share2 },
-  ],
+/** One media item, cropped into a box the caller has already shaped. */
+function PreviewMedia({ url, className, showPlay }: { url: string; className?: string; showPlay?: boolean }) {
+  const src = mediaDisplayUrl(url)
+  if (!src) return null
+  // A video through next/image is a broken-image glyph. Same element and
+  // source the media library's thumbnail uses.
+  const isVideo = resolveMediaKind({ url }) === 'video'
+  return (
+    <div className={cn('relative overflow-hidden bg-[#EFEFEF]', className)}>
+      {isVideo ? (
+        <PreviewVideo src={src} showPlay={showPlay} />
+      ) : (
+        <Image src={src} alt="" fill className="object-cover" unoptimized />
+      )}
+    </div>
+  )
 }
 
 /**
- * The post, as a card.
+ * Roughly where each feed cuts the text and asks for a tap.
  *
- * The rail used to render the full platform simulations — a handset bezel, a
- * fake status bar, a search header, a mocked feed of other people's posts and a
- * bottom nav — inside 448px. Almost none of that is the post being written, and
- * the canvas design shows the card alone.
+ * The platforms cut by lines on the reader's screen, not by a published
+ * character count, so these are approximations of a phone feed. They exist so
+ * the author can see whether the hook lands before the cut; X and Threads show
+ * the whole post and have none.
+ */
+const FOLD_AT: Partial<Record<string, number>> = {
+  instagram: 125,
+  linkedin: 210,
+  facebook: 250,
+  tiktok: 70,
+  youtube: 110,
+  pinterest: 120,
+}
+
+/**
+ * The text as the feed shows it: cut at the fold with the platform's own
+ * "more", which expands it here as it does there.
+ */
+function Folded({
+  text,
+  at,
+  more,
+  lead,
+  className,
+  moreClassName,
+}: {
+  text: string
+  at: number | undefined
+  more: string
+  lead?: React.ReactNode
+  className?: string
+  moreClassName?: string
+}) {
+  const [open, setOpen] = React.useState(false)
+  const cut = !open && at !== undefined && text.length > at
+  return (
+    // whitespace-pre-wrap, because the blank line between paragraphs is
+    // something the author typed and will see on the platform.
+    <p className={cn('whitespace-pre-wrap break-words', className)}>
+      {lead}
+      {cut ? `${text.slice(0, at).trimEnd()}… ` : text}
+      {cut && (
+        <button type="button" onClick={() => setOpen(true)} className={moreClassName}>
+          {more}
+        </button>
+      )}
+    </p>
+  )
+}
+
+function PreviewAvatar({ account, size, className }: { account: SocialAccount; size: number; className?: string }) {
+  const name = account.accountName || account.accountHandle || ''
+  return (
+    <span
+      className={cn('relative shrink-0 overflow-hidden rounded-full bg-[#D8D3C9] flex items-center justify-center', className)}
+      style={{ width: size, height: size }}
+    >
+      {account.profileImageUrl ? (
+        <Image src={account.profileImageUrl} alt="" fill className="object-cover" unoptimized />
+      ) : (
+        <span className="font-sans font-semibold text-ink" style={{ fontSize: Math.round(size * 0.38) }}>
+          {name.charAt(0).toUpperCase()}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/**
+ * The Pinterest board's name, from the boards Options already fetched.
  *
- * Those simulations are untouched and still used where the chrome earns its
- * space: the posts page opens them in a phone frame, at a size that fits one.
- * This is deliberately platform-agnostic — the platform is already named in the
- * rail header directly above it, so repeating its furniture here would be
- * saying the same thing twice at the cost of the text.
+ * ComposeActions caches each account's boards in localStorage when it loads
+ * them for the board picker; reading that cache here avoids a second fetch
+ * for a label. Read after mount, since the server render has no storage.
+ */
+function usePinterestBoardName(workspaceId: string | undefined, accountId: string, boardId: string | undefined) {
+  const [name, setName] = React.useState<string | null>(null)
+  React.useEffect(() => {
+    if (!workspaceId || !boardId) {
+      setName(null)
+      return
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem(`pinterest-boards-${workspaceId}`) || '{}') as Record<
+        string,
+        Array<{ id: string; name: string }>
+      >
+      setName(stored[accountId]?.find((b) => b.id === boardId)?.name ?? null)
+    } catch {
+      // error-reporting: log-only — an unreadable board cache only drops the
+      // board's name from the preview
+      setName(null)
+    }
+  }, [workspaceId, accountId, boardId])
+  return name
+}
+
+type CardProps = {
+  account: SocialAccount
+  name: string
+  handle: string | null
+  text: string
+  media: string[]
+  t: ReturnType<typeof useTranslations<'compose.sidebar'>>
+}
+
+const EmptyText = ({ t, className }: { t: CardProps['t']; className?: string }) => (
+  <p className={cn('italic text-[#8C857D]', className)}>{t('previewEmpty')}</p>
+)
+
+function InstagramCard({ account, name, handle, text, media, t }: CardProps) {
+  const user = handle || name
+  return (
+    <div className="bg-white text-[#0F1419]">
+      <div className="flex items-center gap-2.5 px-3 py-2.5">
+        <span className="rounded-full p-[2px] bg-[linear-gradient(45deg,#FEDA75,#FA7E1E,#D62976,#962FBF)]">
+          <span className="block rounded-full bg-white p-[2px]">
+            <PreviewAvatar account={account} size={28} />
+          </span>
+        </span>
+        <span className="flex-1 min-w-0 truncate font-sans text-[13px] font-semibold">{user}</span>
+        <Ellipsis className="w-5 h-5" aria-hidden />
+      </div>
+      {media.length > 0 && (
+        <div className="relative">
+          <PreviewMedia url={media[0]} className="aspect-[4/5]" />
+          {media.length > 1 && (
+            <span className="absolute top-2.5 right-2.5 rounded-full bg-black/60 px-2 py-0.5 font-sans text-[11px] font-semibold text-white">
+              1/{media.length}
+            </span>
+          )}
+        </div>
+      )}
+      <div className="flex items-center gap-3.5 px-3 pt-2.5 pb-1.5">
+        <Heart className="w-6 h-6" aria-hidden />
+        <MessageCircle className="w-6 h-6 -scale-x-100" aria-hidden />
+        <Send className="w-6 h-6" aria-hidden />
+        {media.length > 1 && (
+          <span className="flex flex-1 justify-center gap-1" aria-hidden>
+            {media.slice(0, 5).map((m, i) => (
+              <span key={m} className={cn('w-1.5 h-1.5 rounded-full', i === 0 ? 'bg-[#0095F6]' : 'bg-[#C7C7C7]')} />
+            ))}
+          </span>
+        )}
+        <Bookmark className="w-6 h-6 ml-auto" aria-hidden />
+      </div>
+      <p className="px-3 font-sans text-[12.5px] font-semibold">{t('previewFirstLike')}</p>
+      <div className="px-3 pt-1 font-sans text-[12.5px] leading-[18px]">
+        {text ? (
+          <Folded
+            text={text}
+            at={FOLD_AT.instagram}
+            more={t('previewMore')}
+            lead={<span className="font-semibold">{user} </span>}
+            moreClassName="text-[#737373]"
+          />
+        ) : (
+          <EmptyText t={t} />
+        )}
+      </div>
+      <p className="px-3 pt-1 pb-3.5 font-sans text-[11px] text-[#737373]">{t('previewJustNow')}</p>
+    </div>
+  )
+}
+
+function LinkedInCard({ account, name, handle, text, media, t }: CardProps) {
+  return (
+    <div className="bg-white text-[#191919]">
+      <div className="flex items-start gap-2 px-3 pt-3 pb-2">
+        <PreviewAvatar account={account} size={44} />
+        <div className="flex flex-col flex-1 min-w-0 gap-px">
+          <span className="truncate font-sans text-[13px] font-semibold">{name}</span>
+          {handle && <span className="truncate font-sans text-[11px] text-[#666666]">{handle}</span>}
+          <span className="flex items-center gap-1 font-sans text-[11px] text-[#666666]">
+            {t('previewNow')} · <Globe className="w-[11px] h-[11px]" aria-hidden />
+          </span>
+        </div>
+        <Ellipsis className="w-5 h-5 text-[#666666]" aria-hidden />
+      </div>
+      <div className="px-3 pb-2.5 font-sans text-[12.5px] leading-[18px]">
+        {text ? (
+          <Folded text={text} at={FOLD_AT.linkedin} more={t('previewSeeMoreEllipsis')} moreClassName="text-[#666666]" />
+        ) : (
+          <EmptyText t={t} />
+        )}
+      </div>
+      {media.length > 0 && <MediaGrid media={media} single="aspect-[1.91/1]" />}
+      <p className="px-3 py-2 font-sans text-[11px] text-[#666666] border-b border-[#E8E8E8]">
+        {t('previewFirstReact')}
+      </p>
+      <ActionRow
+        color="text-[#666666]"
+        items={[
+          [ThumbsUp, t('previewActions.like')],
+          [MessageSquare, t('previewActions.comment')],
+          [Repeat2, t('previewActions.repost')],
+          [Send, t('previewActions.send')],
+        ]}
+      />
+    </div>
+  )
+}
+
+function FacebookCard({ account, name, text, media, t }: CardProps) {
+  return (
+    <div className="bg-white text-[#050505]">
+      <div className="flex items-center gap-2 px-3 pt-3 pb-2">
+        <PreviewAvatar account={account} size={40} />
+        <div className="flex flex-col flex-1 min-w-0 gap-0.5">
+          <span className="truncate font-sans text-[13.5px] font-semibold">{name}</span>
+          <span className="flex items-center gap-1 font-sans text-[11.5px] text-[#65676B]">
+            {t('previewJustNow')} · <Globe className="w-[11px] h-[11px]" aria-hidden />
+          </span>
+        </div>
+        <Ellipsis className="w-5 h-5 text-[#65676B]" aria-hidden />
+      </div>
+      <div className="px-3 pb-2.5 font-sans text-[13.5px] leading-[19px]">
+        {text ? (
+          <Folded text={text} at={FOLD_AT.facebook} more={t('previewSeeMore')} moreClassName="font-semibold text-[#65676B]" />
+        ) : (
+          <EmptyText t={t} />
+        )}
+      </div>
+      {media.length > 0 && <MediaGrid media={media} single="aspect-square" />}
+      <div className="border-t border-[#E4E6EB] mx-3" />
+      <ActionRow
+        spread
+        color="text-[#65676B]"
+        items={[
+          [ThumbsUp, t('previewActions.like')],
+          [MessageCircle, t('previewActions.comment')],
+          [Forward, t('previewActions.share')],
+        ]}
+      />
+    </div>
+  )
+}
+
+function XCard({ account, name, handle, text, media, t }: CardProps) {
+  return (
+    <div className="flex gap-2.5 bg-white px-3.5 pt-3 pb-1.5 text-[#0F1419]">
+      <PreviewAvatar account={account} size={40} />
+      <div className="flex flex-col flex-1 min-w-0 gap-1.5">
+        <div className="flex items-center gap-1 min-w-0 font-sans text-[13.5px]">
+          <span className="truncate font-bold">{name}</span>
+          <span className="truncate text-[#536471]">
+            {[handle ? `@${handle.replace(/^@/, '')}` : null, t('previewNow')].filter(Boolean).join(' · ')}
+          </span>
+          <Ellipsis className="w-4 h-4 ml-auto shrink-0 text-[#536471]" aria-hidden />
+        </div>
+        {text ? (
+          <p className="whitespace-pre-wrap break-words font-sans text-[13.5px] leading-[19px]">{text}</p>
+        ) : (
+          <EmptyText t={t} className="font-sans text-[13.5px]" />
+        )}
+        {media.length > 0 && (
+          <div className="rounded-[14px] border border-[#CFD9DE] overflow-hidden">
+            <MediaGrid media={media} single="aspect-video" gap="gap-0.5" />
+          </div>
+        )}
+        <div className="flex items-center justify-between py-1.5 text-[#536471]" aria-hidden>
+          {[MessageCircle, Repeat2, Heart, ChartNoAxesColumn, Bookmark, Upload].map((Icon, i) => (
+            <Icon key={i} className="w-4 h-4" />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ThreadsCard({ account, name, handle, text, media, t }: CardProps) {
+  return (
+    <div className="flex gap-2.5 bg-white px-3.5 pt-3.5 pb-2.5 text-black">
+      <PreviewAvatar account={account} size={36} />
+      <div className="flex flex-col flex-1 min-w-0 gap-1">
+        <div className="flex items-center gap-1.5 font-sans text-[13.5px]">
+          <span className="truncate font-semibold">{handle || name}</span>
+          <span className="text-[#999999]">{t('previewNow')}</span>
+          <Ellipsis className="w-4 h-4 ml-auto shrink-0" aria-hidden />
+        </div>
+        {text ? (
+          <p className="whitespace-pre-wrap break-words font-sans text-[13.5px] leading-[19px]">{text}</p>
+        ) : (
+          <EmptyText t={t} className="font-sans text-[13.5px]" />
+        )}
+        {media.length > 0 && (
+          <div className="flex gap-1.5 pt-1.5 overflow-hidden">
+            {media.slice(0, 2).map((url) => (
+              <PreviewMedia key={url} url={url} className="aspect-[4/5] w-[62%] shrink-0 rounded-[8px]" />
+            ))}
+          </div>
+        )}
+        <div className="flex items-center gap-[18px] pt-2" aria-hidden>
+          <Heart className="w-[18px] h-[18px]" />
+          <MessageCircle className="w-[18px] h-[18px] -scale-x-100" />
+          <Repeat2 className="w-[18px] h-[18px]" />
+          <Send className="w-[18px] h-[18px]" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function TikTokCard({ account, name, handle, text, media, t }: CardProps) {
+  return (
+    // 9:16 is the frame the video fills. Without one there is nothing to fill
+    // it with, and a full-height black box would push everything else out of
+    // the rail.
+    <div className={cn('relative bg-black overflow-hidden', media[0] ? 'aspect-[9/16]' : 'aspect-[4/5]')}>
+      {media[0] ? (
+        <PreviewMedia url={media[0]} className="absolute inset-0 bg-black" showPlay={false} />
+      ) : (
+        <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-8 text-center font-sans text-[12px] text-white/60">
+          {t('previewVideoRequired')}
+        </p>
+      )}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-b from-transparent to-black/70" />
+      <div className="pointer-events-none absolute inset-x-0 top-3.5 flex justify-center gap-4 font-sans text-[14px]">
+        <span className="font-semibold text-white/70">{t('previewFollowing')}</span>
+        <span className="font-bold text-white">{t('previewForYou')}</span>
+      </div>
+      <div className="pointer-events-none absolute right-2 bottom-[22%] flex flex-col items-center gap-4 text-white" aria-hidden>
+        <span className="relative mb-1.5">
+          <PreviewAvatar account={account} size={42} className="ring-[1.5px] ring-white" />
+          <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-[18px] h-[18px] rounded-full bg-[#FE2C55] flex items-center justify-center">
+            <Plus className="w-3 h-3" strokeWidth={3} />
+          </span>
+        </span>
+        {[Heart, MessageCircleMore, Bookmark, Forward].map((Icon, i) => (
+          <span key={i} className="flex flex-col items-center gap-0.5">
+            <Icon className="w-7 h-7 fill-white" />
+            <span className="font-sans text-[11px] font-semibold">{i === 3 ? t('previewActions.share') : '0'}</span>
+          </span>
+        ))}
+      </div>
+      <div className="absolute left-3 right-16 bottom-3.5 flex flex-col gap-1.5 text-white">
+        <span className="font-sans text-[14px] font-bold">{name}</span>
+        {text ? (
+          <Folded
+            text={text}
+            at={FOLD_AT.tiktok}
+            more={t('previewMore')}
+            className="font-sans text-[13px] leading-[18px]"
+            moreClassName="font-semibold"
+          />
+        ) : (
+          <EmptyText t={t} className="font-sans text-[13px] text-white/60" />
+        )}
+        <span className="flex items-center gap-1.5 font-sans text-[12px]">
+          <Music2 className="w-3.5 h-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{t('previewOriginalSound', { name: handle || name })}</span>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function YouTubeCard({ account, name, text, media, t, config }: CardProps & { config?: YouTubePostConfig }) {
+  // What the publisher sends: the title field, else the first 100 characters
+  // of the body; the description field, else the whole body.
+  const titleLimit = DERIVED_TITLE_LIMITS.youtube ?? 100
+  const title = config?.title?.trim() || text.slice(0, titleLimit)
+  const description = config?.description?.trim() || text
+  return (
+    <div className="bg-white text-[#0F0F0F]">
+      {media[0] ? (
+        <PreviewMedia url={media[0]} className="aspect-video bg-black" />
+      ) : (
+        <div className="aspect-video bg-[#0F0F0F] flex items-center justify-center px-8">
+          <p className="text-center font-sans text-[12px] text-white/60">{t('previewVideoRequired')}</p>
+        </div>
+      )}
+      <div className="flex flex-col gap-2.5 px-3 pt-3 pb-3">
+        <p className={cn('font-sans text-[16px] font-bold leading-[21px] break-words', !title && 'italic font-normal text-[#8C857D]')}>
+          {title || t('previewYoutubeTitle')}
+        </p>
+        <div className="flex items-center gap-2.5">
+          <PreviewAvatar account={account} size={32} />
+          <span className="flex-1 min-w-0 truncate font-sans text-[13px] font-semibold">{name}</span>
+          <span className="rounded-full bg-[#0F0F0F] px-3.5 py-[7px] font-sans text-[12px] font-semibold text-white">
+            {t('previewSubscribe')}
+          </span>
+        </div>
+        <div className="flex flex-col gap-1 rounded-[10px] bg-[#F2F2F2] p-2.5 font-sans text-[12.5px] leading-[18px]">
+          <span className="flex gap-2 font-semibold">
+            <span>{t('previewNoViews')}</span>
+            <span>{t('previewJustNow')}</span>
+          </span>
+          {description ? (
+            <Folded text={description} at={FOLD_AT.youtube} more={t('previewMore')} moreClassName="font-semibold" />
+          ) : (
+            <EmptyText t={t} />
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function PinterestCard({
+  account,
+  name,
+  text,
+  media,
+  t,
+  pinTitle,
+  boardName,
+}: CardProps & { pinTitle?: string; boardName: string | null }) {
+  return (
+    <div className="flex flex-col gap-2.5 bg-white p-3 text-[#111111]">
+      <div className="relative">
+        {media[0] ? (
+          <PreviewMedia url={media[0]} className="aspect-[2/3] rounded-[16px]" />
+        ) : (
+          <div className="aspect-[4/3] rounded-[16px] bg-[#EFEFEF] flex items-center justify-center px-8">
+            <p className="text-center font-sans text-[12px] text-[#767676]">{t('previewImageRequired')}</p>
+          </div>
+        )}
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center gap-2">
+          {boardName && (
+            <span className="flex items-center gap-1 min-w-0 rounded-full bg-white/90 px-3 py-2 font-sans text-[12.5px] font-semibold">
+              <span className="truncate">{boardName}</span>
+              <ChevronDown className="w-3 h-3 shrink-0" aria-hidden />
+            </span>
+          )}
+          <span className="ml-auto rounded-full bg-[#E60023] px-4 py-2.5 font-sans text-[13px] font-bold text-white">
+            {t('previewActions.save')}
+          </span>
+        </div>
+      </div>
+      <p className={cn('font-sans text-[15px] font-bold leading-[20px] break-words', !pinTitle && 'italic font-normal text-[#8C857D]')}>
+        {pinTitle || t('previewPinTitle')}
+      </p>
+      {text ? (
+        <Folded
+          text={text}
+          at={FOLD_AT.pinterest}
+          more={t('previewMore')}
+          className="font-sans text-[12.5px] leading-[18px] text-[#5F5F5F]"
+          moreClassName="font-semibold text-[#111111]"
+        />
+      ) : (
+        <EmptyText t={t} className="font-sans text-[12.5px]" />
+      )}
+      <span className="flex items-center gap-2 font-sans text-[12.5px] font-semibold">
+        <PreviewAvatar account={account} size={24} />
+        <span className="truncate">{name}</span>
+      </span>
+    </div>
+  )
+}
+
+/** One image full width; two to four as the 2×2 grid LinkedIn, Facebook and X use. */
+function MediaGrid({ media, single, gap = 'gap-[2px]' }: { media: string[]; single: string; gap?: string }) {
+  if (media.length === 1) return <PreviewMedia url={media[0]} className={single} />
+  const shown = media.slice(0, 4)
+  return (
+    <div className={cn('grid grid-cols-2', gap)}>
+      {shown.map((url, i) => (
+        <div key={url} className={cn('relative', shown.length === 3 && i === 0 && 'row-span-2')}>
+          <PreviewMedia url={url} className={shown.length === 3 && i === 0 ? 'h-full' : 'aspect-square'} />
+          {i === 3 && media.length > 4 && (
+            <span className="absolute inset-0 flex items-center justify-center bg-black/50 font-sans text-[20px] font-semibold text-white">
+              +{media.length - 4}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ActionRow({
+  items,
+  color,
+  spread,
+}: {
+  items: Array<[typeof Heart, string]>
+  color: string
+  spread?: boolean
+}) {
+  return (
+    <div className={cn('flex items-center px-2 py-1', spread ? 'justify-around' : 'justify-between', color)}>
+      {items.map(([Icon, label]) => (
+        <span key={label} className="flex items-center gap-1.5 px-1.5 py-2">
+          <Icon className="w-4 h-4 shrink-0" aria-hidden />
+          <span className="font-sans text-[12px] font-semibold">{label}</span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The post, as the account's feed will show it.
+ *
+ * One card per platform in that platform's own furniture: where it puts the
+ * name, where it cuts the text with its "more", how it crops the media, and
+ * the fields only it has (a YouTube title, a Pinterest board). The card alone,
+ * as in "Compose · Per-platform previews" in antwork.pen: no handset bezel,
+ * status bar or mocked feed of other people's posts around it. Those full
+ * simulations still exist for the posts page, which opens them in a phone
+ * frame at a size that fits one.
+ *
+ * Under the card, the character count against that platform's limit and a
+ * few notes on how the platform delivers the post.
  */
 export function ComposePreviewCard({
   post,
   account,
+  youtubeConfig,
+  pinterestPinTitle,
+  pinterestBoardId,
 }: {
   post: ScheduledPost
   account: SocialAccount
+  youtubeConfig?: YouTubePostConfig
+  pinterestPinTitle?: string
+  pinterestBoardId?: string
 }) {
   const t = useTranslations('compose.sidebar')
   const { currentWorkspace } = useWorkspace()
+  const platform = account.platform as Platform
+  const boardName = usePinterestBoardName(currentWorkspace?.id, account.id, pinterestBoardId)
   const draftText = post.content?.text?.trim() ?? ''
 
   // Show what will actually be published, not what was typed.
@@ -167,79 +655,75 @@ export function ComposePreviewCard({
   const text =
     currentWorkspace?.settings?.tagOutboundLinks && currentWorkspace.website
       ? tagPostText(draftText, {
-          platform: account.platform as Platform,
+          platform,
           website: currentWorkspace.website,
           campaignId: post.campaignId,
         })
       : draftText
-  const media = post.content?.mediaUrls ?? []
+  const media = (post.content?.mediaUrls ?? []).filter((url) => Boolean(mediaDisplayUrl(url)))
   const name = account.accountName || account.accountHandle || ''
   // LinkedIn personal accounts store the same string in both fields, so the
-  // subtitle was repeating the line directly above it: "Iker Gonzalez" over
-  // "Iker Gonzalez · now".
+  // subtitle was repeating the line directly above it.
   const shownHandle = displayHandle(account)
   const handle = shownHandle && shownHandle !== name ? shownHandle : null
 
-  const actions = PREVIEW_ACTIONS[account.platform] ?? PREVIEW_ACTIONS.linkedin
+  const props: CardProps = { account, name, handle, text, media, t }
+  const limit = PLATFORM_TEXT_LIMITS[platform]
+  // Weighted the way the platform counts (X counts every link as 23).
+  const count = validateTextForPlatform(platform, text).characterCount
+  const notes = t.has(`previewNotes.${platform}`) ? (t.raw(`previewNotes.${platform}`) as string[]) : []
+
+  let card: React.ReactNode
+  switch (platform) {
+    case 'instagram':
+      card = <InstagramCard {...props} />
+      break
+    case 'facebook':
+      card = <FacebookCard {...props} />
+      break
+    case 'x':
+      card = <XCard {...props} />
+      break
+    case 'threads':
+      card = <ThreadsCard {...props} />
+      break
+    case 'tiktok':
+      card = <TikTokCard {...props} />
+      break
+    case 'youtube':
+      card = <YouTubeCard {...props} config={youtubeConfig} />
+      break
+    case 'pinterest':
+      card = <PinterestCard {...props} pinTitle={pinterestPinTitle?.trim()} boardName={boardName} />
+      break
+    default:
+      card = <LinkedInCard {...props} />
+  }
 
   return (
-    <div className={raisedCardClass('flex flex-col gap-3 rounded-[4px] bg-paper p-[18px]')}>
-      <div className="flex items-center gap-2.5">
-        <Avatar className="w-9 h-9 shrink-0">
-          <AvatarImage src={account.profileImageUrl} alt="" />
-          <AvatarFallback className="bg-[#D8D3C9] text-ink text-[12px] font-semibold">
-            {name.charAt(0).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <div className="flex flex-col gap-0.5 min-w-0">
-          <span className="font-sans text-[13px] font-semibold text-ink truncate">{name}</span>
-          <span className="font-sans text-[11px] text-ink-muted truncate">
-            {[handle, t('previewNow')].filter(Boolean).join(' · ')}
+    <div className="flex flex-col gap-3">
+      <div className="rounded-[4px] border border-rule overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">{card}</div>
+      <div className="flex flex-col gap-1.5 px-0.5">
+        {limit !== undefined && (
+          <span
+            className={cn(
+              'self-end font-mono text-[10px]',
+              count > limit ? 'font-semibold text-danger' : 'text-[#8C857D]'
+            )}
+          >
+            {t('previewCount', { count: count.toLocaleString(), limit: limit.toLocaleString() })}
           </span>
-        </div>
-      </div>
-
-      {/* whitespace-pre-wrap, because the blank line between paragraphs is
-          something the author typed and will see on the platform. */}
-      <p className="font-sans text-[13px] leading-[21px] text-ink whitespace-pre-wrap break-words">
-        {text || t('previewEmpty')}
-      </p>
-
-      {media.length > 0 && (
-        <div className={`grid gap-1.5 ${media.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-          {media.slice(0, 4).map((url) => {
-            const src = mediaDisplayUrl(url)
-            if (!src) return null
-            // A video through next/image is a broken-image glyph — which is
-            // what this card showed for every video draft. Same element and
-            // source the media library's thumbnail uses.
-            const isVideo = resolveMediaKind({ url }) === 'video'
-            return (
-              <div key={url} className="relative aspect-video rounded-[3px] overflow-hidden bg-band">
-                {isVideo ? (
-                  <PreviewVideo src={src} />
-                ) : (
-                  <Image src={src} alt="" fill className="object-cover" unoptimized />
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      <div className="h-px bg-rule" />
-
-      {/* Left-aligned with real gaps, not `justify-between`. Spreading four
-          labelled icons across the card's width left no space between one
-          label and the next icon, so the row read as "LikeComment RepostSend".
-          It wraps rather than crushes when the rail is narrow. */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        {actions.map(({ key, Icon }) => (
-          <span key={key} className="flex items-center gap-1.5">
-            <Icon className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
-            <span className="font-sans text-[11px] text-ink-muted">{t(`previewActions.${key}`)}</span>
-          </span>
-        ))}
+        )}
+        {notes.length > 0 && (
+          <ul className="flex flex-col gap-1.5">
+            {notes.map((note) => (
+              <li key={note} className="flex gap-2 font-sans text-[11.5px] leading-[17px] text-ink-soft">
+                <span className="mt-[7px] w-1 h-1 shrink-0 rounded-full bg-flame" aria-hidden />
+                {note}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   )
