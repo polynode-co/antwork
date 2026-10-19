@@ -48,7 +48,7 @@ faqs:
   - question: "¿Puedo usar un servidor MCP de redes sociales con ChatGPT?"
     answer: "Sí, si es un servidor alojado con URL pública. Metricool dice que es una app verificada en la sección Apps de ChatGPT. Buffer, Postiz y Antwork dicen que funcionan con ChatGPT. En el resto, la página MCP del proveedor no menciona ChatGPT, así que compruébalo antes de contar con ello."
   - question: "¿Hay algún servidor MCP de redes sociales gratis?"
-    answer: "Los MCP de Buffer y de Metricool funcionan en sus planes Free. Zernio y Antwork dan gratis las dos primeras cuentas conectadas. Postiz es open source (AGPL-3.0), así que alojarlo tú no tiene coste de licencia, y sus planes alojados empiezan en 29 $ al mes."
+    answer: "Los MCP de Buffer y de Metricool funcionan en sus planes Free. Zernio da gratis las dos primeras cuentas conectadas, y el plan gratis de Antwork cubre 3 cuentas y 10 publicaciones al mes. Postiz es open source (AGPL-3.0), así que alojarlo tú no tiene coste de licencia, y sus planes alojados empiezan en 29 $ al mes."
   - question: "¿Qué servidores MCP de redes sociales puedo alojar yo mismo?"
     answer: "De los ocho, solo Postiz. Su servidor MCP arranca como parte del backend de Postiz, y su documentación indica las rutas que tu proxy inverso tiene que reenviar. Todos los demás servidores de esta página los aloja el proveedor."
 published: true
@@ -71,7 +71,7 @@ Esta página compara los ocho servidores alojados que aparecen cuando alguien pr
 
 | Servidor | Inicio de sesión | Alojado o autoalojado | Publica en | Programa | Analítica por MCP | Plan más barato con MCP | En el directorio de Claude o ChatGPT |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/es/docs/mcp) | OAuth, sin API key | Alojado | LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest | Sí | Sí, engagement por post | 2 cuentas gratis, luego 5 $ por cuenta/mes ([precios](/es/pricing)) | No listado; se añade por URL |
+| [Antwork](/es/docs/mcp) | OAuth, sin API key | Alojado | LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest | Sí | Sí, engagement por post | Gratis: 3 cuentas, 10 publicaciones al mes; Pro 19 $/mes ([precios](/es/pricing)) | No listado; se añade por URL |
 | [Buffer](https://developers.buffer.com/guides/integrations/claude.html) | OAuth, "No API key needed" | Alojado | "Every channel Buffer supports", todos los canales de Buffer ([blog](https://buffer.com/resources/how-to-post-on-social-media-from-claude/)) | Sí | Insights, según su [página del MCP](https://buffer.com/mcp) | Free: incluido en todos los planes ([página del MCP](https://buffer.com/mcp)) | Claude: aparece en Browse Connectors, según la guía de Buffer |
 | [Metricool](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) | OAuth (cabecera con API key para n8n) | Alojado | Facebook, Instagram, Threads, Pinterest, TikTok, YouTube, Twitch, Bluesky, Google Business; X es un complemento y LinkedIn no está en Free ([precios](https://metricool.com/pricing/)) | Sí (Free: hasta 20 posts) | Sí, métricas e informes | Free ([requisitos del plan](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) | ChatGPT: "verified connector" en Apps ([guía](https://help.metricool.com/how-to-connect-metricools-mcp-with-chatgpt-0lrl3)) |
 | [Postiz](https://postiz.com/mcp) | OAuth, "No API key needed" (sin API key); API key solo para su CLI y algunos conectores | Alojado, o autoalojado (AGPL-3.0) | 30 canales en su [página de precios](https://postiz.com/pricing), de LinkedIn y X a Reddit, Discord y WordPress | Sí | Sí en su conector del directorio de Claude, según su [página del MCP](https://postiz.com/mcp) | 29 $/mes (Standard, 5 canales), prueba de 7 días | Claude: un clic desde el directorio de Claude |
@@ -88,7 +88,7 @@ Esta página compara los ocho servidores alojados que aparecen cuando alguien pr
 
 Un servidor alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA, inicias sesión y conectas tus cuentas sociales una vez, sin API key en ningún momento. Publica en LinkedIn (perfiles y páginas de empresa), X, Instagram, páginas de Facebook, Threads, TikTok, YouTube y Pinterest, con imágenes, vídeo y carruseles PDF en LinkedIn. Cada publicación entra primero como borrador; programar y publicar son pasos aparte que tú pides. Antes de redactar, tu IA lee los posts recientes de esa cuenta y su engagement, así que no hay un perfil de voz que rellenar. Funciona en Claude, ChatGPT, Claude Code, Cursor, VS Code, Windsurf, Codex y Gemini CLI.
 
-<Limits>Ocho redes, así que nada de Bluesky, Reddit ni Mastodon. Sin bandeja de entrada social, sin mensajes directos, sin investigación de competidores, sin anuncios y sin opción de autoalojarlo. A partir de unas diez cuentas, el precio escalonado de Zernio (3 $ desde la cuenta 11) sale más barato que los 5 $ fijos de Antwork.</Limits>
+<Limits>Ocho redes, así que nada de Bluesky, Reddit ni Mastodon. Sin bandeja de entrada social, sin mensajes directos, sin investigación de competidores, sin anuncios y sin opción de autoalojarlo. Por encima de diez cuentas, Zernio y Antwork Pro cobran lo mismo: 3 $ por cada cuenta extra.</Limits>
 
 </Vendor>
 

@@ -100,8 +100,8 @@ export const HUB = {
   how: {
     msg: { en: 'Plan next week from our changelog for LinkedIn, X and Instagram.', es: 'Planifica la semana que viene con nuestro changelog para LinkedIn, X e Instagram.' },
     draft: {
-      en: 'We rebuilt pricing this week. You now pay per account, and the first {free} are free…',
-      es: 'Esta semana rehicimos los precios. Ahora pagas por cuenta y las {free} primeras son gratis…',
+      en: 'We rebuilt pricing this week. Two plans now, and the free one has no end date…',
+      es: 'Esta semana rehicimos los precios. Ahora hay dos planes, y el gratis no caduca…',
     },
     steps: [
       {
@@ -134,13 +134,13 @@ export const HUB = {
     bullet: { en: "Drafts start from each account's own recent posts", es: 'Los borradores parten de los posts de cada cuenta' },
     firstLabel: { en: 'LinkedIn draft', es: 'Borrador de LinkedIn' },
     first: {
-      en: 'We rebuilt pricing this week. You now pay per account, and the first {free} are free. Here is why.',
-      es: 'Esta semana rehicimos los precios. Ahora pagas por cuenta y las {free} primeras son gratis. Te cuento por qué.',
+      en: 'We rebuilt pricing this week. Two plans now, and the free one has no end date. Here is why.',
+      es: 'Esta semana rehicimos los precios. Ahora hay dos planes, y el gratis no caduca. Te cuento por qué.',
     },
     secondLabel: { en: 'X draft', es: 'Borrador de X' },
     second: {
-      en: 'New pricing in one line: first {free} accounts free, ${price} a month after that.',
-      es: 'Los precios nuevos en una línea: {free} cuentas gratis y {price} $ al mes a partir de ahí.',
+      en: 'New pricing in one line: free to start, ${price} a month for Pro.',
+      es: 'Los precios nuevos en una línea: empezar es gratis y Pro cuesta {price} $ al mes.',
     },
   },
   fanout: {
@@ -188,7 +188,7 @@ export const HUB = {
       { href: '/compare/hootsuite-alternatives', label: { en: 'Hootsuite alternatives', es: 'Alternativas a Hootsuite' } },
     ],
   },
-  offer: { en: 'Start with any {free} accounts. Pay only if you add more.', es: 'Empieza con {free} cuentas cualquiera. Paga solo si añades más.' },
+  offer: { en: 'Start with any {free} accounts. Go Pro when you post more.', es: 'Empieza con {free} cuentas cualquiera. Pásate a Pro cuando publiques más.' },
   faqTitle: { en: 'Social media scheduling, answered', es: 'Programar redes sociales, respondido' },
   faq: [
     {
@@ -201,8 +201,8 @@ export const HUB = {
     {
       q: { en: 'Is there a free social media scheduler?', es: '¿Hay algún programador de redes sociales gratis?' },
       a: {
-        en: 'Antwork is free for {free} connected accounts on any of its eight platforms, with no monthly post cap and no card. Each extra account is ${price} a month. Most networks also have a free scheduler of their own, one platform at a time.',
-        es: 'Antwork es gratis para {free} cuentas conectadas en cualquiera de sus ocho plataformas, sin tope mensual de posts y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes. La mayoría de redes tienen además su propio programador gratis, de una en una.',
+        en: 'Antwork\'s Free plan covers {free} connected accounts on any of its eight platforms and {posts} posts a month, with no card. Pro is ${price} a month for up to {pro} accounts and unlimited posts. Most networks also have a free scheduler of their own, one platform at a time.',
+        es: 'El plan Gratis de Antwork incluye {free} cuentas conectadas en cualquiera de sus ocho plataformas y {posts} posts al mes, sin tarjeta. Pro cuesta {price} $ al mes, con hasta {pro} cuentas y posts ilimitados. La mayoría de redes tienen además su propio programador gratis, de una en una.',
       },
     },
     {

@@ -11,7 +11,8 @@
  * Rules this file keeps:
  * - Every claim about Antwork is something the product does today. Numbers
  *   that already live in code are tokens, filled in by `fill()`: {chars} and
- *   {items} from platform-rules.json, {free} and {price} from billing,
+ *   {items} from platform-rules.json, {free}, {posts}, {pro}, {price} and
+ *   {trial} from the Free/Pro plans (`PLAN_COPY_VARS`),
  *   {days} from MAX_SCHEDULE_DAYS. Do not type them.
  * - Every claim about another product or platform carries a `source`.
  * - No reach, engagement or time-saved claims, and the AI helps: it never
@@ -106,8 +107,8 @@ const APPROVE_TITLE: L = { en: 'Edit what you want, approve the rest', es: 'Edit
 const FREE_FAQ = (q: L, native?: L): FaqItem => ({
   q,
   a: {
-    en: `${native ? native.en + ' ' : ''}Antwork is free for {free} connected accounts with no monthly post cap; each account after that is \${price} a month.`,
-    es: `${native ? native.es + ' ' : ''}Antwork es gratis para {free} cuentas conectadas sin tope mensual de posts; cada cuenta adicional cuesta {price} $ al mes.`,
+    en: `${native ? native.en + ' ' : ''}Antwork's Free plan covers {free} connected accounts and {posts} posts a month, with no card; Pro is \${price} a month for up to {pro} accounts and unlimited posts.`,
+    es: `${native ? native.es + ' ' : ''}El plan Gratis de Antwork incluye {free} cuentas conectadas y {posts} posts al mes, sin tarjeta; Pro cuesta {price} $ al mes, con hasta {pro} cuentas y posts ilimitados.`,
   },
 })
 
@@ -156,7 +157,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     },
     how: {
       msg: { en: 'Turn our changelog into three LinkedIn posts for next week.', es: 'Convierte nuestro changelog en tres posts de LinkedIn para la semana que viene.' },
-      draft: { en: 'We rebuilt pricing this week. You now pay per account, and the first two are free…', es: 'Esta semana rehicimos los precios. Ahora pagas por cuenta, y las dos primeras son gratis…' },
+      draft: { en: 'We rebuilt pricing this week. Two plans now, and the free one has no end date…', es: 'Esta semana rehicimos los precios. Ahora hay dos planes, y el gratis no caduca…' },
       steps: [
         { title: { en: 'Tell your AI what happened', es: 'Cuéntale a tu IA qué ha pasado' }, body: { en: 'A launch, a lesson, a hire. One sentence in ChatGPT or Claude is enough to start.', es: 'Un lanzamiento, una lección, una contratación. Una frase en ChatGPT o Claude basta para empezar.' } },
         { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent LinkedIn posts, so they sound like you. Nothing goes out until you say so.', es: 'Los borradores parten de tus últimos posts de LinkedIn, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
@@ -248,7 +249,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       href: '/compare/antwork-vs-buffer',
       label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
     },
-    offer: { en: 'Start with your profile and your company Page. Pay only if you add more.', es: 'Empieza con tu perfil y tu página de empresa. Paga solo si añades más.' },
+    offer: { en: 'Start with your profile, your company Page and one more account. Go Pro when you post more.', es: 'Empieza con tu perfil, tu página de empresa y una cuenta más. Pásate a Pro cuando publiques más.' },
     final: {
       headline: { en: 'Your next LinkedIn week is one message away.', es: 'Tu próxima semana en LinkedIn está a un mensaje.' },
       sub: { en: 'Connect LinkedIn, tell your AI what happened, approve the week.', es: 'Conecta LinkedIn, cuéntale a tu IA qué ha pasado y aprueba la semana.' },
@@ -378,7 +379,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       href: '/compare/antwork-vs-buffer',
       label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
     },
-    offer: { en: 'Start with Instagram and one more account. Pay only if you add more.', es: 'Empieza con Instagram y una cuenta más. Paga solo si añades más.' },
+    offer: { en: 'Start with Instagram and two more accounts. Go Pro when you post more.', es: 'Empieza con Instagram y dos cuentas más. Pásate a Pro cuando publiques más.' },
     final: {
       headline: { en: 'Your next Instagram week is one message away.', es: 'Tu próxima semana en Instagram está a un mensaje.' },
       sub: { en: 'Connect Instagram, tell your AI what you are posting, approve the week.', es: 'Conecta Instagram, cuéntale a tu IA qué vas a publicar y aprueba la semana.' },
@@ -435,7 +436,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       title: { en: 'Next week', es: 'La semana que viene' },
       meta: { en: '3 scheduled', es: '3 programados' },
       items: [
-        { en: 'New pricing page is live. Two accounts free.', es: 'Nueva página de precios. Dos cuentas gratis.' },
+        { en: 'New pricing page is live. Free to start.', es: 'Nueva página de precios. Empezar es gratis.' },
         { en: 'Fixed: exports now keep your timezone.', es: 'Arreglado: las exportaciones mantienen tu zona horaria.' },
         { en: 'What we got wrong about onboarding', es: 'Lo que hicimos mal con el onboarding' },
       ],
@@ -490,7 +491,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       href: '/compare/antwork-vs-buffer',
       label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
     },
-    offer: { en: 'Start with X and one more account. Pay only if you add more.', es: 'Empieza con X y una cuenta más. Paga solo si añades más.' },
+    offer: { en: 'Start with X and two more accounts. Go Pro when you post more.', es: 'Empieza con X y dos cuentas más. Pásate a Pro cuando publiques más.' },
     final: {
       headline: { en: 'Your next week on X is one message away.', es: 'Tu próxima semana en X está a un mensaje.' },
       sub: { en: 'Connect X, tell your AI what is new, approve the week.', es: 'Conecta X, cuéntale a tu IA qué hay de nuevo y aprueba la semana.' },
@@ -601,7 +602,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       href: '/compare/antwork-vs-buffer',
       label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
     },
-    offer: { en: 'Start with two Pages, or a Page and Instagram. Pay only if you add more.', es: 'Empieza con dos páginas, o una página e Instagram. Paga solo si añades más.' },
+    offer: { en: 'Start with two Pages and Instagram. Go Pro when you post more.', es: 'Empieza con dos páginas e Instagram. Pásate a Pro cuando publiques más.' },
     final: {
       headline: { en: 'Your Page\'s next week is one message away.', es: 'La próxima semana de tu página está a un mensaje.' },
       sub: { en: 'Connect your Page, tell your AI what is happening, approve the week.', es: 'Conecta tu página, cuéntale a tu IA qué pasa y aprueba la semana.' },
@@ -708,7 +709,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       href: '/compare/antwork-vs-metricool',
       label: { en: 'Antwork vs Metricool', es: 'Antwork vs Metricool' },
     },
-    offer: { en: 'Start with TikTok and one more account. Pay only if you add more.', es: 'Empieza con TikTok y una cuenta más. Paga solo si añades más.' },
+    offer: { en: 'Start with TikTok and two more accounts. Go Pro when you post more.', es: 'Empieza con TikTok y dos cuentas más. Pásate a Pro cuando publiques más.' },
     final: {
       headline: { en: 'Your next week of TikToks is one message away.', es: 'Tu próxima semana de TikToks está a un mensaje.' },
       sub: { en: 'Connect TikTok, tell your AI about each video, approve the week.', es: 'Conecta TikTok, cuéntale a tu IA cada vídeo y aprueba la semana.' },
@@ -809,7 +810,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         { en: 'One calendar with your other accounts', es: 'Un calendario con tus otras cuentas' },
       ],
     },
-    offer: { en: 'Start with your channel and one more account. Pay only if you add more.', es: 'Empieza con tu canal y una cuenta más. Paga solo si añades más.' },
+    offer: { en: 'Start with your channel and two more accounts. Go Pro when you post more.', es: 'Empieza con tu canal y dos cuentas más. Pásate a Pro cuando publiques más.' },
     final: {
       headline: { en: 'Your next week of uploads is one message away.', es: 'Tu próxima semana de subidas está a un mensaje.' },
       sub: { en: 'Connect YouTube, tell your AI about each video, approve the week.', es: 'Conecta YouTube, cuéntale a tu IA cada vídeo y aprueba la semana.' },
@@ -915,7 +916,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       href: '/compare/buffer-alternatives',
       label: { en: 'Buffer alternatives', es: 'Alternativas a Buffer' },
     },
-    offer: { en: 'Start with Pinterest and one more account. Pay only if you add more.', es: 'Empieza con Pinterest y una cuenta más. Paga solo si añades más.' },
+    offer: { en: 'Start with Pinterest and two more accounts. Go Pro when you post more.', es: 'Empieza con Pinterest y dos cuentas más. Pásate a Pro cuando publiques más.' },
     final: {
       headline: { en: 'Your next week of pins is one message away.', es: 'Tu próxima semana de pines está a un mensaje.' },
       sub: { en: 'Connect Pinterest, tell your AI what you are pinning, approve the week.', es: 'Conecta Pinterest, cuéntale a tu IA qué vas a pinear y aprueba la semana.' },
@@ -1024,7 +1025,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       href: '/compare/antwork-vs-buffer',
       label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
     },
-    offer: { en: 'Start with Threads and one more account. Pay only if you add more.', es: 'Empieza con Threads y una cuenta más. Paga solo si añades más.' },
+    offer: { en: 'Start with Threads and two more accounts. Go Pro when you post more.', es: 'Empieza con Threads y dos cuentas más. Pásate a Pro cuando publiques más.' },
     final: {
       headline: { en: 'Your next week on Threads is one message away.', es: 'Tu próxima semana en Threads está a un mensaje.' },
       sub: { en: 'Connect Threads, tell your AI what is new, approve the week.', es: 'Conecta Threads, cuéntale a tu IA qué hay de nuevo y aprueba la semana.' },
@@ -1066,10 +1067,10 @@ export const SOCIAL_COMMON = {
   edit: { en: 'Edit', es: 'Editar' },
   approve: { en: 'Approve', es: 'Aprobar' },
   approveEvery: { en: 'You approve every post before it is scheduled', es: 'Apruebas cada post antes de programarlo' },
-  offerUnit: { en: 'for your first {free} accounts', es: 'por tus primeras {free} cuentas' },
+  offerUnit: { en: 'for {free} accounts and {posts} posts a month', es: 'con {free} cuentas y {posts} posts al mes' },
   offerBody: {
-    en: 'After that it is ${price} a month per connected account. No monthly post cap on any account, no seats, no card to start.',
-    es: 'Después, {price} $ al mes por cuenta conectada. Sin tope mensual de posts en ninguna cuenta, sin usuarios que pagar, sin tarjeta para empezar.',
+    en: 'Pro is ${price} a month for up to {pro} accounts and unlimited posts, and every new account starts with {trial} days of it. No seats, no card to start.',
+    es: 'Pro cuesta {price} $ al mes, con hasta {pro} cuentas y posts ilimitados, y cada cuenta nueva empieza con {trial} días de Pro. Sin usuarios que pagar, sin tarjeta para empezar.',
   },
   seePricing: { en: 'See pricing', es: 'Ver precios' },
   faqTitle: { en: 'Scheduling on {platform}, answered', es: 'Programar en {platform}, respondido' },

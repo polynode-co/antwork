@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata, faqStructuredData, breadcrumbStructuredData, siteConfig } from '@/lib/seo';
 import { AgenciesSolution } from '@/components/solutions/pages/agencies-solution';
 import { StructuredData } from '@/components/seo/structured-data';
+import { PLANS } from '@/lib/billing/entitlements';
 
 export const revalidate = 3600;
 
@@ -151,7 +152,7 @@ const CONTENT = {
         { value: '3.8%', label: 'Engagement' },
         { value: '11', label: 'Accounts' },
       ],
-      note: 'Numbers come back per account, refreshed from each platform every six hours, and on demand when you ask for a fresh read.',
+      note: 'Numbers come back per account, re-read from each platform on a schedule that follows each post as it settles.',
     },
     faq: {
       title: 'What agencies ask first',
@@ -164,7 +165,7 @@ const CONTENT = {
         {
           question: 'How many clients can I run?',
           answer:
-            'There is no cap on workspaces and no monthly post cap. You pay per connected account: two are free, then $5 a month each, so the bill grows with your roster rather than with seats.',
+            `There is no cap on workspaces, on any plan. Free covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month. Pro is $${PLANS.pro.monthlyUsd} a month for up to ${PLANS.pro.accounts} accounts and unlimited posts, then $${PLANS.pro.extraAccountMonthlyUsd} a month for each account above ${PLANS.pro.accounts}, so the bill grows with your roster rather than with seats.`,
         },
         {
           question: 'Can one client see another?',
@@ -189,8 +190,8 @@ const CONTENT = {
       ],
     },
     cta: {
-      title: 'Add your first two clients free',
-      description: 'Two connected accounts free, no monthly post cap, no card. Enough to run one client end to end before you decide.',
+      title: 'Run your first client free',
+      description: `Free for ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, no card, and every new account starts with ${PLANS.trialDays} days of Pro. Enough to run one client end to end before you decide.`,
       button: 'Start free',
     },
   },
@@ -270,7 +271,7 @@ const CONTENT = {
         { value: '3,8%', label: 'Interacción' },
         { value: '11', label: 'Cuentas' },
       ],
-      note: 'Los números llegan por cuenta, actualizados desde cada plataforma cada seis horas, y al momento cuando pides una lectura nueva.',
+      note: 'Los números llegan por cuenta, leídos de nuevo desde cada plataforma con una frecuencia que sigue a cada post mientras se asienta.',
     },
     faq: {
       title: 'Lo que preguntan las agencias',
@@ -283,7 +284,7 @@ const CONTENT = {
         {
           question: '¿Cuántos clientes puedo llevar?',
           answer:
-            'No hay límite de espacios ni tope mensual de posts. Pagas por cuenta conectada: dos son gratis y después 5 $ al mes cada una, así que la factura crece con tu cartera y no con usuarios.',
+            `No hay límite de espacios en ningún plan. Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes. Pro cuesta ${PLANS.pro.monthlyUsd} $ al mes, con hasta ${PLANS.pro.accounts} cuentas y posts ilimitados, y ${PLANS.pro.extraAccountMonthlyUsd} $ al mes por cada cuenta por encima de ${PLANS.pro.accounts}, así que la factura crece con tu cartera y no con usuarios.`,
         },
         {
           question: '¿Puede un cliente ver a otro?',
@@ -308,8 +309,8 @@ const CONTENT = {
       ],
     },
     cta: {
-      title: 'Añade tus dos primeros clientes gratis',
-      description: 'Dos cuentas conectadas gratis, sin tope mensual de posts, sin tarjeta. Suficiente para llevar un cliente de principio a fin antes de decidir.',
+      title: 'Lleva tu primer cliente gratis',
+      description: `Gratis para ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta, y cada cuenta nueva empieza con ${PLANS.trialDays} días de Pro. Suficiente para llevar un cliente de principio a fin antes de decidir.`,
       button: 'Empieza gratis',
     },
   },

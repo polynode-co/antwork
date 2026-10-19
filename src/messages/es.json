@@ -1110,7 +1110,7 @@
             {
               "id": "linkedin-profile-and-pages",
               "title": "LinkedIn añadió mi perfil y la página de mi empresa",
-              "body": "Un solo inicio de sesión en LinkedIn puede traer tu perfil personal y las páginas que gestionas, y cada una que conectes cuenta como una cuenta. Tus primeras {allowance} cuentas son gratis y el selector solo marca las que caben, así que desmarca lo que no quieras antes de confirmar. Puedes desconectar una cuenta desde Conexiones cuando quieras."
+              "body": "Un solo inicio de sesión en LinkedIn puede traer tu perfil personal y las páginas que gestionas, y cada una que conectes cuenta como una cuenta. Gratis incluye {allowance} cuentas y Pro hasta {proAccounts}, y el selector solo marca las que caben, así que desmarca lo que no quieras antes de confirmar. Puedes desconectar una cuenta desde Conexiones cuando quieras."
             },
             {
               "id": "platform-did-not-accept-sign-in",
@@ -5057,7 +5057,7 @@
           },
           {
             "question": "¿Es gratis?",
-            "answer": "Sí. Tus dos primeras cuentas conectadas son gratis para siempre, sin límite mensual de posts. A partir de dos cuentas son 5 $ por cuenta al mes. Para escribir usas tu propia suscripción de IA."
+            "answer": "Sí. El plan Gratis cuesta 0 $ e incluye 3 cuentas sociales y 10 publicaciones al mes, y las cuentas nuevas empiezan con 14 días de Pro, sin tarjeta. Pro cuesta 19 $ al mes, con hasta 10 cuentas y publicaciones ilimitadas. Para escribir usas tu propia suscripción de IA."
           },
           {
             "question": "¿En qué se diferencia de otras herramientas de escritura con IA?",
@@ -5194,7 +5194,7 @@
           },
           {
             "question": "¿Hay un programador de redes sociales gratis?",
-            "answer": "Sí, y no es una prueba. Tus 2 primeras cuentas son gratis para siempre, sin límite mensual de posts y con todas las funciones: programación multiplataforma, calendario de contenido, analítica y publicación en las 8 plataformas. Sin tarjeta. Cada cuenta a partir de la segunda cuesta 5 $ al mes, y desconectar una baja la factura."
+            "answer": "Sí. El plan Gratis no caduca: 3 cuentas sociales y 10 publicaciones al mes, con programación multiplataforma, calendario de contenido, analítica y publicación en las 8 plataformas. Sin tarjeta. Además, las cuentas nuevas empiezan con 14 días de Pro, y Pro cuesta 19 $ al mes, con hasta 10 cuentas y publicaciones ilimitadas."
           },
           {
             "question": "¿Cómo ahorra tiempo la automatización de redes sociales?",
@@ -5278,7 +5278,7 @@
       },
       "cta": {
         "title": "Las herramientas te dicen cuándo. Antwork lo hace.",
-        "description": "Crea, programa y publica en las ocho plataformas desde el asistente de IA en el que ya trabajas. Dos cuentas gratis, sin tarjeta.",
+        "description": "Crea, programa y publica en las ocho plataformas desde el asistente de IA en el que ya trabajas. Gratis para 3 cuentas, sin tarjeta.",
         "ctaText": "Empezar gratis"
       },
       "moreFreeTools": {
@@ -5421,7 +5421,7 @@
       "cta": {
         "bottom": {
           "title": "Deja de recalcularlo a mano.",
-          "description": "Antwork mide la interacción de cada publicación que publica, en las ocho redes, y reporta la tasa como tendencia. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork mide la interacción de cada publicación que publica, en las ocho redes, y reporta la tasa como tendencia. Gratis para 3 cuentas, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -5625,7 +5625,7 @@
       "cta": {
         "bottom": {
           "title": "Escríbelo una vez. Deja que tu IA lo ajuste a cada red.",
-          "description": "Antwork conoce el límite de cada plataforma y se adapta al publicar, en las ocho redes, desde el asistente en el que ya trabajas. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork conoce el límite de cada plataforma y se adapta al publicar, en las ocho redes, desde el asistente en el que ya trabajas. Gratis para 3 cuentas, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -5757,7 +5757,7 @@
       "cta": {
         "bottom": {
           "title": "Una bio con estilo es una línea. Publicar es el trabajo.",
-          "description": "Antwork escribe con tu propia voz y publica en las ocho redes desde el asistente de IA que ya usas. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork escribe con tu propia voz y publica en las ocho redes desde el asistente de IA que ya usas. Gratis para 3 cuentas, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -5896,7 +5896,7 @@
       "cta": {
         "bottom": {
           "title": "El tamaño correcto en cada red, sin la lista de comprobación.",
-          "description": "Antwork publica en las ocho redes desde tu asistente de IA, así que los tamaños son una cosa menos que recordar. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork publica en las ocho redes desde tu asistente de IA, así que los tamaños son una cosa menos que recordar. Gratis para 3 cuentas, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -6415,7 +6415,7 @@
       "cta": {
         "bottom": {
           "title": "¿Ya tienes tu franja? Deja que tu IA la aproveche.",
-          "description": "Antwork programa la publicación y la publica a la hora que elijas, desde el mismo asistente en el que ya trabajas. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork programa la publicación y la publica a la hora que elijas, desde el mismo asistente en el que ya trabajas. Gratis para 3 cuentas, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -7202,7 +7202,7 @@
       "copied": "Copiado",
       "worksIn": "Funciona en Claude, ChatGPT y otros asistentes de IA",
       "more": "+ {count} más",
-      "finePrint": "Dos cuentas gratis · sin tarjeta"
+      "finePrint": "Gratis para 3 cuentas · sin tarjeta"
     },
     "linkedinFormatter": {
       "title": "Formateador de texto para LinkedIn",
@@ -7301,7 +7301,7 @@
       "cta": {
         "bottom": {
           "title": "Escríbelo aquí. Publícalo desde tu IA.",
-          "description": "Antwork escribe, programa y publica en LinkedIn desde Claude, ChatGPT y otros asistentes de IA, con tu propio estilo. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork escribe, programa y publica en LinkedIn desde Claude, ChatGPT y otros asistentes de IA, con tu propio estilo. Gratis para 3 cuentas, sin tarjeta.",
           "ctaText": "Empieza gratis"
         }
       }
@@ -7403,7 +7403,7 @@
       "cta": {
         "bottom": {
           "title": "Escríbelo una vez. Publícalo desde tu IA.",
-          "description": "Antwork redacta, programa y publica en X desde Claude, ChatGPT y otros asistentes de IA, con tu propia voz. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork redacta, programa y publica en X desde Claude, ChatGPT y otros asistentes de IA, con tu propia voz. Gratis para 3 cuentas, sin tarjeta.",
           "ctaText": "Empieza gratis"
         }
       }
@@ -7514,14 +7514,14 @@
           },
           {
             "question": "¿Puede Antwork publicarlas en este orden?",
-            "answer": "Sí. Conecta Instagram y tu asistente de IA, Claude, ChatGPT u otro, y pídele que programe las publicaciones en el orden que has planificado. Dos cuentas gratis, sin tarjeta."
+            "answer": "Sí. Conecta Instagram y tu asistente de IA, Claude, ChatGPT u otro, y pídele que programe las publicaciones en el orden que has planificado. Gratis para 3 cuentas, sin tarjeta."
           }
         ]
       },
       "cta": {
         "bottom": {
           "title": "Planifícalo aquí. Publícalo desde tu IA.",
-          "description": "Antwork programa y publica en Instagram desde Claude, ChatGPT y otros asistentes de IA, en el orden que has planificado. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork programa y publica en Instagram desde Claude, ChatGPT y otros asistentes de IA, en el orden que has planificado. Gratis para 3 cuentas, sin tarjeta.",
           "ctaText": "Empieza gratis"
         }
       }
@@ -7702,14 +7702,14 @@
           },
           {
             "question": "¿Es gratis?",
-            "answer": "Sí. La lista es gratis y no pide registro. Antwork es gratis para 2 cuentas conectadas sin tope mensual de posts; cada cuenta adicional cuesta 5 $ al mes."
+            "answer": "Sí. La lista es gratis y no pide registro. Antwork tiene un plan Gratis con 3 cuentas conectadas y 10 publicaciones al mes; Pro cuesta 19 $ al mes, con hasta 10 cuentas y publicaciones ilimitadas."
           }
         ]
       },
       "cta": {
         "bottom": {
           "title": "Elige la idea. Tu IA la redacta.",
-          "description": "Antwork conecta ChatGPT, Claude y otras apps de IA con tus redes sociales, así que una idea se convierte en un borrador con tu voz y luego en un post programado. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork conecta ChatGPT, Claude y otras apps de IA con tus redes sociales, así que una idea se convierte en un borrador con tu voz y luego en un post programado. Gratis para 3 cuentas, sin tarjeta.",
           "ctaText": "Empieza gratis"
         }
       }
@@ -7738,7 +7738,7 @@
     "sidebarTitle": "Publica desde tu IA, con tu propia voz.",
     "sidebarDescription": "Conecta Claude o ChatGPT una vez. Los borradores parten de tus publicaciones recientes y nada sale hasta que lo apruebas.",
     "sidebarButton": "Empieza gratis",
-    "sidebarFine": "Gratis para 2 cuentas sociales. Sin tarjeta y sin API key.",
+    "sidebarFine": "Gratis para 3 cuentas sociales. Sin tarjeta y sin API key.",
     "inThisGuide": "En esta guía",
     "tocSummary": "{label} · {count, plural, one {# sección} other {# secciones}}",
     "percentRead": "{percent}% leído",
@@ -7938,7 +7938,7 @@
       "worksWithAi": "Funciona con tu IA",
       "postsTo": "Publica en",
       "startFree": "Empieza gratis",
-      "ctaFine": "Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.",
+      "ctaFine": "Gratis para 3 cuentas sociales. Sin tarjeta y sin clave de API.",
       "ctaEyebrow": "Cuando quieras",
       "ctaTitle": "Tu próxima semana de posts está a un mensaje.",
       "ctaBody": "Conecta tus cuentas, cuéntale a tu IA qué viene y aprueba la semana.",
@@ -7964,8 +7964,8 @@
       "decoDrafted": "Redactado por tu IA"
     },
     "pricing": {
-      "headline": "Dos cuentas gratis.\nDespués, $5 al mes cada una.",
-      "description": "Sin niveles ni asientos. La factura sigue las cuentas sociales que conectes; no se mide nada más.",
+      "headline": "Empieza gratis.\nPro cuesta {price} $ al mes.",
+      "description": "Gratis incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro incluye hasta {pro} cuentas y publicaciones ilimitadas. Cada cuenta nueva empieza con {trial} días de Pro, sin tarjeta.",
       "fullLink": "Ver precios completos y FAQ"
     },
     "videoShowcase": {
@@ -7996,7 +7996,7 @@
         "calendar": "Toda tu semana, de un vistazo.",
         "analytics": "Después, mira qué funcionó. Impresiones, interacciones, tus mejores posts y las horas en las que aparece tu audiencia. Elige cualquier rango y todas las gráficas lo siguen.",
         "setup": "Configurarlo son dos conexiones. Tu cuenta social y la IA que ya pagas. Claude, ChatGPT, Cursor, la que uses.",
-        "end": "Tus dos primeras cuentas son gratis. antwork.io"
+        "end": "3 cuentas gratis. antwork.io"
       },
       "seek": "Avanzar en la demo"
     },
@@ -8122,50 +8122,11 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRECIOS · POR CUENTA",
-      "headline": "Dos cuentas gratis.\n$5 al mes por cada una más.",
-      "description": "Sin niveles que comparar. Los borradores, los espacios de trabajo, las plataformas y la voz basada en tus propias publicaciones son ilimitados desde el primer día, y no hay tope mensual de publicaciones.",
-      "trust": "No hace falta tarjeta. Las primeras {free} cuentas son gratis para siempre.",
+      "eyebrow": "PRECIOS · GRATIS Y PRO",
+      "headline": "Gratis para {free} cuentas.\nPro por {price} $ al mes.",
+      "description": "Cada cuenta nueva empieza con {trial} días de Pro, sin tarjeta. Después sigues en Gratis salvo que pases a Pro. Los espacios de trabajo, los borradores y las ocho plataformas vienen en los dos planes.",
+      "trust": "Sin tarjeta para empezar. El plan Gratis no caduca.",
       "cta": "Empieza gratis",
-      "calculator": {
-        "label": "¿Cuántas cuentas sociales?",
-        "free": "gratis",
-        "priceEyebrow": "Tu precio",
-        "perMonth": "/mes",
-        "formulaPaid": "{count} × ${price}",
-        "formulaTotal": "${total} / mes",
-        "cta": "Empieza gratis",
-        "decrease": "Una cuenta menos",
-        "increase": "Una cuenta más",
-        "more": "+{count, number} más",
-        "features": {
-          "posts": {
-            "title": "Sin tope mensual de publicaciones",
-            "sub": "Gratis: hasta 15 publicaciones al día por cuenta en X, 50 en Threads e Instagram"
-          },
-          "ai": {
-            "title": "Desde tu IA",
-            "sub": "Claude, ChatGPT, Cursor…"
-          },
-          "leave": {
-            "title": "Vete cuando quieras",
-            "sub": "la factura baja ese mismo día"
-          }
-        },
-        "unit": "{count, plural, one {cuenta} other {cuentas}}",
-        "hint": "Una cuenta es un perfil: una página de LinkedIn, un usuario de X, un Instagram. {free} son gratis, para siempre.",
-        "total": "Total",
-        "freeNote": "{count, plural, one {Esta cuenta es} other {Las dos cuentas son}} gratis. Sin tarjeta, sin fecha límite.",
-        "reassure": "Sin tarjeta. Tardas un minuto."
-      },
-      "priceList": {
-        "eyebrow": "La lista de precios completa",
-        "accounts": "{count, plural, =1 {1 cuenta} other {# cuentas}}",
-        "free": "Gratis",
-        "ceiling": "Más de {ceiling, number} cuentas",
-        "ceilingValue": "Habla con nosotros",
-        "note": "Añade una cuenta y la factura sube ${price}, prorrateado ese mismo día. Quítala y vuelve a bajar, y los días no usados quedan como crédito de Antwork para futuras facturas. No hay nada más que cancelar."
-      },
       "strip": {
         "drivenFrom": "Se maneja desde",
         "postedTo": "Publica en"
@@ -8178,15 +8139,15 @@
         },
         "q2": {
           "q": "¿Cómo funcionan los precios?",
-          "a": "Pagas por cuenta social conectada y por mes. Las dos primeras son gratis y cada cuenta a partir de ahí cuesta $5 al mes. No hay planes que elegir ni asientos: todas las funciones se aplican a todas las cuentas."
+          "a": "Dos planes. Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro cuesta {price} $ al mes o {yearly} $ al año, con hasta {pro} cuentas, publicaciones ilimitadas y límites diarios más altos; cada cuenta por encima de {pro} cuesta {extra} $ al mes. No hay asientos y los espacios de trabajo son ilimitados en los dos."
         },
         "q3": {
           "q": "¿Qué cuenta como cuenta conectada?",
           "a": "Un perfil social conectado a un espacio de trabajo. Una página de empresa de LinkedIn y un perfil personal de LinkedIn son dos cuentas. El mismo perfil conectado a dos espacios de trabajo también son dos."
         },
         "q4": {
-          "q": "¿Puedo dejar de pagar por una cuenta?",
-          "a": "Sí. Desconéctala y deja de facturarse ese mismo día. Los días no usados pasan a ser crédito en tu cuenta de Antwork para futuras facturas; no se reembolsan a tu tarjeta. Sin penalización, sin permanencia y sin nada que degradar: el precio sigue simplemente a lo que tengas conectado."
+          "q": "¿Puedo cancelar Pro?",
+          "a": "Sí, cuando quieras. Cuando termina Pro pasas a Gratis, sin penalización ni permanencia. No se borra nada: las cuentas por encima de {free} se pausan (siguen conectadas pero no publican) hasta que vuelvas a Pro o desconectes otras."
         },
         "q5": {
           "q": "¿Puedo cambiar de IA sin perder mi trabajo?",
@@ -8194,21 +8155,69 @@
         },
         "q6": {
           "q": "¿Hay límite de publicaciones o espacios de trabajo?",
-          "a": "Los borradores, los espacios de trabajo, las campañas y los medios son ilimitados, y no hay tope mensual de publicaciones. Cada cuenta conectada puede publicar hasta un máximo diario por plataforma, por ejemplo 15 al día en X y 50 en Threads e Instagram, fijado por lo que toleran las propias plataformas. Las cuentas de pago tienen límites más altos. Cada cuenta puede tener además hasta 100 publicaciones programadas a la vez, o 1.000 en un plan de pago. La tabla completa está en la página de Límites."
+          "a": "Gratis incluye {posts} publicaciones al mes, contando cada publicación programada o publicada; los borradores no cuentan. Pro no tiene límite mensual. Los borradores, los espacios de trabajo, las campañas y los medios son ilimitados en los dos planes. Cada cuenta conectada puede publicar además hasta un máximo diario por plataforma, fijado por lo que toleran las propias plataformas: en Gratis son 15 publicaciones al día en X y 50 en Threads e Instagram, y Pro tiene límites más altos. Cada cuenta puede tener hasta 100 publicaciones programadas a la vez en Gratis, o 1.000 en Pro. La tabla completa está en la página de Límites."
         },
         "q7": {
           "q": "¿Cómo se paga?",
-          "a": "Con tarjeta, a través de Stripe. La facturación es mensual y sigue las cuentas que hayas tenido conectadas durante el periodo."
+          "a": "Con tarjeta, a través de Stripe. Pro se factura al mes o al año; el plan anual cuesta {yearly} $, dos meses gratis."
         },
         "q8": {
           "q": "¿Necesito ser desarrollador?",
           "a": "No. Antwork funciona desde cualquier cliente de IA compatible con MCP — Claude, ChatGPT, Cursor — y desde la aplicación web de Antwork si prefieres no usar una IA."
+        },
+        "q9": {
+          "q": "¿Qué pasa cuando termina la prueba?",
+          "a": "Cada cuenta nueva tiene {trial} días de Pro sin tarjeta. El día {trial} pasa a Gratis salvo que te quedes en Pro. No se borra nada: si hay más de {free} cuentas conectadas, las que sobran se pausan (siguen conectadas pero no publican) hasta que pases a Pro o desconectes otras."
         }
       },
       "closing": {
         "headline": "¿Listo para empezar?",
-        "sub": "{free} cuentas gratis. No hace falta tarjeta.",
+        "sub": "Empieza con {trial} días de Pro. No hace falta tarjeta.",
         "docs": "Ver documentación"
+      },
+      "plans": {
+        "intervalLabel": "Periodo de facturación",
+        "monthly": "Mensual",
+        "yearly": "Anual",
+        "perMonth": "/mes",
+        "perYear": "/año",
+        "yearlySaving": "2 meses gratis",
+        "free": {
+          "name": "Gratis",
+          "tagline": "Para una marca que empieza a coger ritmo.",
+          "features": {
+            "accounts": "{free} cuentas sociales",
+            "posts": "{posts} publicaciones al mes, programadas o publicadas",
+            "workspaces": "Espacios de trabajo y borradores ilimitados",
+            "ai": "Borradores desde Claude, ChatGPT y otros asistentes de IA",
+            "caps": "Límites diarios de publicación estándar"
+          },
+          "cta": "Empieza gratis",
+          "reassure": "Sin tarjeta. Tardas un minuto."
+        },
+        "pro": {
+          "name": "Pro",
+          "tagline": "Para publicar a diario y en más cuentas.",
+          "features": {
+            "accounts": "Hasta {pro} cuentas sociales",
+            "posts": "Publicaciones ilimitadas",
+            "caps": "Límites diarios de publicación más altos",
+            "workspaces": "Espacios de trabajo y borradores ilimitados",
+            "extraMonthly": "Cada cuenta por encima de {pro}: {extra} $ al mes",
+            "extraYearly": "Cada cuenta por encima de {pro}: {extraYearly} $ al año"
+          },
+          "cta": "Hazte Pro",
+          "reassure": "O empieza gratis: las cuentas nuevas tienen {trial} días de Pro, sin tarjeta."
+        },
+        "finePrint": {
+          "eyebrow": "El resto de la lista de precios",
+          "trialTitle": "{trial} días de Pro, sin tarjeta",
+          "trialBody": "Cada registro nuevo empieza en Pro. El día {trial} pasa a Gratis salvo que te quedes en Pro. Las cuentas por encima de {free} se pausan: siguen conectadas, no publican y nunca se borran.",
+          "extraTitle": "Más de {pro} cuentas",
+          "extraBody": "En Pro, cada cuenta por encima de {pro} cuesta {extra} $ al mes, o {extraYearly} $ al año con el plan anual.",
+          "ceiling": "Más de {ceiling, number} cuentas",
+          "ceilingValue": "Habla con nosotros"
+        }
       }
     },
     "calendarDemo": {
@@ -8342,7 +8351,8 @@
     "nextBody": "Conecta la cuenta en la que publicará {client}. Las {free} primeras son gratis.",
     "nextBodyIncluded": "Conecta la cuenta en la que publicará {client}.",
     "allow": "Permitir {client}",
-    "freeNote": "Empezar es gratis. Tus {free} primeras cuentas sociales son gratis."
+    "freeNote": "Empezar es gratis, con {trial} días de Pro. Sin tarjeta.",
+    "nextBodyPlans": "Conecta la cuenta en la que publicará {client}. Tu plan incluye {limit, plural, one {# cuenta} other {# cuentas}}."
   },
   "connections": {
     "title": "Conexiones",
@@ -8360,7 +8370,8 @@
       "title": "Tus cuentas sociales",
       "body": "Conecta las cuentas en las que quieras publicar. Antwork también lee las publicaciones recientes de cada cuenta para aprender cómo escribes.",
       "pricing": "Las 2 primeras gratis · $5/mes después",
-      "pricingIncluded": "Todas las cuentas incluidas"
+      "pricingIncluded": "Todas las cuentas incluidas",
+      "pricingPlans": "{limit, plural, one {# cuenta} other {# cuentas}} en tu plan"
     },
     "setup": {
       "connected": "Conectada",
@@ -8438,7 +8449,7 @@
       "timezoneLabel": "ZONA HORARIA",
       "timezoneHint": "Las horas programadas se interpretan en esta zona.",
       "billingTitle": "Los espacios son gratis. Las cuentas no.",
-      "billingBody": "Cada espacio tiene sus propias cuentas conectadas, voz y calendario. Tus dos primeras cuentas son gratis en todos los espacios; a partir de ahí, 5 $ al mes cada una.",
+      "billingBody": "Cada espacio tiene sus propias cuentas conectadas, voz y calendario. Las cuentas se cuentan una vez entre todos tus espacios, así que un espacio nuevo nunca cuesta nada.",
       "footerNote": "Puedes cambiarle el nombre más adelante.",
       "cancel": "Cancelar",
       "submit": "Crear espacio",
@@ -8555,7 +8566,7 @@
       "limits": {
         "name": "Límites",
         "lede": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir. Cuentas, límites diarios y de cola, tamaños de subida y estados.",
-        "meta": "2 cuentas gratis · derivado del código"
+        "meta": "Límites de Gratis y Pro · derivado del código"
       },
       "index": {
         "name": "Resumen",
@@ -8653,7 +8664,7 @@
   "docsLimits": {
     "meta": {
       "title": "Límites y cuotas — Documentación de Antwork",
-      "description": "Cuentas incluidas, límites diarios y de cola por cuenta, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
+      "description": "Qué incluyen los planes Gratis y Pro, límites diarios y de cola por cuenta, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
     },
     "header": {
       "eyebrow": "Documentación",
@@ -8663,11 +8674,11 @@
       "breadcrumbRoot": "Documentación",
       "breadcrumbCurrent": "Límites",
       "chips": {
-        "allowanceLabel": "Cuentas gratuitas",
-        "postsLabel": "Publicaciones",
+        "allowanceLabel": "Cuentas en Gratis",
+        "postsLabel": "Publicaciones en Gratis",
         "sourceLabel": "Origen",
         "sourceValue": "Derivado",
-        "postsValue": "Tope diario por cuenta"
+        "postsValue": "{posts} al mes"
       },
       "tocHelp": {
         "title": "Números, no estimaciones",
@@ -8675,22 +8686,23 @@
       }
     },
     "accounts": {
-      "title": "Cuentas conectadas",
-      "meta": "{count} incluidas",
-      "intro": "Cada espacio de trabajo incluye {count} cuentas sociales conectadas sin coste. No hay periodo de prueba ni hace falta tarjeta para llegar a ese número. Lo único que pagas son las cuentas conectadas. Las publicaciones no tienen cuota mensual en ningún plan, solo los límites diarios y de cola de abajo.",
-      "callout": "La cuota es por usuario, no por espacio de trabajo. Un segundo espacio no da cuentas extra, así que no hay nada que ganar repartiendo el trabajo entre varios.",
-      "crossingTitle": "Superar la cuota",
-      "crossingBody": "Conectar una más es una compra, no un rechazo. Lo que ocurre depende de si ya tenemos una tarjeta:",
-      "cardOnFile": "Con tarjeta guardada: la cuenta se conecta al momento y la cantidad de la suscripción se ajusta en segundo plano. Sin pago, sin interrupción.",
-      "noCard": "Sin tarjeta: la cuenta queda en espera y se abre un pago. Si lo abandonas, la cuenta se libera en 48 horas junto con los tokens que guardaba.",
-      "disconnect": "Desconectar una cuenta libera la plaza y abona la parte restante del periodo.",
+      "title": "Planes y cuentas conectadas",
+      "meta": "{free} en Gratis · {pro} en Pro",
+      "intro": "Gratis incluye {free} cuentas sociales conectadas, sin tarjeta y sin fecha de fin. Pro incluye {pro}, y cada cuenta por encima de {pro} cuesta {extra} $ al mes, o {extraYearly} $ al año con el plan anual. Cada registro nuevo empieza con {trial} días de Pro, sin tarjeta. Los espacios de trabajo son ilimitados en los dos planes.",
+      "callout": "El límite de cuentas es por usuario, no por espacio de trabajo. Un segundo espacio no da cuentas extra, así que no hay nada que ganar repartiendo el trabajo entre varios.",
+      "crossingTitle": "Al llegar al límite",
+      "crossingBody": "En Gratis, conectar más de {free} cuentas te pide pasar a Pro antes de empezar el inicio de sesión en la plataforma, así que nada queda a medio conectar. En Pro, cada cuenta por encima de {pro} se suma a tu suscripción.",
+      "disconnect": "Desconectar una cuenta libera su plaza para otra.",
       "ceilingTitle": "El techo de autoservicio",
-      "ceilingBody": "Pasadas {count} cuentas conectadas, el autoservicio termina y la respuesta pasa a ser una conversación en vez de un precio. Nadie ha llegado."
+      "ceilingBody": "Pasadas {count} cuentas conectadas, el autoservicio termina y la respuesta pasa a ser una conversación en vez de un precio.",
+      "trial": "Durante la prueba: hasta {pro} cuentas. Las cuentas por encima de {pro} se facturan, así que necesitan Pro con tarjeta.",
+      "paused": "Cuando termina la prueba sin pasar a Pro, o cuando termina Pro: las cuentas por encima de {free} se pausan. Siguen conectadas pero no publican, y no se borra nada. Desconecta una para recuperar la siguiente, o pasa a Pro."
     },
     "posts": {
       "title": "Publicaciones",
-      "metaMetered": "con medición",
-      "introMetered": "Se aplica una cuota de publicaciones en al menos un plan. Consulta tu página de facturación para ver la cifra que te corresponde."
+      "meta": "{posts} al mes en Gratis",
+      "intro": "Gratis incluye {posts} publicaciones al mes. Cuenta cada publicación programada o publicada, en el mes natural en que debe salir; los borradores no cuentan. Pro, también durante los {trial} días de prueba, no tiene límite mensual.",
+      "refused": "Pasado el límite, programar o publicar se rechaza con `post_quota_exceeded` y el borrador se conserva. Borra una publicación programada para liberar una plaza, prográmala para el mes siguiente o pasa a Pro."
     },
     "media": {
       "title": "Subida de archivos",
@@ -8730,16 +8742,16 @@
     "daily": {
       "title": "Límites diarios de publicación",
       "meta": "por cuenta",
-      "intro": "Los borradores, los espacios de trabajo y las campañas son ilimitados, y no hay tope mensual de publicaciones. Lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Las cuentas de pago tienen la cifra más alta.",
+      "intro": "Los borradores, los espacios de trabajo y las campañas son ilimitados. Además de las publicaciones mensuales de Gratis, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Pro, también durante la prueba, tiene la cifra más alta.",
       "colPlatform": "Plataforma",
       "colLimit": "Publicaciones por cuenta en 24 horas",
-      "row": "{free} gratis · {paid} de pago",
+      "row": "{free} Gratis · {paid} Pro",
       "whyTitle": "Por qué hay un límite",
       "whyBody": "Las plataformas restringen las cuentas que publican en ráfagas, y pueden restringir la aplicación que las envió, lo que dejaría sin publicar a todos los usuarios de Antwork. Estas cifras están en o por debajo de lo que toleran las plataformas, y por encima de lo que alcanza alguien que publica a mano.",
       "refusedTitle": "Qué pasa al llegar al límite",
       "refusedBody": "Programar una publicación en unas 24 horas que ya están llenas se rechaza al momento con `daily_cap_reached`, y el borrador se conserva. Prográmala unas horas más tarde. Una publicación que al salir sigue encontrando el periodo lleno se marca como fallida con el mismo motivo, y no se publica nada.",
       "queueTitle": "Publicaciones programadas por cuenta",
-      "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en el plan gratuito, y {paid} en uno de pago. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
+      "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en Gratis, y {paid} en Pro. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
       "spacingTitle": "X y Threads",
       "spacingBody": "Las dos restringen las cuentas que se repiten o publican a ráfagas. En X y Threads, una publicación que repite otra reciente de la misma cuenta se rechaza con `duplicate_post`, y una que saldría a menos de 30 minutos de otra publicación de esa cuenta se rechaza con `posting_too_close`."
     }
@@ -8912,7 +8924,7 @@
       "meta": "{count}/día",
       "intro": "Cada clave permite {daily} peticiones al día y {burst} por minuto. Los topes existen para frenar un bucle descontrolado, no para racionar el uso normal. Si te acercas a alguno, escríbenos en vez de sortearlo.",
       "headersBody": "Todas las respuestas llevan el presupuesto actual, no solo las rechazadas, así que nunca hace falta agotar el límite para conocerlo. `X-RateLimit-Reset` es un timestamp Unix; `Retry-After` solo aparece en un `429` y va en segundos.",
-      "meterCallout": "Las peticiones se cuentan pero no se facturan. Antwork cobra por cuenta conectada, no por llamada, así que esto es un tope de uso razonable y no un contador de facturación."
+      "meterCallout": "Las peticiones se cuentan pero no se facturan. Antwork cobra por sus planes, no por llamada, así que esto es un tope de uso razonable y no un contador de facturación."
     },
     "errors": {
       "title": "Errores",
@@ -9262,7 +9274,7 @@
       },
       "connectAccount": {
         "title": "Conecta la cuenta en la que más publicas",
-        "detail": "Instagram, LinkedIn, X, TikTok y 4 más. Tus dos primeras cuentas son gratis.",
+        "detail": "Instagram, LinkedIn, X, TikTok y 4 más. Conectar una es gratis.",
         "cta": "Conectar cuenta"
       },
       "connectAi": {
@@ -9538,7 +9550,8 @@
       "tip": "Cada plataforma abre su propio inicio de sesión y luego te trae de vuelta aquí.",
       "abandoned": "La conexión con {platform} no se completó, así que no se añadió nada. Elígelo de nuevo para volver a intentarlo.",
       "checkoutCancelled": "Pago cancelado: esa cuenta no se ha añadido y no se ha cobrado nada. Elige otra o vuelve a ella más tarde.",
-      "comingSoon": "Próximamente, pendiente de la revisión de TikTok"
+      "comingSoon": "Próximamente",
+      "bodyPlans": "Conecta una cuenta ahora para que lo primero que le pidas a {client} funcione. Tu plan incluye {limit, plural, one {# cuenta} other {# cuentas}}."
     },
     "connected": {
       "meta": "{platform} · conectada",

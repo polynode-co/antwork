@@ -499,8 +499,15 @@ export default function ConnectionsPage() {
               <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#8C857D] whitespace-nowrap">
                 {/* The badge quotes a price. A comped account has none, so it
                     states what is true instead of a number that will never be
-                    charged. */}
-                {allowance === null ? t('socials.pricingIncluded') : t('socials.pricing')}
+                    charged. A Free/Pro plans user sees their tier's limit; the
+                    per-account price is for users still on that model. */}
+                {subscription?.plans
+                  ? subscription.plans.accountLimit === null
+                    ? t('socials.pricingIncluded')
+                    : t('socials.pricingPlans', { limit: subscription.plans.accountLimit })
+                  : allowance === null
+                    ? t('socials.pricingIncluded')
+                    : t('socials.pricing')}
               </span>
             }
             footer={

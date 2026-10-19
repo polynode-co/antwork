@@ -3,8 +3,8 @@
 import React from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { PriceList, PricingCalculator, usePricingCalculatorLabels } from '@/components/pricing/pricing-calculator';
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { PlanCards, PlanFinePrint } from '@/components/pricing/plan-cards';
+import { PLAN_COPY_VARS as PRICING_VARS } from '@/lib/billing/plan-copy-vars';
 import { POST_PLATFORMS } from '@/components/landing/ai-native/posts-to-grid';
 import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
@@ -12,7 +12,7 @@ import { ProCheckoutStarter } from '@/components/billing/pro-checkout-starter';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { Faq as HouseFaq } from '@/components/marketing/page-sections';
 
-const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
+const FAQ_KEYS = ['q1', 'q2', 'q9', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
 
 const GUTTER = 'px-6 md:px-12 lg:px-[120px]';
 const STRIP_EYEBROW =
@@ -62,8 +62,7 @@ function LogoMark({
 
 export default function PricingPage() {
   const t = useTranslations('aiNative.pricingPage');
-  const calculatorLabels = usePricingCalculatorLabels();
-  const headlineLines = t('headline').split('\n');
+  const headlineLines = t('headline', PRICING_VARS).split('\n');
 
   return (
     <div className="bg-paper text-ink min-h-screen">
@@ -71,9 +70,9 @@ export default function PricingPage() {
       <ProCheckoutStarter />
 
       <main>
-        {/* Header. The headline IS the price — there is no second sentence that
-            has to be read before the number means anything. Left-aligned: it
-            reads as a statement of fact rather than a pitch. */}
+        {/* Header. The headline carries both prices, so nothing has to be read
+            before the numbers mean anything. Left-aligned: it reads as a
+            statement of fact rather than a pitch. */}
         <section className={`${GUTTER} pt-16 md:pt-[84px] pb-11 flex flex-col items-start gap-5`}>
           <span className="font-mono text-[11px] font-semibold tracking-[1.4px] uppercase text-[#8C857D]">
             {t('eyebrow')}
@@ -87,18 +86,18 @@ export default function PricingPage() {
             ))}
           </h1>
           <p className="font-sans text-[15px] md:text-[17px] leading-[26px] text-ink-soft max-w-[620px]">
-            {t('description')}
+            {t('description', PRICING_VARS)}
           </p>
         </section>
 
         <section className={`${GUTTER} pb-[22px] flex flex-col gap-10`}>
-          <PricingCalculator labels={calculatorLabels} />
-          <PriceList labels={calculatorLabels} />
+          <PlanCards />
+          <PlanFinePrint />
         </section>
 
-        {/* Where an account is driven from and where it posts. On a per-account
+        {/* Where an account is driven from and where it posts. On a pricing
             page this is a pricing question — "is what I need in the price" —
-            which is why it sits under the number and not in the footer. */}
+            which is why it sits under the plans and not in the footer. */}
         <section className={`${GUTTER} pt-1 pb-4 flex flex-col gap-5`}>
           <div className="w-full h-px bg-rule" />
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-8">
@@ -123,7 +122,7 @@ export default function PricingPage() {
 
         <section className={`${GUTTER} pb-20`}>
           <p className="font-sans text-[13px] text-ink-muted text-center">
-            {t('trust', { free: FREE_ACCOUNT_ALLOWANCE })}
+            {t('trust', PRICING_VARS)}
           </p>
         </section>
 
@@ -132,14 +131,14 @@ export default function PricingPage() {
             title={t('faqHeadline').split('\n').join(' ')}
             items={FAQ_KEYS.map((key) => ({
               question: t(`faq.${key}.q`),
-              answer: t(`faq.${key}.a`),
+              answer: t(`faq.${key}.a`, PRICING_VARS),
             }))}
           />
         </section>
 
       </main>
 
-      <LandingFooter cta={{ title: t('closing.headline'), description: t('closing.sub', { free: FREE_ACCOUNT_ALLOWANCE }) }} />
+      <LandingFooter cta={{ title: t('closing.headline'), description: t('closing.sub', PRICING_VARS) }} />
     </div>
   );
 }

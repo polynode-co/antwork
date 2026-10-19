@@ -57,7 +57,7 @@ const CONTENT = {
   "en": {
     "hero": {
       "title": "Ask how it did",
-      "subtitle": "Impressions, engagement and reach per account, refreshed from each platform every six hours and answered in the same conversation where you wrote the post.",
+      "subtitle": "Impressions, engagement and reach per account, re-read from each platform on a schedule and answered in the same conversation where you wrote the post.",
       "cta": "Connect your AI"
     },
     "howItWorks": {
@@ -68,8 +68,8 @@ const CONTENT = {
           "description": "Each post keeps the platform's own id, so its metrics can be found later."
         },
         {
-          "title": "Antwork refreshes every six hours",
-          "description": "It re-reads each platform on a schedule, so a recent post's numbers are never more than a few hours old."
+          "title": "Antwork refreshes on a schedule",
+          "description": "It re-reads each platform every six hours for a post's first two days, then less often as the post settles. X posts on the Free plan are read at 1, 3 and 7 days."
         },
         {
           "title": "The answer lands in the chat",
@@ -103,7 +103,7 @@ const CONTENT = {
       "items": [
         {
           "question": "Is the data live?",
-          "answer": "Close to it. Metrics refresh from each platform every six hours during a post's first 30 days. An Instagram or Threads figure that has never been measured reads Not available yet."
+          "answer": "Close to it. A post's metrics refresh every six hours for its first two days, about daily until day seven, then every three days until day 30. X posts on the Free plan are read at 1, 3 and 7 days instead. An Instagram or Threads figure that has never been measured reads Not available yet."
         },
         {
           "question": "Which platforms report metrics?",
@@ -144,7 +144,7 @@ const CONTENT = {
   "es": {
     "hero": {
       "title": "Pregunta cómo fue",
-      "subtitle": "Impresiones, interacciones y alcance por cuenta, actualizados desde cada plataforma cada seis horas y respondidos en la misma conversación donde escribiste el post.",
+      "subtitle": "Impresiones, interacciones y alcance por cuenta, leídos de nuevo desde cada plataforma de forma periódica y respondidos en la misma conversación donde escribiste el post.",
       "cta": "Conecta tu IA"
     },
     "howItWorks": {
@@ -155,8 +155,8 @@ const CONTENT = {
           "description": "Cada post guarda el id de la plataforma, para poder encontrar sus métricas después."
         },
         {
-          "title": "Antwork actualiza cada seis horas",
-          "description": "Vuelve a leer cada plataforma de forma periódica, así que los números de un post reciente nunca tienen más de unas horas."
+          "title": "Antwork actualiza de forma periódica",
+          "description": "Vuelve a leer cada plataforma cada seis horas durante los dos primeros días de un post, y luego con menos frecuencia a medida que se asienta. Los posts de X del plan Gratis se leen a los 1, 3 y 7 días."
         },
         {
           "title": "La respuesta llega al chat",
@@ -190,7 +190,7 @@ const CONTENT = {
       "items": [
         {
           "question": "¿Los datos son en vivo?",
-          "answer": "Casi. Las métricas se actualizan desde cada plataforma cada seis horas durante los primeros 30 días de un post. Una cifra de Instagram o Threads que nunca se ha medido aparece como Aún no disponible."
+          "answer": "Casi. Las métricas de un post se actualizan cada seis horas durante sus dos primeros días, más o menos a diario hasta el día siete y luego cada tres días hasta el día 30. Los posts de X del plan Gratis se leen a los 1, 3 y 7 días. Una cifra de Instagram o Threads que nunca se ha medido aparece como Aún no disponible."
         },
         {
           "question": "¿Qué plataformas dan métricas?",

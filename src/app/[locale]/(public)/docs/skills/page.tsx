@@ -19,6 +19,7 @@ import {
 } from '@/components/docs/docs-page-layout'
 import { ANTWORK_CLAUDE_AI_SKILL_URL } from '@/lib/mcp-setup-prompt'
 import { FaqAccordion } from '@/components/marketing/faq-section'
+import { PLANS } from '@/lib/billing/entitlements'
 
 /**
  * The open-source agent skills, inside the docs section.
@@ -280,7 +281,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           question: 'Do I need a paid Antwork account?',
           answer:
-            'No. Your first two connected accounts are free forever, with unlimited workspaces and no monthly post cap, and there is no plan gate on MCP access. Beyond two accounts it is $5 per account per month — the limits change, not the capability.',
+            `No. The Free plan covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, with unlimited workspaces, and there is no plan gate on MCP access or the skills. Pro is $${PLANS.pro.monthlyUsd} a month for up to ${PLANS.pro.accounts} accounts and unlimited posts: the limits change, not the capability.`,
         },
         {
           question: 'Which assistants can use this?',
@@ -390,7 +391,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           question: '¿Necesito una cuenta de pago de Antwork?',
           answer:
-            'No. Tus dos primeras cuentas conectadas son gratis para siempre, con espacios ilimitados y sin tope mensual de publicaciones, y el acceso por MCP no está limitado por plan. A partir de dos cuentas son 5 $ por cuenta al mes: cambian los límites, no las capacidades.',
+            `No. El plan Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, con espacios ilimitados, y ni el acceso por MCP ni las skills están limitados por plan. Pro cuesta ${PLANS.pro.monthlyUsd} $ al mes, con hasta ${PLANS.pro.accounts} cuentas y publicaciones ilimitadas: cambian los límites, no las capacidades.`,
         },
         {
           question: '¿Qué asistentes pueden usarlo?',

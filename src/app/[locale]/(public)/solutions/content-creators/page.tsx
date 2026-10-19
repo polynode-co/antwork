@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata, faqStructuredData, breadcrumbStructuredData, siteConfig } from '@/lib/seo';
 import { ContentCreatorsSolution } from '@/components/solutions/pages/content-creators-solution';
 import { StructuredData } from '@/components/seo/structured-data';
+import { PLANS } from '@/lib/billing/entitlements';
 
 export const revalidate = 3600;
 
@@ -184,13 +185,13 @@ const CONTENT = {
         {
           question: 'I am a solo creator. Is the free plan enough?',
           answer:
-            'Two connected accounts free, no monthly post cap, no card. If you are on two platforms and posting a few times a week, that is a real month rather than a trial.',
+            `Free covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, with no card and no end date. If you post two or three times a week in total, that is a real month. Posting more often is what Pro is for, at $${PLANS.pro.monthlyUsd} a month, and every new account gets ${PLANS.trialDays} days of it first.`,
         },
       ],
     },
     cta: {
       title: 'Turn your last upload into next week',
-      description: 'Two accounts free, no monthly post cap, no card. Start with something you have already published.',
+      description: `Free for ${PLANS.free.accounts} accounts and ${PLANS.free.postsPerMonth} posts a month, no card. Start with something you have already published.`,
       button: 'Start free',
     },
   },
@@ -303,13 +304,13 @@ const CONTENT = {
         {
           question: 'Voy por libre. ¿Me llega con el plan gratis?',
           answer:
-            'Dos cuentas conectadas gratis, sin tope mensual de posts, sin tarjeta. Si estás en dos plataformas y publicas un par de veces por semana, eso es un mes real y no una prueba.',
+            `Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta y sin fecha de fin. Si publicas dos o tres veces por semana en total, eso es un mes real. Para publicar más a menudo está Pro, por ${PLANS.pro.monthlyUsd} $ al mes, y cada cuenta nueva tiene antes ${PLANS.trialDays} días de Pro.`,
         },
       ],
     },
     cta: {
       title: 'Convierte tu última publicación en la semana que viene',
-      description: 'Dos cuentas gratis, sin tope mensual de posts, sin tarjeta. Empieza con algo que ya has publicado.',
+      description: `Gratis para ${PLANS.free.accounts} cuentas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta. Empieza con algo que ya has publicado.`,
       button: 'Empieza gratis',
     },
   },

@@ -4,8 +4,7 @@ import { generatePageMetadata, faqStructuredData, breadcrumbStructuredData, site
 import { StructuredData } from '@/components/seo/structured-data'
 import { getPlatformFacts, type AutomationClientLink } from '@/lib/automation-pages'
 import type { ToolLink } from '@/lib/cross-links'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
-import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { SocialPageTemplate } from './social-page-template'
 import { SocialsHubPage, type HubAgent } from './socials-hub-page'
@@ -20,7 +19,7 @@ import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
  * The numbers come from where they are enforced, never from the copy:
  * character and media limits from platform-rules.json (via getPlatformFacts),
  * including the per-type ones the LinkedIn formats band quotes,
- * the free allowance and price from billing, the window from the scheduler.
+ * the Free/Pro figures from `PLAN_COPY_VARS`, the window from the scheduler.
  */
 function socialVars(slug: SocialSlug, locale: string) {
   const facts = getPlatformFacts(slug as never, locale === 'es' ? 'es' : 'en')
@@ -33,8 +32,7 @@ function socialVars(slug: SocialSlug, locale: string) {
       items: facts.maxTotalItems,
       images: media('image')?.maxItems ?? '',
       pdfSize: media('document')?.maxSize ?? '',
-      free: FREE_ACCOUNT_ALLOWANCE,
-      price: ACCOUNT_PRICE_USD,
+      ...PLAN_COPY_VARS,
       days: MAX_SCHEDULE_DAYS,
       platform: getPlatformConfig(slug)?.name ?? slug,
     },
@@ -105,7 +103,7 @@ export function SocialRoutePage({
 
 /** The `/socials` hub: its numbers are the billing and scheduling ones only. */
 function hubVars() {
-  return { free: FREE_ACCOUNT_ALLOWANCE, price: ACCOUNT_PRICE_USD, days: MAX_SCHEDULE_DAYS }
+  return { ...PLAN_COPY_VARS, days: MAX_SCHEDULE_DAYS }
 }
 
 export function socialsHubMetadata(locale: string): Metadata {

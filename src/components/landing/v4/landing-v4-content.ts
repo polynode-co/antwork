@@ -24,8 +24,8 @@ export const LANDING_V4 = {
   },
   start: { en: 'Start free', es: 'Empieza gratis' },
   price: {
-    en: '{free} accounts free, then ${price} a month per account · no card',
-    es: '{free} cuentas gratis, luego {price} $ al mes por cuenta · sin tarjeta',
+    en: 'Free for {free} accounts · Pro ${price} a month · {trial} days of Pro, no card',
+    es: 'Gratis para {free} cuentas · Pro {price} $ al mes · {trial} días de Pro, sin tarjeta',
   },
   worksIn: { en: 'Works in', es: 'Funciona en' },
   publishesTo: { en: 'Publishes to', es: 'Publica en' },
@@ -61,8 +61,8 @@ export const LANDING_V4 = {
     {
       q: { en: 'Is it free?', es: '¿Es gratis?' },
       a: {
-        en: 'Free for {free} connected accounts, with no monthly post cap and no card. Each account after that is ${price} a month.',
-        es: 'Gratis para {free} cuentas conectadas, sin tope mensual de posts y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes.',
+        en: 'Yes, the Free plan covers {free} connected accounts and {posts} posts a month, with no card. Pro is ${price} a month for up to {pro} accounts and unlimited posts, and every new account starts with {trial} days of Pro.',
+        es: 'Sí, el plan Gratis incluye {free} cuentas conectadas y {posts} posts al mes, sin tarjeta. Pro cuesta {price} $ al mes, con hasta {pro} cuentas y posts ilimitados, y cada cuenta nueva empieza con {trial} días de Pro.',
       },
     },
     {

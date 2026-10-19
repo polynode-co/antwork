@@ -8,6 +8,8 @@ import {
   type PlanType,
 } from '@/lib/plan-limits'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
+import { PLANS, resolvePlanEntitlements } from '@/lib/billing/entitlements'
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
 
@@ -16,26 +18,25 @@ import es from '@/messages/es.json'
  *
  * The original version of this file guarded a two-tier page whose free limits
  * were hand-written sentences in two languages — change the tier, forget a
- * locale, and the site advertised a quota the product would refuse.
+ * locale, and the site advertised a quota the product would refuse. Then it
+ * guarded a per-account calculator. Now it guards the Free/Pro plan cards, and
+ * the same two things must not drift.
  *
- * The page is now a per-account calculator, so the drift risk moved rather than
- * disappeared, and it moved somewhere worse: the number on the page is a PRICE.
- * Two things must not drift.
+ *   1. The limits shown must be the ones the server enforces.
+ *   2. The dollar figures shown must be the ones Stripe actually charges.
  *
- *   1. The free allowance shown must be the one the server enforces.
- *   2. The dollar figure shown must be the one Stripe actually charges.
- *
- * (2) is the one with teeth. `ACCOUNT_PRICE_USD` is a literal in the marketing
- * layer; the real price is `unit_amount` in `terraform/app/stripe.tf`. Someone
- * repricing in Terraform and not here would leave the site quoting a number no
- * customer is billed.
+ * (2) is the one with teeth. The figures live in `plans.json` (`PLANS`); the
+ * real prices are `unit_amount` in `terraform/app/stripe.tf`. Someone repricing
+ * in Terraform and not there would leave the site quoting a number no customer
+ * is billed. The page reads `PLANS` through `PLAN_COPY_VARS`, and the copy
+ * carries placeholders only, so `plans.json` is the one place to change.
  */
 const PAGE = readFileSync(
   join(process.cwd(), 'src/app/[locale]/(public)/pricing/page.tsx'),
   'utf8'
 )
-const CALCULATOR = readFileSync(
-  join(process.cwd(), 'src/components/pricing/pricing-calculator.tsx'),
+const CARDS = readFileSync(
+  join(process.cwd(), 'src/components/pricing/plan-cards.tsx'),
   'utf8'
 )
 const LANDING = readFileSync(
@@ -63,7 +64,52 @@ describe('the Free/Pro plan prices are the ones Stripe charges', () => {
 })
 
 describe('the advertised price is the charged price', () => {
-  it('matches the Stripe unit_amount in Terraform', () => {
+  it('fills every placeholder from PLANS', () => {
+    expect(PLAN_COPY_VARS).toEqual({
+      free: PLANS.free.accounts,
+      posts: PLANS.free.postsPerMonth,
+      pro: PLANS.pro.accounts,
+      price: PLANS.pro.monthlyUsd,
+      yearly: PLANS.pro.yearlyUsd,
+      extra: PLANS.pro.extraAccountMonthlyUsd,
+      extraYearly: PLANS.pro.extraAccountYearlyUsd,
+      trial: PLANS.trialDays,
+    })
+  })
+
+  it('is rendered from the constant, never typed into the page', () => {
+    expect(CARDS).toContain('PLAN_COPY_VARS')
+    expect(PAGE).toContain('PLAN_COPY_VARS')
+    expect(LANDING).toContain('PLAN_COPY_VARS')
+    const typed = new RegExp(
+      `\\$\\{?(${PLANS.pro.monthlyUsd}|${PLANS.pro.yearlyUsd}|${PLANS.pro.extraAccountMonthlyUsd}|${PLANS.pro.extraAccountYearlyUsd})\\b`
+    )
+    for (const [name, source] of [
+      ['page', PAGE],
+      ['cards', CARDS],
+      ['landing', LANDING],
+    ] as const) {
+      expect(`${name}: ${typed.test(source)}`).toBe(`${name}: false`)
+    }
+  })
+
+  it('is stated once, by the landing rendering the same cards', () => {
+    // The landing previously restated the price in its own markup, and twice it
+    // drifted: the Free/Pro tier cards outlived the tiers, and the card that
+    // replaced them still offered an upgrade "when you outgrow the free tier"
+    // months after the tiers were deleted. Rendering the real component is what
+    // stops that recurring, so it is the thing pinned here.
+    expect(LANDING).toContain('PlanCards')
+  })
+
+  it('sends Pro to the checkout starter the page mounts', () => {
+    expect(CARDS).toContain('/pricing?start=pro')
+    expect(PAGE).toContain('<ProCheckoutStarter />')
+  })
+
+  it('still matches Stripe for the per-account price existing users pay', () => {
+    // In-app only now (the picker, the billing bar, the sidebar allowance):
+    // users on per-account billing keep it until they move to the plans.
     const block = TERRAFORM.slice(TERRAFORM.indexOf('resource "stripe_price" "account_monthly"'))
     const match = block.match(/unit_amount\s*=\s*(\d+)/)
     expect(match).not.toBeNull()
@@ -71,45 +117,29 @@ describe('the advertised price is the charged price', () => {
     expect(cents % 100).toBe(0) // a non-round price would render wrong as `$5`
     expect(cents / 100).toBe(ACCOUNT_PRICE_USD)
   })
-
-  it('is rendered from the constant, never typed into the page', () => {
-    expect(CALCULATOR).toContain('ACCOUNT_PRICE_USD')
-    for (const [name, source] of [
-      ['calculator', CALCULATOR],
-      ['landing', LANDING],
-    ] as const) {
-      expect(`${name}: ${/\$\{?5\}?\s*\/?\s*(month|mo\b)/.test(source)}`).toBe(`${name}: false`)
-    }
-  })
-
-  it('is stated once, by the landing rendering the same calculator', () => {
-    // The landing previously restated the price in its own markup, and twice it
-    // drifted: the Free/Pro tier cards outlived the tiers, and the card that
-    // replaced them still offered an upgrade "when you outgrow the free tier"
-    // months after the tiers were deleted. Rendering the real component is what
-    // stops that recurring, so it is the thing pinned here.
-    expect(LANDING).toContain('PricingCalculator')
-    expect(LANDING).toContain('usePricingCalculatorLabels')
-  })
 })
 
-describe('the advertised allowance is the enforced allowance', () => {
-  it('comes from plan-limits on every surface that shows it', () => {
-    // The landing is absent on purpose: it renders the calculator rather than
-    // its own copy of the number, which the test above pins.
-    for (const source of [PAGE, CALCULATOR]) {
-      expect(source).toContain('FREE_ACCOUNT_ALLOWANCE')
-    }
+describe('the advertised limits are the enforced limits', () => {
+  it('are what a Free user is held to', () => {
+    const free = resolvePlanEntitlements({}, Date.now())
+    expect(free.tier).toBe('free')
+    expect(free.accountLimit).toBe(PLAN_COPY_VARS.free)
+    expect(free.postsPerMonth).toBe(PLAN_COPY_VARS.posts)
   })
 
-  it('is what the usage plan actually enforces', () => {
+  it('are what a Pro user is held to', () => {
+    const pro = resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus: 'active' }, Date.now())
+    expect(pro.tier).toBe('pro')
+    expect(pro.accountLimit).toBe(PLAN_COPY_VARS.pro)
+    // The cards say "unlimited posts" on Pro.
+    expect(pro.postsPerMonth).toBeNull()
+  })
+
+  it('leave the per-account allowance to the users still on it', () => {
     expect(PLAN_LIMITS.usage.socialAccounts).toBe(FREE_ACCOUNT_ALLOWANCE)
-  })
-
-  it('does not claim unlimited accounts', () => {
-    // The page sells a per-account price; if the allowance were ever null the
-    // limit check would return early and accounts would be free — the page
-    // would then be charging for something the product gives away.
+    // If the allowance were ever null the limit check would return early and
+    // accounts would be free, so the in-app price would be charging for
+    // something the product gives away.
     expect(PLAN_LIMITS.usage.socialAccounts).not.toBeNull()
   })
 })
@@ -141,8 +171,8 @@ describe('the self-serve ceiling', () => {
   })
 
   it('is what the price list offers a person for', () => {
-    expect(CALCULATOR).toContain('SELF_SERVE_ACCOUNT_CEILING')
-    expect(CALCULATOR).toContain('listCeiling')
+    expect(CARDS).toContain('SELF_SERVE_ACCOUNT_CEILING')
+    expect(CARDS).toContain('finePrint.ceiling')
   })
 })
 
@@ -168,53 +198,76 @@ describe('what the page says is unlimited, is', () => {
 
 describe('pricing copy ships in both locales', () => {
   const locales = { en: en.aiNative, es: es.aiNative }
+  type Page = {
+    headline: string
+    description: string
+    trust: string
+    plans: {
+      free: { features: Record<string, string>; cta: string }
+      pro: { features: Record<string, string>; cta: string; tagline: string }
+      finePrint: Record<string, string>
+    } & Record<string, unknown>
+    faq: Record<string, { q: string; a: string }>
+    closing: { sub: string }
+  }
 
-  it.each(Object.keys(locales))('%s has the calculator block', (locale) => {
-    const page = locales[locale as 'en' | 'es'].pricingPage as {
-      calculator: Record<string, unknown>
-      priceList: Record<string, unknown>
+  it.each(Object.keys(locales))('%s has the plan cards block', (locale) => {
+    const page = locales[locale as 'en' | 'es'].pricingPage as unknown as Page
+    for (const key of ['intervalLabel', 'monthly', 'yearly', 'perMonth', 'perYear', 'yearlySaving']) {
+      expect(page.plans[key]).toBeTruthy()
     }
-    for (const key of [
-      'label', 'unit', 'hint', 'free', 'priceEyebrow', 'perMonth',
-      'formulaPaid', 'formulaTotal', 'total', 'freeNote', 'cta', 'reassure', 'decrease', 'increase',
-    ]) {
-      expect(page.calculator[key]).toBeTruthy()
+    for (const key of ['accounts', 'posts', 'workspaces', 'ai', 'caps']) {
+      expect(page.plans.free.features[key]).toBeTruthy()
     }
-    for (const key of ['eyebrow', 'accounts', 'free', 'note']) {
-      expect(page.priceList[key]).toBeTruthy()
+    for (const key of ['accounts', 'posts', 'caps', 'workspaces', 'extraMonthly', 'extraYearly']) {
+      expect(page.plans.pro.features[key]).toBeTruthy()
     }
+    for (const key of ['eyebrow', 'trialTitle', 'trialBody', 'extraTitle', 'extraBody', 'ceiling', 'ceilingValue']) {
+      expect(page.plans.finePrint[key]).toBeTruthy()
+    }
+    expect(page.plans.free.cta).toBeTruthy()
+    expect(page.plans.pro.cta).toBeTruthy()
   })
 
   it.each(Object.keys(locales))('%s keeps the ICU placeholders that carry the numbers', (locale) => {
     // Without these the copy renders as static text and the number silently
-    // stops tracking FREE_ACCOUNT_ALLOWANCE / ACCOUNT_PRICE_USD — the exact
-    // drift this file exists to catch, and invisible in the locale nobody
-    // reads. The calculator states the arithmetic in full, so every operand
-    // in it is a placeholder and none may be hardcoded.
-    const page = locales[locale as 'en' | 'es'].pricingPage as {
-      calculator: { hint: string; formulaPaid: string; formulaTotal: string; freeNote: string }
-      priceList: { accounts: string; note: string }
-      closing: { sub: string }
-      trust: string
+    // stops tracking plans.json — the exact drift this file exists to catch,
+    // and easy to miss in the second locale.
+    const page = locales[locale as 'en' | 'es'].pricingPage as unknown as Page
+    expect(page.headline).toContain('{free}')
+    expect(page.headline).toContain('{price}')
+    expect(page.description).toContain('{trial}')
+    expect(page.plans.free.features.accounts).toContain('{free}')
+    expect(page.plans.free.features.posts).toContain('{posts}')
+    expect(page.plans.pro.features.accounts).toContain('{pro}')
+    expect(page.plans.pro.features.extraMonthly).toContain('{extra}')
+    expect(page.plans.pro.features.extraYearly).toContain('{extraYearly}')
+    expect(page.plans.finePrint.trialTitle).toContain('{trial}')
+    expect(page.plans.finePrint.extraBody).toContain('{extra}')
+    expect(page.faq.q2.a).toContain('{price}')
+    expect(page.faq.q2.a).toContain('{free}')
+    expect(page.closing.sub).toContain('{trial}')
+  })
+
+  it.each(Object.keys(locales))('%s types no plan figure into the pricing copy', (locale) => {
+    // Daily caps and queue sizes are written out in the FAQ (they are not plan
+    // prices); every plan figure must be a placeholder.
+    const text = JSON.stringify(locales[locale as 'en' | 'es'].pricingPage)
+    const figures = [PLANS.pro.monthlyUsd, PLANS.pro.yearlyUsd, PLANS.pro.extraAccountMonthlyUsd, PLANS.pro.extraAccountYearlyUsd]
+    for (const n of figures) {
+      expect(text).not.toMatch(new RegExp(`\\$${n}\\b|\\b${n} \\$`))
     }
-    expect(page.calculator.hint).toContain('{free}')
-    expect(page.calculator.formulaPaid).toContain('{count')
-    expect(page.calculator.formulaPaid).toContain('{price')
-    expect(page.calculator.formulaTotal).toContain('{total')
-    expect(page.calculator.freeNote).toContain('{count')
-    expect(page.priceList.accounts).toContain('{count')
-    expect(page.priceList.note).toContain('{price')
-    expect(page.trust).toContain('{free}')
-    expect(page.closing.sub).toContain('{free}')
   })
 
   it.each(Object.keys(locales))('%s keeps the landing section copy', (locale) => {
-    // The section's own copy is now just its heading and the link out; the
-    // price itself comes from the shared calculator's keys, checked above.
+    // The section's own copy is its heading, description and the link out; the
+    // plans themselves come from the shared cards' keys, checked above.
     const landing = locales[locale as 'en' | 'es'].pricing as Record<string, string>
     for (const key of ['headline', 'description', 'fullLink']) {
       expect(landing[key]).toBeTruthy()
     }
+    expect(landing.headline).toContain('{price}')
+    expect(landing.description).toContain('{free}')
     expect(landing.description).not.toMatch(/outgrow|free tier/i)
   })
 })

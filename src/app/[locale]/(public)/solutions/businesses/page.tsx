@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata, faqStructuredData, breadcrumbStructuredData, siteConfig } from '@/lib/seo';
 import { BusinessesSolution } from '@/components/solutions/pages/businesses-solution';
 import { StructuredData } from '@/components/seo/structured-data';
+import { PLANS } from '@/lib/billing/entitlements';
 
 export const revalidate = 3600;
 
@@ -223,7 +224,7 @@ const CONTENT = {
         {
           question: 'Is it actually free to start?',
           answer:
-            'Two connected accounts free, no monthly post cap, no card. That is a real month of posting for most companies at this size, not a seven-day trial.',
+            `Yes. Free covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, with no card and no end date. Every new account also starts with ${PLANS.trialDays} days of Pro, so you can run a full posting schedule before deciding. Pro is $${PLANS.pro.monthlyUsd} a month.`,
         },
         {
           question: 'Will it post something embarrassing?',
@@ -239,7 +240,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Write next week in the next ten minutes',
-      description: 'Two accounts free, no monthly post cap, no card. Enough to find out whether this survives a real week.',
+      description: `Free for ${PLANS.free.accounts} accounts and ${PLANS.free.postsPerMonth} posts a month, no card. Enough to find out whether this survives a real week.`,
       button: 'Start free',
     },
   },
@@ -390,7 +391,7 @@ const CONTENT = {
         {
           question: '¿De verdad se puede empezar gratis?',
           answer:
-            'Dos cuentas conectadas gratis, sin tope mensual de posts, sin tarjeta. Para una empresa de este tamaño eso es un mes real de publicaciones, no una prueba de siete días.',
+            `Sí. Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta y sin fecha de fin. Además, cada cuenta nueva empieza con ${PLANS.trialDays} días de Pro, así que puedes probar un calendario completo antes de decidir. Pro cuesta ${PLANS.pro.monthlyUsd} $ al mes.`,
         },
         {
           question: '¿Va a publicar algo embarazoso?',
@@ -406,7 +407,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Escribe la semana que viene en diez minutos',
-      description: 'Dos cuentas gratis, sin tope mensual de posts, sin tarjeta. Suficiente para ver si esto aguanta una semana real.',
+      description: `Gratis para ${PLANS.free.accounts} cuentas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta. Suficiente para ver si esto aguanta una semana real.`,
       button: 'Empieza gratis',
     },
   },

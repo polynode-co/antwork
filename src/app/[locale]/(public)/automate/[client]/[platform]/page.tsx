@@ -60,6 +60,7 @@ import {
 } from '@/components/video/walkthrough-video'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 import { FaqAccordion } from '@/components/marketing/faq-section'
+import { PLANS } from '@/lib/billing/entitlements'
 
 export const revalidate = 3600
 
@@ -796,7 +797,7 @@ const LABELS = {
       client === 'claude-desktop'
         ? `Updated ${date} · works in claude.ai, desktop and mobile`
         : `Updated ${date}`,
-    fine: 'Free for 2 social accounts. No card, no API key.',
+    fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     yesLine: (client: string) => (client === 'chatgpt' ? 'Yes, through an app.' : 'Yes, through a connector.'),
     setupEyebrow: 'Set it up',
     setupSub: (client: string, c: string, prerequisite?: string) =>
@@ -955,8 +956,8 @@ const LABELS = {
     ctaTitle: (p: string) => `Your next ${p} post, from the chat.`,
     ctaBody: (client: string) =>
       client === 'chatgpt'
-        ? 'Free for 2 social accounts. Set up in a few minutes.'
-        : 'Free for 2 social accounts. Set up in about two minutes.',
+        ? `Free for ${PLANS.free.accounts} social accounts. Set up in a few minutes.`
+        : `Free for ${PLANS.free.accounts} social accounts. Set up in about two minutes.`,
     ctaButton: (c: string, p: string) => `Connect ${c} to ${p}`,
     /* The "native" block. This exists because of what the SERP for "<client>
        <platform> connector" actually contains: the top results are general
@@ -979,7 +980,7 @@ const LABELS = {
       client === 'claude-desktop'
         ? `Actualizado el ${date} · funciona en claude.ai, escritorio y móvil`
         : `Actualizado el ${date}`,
-    fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
+    fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     yesLine: (client: string) => (client === 'chatgpt' ? 'Sí, mediante una app.' : 'Sí, mediante un conector.'),
     setupEyebrow: 'Configúralo',
     setupSub: (client: string, c: string, prerequisite?: string) =>
@@ -1133,8 +1134,8 @@ const LABELS = {
     ctaTitle: (p: string) => `Tu próxima publicación de ${p}, desde el chat.`,
     ctaBody: (client: string) =>
       client === 'chatgpt'
-        ? 'Gratis para 2 cuentas sociales. Se configura en unos minutos.'
-        : 'Gratis para 2 cuentas sociales. Se configura en unos dos minutos.',
+        ? `Gratis para ${PLANS.free.accounts} cuentas sociales. Se configura en unos minutos.`
+        : `Gratis para ${PLANS.free.accounts} cuentas sociales. Se configura en unos dos minutos.`,
     ctaButton: (c: string, p: string) => `Conecta ${c} con ${p}`,
     updated: (d: string) => `Comprobado con el producto el ${d}`,
     faqTitle: (c: string, p: string) => `${c} y ${p}, respondido`,
@@ -1213,7 +1214,7 @@ function baseFaq(
       {
         question: '¿Necesito una cuenta de pago?',
         answer:
-          'No. Tus dos primeras cuentas conectadas son gratis para siempre, con espacios ilimitados y sin tope mensual de publicaciones, y el acceso por MCP no está limitado por plan.',
+          `No. El plan Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, con espacios ilimitados, y el acceso por MCP no está limitado por plan.`,
       },
       {
         question: `¿Publica ${clientName} sin que yo lo vea?`,
@@ -1251,7 +1252,7 @@ function baseFaq(
     {
       question: 'Do I need a paid account?',
       answer:
-        'No. Your first two connected accounts are free forever, with unlimited workspaces and no monthly post cap, and there is no plan gate on MCP access.',
+        `No. The Free plan covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, with unlimited workspaces, and there is no plan gate on MCP access.`,
     },
     {
       question: `Will ${clientName} post without showing me first?`,

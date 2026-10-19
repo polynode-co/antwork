@@ -1,3 +1,4 @@
+import { PLANS } from '@/lib/billing/entitlements';
 import {
   faqStructuredData,
   organizationStructuredData,
@@ -63,11 +64,16 @@ describe('seo structured-data builders', () => {
   });
 
   describe('softwareApplicationStructuredData', () => {
-    it('is a SoftwareApplication with a zero-price offer', () => {
+    it('is a SoftwareApplication offering Free at $0 and Pro at the plans price', () => {
       const app = softwareApplicationStructuredData('en');
       expect(app['@type']).toBe('SoftwareApplication');
-      expect(app.offers.price).toBe('0');
-      expect(app.offers.priceCurrency).toBe('USD');
+      const [free, pro] = app.offers;
+      expect(free.name).toBe('Free');
+      expect(free.price).toBe('0');
+      expect(free.priceCurrency).toBe('USD');
+      expect(pro.name).toBe('Pro');
+      expect(pro.price).toBe(String(PLANS.pro.monthlyUsd));
+      expect(pro.priceCurrency).toBe('USD');
       expect(app['inLanguage']).toBe('en');
     });
   });

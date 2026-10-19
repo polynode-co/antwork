@@ -2,10 +2,10 @@
  * Per-account pricing: the first {FREE_ACCOUNT_ALLOWANCE} social accounts are free, every
  * account after that is ACCOUNT_PRICE_USD per month.
  *
- * The allowance itself lives in `@/lib/plan-limits` because the server enforces
- * it; this file only carries what marketing renders. Importing it there rather
- * than restating it is what stops the page advertising a number the product
- * does not honour.
+ * Since pricing v2 this is what existing `usage` users are billed, and only the
+ * in-app surfaces that run their per-account checkout render it (the picker,
+ * the billing bar, the sidebar allowance, the paywall). Marketing quotes the
+ * Free/Pro plans from `PLANS` (`@/lib/billing/entitlements`) instead.
  */
 export const ACCOUNT_PRICE_USD = 5;
 

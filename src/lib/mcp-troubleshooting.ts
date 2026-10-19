@@ -1,5 +1,5 @@
 import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, MCP_CLIENTS } from '@/lib/mcp-install'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { PLANS } from '@/lib/billing/entitlements'
 import { RECENT_DISCONNECT_WINDOW_MS } from '@/lib/socials/switch-account'
 
 /**
@@ -47,7 +47,8 @@ export function troubleshootCommands(key: TroubleshootItem['command']): string[]
 export function fillTroubleshootCopy(text: string, prompt: string): string {
   const values: Record<string, string> = {
     url: ANTWORK_MCP_URL,
-    allowance: String(FREE_ACCOUNT_ALLOWANCE),
+    allowance: String(PLANS.free.accounts),
+    proAccounts: String(PLANS.pro.accounts),
     switchMinutes: String(RECENT_DISCONNECT_WINDOW_MS / 60_000),
     ttl: String(CONSENT_REQUEST_TTL_MINUTES),
     prompt,

@@ -9,8 +9,9 @@
 import { existsSync } from 'fs'
 import { SOCIAL_CONTENT, SOCIAL_COMMON, fill, type L } from '@/components/socials/socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from '@/components/socials/socials-hub-content'
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 
-const VARS = { chars: '3,000', items: 9, images: 9, pdfSize: '100 MB', free: 2, price: 5, days: 30, platform: 'LinkedIn' }
+const VARS = { chars: '3,000', items: 9, images: 9, pdfSize: '100 MB', ...PLAN_COPY_VARS, days: 30, platform: 'LinkedIn' }
 
 function strings(value: unknown, out: L[] = []): L[] {
   if (value && typeof value === 'object') {

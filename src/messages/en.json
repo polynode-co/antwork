@@ -1110,7 +1110,7 @@
             {
               "id": "linkedin-profile-and-pages",
               "title": "LinkedIn added my profile and my company page",
-              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Your first {allowance} accounts are free, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
+              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Free includes {allowance} accounts and Pro up to {proAccounts}, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
             },
             {
               "id": "platform-did-not-accept-sign-in",
@@ -5057,7 +5057,7 @@
           },
           {
             "question": "Is it free?",
-            "answer": "Yes. Your first two connected accounts are free forever, with no monthly post cap. Beyond two accounts it is $5 per account per month. You use your own AI subscription for the writing."
+            "answer": "Yes. The Free plan is $0 with 3 social accounts and 10 posts a month, and new accounts start with a 14-day Pro trial, no card. Pro is $19 a month for up to 10 accounts and unlimited posts. You use your own AI subscription for the writing."
           },
           {
             "question": "How is this different from other AI writing tools?",
@@ -5194,7 +5194,7 @@
           },
           {
             "question": "Is there a free social media scheduling tool?",
-            "answer": "Yes, and it is not a trial. Your first 2 social accounts are free forever, with no monthly post cap and every feature included: multi-platform scheduling, the content calendar, analytics and publishing across all 8 supported platforms. No card. Every account after the first two is $5 a month, and disconnecting one drops the bill."
+            "answer": "Yes. The Free plan has no end date: 3 social accounts and 10 posts a month, with multi-platform scheduling, the content calendar, analytics and publishing across all 8 supported platforms. No card. New accounts also start with a 14-day Pro trial, and Pro is $19 a month for up to 10 accounts and unlimited posts."
           },
           {
             "question": "How does social media automation save time?",
@@ -5278,7 +5278,7 @@
       },
       "cta": {
         "title": "The tools tell you when. Antwork does it.",
-        "description": "Draft, schedule and publish to all eight platforms from inside the AI assistant you already work in. Two accounts free, no card.",
+        "description": "Draft, schedule and publish to all eight platforms from inside the AI assistant you already work in. Free for 3 accounts, no card.",
         "ctaText": "Start free"
       },
       "moreFreeTools": {
@@ -5421,7 +5421,7 @@
       "cta": {
         "bottom": {
           "title": "Stop recalculating it by hand.",
-          "description": "Antwork measures engagement on every post it publishes, on all eight networks, and reports the rate as a trend. Two accounts free, no card.",
+          "description": "Antwork measures engagement on every post it publishes, on all eight networks, and reports the rate as a trend. Free for 3 accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -5625,7 +5625,7 @@
       "cta": {
         "bottom": {
           "title": "Write it once. Let your AI fit it everywhere.",
-          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all eight networks, from the assistant you already work in. Two accounts free, no card.",
+          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all eight networks, from the assistant you already work in. Free for 3 accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -5757,7 +5757,7 @@
       "cta": {
         "bottom": {
           "title": "A styled bio is one line. The posting is the work.",
-          "description": "Antwork drafts in your own voice and publishes to all eight networks from inside the AI assistant you already use. Two accounts free, no card.",
+          "description": "Antwork drafts in your own voice and publishes to all eight networks from inside the AI assistant you already use. Free for 3 accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -5896,7 +5896,7 @@
       "cta": {
         "bottom": {
           "title": "Right size, right platform, without the checklist.",
-          "description": "Antwork publishes to all eight networks from inside your AI assistant, so the sizing is one less thing to remember. Two accounts free, no card.",
+          "description": "Antwork publishes to all eight networks from inside your AI assistant, so the sizing is one less thing to remember. Free for 3 accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6415,7 +6415,7 @@
       "cta": {
         "bottom": {
           "title": "Found your window? Let your AI hit it.",
-          "description": "Antwork schedules the post and publishes it at the time you picked, from inside the assistant you already work in. Two accounts free, no card.",
+          "description": "Antwork schedules the post and publishes it at the time you picked, from inside the assistant you already work in. Free for 3 accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -7202,7 +7202,7 @@
       "copied": "Copied",
       "worksIn": "Works in Claude, ChatGPT and other AI assistants",
       "more": "+ {count} more",
-      "finePrint": "Two accounts free · no card"
+      "finePrint": "Free for 3 accounts · no card"
     },
     "linkedinFormatter": {
       "title": "LinkedIn Text Formatter",
@@ -7301,7 +7301,7 @@
       "cta": {
         "bottom": {
           "title": "Write it here. Post it from your AI.",
-          "description": "Antwork drafts, schedules and publishes LinkedIn posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Two accounts free, no card.",
+          "description": "Antwork drafts, schedules and publishes LinkedIn posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Free for 3 accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -7403,7 +7403,7 @@
       "cta": {
         "bottom": {
           "title": "Write it once. Post it from your AI.",
-          "description": "Antwork drafts, schedules and publishes X posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Two accounts free, no card.",
+          "description": "Antwork drafts, schedules and publishes X posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Free for 3 accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -7514,14 +7514,14 @@
           },
           {
             "question": "Can Antwork post them in this order?",
-            "answer": "Yes. Connect Instagram and your AI assistant, Claude, ChatGPT or another, then ask it to schedule the posts in the order you planned. Two accounts are free, no card."
+            "answer": "Yes. Connect Instagram and your AI assistant, Claude, ChatGPT or another, then ask it to schedule the posts in the order you planned. Free covers 3 accounts, no card."
           }
         ]
       },
       "cta": {
         "bottom": {
           "title": "Plan it here. Post it from your AI.",
-          "description": "Antwork schedules and publishes Instagram posts from inside Claude, ChatGPT and other AI assistants, in the order you planned. Two accounts free, no card.",
+          "description": "Antwork schedules and publishes Instagram posts from inside Claude, ChatGPT and other AI assistants, in the order you planned. Free for 3 accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -7702,14 +7702,14 @@
           },
           {
             "question": "Is this free?",
-            "answer": "Yes. The list is free and needs no signup. Antwork itself is free for 2 connected accounts with no monthly post cap; each account after that is $5 a month."
+            "answer": "Yes. The list is free and needs no signup. Antwork itself has a Free plan with 3 connected accounts and 10 posts a month; Pro is $19 a month for up to 10 accounts and unlimited posts."
           }
         ]
       },
       "cta": {
         "bottom": {
           "title": "Pick the idea. Your AI drafts it.",
-          "description": "Antwork connects ChatGPT, Claude and other AI apps to your social accounts, so an idea becomes a draft in your voice and then a scheduled post. Two accounts free, no card.",
+          "description": "Antwork connects ChatGPT, Claude and other AI apps to your social accounts, so an idea becomes a draft in your voice and then a scheduled post. Free for 3 accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -7738,7 +7738,7 @@
     "sidebarTitle": "Post from your AI, in your own voice.",
     "sidebarDescription": "Connect Claude or ChatGPT once. Drafts start from your recent posts, and nothing goes out until you approve it.",
     "sidebarButton": "Start free",
-    "sidebarFine": "Free for 2 social accounts. No card, no API key.",
+    "sidebarFine": "Free for 3 social accounts. No card, no API key.",
     "inThisGuide": "In this guide",
     "tocSummary": "{label} · {count, plural, one {# section} other {# sections}}",
     "percentRead": "{percent}% read",
@@ -7938,7 +7938,7 @@
       "worksWithAi": "Works with your AI",
       "postsTo": "Posts to",
       "startFree": "Start free",
-      "ctaFine": "Free for 2 social accounts. No card, no API key.",
+      "ctaFine": "Free for 3 social accounts. No card, no API key.",
       "ctaEyebrow": "Ready when you are",
       "ctaTitle": "Your next week of posts is one message away.",
       "ctaBody": "Connect your accounts, tell your AI what is coming up, approve the week.",
@@ -7964,8 +7964,8 @@
       "decoDrafted": "Drafted by your AI"
     },
     "pricing": {
-      "headline": "Two accounts free.\nThen $5 a month each.",
-      "description": "No tiers and no seats. The bill follows how many social accounts you connect — nothing else is metered.",
+      "headline": "Free to start.\nPro is ${price} a month.",
+      "description": "Free covers {free} social accounts and {posts} posts a month. Pro covers up to {pro} accounts with unlimited posts. Every new account starts with {trial} days of Pro, no card.",
       "fullLink": "See full pricing & FAQ"
     },
     "videoShowcase": {
@@ -7996,7 +7996,7 @@
         "calendar": "Your whole week, at a glance.",
         "analytics": "Then see what worked. Impressions, engagement, your best posts, and the hours your audience shows up. Pick any range, and every chart follows.",
         "setup": "Setup is two connections. Your social account, then the AI you already pay for. Claude, ChatGPT, Cursor, whichever you use.",
-        "end": "Your first two accounts are free. antwork.io"
+        "end": "3 accounts free. antwork.io"
       },
       "seek": "Seek in the demo"
     },
@@ -8122,50 +8122,11 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRICING · PER ACCOUNT",
-      "headline": "Two accounts free.\n$5 a month for each one after.",
-      "description": "No tiers to compare. Drafts, workspaces, platforms and voice matched from your own posts are unlimited from the first day, and there is no monthly post cap.",
-      "trust": "No credit card required. The first {free} accounts stay free forever.",
+      "eyebrow": "PRICING · FREE AND PRO",
+      "headline": "Free for {free} accounts.\nPro for ${price} a month.",
+      "description": "Every new account starts with {trial} days of Pro, no card. After that you stay on Free unless you upgrade. Workspaces, drafts and all eight platforms come with both plans.",
+      "trust": "No credit card to start. Free has no end date.",
       "cta": "Start free",
-      "calculator": {
-        "label": "How many social accounts?",
-        "free": "free",
-        "priceEyebrow": "Your price",
-        "perMonth": "/month",
-        "formulaPaid": "{count} × ${price}",
-        "formulaTotal": "${total} / month",
-        "cta": "Start free",
-        "decrease": "One account fewer",
-        "increase": "One account more",
-        "more": "+{count, number} more",
-        "features": {
-          "posts": {
-            "title": "No monthly post cap",
-            "sub": "Free: up to 15 posts a day per account on X, 50 on Threads and Instagram"
-          },
-          "ai": {
-            "title": "From your AI",
-            "sub": "Claude, ChatGPT, Cursor…"
-          },
-          "leave": {
-            "title": "Leave anytime",
-            "sub": "the bill drops that day"
-          }
-        },
-        "unit": "{count, plural, one {account} other {accounts}}",
-        "hint": "One account is one profile: a LinkedIn page, an X handle, an Instagram. {free} are free, for good.",
-        "total": "Total",
-        "freeNote": "{count, plural, one {This account is} other {Both accounts are}} on us. No card, no clock.",
-        "reassure": "No card. Takes about a minute."
-      },
-      "priceList": {
-        "eyebrow": "The entire price list",
-        "accounts": "{count, plural, =1 {1 account} other {# accounts}}",
-        "free": "Free",
-        "ceiling": "Above {ceiling, number} accounts",
-        "ceilingValue": "Talk to us",
-        "note": "Add an account and the bill goes up ${price}, prorated that day. Remove it and it goes back down, with the unused days kept as Antwork credit for future bills. There is nothing else to cancel."
-      },
       "strip": {
         "drivenFrom": "Driven from",
         "postedTo": "Posted to"
@@ -8178,15 +8139,15 @@
         },
         "q2": {
           "q": "How does the pricing work?",
-          "a": "You pay per connected social account, per month. The first two are free and every account after that is $5/month. There are no plans to choose between and no seats — every feature applies to every account."
+          "a": "Two plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${price} a month or ${yearly} a year, with up to {pro} accounts, unlimited posts and higher daily posting limits; each account above {pro} is ${extra} a month. There are no seats, and workspaces are unlimited on both."
         },
         "q3": {
           "q": "What counts as a connected account?",
           "a": "One social profile connected to one workspace. A LinkedIn company page and a LinkedIn personal profile are two accounts. The same profile connected to two workspaces is also two."
         },
         "q4": {
-          "q": "Can I stop paying for an account?",
-          "a": "Yes. Disconnect it and it stops billing that day. The unused days become credit on your Antwork account for future bills; they are not refunded to your card. No cancellation fee, no minimum term, and nothing to downgrade: the price simply follows what you have connected."
+          "q": "Can I cancel Pro?",
+          "a": "Yes, at any time. When Pro ends you move to Free, with no cancellation fee and no minimum term. Nothing is deleted: accounts above {free} are paused, kept connected but not publishing, until you upgrade again or disconnect others."
         },
         "q5": {
           "q": "Can I switch AIs without losing my work?",
@@ -8194,21 +8155,69 @@
         },
         "q6": {
           "q": "Is there a limit on posts or workspaces?",
-          "a": "Drafts, workspaces, campaigns and media are unlimited, and there is no monthly post cap. Each connected account can publish up to a daily maximum per platform, such as 15 a day on X and 50 on Threads and Instagram, set by what the platforms themselves tolerate. Accounts on a paid plan get higher limits. Each account can also hold up to 100 scheduled posts at a time, or 1,000 on a paid plan. The full table is on the Limits page."
+          "a": "Free includes {posts} posts a month, counting every post scheduled or published; drafts do not count. Pro has no monthly limit. Drafts, workspaces, campaigns and media are unlimited on both. Each connected account can also publish up to a daily maximum per platform, set by what the platforms themselves tolerate: on Free that is 15 posts a day on X and 50 on Threads and Instagram, and Pro gets higher limits. Each account can hold up to 100 scheduled posts at a time on Free, or 1,000 on Pro. The full table is on the Limits page."
         },
         "q7": {
           "q": "How do I pay?",
-          "a": "By card, through Stripe. Billing is monthly and follows the accounts you had connected during the period."
+          "a": "By card, through Stripe. Pro is billed monthly or yearly; the yearly plan is ${yearly}, two months free."
         },
         "q8": {
           "q": "Do I need to be a developer?",
           "a": "No. Antwork works from any MCP-aware AI client — Claude, ChatGPT, Cursor — and from the Antwork web app if you would rather not use an AI at all."
+        },
+        "q9": {
+          "q": "What happens when the trial ends?",
+          "a": "Every new account gets {trial} days of Pro without a card. On day {trial} it moves to Free unless you upgrade. Nothing is deleted: if more than {free} accounts are connected, the extra ones are paused, kept connected but not publishing, until you upgrade or disconnect others."
         }
       },
       "closing": {
         "headline": "Ready to get started?",
-        "sub": "{free} accounts free. No credit card required.",
+        "sub": "Start with {trial} days of Pro. No credit card required.",
         "docs": "View documentation"
+      },
+      "plans": {
+        "intervalLabel": "Billing period",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "perMonth": "/month",
+        "perYear": "/year",
+        "yearlySaving": "2 months free",
+        "free": {
+          "name": "Free",
+          "tagline": "For one brand getting into a posting rhythm.",
+          "features": {
+            "accounts": "{free} social accounts",
+            "posts": "{posts} posts a month, scheduled or published",
+            "workspaces": "Unlimited workspaces and drafts",
+            "ai": "Drafts from Claude, ChatGPT and other AI assistants",
+            "caps": "Standard daily posting limits"
+          },
+          "cta": "Start free",
+          "reassure": "No card. Takes about a minute."
+        },
+        "pro": {
+          "name": "Pro",
+          "tagline": "For posting every day, on more accounts.",
+          "features": {
+            "accounts": "Up to {pro} social accounts",
+            "posts": "Unlimited posts",
+            "caps": "Higher daily posting limits",
+            "workspaces": "Unlimited workspaces and drafts",
+            "extraMonthly": "Each account above {pro}: ${extra} a month",
+            "extraYearly": "Each account above {pro}: ${extraYearly} a year"
+          },
+          "cta": "Get Pro",
+          "reassure": "Or start free: new accounts get {trial} days of Pro, no card."
+        },
+        "finePrint": {
+          "eyebrow": "The rest of the price list",
+          "trialTitle": "{trial}-day Pro trial, no card",
+          "trialBody": "Every new sign-up starts on Pro. On day {trial} it moves to Free unless you upgrade. Accounts above {free} are paused: kept connected, not publishing, never deleted.",
+          "extraTitle": "More than {pro} accounts",
+          "extraBody": "On Pro, each account above {pro} is ${extra} a month, or ${extraYearly} a year on the yearly plan.",
+          "ceiling": "Above {ceiling, number} accounts",
+          "ceilingValue": "Talk to us"
+        }
       }
     },
     "calendarDemo": {
@@ -8342,7 +8351,8 @@
     "nextBody": "Connect the account {client} will post to. Your first {free} are free.",
     "nextBodyIncluded": "Connect the account {client} will post to.",
     "allow": "Allow {client}",
-    "freeNote": "Free to start. Your first {free} social accounts are free."
+    "freeNote": "Free to start, with {trial} days of Pro. No card.",
+    "nextBodyPlans": "Connect the account {client} will post to. Your plan includes {limit, plural, one {# account} other {# accounts}}."
   },
   "connections": {
     "title": "Connections",
@@ -8360,7 +8370,8 @@
       "title": "Your social accounts",
       "body": "Connect the accounts you want to post to. Antwork also reads each account's recent posts to learn how you write.",
       "pricing": "First 2 free · $5/mo after",
-      "pricingIncluded": "All accounts included"
+      "pricingIncluded": "All accounts included",
+      "pricingPlans": "{limit, plural, one {# account} other {# accounts}} on your plan"
     },
     "setup": {
       "connected": "Connected",
@@ -8438,7 +8449,7 @@
       "timezoneLabel": "TIMEZONE",
       "timezoneHint": "Scheduled times are interpreted in this zone.",
       "billingTitle": "Workspaces are free. Accounts are not.",
-      "billingBody": "Each workspace keeps its own connected accounts, voice and calendar. Your first two accounts are free across all workspaces, then $5 a month each.",
+      "billingBody": "Each workspace keeps its own connected accounts, voice and calendar. Accounts count once across all your workspaces, so a new workspace never costs anything.",
       "footerNote": "You can rename it later.",
       "cancel": "Cancel",
       "submit": "Create workspace",
@@ -8555,7 +8566,7 @@
       "limits": {
         "name": "Limits",
         "lede": "What is included, what is metered, and what happens when a post cannot go out. Accounts, daily and queue limits, upload sizes and post statuses.",
-        "meta": "2 accounts free · derived from the code"
+        "meta": "Free and Pro limits · derived from the code"
       },
       "index": {
         "name": "Overview",
@@ -8653,7 +8664,7 @@
   "docsLimits": {
     "meta": {
       "title": "Limits and allowances — Antwork docs",
-      "description": "Connected-account allowance, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
+      "description": "What the Free and Pro plans include, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
     },
     "header": {
       "eyebrow": "Docs",
@@ -8664,10 +8675,10 @@
       "breadcrumbCurrent": "Limits",
       "chips": {
         "allowanceLabel": "Free accounts",
-        "postsLabel": "Posts",
+        "postsLabel": "Posts on Free",
         "sourceLabel": "Source",
         "sourceValue": "Derived",
-        "postsValue": "Daily cap per account"
+        "postsValue": "{posts} a month"
       },
       "tocHelp": {
         "title": "Numbers, not estimates",
@@ -8675,22 +8686,23 @@
       }
     },
     "accounts": {
-      "title": "Connected accounts",
-      "meta": "{count} included",
-      "intro": "Every workspace includes {count} connected social accounts at no cost. There is no trial clock on them and no card required to reach that number. Connected accounts are the only thing you pay for. Posts have no monthly quota on any plan, only the daily and queue limits below.",
-      "callout": "The allowance is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
-      "crossingTitle": "Crossing the allowance",
-      "crossingBody": "Connecting one more is a purchase rather than a refusal. What happens next depends on whether we already have a card:",
-      "cardOnFile": "A card on file: the account connects immediately and the subscription quantity adjusts in the background. No checkout, no interruption.",
-      "noCard": "No card yet: the account is parked and you are sent to a checkout. Abandon it and the account is released within 48 hours, along with the access tokens it was holding.",
-      "disconnect": "Disconnecting an account releases the seat and credits the remainder of the period.",
+      "title": "Plans and connected accounts",
+      "meta": "{free} on Free · {pro} on Pro",
+      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {pro}, and each account above {pro} is ${extra} a month, or ${extraYearly} a year on the yearly plan. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on both plans.",
+      "callout": "The account limit is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
+      "crossingTitle": "Reaching the limit",
+      "crossingBody": "On Free, connecting more than {free} accounts asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Pro, each account above {pro} is added to your subscription.",
+      "disconnect": "Disconnecting an account frees its place for another.",
       "ceilingTitle": "The self-serve ceiling",
-      "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price. Nobody has reached it."
+      "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price.",
+      "trial": "During the trial: up to {pro} accounts. Accounts above {pro} are billed, so they need Pro with a card.",
+      "paused": "When the trial ends without an upgrade, or Pro ends: accounts above {free} are paused. They stay connected but do not publish, and nothing is deleted. Disconnect one to bring the next back, or upgrade."
     },
     "posts": {
       "title": "Posts",
-      "metaMetered": "metered",
-      "introMetered": "A post quota applies on at least one plan. See your billing page for the figure that applies to you."
+      "meta": "{posts} a month on Free",
+      "intro": "Free includes {posts} posts a month. Every post scheduled or published counts, in the calendar month it is due to go out; drafts do not count. Pro, including the {trial}-day trial, has no monthly limit.",
+      "refused": "Past the limit, scheduling or publishing is refused with `post_quota_exceeded` and the draft is kept. Delete a scheduled post to free a place, schedule it for next month, or upgrade."
     },
     "media": {
       "title": "Media uploads",
@@ -8730,16 +8742,16 @@
     "daily": {
       "title": "Daily posting limits",
       "meta": "per account",
-      "intro": "Drafts, workspaces and campaigns are unlimited, and there is no monthly post cap. What is limited is how many posts one connected account sends in any rolling 24 hours, per platform. Accounts on a paid plan get the higher figure.",
+      "intro": "Drafts, workspaces and campaigns are unlimited. Besides the monthly posts on Free, what is limited is how many posts one connected account sends in any rolling 24 hours, per platform. Pro, including the trial, gets the higher figure.",
       "colPlatform": "Platform",
       "colLimit": "Posts per account, rolling 24 hours",
-      "row": "{free} free · {paid} paid",
+      "row": "{free} Free · {paid} Pro",
       "whyTitle": "Why there is a limit",
       "whyBody": "The platforms restrict accounts that post in bursts, and they can restrict the app that sent them, which would stop posting for every Antwork user. These figures sit at or under what the platforms tolerate, and above anything a person posting by hand reaches.",
       "refusedTitle": "What happens at the limit",
       "refusedBody": "Scheduling a post into a 24 hours that is already full is refused straight away with `daily_cap_reached`, and the draft is kept. Schedule it a few hours later. A post that still meets a full window when it goes out is marked failed with the same reason, and nothing is published.",
       "queueTitle": "Scheduled posts per account",
-      "queueBody": "One account can hold up to {free} scheduled posts at a time on the free plan, and {paid} on a paid one. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
+      "queueBody": "One account can hold up to {free} scheduled posts at a time on Free, and {paid} on Pro. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
       "spacingTitle": "X and Threads",
       "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 30 minutes of another post on that account is refused with `posting_too_close`."
     }
@@ -8912,7 +8924,7 @@
       "meta": "{count}/day",
       "intro": "Each key allows {daily} requests a day and {burst} a minute. The ceilings exist to catch a runaway loop, not to ration normal use. If you are near either one, get in touch rather than working around it.",
       "headersBody": "Every response carries the current budget, not just the ones that are refused, so you never have to exhaust the limit to discover it. `X-RateLimit-Reset` is a Unix timestamp; `Retry-After` appears only on a `429` and is in seconds.",
-      "meterCallout": "Requests are counted but never billed. Antwork charges per connected account, not per call, so this is a fair-use ceiling rather than a meter."
+      "meterCallout": "Requests are counted but never billed. Antwork charges for its plans, not per call, so this is a fair-use ceiling rather than a meter."
     },
     "errors": {
       "title": "Errors",
@@ -9262,7 +9274,7 @@
       },
       "connectAccount": {
         "title": "Connect the account you post to most",
-        "detail": "Instagram, LinkedIn, X, TikTok and 4 more. Your first two accounts are free.",
+        "detail": "Instagram, LinkedIn, X, TikTok and 4 more. Connecting one is free.",
         "cta": "Connect account"
       },
       "connectAi": {
@@ -9538,7 +9550,8 @@
       "tip": "Each platform opens its own sign-in, then brings you back here.",
       "abandoned": "{platform} didn't finish connecting, so nothing was added. Pick it again to try once more.",
       "checkoutCancelled": "Checkout cancelled, so that account wasn't added and nothing was charged. Pick another, or come back to it later.",
-      "comingSoon": "Coming soon, waiting on TikTok’s app review"
+      "comingSoon": "Coming soon",
+      "bodyPlans": "Connect one account now, so the first thing you ask {client} works. Your plan includes {limit, plural, one {# account} other {# accounts}}."
     },
     "connected": {
       "meta": "{platform} · connected",

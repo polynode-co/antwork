@@ -50,8 +50,8 @@ Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads
 
 ## Pricing
 
-- [Pricing](https://antwork.io/pricing): Per connected account. The first 2 are free forever, with no card and no trial clock; every account after that is $5 a month. Drafts and workspaces are unlimited and there is no monthly post cap; each account has a daily posting limit.
-- [Limits and allowances](https://antwork.io/docs/limits): What the allowance covers, the daily and queue limits per account, the upload ceilings, and what each post status means — every figure read from the constant the server enforces.
+- [Pricing](https://antwork.io/pricing): Free: 3 social accounts and 10 posts a month, no card. Pro: $19 a month or $190 a year for up to 10 accounts and unlimited posts; each account above 10 is $3 a month. New accounts start with a 14-day Pro trial, no card. Drafts and workspaces are unlimited on every plan; each account has a daily posting limit.
+- [Limits and allowances](https://antwork.io/docs/limits): What each plan covers, the daily and queue limits per account, the upload ceilings, and what each post status means — every figure read from the constant the server enforces.
 
 ## Platforms
 

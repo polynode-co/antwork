@@ -48,7 +48,7 @@ import {
 } from '@/lib/platforms/common/text-validations'
 import { CHATGPT_WALKTHROUGH, CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { getPlatformConfig } from '@/components/socials/platform-data'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { PLANS } from '@/lib/billing/entitlements'
 
 export type AutomationLocale = 'en' | 'es'
 
@@ -1887,7 +1887,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: 'How do I connect Claude to LinkedIn for free?',
           answer:
             `Both halves have a free tier. The free Claude plan allows one custom connector, which is enough for ` +
-            `Antwork, and Antwork is free for your first ${FREE_ACCOUNT_ALLOWANCE} connected social accounts. Add ` +
+            `Antwork, and Antwork's Free plan covers ${PLANS.free.accounts} connected social accounts. Add ` +
             `Antwork's server URL under Customize, then Connectors, then Add custom connector, sign in, and ask ` +
             `Claude to connect LinkedIn. You approve LinkedIn once on its own consent screen; there is no LinkedIn ` +
             `developer app to register and no API key to pay for.`,
@@ -1967,7 +1967,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: '¿Cómo conecto Claude con LinkedIn gratis?',
           answer:
             `Las dos partes tienen un plan gratuito. El plan gratuito de Claude permite un conector personalizado, ` +
-            `que basta para Antwork, y Antwork es gratis para tus primeras ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales ` +
+            `que basta para Antwork, y el plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales ` +
             `conectadas. Añade la URL del servidor de Antwork en Customize, luego Connectors, luego Add custom ` +
             `connector, inicia sesión y pídele a Claude que conecte LinkedIn. Apruebas LinkedIn una vez en su propia ` +
             `pantalla de consentimiento; no hay app de desarrollador de LinkedIn que registrar ni clave de API que pagar.`,

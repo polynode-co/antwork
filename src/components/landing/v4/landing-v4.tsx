@@ -11,8 +11,7 @@ import { StepScene, TwoDrafts } from '@/components/socials/socials-hub-page'
 import { PostTo } from '@/components/socials/post-to'
 import { HUB, HUB_PLATFORMS } from '@/components/socials/socials-hub-content'
 import { SOCIAL_COMMON, fill, type L } from '@/components/socials/socials-content'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
-import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { LANDING_V4 } from './landing-v4-content'
 import { getPlatformLogo } from '@/lib/platform-utils'
@@ -23,13 +22,13 @@ import { FaqAccordion } from '@/components/marketing/faq-section'
  * with the evidence on "Landing v4 — Evidence"). About 40% shorter than the
  * page it replaced, with the price and the demo on the first screen and pricing on
  * the second. Everything that already exists is reused rather than redrawn:
- * the demo player, the install panel, the pricing calculator and the wall.
+ * the demo player, the install panel, the plan cards and the wall.
  *
  * Rendered between the shared header and footer by the landing route.
  */
 export function LandingV4({ locale }: { locale: string }) {
   const es = locale === 'es'
-  const vars = { free: FREE_ACCOUNT_ALLOWANCE, price: ACCOUNT_PRICE_USD, days: MAX_SCHEDULE_DAYS }
+  const vars = { ...PLAN_COPY_VARS, days: MAX_SCHEDULE_DAYS }
   const t = (l: L) => fill(es ? l.es : l.en, vars)
 
   return (

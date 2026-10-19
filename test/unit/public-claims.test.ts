@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import retired from '../../content/blog/retired.json';
 import { AUTOMATION_LEAF_PAGES, automationSlug } from '@/lib/automation-pages';
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { PLANS } from '@/lib/billing/entitlements';
 
 /**
  * Public copy that drifted from the product, pinned so it cannot drift back.
@@ -40,10 +40,14 @@ describe('compare pages describe current pricing and voice', () => {
     }
   });
 
-  it('quotes the free allowance the code enforces', () => {
+  it('quotes the Free plan the code enforces', () => {
+    // Antwork's own claims only: "Free: 3 accounts", "Gratis: 3 cuentas",
+    // "first 3 accounts". Competitor rows never phrase their tiers this way.
+    const claims =
+      /first (\d+) accounts|(\d+) primeras cuentas|Free: (\d+) (?:social )?accounts|Gratis: (\d+) cuentas/gi;
     for (const file of compareFiles) {
-      for (const m of read(file).matchAll(/first (\d+) accounts|(\d+) primeras cuentas/gi)) {
-        expect(Number(m[1] ?? m[2])).toBe(FREE_ACCOUNT_ALLOWANCE);
+      for (const m of read(file).matchAll(claims)) {
+        expect(`${file}: ${Number(m[1] ?? m[2] ?? m[3] ?? m[4])}`).toBe(`${file}: ${PLANS.free.accounts}`);
       }
     }
   });

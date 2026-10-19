@@ -46,6 +46,7 @@ import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
 import { FaqAccordion } from '@/components/marketing/faq-section'
+import { PLANS } from '@/lib/billing/entitlements'
 
 export const revalidate = 3600
 
@@ -660,7 +661,7 @@ const LABELS = {
     metaTitle: (c: string, chatApp: boolean) =>
       chatApp ? `${c} Social Media Connector: Post to Every Platform From ${c} | Antwork` : `Social Media MCP Server for ${c} | Antwork`,
     metaDescription: (c: string) =>
-      `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube and Pinterest once, then draft, schedule and publish from ${c}. No API key; free for 2 accounts.`,
+      `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube and Pinterest once, then draft, schedule and publish from ${c}. No API key; free for ${PLANS.free.accounts} accounts.`,
     h1: (c: string) => `Post to social media from ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) =>
@@ -669,7 +670,7 @@ const LABELS = {
       client === 'claude-desktop' || client === 'chatgpt'
         ? `Connect ${list} once, then ask ${c} to draft, schedule and publish to all of them from one chat. Each post is written for its platform, and nothing goes out until you approve it.`
         : `Add Antwork to ${c}, then draft, schedule and publish to ${list} without leaving it: launch posts from a changelog, the same idea written for each account.`,
-    fine: 'Free for 2 social accounts. No card, no API key.',
+    fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     connect: (c: string) => `Connect ${c}`,
     pickPlatform: 'Pick your platform',
     shortAnswer: 'The short answer',
@@ -810,8 +811,8 @@ const LABELS = {
     ctaTitle: (c: string) => `All your social media, from ${c}.`,
     ctaBody: (client: string) =>
       client === 'claude-desktop'
-        ? 'Free for 2 social accounts. Set up in about two minutes.'
-        : 'Free for 2 social accounts. Set up in a few minutes.',
+        ? `Free for ${PLANS.free.accounts} social accounts. Set up in about two minutes.`
+        : `Free for ${PLANS.free.accounts} social accounts. Set up in a few minutes.`,
     campaignAsk: 'Announce our autumn menu on Instagram, LinkedIn and X, each in its own style, and schedule them for Thursday at 6pm.',
     campaignTool: 'Read recent posts on 3 accounts',
     campaignReply: "Three drafts, one per account, each in that account's voice. They go out Thursday once you confirm.",
@@ -845,7 +846,7 @@ const LABELS = {
     metaTitle: (c: string, chatApp: boolean) =>
       chatApp ? `Conector de redes sociales para ${c}: publica en todas desde ${c} | Antwork` : `Servidor MCP de redes sociales para ${c} | Antwork`,
     metaDescription: (c: string) =>
-      `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube y Pinterest una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para 2 cuentas.`,
+      `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube y Pinterest una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para ${PLANS.free.accounts} cuentas.`,
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) =>
@@ -854,7 +855,7 @@ const LABELS = {
       client === 'claude-desktop' || client === 'chatgpt'
         ? `Conecta ${list} una vez y pídele a ${c} que redacte, programe y publique en todas desde un solo chat. Cada publicación se escribe para su plataforma, y nada sale hasta que la apruebas.`
         : `Añade Antwork a ${c} y redacta, programa y publica en ${list} sin salir de él: lanzamientos a partir de un changelog, la misma idea escrita para cada cuenta.`,
-    fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
+    fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     connect: (c: string) => `Conecta ${c}`,
     pickPlatform: 'Elige tu plataforma',
     shortAnswer: 'La respuesta corta',
@@ -995,8 +996,8 @@ const LABELS = {
     ctaTitle: (c: string) => `Todas tus redes sociales, desde ${c}.`,
     ctaBody: (client: string) =>
       client === 'claude-desktop'
-        ? 'Gratis para 2 cuentas sociales. Se configura en unos dos minutos.'
-        : 'Gratis para 2 cuentas sociales. Se configura en unos minutos.',
+        ? `Gratis para ${PLANS.free.accounts} cuentas sociales. Se configura en unos dos minutos.`
+        : `Gratis para ${PLANS.free.accounts} cuentas sociales. Se configura en unos minutos.`,
     campaignAsk: 'Anuncia nuestra carta de otoño en Instagram, LinkedIn y X, cada una con su estilo, y prográmalas para el jueves a las 18:00.',
     campaignTool: 'Leídas las publicaciones recientes de 3 cuentas',
     campaignReply: 'Tres borradores, uno por cuenta, cada uno con la voz de esa cuenta. Salen el jueves cuando lo confirmes.',
