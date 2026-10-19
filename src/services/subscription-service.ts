@@ -21,7 +21,7 @@ export interface UserSubscription {
    * flow — being told the price after authorising, on a card form, reads as a
    * bait and switch. Absent means legacy.
    */
-  billingModel?: 'legacy' | 'usage';
+  billingModel?: 'legacy' | 'usage' | 'plans';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;

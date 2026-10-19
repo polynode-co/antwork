@@ -20,12 +20,25 @@ service cloud.firestore {
       allow read: if isOwner(userId);
       
       // Allow users to create their own profile (for initial signup)
+      // Billing fields are server-only on create as well as update, or a
+      // client could create its profile already comped (`accountAllowance:
+      // null`) or on Pro. `billingModel: 'usage'` is still accepted because
+      // tabs running a bundle from before the plans work send it on create;
+      // `resolveBillingModel` ignores it for anyone born after the launch.
       allow create: if isAuthenticated() && 
         request.auth.uid == userId &&
-        request.auth.uid == request.resource.data.uid;
+        request.auth.uid == request.resource.data.uid &&
+        !request.resource.data.keys().hasAny([
+          'stripeCustomerId', 'accountAllowance', 'accountSubscriptionId',
+          'proTrialEndsAt', 'proSubscriptionId', 'proStatus', 'proInterval',
+          'proCurrentPeriodEnd']) &&
+        (!('billingModel' in request.resource.data) ||
+         request.resource.data.billingModel == 'usage');
       
       // Allow users to update their own profile, but NEVER the billing fields —
-      // those are set server-side only (Stripe webhook).
+      // those are set server-side only (Stripe webhook, billing routes, the
+      // billing model). `accountAllowance: null` is the comp, so a client
+      // writing it would give itself unlimited accounts.
       // `role` is NOT a permission: it is the job title the settings modal
       // edits ("Role/Title"), and nothing reads it as a privilege. Blocking it
       // made every settings save that touched it fail, including a language
@@ -39,7 +52,10 @@ service cloud.firestore {
       // re-fire the conversion event at will.
       allow update: if isOwner(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['subscriptionStatus', 'stripeCustomerId']) &&
+          .hasAny(['subscriptionStatus', 'stripeCustomerId', 'billingModel',
+                   'accountAllowance', 'accountSubscriptionId', 'proTrialEndsAt',
+                   'proSubscriptionId', 'proStatus', 'proInterval',
+                   'proCurrentPeriodEnd']) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
          || !('signupTrackedAt' in resource.data));
       

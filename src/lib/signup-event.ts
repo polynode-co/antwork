@@ -4,6 +4,7 @@ import { captureServer, linkAnonymousVisitor } from '@/lib/server-analytics'
 import { normalizeAuthMethod } from '@/lib/auth-method'
 import { EVENTS } from '@/lib/events'
 import { getLocale } from '@/i18n/config'
+import { plansLaunchedAt } from '@/lib/billing/billing-model'
 
 /**
  * Where the account came FROM.
@@ -133,10 +134,10 @@ export async function captureSignUpOnce(
           // free allowance would never get them. So people carried no tier and no funnel
           // anywhere could be split by paid vs free.
           //
-          // A new account is `usage` by definition (`billingModel` is stamped
-          // at signup) with nothing connected, so both values are known without
-          // reading anything.
-          billing_model: 'usage',
+          // A new account's model follows from when it was born: `plans` once
+          // the plans have launched, `usage` before. Nothing is connected yet,
+          // so both values are known without reading anything.
+          billing_model: newUserBillingModel(),
           billable_accounts: 0,
           is_paying: false,
           // Which language to write to this person in.
@@ -173,4 +174,10 @@ export async function captureSignUpOnce(
     // notification rather than sending a second one.
     return false
   }
+}
+
+/** The billing model of a document created now (`resolveBillingModel`). */
+function newUserBillingModel(): 'usage' | 'plans' {
+  const launchedAt = plansLaunchedAt()
+  return launchedAt !== null && Date.now() >= launchedAt ? 'plans' : 'usage'
 }

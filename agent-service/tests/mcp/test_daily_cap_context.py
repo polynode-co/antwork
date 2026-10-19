@@ -74,3 +74,14 @@ def test_tier_matches_cap_tier_from_user():
     assert _tier({"accountAllowance": 5, "plan": "free"}) == "free"
     assert _tier({}) == "free"
     assert server._cap_tier(None) == "free"
+
+
+def test_pro_and_trial_get_the_paid_tier():
+    from datetime import datetime, timedelta, timezone
+
+    future = datetime.now(timezone.utc) + timedelta(days=3)
+    past = datetime.now(timezone.utc) - timedelta(days=1)
+    assert _tier({"proSubscriptionId": "sub_1", "proStatus": "active"}) == "paid"
+    assert _tier({"proTrialEndsAt": future}) == "paid"
+    assert _tier({"proTrialEndsAt": past}) == "free"
+    assert _tier({"proSubscriptionId": "sub_1", "proStatus": "canceled"}) == "free"

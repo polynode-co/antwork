@@ -12,7 +12,8 @@ import {
   resolveEntitledPlan,
   SELF_SERVE_ACCOUNT_CEILING,
 } from './plan-limits';
-import { getBillingModel, isUsageBilled } from './billing/billing-model';
+import { getBillingModel, isUsageBilled, resolveBillingModel } from './billing/billing-model';
+import { resolvePlanEntitlements, type PlanEntitlements } from './billing/entitlements';
 import { getAccountAllowance } from './billing/account-allowance-server';
 import { isBillableAccount } from './socials/account-billing';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
@@ -86,19 +87,41 @@ export async function getEffectivePlan(userId: string): Promise<PlanType> {
   //
   // Its limits are all null except `socialAccounts`, which is the free
   // allowance. Crossing that opens a checkout instead of refusing.
-  if (isUsageBilled(await getBillingModel(userId))) {
+  const model = await getBillingModel(userId);
+  if (isUsageBilled(model)) {
     return 'usage';
   }
-  return planFromUser(await readUser(userId));
+  const user = await readUser(userId);
+  if (model === 'plans') return planTypeOf(resolvePlanEntitlements(user));
+  return planFromUser(user);
+}
+
+/**
+ * The Free/Pro tier as the `PlanType` analytics and messages already speak.
+ * Trial and comp read as `pro`: they carry Pro's limits.
+ */
+function planTypeOf(entitlements: PlanEntitlements): PlanType {
+  return entitlements.tier === 'free' ? 'free' : 'pro';
 }
 
 async function readUser(
   userId: string,
   readWithin?: FirebaseFirestore.Transaction
 ): Promise<FirebaseFirestore.DocumentData | undefined> {
+  return (await readUserDoc(userId, readWithin)).data;
+}
+
+/** The user document and its server-set `createTime`, which the billing model needs. */
+async function readUserDoc(
+  userId: string,
+  readWithin?: FirebaseFirestore.Transaction
+): Promise<{ data: FirebaseFirestore.DocumentData | undefined; createdAtMs: number | null }> {
   const ref = getAdminDb().collection('users').doc(userId);
   const doc = readWithin ? await readWithin.get(ref) : await ref.get();
-  return doc.data();
+  return {
+    data: doc.data(),
+    createdAtMs: doc.createTime ? doc.createTime.toMillis() : null,
+  };
 }
 
 function planFromUser(userData: FirebaseFirestore.DocumentData | undefined): PlanType {
@@ -186,10 +209,19 @@ export async function getPostQuotaSnapshot(
   // One read of the user document serves both the plan and the cycle. Inside a
   // transaction it also has to be a transaction read, or the count is checked
   // against an entitlement nobody locked.
-  const userData = await readUser(userId, options.readWithin);
-  const plan = planFromUser(userData);
-  const limit = getPlanLimits(plan).postsPerCycle;
-  const cycle = cycleFromUser(userData, options.now ?? new Date());
+  const now = options.now ?? new Date();
+  const { data: userData, createdAtMs } = await readUserDoc(userId, options.readWithin);
+  // Free/Pro plans meter posts per calendar month; every other model keeps the
+  // plan table, where posts are uncapped.
+  const plansEntitlements =
+    resolveBillingModel(userData?.billingModel, createdAtMs) === 'plans'
+      ? resolvePlanEntitlements(userData, now.getTime())
+      : null;
+  const plan = plansEntitlements ? planTypeOf(plansEntitlements) : planFromUser(userData);
+  const limit = plansEntitlements
+    ? plansEntitlements.postsPerMonth
+    : getPlanLimits(plan).postsPerCycle;
+  const cycle = cycleFromUser(userData, now);
 
   if (limit === null) {
     return { plan, used: 0, limit: null, remaining: null, cycle };
@@ -575,6 +607,29 @@ export async function checkSocialAccountLimit(
       limit: SELF_SERVE_ACCOUNT_CEILING,
     });
     throw new AccountCeilingReachedError(currentCount, SELF_SERVE_ACCOUNT_CEILING);
+  }
+
+  // Free/Pro plans: the tier's account limit is a wall for now. Free stops at
+  // 3 and Pro at 10; the upgrade prompt and billed extra accounts replace the
+  // wall when the plans UI lands.
+  if ((await getBillingModel(userId)) === 'plans') {
+    const entitlements = resolvePlanEntitlements(await readUser(userId));
+    const planLimit = entitlements.accountLimit;
+    if (planLimit === null || currentCount + adding <= planLimit) return;
+    const tierPlan = planTypeOf(entitlements);
+    await recordQuotaOutcome({
+      userId,
+      quota: 'social_accounts',
+      plan: tierPlan,
+      used: currentCount,
+      limit: planLimit,
+    });
+    const tierName = entitlements.tier === 'free' ? 'Free' : 'Pro';
+    const message =
+      entitlements.tier === 'free'
+        ? `Your ${tierName} plan includes ${planLimit} social accounts. Upgrade to Pro to connect more.`
+        : `Your ${tierName} plan includes ${planLimit} social accounts.`;
+    throw new SocialAccountLimitReachedError(currentCount, planLimit, message);
   }
 
   // `getEffectivePlan` routes through `resolveEntitledPlan`, which fails CLOSED

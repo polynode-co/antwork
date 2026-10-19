@@ -1,5 +1,6 @@
 import type { SocialAccount } from '@/types/database'
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
+import { hasProAccess } from '@/lib/billing/entitlements'
 import rules from '@/lib/platforms/common/platform-rules.json'
 
 /**
@@ -48,10 +49,11 @@ export const QUEUED_POST_CAPS: Record<CapTier, number> = { free: 100, paid: 1000
 /**
  * The owner's tier, from the user document.
  *
- * Paid means an account subscription exists (`accountSubscriptionId`) or the
- * allowance is unlimited (a comp). Not a live Stripe check: this runs on every
- * publish, and a cancelled subscription keeping the higher cap for a while is
- * an acceptable miss. An unreadable document reads as free.
+ * Paid means an account subscription exists (`accountSubscriptionId`), the
+ * allowance is unlimited (a comp), or the user has Pro or its trial. Not a
+ * live Stripe check: this runs on every publish, and a cancelled subscription
+ * keeping the higher cap for a while is an acceptable miss. An unreadable
+ * document reads as free.
  *
  * Pure, so the browser can share it (the post panel's refresh caption).
  */
@@ -59,5 +61,7 @@ export function capTierFromUser(user: Record<string, unknown> | undefined): CapT
   if (!user) return 'free'
   if (typeof user.accountSubscriptionId === 'string' && user.accountSubscriptionId) return 'paid'
   if (normalizeAccountAllowance(user.accountAllowance) === null) return 'paid'
+  // Free/Pro plans: a paid Pro subscription or the no-card trial.
+  if (hasProAccess(user)) return 'paid'
   return 'free'
 }

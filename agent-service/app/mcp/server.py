@@ -1769,8 +1769,9 @@ def _published_last_24h(account_id: str) -> int | None:
 def _cap_tier(user_id: str | None) -> str:
     """`paid` or `free`, the same rule as `capTierFromUser` in daily-cap.ts.
 
-    Paid means an account subscription exists or the allowance is unlimited
-    (an explicit null, a comp). An unreadable or missing document reads as free.
+    Paid means an account subscription exists, the allowance is unlimited
+    (an explicit null, a comp), or the user has Pro or its trial. An unreadable
+    or missing document reads as free.
     """
     if not user_id:
         return "free"
@@ -1786,6 +1787,11 @@ def _cap_tier(user_id: str | None) -> str:
     if isinstance(user.get("accountSubscriptionId"), str) and user["accountSubscriptionId"]:
         return "paid"
     if "accountAllowance" in user and user["accountAllowance"] is None:
+        return "paid"
+    # Free/Pro plans: a paid Pro subscription or the no-card trial.
+    from app.billing.entitlements import has_pro_access
+
+    if has_pro_access(user):
         return "paid"
     return "free"
 

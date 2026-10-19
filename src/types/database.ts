@@ -62,13 +62,22 @@ export interface PlatformSuccess {
 
 export interface User {
   /**
-   * Which pricing world this user lives in. Absent means `legacy`.
-   *
-   * Stamped once at signup and never inferred — reading a missing value as
-   * `usage` would silently move a grandfathered user onto a model where
-   * connecting an account costs money.
+   * Which pricing world this user lives in. Read it through
+   * `resolveBillingModel`, never raw: an absent value is resolved from the
+   * document's `createTime`, and a document born after the plans launch is
+   * `plans` whatever it stores.
    */
-  billingModel?: 'legacy' | 'usage';
+  billingModel?: 'legacy' | 'usage' | 'plans';
+  /**
+   * Free/Pro plans (`billingModel: 'plans'`), written server-side only: the
+   * no-card trial's end, and the Pro subscription the Stripe webhook mirrors.
+   * `entitlements.ts` reads them.
+   */
+  proTrialEndsAt?: Date;
+  proSubscriptionId?: string;
+  proStatus?: string;
+  proInterval?: 'month' | 'year';
+  proCurrentPeriodEnd?: Date;
   /**
    * Connected accounts included before per-account billing starts.
    *

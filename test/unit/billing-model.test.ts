@@ -2,6 +2,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import {
   isUsageBilled,
+  plansLaunchedAt,
   resolveBillingModel,
   USAGE_BILLING_LAUNCHED_AT,
   type BillingModel,
@@ -35,6 +36,38 @@ describe('billing model switch', () => {
     // Anything unexpected must read as legacy, not usage.
     for (const junk of [undefined, null, '', 'Usage', 'USAGE', 'free', 'pro']) {
       expect(isUsageBilled(junk as unknown as BillingModel)).toBe(false)
+    }
+  })
+
+  it('reaches plans only by an explicit value until the plans launch', () => {
+    const after = USAGE_BILLING_LAUNCHED_AT + 86_400_000
+    expect(resolveBillingModel('plans', null, null)).toBe('plans')
+    expect(resolveBillingModel(undefined, after, null)).toBe('usage')
+    expect(resolveBillingModel('usage', after, null)).toBe('usage')
+  })
+
+  it('puts every document born after the plans launch on plans, whatever it stores', () => {
+    const launch = Date.parse('2026-10-26T00:00:00Z')
+    // A stale tab still sends `billingModel: 'usage'` on create.
+    expect(resolveBillingModel('usage', launch, launch)).toBe('plans')
+    expect(resolveBillingModel(undefined, launch + 1, launch)).toBe('plans')
+    // Born before the launch: unchanged.
+    expect(resolveBillingModel('usage', launch - 1, launch)).toBe('usage')
+    expect(resolveBillingModel(undefined, launch - 1, launch)).toBe('usage')
+  })
+
+  it('reads the plans launch from the environment, unset meaning not launched', () => {
+    const saved = process.env.PLANS_LAUNCHED_AT
+    try {
+      delete process.env.PLANS_LAUNCHED_AT
+      expect(plansLaunchedAt()).toBeNull()
+      process.env.PLANS_LAUNCHED_AT = 'not a date'
+      expect(plansLaunchedAt()).toBeNull()
+      process.env.PLANS_LAUNCHED_AT = '2026-10-26T00:00:00Z'
+      expect(plansLaunchedAt()).toBe(Date.parse('2026-10-26T00:00:00Z'))
+    } finally {
+      if (saved === undefined) delete process.env.PLANS_LAUNCHED_AT
+      else process.env.PLANS_LAUNCHED_AT = saved
     }
   })
 
@@ -112,17 +145,12 @@ describe('billing model switch', () => {
     expect(fn.indexOf('const limit =')).toBeLessThan(fn.indexOf('if (limit === null) return;'))
   })
 
-  it('puts new signups on usage, now the checkout flow exists', () => {
-    expect(AUTH).toContain("billingModel: 'usage'")
-    // Existing users are untouched: the field is written only on creation.
-    expect(AUTH.slice(0, AUTH.indexOf('billingModel'))).toContain('!docExists')
-  })
-
-  it('stamps the model only on creation, never on sign-in', () => {
-    // Re-stamping would let a later default change move an existing user.
-    const block = AUTH.slice(AUTH.indexOf('billingModel'), AUTH.indexOf('billingModel') + 400)
-    expect(AUTH.slice(0, AUTH.indexOf('billingModel'))).toContain('!docExists')
-    expect(block).toBeTruthy()
+  it('lets the server, not the browser, decide a new signup\'s model', () => {
+    // The browser used to stamp `billingModel: 'usage'` on create. A model the
+    // client writes can be forged, and a stamped `usage` would outlive the
+    // plans launch, so the document's `createTime` decides instead.
+    expect(AUTH).not.toContain('billingModel:')
+    expect(AUTH).toContain("{ plan: 'free', subscriptionStatus: 'active' }")
   })
 
   it('never downgrades a usage user in the backfill', () => {

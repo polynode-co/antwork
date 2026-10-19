@@ -313,4 +313,37 @@ describe('checkSocialAccountLimit', () => {
       ).toBeDefined();
     });
   });
+
+  describe('Free/Pro plans', () => {
+    it('stops a Free user at 3 accounts, whatever the onboarding state', async () => {
+      userDoc = { billingModel: 'plans' };
+      seed(2);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+      seed(3);
+      const error = await refusal();
+      expect(error).toBeInstanceOf(SocialAccountLimitReachedError);
+      expect(error).not.toBeInstanceOf(AccountPaymentRequiredError);
+      expect(error.limit).toBe(3);
+      expect(error.message).toContain('Upgrade to Pro');
+    });
+
+    it('lets a trial or Pro user reach 10', async () => {
+      userDoc = { billingModel: 'plans', proTrialEndsAt: new Date(Date.now() + 86_400_000) };
+      seed(9);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+      seed(10);
+      expect((await refusal()).limit).toBe(10);
+
+      userDoc = { billingModel: 'plans', proSubscriptionId: 'sub_1', proStatus: 'active' };
+      seed(9);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+    });
+
+    it('never opens the per-account checkout', async () => {
+      userDoc = { billingModel: 'plans' };
+      seed(3);
+      await refusal();
+      expect(capturedEvents.map((e) => e.event)).not.toContain('account_paywall_reached');
+    });
+  });
 });

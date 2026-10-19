@@ -183,6 +183,48 @@ describe('users', () => {
     );
   });
 
+  // `accountAllowance: null` is the comp and `proStatus` is Pro: either one
+  // written by a client is free product.
+  it.each([
+    ['accountAllowance', null],
+    ['accountSubscriptionId', 'sub_attacker'],
+    ['billingModel', 'usage'],
+    ['proStatus', 'active'],
+    ['proSubscriptionId', 'sub_attacker'],
+    ['proTrialEndsAt', new Date('2099-01-01')],
+  ])('denies a client writing %s on update', async (field, value) => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), { [field]: value })
+    );
+  });
+
+  it.each([
+    ['accountAllowance', null],
+    ['proStatus', 'active'],
+    ['proTrialEndsAt', new Date('2099-01-01')],
+    ['billingModel', 'plans'],
+  ])('denies creating a profile that already carries %s', async (field, value) => {
+    await assertFails(
+      setDoc(doc(asUser(env, OUTSIDER), `users/${OUTSIDER}`), {
+        uid: OUTSIDER,
+        [field]: value,
+      })
+    );
+  });
+
+  it('still accepts the old bundle creating a profile with billingModel usage', async () => {
+    // Tabs open from before the plans work send this on create. The server
+    // ignores it for anyone born after the plans launch.
+    await assertSucceeds(
+      setDoc(doc(asUser(env, OUTSIDER), `users/${OUTSIDER}`), {
+        uid: OUTSIDER,
+        plan: 'free',
+        subscriptionStatus: 'active',
+        billingModel: 'usage',
+      })
+    );
+  });
+
   it('denies smuggling a billing field alongside a legitimate one', async () => {
     await assertFails(
       updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), {

@@ -18,7 +18,7 @@ export type UserSubscription = {
    * form, having already authorised with the platform, reads as a bait and
    * switch whatever the number is.
    */
-  billingModel?: 'legacy' | 'usage';
+  billingModel?: 'legacy' | 'usage' | 'plans';
   /**
    * Connected accounts included before per-account billing starts, for THIS
    * user. `null` is unlimited (a comped or partner account); absent means the

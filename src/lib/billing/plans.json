@@ -1,0 +1,15 @@
+{
+  "free": {
+    "accounts": 3,
+    "postsPerMonth": 10
+  },
+  "pro": {
+    "accounts": 10,
+    "postsPerMonth": null,
+    "monthlyUsd": 19,
+    "yearlyUsd": 190,
+    "extraAccountMonthlyUsd": 3,
+    "extraAccountYearlyUsd": 30
+  },
+  "trialDays": 14
+}
