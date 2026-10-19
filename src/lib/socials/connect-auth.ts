@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
+import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent';
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
+import { markConnectOrigin } from '@/lib/socials/connect-origin';
 import { verifyConnectTicket } from '@/lib/socials/connect-ticket';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 
@@ -73,26 +75,34 @@ const WORKSPACE_ID = /^[A-Za-z0-9]{1,40}$/;
  * The response for a refused connect.
  *
  * A 401 is someone who is simply not signed in here. One way to get
- * one is an MCP connect link opened after its 5-minute token expired: the
- * panel stays in the chat, so the link is still there to click, and the route
- * used to answer it with a bare JSON "Sign-in required" page and no way on.
- * Send them to sign in and land on the workspace's connections page instead,
- * where the same Connect button works. The workspace id is only used to build
+ * one is an MCP connect link opened after its token expired: the panel stays
+ * in the chat, so the link is still there to click, and the route used to
+ * answer it with a bare JSON "Sign-in required" page and no way on. Send them
+ * to sign in and land on the workspace's connections page with
+ * `?connect=<platform>`, so the connect they clicked starts again by itself
+ * instead of leaving them to find the button. The platform comes from the
+ * route's own path and is allowlisted; the workspace id is only used to build
  * a path on our own host, and that page checks membership itself.
+ *
+ * A link from an AI's chat also leaves the `mcp` connect-origin cookie, so the
+ * restarted connect still ends on the "go back to your AI" screen.
  *
  * 400 and 403 stay JSON: a malformed link or a workspace the user is not in
  * has nothing to recover to.
  */
 export function connectAuthFailureResponse(
   auth: Extract<ConnectAuthResult, { ok: false }>,
-  searchParams: URLSearchParams
+  url: { pathname: string; searchParams: URLSearchParams }
 ): NextResponse {
+  const { searchParams } = url;
   const workspaceId = searchParams.get('workspaceId');
   if (auth.status === 401 && workspaceId && WORKSPACE_ID.test(workspaceId)) {
-    const returnUrl = `/workspace/${workspaceId}/connections`;
-    return NextResponse.redirect(
+    const platform = parseConnectIntent(/\/api\/socials\/([^/]+)\/connect\/?$/.exec(url.pathname)?.[1]);
+    const returnUrl = `/workspace/${workspaceId}/connections${platform ? `?${CONNECT_PARAM}=${platform}` : ''}`;
+    const response = NextResponse.redirect(
       `${process.env.APP_URL}/login?returnUrl=${encodeURIComponent(returnUrl)}`
     );
+    return searchParams.get('mcpToken') ? markConnectOrigin(response, 'mcp') : response;
   }
   return NextResponse.json({ error: auth.error }, { status: auth.status });
 }

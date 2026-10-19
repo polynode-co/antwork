@@ -9532,6 +9532,7 @@
       "later": "You can add more any time in Connections.",
       "skip": "Skip for now",
       "tip": "Each platform opens its own sign-in, then brings you back here.",
+      "abandoned": "{platform} didn't finish connecting, so nothing was added. Pick it again to try once more.",
       "checkoutCancelled": "Checkout cancelled, so that account wasn't added and nothing was charged. Pick another, or come back to it later.",
       "comingSoon": "Coming soon, waiting on TikTok’s app review"
     },

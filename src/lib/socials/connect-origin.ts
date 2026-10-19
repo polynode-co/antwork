@@ -34,6 +34,22 @@ export function markConnectOrigin<T extends NextResponse>(response: T, surface: 
   return response
 }
 
+/**
+ * The query param a web connect carries when it restarts one an AI's chat
+ * started: the chat link expired, `connect-auth.ts` sent the user through
+ * sign-in to `?connect=<platform>` with the `mcp` cookie set, and the
+ * Connections page starts the connect again with a web ticket. Without it that
+ * web connect would clear the cookie and the success would land on
+ * Connections instead of the "go back to your AI" screen. It only ever keeps
+ * the word "mcp"; it grants nothing.
+ */
+export const CHAT_ORIGIN_PARAM = 'origin'
+
+/** Which origin a connect route should leave, given who authenticated it. */
+export function connectOriginFor(surface: 'mcp' | 'web', searchParams: URLSearchParams): 'mcp' | 'web' {
+  return surface === 'mcp' || searchParams.get(CHAT_ORIGIN_PARAM) === 'mcp' ? 'mcp' : 'web'
+}
+
 /** Browser side: did the connect coming back start in an AI's chat? */
 export function readMcpConnectOrigin(): boolean {
   if (typeof document === 'undefined') return false

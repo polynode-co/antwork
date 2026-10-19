@@ -153,9 +153,10 @@ describe('resolveConnectPrincipal', () => {
 })
 
 /**
- * An MCP connect link clicked after its 5-minute token expired used to answer
- * with a bare JSON "Sign-in required". It now sends the user to sign in and on
- * to the connections page, where Connect works again.
+ * An MCP connect link clicked after its token expired used to answer with a
+ * bare JSON "Sign-in required". It now sends the user to sign in and on to the
+ * connections page with `?connect=<platform>`, where the connect they clicked
+ * starts again by itself.
  */
 describe('connectAuthFailureResponse', () => {
   beforeEach(() => {
@@ -166,17 +167,47 @@ describe('connectAuthFailureResponse', () => {
     process.env.APP_URL = 'https://antwork.io'
   })
 
-  const respond = async (status: 400 | 401 | 403, qs: string) => {
+  const respond = async (
+    status: 400 | 401 | 403,
+    qs: string,
+    pathname = '/api/socials/instagram/connect'
+  ) => {
     const { connectAuthFailureResponse } = await import('@/lib/socials/connect-auth')
-    return connectAuthFailureResponse({ ok: false, status, error: 'x' }, new URLSearchParams(qs))
+    return connectAuthFailureResponse(
+      { ok: false, status, error: 'x' },
+      { pathname, searchParams: new URLSearchParams(qs) }
+    )
   }
 
-  it('sends an expired MCP link to sign-in, then the workspace connections page', async () => {
+  it('sends an expired MCP link to sign-in, then restarts that platform on connections', async () => {
     const res = await respond(401, 'workspaceId=abc123&userId=u1&mcpToken=expired')
     expect(res.status).toBe(307)
     expect(res.headers.get('location')).toBe(
+      'https://antwork.io/login?returnUrl=%2Fworkspace%2Fabc123%2Fconnections%3Fconnect%3Dinstagram'
+    )
+  })
+
+  it('names the platform from the route it was refused on', async () => {
+    for (const p of ['linkedin', 'x', 'facebook', 'threads', 'tiktok', 'youtube', 'pinterest']) {
+      const res = await respond(401, 'workspaceId=abc123', `/api/socials/${p}/connect`)
+      expect(res.headers.get('location')).toBe(
+        `https://antwork.io/login?returnUrl=${encodeURIComponent(`/workspace/abc123/connections?connect=${p}`)}`
+      )
+    }
+  })
+
+  it('keeps the plain connections return when the path names no known platform', async () => {
+    const res = await respond(401, 'workspaceId=abc123', '/api/socials/myspace/connect')
+    expect(res.headers.get('location')).toBe(
       'https://antwork.io/login?returnUrl=%2Fworkspace%2Fabc123%2Fconnections'
     )
+  })
+
+  it('remembers a chat link as the origin, so the restarted connect still ends back in the AI', async () => {
+    const fromChat = await respond(401, 'workspaceId=abc123&mcpToken=expired')
+    expect(fromChat.cookies.get('antwork_connect_origin')?.value).toBe('mcp')
+    const fromWeb = await respond(401, 'workspaceId=abc123&ticket=stale')
+    expect(fromWeb.cookies.get('antwork_connect_origin')).toBeUndefined()
   })
 
   it('never builds a redirect from a workspace id that could carry a path or host', async () => {
@@ -190,5 +221,15 @@ describe('connectAuthFailureResponse', () => {
   it('keeps 400 and 403 as JSON, with nothing to recover to', async () => {
     expect((await respond(403, 'workspaceId=abc123')).status).toBe(403)
     expect((await respond(400, '')).status).toBe(400)
+  })
+})
+
+describe('connectOriginFor', () => {
+  it('keeps the chat origin through a web restart, and only when asked', async () => {
+    const { connectOriginFor } = await import('@/lib/socials/connect-origin')
+    expect(connectOriginFor('mcp', new URLSearchParams())).toBe('mcp')
+    expect(connectOriginFor('web', new URLSearchParams('origin=mcp'))).toBe('mcp')
+    expect(connectOriginFor('web', new URLSearchParams())).toBe('web')
+    expect(connectOriginFor('web', new URLSearchParams('origin=evil'))).toBe('web')
   })
 })

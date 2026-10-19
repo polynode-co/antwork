@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { fetchConnectTicket } from '@/lib/socials/connect-ticket-client';
+import { CHAT_ORIGIN_PARAM, readMcpConnectOrigin } from '@/lib/socials/connect-origin';
 import { reportHandledError } from '@/lib/error-reporting';
 import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
@@ -792,6 +793,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     if (canForceLogin(platform) && (options?.switchAccount || recentlyDisconnected(platform))) {
       url.searchParams.set('switchAccount', 'true');
     }
+    // A restart of a connect an AI's chat started; see the `?connect=` effect.
+    if (chatOriginRef.current) {
+      url.searchParams.set(CHAT_ORIGIN_PARAM, 'mcp');
+    }
 
     // The connect route authenticates the initiator and never trusts the
     // query-string userId. It takes a two-minute ticket, not the ID token:
@@ -829,20 +834,39 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // `?connect=<platform>` (see `connect-intent.ts`): start that connect once,
   // as soon as there is a user to take a token from. The param is stripped
   // first, so coming Back from the provider's screen does not start it again.
+  //
+  // Instagram asks the Professional-account question first, exactly as its
+  // button does: the auto-start used to skip it, and a personal account then
+  // hit Instagram's own refusal with nothing here to explain it. That check
+  // needs the account list, so an Instagram intent waits for it to load.
+  //
+  // An expired chat link lands here too (`connect-auth.ts`), with the `mcp`
+  // connect-origin cookie set. The restarted connect carries it on, so it
+  // still finishes on the "go back to your AI" screen.
   const connectIntentRef = useRef(false);
+  const chatOriginRef = useRef(false);
   useEffect(() => {
     if (connectIntentRef.current || !user?.uid) return;
     const platform = parseConnectIntent(searchParams.get(CONNECT_PARAM));
     if (!platform) return;
+    if (platform === 'instagram' && accountsLoading) return;
     connectIntentRef.current = true;
+    chatOriginRef.current = readMcpConnectOrigin();
     const cleanParams = new URLSearchParams(window.location.search);
     cleanParams.delete(CONNECT_PARAM);
     const cleanSearch = cleanParams.toString();
     window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
+    if (
+      platform === 'instagram' &&
+      instagramCheckNeeded(accounts.some((a) => a.platform === 'instagram'))
+    ) {
+      setInstagramCheckOpen(true);
+      return;
+    }
     void handleConnect(platform);
     // handleConnect is recreated every render; this is a once-per-mount trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, searchParams]);
+  }, [user?.uid, searchParams, accountsLoading]);
 
   const resumeCheckout = async (accountId: string, trigger?: 'paywall_prompt') => {
     if (!user) return;

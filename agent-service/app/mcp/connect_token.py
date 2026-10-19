@@ -30,9 +30,12 @@ import time
 
 from app.config import MCP_CONNECT_SECRET
 
-# 5 minutes is enough for a user to click Connect, click through OAuth, and
-# bounce back. Short enough that a leaked URL doesn't grant lasting access.
-SOCIAL_CONNECT_TTL = 300
+# 15 minutes. The link sits in the chat while the user reads, switches tabs,
+# or goes to make their Instagram a Professional account first; 5 minutes
+# left them coming back to a dead link. Still under the 30-minute signed
+# connect state, and an expired link now restarts the connect after sign-in
+# (`connectAuthFailureResponse`), so short is no longer the only safeguard.
+SOCIAL_CONNECT_TTL = 900
 
 
 def _b64url_encode(raw: bytes) -> str:

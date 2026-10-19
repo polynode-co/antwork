@@ -16,12 +16,12 @@ import { AccountPickerModal, isPickerPlatform } from '@/components/connections/a
 import { InstagramAccountCheck, instagramCheckNeeded } from '@/components/socials/instagram-account-check'
 import { useRouter } from '@/i18n/routing'
 import { db } from '@/lib/firebase'
-import { trackEvent } from '@/lib/analytics'
+import { activation, trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { matchMcpClient } from '@/lib/mcp-install'
 import { includedRemaining, normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { isBillableAccount } from '@/lib/socials/billable-account'
-import { markConnectStarted } from '@/lib/connections/pending-connect'
+import { clearPendingConnect, markConnectStarted, takeAbandonedConnect } from '@/lib/connections/pending-connect'
 import { fetchConnectTicket } from '@/lib/socials/connect-ticket-client'
 import { reportClientFailure } from '@/lib/client-failure'
 import { isConnectComingSoon, parseConnectIntent, type ConnectPlatform } from '@/lib/connections/connect-intent'
@@ -98,6 +98,7 @@ function Stepper({ done }: { done: boolean }) {
 function FirstAccountStep() {
   const t = useTranslations('firstAccount')
   const tPlatforms = useTranslations('firstAccount.platforms')
+  const tErrorToasts = useTranslations('socials.toasts.errors')
   const searchParams = useSearchParams()
   const router = useRouter()
   const { user, userProfile } = useAuth()
@@ -123,6 +124,38 @@ function FirstAccountStep() {
   const [starting, setStarting] = useState<ConnectPlatform | null>(null)
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  // A connect started from this step whose provider never called back: the
+  // user left Instagram's (or anyone's) screen another way and is back here.
+  const [abandoned, setAbandoned] = useState<ConnectPlatform | null>(null)
+
+  // Once per mount, the step's twin of SocialsTab's abandoned-connect check.
+  // A provider round trip that ends in an outcome lands on Connections, which
+  // forwards here with `connected`, `select` or `notice`; arriving with none
+  // of them while a connect is pending means the user came back without
+  // finishing. One cause is an Instagram personal account, refused on Instagram's own
+  // screen, so that one reopens the Professional-account
+  // question with the fix under it.
+  const abandonCheckedRef = useRef(false)
+  useEffect(() => {
+    if (abandonCheckedRef.current) return
+    abandonCheckedRef.current = true
+    if (connected || selectParam || searchParams.get('notice')) {
+      // An outcome came back, so the pending connect is accounted for.
+      clearPendingConnect()
+      return
+    }
+    const pending = takeAbandonedConnect()
+    if (!pending) return
+    trackEvent(EVENTS.SOCIAL_CONNECT_ABANDONED, {
+      platform: pending.platform,
+      seconds_away: pending.secondsAway,
+      surface: 'first_account',
+    })
+    const platform = parseConnectIntent(pending.platform)
+    if (!platform) return
+    setAbandoned(platform)
+    if (platform === 'instagram') setInstagramCheckOpen(true)
+  }, [connected, selectParam, searchParams])
 
   // Straight from the consent page with an account already connected (the
   // consent page read "none" before the user connected one in another tab):
@@ -255,6 +288,10 @@ function FirstAccountStep() {
   const copyPrompt = async () => {
     try {
       await navigator.clipboard.writeText(prompt)
+      activation.aiFirstPromptCopied(clientMeta?.id ?? 'other', {
+        surface: 'first_account',
+        ...(connected ? { platform: connected } : {}),
+      })
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
@@ -363,6 +400,18 @@ function FirstAccountStep() {
                     className="px-3.5 py-2.5 bg-band border border-rule-strong rounded-[4px] text-[12.5px] leading-[1.5] text-ink-soft"
                   >
                     {t('pick.checkoutCancelled')}
+                  </p>
+                </div>
+              )}
+              {abandoned && (
+                <div className="px-5 sm:px-9 pb-4">
+                  <p
+                    role="status"
+                    className="px-3.5 py-2.5 bg-band border border-rule-strong rounded-[4px] text-[12.5px] leading-[1.5] text-ink-soft"
+                  >
+                    {abandoned === 'instagram'
+                      ? tErrorToasts('connectAbandonedInstagram')
+                      : t('pick.abandoned', { platform: tPlatforms(`${abandoned}.name`) })}
                   </p>
                 </div>
               )}

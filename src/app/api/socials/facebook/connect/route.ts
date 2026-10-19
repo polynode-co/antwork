@@ -4,7 +4,7 @@ import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socia
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
-import { markConnectOrigin } from '@/lib/socials/connect-origin';
+import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { facebookConnectScopes } from '@/lib/socials/facebook-scopes';
 
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const auth = await resolveConnectPrincipal(searchParams);
   if (!auth.ok) {
-    return connectAuthFailureResponse(auth, searchParams);
+    return connectAuthFailureResponse(auth, request.nextUrl);
   }
   const { userId, workspaceId, surface } = auth.principal;
   const onboarding = searchParams.get('onboarding') === 'true';
@@ -128,6 +128,6 @@ export async function GET(request: NextRequest) {
     recovery: searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY ? FACEBOOK_PAGE_RECOVERY : undefined,
   });
 
-  return markConnectOrigin(NextResponse.redirect(authUrl), surface);
+  return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));
 }
 

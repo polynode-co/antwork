@@ -581,5 +581,8 @@
       "pinterest": 25,
       "youtube": 25
     }
+  },
+  "connectRequirements": {
+    "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account."
   }
 }

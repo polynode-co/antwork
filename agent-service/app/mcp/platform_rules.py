@@ -105,6 +105,13 @@ DAILY_POST_CAPS: dict[str, dict[str, int]] = {
     tier: dict(caps) for tier, caps in _RULES.get("dailyPostCaps", {}).items()
 }
 
+#: What a platform's account has to be before its connect can succeed, as a
+#: fact per platform. Instagram only: Business Login for Instagram refuses a
+#: personal account on Instagram's own screen, so the user never comes back to
+#: our callback to hear why. `get_connection_urls` returns these beside the
+#: links so the model can say it before the user clicks.
+CONNECT_REQUIREMENTS: dict[str, str] = dict(_RULES.get("connectRequirements", {}))
+
 # Mirrors detectMediaTypeFromPath. Order matters: .gif is classified as gif,
 # not image, and PDFs as document.
 _VIDEO_EXTS = (".mp4", ".mov", ".avi", ".wmv", ".flv", ".webm", ".mkv", ".m4v", ".3gp")

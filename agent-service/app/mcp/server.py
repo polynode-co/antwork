@@ -1534,7 +1534,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
 
     # Sign the (user, workspace) pair so Next.js can trust the values without
     # a Firebase session. Single token reused for every platform — the connect
-    # routes verify it inside the same 5-minute window.
+    # routes verify it inside the same 15-minute window.
     try:
         mcp_token = mint_connect_token(user_id, wid)
     except RuntimeError as e:
@@ -1559,6 +1559,10 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
             "alreadyConnected": sorted(connected),
             "notConnected": sorted(set(urls) - connected),
             "comingSoon": COMING_SOON_PLATFORMS,
+            # What an account has to be for its connect to succeed, as facts.
+            "requirements": {
+                p: note for p, note in platform_rules.CONNECT_REQUIREMENTS.items() if p in urls
+            },
             "workspaceId": wid,
             "nextStep": CONNECT_WAIT_NEXT_STEP,
         },

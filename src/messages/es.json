@@ -9532,6 +9532,7 @@
       "later": "Puedes añadir más cuando quieras en Conexiones.",
       "skip": "Ahora no",
       "tip": "Cada plataforma abre su propio inicio de sesión y luego te trae de vuelta aquí.",
+      "abandoned": "La conexión con {platform} no se completó, así que no se añadió nada. Elígelo de nuevo para volver a intentarlo.",
       "checkoutCancelled": "Pago cancelado: esa cuenta no se ha añadido y no se ha cobrado nada. Elige otra o vuelve a ella más tarde.",
       "comingSoon": "Próximamente, pendiente de la revisión de TikTok"
     },

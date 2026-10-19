@@ -133,13 +133,51 @@ describe('first-account setup', () => {
     const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
     for (const p of ['facebook', 'instagram', 'linkedin', 'pinterest', 'threads', 'tiktok', 'x', 'youtube']) {
       expect(read(`src/app/api/socials/${p}/connect/route.ts`)).toMatch(
-        /return markConnectOrigin\(NextResponse\.redirect\(authUrl(\.toString\(\))?\), surface\)/
+        /return markConnectOrigin\(NextResponse\.redirect\(authUrl(\.toString\(\))?\), connectOriginFor\(surface, searchParams\)\)/
       )
     }
     const connections = read('src/app/[locale]/(app)/workspace/[workspaceId]/connections/page.tsx')
     // Mid-flow the picker is forwarded, never opened behind the full app.
     expect(connections).toContain('if (inFinishFlow) return')
     expect(connections).toContain('clearMcpConnectOrigin()')
+  })
+
+  it('notices a connect abandoned from the step and says why, Instagram first', () => {
+    // A provider screen left without finishing comes back to the step with no
+    // outcome, which used to look exactly like a first visit.
+    const step = readFileSync(join(process.cwd(), 'src/app/[locale]/(app)/setup/first-account/page.tsx'), 'utf8')
+    const effect = step.slice(step.indexOf('const abandonCheckedRef'), step.indexOf('const abandonCheckedRef') + 1400)
+    expect(effect).toContain("if (connected || selectParam || searchParams.get('notice')) {")
+    expect(effect).toContain('clearPendingConnect()')
+    expect(effect).toContain('const pending = takeAbandonedConnect()')
+    expect(effect).toMatch(
+      /trackEvent\(EVENTS\.SOCIAL_CONNECT_ABANDONED, \{\s*platform: pending\.platform,\s*seconds_away: pending\.secondsAway,\s*surface: 'first_account',\s*\}\)/
+    )
+    expect(effect).toContain("if (platform === 'instagram') setInstagramCheckOpen(true)")
+    expect(step).toContain("tErrorToasts('connectAbandonedInstagram')")
+    expect(step).toContain("t('pick.abandoned'")
+  })
+
+  it('counts a copied first prompt from the step', () => {
+    const step = readFileSync(join(process.cwd(), 'src/app/[locale]/(app)/setup/first-account/page.tsx'), 'utf8')
+    expect(step).toContain("activation.aiFirstPromptCopied(clientMeta?.id ?? 'other', {")
+    expect(step).toContain("surface: 'first_account',")
+  })
+
+  it('asks the Instagram question before a ?connect=instagram auto-start, as the button does', () => {
+    // The auto-start called handleConnect directly, so a personal account went
+    // straight to Instagram's refusal with nothing here to explain it.
+    const tab = readFileSync(join(process.cwd(), 'src/components/workspace/socials-tab.tsx'), 'utf8')
+    const effect = tab.slice(tab.indexOf('const connectIntentRef'), tab.indexOf('const resumeCheckout'))
+    expect(effect).toContain("if (platform === 'instagram' && accountsLoading) return;")
+    const check = effect.indexOf('instagramCheckNeeded(accounts.some((a) => a.platform === \'instagram\'))')
+    const start = effect.indexOf('void handleConnect(platform);')
+    expect(check).toBeGreaterThan(-1)
+    expect(start).toBeGreaterThan(check)
+    expect(effect.slice(check, start)).toContain('setInstagramCheckOpen(true);')
+    // A restart of a chat link keeps its origin through the web connect.
+    expect(effect).toContain('chatOriginRef.current = readMcpConnectOrigin();')
+    expect(tab).toContain("url.searchParams.set(CHAT_ORIGIN_PARAM, 'mcp');")
   })
 
   it('reads the outcome as it arrived, not after SocialsTab strips it', () => {

@@ -4,7 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socials/connect-auth';
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
-import { markConnectOrigin } from '@/lib/socials/connect-origin';
+import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const auth = await resolveConnectPrincipal(searchParams);
     if (!auth.ok) {
-      return connectAuthFailureResponse(auth, searchParams);
+      return connectAuthFailureResponse(auth, request.nextUrl);
     }
     const { userId, workspaceId, surface } = auth.principal;
     const onboarding = searchParams.get('onboarding') === 'true';
@@ -95,7 +95,7 @@ export async function GET(request: NextRequest) {
       surface,
     });
 
-    return markConnectOrigin(NextResponse.redirect(authUrl.toString()), surface);
+    return markConnectOrigin(NextResponse.redirect(authUrl.toString()), connectOriginFor(surface, searchParams));
 
   } catch (error) {
     return serverErrorResponse(error, 'api.socials.threads.connect', {
