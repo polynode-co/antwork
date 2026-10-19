@@ -18,7 +18,7 @@ import { includedRemaining, newSeatsInSelection, normalizeAccountAllowance } fro
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure'
-import { trackFlowFailure } from '@/lib/analytics'
+import { activation, trackFlowFailure } from '@/lib/analytics'
 
 /**
  * Which accounts to connect, asked where the accounts live.
@@ -416,8 +416,22 @@ export function AccountPickerModal({
 
   const empty = accounts !== null && accounts.length === 0
 
+  /**
+   * Every way the user closes the picker without connecting, counted. Not the
+   * load-failure path, which closes on the user's behalf and reports itself.
+   */
+  const dismiss = (reason: 'close_button' | 'cancel' | 'escape_or_overlay') => {
+    activation.socialPickerDismissed({
+      reason,
+      platform,
+      selected_count: selected.size,
+      account_count: accounts?.length ?? null,
+    })
+    onClose()
+  }
+
   return (
-    <Dialog open onOpenChange={(next) => !saving && !next && onClose()}>
+    <Dialog open onOpenChange={(next) => !saving && !next && dismiss('escape_or_overlay')}>
       <DialogContent
         className={cn(
           // Height follows the list rather than being fixed: a short list in
@@ -457,7 +471,7 @@ export function AccountPickerModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => dismiss('close_button')}
             disabled={saving}
             aria-label={t('close')}
             className="w-8 h-8 shrink-0 flex items-center justify-center bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors disabled:opacity-50"
@@ -571,7 +585,7 @@ export function AccountPickerModal({
 
           <div className="flex shrink-0 items-center gap-2.5">
             <RaisedButton
-              onClick={onClose}
+              onClick={() => dismiss('cancel')}
               disabled={saving}
               className="px-[17px] py-[11px] rounded-[4px] font-sans text-[13px] font-semibold"
             >

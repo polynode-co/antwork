@@ -188,6 +188,16 @@ export const activation = {
     trackEvent(EVENTS.SOCIAL_PICKER_REACHED, { source })
   },
 
+  // The account picker (LinkedIn/YouTube) closed without connecting.
+  socialPickerDismissed: (props: {
+    reason: 'close_button' | 'cancel' | 'escape_or_overlay'
+    platform: string
+    selected_count: number
+    account_count: number | null
+  }) => {
+    trackEvent(EVENTS.SOCIAL_PICKER_DISMISSED, props)
+  },
+
   claudeSkillDownloaded: (surface: 'connections') => {
     trackEvent(EVENTS.CLAUDE_SKILL_DOWNLOADED, { surface })
   },
@@ -239,7 +249,7 @@ export const activation = {
    */
   aiFirstPromptCopied: (
     clientId: string,
-    extra: { surface: 'install_panel' | 'setup_complete' | 'home_needs' | 'blog' | 'compare'; platform?: string; action?: 'copy' | 'open_app' } = {
+    extra: { surface: 'install_panel' | 'setup_complete' | 'home_needs' | 'blog' | 'compare' | 'consent' | 'first_account'; platform?: string; action?: 'copy' | 'open_app' } = {
       surface: 'install_panel',
     },
   ) => {

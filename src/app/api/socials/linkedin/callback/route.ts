@@ -8,6 +8,7 @@ import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import { markConnectAttemptsAtPicker } from '@/lib/socials/connect-attempts';
 import { checkSocialAccountLimit, isSocialAccountLimitReached } from '@/lib/quota-helpers';
 import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
@@ -324,6 +325,9 @@ export async function GET(request: NextRequest) {
     }
 
     await adminDb.collection('oauth_sessions').doc(sessionId).set(sessionData);
+    // The provider came back; what is left is our picker. Walking away from it
+    // is still an abandon, but the sweep reports it at the `picker` stage.
+    await markConnectAttemptsAtPicker({ userId, platform: 'linkedin' });
 
     // Redirect to account selection page (onboarding or workspace)
     const isOnboarding = stateData.onboarding || false;

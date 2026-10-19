@@ -107,7 +107,26 @@ describe('account picker modal', () => {
   it('cannot be dismissed mid-save', () => {
     // Radix routes Esc, the overlay click and the X through `onOpenChange`, so
     // this one guard covers all three.
-    expect(MODAL).toContain('onOpenChange={(next) => !saving && !next && onClose()}')
+    expect(MODAL).toContain("onOpenChange={(next) => !saving && !next && dismiss('escape_or_overlay')}")
+  })
+
+  it('counts every way the user walks away from it', () => {
+    // A picker closed without connecting was invisible: the attempt simply
+    // stopped. Each user-driven exit goes through `dismiss`, which emits
+    // `social_picker_dismissed` and then closes.
+    expect(MODAL_CODE).toContain("onClick={() => dismiss('close_button')}")
+    expect(MODAL_CODE).toContain("onClick={() => dismiss('cancel')}")
+    expect(MODAL_CODE).toContain("dismiss('escape_or_overlay')")
+    expect(MODAL_CODE).toContain('activation.socialPickerDismissed({')
+    for (const prop of ['reason,', 'platform,', 'selected_count: selected.size', 'account_count:']) {
+      expect(MODAL_CODE).toContain(prop)
+    }
+    // No exit may bypass it...
+    expect(MODAL_CODE).not.toContain('onClick={onClose}')
+    // ...except the failed load, which closes on the user's behalf and is
+    // already a `flow_failure`, not a dismissal.
+    const loadFailure = MODAL_CODE.slice(MODAL_CODE.indexOf("'accounts_fetch_failed'"))
+    expect(loadFailure.slice(0, 400)).toContain('onClose()')
   })
 
   it('bounds the accounts fetch', () => {

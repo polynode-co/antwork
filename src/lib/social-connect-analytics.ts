@@ -7,6 +7,7 @@ import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { isPayingForAccounts } from '@/lib/billing/account-allowance'
 import { getAccountAllowance } from '@/lib/billing/account-allowance-server'
 import { countBillableAccounts } from '@/lib/quota-helpers'
+import { closeConnectAttempts, recordConnectAttempt } from '@/lib/socials/connect-attempts'
 
 /**
  * Activation step 2, emitted where the truth is.
@@ -146,6 +147,15 @@ export async function captureSocialConnectStarted(args: {
    */
   recovery?: string
 }): Promise<void> {
+  // The server-side half of abandonment: the sweep in /api/cron/connect-sweep
+  // reads this document. Fail-soft on its own, so it never costs the event.
+  await recordConnectAttempt({
+    userId: args.userId,
+    workspaceId: args.workspaceId,
+    platform: args.platform,
+    isReconnect: args.isReconnect,
+    surface: args.surface,
+  })
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_STARTED, {
       platform: args.platform,
@@ -164,6 +174,7 @@ export async function captureSocialConnectStarted(args: {
 
 /** Never throws. A failed capture must not break an OAuth callback. */
 export async function captureSocialConnected(ctx: SocialConnectContext): Promise<void> {
+  await closeConnectAttempts({ userId: ctx.userId, platform: ctx.platform, status: 'connected' })
   try {
     const socialCount = await countActiveAccounts(ctx.workspaceId)
     const billableAccounts = await countBillableForPerson(ctx.userId)
@@ -229,6 +240,9 @@ export async function captureSocialConnectFailed(args: {
    */
   recoveryShown?: string
 }): Promise<void> {
+  if (args.userId) {
+    await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed' })
+  }
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_FAILED, {
       platform: args.platform,

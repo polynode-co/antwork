@@ -1,0 +1,270 @@
+/**
+ * Server-side connect attempts, and the sweep that turns the ones nobody
+ * finished into `social_connect_abandoned`.
+ *
+ * Abandonment used to be seen only by the browser tab that started the
+ * connect. These pin the three things that make the server record trustworthy:
+ * every write is fail-soft (a connect never fails on bookkeeping), the
+ * closers catch both live statuses, and the sweep says which stage the user
+ * walked away from.
+ */
+
+const captured: { distinctId: string; event: string; properties: Record<string, unknown> }[] = []
+
+jest.mock('@/lib/server-analytics', () => ({
+  captureServer: jest.fn(async (distinctId: string, event: string, properties: Record<string, unknown>) => {
+    captured.push({ distinctId, event, properties })
+  }),
+}))
+
+jest.mock('firebase-admin/firestore', () => ({
+  Timestamp: {
+    now: () => ({ toMillis: () => 1_000_000_000_000 }),
+    fromMillis: (ms: number) => ({ toMillis: () => ms }),
+  },
+}))
+
+type Where = [string, string, unknown]
+type FakeDoc = { data: () => Record<string, unknown>; ref: { update: jest.Mock } }
+
+const state: {
+  added: Record<string, unknown>[]
+  wheres: Where[]
+  orderBy: string[]
+  limit: number | null
+  docs: FakeDoc[]
+  batchUpdates: Record<string, unknown>[]
+  committed: number
+  failAdd: boolean
+  failGet: boolean
+} = {
+  added: [],
+  wheres: [],
+  orderBy: [],
+  limit: null,
+  docs: [],
+  batchUpdates: [],
+  committed: 0,
+  failAdd: false,
+  failGet: false,
+}
+
+function makeQuery() {
+  const q = {
+    where: (field: string, op: string, value: unknown) => {
+      state.wheres.push([field, op, value])
+      return q
+    },
+    orderBy: (field: string) => {
+      state.orderBy.push(field)
+      return q
+    },
+    limit: (n: number) => {
+      state.limit = n
+      return q
+    },
+    get: async () => {
+      if (state.failGet) throw new Error('firestore down')
+      return { empty: state.docs.length === 0, size: state.docs.length, docs: state.docs }
+    },
+    add: async (data: Record<string, unknown>) => {
+      if (state.failAdd) throw new Error('firestore down')
+      state.added.push(data)
+    },
+  }
+  return q
+}
+
+const collectionNames: string[] = []
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: (name: string) => {
+      collectionNames.push(name)
+      return makeQuery()
+    },
+    batch: () => ({
+      update: (_ref: unknown, data: Record<string, unknown>) => state.batchUpdates.push(data),
+      commit: async () => {
+        state.committed++
+      },
+    }),
+  }),
+}))
+
+import {
+  ABANDON_AFTER_MS,
+  CONNECT_ATTEMPTS_COLLECTION,
+  SWEEP_BATCH_SIZE,
+  closeConnectAttempts,
+  markConnectAttemptsAtPicker,
+  recordConnectAttempt,
+  sweepAbandonedConnectAttempts,
+} from '@/lib/socials/connect-attempts'
+import { EVENTS } from '@/lib/events'
+
+function doc(data: Record<string, unknown>): FakeDoc {
+  return { data: () => data, ref: { update: jest.fn(async () => {}) } }
+}
+
+describe('connect attempts', () => {
+  let errorSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    captured.length = 0
+    collectionNames.length = 0
+    Object.assign(state, {
+      added: [],
+      wheres: [],
+      orderBy: [],
+      limit: null,
+      docs: [],
+      batchUpdates: [],
+      committed: 0,
+      failAdd: false,
+      failGet: false,
+    })
+    errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => errorSpy.mockRestore())
+
+  it('records an open attempt that expires a week later', async () => {
+    await recordConnectAttempt({
+      userId: 'u1',
+      workspaceId: 'w1',
+      platform: 'instagram',
+      isReconnect: false,
+      surface: 'mcp',
+    })
+    expect(collectionNames).toEqual([CONNECT_ATTEMPTS_COLLECTION])
+    type Stamp = { toMillis: () => number }
+    const [row] = state.added as Array<Record<string, unknown> & { startedAt: Stamp; expireAt: Stamp }>
+    expect(row).toMatchObject({
+      userId: 'u1',
+      workspaceId: 'w1',
+      platform: 'instagram',
+      isReconnect: false,
+      surface: 'mcp',
+      status: 'open',
+    })
+    expect(row.expireAt.toMillis() - row.startedAt.toMillis()).toBe(7 * 24 * 60 * 60 * 1000)
+  })
+
+  it('never throws when the record cannot be written', async () => {
+    state.failAdd = true
+    await expect(
+      recordConnectAttempt({ userId: 'u1', workspaceId: 'w1', platform: 'x', isReconnect: false, surface: 'web' })
+    ).resolves.toBeUndefined()
+    expect(errorSpy).toHaveBeenCalled()
+  })
+
+  it('closes both live statuses for the user and platform', async () => {
+    state.docs = [doc({ status: 'open' }), doc({ status: 'picker' })]
+    await closeConnectAttempts({ userId: 'u1', platform: 'linkedin', status: 'connected' })
+    expect(state.wheres).toEqual([
+      ['userId', '==', 'u1'],
+      ['platform', '==', 'linkedin'],
+      ['status', 'in', ['open', 'picker']],
+    ])
+    expect(state.batchUpdates).toHaveLength(2)
+    for (const update of state.batchUpdates) {
+      expect(update.status).toBe('connected')
+      expect(update.resolvedAt).toBeDefined()
+    }
+    expect(state.committed).toBe(1)
+  })
+
+  it('writes nothing when there is nothing to close', async () => {
+    await closeConnectAttempts({ userId: 'u1', platform: 'x', status: 'failed' })
+    expect(state.committed).toBe(0)
+  })
+
+  it('never throws when closing fails', async () => {
+    state.failGet = true
+    await expect(closeConnectAttempts({ userId: 'u1', platform: 'x', status: 'failed' })).resolves.toBeUndefined()
+    await expect(markConnectAttemptsAtPicker({ userId: 'u1', platform: 'youtube' })).resolves.toBeUndefined()
+  })
+
+  it('moves only open attempts to the picker stage', async () => {
+    state.docs = [doc({ status: 'open' })]
+    await markConnectAttemptsAtPicker({ userId: 'u1', platform: 'youtube' })
+    expect(state.wheres).toContainEqual(['status', 'in', ['open']])
+    expect(state.batchUpdates[0].status).toBe('picker')
+  })
+
+  describe('sweep', () => {
+    const NOW = 2_000_000_000_000
+
+    it('selects live attempts older than the cutoff, bounded', async () => {
+      await sweepAbandonedConnectAttempts(NOW)
+      expect(state.wheres[0]).toEqual(['status', 'in', ['open', 'picker']])
+      const [field, op, cutoff] = state.wheres[1] as [string, string, { toMillis: () => number }]
+      expect([field, op]).toEqual(['startedAt', '<'])
+      expect(cutoff.toMillis()).toBe(NOW - ABANDON_AFTER_MS)
+      expect(state.orderBy).toEqual(['startedAt'])
+      expect(state.limit).toBe(SWEEP_BATCH_SIZE)
+    })
+
+    it('emits one abandon per attempt, at the right stage, then closes it', async () => {
+      const provider = doc({
+        userId: 'u1',
+        workspaceId: 'w1',
+        platform: 'instagram',
+        surface: 'mcp',
+        isReconnect: false,
+        status: 'open',
+        startedAt: { toMillis: () => NOW - 45 * 60 * 1000 },
+      })
+      const picker = doc({
+        userId: 'u2',
+        workspaceId: 'w2',
+        platform: 'linkedin',
+        surface: 'web',
+        isReconnect: true,
+        status: 'picker',
+        startedAt: { toMillis: () => NOW - 31 * 60 * 1000 },
+      })
+      state.docs = [provider, picker]
+
+      const result = await sweepAbandonedConnectAttempts(NOW)
+
+      expect(result).toEqual({ attemptsSwept: 2, batchFull: false })
+      expect(captured).toEqual([
+        {
+          distinctId: 'u1',
+          event: EVENTS.SOCIAL_CONNECT_ABANDONED,
+          properties: {
+            platform: 'instagram',
+            workspace_id: 'w1',
+            connect_surface: 'mcp',
+            is_reconnect: false,
+            stage: 'provider',
+            detected_by: 'server_sweep',
+            minutes_open: 45,
+          },
+        },
+        {
+          distinctId: 'u2',
+          event: EVENTS.SOCIAL_CONNECT_ABANDONED,
+          properties: {
+            platform: 'linkedin',
+            workspace_id: 'w2',
+            connect_surface: 'web',
+            is_reconnect: true,
+            stage: 'picker',
+            detected_by: 'server_sweep',
+            minutes_open: 31,
+          },
+        },
+      ])
+      for (const d of [provider, picker]) {
+        expect(d.ref.update).toHaveBeenCalledWith(expect.objectContaining({ status: 'abandoned' }))
+      }
+    })
+
+    it('throws on a Firestore failure so the route can report it', async () => {
+      state.failGet = true
+      await expect(sweepAbandonedConnectAttempts(NOW)).rejects.toThrow('firestore down')
+    })
+  })
+})

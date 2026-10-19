@@ -137,6 +137,12 @@ export const EVENTS = {
   // rename the event. Symmetric with `account_paywall_reached`: step zero of
   // its funnel, fired before the user has committed to anything.
   SOCIAL_PICKER_REACHED: 'social_picker_reached',
+  // The LinkedIn/YouTube account picker closed without connecting. `reason` is
+  // the exit (`close_button`, `cancel`, `escape_or_overlay`), with
+  // `selected_count` / `account_count` to tell "nothing I wanted was there"
+  // from "I changed my mind". Not emitted when the account load fails; that is
+  // `flow_failure`.
+  SOCIAL_PICKER_DISMISSED: 'social_picker_dismissed',
   // The claude.ai skill ZIP, downloaded from Connections. (/docs/skills links
   // it too, from a server component; $autocapture has that click.)
   // GitHub counts the asset's downloads too, but cannot say who: this is the
@@ -161,6 +167,12 @@ export const EVENTS = {
   // it — lossy behind ad blockers, like `account_checkout_abandoned`'s
   // `returned` leg. Without it `social_connect_started` with no partner was
   // indistinguishable from an event we forgot to emit.
+  //
+  // Since 2026-10-19 also emitted server-side by /api/cron/connect-sweep from
+  // `social_connect_attempts`, for any attempt still open 30 minutes on, on
+  // every surface (MCP links, closed tabs, the picker). Those carry
+  // `detected_by: 'server_sweep'` and a `stage`; the browser's carry neither,
+  // so one attempt can produce both — split on `detected_by`.
   SOCIAL_CONNECT_ABANDONED: 'social_connect_abandoned',
   POST_CREATED: 'post_created',
   // Emitted by the Cloud Tasks publish worker, NOT the browser. It is the only
