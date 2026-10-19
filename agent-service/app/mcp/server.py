@@ -625,7 +625,37 @@ def _build_upgrade_url() -> str:
     from app.config import NEXTJS_PUBLIC_URL
 
     base = NEXTJS_PUBLIC_URL.rstrip("/")
-    return f"{base}/pricing?ref=mcp_quota"
+    # `start=pro` opens Pro's checkout for a Free/Pro plans user who is signed in.
+    return f"{base}/pricing?start=pro&ref=mcp_quota"
+
+
+async def _post_quota_context(user_id: str | None) -> dict[str, Any]:
+    """`postQuota` for get_post_context, only when the plan caps posts a month.
+
+    Free on the Free/Pro plans has 10 a month; every other plan is uncapped and
+    gets nothing here, so the model is not told about a limit that is not
+    there. Best-effort: enforcement happens at schedule and publish time.
+    """
+    if not user_id:
+        return {}
+    try:
+        quota = await asyncio.to_thread(nextjs_client.get_post_quota, user_id)
+    except Exception as quota_err:
+        # error-reporting: log-only — advisory context; the refusal at
+        # schedule time is the enforcement.
+        logger.warning("[MCP get_post_context] quota lookup failed: %s", quota_err)
+        return {}
+    if quota.get("limit") is None or quota.get("indexUnavailable"):
+        return {}
+    return {
+        "postQuota": {
+            "used": quota.get("used"),
+            "limit": quota.get("limit"),
+            "remaining": quota.get("remaining"),
+            "cycleEnd": quota.get("cycleEnd"),
+            "upgradeUrl": _build_upgrade_url(),
+        }
+    }
 
 
 def _build_reauth_url(
@@ -2112,6 +2142,7 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
 
     payload: dict[str, Any] = {
         "workspace": _workspace_block(wid, workspace),
+        **(await _post_quota_context(get_user_id())),
         "accounts": [
             {
                 "platform": account.get("platform", ""),
@@ -2216,6 +2247,7 @@ async def get_post_context(
 
     payload = {
         "workspace": _workspace_block(wid, workspace),
+        **(await _post_quota_context(get_user_id())),
         "account": {
             "platform": platform,
             "accountId": sid,

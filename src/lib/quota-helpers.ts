@@ -509,6 +509,20 @@ export class AccountPaymentRequiredError extends Error {
  * as a connection failure, which this is not. The distinct `code` is what makes
  * the user's message "talk to us" instead of "upgrade".
  */
+/**
+ * Over a Free/Pro plan's account limit: Free's 3, or the trial's 10. A refusal
+ * whose answer is "upgrade to Pro", so it gets its own `?error=` code and the
+ * connections page opens the upgrade dialog instead of a dead end.
+ */
+export class PlanAccountLimitError extends SocialAccountLimitReachedError {
+  readonly code = 'plan_account_limit';
+
+  constructor(used: number, limit: number, message: string) {
+    super(used, limit, message);
+    this.name = 'PlanAccountLimitError';
+  }
+}
+
 export class AccountCeilingReachedError extends SocialAccountLimitReachedError {
   readonly code = 'social_account_ceiling_reached';
 
@@ -614,14 +628,16 @@ export async function checkSocialAccountLimit(
     throw new AccountCeilingReachedError(currentCount, SELF_SERVE_ACCOUNT_CEILING);
   }
 
-  // Free/Pro plans: the tier's account limit is a wall for now. Free stops at
-  // 3 and Pro at 10; the upgrade prompt and billed extra accounts replace the
-  // wall when the plans UI lands.
+  // Free/Pro plans: Free stops at 3 and the trial at 10 with an upgrade
+  // refusal; paid Pro has no wall.
   if ((await getBillingModel(userId)) === 'plans') {
     const { data: planUser, createdAtMs } = await readUserDoc(userId);
     const entitlements = resolvePlanEntitlements(planUser, Date.now(), createdAtMs);
     await stampPlansTrial(getAdminDb().collection('users').doc(userId), planUser, createdAtMs);
     const planLimit = entitlements.accountLimit;
+    // Paid Pro has no wall: accounts above its 10 are billed as extras
+    // (`syncExtraAccounts`, on disconnect and in the nightly reconcile).
+    if (entitlements.tier === 'pro') return;
     if (planLimit === null || currentCount + adding <= planLimit) return;
     const tierPlan = planTypeOf(entitlements);
     await recordQuotaOutcome({
@@ -631,12 +647,11 @@ export async function checkSocialAccountLimit(
       used: currentCount,
       limit: planLimit,
     });
-    const tierName = entitlements.tier === 'free' ? 'Free' : 'Pro';
     const message =
       entitlements.tier === 'free'
-        ? `Your ${tierName} plan includes ${planLimit} social accounts. Upgrade to Pro to connect more.`
-        : `Your ${tierName} plan includes ${planLimit} social accounts.`;
-    throw new SocialAccountLimitReachedError(currentCount, planLimit, message);
+        ? `Your Free plan includes ${planLimit} social accounts. Upgrade to Pro to connect up to 10.`
+        : `Your Pro trial includes ${planLimit} social accounts. Upgrade to Pro to add more, at $3 a month each.`;
+    throw new PlanAccountLimitError(currentCount, planLimit, message);
   }
 
   // `getEffectivePlan` routes through `resolveEntitledPlan`, which fails CLOSED

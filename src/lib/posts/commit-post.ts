@@ -57,6 +57,8 @@ export function quotaRefusalPayload(error: PostQuotaExceededError) {
     limit: error.quota.limit,
     cycleStart: error.quota.cycle.start.toISOString(),
     cycleEnd: error.quota.cycle.end.toISOString(),
+    // Where Pro's checkout starts (Free/Pro plans). Signed out, it signs in first.
+    upgradeUrl: `${process.env.APP_URL ?? 'https://antwork.io'}/pricing?start=pro`,
   };
 }
 

@@ -10,6 +10,7 @@ import {
 } from '@/lib/billing/account-subscription';
 import { captureSocialAccountDisconnected } from '@/lib/social-connect-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { enforcePlanAccountLimit } from '@/lib/billing/pro-subscription';
 
 const adminDb = getAdminDb();
 
@@ -94,6 +95,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       quantitySynced = sync.changed;
     } catch (error) {
       await reportServerError(error, 'billing.sync_on_disconnect', { distinctId: userId });
+    }
+
+    // Free/Pro plans: the freed slot brings back the oldest paused account, and
+    // on Pro the extra-account item drops. A no-op for any other model.
+    try {
+      await enforcePlanAccountLimit(userId);
+    } catch (error) {
+      await reportServerError(error, 'billing.plans_on_disconnect', { distinctId: userId });
     }
 
     // Churn, and the partner of `social_account_connected`. Disconnecting

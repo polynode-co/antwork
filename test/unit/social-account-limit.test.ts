@@ -339,6 +339,18 @@ describe('checkSocialAccountLimit', () => {
       await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
     });
 
+    it('has no wall on paid Pro: accounts above 10 are billed as extras', async () => {
+      userDoc = { billingModel: 'plans', proSubscriptionId: 'sub_1', proStatus: 'active' };
+      seed(14);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+    });
+
+    it('refuses with the upgrade code, so the connections page offers Pro', async () => {
+      userDoc = { billingModel: 'plans' };
+      seed(3);
+      expect((await refusal()).code).toBe('plan_account_limit');
+    });
+
     it('never opens the per-account checkout', async () => {
       userDoc = { billingModel: 'plans' };
       seed(3);
