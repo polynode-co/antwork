@@ -7,6 +7,7 @@ import { Check, CheckCheck, Globe, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { AccountAvatar, accountDisplayName } from '@/components/workspace/account-avatar'
+import { displayHandle } from '@/lib/platforms/display-handle'
 import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
 import type { SocialAccount } from '@/types/database'
 
@@ -85,6 +86,9 @@ export function ComposeAccountPicker({
           const isOn = selectedIds.includes(account.id)
           const faulty = isOn && platformValidations[account.id] === false
           const name = accountDisplayName(account)
+          // The tooltip names the account by its username alone; the badge
+          // already says the platform.
+          const username = displayHandle(account) || name
           const platform = getPlatformDisplayName(account.platform)
           const requirement = requirementFor(account)
           return (
@@ -93,7 +97,7 @@ export function ComposeAccountPicker({
                 type="button"
                 role="option"
                 aria-selected={isOn}
-                aria-label={`${name} · ${platform}`}
+                aria-label={[name, platform, requirement].filter(Boolean).join(' · ')}
                 disabled={disabled}
                 onClick={() => (isOn ? onRemove(account.id) : onAdd(account.id))}
                 className={cn(
@@ -119,21 +123,20 @@ export function ComposeAccountPicker({
                   </span>
                 )}
               </button>
-              {/* The name, on hover or focus: the picture alone is what lets a
-                  row hold twelve accounts. */}
+              {/* The username, on hover or focus: the picture alone is what
+                  lets a row hold twelve accounts. Anchored to the avatar's left
+                  edge, not centred, so the first one in a row is not cut off by
+                  the scrolling column. */}
               <span
                 role="tooltip"
                 className={cn(
-                  'pointer-events-none absolute left-1/2 top-[calc(100%+6px)] -translate-x-1/2 z-20 whitespace-nowrap',
+                  'pointer-events-none absolute left-0 top-[calc(100%+6px)] z-20 whitespace-nowrap',
                   'rounded-[4px] bg-ink px-[9px] py-[5px] shadow-[0_2px_6px_rgba(0,0,0,0.2)]',
+                  'font-sans text-[11px] font-semibold text-white',
                   'opacity-0 transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100'
                 )}
               >
-                <span className="font-sans text-[11px] font-semibold text-white">{name}</span>
-                <span className="ml-[6px] font-mono text-[10px] text-[#B8B2AA]">
-                  {platform}
-                  {requirement ? ` · ${requirement}` : ''}
-                </span>
+                {username}
               </span>
             </li>
           )
