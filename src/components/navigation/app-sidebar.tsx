@@ -26,6 +26,8 @@ import { normalizeAccountAllowance } from "@/lib/billing/account-allowance"
 import { resolveMcpClient } from "@/lib/mcp-install"
 import { PLATFORM_BRAND, PLATFORM_ORDER, type SocialPlatform } from "@/components/socials/platform-brand"
 import { ACCOUNT_PRICE_USD } from "@/components/pricing/plan-data"
+import { PlanUpgradeDialog } from "@/components/billing/plan-upgrade-dialog"
+import type { PlansSummary } from "@/lib/billing/plans-summary"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
 import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-modal"
 import { UserMenu } from "@/components/navigation/user-menu"
@@ -172,6 +174,11 @@ function UsageCard({ accountCount }: { accountCount: number | null }) {
   // stand-in, which is what the workspace-scoped number was.
   if (accountCount === null) return null
 
+  // Free/Pro plans have their own meter: accounts, posts and the trial.
+  if (subscription?.billingModel === "plans" && subscription.plans) {
+    return <PlansUsageCard plans={subscription.plans} />
+  }
+
   // This user's allowance, not the default. An unlimited one has nothing to
   // meter — a bar that can never fill is noise, and "0 of ∞" is worse — so the
   // whole card goes.
@@ -226,6 +233,85 @@ function UsageCard({ accountCount }: { accountCount: number | null }) {
           {t("addAccount")}
         </span>
       </button>
+    </div>
+  )
+}
+
+/**
+ * The Free/Pro plans meter: the tier, accounts against its limit, posts
+ * against Free's monthly 10, days left in the trial, and the way to Pro. Paid
+ * Pro shows nothing: there is no limit worth watching.
+ */
+function PlansUsageCard({ plans }: { plans: PlansSummary }) {
+  const t = useTranslations("plans")
+  const [upgradeOpen, setUpgradeOpen] = React.useState(false)
+  if (plans.tier === "pro" || plans.tier === "comped") return null
+
+  const daysLeft = plans.trialEndsAt
+    ? Math.max(0, Math.ceil((Date.parse(plans.trialEndsAt) - Date.now()) / 86_400_000))
+    : null
+  const meter = (used: number, limit: number) => (
+    <div className="flex items-center gap-1" aria-hidden>
+      {Array.from({ length: Math.min(limit, 10) }, (_, i) => (
+        <span
+          key={i}
+          className={cn(
+            "flex-1 h-[5px] rounded-[3px]",
+            i < Math.round((Math.min(used, limit) / limit) * Math.min(limit, 10)) ? "bg-flame" : "bg-rule"
+          )}
+        />
+      ))}
+    </div>
+  )
+
+  return (
+    <div className="w-full flex flex-col gap-2.5 p-[13px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[9px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+          {plans.tier === "trial" ? t("meter.trial") : t("meter.free")}
+        </span>
+        {daysLeft !== null && (
+          <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
+            {t("meter.trialDaysLeft", { days: daysLeft })}
+          </span>
+        )}
+      </div>
+
+      <span className="font-sans text-[11px] text-ink-soft tabular-nums">
+        {plans.accountLimit === null
+          ? t("meter.accountsUnlimited", { used: plans.accountsUsed })
+          : t("meter.accounts", { used: plans.accountsUsed, limit: plans.accountLimit })}
+      </span>
+      {plans.accountLimit !== null && meter(plans.accountsUsed, plans.accountLimit)}
+
+      {plans.postsPerMonth !== null && (
+        <>
+          <span className="font-sans text-[11px] text-ink-soft tabular-nums">
+            {t("meter.posts", { used: plans.postsUsed, limit: plans.postsPerMonth })}
+          </span>
+          {meter(plans.postsUsed, plans.postsPerMonth)}
+        </>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setUpgradeOpen(true)}
+        className="w-full inline-flex items-center justify-center gap-[7px] px-2.5 py-2.5 bg-flame-tint border-[1.5px] border-ink rounded-[3px] hover:bg-flame hover:text-white transition-colors"
+      >
+        <span className="font-sans text-[12px] font-semibold">{t("meter.upgrade")}</span>
+      </button>
+
+      <PlanUpgradeDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        reason={
+          plans.tier === "trial"
+            ? "trial"
+            : plans.postsPerMonth !== null && plans.postsUsed >= plans.postsPerMonth
+              ? "post_limit"
+              : "account_limit"
+        }
+      />
     </div>
   )
 }

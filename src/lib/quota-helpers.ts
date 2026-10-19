@@ -17,6 +17,7 @@ import { resolvePlanEntitlements, type PlanEntitlements } from './billing/entitl
 import { stampPlansTrial } from './billing/plans-trial';
 import { getAccountAllowance } from './billing/account-allowance-server';
 import { isBillableAccount } from './socials/account-billing';
+import { isPausedAccount } from './socials/billable-account';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
 import { captureServer } from './server-analytics';
 import { captureAccountPaywallReached } from './billing-analytics';
@@ -391,6 +392,15 @@ export class SocialAccountLimitReachedError extends Error {
  * Once the backfill has been applied everywhere, leg B is dead weight and
  * should be deleted along with this paragraph.
  */
+/** Accounts paused above a Free/Pro plan's limit. */
+export async function countPausedAccounts(userId: string): Promise<number> {
+  const snapshot = await getAdminDb()
+    .collection('social_accounts')
+    .where('ownerId', '==', userId)
+    .get();
+  return snapshot.docs.filter((doc) => isPausedAccount(doc.data())).length;
+}
+
 export async function countBillableAccounts(userId: string): Promise<number> {
   const adminDb = getAdminDb();
 

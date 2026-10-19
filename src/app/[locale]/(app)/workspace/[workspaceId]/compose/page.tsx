@@ -53,6 +53,7 @@ import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass } from '@/components/ui/raised-button'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { MobilePreviewButton } from '@/components/workspace/compose/mobile-compose'
+import { PlanUpgradeDialog } from '@/components/billing/plan-upgrade-dialog'
 
 /** The per-target result array `/api/posts/create` answers with. */
 interface CreatePostResponse {
@@ -501,6 +502,8 @@ export default function ComposePage() {
   // Loading a different post drives chat reset via its own props.
   const chatResetKey = 0
   const [isPublishing, setIsPublishing] = useState(false)
+  // Free/Pro plans: opened when Free's monthly posts are used up.
+  const [upgradeOpen, setUpgradeOpen] = useState(false)
   // Tracks whether the loaded post is scheduled (read-only until unscheduled)
   const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | null>(null)
   // In flight while the unschedule request runs, so the banner button says so
@@ -1983,6 +1986,8 @@ export default function ComposePage() {
             throw new ApiResponseError(
               errorData.error || errorData.details || 'Failed to create post',
               response.status,
+              undefined,
+              errorData.code,
             )
           } else {
             await response.text()
@@ -2024,6 +2029,10 @@ export default function ComposePage() {
       // of the create route's ten validation branches, or "Please reconnect"
       // are all outcomes the server already decided about.
       reportClientFailure(error, 'compose.publish_now')
+      // Free's monthly posts are used up: the draft is saved, and Pro is the answer.
+      if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
+        setUpgradeOpen(true)
+      }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
@@ -2178,6 +2187,8 @@ export default function ComposePage() {
             throw new ApiResponseError(
               errorData.error || errorData.details || 'Failed to schedule post',
               response.status,
+              undefined,
+              errorData.code,
             )
           } else {
             await response.text()
@@ -2207,6 +2218,9 @@ export default function ComposePage() {
       await handleSuccess(true, result)
     } catch (error) {
       reportClientFailure(error, 'compose.schedule')
+      if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
+        setUpgradeOpen(true)
+      }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
@@ -2254,6 +2268,12 @@ export default function ComposePage() {
 
   return (
     <div className="flex-1 min-w-0 flex flex-col bg-[#FDFCF9] overflow-hidden relative">
+      <PlanUpgradeDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        reason="post_limit"
+        returnPath={`/workspace/${workspaceId}/compose`}
+      />
       {/* Compose posts sidebar */}
       {showPostsSidebar && (
         <ComposePostsSidebar

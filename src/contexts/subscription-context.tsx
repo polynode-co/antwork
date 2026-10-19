@@ -6,6 +6,7 @@ import { startBackgroundPoller, type PollOutcome } from '@/lib/background-poller
 import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
 import { getSubscriptionLimits, SubscriptionLimits } from '@/lib/subscription-limits';
+import type { PlansSummary } from '@/lib/billing/plans-summary';
 
 // UserSubscription type - same as in use-subscription.ts
 export type UserSubscription = {
@@ -19,6 +20,8 @@ export type UserSubscription = {
    * switch whatever the number is.
    */
   billingModel?: 'legacy' | 'usage' | 'plans';
+  /** Free/Pro plans only (`getPlansSummary`); `null` or absent otherwise. */
+  plans?: PlansSummary | null;
   /**
    * Connected accounts included before per-account billing starts, for THIS
    * user. `null` is unlimited (a comped or partner account); absent means the

@@ -9635,5 +9635,46 @@
         "href": "/compare/social-media-mcp-servers"
       }
     ]
+  },
+  "plans": {
+    "upgrade": {
+      "title": "Upgrade to Pro",
+      "reason": {
+        "account_limit": "Free includes 3 social accounts. Pro includes 10, and each one after that is $3 a month.",
+        "trial_account_limit": "Your trial includes 10 accounts. On Pro, each account after 10 is $3 a month.",
+        "post_limit": "You have used this month's {limit} posts on Free. Pro has no monthly limit.",
+        "paused": "Some of your accounts are paused because Free includes 3. Pro brings them all back.",
+        "trial": "Keep everything you use in your trial."
+      },
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "perMonth": "${price} a month",
+      "perYear": "${price} a year",
+      "yearlySaving": "2 months free",
+      "features": {
+        "accounts": "Up to 10 social accounts, then $3 each",
+        "posts": "Unlimited posts",
+        "caps": "Higher daily posting limits"
+      },
+      "cta": "Continue to payment",
+      "starting": "Opening checkout…",
+      "notNow": "Not now",
+      "failed": "Could not open checkout. Try again in a moment."
+    },
+    "meter": {
+      "free": "Free",
+      "trial": "Pro trial",
+      "pro": "Pro",
+      "accounts": "{used} of {limit} accounts",
+      "accountsUnlimited": "{used} accounts",
+      "posts": "{used} of {limit} posts this month",
+      "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}",
+      "upgrade": "Upgrade"
+    },
+    "paused": {
+      "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Disconnect one to bring the next back, or upgrade.",
+      "badge": "Paused",
+      "upgrade": "Upgrade to Pro"
+    }
   }
 }

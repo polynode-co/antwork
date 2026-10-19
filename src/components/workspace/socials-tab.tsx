@@ -51,6 +51,7 @@ import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/ac
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
+import { PlanUpgradeDialog, type UpgradeReason } from '@/components/billing/plan-upgrade-dialog';
 import { CONNECT_PARAM, isConnectComingSoon, parseConnectIntent } from '@/lib/connections/connect-intent';
 import {
   clearPendingConnect,
@@ -105,6 +106,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const tPaywall = useTranslations('socials.paywall');
   const tSwitch = useTranslations('socials.switchAccount');
   const tPlatforms = useTranslations('socials.platforms');
+  const tPlans = useTranslations('plans');
   const tRequirements = useTranslations('socials.requirements');
 
   const { currentWorkspace } = useWorkspace();
@@ -133,8 +135,19 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // Under per-account pricing nothing is "limit reached" — the allowance is a
   // price boundary, so the buttons stay enabled and say what the next one costs.
   const isUsageBilled = subscription?.billingModel === 'usage';
+  // Free/Pro plans: the limit is the tier's, and reaching it opens the upgrade
+  // dialog rather than disabling the buttons.
+  const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
+  const atPlanLimit =
+    plans !== null &&
+    plans.tier !== 'pro' &&
+    plans.accountLimit !== null &&
+    connectedCount >= plans.accountLimit;
+  const planLimitReason: UpgradeReason =
+    plans?.tier === 'trial' ? 'trial_account_limit' : 'account_limit';
+  const [upgradeReason, setUpgradeReason] = useState<UpgradeReason | null>(null);
   const isLimitReached =
-    !isUsageBilled && !subscriptionLoading && maxSocialAccounts
+    !isUsageBilled && !plans && !subscriptionLoading && maxSocialAccounts
       ? connectedCount >= maxSocialAccounts
       : false;
   // This user's allowance, not the default: a comped or partner account is
@@ -456,6 +469,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           case 'account_limit_reached':
           case 'social_account_limit_reached':
             toast.error(tErrorToasts('socialAccountLimitReached'), { duration: 6000 });
+            break;
+          // Free/Pro plans: over Free's 3 or the trial's 10. The answer is Pro.
+          case 'plan_account_limit':
+            setUpgradeReason(planLimitReason);
             break;
           // Past the self-serve ceiling the answer is not "upgrade" — there is
           // nothing above this to upgrade to. See SELF_SERVE_ACCOUNT_CEILING.
@@ -1122,6 +1139,12 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             key={platform}
             platform={platform}
             onConnect={() => {
+              // Said before the platform's sign-in, not after it: a refusal
+              // once the user has authorised reads as a bait and switch.
+              if (atPlanLimit) {
+                setUpgradeReason(planLimitReason);
+                return;
+              }
               if (
                 platform === 'instagram' &&
                 instagramCheckNeeded(accounts.some((a) => a.platform === 'instagram'))
@@ -1150,6 +1173,36 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           />
         </div>
       )}
+
+      {plans && plans.accountsPaused > 0 && (
+        <div
+          role="status"
+          className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[4px] border-[1.5px] border-ink bg-band px-3.5 py-3"
+        >
+          <p className="font-sans text-[13px] leading-[1.45] text-ink">
+            {tPlans('paused.body', {
+              count: plans.accountsPaused,
+              limit: plans.accountLimit ?? plans.accountsUsed,
+            })}
+          </p>
+          <RaisedButton
+            variant="primary"
+            onClick={() => setUpgradeReason('paused')}
+            className="shrink-0 px-4 py-2 rounded-[4px] font-sans text-[13px] font-semibold"
+          >
+            {tPlans('paused.upgrade')}
+          </RaisedButton>
+        </div>
+      )}
+
+      <PlanUpgradeDialog
+        open={upgradeReason !== null}
+        onOpenChange={(open) => {
+          if (!open) setUpgradeReason(null);
+        }}
+        reason={upgradeReason ?? planLimitReason}
+        returnPath={`/workspace/${workspaceId}/connections`}
+      />
 
       {/* The wall, said on the page. It used to live only in the chips' hover
           tooltip, which never opens on touch — so on a phone eight greyed

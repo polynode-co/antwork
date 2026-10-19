@@ -8,6 +8,7 @@ import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { POST_PLATFORMS } from '@/components/landing/ai-native/posts-to-grid';
 import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
+import { ProCheckoutStarter } from '@/components/billing/pro-checkout-starter';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { Faq as HouseFaq } from '@/components/marketing/page-sections';
 
@@ -67,6 +68,7 @@ export default function PricingPage() {
   return (
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
+      <ProCheckoutStarter />
 
       <main>
         {/* Header. The headline IS the price — there is no second sentence that

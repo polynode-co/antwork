@@ -9635,5 +9635,46 @@
         "href": "/compare/social-media-mcp-servers"
       }
     ]
+  },
+  "plans": {
+    "upgrade": {
+      "title": "Pasar a Pro",
+      "reason": {
+        "account_limit": "El plan gratuito incluye 3 cuentas sociales. Pro incluye 10, y cada una adicional cuesta 3 $ al mes.",
+        "trial_account_limit": "Tu prueba incluye 10 cuentas. En Pro, cada cuenta a partir de la 10 cuesta 3 $ al mes.",
+        "post_limit": "Has usado los {limit} posts de este mes del plan gratuito. Pro no tiene límite mensual.",
+        "paused": "Algunas de tus cuentas están en pausa porque el plan gratuito incluye 3. Pro las recupera todas.",
+        "trial": "Conserva todo lo que usas en tu prueba."
+      },
+      "monthly": "Mensual",
+      "yearly": "Anual",
+      "perMonth": "{price} $ al mes",
+      "perYear": "{price} $ al año",
+      "yearlySaving": "2 meses gratis",
+      "features": {
+        "accounts": "Hasta 10 cuentas sociales, luego 3 $ cada una",
+        "posts": "Posts ilimitados",
+        "caps": "Límites diarios de publicación más altos"
+      },
+      "cta": "Continuar al pago",
+      "starting": "Abriendo el pago…",
+      "notNow": "Ahora no",
+      "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento."
+    },
+    "meter": {
+      "free": "Gratuito",
+      "trial": "Prueba de Pro",
+      "pro": "Pro",
+      "accounts": "{used} de {limit} cuentas",
+      "accountsUnlimited": "{used} cuentas",
+      "posts": "{used} de {limit} posts este mes",
+      "trialDaysLeft": "{days, plural, one {Queda # día} other {Quedan # días}}",
+      "upgrade": "Mejorar"
+    },
+    "paused": {
+      "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Desconecta una para recuperar la siguiente, o mejora el plan.",
+      "badge": "En pausa",
+      "upgrade": "Pasar a Pro"
+    }
   }
 }

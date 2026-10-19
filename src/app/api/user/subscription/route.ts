@@ -4,6 +4,7 @@ import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { SubscriptionService } from '@/services/subscription-service';
 import { getBillingModel } from '@/lib/billing/billing-model';
 import { getAccountAllowance } from '@/lib/billing/account-allowance-server';
+import { getPlansSummary } from '@/lib/billing/plans-summary';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { reportServerError } from '@/lib/server-error-reporting';
 
@@ -80,6 +81,7 @@ export async function GET(request: NextRequest) {
           billingModel: await getBillingModel(userId),
           accountAllowance: await getAccountAllowance(userId),
           hasAccountSubscription: await hasAccountSubscription(userId),
+          plans: await getPlansSummary(userId),
           isStale: false,
           lastSyncedAt: refreshedLastSyncedAt?.toISOString() || null,
         }, { status: 200 });
@@ -111,6 +113,9 @@ export async function GET(request: NextRequest) {
       // know about a comp and would show a price the server will not charge.
       accountAllowance: await getAccountAllowance(userId),
       hasAccountSubscription: await hasAccountSubscription(userId),
+      // Free/Pro plans: tier, limits and usage for the meter and the upgrade
+      // dialog. `null` for every other billing model.
+      plans: await getPlansSummary(userId),
       isStale,
       lastSyncedAt: lastSyncedAt?.toISOString() || null,
     }, { status: 200 });

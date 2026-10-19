@@ -1,0 +1,55 @@
+import { getAdminDb } from '@/lib/firebase-admin';
+import { countBillableAccounts, countPausedAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { resolveBillingModel } from './billing-model';
+import { PLANS, resolvePlanEntitlements, type PlanTier } from './entitlements';
+
+/** What the app shell shows a Free/Pro plans user: tier, limits and usage. */
+export interface PlansSummary {
+  tier: PlanTier;
+  accountLimit: number | null;
+  accountsUsed: number;
+  /** Accounts paused above the tier's limit (`pausedAccountBillingFields`). */
+  accountsPaused: number;
+  postsPerMonth: number | null;
+  postsUsed: number;
+  trialEndsAt: string | null;
+  proInterval: 'month' | 'year' | null;
+  prices: typeof PLANS.pro;
+}
+
+/**
+ * The summary, or `null` for anyone not on the plans model. Never throws: the
+ * subscription route it feeds wraps the whole app shell.
+ */
+export async function getPlansSummary(userId: string): Promise<PlansSummary | null> {
+  try {
+    const snap = await getAdminDb().collection('users').doc(userId).get();
+    const data = snap.data();
+    const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;
+    if (resolveBillingModel(data?.billingModel, createdAtMs) !== 'plans') return null;
+
+    const entitlements = resolvePlanEntitlements(data, Date.now(), createdAtMs);
+    const [accountsUsed, accountsPaused, posts] = await Promise.all([
+      countBillableAccounts(userId),
+      countPausedAccounts(userId),
+      // Also stamps the trial's end on a user who does not carry one yet.
+      getPostQuotaSnapshot(userId),
+    ]);
+    const interval = data?.proInterval;
+    return {
+      tier: entitlements.tier,
+      accountLimit: entitlements.accountLimit,
+      accountsUsed,
+      accountsPaused,
+      postsPerMonth: entitlements.postsPerMonth,
+      postsUsed: posts.used,
+      trialEndsAt: entitlements.trialEndsAt ? new Date(entitlements.trialEndsAt).toISOString() : null,
+      proInterval: interval === 'month' || interval === 'year' ? interval : null,
+      prices: PLANS.pro,
+    };
+  } catch (error) {
+    await reportServerError(error, 'billing.plans_summary', { distinctId: userId });
+    return null;
+  }
+}

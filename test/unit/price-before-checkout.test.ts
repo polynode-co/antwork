@@ -75,7 +75,9 @@ describe('the price is stated before the card form', () => {
   it('stops disabling the buttons for usage-billed users', () => {
     // Under per-account pricing nothing is "limit reached" — the allowance is a
     // price boundary, and a disabled button would refuse a sale.
-    expect(TAB).toContain('!isUsageBilled && !subscriptionLoading')
+    // Nor for Free/Pro plans users: reaching the tier's limit opens the
+    // upgrade dialog instead.
+    expect(TAB).toContain('!isUsageBilled && !plans && !subscriptionLoading')
   })
 
   it('prices the selection where the quantity is chosen', () => {
