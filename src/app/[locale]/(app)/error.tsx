@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect } from 'react'
 import { AlertTriangle } from 'lucide-react'
 
 import { isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting'
+import { useStaleDeployRecovery } from '@/lib/stale-deploy'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { IconTile } from '@/components/ui/app-surface'
 
@@ -14,16 +14,19 @@ export default function AppError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
-  useEffect(() => {
-    // This used to only console.error, which meant every error reaching this
-    // boundary — including server component failures — was invisible to Error
-    // Tracking. `reportBoundaryError` filters the known Next.js false positive
-    // itself, so the check that used to live here is no longer duplicated.
-    //
-    // `digest` is the only handle tying a server-thrown error to its
-    // server-side counterpart; without it the two cannot be correlated.
+  // This used to only console.error, which meant every error reaching this
+  // boundary — including server component failures — was invisible to Error
+  // Tracking. `reportBoundaryError` filters the known Next.js false positive
+  // itself, so the check that used to live here is no longer duplicated.
+  //
+  // A chunk from another deploy reloads the page once instead (log tier, no
+  // report); see `stale-deploy.ts`.
+  const recovering = useStaleDeployRecovery(error, () =>
     reportBoundaryError(error, 'AppRouteError', null)
-  }, [error])
+  )
+  if (recovering) {
+    return null
+  }
 
   // For useContext/usePathname SSR errors, just retry — they resolve on hydration
   if (isNextInternalContextError(error)) {

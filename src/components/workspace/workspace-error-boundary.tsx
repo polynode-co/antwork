@@ -3,6 +3,7 @@
 import React from 'react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting'
+import { reloadOnceForStaleDeploy } from '@/lib/stale-deploy'
 
 interface WorkspaceErrorBoundaryState {
   hasError: boolean
@@ -28,6 +29,12 @@ export class WorkspaceErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    // A chunk from another deploy reloads the page once instead of reporting
+    // (log tier); see `stale-deploy.ts`. The fallback below is already a
+    // loading state, so nothing else changes while it reloads.
+    if (reloadOnceForStaleDeploy(error)) {
+      return
+    }
     reportBoundaryError(error, 'WorkspaceErrorBoundary', errorInfo.componentStack)
   }
 

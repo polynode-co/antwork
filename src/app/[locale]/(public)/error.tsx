@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting'
+import { useStaleDeployRecovery } from '@/lib/stale-deploy'
 import { raisedClass } from '@/components/ui/raised-button'
 
 /**
@@ -26,12 +26,16 @@ export default function PublicError({
 }) {
   const t = useTranslations('publicError')
 
-  useEffect(() => {
-    // `digest` is the only handle tying this client event to its server-side
-    // counterpart; `reportBoundaryError` forwards it and filters the known
-    // Next.js context false positive itself.
+  // `digest` is the only handle tying this client event to its server-side
+  // counterpart; `reportBoundaryError` forwards it and filters the known
+  // Next.js context false positive itself. A chunk from another deploy reloads
+  // the page once instead (log tier, no report); see `stale-deploy.ts`.
+  const recovering = useStaleDeployRecovery(error, () =>
     reportBoundaryError(error, 'PublicRouteError', null, { digest: error.digest })
-  }, [error])
+  )
+  if (recovering) {
+    return null
+  }
 
   // Next's useContext/usePathname SSR false positive resolves on hydration —
   // retry rather than showing a scary error page.

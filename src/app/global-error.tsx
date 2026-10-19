@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect } from 'react'
-
 import { reportCrash } from '@/lib/crash-reporting'
+import { useStaleDeployRecovery } from '@/lib/stale-deploy'
 
 /**
  * Last-resort error boundary.
@@ -26,12 +25,20 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
-  useEffect(() => {
-    // `reportCrash`, not `reportBoundaryError`: this file replaces the root
-    // layout, so the PostHog provider never mounts and anything queued through
-    // `whenPostHogReady` would never be flushed. See `crash-reporting.ts`.
-    reportCrash(error, 'GlobalError')
-  }, [error])
+  // `reportCrash`, not `reportBoundaryError`: this file replaces the root
+  // layout, so the PostHog provider never mounts and anything queued through
+  // `whenPostHogReady` would never be flushed. See `crash-reporting.ts`.
+  // A chunk from another deploy reloads the page once instead (log tier, no
+  // report); see `stale-deploy.ts`.
+  const recovering = useStaleDeployRecovery(error, () => reportCrash(error, 'GlobalError'))
+  if (recovering) {
+    // Still has to be a document: this replaces the root layout.
+    return (
+      <html lang="en">
+        <body style={{ margin: 0, backgroundColor: '#0A0A0A' }} />
+      </html>
+    )
+  }
 
   return (
     <html lang="en">

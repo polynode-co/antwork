@@ -3,6 +3,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { ErrorDisplay } from './error-display';
 import { isNextHttpFallback, isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting';
+import { reloadOnceForStaleDeploy } from '@/lib/stale-deploy';
 
 interface Props {
   children: ReactNode;
@@ -11,6 +12,7 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  reloading?: boolean;
 }
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -38,10 +40,19 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    // A chunk from another deploy reloads the page once instead of reporting
+    // (log tier); see `stale-deploy.ts`.
+    if (reloadOnceForStaleDeploy(error)) {
+      this.setState({ reloading: true });
+      return;
+    }
     reportBoundaryError(error, 'ErrorBoundary', errorInfo.componentStack);
   }
 
   render() {
+    if (this.state.reloading) {
+      return null;
+    }
     if (this.state.hasError) {
       return <ErrorDisplay error={this.state.error} />;
     }

@@ -1,9 +1,10 @@
 'use client'
 
-import React, { useEffect } from 'react'
+import React from 'react'
 import { AlertCircle } from 'lucide-react'
 
 import { isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting'
+import { useStaleDeployRecovery } from '@/lib/stale-deploy'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { IconTile, readoutClass, firmPanelClass } from '@/components/ui/app-surface'
 
@@ -17,9 +18,14 @@ export default function Error({
   // Previously console-only, so workspace failures never reached Error Tracking.
   // `reportBoundaryError` applies the same narrow Next.js false-positive filter
   // the rest of the app uses, rather than the looser inline `includes` check.
-  useEffect(() => {
+  // A chunk from another deploy (the "View post" toast right after a deploy)
+  // reloads the page once instead (log tier, no report); see `stale-deploy.ts`.
+  const recovering = useStaleDeployRecovery(error, () =>
     reportBoundaryError(error, 'WorkspaceRouteError', null)
-  }, [error])
+  )
+  if (recovering) {
+    return null
+  }
 
   const showDetail =
     process.env.NODE_ENV === 'development' &&
