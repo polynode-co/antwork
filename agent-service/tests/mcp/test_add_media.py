@@ -324,8 +324,14 @@ async def test_upload_checks_a_declared_type_or_size(env):
     assert "Unsupported mime_type" in (await server.add_media(upload=up(mime_type="image/svg+xml")))["error"]
     assert "out of range" in (await server.add_media(upload=up(mime_type="image/png", byte_size=11 * 1024 * 1024)))["error"]
     assert "out of range" in (await server.add_media(upload=up(mime_type="video/mp4", byte_size=2 * 1024**3)))["error"]
-    assert "out of range" in (await server.add_media(upload=up(byte_size=0)))["error"]
+    assert "out of range" in (await server.add_media(upload=up(byte_size=-1)))["error"]
     assert env["minted"] == []
+
+
+async def test_upload_reads_a_zero_byte_size_as_unknown(env):
+    # Two refusals on 2026-10-18: an agent's placeholder 0, not a real size.
+    result = await server.add_media(upload=server.UploadRequest(mime_type="image/png", byte_size=0))
+    assert "/uploads/" in result["uploadUrl"]
 
 
 async def test_upload_blocked_hint_names_our_host_and_the_fallback(env, monkeypatch):

@@ -22,6 +22,7 @@ from typing import Annotated, Any
 from urllib.parse import unquote, urlparse
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import Icon, ToolAnnotations
 from pydantic import BaseModel, WithJsonSchema
 
@@ -1883,14 +1884,13 @@ def _resolve_account_for_platform(wid: str, platform: str | None, account_id: st
     return candidates[0]
 
 
-def _connected_platforms_error(wid: str) -> dict:
+def _connected_platforms_error(accounts: list[dict]) -> dict:
     """Readable error for `get_post_context` called with no `platform`.
 
     Lists the workspace's connected platforms and active accounts so the model
     picks one and retries in a single hop, instead of losing a round trip to a
     schema validation failure on a missing required argument.
     """
-    accounts = get_workspace_social_accounts(wid)
     platforms = sorted({a.get("platform", "") for a in accounts if a.get("platform")})
     if not accounts:
         return {
@@ -2159,8 +2159,12 @@ async def get_post_context(
         # call and this body runs. Answer it the way the workspace and account
         # ladders do: a readable error that carries the choices, so the model
         # retries in one hop instead of losing a round trip to a validation
-        # failure.
-        return await asyncio.to_thread(_connected_platforms_error, wid)
+        # failure. One account leaves nothing to choose, so it is the answer:
+        # on 2026-10-18 a single-Facebook workspace got the error and retried.
+        accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+        if len(accounts) != 1:
+            return _connected_platforms_error(accounts)
+        account_id = accounts[0]["id"]
 
     if platform is not None:
         err = _validate_platforms([platform])
@@ -4915,7 +4919,10 @@ async def _add_upload_address(
                     "video/quicktime, video/webm, application/pdf."
                 )
             }
-    if byte_size is not None:
+    # 0 is a model's placeholder for "size unknown", not a size: on 2026-10-18
+    # one agent sent it for an image and a video and was refused twice. The
+    # endpoint checks the real bytes anyway.
+    if byte_size:
         limit = cap or upload_size_cap_for_mime("video/mp4") or 0
         if byte_size <= 0 or byte_size > limit:
             kind = "image" if mime_type and mime_type.startswith("image/") else "video/PDF"
@@ -5430,6 +5437,23 @@ def _normalize_tool_arguments(arguments: Any, known: frozenset[str]) -> Any:
     return normalized
 
 
+#: Cut tools a client with a stale tool list still calls, and what replaced
+#: each. The SDK's bare "Unknown tool" gave a model nothing to retry with, so an
+#: agent could call a cut tool again and again before finding its replacement.
+REMOVED_TOOLS: dict[str, str] = {
+    "upload_media": "Use `add_media`.",
+    "attach_chatgpt_file": "Use `add_media(file=...)`.",
+    "request_upload_url": "Use `add_media(upload={})`, which returns the upload address.",
+    "register_uploaded_media": "Use `add_media(upload={})`: the upload itself attaches the file.",
+    "whoami": "Use `list_workspaces`.",
+    "get_workspace_settings": "Use `get_post_context` to read them, `update_workspace` to change them.",
+    "get_calendar": "Use `list_posts(group_by_day=True)`.",
+    "schedule_campaign": "Use `schedule_post(campaign_id=...)`.",
+    "publish_campaign": "Use `publish_post(campaign_id=...)`.",
+    "retry_failed_post": "Use `publish_post(post_id=...)` on the failed post.",
+}
+
+
 def _normalize_registered_tool_arguments(server) -> int:
     """Snake-case and prune tool-call keys before the SDK validates them.
 
@@ -5448,6 +5472,11 @@ def _normalize_registered_tool_arguments(server) -> int:
 
     @functools.wraps(original_call_tool)
     async def call_tool(name, arguments=None, *args, **kwargs):
+        if name not in known_by_tool and name in REMOVED_TOOLS:
+            raise ToolError(
+                f"`{name}` no longer exists. {REMOVED_TOOLS[name]} "
+                "Refresh this server's tool list."
+            )
         known = known_by_tool.get(name)
         if known and isinstance(arguments, dict):
             arguments = _normalize_tool_arguments(arguments, known)

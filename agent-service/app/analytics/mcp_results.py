@@ -149,14 +149,18 @@ _EXPECTED_CODES = frozenset(
 # (`get_post_context`, and the since-removed `refresh_post_metrics`), and
 # `get_post_context` asked for a platform the workspace has no account on
 # (2026-10-09), and `platform_options` naming a setting the platform does not
-# have ("Unknown pinterest setting 'link'", 2026-10-16). Do NOT add a pattern here
+# have ("Unknown pinterest setting 'link'", 2026-10-16), and a client with a
+# stale tool list calling a cut tool (`REMOVED_TOOLS` in server.py, e.g.
+# `request_upload_url`), and three on 2026-10-18..19: a
+# to `request_upload_url`). Do NOT add a pattern here
 # speculatively — a phrase nothing in prd has said is a phrase that will match
 # something we did not intend.
 _EXPECTED_MESSAGE = re.compile(
     r"(not found|is required|no fields to update|invalid |must be|"
     r"do not have permission|cannot be empty|access denied|"
     r"did not send|cannot be called|\bneeds an? |provide at least|"
-    r"no antwork account found|no active \w+ account|unknown \w+ setting)",
+    r"no antwork account found|no active \w+ account|unknown \w+ setting|"
+    r"no longer exists)",
     re.IGNORECASE,
 )
 

@@ -12,6 +12,8 @@ upgrade fails loudly rather than silently reinstating the rejection.
 
 from __future__ import annotations
 
+import pytest
+
 from app.mcp import server
 from app.mcp.server import mcp
 
@@ -84,25 +86,19 @@ class TestConnectedPlatformsError:
     the model retries in one hop.
     """
 
-    def test_it_lists_connected_platforms_and_active_accounts(self, monkeypatch):
-        monkeypatch.setattr(
-            server,
-            "get_workspace_social_accounts",
-            lambda wid: [
+    def test_it_lists_connected_platforms_and_active_accounts(self):
+        result = server._connected_platforms_error(
+            [
                 {"id": "a1", "platform": "linkedin", "accountName": "Brand"},
                 {"id": "a2", "platform": "x", "accountName": "Handle"},
-            ],
+            ]
         )
-        result = server._connected_platforms_error("ws1")
         assert result["connectedPlatforms"] == ["linkedin", "x"]
         assert {a["accountId"] for a in result["activeAccounts"]} == {"a1", "a2"}
         assert "platform" in result["error"]
 
-    def test_it_asks_the_user_to_connect_when_none_exist(self, monkeypatch):
-        monkeypatch.setattr(
-            server, "get_workspace_social_accounts", lambda wid: []
-        )
-        result = server._connected_platforms_error("ws1")
+    def test_it_asks_the_user_to_connect_when_none_exist(self):
+        result = server._connected_platforms_error([])
         assert "connectedPlatforms" not in result
         assert "connect" in result["error"].lower()
 
@@ -164,6 +160,32 @@ class TestPlatformFromAccountId:
         assert out["account"]["platform"] == "facebook"
         assert out["account"]["accountId"] == "fb1"
 
+    async def test_a_lone_account_needs_no_argument_at_all(self, monkeypatch):
+        # 2026-10-18: a workspace with one Facebook account was told to name a
+        # platform. With one account there is nothing to choose.
+        monkeypatch.setattr(
+            server,
+            "get_workspace_social_accounts",
+            lambda _w: [{"id": "fb1", "platform": "facebook"}],
+        )
+        await self.test_get_post_context_answers_without_platform(monkeypatch)
+
+    async def test_several_accounts_still_get_the_choices(self, monkeypatch):
+        async def wid(_w):
+            return "ws1"
+
+        monkeypatch.setattr(server, "_resolve_wid", wid)
+        monkeypatch.setattr(
+            server,
+            "get_workspace_social_accounts",
+            lambda _w: [
+                {"id": "fb1", "platform": "facebook"},
+                {"id": "x1", "platform": "x"},
+            ],
+        )
+        out = await server.get_post_context()
+        assert out["connectedPlatforms"] == ["facebook", "x"]
+
 
 class TestGetPostContextSignature:
     def test_platform_is_optional(self):
@@ -174,6 +196,20 @@ class TestGetPostContextSignature:
         )
         required = tool.parameters.get("required", [])
         assert "platform" not in required
+
+
+class TestRemovedToolNames:
+    """A cut tool answers with its replacement instead of a bare "Unknown tool"."""
+
+    async def test_a_removed_tool_names_its_replacement(self):
+        from mcp.server.mcpserver.exceptions import ToolError
+
+        with pytest.raises(ToolError, match="add_media"):
+            await mcp._tool_manager.call_tool("request_upload_url", {}, None)
+
+    def test_no_removed_name_is_registered(self):
+        registered = {t.name for t in mcp._tool_manager.list_tools()}
+        assert not registered & set(server.REMOVED_TOOLS)
 
 
 class TestTheSDKSurfaceWeDependOn:
