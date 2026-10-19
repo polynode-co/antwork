@@ -35,6 +35,8 @@ interface ComposeSidebarProps {
   forkedTexts?: Record<string, string>
   socialAccounts: SocialAccount[]
   selectedPlatformForView: string | undefined
+  /** The account open in the editor's "Copy for" row; the preview follows it. */
+  activeAccountId?: string | null
   previewTheme: 'light' | 'dark'
   onPreviewThemeChange: (theme: 'light' | 'dark') => void
   
@@ -126,6 +128,7 @@ export function ComposeSidebar({
   editPlatforms,
   forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
   socialAccounts,
+  activeAccountId = null,
   previewTheme,
   onPreviewThemeChange,
   publishMode = 'now',
@@ -289,9 +292,10 @@ export function ComposeSidebar({
 
   // One preview at a time. Stacking one card per account turned nine selected
   // accounts into nine near-identical cards in a column 448px wide.
-  const [previewAccountId, setPreviewAccountId] = useState<string | null>(null)
+  // It follows the account open in the editor, so what you are typing and
+  // what you are looking at are the same copy; on the shared text, the first.
   const previewAccount =
-    selectedAccounts.find(a => a.id === previewAccountId) ?? selectedAccounts[0] ?? null
+    selectedAccounts.find(a => a.id === activeAccountId) ?? selectedAccounts[0] ?? null
 
   // The platform tag beside the preview label. Names come from the same table
   // the automation pages use, so "LinkedIn" and "TikTok" are not capitalised a
@@ -425,36 +429,6 @@ export function ComposeSidebar({
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
-                  {/* Which account's preview, when there are several. */}
-                  {selectedAccounts.length > 1 && (
-                    <div role="tablist" aria-label={t('previewAccountsLabel')} className="flex flex-wrap gap-1.5">
-                      {selectedAccounts.map(account => {
-                        const logo = getPlatformLogo(account.platform)
-                        const active = previewAccount?.id === account.id
-                        return (
-                          <button
-                            key={account.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => setPreviewAccountId(account.id)}
-                            title={displayHandle(account) || account.accountName}
-                            className={cn(
-                              'flex items-center gap-1.5 max-w-[160px] rounded-[3px] border px-2 py-1 transition-colors',
-                              active ? 'border-ink bg-paper' : 'border-[#E5E2DC] hover:border-[#D6D2CA]'
-                            )}
-                          >
-                            {logo && (
-                              <Image src={logo} alt="" width={12} height={12} className="w-3 h-3 object-contain shrink-0" />
-                            )}
-                            <span className="font-sans text-[11px] text-ink-soft truncate">
-                              {displayHandle(account) || account.accountName}
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
                   {(() => {
                     // One preview per ACCOUNT, with no de-duping.
                     //

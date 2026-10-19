@@ -19,6 +19,10 @@ export function AccountAvatar({ account, size }: { account: SocialAccount; size:
     .join('')
     .slice(0, 2)
     .toUpperCase()
+  // The badge grows with the picture past ~34px, so a 40px avatar in the
+  // compose picker keeps a readable platform mark; small avatars are unchanged.
+  const badge = Math.max(13, Math.round(size * 0.38))
+  const mark = Math.round(badge * 0.7)
   return (
     <span className="relative shrink-0" style={{ width: size, height: size }}>
       {account.profileImageUrl ? (
@@ -29,13 +33,19 @@ export function AccountAvatar({ account, size }: { account: SocialAccount; size:
           className="w-full h-full rounded-full object-cover bg-band"
         />
       ) : (
-        <span className="w-full h-full rounded-full bg-[#E9DCCB] flex items-center justify-center font-sans text-[9px] font-bold text-lift">
+        <span
+          className="w-full h-full rounded-full bg-[#E9DCCB] flex items-center justify-center font-sans font-bold text-lift"
+          style={{ fontSize: Math.max(9, Math.round(size * 0.32)) }}
+        >
           {initials}
         </span>
       )}
       {logo && (
-        <span className="absolute -right-[3px] -bottom-[3px] w-[13px] h-[13px] rounded-full bg-white ring-[1.5px] ring-paper flex items-center justify-center">
-          <Image src={logo} alt="" width={9} height={9} className="w-[9px] h-[9px] object-contain" />
+        <span
+          className="absolute -right-[3px] -bottom-[3px] rounded-full bg-white ring-[1.5px] ring-paper flex items-center justify-center"
+          style={{ width: badge, height: badge }}
+        >
+          <Image src={logo} alt="" width={mark} height={mark} className="object-contain" style={{ width: mark, height: mark }} />
         </span>
       )}
     </span>

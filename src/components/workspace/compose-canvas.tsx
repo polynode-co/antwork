@@ -5,8 +5,6 @@ import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube
 import { reportHandledError } from '@/lib/error-reporting';
 import { reportClientFailure } from '@/lib/client-failure'
 import { FileText, Clock, Pencil } from 'lucide-react'
-import Image from 'next/image'
-import { getPlatformLogo } from '@/lib/platform-utils'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -24,6 +22,7 @@ import { ComposeActions } from './compose/compose-actions'
 import { MobileAddMediaSheet, MobileBlockedAlert, MobileComposeBar, MobilePreviewSheet, MobileScheduleSheet, blockedTargets } from '@/components/workspace/compose/mobile-compose'
 import { readVideoDurationFromFile } from '@/lib/media/video-duration-probe'
 import { ComposeToRow } from './compose/compose-to-row'
+import { ComposeAccountPicker, ComposeCopyTabs } from './compose/compose-account-picker'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -174,102 +173,13 @@ interface ComposeCanvasProps {
   onFocusHandled?: (focus: ComposeFocus, opened: boolean) => void
 }
 
+const EMPTY_VALIDATIONS: Record<string, boolean> = {}
+
 /** The account's own name, for the notice under the tabs. */
 function accountLabelFor(accountId: string | null, accounts: SocialAccount[]): string {
   if (!accountId) return ''
   const account = accounts.find((a) => a.id === accountId)
   return account?.accountHandle || account?.accountName || account?.platform || ''
-}
-
-/**
- * One tab per account, plus the shared text they all start from.
- *
- * This appears as soon as more than one account is selected — not once
- * something has been tailored. The earlier version only showed itself after a
- * fork existed, and the only way to create that fork was a button in the
- * character-limit error, so writing a different caption for LinkedIn and
- * TikTok required first writing something too long. The feature was reachable
- * only through failure.
- *
- * Tabs are the plain signal for "different versions of the same thing", and
- * they make the model visible without a word of explanation: there is a shared
- * text, and each account can have its own. Clicking an account's tab shows
- * what it will publish; typing there makes it that account's own copy. Looking
- * changes nothing.
- *
- * There is deliberately no close control on a tab. An X beside an account name
- * reads as "remove this account", which is a different and much worse action
- * than "stop writing separately for it" — so that one lives in the notice
- * under the tabs, spelled out.
- */
-function AccountTabs({
-  accountIds,
-  forkedTexts,
-  activeAccount,
-  socialAccounts,
-  onSelect,
-}: {
-  accountIds: string[]
-  forkedTexts: Record<string, string>
-  activeAccount: string | null
-  socialAccounts: SocialAccount[]
-  onSelect: (accountId: string | null) => void
-}) {
-  const t = useTranslations('compose.editor')
-  if (accountIds.length <= 1) return null
-
-  const forkedCount = accountIds.filter((id) => forkedTexts[id] !== undefined).length
-  const sharedCount = accountIds.length - forkedCount
-
-  const tabClass = (active: boolean) =>
-    cn(
-      'inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1.5 rounded-t-[3px] border-b-2 transition-colors',
-      'font-mono text-[10px] font-semibold uppercase tracking-[0.12em]',
-      active
-        ? 'border-flame text-ink bg-paper'
-        : 'border-transparent text-ink-muted hover:text-ink hover:bg-band'
-    )
-
-  return (
-    <div className="flex items-end gap-1 px-3 pt-2 border-b border-rule overflow-x-auto">
-      <button
-        type="button"
-        onClick={() => onSelect(null)}
-        className={tabClass(activeAccount === null)}
-      >
-        {forkedCount === 0
-          ? t('allAccountsTab', { count: accountIds.length })
-          : t('sharedTab', { count: sharedCount })}
-      </button>
-      {accountIds.map((accountId) => {
-        const account = socialAccounts.find((a) => a.id === accountId)
-        const label =
-          account?.accountHandle || account?.accountName || account?.platform || accountId
-        const logo = account ? getPlatformLogo(account.platform) : null
-        return (
-          <button
-            key={accountId}
-            type="button"
-            onClick={() => onSelect(accountId)}
-            className={tabClass(activeAccount === accountId)}
-            title={label}
-          >
-            {logo && (
-              <Image src={logo} alt="" width={11} height={11} className="object-contain shrink-0" />
-            )}
-            <span className="truncate max-w-[120px] normal-case tracking-normal font-sans text-[11px]">
-              {label}
-            </span>
-            {/* A tailored account is marked on its own tab, so the set of
-                accounts written separately is readable without opening them. */}
-            {forkedTexts[accountId] !== undefined && (
-              <Pencil className="w-[9px] h-[9px] text-flame shrink-0" aria-hidden />
-            )}
-          </button>
-        )
-      })}
-    </div>
-  )
 }
 
 /**
@@ -302,22 +212,24 @@ function EditorScopeNotice({
     )
   }
 
+  // An account is open: say so in a band, as in the frame, so typing here
+  // is visibly not typing for everyone.
   return (
-    <p className="px-4 pt-2 font-sans text-[11.5px] leading-[17px] text-ink-muted">
-      {isForked ? t('scopeTailored', { account: accountLabel }) : t('scopeFollowing', { account: accountLabel })}
+    <div className="flex items-center gap-2 px-4 py-[9px] bg-flame-tint border-b border-rule">
+      <Pencil className="w-[13px] h-[13px] text-flame shrink-0" aria-hidden />
+      <p className="flex-1 min-w-0 font-sans text-[12px] leading-[17px] text-ink">
+        {isForked ? t('scopeTailored', { account: accountLabel }) : t('scopeFollowing', { account: accountLabel })}
+      </p>
       {isForked && (
-        <>
-          {' '}
-          <button
-            type="button"
-            onClick={onRelink}
-            className="font-semibold text-flame hover:underline"
-          >
-            {t('useSharedText')}
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={onRelink}
+          className="shrink-0 font-sans text-[12px] font-semibold text-flame hover:underline"
+        >
+          {t('useSharedText')}
+        </button>
       )}
-    </p>
+    </div>
   )
 }
 
@@ -1443,6 +1355,32 @@ export function ComposeCanvas({
             />
           )}
 
+          {/* Desktop: every account as a picture above the editor, then the
+              copy being edited ("App - Compose · Postiz-style concept"). The
+              phone keeps the "To" line and its sheet, inside the card. */}
+          {mode === 'compose' && socialAccounts.length > 0 && !isMobileDevice && (
+            <ComposeAccountPicker
+              workspaceId={workspaceId}
+              socialAccounts={socialAccounts}
+              selectedIds={editPlatforms}
+              // Before a word is written every account "fails" for want of
+              // text, which would turn each ring red the moment it is picked.
+              platformValidations={editContent.trim() ? platformValidations : EMPTY_VALIDATIONS}
+              disabled={isReadOnly}
+              onAdd={handlePlatformAdd}
+              onRemove={handlePlatformRemove}
+            />
+          )}
+          {!isMobileDevice && (
+            <ComposeCopyTabs
+              accountIds={editPlatforms}
+              forkedTexts={forkedTexts}
+              activeAccount={activeAccount}
+              socialAccounts={socialAccounts}
+              onSelect={setActiveAccount}
+            />
+          )}
+
           {/* Phone: the editor runs edge to edge and grows to the bottom bar,
               as in "Compose — mobile flow"; a framed card inside the page's
               gutter left a band of empty page under it. */}
@@ -1478,9 +1416,9 @@ export function ComposeCanvas({
                     </button>
                   </div>
                 )}
-                {/* Who this goes out as is the "To" line of what you are
-                    writing, not a grid above it. */}
-                {mode === 'compose' && socialAccounts.length > 0 && (
+                {/* Phone only: who this goes out as is the "To" line of
+                    what you are writing. */}
+                {mode === 'compose' && socialAccounts.length > 0 && isMobileDevice && (
                   <ComposeToRow
                     workspaceId={workspaceId}
                     socialAccounts={socialAccounts}
@@ -1494,13 +1432,18 @@ export function ComposeCanvas({
                 {mode === 'compose' && !isReadOnly && editorNotice}
                 {/* Post Content */}
                 <div className="flex flex-col">
-                  <AccountTabs
-                    accountIds={editPlatforms}
-                    forkedTexts={forkedTexts}
-                    activeAccount={activeAccount}
-                    socialAccounts={socialAccounts}
-                    onSelect={setActiveAccount}
-                  />
+                  {/* Phone: the copy tabs follow the "To" line, inside the card. */}
+                  {isMobileDevice && (
+                    <div className="px-4 pt-[10px]">
+                      <ComposeCopyTabs
+                        accountIds={editPlatforms}
+                        forkedTexts={forkedTexts}
+                        activeAccount={activeAccount}
+                        socialAccounts={socialAccounts}
+                        onSelect={setActiveAccount}
+                      />
+                    </div>
+                  )}
                   {editPlatforms.length > 1 && (
                     <EditorScopeNotice
                       activeAccount={activeAccount}
@@ -1613,6 +1556,7 @@ export function ComposeCanvas({
           forkedTexts={forkedTexts}
           socialAccounts={socialAccounts}
           selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
+          activeAccountId={activeAccount}
           previewTheme={previewTheme}
           onPreviewThemeChange={setPreviewTheme}
           publishMode={publishMode}

@@ -28,6 +28,8 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
 
 const CANVAS = read('src/components/workspace/compose-canvas.tsx')
 const VALIDATION_BAR = read('src/components/workspace/compose/validation-bar.tsx')
+// The tabs live with the account picker, above the editor card.
+const PICKER = read('src/components/workspace/compose/compose-account-picker.tsx')
 
 /** The body of a top-level `function Name(` declaration. */
 function functionBody(source: string, name: string): string {
@@ -39,7 +41,7 @@ function functionBody(source: string, name: string): string {
 }
 
 describe('per-account copy is discoverable', () => {
-  const tabs = functionBody(CANVAS, 'AccountTabs')
+  const tabs = functionBody(PICKER, 'ComposeCopyTabs')
 
   it('shows the tabs on how many accounts are selected, not on how many are tailored', () => {
     // The whole regression, in one line. Gating on `forkedTexts` means the
@@ -71,7 +73,9 @@ describe('per-account copy is discoverable', () => {
   })
 
   it('mounts the tabs and the notice above the editor', () => {
-    const editor = CANVAS.slice(CANVAS.indexOf('<AccountTabs'), CANVAS.indexOf('<PostContentEditor'))
+    const start = CANVAS.indexOf('<ComposeCopyTabs')
+    expect(start).toBeGreaterThan(-1)
+    const editor = CANVAS.slice(start, CANVAS.indexOf('<PostContentEditor'))
     expect(editor).toContain('accountIds={editPlatforms}')
     expect(editor).toContain('<EditorScopeNotice')
   })
@@ -97,7 +101,7 @@ describe('selecting an account tab does not fork it', () => {
     )
     // The fork is written in the editor's onChange, not in the tab's onSelect.
     expect(onChange).toContain('onPlatformTextsChange?.({ ...forkedTexts, [activeAccount]: newValue })')
-    const tabs = functionBody(CANVAS, 'AccountTabs')
+    const tabs = functionBody(PICKER, 'ComposeCopyTabs')
     expect(tabs).not.toContain('onPlatformTextsChange')
   })
 

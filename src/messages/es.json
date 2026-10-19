@@ -3738,8 +3738,7 @@
       "tailored": "Adaptado",
       "railOptions": "Opciones",
       "railTabsLabel": "Vista previa u opciones",
-      "railOptionsNeedAttention": "Falta un ajuste para poder publicar",
-      "previewAccountsLabel": "Cuenta a previsualizar"
+      "railOptionsNeedAttention": "Falta un ajuste para poder publicar"
     },
     "validation": {
       "validated": "Listo para publicar",
@@ -3854,6 +3853,15 @@
       "scopeTailored": "{account} tiene su propio texto.",
       "useSharedText": "Usar el texto compartido",
       "close": "Cerrar"
+    },
+    "picker": {
+      "label": "Publicar en",
+      "count": "{selected} de {total} seleccionadas",
+      "selectAll": "Seleccionar todas",
+      "clear": "Quitar todas",
+      "copyFor": "Texto para",
+      "sharedCopy": "Texto compartido, para todas las cuentas",
+      "ownCopy": "Texto propio"
     },
     "toRow": {
       "to": "Para",

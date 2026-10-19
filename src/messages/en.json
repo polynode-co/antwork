@@ -3701,8 +3701,7 @@
       "tailored": "Tailored",
       "railOptions": "Options",
       "railTabsLabel": "Preview or options",
-      "railOptionsNeedAttention": "A setting is needed before this can publish",
-      "previewAccountsLabel": "Account to preview"
+      "railOptionsNeedAttention": "A setting is needed before this can publish"
     },
     "aiChat": {
       "welcome": "Welcome to AI Chat",
@@ -3854,6 +3853,15 @@
       "suggested": "Suggested",
       "noOriginal": "(new text)",
       "textRemoved": "(text removed)"
+    },
+    "picker": {
+      "label": "Post to",
+      "count": "{selected} of {total} selected",
+      "selectAll": "Select all",
+      "clear": "Clear",
+      "copyFor": "Copy for",
+      "sharedCopy": "Shared copy, for every account",
+      "ownCopy": "Own copy"
     },
     "toRow": {
       "to": "To",
