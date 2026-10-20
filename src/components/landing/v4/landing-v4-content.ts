@@ -24,8 +24,8 @@ export const LANDING_V4 = {
   },
   start: { en: 'Start free', es: 'Empieza gratis' },
   price: {
-    en: 'Free for {free} accounts · Builder ${builderPrice} a month · {trial} days of Builder, no card',
-    es: 'Gratis para {free} cuentas · Builder {builderPrice} $ al mes · {trial} días de Builder, sin tarjeta',
+    en: 'Free for {free} accounts · Pro ${builderPrice} a month · {trial} days of Pro, no card',
+    es: 'Gratis para {free} cuentas · Pro {builderPrice} $ al mes · {trial} días de Pro, sin tarjeta',
   },
   worksIn: { en: 'Works in', es: 'Funciona en' },
   publishesTo: { en: 'Publishes to', es: 'Publica en' },
@@ -61,8 +61,8 @@ export const LANDING_V4 = {
     {
       q: { en: 'Is it free?', es: '¿Es gratis?' },
       a: {
-        en: 'Yes, the Free plan covers {free} connected accounts and {posts} posts a month, with no card. Builder is ${builderPrice} a month for {builder} accounts, unlimited posts and analytics, and every new account starts with {trial} days of Builder.',
-        es: 'Sí, el plan Gratis incluye {free} cuentas conectadas y {posts} posts al mes, sin tarjeta. Builder cuesta {builderPrice} $ al mes, con {builder} cuentas, posts ilimitados y analíticas, y cada cuenta nueva empieza con {trial} días de Builder.',
+        en: 'Yes, the Free plan covers {free} connected accounts and {posts} posts a month, with no card. Pro is ${builderPrice} a month for {builder} accounts, unlimited posts and analytics, and every new account starts with {trial} days of Pro.',
+        es: 'Sí, el plan Gratis incluye {free} cuentas conectadas y {posts} posts al mes, sin tarjeta. Pro cuesta {builderPrice} $ al mes, con {builder} cuentas, posts ilimitados y analíticas, y cada cuenta nueva empieza con {trial} días de Pro.',
       },
     },
     {

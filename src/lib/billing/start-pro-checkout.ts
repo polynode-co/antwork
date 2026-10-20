@@ -3,7 +3,7 @@ import { apiResponseError } from '@/lib/client-failure';
 import type { PaidPlan } from './entitlements';
 
 /**
- * Open Stripe Checkout for Builder or Business, or switch a paying user's plan
+ * Open Stripe Checkout for Pro or Business, or switch a paying user's plan
  * in place. Navigates away on success; throws an `ApiResponseError` the caller
  * can show.
  */

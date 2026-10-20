@@ -979,12 +979,12 @@
             {
               "name": "get_performance",
               "kind": "read",
-              "desc": "Engagement por post publicado y por plataforma en un periodo. Los totales van por plataforma, nunca sumados entre ellas. En Builder y Business."
+              "desc": "Engagement por post publicado y por plataforma en un periodo. Los totales van por plataforma, nunca sumados entre ellas. En Pro y Business."
             },
             {
               "name": "get_engagement_history",
               "kind": "read",
-              "desc": "Engagement diario del workspace, o de un solo post con `post_id` (columnas acumuladas y diarias). En Builder y Business."
+              "desc": "Engagement diario del workspace, o de un solo post con `post_id` (columnas acumuladas y diarias). En Pro y Business."
             }
           ],
           "tab": "Analítica"
@@ -1110,7 +1110,7 @@
             {
               "id": "linkedin-profile-and-pages",
               "title": "LinkedIn añadió mi perfil y la página de mi empresa",
-              "body": "Un solo inicio de sesión en LinkedIn puede traer tu perfil personal y las páginas que gestionas, y cada una que conectes cuenta como una cuenta. Gratis incluye {allowance} cuentas, Builder {builderAccounts} y Business hasta {businessAccounts}, y el selector solo marca las que caben, así que desmarca lo que no quieras antes de confirmar. Puedes desconectar una cuenta desde Conexiones cuando quieras."
+              "body": "Un solo inicio de sesión en LinkedIn puede traer tu perfil personal y las páginas que gestionas, y cada una que conectes cuenta como una cuenta. Gratis incluye {allowance} cuentas, Pro {builderAccounts} y Business hasta {businessAccounts}, y el selector solo marca las que caben, así que desmarca lo que no quieras antes de confirmar. Puedes desconectar una cuenta desde Conexiones cuando quieras."
             },
             {
               "id": "platform-did-not-accept-sign-in",
@@ -5072,7 +5072,7 @@
           },
           {
             "question": "¿Es gratis?",
-            "answer": "Sí. El plan Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes, y las cuentas nuevas empiezan con {trial} días de Builder, sin tarjeta. Builder cuesta {builderPrice} $ al mes con {builder} cuentas, publicaciones ilimitadas y analíticas, y Business {businessPrice} $ al mes con {business} cuentas. Para escribir usas tu propia suscripción de IA."
+            "answer": "Sí. El plan Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes, y las cuentas nuevas empiezan con {trial} días de Pro, sin tarjeta. Pro cuesta {builderPrice} $ al mes con {builder} cuentas, publicaciones ilimitadas y analíticas, y Business {businessPrice} $ al mes con {business} cuentas. Para escribir usas tu propia suscripción de IA."
           },
           {
             "question": "¿En qué se diferencia de otras herramientas de escritura con IA?",
@@ -5209,7 +5209,7 @@
           },
           {
             "question": "¿Hay un programador de redes sociales gratis?",
-            "answer": "Sí. El plan Gratis no caduca: {free} cuentas sociales y {posts} publicaciones al mes, con programación multiplataforma, calendario de contenido y publicación en las 8 plataformas. Sin tarjeta. Las analíticas vienen con Builder, {builderPrice} $ al mes con {builder} cuentas y publicaciones ilimitadas, y con Business, {businessPrice} $ al mes con {business} cuentas. Además, las cuentas nuevas empiezan con {trial} días de Builder."
+            "answer": "Sí. El plan Gratis no caduca: {free} cuentas sociales y {posts} publicaciones al mes, con programación multiplataforma, calendario de contenido y publicación en las 8 plataformas. Sin tarjeta. Las analíticas vienen con Pro, {builderPrice} $ al mes con {builder} cuentas y publicaciones ilimitadas, y con Business, {businessPrice} $ al mes con {business} cuentas. Además, las cuentas nuevas empiezan con {trial} días de Pro."
           },
           {
             "question": "¿Cómo ahorra tiempo la automatización de redes sociales?",
@@ -7717,7 +7717,7 @@
           },
           {
             "question": "¿Es gratis?",
-            "answer": "Sí. La lista es gratis y no pide registro. Antwork tiene un plan Gratis con {free} cuentas conectadas y {posts} publicaciones al mes; Builder cuesta {builderPrice} $ al mes, con {builder} cuentas y publicaciones ilimitadas."
+            "answer": "Sí. La lista es gratis y no pide registro. Antwork tiene un plan Gratis con {free} cuentas conectadas y {posts} publicaciones al mes; Pro cuesta {builderPrice} $ al mes, con {builder} cuentas y publicaciones ilimitadas."
           }
         ]
       },
@@ -7980,7 +7980,7 @@
     },
     "pricing": {
       "headline": "Empieza gratis.\nBuilder cuesta {builderPrice} $ al mes.",
-      "description": "Gratis incluye {free} cuentas sociales y {posts} publicaciones al mes. Builder incluye {builder} cuentas con publicaciones ilimitadas y analíticas, y Business {business}. Cada cuenta nueva empieza con {trial} días de Builder, sin tarjeta.",
+      "description": "Gratis incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro incluye {builder} cuentas con publicaciones ilimitadas y analíticas, y Business {business}. Cada cuenta nueva empieza con {trial} días de Pro, sin tarjeta.",
       "fullLink": "Ver precios completos y FAQ"
     },
     "videoShowcase": {
@@ -8139,7 +8139,7 @@
     "pricingPage": {
       "eyebrow": "PRECIOS · GRATIS, BUILDER Y BUSINESS",
       "headline": "Gratis para {free} cuentas.\nBuilder por {builderPrice} $ al mes.",
-      "description": "Cada cuenta nueva empieza con {trial} días de Builder, sin tarjeta. Después sigues en Gratis salvo que pagues. Tanto si llevas una marca como una cuenta de creador o una página de contenido, pagas por lo que publicas, no por usuarios. Los espacios de trabajo, los borradores, tu asistente de IA y las ocho plataformas vienen en todos los planes.",
+      "description": "Cada cuenta nueva empieza con {trial} días de Pro, sin tarjeta. Después sigues en Gratis salvo que pagues. Tanto si llevas una marca como una cuenta de creador o una página de contenido, pagas por lo que publicas, no por usuarios. Los espacios de trabajo, los borradores, tu asistente de IA y las ocho plataformas vienen en todos los planes.",
       "trust": "Sin tarjeta para empezar. El plan Gratis no caduca.",
       "cta": "Empieza gratis",
       "strip": {
@@ -8154,7 +8154,7 @@
         },
         "q2": {
           "q": "¿Cómo funcionan los precios?",
-          "a": "Tres planes. Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes. Builder cuesta {builderPrice} $ al mes o {builderYearly} $ al año, con {builder} cuentas, publicaciones ilimitadas, analíticas y límites diarios más altos. Business cuesta {businessPrice} $ al mes o {businessYearly} $ al año con {business} cuentas, y cada cuenta por encima de {business} cuesta {extra} $ al mes. No hay usuarios de pago y los espacios de trabajo son ilimitados en todos los planes."
+          "a": "Tres planes. Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro cuesta {builderPrice} $ al mes o {builderYearly} $ al año, con {builder} cuentas, publicaciones ilimitadas, analíticas y límites diarios más altos. Business cuesta {businessPrice} $ al mes o {businessYearly} $ al año con {business} cuentas, y cada cuenta por encima de {business} cuesta {extra} $ al mes. No hay usuarios de pago y los espacios de trabajo son ilimitados en todos los planes."
         },
         "q3": {
           "q": "¿Qué cuenta como cuenta conectada?",
@@ -8162,7 +8162,7 @@
         },
         "q4": {
           "q": "¿Puedo cancelar?",
-          "a": "Sí, cuando quieras. Cuando termina Builder o Business pasas a Gratis, sin penalización ni permanencia. No se borra nada: las cuentas por encima de {free} se pausan, siguen conectadas pero no publican, hasta que vuelvas a pagar o desconectes otras."
+          "a": "Sí, cuando quieras. Cuando termina Pro o Business pasas a Gratis, sin penalización ni permanencia. No se borra nada: las cuentas por encima de {free} se pausan, siguen conectadas pero no publican, hasta que vuelvas a pagar o desconectes otras."
         },
         "q5": {
           "q": "¿Puedo cambiar de IA sin perder mi trabajo?",
@@ -8170,11 +8170,11 @@
         },
         "q6": {
           "q": "¿Hay límite de publicaciones o espacios de trabajo?",
-          "a": "Gratis incluye {posts} publicaciones al mes, contando cada publicación programada o publicada; los borradores no cuentan. Builder y Business no tienen límite mensual. Los borradores, los espacios de trabajo, las campañas y los medios son ilimitados en todos los planes. Cada cuenta conectada puede publicar además hasta un máximo diario por plataforma, fijado por lo que toleran las propias plataformas: en Gratis son 15 publicaciones al día en X y 50 en Threads e Instagram, y Builder y Business tienen límites más altos. Cada cuenta puede tener hasta 100 publicaciones programadas a la vez en Gratis, o 1.000 en Builder y Business. La tabla completa está en la página de Límites."
+          "a": "Gratis incluye {posts} publicaciones al mes, contando cada publicación programada o publicada; los borradores no cuentan. Pro y Business no tienen límite mensual. Los borradores, los espacios de trabajo, las campañas y los medios son ilimitados en todos los planes. Cada cuenta conectada puede publicar además hasta un máximo diario por plataforma, fijado por lo que toleran las propias plataformas: en Gratis son 15 publicaciones al día en X y 50 en Threads e Instagram, y Pro y Business tienen límites más altos. Cada cuenta puede tener hasta 100 publicaciones programadas a la vez en Gratis, o 1.000 en Pro y Business. La tabla completa está en la página de Límites."
         },
         "q7": {
           "q": "¿Cómo se paga?",
-          "a": "Con tarjeta, a través de Stripe. Builder y Business se pagan al mes o al año. En anual, Builder cuesta {builderYearly} $ ({builderYearlyMonthly} $ al mes) y Business {businessYearly} $ ({businessYearlyMonthly} $ al mes)."
+          "a": "Con tarjeta, a través de Stripe. Pro y Business se pagan al mes o al año. En anual, Pro cuesta {builderYearly} $ ({builderYearlyMonthly} $ al mes) y Business {businessYearly} $ ({businessYearlyMonthly} $ al mes)."
         },
         "q8": {
           "q": "¿Necesito ser desarrollador?",
@@ -8182,16 +8182,16 @@
         },
         "q9": {
           "q": "¿Qué pasa cuando termina la prueba?",
-          "a": "Cada cuenta nueva tiene {trial} días de Builder sin tarjeta. El día {trial} pasa a Gratis salvo que pagues. No se borra nada: si hay más de {free} cuentas conectadas, las demás se pausan, siguen conectadas pero no publican, hasta que pagues o desconectes otras."
+          "a": "Cada cuenta nueva tiene {trial} días de Pro sin tarjeta. El día {trial} pasa a Gratis salvo que pagues. No se borra nada: si hay más de {free} cuentas conectadas, las demás se pausan, siguen conectadas pero no publican, hasta que pagues o desconectes otras."
         },
         "q10": {
           "q": "¿Qué deja fuera Gratis?",
-          "a": "Las analíticas. Gratis no tiene página de analíticas ni herramientas de analíticas en tu IA, aunque tus borradores siguen aprendiendo de lo que funcionó. Builder y Business incluyen las dos cosas. Tu asistente de IA funciona en todos los planes, también en Gratis."
+          "a": "Las analíticas. Gratis no tiene página de analíticas ni herramientas de analíticas en tu IA, aunque tus borradores siguen aprendiendo de lo que funcionó. Pro y Business incluyen las dos cosas. Tu asistente de IA funciona en todos los planes, también en Gratis."
         }
       },
       "closing": {
         "headline": "¿Listo para empezar?",
-        "sub": "Empieza con {trial} días de Builder. Sin tarjeta de crédito.",
+        "sub": "Empieza con {trial} días de Pro. Sin tarjeta de crédito.",
         "docs": "Ver documentación"
       },
       "plans": {
@@ -8217,7 +8217,7 @@
           "reassure": "Sin tarjeta. Tardas un minuto."
         },
         "builder": {
-          "name": "Builder",
+          "name": "Pro",
           "badge": "Toda prueba empieza aquí",
           "tagline": "Para creadores y páginas que publican cada día.",
           "features": {
@@ -8227,8 +8227,8 @@
             "caps": "Límites diarios de publicación más altos",
             "workspaces": "Espacios de trabajo y borradores ilimitados"
           },
-          "cta": "Elegir Builder",
-          "reassure": "O empieza gratis: las cuentas nuevas tienen {trial} días de Builder, sin tarjeta."
+          "cta": "Elegir Pro",
+          "reassure": "O empieza gratis: las cuentas nuevas tienen {trial} días de Pro, sin tarjeta."
         },
         "business": {
           "name": "Business",
@@ -8246,8 +8246,8 @@
         },
         "finePrint": {
           "eyebrow": "El resto de la lista de precios",
-          "trialTitle": "{trial} días de Builder, sin tarjeta",
-          "trialBody": "Cada cuenta nueva empieza en Builder. El día {trial} pasa a Gratis salvo que pagues. Las cuentas por encima de {free} se pausan: siguen conectadas, no publican y nunca se borran.",
+          "trialTitle": "{trial} días de Pro, sin tarjeta",
+          "trialBody": "Cada cuenta nueva empieza en Pro. El día {trial} pasa a Gratis salvo que pagues. Las cuentas por encima de {free} se pausan: siguen conectadas, no publican y nunca se borran.",
           "extraTitle": "Más de {business} cuentas",
           "extraBody": "En Business, cada cuenta por encima de {business} cuesta {extra} $ al mes, o {extraYearly} $ al año en el plan anual.",
           "ceiling": "Más de {ceiling, number} cuentas",
@@ -8386,7 +8386,7 @@
     "nextBody": "Conecta la cuenta en la que publicará {client}. Las {free} primeras son gratis.",
     "nextBodyIncluded": "Conecta la cuenta en la que publicará {client}.",
     "allow": "Permitir {client}",
-    "freeNote": "Empezar es gratis, con {trial} días de Builder. Sin tarjeta.",
+    "freeNote": "Empezar es gratis, con {trial} días de Pro. Sin tarjeta.",
     "nextBodyPlans": "Conecta la cuenta en la que publicará {client}. Tu plan incluye {limit, plural, one {# cuenta} other {# cuentas}}."
   },
   "connections": {
@@ -8601,7 +8601,7 @@
       "limits": {
         "name": "Límites",
         "lede": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir. Cuentas, límites diarios y de cola, tamaños de subida y estados.",
-        "meta": "Límites de Gratis, Builder y Business · derivado del código"
+        "meta": "Límites de Gratis, Pro y Business · derivado del código"
       },
       "index": {
         "name": "Resumen",
@@ -8699,7 +8699,7 @@
   "docsLimits": {
     "meta": {
       "title": "Límites y cuotas — Documentación de Antwork",
-      "description": "Qué incluyen los planes Gratis, Builder y Business, límites diarios y de cola por cuenta, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
+      "description": "Qué incluyen los planes Gratis, Pro y Business, límites diarios y de cola por cuenta, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
     },
     "header": {
       "eyebrow": "Documentación",
@@ -8722,21 +8722,21 @@
     },
     "accounts": {
       "title": "Planes y cuentas conectadas",
-      "meta": "{free} en Gratis · {builder} en Builder · {business} en Business",
-      "intro": "Gratis incluye {free} cuentas sociales conectadas, sin tarjeta y sin fecha de fin. Builder incluye {builder}. Business incluye {business}, y cada cuenta por encima de {business} cuesta {extra} $ al mes, o {extraYearly} $ al año con el plan anual. Builder y Business incluyen también analíticas. Cada registro nuevo empieza con {trial} días de Builder, sin tarjeta. Los espacios de trabajo son ilimitados en todos los planes.",
+      "meta": "{free} en Gratis · {builder} en Pro · {business} en Business",
+      "intro": "Gratis incluye {free} cuentas sociales conectadas, sin tarjeta y sin fecha de fin. Pro incluye {builder}. Business incluye {business}, y cada cuenta por encima de {business} cuesta {extra} $ al mes, o {extraYearly} $ al año con el plan anual. Pro y Business incluyen también analíticas. Cada registro nuevo empieza con {trial} días de Pro, sin tarjeta. Los espacios de trabajo son ilimitados en todos los planes.",
       "callout": "El límite de cuentas es por usuario, no por espacio de trabajo. Un segundo espacio no da cuentas extra, así que no hay nada que ganar repartiendo el trabajo entre varios.",
       "crossingTitle": "Al llegar al límite",
-      "crossingBody": "En Gratis o Builder, conectar más cuentas de las que incluye tu plan te pide mejorar de plan antes de empezar el inicio de sesión en la plataforma, así que nada queda a medio conectar. En Business, cada cuenta por encima de {business} se suma a tu suscripción.",
+      "crossingBody": "En Gratis o Pro, conectar más cuentas de las que incluye tu plan te pide mejorar de plan antes de empezar el inicio de sesión en la plataforma, así que nada queda a medio conectar. En Business, cada cuenta por encima de {business} se suma a tu suscripción.",
       "disconnect": "Desconectar una cuenta libera su plaza para otra.",
       "ceilingTitle": "El techo de autoservicio",
       "ceilingBody": "Pasadas {count} cuentas conectadas, el autoservicio termina y la respuesta pasa a ser una conversación en vez de un precio.",
-      "trial": "Durante la prueba: hasta {builder} cuentas, como en Builder. Para más hace falta Business con tarjeta.",
+      "trial": "Durante la prueba: hasta {builder} cuentas, como en Pro. Para más hace falta Business con tarjeta.",
       "paused": "Cuando termina la prueba sin pagar, o cuando termina un plan de pago: las cuentas por encima de {free} se pausan. Siguen conectadas pero no publican, y no se borra nada. Desconecta una para recuperar la siguiente, o mejora de plan."
     },
     "posts": {
       "title": "Publicaciones",
       "meta": "{posts} al mes en Gratis",
-      "intro": "Gratis incluye {posts} publicaciones al mes. Cuenta cada publicación programada o publicada, en el mes natural en que debe salir; los borradores no cuentan. Builder y Business, también durante los {trial} días de prueba, no tienen límite mensual.",
+      "intro": "Gratis incluye {posts} publicaciones al mes. Cuenta cada publicación programada o publicada, en el mes natural en que debe salir; los borradores no cuentan. Pro y Business, también durante los {trial} días de prueba, no tienen límite mensual.",
       "refused": "Pasado el límite, programar o publicar se rechaza con `post_quota_exceeded` y el borrador se conserva. Borra una publicación programada para liberar una plaza, prográmala para el mes siguiente o mejora de plan."
     },
     "media": {
@@ -8777,16 +8777,16 @@
     "daily": {
       "title": "Límites diarios de publicación",
       "meta": "por cuenta",
-      "intro": "Los borradores, los espacios de trabajo y las campañas son ilimitados. Además de las publicaciones mensuales de Gratis, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Builder y Business, también durante la prueba, tienen la cifra más alta.",
+      "intro": "Los borradores, los espacios de trabajo y las campañas son ilimitados. Además de las publicaciones mensuales de Gratis, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Pro y Business, también durante la prueba, tienen la cifra más alta.",
       "colPlatform": "Plataforma",
       "colLimit": "Publicaciones por cuenta en 24 horas",
-      "row": "{free} Gratis · {paid} Builder y Business",
+      "row": "{free} Gratis · {paid} Pro y Business",
       "whyTitle": "Por qué hay un límite",
       "whyBody": "Las plataformas restringen las cuentas que publican en ráfagas, y pueden restringir la aplicación que las envió, lo que dejaría sin publicar a todos los usuarios de Antwork. Estas cifras están en o por debajo de lo que toleran las plataformas, y por encima de lo que alcanza alguien que publica a mano.",
       "refusedTitle": "Qué pasa al llegar al límite",
       "refusedBody": "Programar una publicación en unas 24 horas que ya están llenas se rechaza al momento con `daily_cap_reached`, y el borrador se conserva. Prográmala unas horas más tarde. Una publicación que al salir sigue encontrando el periodo lleno se marca como fallida con el mismo motivo, y no se publica nada.",
       "queueTitle": "Publicaciones programadas por cuenta",
-      "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en Gratis, y {paid} en Builder y Business. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
+      "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en Gratis, y {paid} en Pro y Business. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
       "spacingTitle": "X y Threads",
       "spacingBody": "Las dos restringen las cuentas que se repiten o publican a ráfagas. En X y Threads, una publicación que repite otra reciente de la misma cuenta se rechaza con `duplicate_post`, y una que saldría a menos de 30 minutos de otra publicación de esa cuenta se rechaza con `posting_too_close`."
     }
@@ -9689,13 +9689,13 @@
       "title": "Elige un plan",
       "titleBusiness": "Pasa a Business",
       "reason": {
-        "account_limit": "Gratis incluye {free} cuentas sociales. Builder incluye {builder}, y Business {business}.",
+        "account_limit": "Gratis incluye {free} cuentas sociales. Pro incluye {builder}, y Business {business}.",
         "trial_account_limit": "Tu prueba incluye {builder} cuentas sociales. Business incluye {business}, y cada una adicional cuesta ${extra} al mes.",
-        "builder_account_limit": "Builder incluye {builder} cuentas sociales. Business incluye {business}, y cada una adicional cuesta ${extra} al mes.",
-        "post_limit": "Has usado las {posts} publicaciones de este mes en Gratis. Builder y Business no tienen límite mensual.",
+        "builder_account_limit": "Pro incluye {builder} cuentas sociales. Business incluye {business}, y cada una adicional cuesta ${extra} al mes.",
+        "post_limit": "Has usado las {posts} publicaciones de este mes en Gratis. Pro y Business no tienen límite mensual.",
         "paused": "Algunas de tus cuentas están en pausa porque superan el límite de tu plan. Al mejorar el plan vuelven todas.",
         "trial": "Conserva todo lo que usas en tu prueba.",
-        "analytics": "Las analíticas forman parte de Builder y Business. En Gratis sigues redactando, programando y publicando."
+        "analytics": "Las analíticas forman parte de Pro y Business. En Gratis sigues redactando, programando y publicando."
       },
       "intervalLabel": "Periodo de facturación",
       "planLabel": "Plan",
@@ -9705,7 +9705,7 @@
       "perYear": "${price} al año",
       "yearlySaving": "El pago anual cuesta hasta un 20% menos que el mensual.",
       "builder": {
-        "name": "Builder",
+        "name": "Pro",
         "accounts": "{builder} cuentas sociales"
       },
       "business": {
@@ -9727,7 +9727,7 @@
     "meter": {
       "free": "Gratuito",
       "trial": "Prueba",
-      "builder": "Builder",
+      "builder": "Pro",
       "business": "Business",
       "accounts": "{used} de {limit} cuentas",
       "accountsUnlimited": "{used} cuentas",
@@ -9741,17 +9741,18 @@
       "upgrade": "Mejorar plan"
     },
     "analyticsLocked": {
-      "title": "Las analíticas están en Builder y Business",
+      "title": "Las analíticas están en Pro y Business",
       "body": "Mira lo que consiguió cada publicación, qué días funcionan y qué plataformas aportan más. En Gratis tus borradores siguen aprendiendo de lo que funcionó.",
       "cta": "Ver planes"
     },
     "page": {
+      "back": "Volver a tu espacio de trabajo",
       "title": "Plan y facturación",
       "subtitle": "Tu plan, lo que has usado este mes y cómo cambiarlo.",
       "tier": {
         "free": "Gratis",
-        "trial": "Prueba de Builder",
-        "builder": "Builder",
+        "trial": "Prueba de Pro",
+        "builder": "Pro",
         "business": "Business",
         "comped": "Cortesía"
       },

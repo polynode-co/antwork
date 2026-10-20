@@ -651,7 +651,7 @@ async def _analytics_refusal(wid: str) -> dict[str, Any] | None:
     return {
         "error": "analytics_requires_upgrade",
         "message": (
-            "Analytics are part of the Builder and Business plans, and this "
+            "Analytics are part of the Pro and Business plans, and this "
             "workspace's owner is on Free. Drafting, scheduling and publishing "
             "keep working. Share upgradeUrl if the user wants their numbers."
         ),

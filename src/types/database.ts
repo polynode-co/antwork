@@ -69,7 +69,7 @@ export interface User {
    */
   billingModel?: 'legacy' | 'usage' | 'plans';
   /**
-   * Free / Builder / Business plans (`billingModel: 'plans'`), written
+   * Free / Pro / Business plans (`billingModel: 'plans'`), written
    * server-side only: the no-card trial's end, and the paid subscription the
    * Stripe webhook mirrors (`proPlan` names which plan). `entitlements.ts`
    * reads them.

@@ -190,8 +190,8 @@ export default async function ComparePage({
      the failure mode of writing your own pricing out by hand on a page whose
      whole point is that pricing claims are sourced. */
   const oursBilling = isEs
-    ? `Por plan. Gratis: ${PLANS.free.accounts} cuentas y ${PLANS.free.postsPerMonth} posts al mes. Builder: ${PLANS.builder.monthlyUsd} $/mes, ${PLANS.builder.accounts} cuentas. Business: ${PLANS.business.monthlyUsd} $/mes, ${PLANS.business.accounts} cuentas`
-    : `Per plan. Free: ${PLANS.free.accounts} accounts, ${PLANS.free.postsPerMonth} posts/mo. Builder: $${PLANS.builder.monthlyUsd}/mo, ${PLANS.builder.accounts} accounts. Business: $${PLANS.business.monthlyUsd}/mo, ${PLANS.business.accounts} accounts`;
+    ? `Por plan. Gratis: ${PLANS.free.accounts} cuentas y ${PLANS.free.postsPerMonth} posts al mes. Pro: ${PLANS.builder.monthlyUsd} $/mes, ${PLANS.builder.accounts} cuentas. Business: ${PLANS.business.monthlyUsd} $/mes, ${PLANS.business.accounts} cuentas`
+    : `Per plan. Free: ${PLANS.free.accounts} accounts, ${PLANS.free.postsPerMonth} posts/mo. Pro: $${PLANS.builder.monthlyUsd}/mo, ${PLANS.builder.accounts} accounts. Business: $${PLANS.business.monthlyUsd}/mo, ${PLANS.business.accounts} accounts`;
 
   const billingRows = [
     ...COMPETITOR_BILLING.map((row) => ({

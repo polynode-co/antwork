@@ -12,7 +12,7 @@ import { PlanBillingPage } from '@/components/billing/plan-billing-page';
 import type { PlansSummary } from '@/lib/billing/plans-summary';
 
 /**
- * On the Free / Builder / Business plans this is the plan page
+ * On the Free / Pro / Business plans this is the plan page
  * (`PlanBillingPage`). For everyone else it is a hop: to the Stripe portal for
  * a payer, or to Connections.
  *

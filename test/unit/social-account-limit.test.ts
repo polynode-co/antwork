@@ -314,7 +314,7 @@ describe('checkSocialAccountLimit', () => {
     });
   });
 
-  describe('Free / Builder / Business plans', () => {
+  describe('Free / Pro / Business plans', () => {
     it('stops a Free user at 2 accounts, whatever the onboarding state', async () => {
       userDoc = { billingModel: 'plans' };
       seed(1);
@@ -324,10 +324,10 @@ describe('checkSocialAccountLimit', () => {
       expect(error).toBeInstanceOf(SocialAccountLimitReachedError);
       expect(error).not.toBeInstanceOf(AccountPaymentRequiredError);
       expect(error.limit).toBe(2);
-      expect(error.message).toContain('Upgrade to Builder');
+      expect(error.message).toContain('Upgrade to Pro');
     });
 
-    it('stops the trial and Builder at 3, pointing at Business', async () => {
+    it('stops the trial and Pro at 3, pointing at Business', async () => {
       for (const extra of [
         { proTrialEndsAt: new Date(Date.now() + 86_400_000) },
         { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' },

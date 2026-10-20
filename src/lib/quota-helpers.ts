@@ -520,7 +520,7 @@ export class AccountPaymentRequiredError extends Error {
  * the user's message "talk to us" instead of "upgrade".
  */
 /**
- * Over a plan's account limit: Free's 2, or the trial's or Builder's 3. A
+ * Over a plan's account limit: Free's 2, or the trial's or Pro's 3. A
  * refusal whose answer is "upgrade", so it gets its own `?error=` code and the
  * connections page opens the upgrade dialog instead of a dead end.
  */
@@ -638,7 +638,7 @@ export async function checkSocialAccountLimit(
     throw new AccountCeilingReachedError(currentCount, SELF_SERVE_ACCOUNT_CEILING);
   }
 
-  // Plans: Free stops at 2, and the trial and Builder at 3, with an upgrade
+  // Plans: Free stops at 2, and the trial and Pro at 3, with an upgrade
   // refusal; Business has no wall.
   if ((await getBillingModel(userId)) === 'plans') {
     const { data: planUser, createdAtMs } = await readUserDoc(userId);
@@ -659,8 +659,8 @@ export async function checkSocialAccountLimit(
     });
     const message =
       entitlements.tier === 'free'
-        ? `Your Free plan includes ${planLimit} social accounts. Upgrade to Builder for ${PLANS.builder.accounts}, or Business for ${PLANS.business.accounts}.`
-        : `Your ${entitlements.tier === 'trial' ? 'trial' : 'Builder plan'} includes ${planLimit} social accounts. Upgrade to Business to connect up to ${PLANS.business.accounts}.`;
+        ? `Your Free plan includes ${planLimit} social accounts. Upgrade to Pro for ${PLANS.builder.accounts}, or Business for ${PLANS.business.accounts}.`
+        : `Your ${entitlements.tier === 'trial' ? 'trial' : 'Pro plan'} includes ${planLimit} social accounts. Upgrade to Business to connect up to ${PLANS.business.accounts}.`;
     throw new PlanAccountLimitError(currentCount, planLimit, message);
   }
 

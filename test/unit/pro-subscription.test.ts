@@ -1,7 +1,7 @@
 /**
- * The paid subscription (Free / Builder / Business plans): pausing and
+ * The paid subscription (Free / Pro / Business plans): pausing and
  * restoring accounts to match the tier, mirroring the Stripe subscription onto
- * the user, and switching between Builder and Business in place.
+ * the user, and switching between Pro and Business in place.
  */
 
 process.env.STRIPE_SECRET_KEY ||= 'sk_test_dummy'
@@ -171,7 +171,7 @@ describe('enforcePlanAccountLimit', () => {
     expect(events).toContain('plan_accounts_paused')
   })
 
-  it("holds a new sign-up inside the derived trial to Builder's 3", async () => {
+  it("holds a new sign-up inside the derived trial to Pro's 3", async () => {
     userCreatedAtMs = Date.now() - 2 * DAY
     seed(3)
     expect(await enforcePlanAccountLimit('u1')).toEqual({ paused: 0, restored: 0 })
@@ -230,7 +230,7 @@ describe('syncProSubscription', () => {
     expect(events).toContain('pro_subscribed')
   })
 
-  it('names Builder from its price', async () => {
+  it('names Pro from its price', async () => {
     await syncProSubscription(subscription('active', 'sub_1', 'price_builder_m'))
     expect(userUpdates[0]).toMatchObject({ proPlan: 'builder' })
   })
@@ -249,7 +249,7 @@ describe('syncProSubscription', () => {
     expect(stripeCalls).toEqual(['create'])
   })
 
-  it('bills no extras on Builder, which pauses above 3 instead', async () => {
+  it('bills no extras on Pro, which pauses above 3 instead', async () => {
     seed(5)
     await syncProSubscription(subscription('active', 'sub_1', 'price_builder_m'))
     expect(stripeCalls).toEqual([])
@@ -264,7 +264,7 @@ describe('syncProSubscription', () => {
 })
 
 describe('changePaidPlan', () => {
-  it('moves Builder up to Business on the same interval, restoring paused accounts', async () => {
+  it('moves Pro up to Business on the same interval, restoring paused accounts', async () => {
     userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder', proInterval: 'year' }
     liveSubscription = {
       id: 'sub_1',
@@ -282,7 +282,7 @@ describe('changePaidPlan', () => {
     expect(events).toContain('plan_changed')
   })
 
-  it('moves Business down to Builder, dropping the extras and pausing above 3', async () => {
+  it('moves Business down to Pro, dropping the extras and pausing above 3', async () => {
     userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
     liveSubscription = {
       id: 'sub_1',

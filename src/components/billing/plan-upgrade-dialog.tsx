@@ -28,9 +28,9 @@ export type UpgradeReason =
   | 'analytics';
 
 /**
- * The plan that answers why the dialog opened. Hitting Builder's (or the
+ * The plan that answers why the dialog opened. Hitting Pro's (or the
  * trial's) account limit can only be answered by Business; everything else is
- * answered by Builder, the cheaper one, unless more accounts than Builder
+ * answered by Pro, the cheaper one, unless more accounts than Pro
  * holds are already connected or paused.
  */
 function recommendedPlan(reason: UpgradeReason, accountsHeld: number): PaidPlan {
@@ -39,9 +39,9 @@ function recommendedPlan(reason: UpgradeReason, accountsHeld: number): PaidPlan 
 }
 
 /**
- * The plans' one way to a paid plan: says why it opened, offers Builder and
+ * The plans' one way to a paid plan: says why it opened, offers Pro and
  * Business with the price both ways, and goes straight to Checkout (or, for
- * someone already on Builder, switches the plan in place). Opened by a
+ * someone already on Pro, switches the plan in place). Opened by a
  * refused connect (`?error=plan_account_limit`), a post over Free's monthly
  * limit, paused accounts, the analytics page, or the trial meter.
  */
@@ -58,7 +58,7 @@ export function PlanUpgradeDialog({
   onOpenChange: (open: boolean) => void;
   reason: UpgradeReason;
   returnPath?: string;
-  /** The user's tier now; on Builder only Business is offered. */
+  /** The user's tier now; on Pro only Business is offered. */
   currentTier?: PlanTier;
   /** Connected plus paused accounts, to recommend a plan that holds them. */
   accountsHeld?: number;

@@ -224,7 +224,7 @@ const CONTENT = {
         {
           question: 'Is it actually free to start?',
           answer:
-            `Yes. Free covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, with no card and no end date. Every new account also starts with ${PLANS.trialDays} days of Builder, so you can run a full posting schedule before deciding. Builder is $${PLANS.builder.monthlyUsd} a month for ${PLANS.builder.accounts} accounts, and Business $${PLANS.business.monthlyUsd} a month for ${PLANS.business.accounts}.`,
+            `Yes. Free covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, with no card and no end date. Every new account also starts with ${PLANS.trialDays} days of Pro, so you can run a full posting schedule before deciding. Pro is $${PLANS.builder.monthlyUsd} a month for ${PLANS.builder.accounts} accounts, and Business $${PLANS.business.monthlyUsd} a month for ${PLANS.business.accounts}.`,
         },
         {
           question: 'Will it post something embarrassing?',
@@ -391,7 +391,7 @@ const CONTENT = {
         {
           question: '¿De verdad se puede empezar gratis?',
           answer:
-            `Sí. Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta y sin fecha de fin. Además, cada cuenta nueva empieza con ${PLANS.trialDays} días de Builder, así que puedes probar un calendario completo antes de decidir. Builder cuesta ${PLANS.builder.monthlyUsd} $ al mes con ${PLANS.builder.accounts} cuentas, y Business ${PLANS.business.monthlyUsd} $ al mes con ${PLANS.business.accounts}.`,
+            `Sí. Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta y sin fecha de fin. Además, cada cuenta nueva empieza con ${PLANS.trialDays} días de Pro, así que puedes probar un calendario completo antes de decidir. Pro cuesta ${PLANS.builder.monthlyUsd} $ al mes con ${PLANS.builder.accounts} cuentas, y Business ${PLANS.business.monthlyUsd} $ al mes con ${PLANS.business.accounts}.`,
         },
         {
           question: '¿Va a publicar algo embarazoso?',

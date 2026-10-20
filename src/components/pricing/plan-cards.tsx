@@ -56,13 +56,13 @@ const PAID_PRICES: Record<PaidPlan, { month: number; year: number; yearMonthly: 
 };
 
 /**
- * Free, Builder and Business, side by side, with one monthly/yearly switch
+ * Free, Pro and Business, side by side, with one monthly/yearly switch
  * above the paid cards.
  *
  * Free's CTA is the sign-up `StartLink`. The paid CTAs go to
  * `/pricing?start=builder` and `/pricing?start=business`, which
  * `ProCheckoutStarter` turns into checkout for a signed-in reader and a
- * sign-in for everyone else. Builder is the highlighted card: it is the plan
+ * sign-in for everyone else. Pro is the highlighted card: it is the plan
  * every trial runs on.
  */
 export function PlanCards() {

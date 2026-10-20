@@ -389,7 +389,7 @@ export const softwareApplicationStructuredData = (locale: string = 'en') => {
       },
       {
         "@type": "Offer",
-        "name": "Builder",
+        "name": "Pro",
         "price": String(PLANS.builder.monthlyUsd),
         "priceCurrency": "USD",
         "url": `${siteConfig.url}${localizedPath(locale, '/pricing')}`,

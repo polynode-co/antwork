@@ -19,7 +19,7 @@ import es from '@/messages/es.json'
  * The original version of this file guarded a two-tier page whose free limits
  * were hand-written sentences in two languages — change the tier, forget a
  * locale, and the site advertised a quota the product would refuse. Then it
- * guarded a per-account calculator. Now it guards the Free, Builder and
+ * guarded a per-account calculator. Now it guards the Free, Pro and
  * Business plan cards, and the same two things must not drift.
  *
  *   1. The limits shown must be the ones the server enforces.
@@ -57,7 +57,7 @@ const PLAN_FIGURES = [
   PLANS.business.extraAccountYearlyUsd,
 ]
 
-describe('the Builder and Business prices are the ones Stripe charges', () => {
+describe('the Pro and Business prices are the ones Stripe charges', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { PLANS } = require('@/lib/billing/entitlements') as typeof import('@/lib/billing/entitlements')
   const cents = (resource: string) => {
@@ -119,7 +119,7 @@ describe('the advertised price is the charged price', () => {
     expect(LANDING).toContain('PlanCards')
   })
 
-  it('sends Builder and Business to the checkout starter the page mounts', () => {
+  it('sends Pro and Business to the checkout starter the page mounts', () => {
     // The cards build `/pricing?start=${plan}` for each paid plan.
     expect(CARDS).toContain('/pricing?start=${plan}')
     expect(CARDS).toContain("paidCard('builder')")
@@ -166,7 +166,7 @@ describe('the advertised limits are the enforced limits', () => {
     expect(resolvePlanEntitlements({}, Date.now()).analytics).toBe(false)
   })
 
-  it('make the trial Builder, as the page says', () => {
+  it('make the trial Pro, as the page says', () => {
     const trial = resolvePlanEntitlements({ proTrialEndsAt: Date.now() + 86_400_000 }, Date.now())
     expect(trial.tier).toBe('trial')
     expect(trial.accountLimit).toBe(PLAN_COPY_VARS.builder)

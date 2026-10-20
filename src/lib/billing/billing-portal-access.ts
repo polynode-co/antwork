@@ -30,7 +30,7 @@ const BILLABLE_PLAN_STATUSES = new Set(['active', 'trialing', 'past_due'])
 export function hasBillingToManage(subscription: BillingPortalSubject | null | undefined): boolean {
   if (!subscription?.stripeCustomerId) return false
   if (subscription.hasAccountSubscription) return true
-  // Builder or Business, live (the summary resolves `past_due` as still paid).
+  // Pro or Business, live (the summary resolves `past_due` as still paid).
   if (subscription.plans?.tier === 'builder' || subscription.plans?.tier === 'business') return true
   return (
     Boolean(subscription.subscriptionId) &&
@@ -40,7 +40,7 @@ export function hasBillingToManage(subscription: BillingPortalSubject | null | u
 
 /**
  * Whether `/billing` is the in-app plan page rather than a hop to the portal:
- * anyone on the Free / Builder / Business plans, paying or not, since Free
+ * anyone on the Free / Pro / Business plans, paying or not, since Free
  * and trial users are the ones who most need to see their limits.
  */
 export function hasPlanPage(subscription: BillingPortalSubject | null | undefined): boolean {

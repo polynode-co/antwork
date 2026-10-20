@@ -43,7 +43,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         {
           error: 'analytics_requires_upgrade',
           message:
-            "Analytics are part of the Builder and Business plans. This workspace's owner is on Free.",
+            "Analytics are part of the Pro and Business plans. This workspace's owner is on Free.",
         },
         { status: 402 }
       );

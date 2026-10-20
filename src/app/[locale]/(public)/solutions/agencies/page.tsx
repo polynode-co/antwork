@@ -191,7 +191,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Run your first client free',
-      description: `Free for ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, no card, and every new account starts with ${PLANS.trialDays} days of Builder. Enough to run one client end to end before you decide.`,
+      description: `Free for ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, no card, and every new account starts with ${PLANS.trialDays} days of Pro. Enough to run one client end to end before you decide.`,
       button: 'Start free',
     },
   },
@@ -310,7 +310,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Lleva tu primer cliente gratis',
-      description: `Gratis para ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta, y cada cuenta nueva empieza con ${PLANS.trialDays} días de Builder. Suficiente para llevar un cliente de principio a fin antes de decidir.`,
+      description: `Gratis para ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta, y cada cuenta nueva empieza con ${PLANS.trialDays} días de Pro. Suficiente para llevar un cliente de principio a fin antes de decidir.`,
       button: 'Empieza gratis',
     },
   },

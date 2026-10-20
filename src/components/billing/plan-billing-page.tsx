@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
@@ -29,10 +31,10 @@ type PlanKey = 'free' | PaidPlan;
 const PLAN_KEYS: PlanKey[] = ['free', 'builder', 'business'];
 
 /**
- * `/billing` for anyone on the Free / Builder / Business plans: which plan
+ * `/billing` for anyone on the Free / Pro / Business plans: which plan
  * they are on, what they have used against it, and every way to change it.
  *
- * Upgrades and switches between Builder and Business, or between monthly and
+ * Upgrades and switches between Pro and Business, or between monthly and
  * yearly, go through `/api/billing/pro/checkout` (Checkout for a first plan,
  * an in-place prorated switch after). Moving to Free is a cancellation at the
  * end of the paid period, and can be taken back until then. The card,
@@ -215,6 +217,15 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
 
   return (
     <PageShell>
+      {/* /billing sits outside any workspace, so it has no sidebar to leave by.
+          `/home` opens the workspace the user was last in. */}
+      <Link
+        href="/home"
+        className="inline-flex w-fit items-center gap-1.5 font-sans text-[13px] font-semibold text-ink-soft hover:text-ink"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+        {t('back')}
+      </Link>
       <PageHeader title={t('title')} description={t('subtitle')} />
 
       {plans.pastDue && (

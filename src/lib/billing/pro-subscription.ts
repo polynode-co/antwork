@@ -30,8 +30,8 @@ import {
 } from './plans-price-ids';
 
 /**
- * The paid subscription of the Free / Builder / Business plans (pricing v2).
- * One subscription per user, on Builder or Business; switching plan swaps its
+ * The paid subscription of the Free / Pro / Business plans (pricing v2).
+ * One subscription per user, on Pro or Business; switching plan swaps its
  * price rather than opening a second one.
  *
  * Stripe holds the truth; the user document mirrors what the app needs to
@@ -88,7 +88,7 @@ export function extraAccountQuantity(liveAccounts: number): number {
 }
 
 /**
- * Checkout for Builder or Business, monthly or yearly. On Business, extra
+ * Checkout for Pro or Business, monthly or yearly. On Business, extra
  * accounts are added at the count held now.
  *
  * A user already paying gets their plan switched in place instead
@@ -123,7 +123,7 @@ export async function createProCheckoutSession(input: {
 
   const { live, paused } = await accountsByAge(input.userId);
   // Paused accounts come back when the plan starts, so they are billed from
-  // the start. Only Business bills extras; Builder pauses above its 3.
+  // the start. Only Business bills extras; Pro pauses above its 3.
   const extras =
     input.plan === 'business' ? extraAccountQuantity(live.length + paused.length) : 0;
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
@@ -164,11 +164,11 @@ export async function createProCheckoutSession(input: {
 }
 
 /**
- * Move a live subscription between Builder and Business, or between monthly
+ * Move a live subscription between Pro and Business, or between monthly
  * and yearly, or both. Prorated by Stripe. Every item on one subscription
  * shares its interval, so the extra-account item moves with the plan item.
- * Going down to Builder drops the extra-account item, and the sync below
- * pauses accounts above Builder's 3; going up restores them and adds extras.
+ * Going down to Pro drops the extra-account item, and the sync below
+ * pauses accounts above Pro's 3; going up restores them and adds extras.
  * Without `toInterval` the interval stays as it is.
  */
 export async function changePaidPlan(
@@ -341,7 +341,7 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
 /**
  * Pause or restore accounts so the user holds what their tier allows.
  *
- * Free keeps its 2 oldest accounts, and the trial and Builder their 3 oldest;
+ * Free keeps its 2 oldest accounts, and the trial and Pro their 3 oldest;
  * the newest ones above that are paused (`pausedAccountBillingFields`), which
  * stops them publishing but keeps their tokens, so paying brings them straight
  * back. Business pauses nothing: accounts above 10 are billed as extras.
@@ -398,7 +398,7 @@ export async function enforcePlanAccountLimit(
       tier: entitlements.tier,
     });
   }
-  // Builder too: a move down from Business must leave no extra-account item.
+  // Pro too: a move down from Business must leave no extra-account item.
   if (entitlements.tier === 'business' || entitlements.tier === 'builder') {
     await syncExtraAccounts(userId, subscription);
   }
@@ -407,7 +407,7 @@ export async function enforcePlanAccountLimit(
 
 /**
  * Set the extra-account item on a live subscription to the accounts above
- * Business's 10, or to none on Builder. Absolute, so repeating it is harmless.
+ * Business's 10, or to none on Pro. Absolute, so repeating it is harmless.
  * A no-op without a paid plan.
  */
 export async function syncExtraAccounts(

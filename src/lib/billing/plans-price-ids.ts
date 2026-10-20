@@ -1,5 +1,5 @@
 /**
- * Stripe price IDs for the Free / Builder / Business plans (pricing v2).
+ * Stripe price IDs for the Free / Pro / Business plans (pricing v2).
  *
  * A separate generated file from `price-ids.<env>.json` for the reason
  * `usage-price-ids.ts` gives: `getPlanFromPriceId` walks every key of that file
@@ -59,7 +59,7 @@ function pick(set: PriceSet, interval: ProInterval, label: string): string {
 
 /** @throws if Terraform has not been applied in this environment yet. */
 export function getPlanPriceId(plan: PaidPlan, interval: ProInterval): string {
-  return pick(raw[plan], interval, plan === 'builder' ? 'Builder' : 'Business');
+  return pick(raw[plan], interval, plan === 'builder' ? 'Pro' : 'Business');
 }
 
 /** @throws if Terraform has not been applied in this environment yet. */

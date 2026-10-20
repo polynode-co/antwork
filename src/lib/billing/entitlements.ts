@@ -2,7 +2,7 @@ import plans from './plans.json';
 import { normalizeAccountAllowance, type AccountAllowance } from './account-allowance';
 
 /**
- * What a user on the Free / Builder / Business plans may do, in one place.
+ * What a user on the Free / Pro / Business plans may do, in one place.
  *
  * The figures live in `plans.json` so the pricing page, the server and the
  * MCP service read one set of numbers. This module is pure so the browser can
@@ -64,7 +64,7 @@ function millis(value: unknown): number | null {
   return null;
 }
 
-/** A paid subscription (Builder or Business) that Stripe still considers live. */
+/** A paid subscription (Pro or Business) that Stripe still considers live. */
 export function hasPaidPro(user: Record<string, unknown> | undefined): boolean {
   if (!user) return false;
   return (
@@ -115,8 +115,8 @@ export function hasProAccess(
 /**
  * Which paid plan a live subscription is on. `proPlan` is written with the
  * subscription by the webhook; a live subscription without it (written before
- * Builder existed) reads as Business, the only paid plan there was, so a payer
- * is never cut to Builder's 3 accounts by a missing field.
+ * Pro existed) reads as Business, the only paid plan there was, so a payer
+ * is never cut to Pro's 3 accounts by a missing field.
  */
 export function paidPlanOf(user: Record<string, unknown> | undefined): PaidPlan | null {
   if (!hasPaidPro(user)) return null;
@@ -149,7 +149,7 @@ export function resolvePlanEntitlements(
   if (paid) return { tier: paid, ...planLimits(paid), trialEndsAt: null };
   const trialEndsAt = activeTrialEnd(user, nowMs, createdAtMs);
   if (trialEndsAt !== null) {
-    // The trial is the trial plan's limits (Builder). It never bills extra
+    // The trial is the trial plan's limits (Pro). It never bills extra
     // accounts, which need a card, so it stops at that plan's account limit.
     return { tier: 'trial', ...planLimits(PLANS.trialPlan as PaidPlan), trialEndsAt };
   }

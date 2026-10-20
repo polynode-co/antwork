@@ -7,7 +7,7 @@ import {
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits'
 
 /**
- * The Free / Builder / Business plans: who gets which limits.
+ * The Free / Pro / Business plans: who gets which limits.
  *
  * Fails closed like the rest of billing: anything unreadable is Free, never a
  * paid plan, because a wrong Free is a support message and a wrong paid plan
@@ -54,7 +54,7 @@ describe('resolvePlanEntitlements', () => {
     expect(resolvePlanEntitlements(undefined, NOW).tier).toBe('free')
   })
 
-  it("gives Builder's limits inside the trial", () => {
+  it("gives Pro's limits inside the trial", () => {
     const end = NOW + 3 * DAY
     expect(resolvePlanEntitlements({ proTrialEndsAt: new Date(end) }, NOW)).toEqual({
       tier: 'trial',

@@ -139,8 +139,8 @@ export const HUB = {
     },
     secondLabel: { en: 'X draft', es: 'Borrador de X' },
     second: {
-      en: 'New pricing in one line: free to start, ${builderPrice} a month for Builder.',
-      es: 'Los precios nuevos en una línea: empezar es gratis y Builder cuesta {builderPrice} $ al mes.',
+      en: 'New pricing in one line: free to start, ${builderPrice} a month for Pro.',
+      es: 'Los precios nuevos en una línea: empezar es gratis y Pro cuesta {builderPrice} $ al mes.',
     },
   },
   fanout: {
@@ -188,7 +188,7 @@ export const HUB = {
       { href: '/compare/hootsuite-alternatives', label: { en: 'Hootsuite alternatives', es: 'Alternativas a Hootsuite' } },
     ],
   },
-  offer: { en: 'Start with any {free} accounts. Move to Builder when you post more.', es: 'Empieza con {free} cuentas cualquiera. Pásate a Builder cuando publiques más.' },
+  offer: { en: 'Start with any {free} accounts. Move to Pro when you post more.', es: 'Empieza con {free} cuentas cualquiera. Pásate a Pro cuando publiques más.' },
   faqTitle: { en: 'Social media scheduling, answered', es: 'Programar redes sociales, respondido' },
   faq: [
     {
@@ -201,8 +201,8 @@ export const HUB = {
     {
       q: { en: 'Is there a free social media scheduler?', es: '¿Hay algún programador de redes sociales gratis?' },
       a: {
-        en: 'Antwork\'s Free plan covers {free} connected accounts on any of its eight platforms and {posts} posts a month, with no card. Builder is ${builderPrice} a month for {builder} accounts and unlimited posts. Most networks also have a free scheduler of their own, one platform at a time.',
-        es: 'El plan Gratis de Antwork incluye {free} cuentas conectadas en cualquiera de sus ocho plataformas y {posts} posts al mes, sin tarjeta. Builder cuesta {builderPrice} $ al mes, con {builder} cuentas y posts ilimitados. La mayoría de redes tienen además su propio programador gratis, de una en una.',
+        en: 'Antwork\'s Free plan covers {free} connected accounts on any of its eight platforms and {posts} posts a month, with no card. Pro is ${builderPrice} a month for {builder} accounts and unlimited posts. Most networks also have a free scheduler of their own, one platform at a time.',
+        es: 'El plan Gratis de Antwork incluye {free} cuentas conectadas en cualquiera de sus ocho plataformas y {posts} posts al mes, sin tarjeta. Pro cuesta {builderPrice} $ al mes, con {builder} cuentas y posts ilimitados. La mayoría de redes tienen además su propio programador gratis, de una en una.',
       },
     },
     {

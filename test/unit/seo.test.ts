@@ -64,7 +64,7 @@ describe('seo structured-data builders', () => {
   });
 
   describe('softwareApplicationStructuredData', () => {
-    it('is a SoftwareApplication offering Free at $0, then Builder and Business at the plans prices', () => {
+    it('is a SoftwareApplication offering Free at $0, then Pro and Business at the plans prices', () => {
       const app = softwareApplicationStructuredData('en');
       expect(app['@type']).toBe('SoftwareApplication');
       expect(app.offers).toHaveLength(3);
@@ -72,7 +72,7 @@ describe('seo structured-data builders', () => {
       expect(free.name).toBe('Free');
       expect(free.price).toBe('0');
       expect(free.priceCurrency).toBe('USD');
-      expect(builder.name).toBe('Builder');
+      expect(builder.name).toBe('Pro');
       expect(builder.price).toBe(String(PLANS.builder.monthlyUsd));
       expect(builder.priceCurrency).toBe('USD');
       expect(business.name).toBe('Business');

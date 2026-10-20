@@ -8,7 +8,7 @@ import { arePlansPricesConfigured } from '@/lib/billing/plans-price-ids';
 import { isPaidPlan } from '@/lib/billing/entitlements';
 
 /**
- * Start a paid plan (Free / Builder / Business plans). Body: `{ plan: 'builder'
+ * Start a paid plan (Free / Pro / Business plans). Body: `{ plan: 'builder'
  * | 'business', interval: 'month' | 'year', returnPath? }`. Answers `{ url }`
  * for the browser to follow: Stripe Checkout, or, for someone already paying,
  * the return page once their plan has been switched in place.
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
       // error-reporting: log-only — a missing body means the monthly default.
       () => null
     )) as { plan?: unknown; interval?: unknown; returnPath?: unknown } | null;
-    // Builder is the default: it is the plan the trial gives.
+    // Pro is the default: it is the plan the trial gives.
     const plan = isPaidPlan(body?.plan) ? body.plan : 'builder';
     const interval = body?.interval === 'year' ? 'year' : 'month';
     // Same-origin paths only, so the success URL cannot be pointed elsewhere.

@@ -37,7 +37,7 @@ describe('hasBillingToManage', () => {
 })
 
 describe('the plans', () => {
-  it('opens the portal for a Builder or Business payer', () => {
+  it('opens the portal for a Pro or Business payer', () => {
     for (const tier of ['builder', 'business']) {
       expect(hasBillingToManage({ stripeCustomerId: 'cus_1', plans: { tier } })).toBe(true)
     }

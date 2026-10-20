@@ -4,7 +4,7 @@
  * Until 2026-10-15 the pricing page said "Unlimited posts" and its FAQ answered
  * "Is there a limit on posts?" with "No", while `DAILY_POST_CAPS` refused the
  * 16th X post of the day. The FAQ quotes figures, so it is held to the constant.
- * Builder's and Business's posts are unlimited per month, but never per day,
+ * Pro's and Business's posts are unlimited per month, but never per day,
  * so the phrase is only allowed beside the daily limits.
  */
 
@@ -26,7 +26,7 @@ describe.each(['en', 'es'])('%s pricing copy', (locale) => {
   it('promises unlimited posts only of the paid plans, and never without their daily limits', () => {
     // "Unlimited posts" is true of a paid plan's month, not of its day: every
     // plan has the per-account daily caps. So the phrase may appear only where
-    // Builder and Business are described, and those places name the daily
+    // Pro and Business are described, and those places name the daily
     // limits too.
     const claims: string[] = []
     const walk = (node: unknown, at: string) => {
