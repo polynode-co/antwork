@@ -40,6 +40,14 @@ jest.mock('@/lib/server-analytics', () => ({
 jest.mock('@/lib/billing/account-allowance-server', () => ({
   getAccountAllowance: jest.fn(async () => jest.requireActual('@/lib/plan-limits').FREE_ACCOUNT_ALLOWANCE),
 }))
+// The same trap one level down: `billingPersonProperties` reads the user
+// document to tell per-account from plans users. A read that throws falls back
+// to the per-account answer, which is what every event here is about.
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => {
+    throw new Error('no Firestore in unit tests')
+  },
+}))
 
 import {
   captureSubscriptionStarted,
