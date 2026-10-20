@@ -7,6 +7,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { CUMULATIVE_METRIC_FIELDS } from '@/lib/platforms/common/metrics-fetch';
+import { takeFollowerSnapshots, type FollowerSnapshotRun } from '@/lib/metrics/follower-snapshots';
 
 /**
  * The single home for per-post engagement snapshots.
@@ -138,7 +139,13 @@ export async function GET(request: NextRequest) {
       no_snapshots: Boolean(result.message),
     });
 
-    return NextResponse.json({ success: true, ...result });
+    // Account follower counts ride on this once-a-day job rather than a
+    // scheduler of their own. Only on the scheduled run: a `?date=` backfill
+    // cannot read yesterday's follower count, the platforms only answer for now.
+    let followers: FollowerSnapshotRun | { error: string } | undefined;
+    if (!dateParam) followers = await runFollowerSnapshots();
+
+    return NextResponse.json({ success: true, ...result, followers });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.daily_rollup', {
       body: {
@@ -146,6 +153,20 @@ export async function GET(request: NextRequest) {
         details: error instanceof Error ? error.message : 'Unknown error',
       },
     });
+  }
+}
+
+/**
+ * Never fails the rollup it rides on. A run that could not even list the
+ * accounts is our code or our database, so it is an `$exception`, with a
+ * constant fingerprint; a platform refusing one account is in the snapshot.
+ */
+async function runFollowerSnapshots(): Promise<FollowerSnapshotRun | { error: string }> {
+  try {
+    return await takeFollowerSnapshots();
+  } catch (error) {
+    await reportServerError(error, 'cron.follower_snapshots.failed', {});
+    return { error: 'follower snapshots failed' };
   }
 }
 

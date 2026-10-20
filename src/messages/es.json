@@ -895,7 +895,7 @@
             {
               "name": "list_social_accounts",
               "kind": "read",
-              "desc": "Todas las cuentas sociales conectadas con salud, expiración y plataforma."
+              "desc": "Todas las cuentas sociales conectadas con salud, expiración, plataforma y seguidores con su crecimiento en 30 días."
             },
             {
               "name": "get_connection_urls",
@@ -984,7 +984,7 @@
             {
               "name": "get_engagement_history",
               "kind": "read",
-              "desc": "Engagement diario del workspace, o de un solo post con `post_id` (columnas acumuladas y diarias)."
+              "desc": "Engagement diario del workspace, más una tabla diaria de `followers` por cuenta, o de un solo post con `post_id` (columnas acumuladas y diarias)."
             }
           ],
           "tab": "Analítica"
@@ -2291,6 +2291,27 @@
       "sourceMixed": "{platforms} más estimado",
       "sourceEstimated": "Estimado a partir de las lecturas de cada publicación",
       "pinterestSaves": "Pinterest (guardados)"
+    },
+    "followers": {
+      "title": "Seguidores",
+      "subtitle": "Seguidores de cada cuenta, contados una vez al día.",
+      "change": "{change} desde el {date}",
+      "noChange": "Sin cambios desde el {date}",
+      "approximate": "Cifra redondeada por la plataforma",
+      "collectingSince": "Recopilando desde el {date}",
+      "firstReading": "Primer recuento el {date}",
+      "tooltip": "{followers, number} seguidores",
+      "reason": {
+        "requires_scope": "Requiere un permiso que Antwork aún no solicita",
+        "hidden_by_owner": "Este canal oculta su número de suscriptores",
+        "awaiting_review": "Meta aún no comparte este dato con Antwork",
+        "token_expired": "Vuelve a conectar la cuenta para contar seguidores",
+        "forbidden": "La plataforma rechazó la lectura",
+        "not_found": "La plataforma no encuentra esta cuenta",
+        "rate_limited": "Hoy no se pudo leer, se reintenta mañana",
+        "platform_error": "Hoy no se pudo leer, se reintenta mañana",
+        "not_collected": "El primer recuento llega con la actualización de esta noche"
+      }
     },
     "headline": "Lo que funciona",
     "lede": "Las publicaciones de este periodo, tal como las ve tu agente. Las métricas se actualizan cada 6 horas.",
