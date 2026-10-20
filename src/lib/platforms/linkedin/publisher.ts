@@ -7,6 +7,7 @@ import { refreshLinkedInToken } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
 import { truncateChars } from '../common/truncate';
+import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 
 /**
  * Build LinkedIn mention annotations from userTags.
@@ -93,6 +94,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
   const documentAssets: string[] = [];
   const videoAssets: string[] = [];
   const mediaErrors: string[] = [];
+  let mediaDeleted = false;
   const totalMediaUrls = post.content?.mediaUrls?.length ?? 0;
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     console.log('Processing media for LinkedIn:', post.content.mediaUrls.length, 'files');
@@ -136,6 +138,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         if (!exists) {
           console.warn(`File not found in storage: ${path}`);
           mediaErrors.push(`File not found in storage: ${path}`);
+          mediaDeleted = true;
           continue;
         }
 
@@ -330,6 +333,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
   // Otherwise LinkedIn would publish a text-only post and silently drop the attachment.
   const totalUploadedAssets = imageAssets.length + documentAssets.length + videoAssets.length;
   if (totalMediaUrls > 0 && totalUploadedAssets === 0) {
+    if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
     const detail = mediaErrors.length > 0 ? mediaErrors.join('; ') : 'Unknown media upload error';
     throw new Error(`LinkedIn media upload failed — post not published to avoid silently dropping attachment: ${detail}`);
   }

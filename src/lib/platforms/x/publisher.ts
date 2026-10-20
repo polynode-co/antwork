@@ -6,7 +6,7 @@ import { refreshXToken, isXTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
 import { checkVideoDuration } from '../common/video-duration-check';
-import { PreflightRejectionError } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { reportServerError } from '@/lib/server-error-reporting';
 
 const X_MAX_IMAGES_PER_POST = 4;
@@ -345,6 +345,7 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
   // Upload media if any
   const mediaIds: string[] = [];
   const mediaErrors: string[] = [];
+  let mediaDeleted = false;
   
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     console.log('🖼️  Uploading media to X:', post.content.mediaUrls.length, 'files');
@@ -396,6 +397,7 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           const error = `File not found in storage: ${path}`;
           console.error('❌', error);
           mediaErrors.push(error);
+          mediaDeleted = true;
           continue;
         }
         
@@ -606,6 +608,7 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
     // tweet at all. The 2026-05-20 chunked-upload 413 incident was a 1-of-1
     // failure that this branch would have caught.
     if (mediaIds.length === 0) {
+      if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
       const errorSummary = mediaErrors.length > 0
         ? mediaErrors.join('; ')
         : 'no media IDs returned';

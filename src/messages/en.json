@@ -3697,45 +3697,6 @@
       "previewPinTitle": "Add a pin title in Options",
       "previewVideoRequired": "Add a video: this platform only publishes video.",
       "previewImageRequired": "Add an image or video to make a pin.",
-      "previewCount": "{count} / {limit}",
-      "previewNotes": {
-        "instagram": [
-          "The caption folds into \"more\" after about two lines, so the hook has to come first.",
-          "The feed shows a picture up to 4:5; anything taller is cropped to that.",
-          "Needs an image or video."
-        ],
-        "linkedin": [
-          "Folds into \"…see more\" after about three lines.",
-          "Posts as the person or Page you connected."
-        ],
-        "facebook": [
-          "Posts as the Page, never as the person who connected it.",
-          "Long posts fold into \"See more\" after a few lines."
-        ],
-        "x": [
-          "No \"more\" in the timeline: what fits is the whole post.",
-          "Every link counts as 23 characters, whatever its length."
-        ],
-        "threads": [
-          "No fold in the feed.",
-          "A longer idea goes in a reply, not a cut post."
-        ],
-        "tiktok": [
-          "Video only, full screen at 9:16, with the caption over the bottom of it.",
-          "About two lines show before \"more\".",
-          "Privacy and interaction settings in Options are required before it can post."
-        ],
-        "youtube": [
-          "The title is its own field in Options; without one, the first 100 characters become it.",
-          "The post text is the description, shown under the video.",
-          "Vertical videos up to 3 minutes go out as Shorts."
-        ],
-        "pinterest": [
-          "Goes to the board picked in Options.",
-          "The pin title is its own field; the post text is the description.",
-          "Pinterest recommends 2:3 images."
-        ]
-      },
       "previewActions": {
         "like": "Like",
         "comment": "Comment",
@@ -8178,7 +8139,7 @@
     "pricingPage": {
       "eyebrow": "PRICING · FREE, BUILDER AND BUSINESS",
       "headline": "Free for {free} accounts.\nBuilder for ${builderPrice} a month.",
-      "description": "Every new account starts with {trial} days of Builder, no card. After that you stay on Free unless you pay. Workspaces, drafts, your AI assistant and all eight platforms come with every plan.",
+      "description": "Every new account starts with {trial} days of Builder, no card. After that you stay on Free unless you pay. Whether you run a brand, a creator account or a content page, you pay for how much you post, not for seats. Workspaces, drafts, your AI assistant and all eight platforms come with every plan.",
       "trust": "No credit card to start. Free has no end date.",
       "cta": "Start free",
       "strip": {
@@ -8243,7 +8204,7 @@
         "billedYearly": "${monthly} a month, billed yearly",
         "free": {
           "name": "Free",
-          "tagline": "For one brand getting into a posting rhythm.",
+          "tagline": "For a page or a brand posting a few times a week.",
           "noCard": "No card, no end date.",
           "features": {
             "accounts": "{free} social accounts",
@@ -8258,11 +8219,11 @@
         "builder": {
           "name": "Builder",
           "badge": "Every trial starts here",
-          "tagline": "For one brand posting every day.",
+          "tagline": "For creators and pages that post every day.",
           "features": {
             "accounts": "{builder} social accounts",
             "posts": "Unlimited posts",
-            "analytics": "Analytics, on the web and in your AI",
+            "analytics": "Analytics: which posts, days and platforms work",
             "caps": "Higher daily posting limits",
             "workspaces": "Unlimited workspaces and drafts"
           },
@@ -8271,11 +8232,11 @@
         },
         "business": {
           "name": "Business",
-          "tagline": "For a brand on more networks, or more than one profile on each.",
+          "tagline": "For running several pages or brands, on more networks.",
           "features": {
             "accounts": "{business} social accounts",
             "posts": "Unlimited posts",
-            "analytics": "Analytics, on the web and in your AI",
+            "analytics": "Analytics: which posts, days and platforms work",
             "caps": "Higher daily posting limits",
             "extraMonthly": "Each account above {business}: ${extra} a month",
             "extraYearly": "Each account above {business}: ${extraYearly} a year"

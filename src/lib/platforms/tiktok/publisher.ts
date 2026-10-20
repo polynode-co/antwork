@@ -7,7 +7,7 @@ import { planTikTokChunks, TIKTOK_MAX_VIDEO_BYTES } from './chunk-plan';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { checkVideoDuration } from '../common/video-duration-check';
-import { PreflightRejectionError } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import {
   fetchTikTokCreatorInfo,
   TIKTOK_PRIVACY_LABELS,
@@ -151,6 +151,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   let videoPath: string | null = null;
   let videoContentType: string = 'video/mp4';
 
+  let mediaDeleted = false;
   for (const mediaUrl of post.content.mediaUrls) {
     try {
       // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
@@ -176,6 +177,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       const [exists] = await file.exists();
       if (!exists) {
         console.warn(`File not found in storage: ${path}`);
+        mediaDeleted = true;
         continue;
       }
 
@@ -209,6 +211,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   }
 
   if (!videoPath) {
+    if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
     throw new Error('No video file found in post media. TikTok requires video content.');
   }
 

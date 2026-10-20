@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 import { mediaDisplayUrl, resolveMediaKind, seekToPosterFrame } from '@/lib/media/media-display'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { tagPostText } from '@/lib/social-utm'
-import { PLATFORM_TEXT_LIMITS, DERIVED_TITLE_LIMITS, validateTextForPlatform } from '@/lib/platforms/common/text-validations'
+import { DERIVED_TITLE_LIMITS } from '@/lib/platforms/common/text-validations'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
@@ -619,8 +619,8 @@ function ActionRow({
  * simulations still exist for the posts page, which opens them in a phone
  * frame at a size that fits one.
  *
- * Under the card, the character count against that platform's limit and a
- * few notes on how the platform delivers the post.
+ * The card only: the character count lives under the editor, and notes on
+ * how each platform delivers the post were noise beside it.
  */
 export function ComposePreviewCard({
   post,
@@ -668,10 +668,6 @@ export function ComposePreviewCard({
   const handle = shownHandle && shownHandle !== name ? shownHandle : null
 
   const props: CardProps = { account, name, handle, text, media, t }
-  const limit = PLATFORM_TEXT_LIMITS[platform]
-  // Weighted the way the platform counts (X counts every link as 23).
-  const count = validateTextForPlatform(platform, text).characterCount
-  const notes = t.has(`previewNotes.${platform}`) ? (t.raw(`previewNotes.${platform}`) as string[]) : []
 
   let card: React.ReactNode
   switch (platform) {
@@ -700,31 +696,5 @@ export function ComposePreviewCard({
       card = <LinkedInCard {...props} />
   }
 
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="rounded-[4px] border border-rule overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">{card}</div>
-      <div className="flex flex-col gap-1.5 px-0.5">
-        {limit !== undefined && (
-          <span
-            className={cn(
-              'self-end font-mono text-[10px]',
-              count > limit ? 'font-semibold text-danger' : 'text-[#8C857D]'
-            )}
-          >
-            {t('previewCount', { count: count.toLocaleString(), limit: limit.toLocaleString() })}
-          </span>
-        )}
-        {notes.length > 0 && (
-          <ul className="flex flex-col gap-1.5">
-            {notes.map((note) => (
-              <li key={note} className="flex gap-2 font-sans text-[11.5px] leading-[17px] text-ink-soft">
-                <span className="mt-[7px] w-1 h-1 shrink-0 rounded-full bg-flame" aria-hidden />
-                {note}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  )
+  return <div className="rounded-[4px] border border-rule overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">{card}</div>
 }

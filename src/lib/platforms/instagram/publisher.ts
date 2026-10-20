@@ -2,7 +2,7 @@ import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
-import { PreflightRejectionError } from '../common/error-parser';
+import { isPreflightRejection, MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
@@ -135,7 +135,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         const [exists] = await file.exists();
         if (!exists) {
           console.error(`❌ File not found in storage: ${path} (from URL: ${mediaUrl})`);
-          throw new Error(`Media file not found in storage: ${path}. The file may have been deleted or the URL is incorrect.`);
+          throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
         }
 
         console.log(`✓ File exists in storage: ${path}`);
@@ -277,6 +277,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
           throw new Error(`Failed to generate publicly accessible URL for media file: ${path}`);
         }
       } catch (error) {
+        // A refusal is already the user's advice; wrapping it would make it transient.
+        if (isPreflightRejection(error)) throw error;
         const errorMessage = error instanceof Error ? error.message : String(error);
         console.error(`❌ Error processing media file ${mediaUrl}:`, errorMessage);
         // Don't silently continue - throw the error so it's properly reported

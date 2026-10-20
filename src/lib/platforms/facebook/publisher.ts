@@ -11,7 +11,7 @@ import {
   mediaMixMessage,
 } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
-import { PreflightRejectionError } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { facebookPublishType, publishFacebookStory, storyMediaCountError, type StoryMedia } from './story';
 
 const adminDb = getAdminDb();
@@ -67,6 +67,7 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   // media file fails to upload (the 2026-05-20 X video-413 incident showed up
   // here as "tweet went out without video" — same silent fall-through pattern).
   const mediaErrors: string[] = [];
+  let mediaDeleted = false;
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     // Process all media files (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
@@ -102,6 +103,7 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         const [exists] = await file.exists();
         if (!exists) {
           mediaErrors.push(`File not found in storage: ${path}`);
+          mediaDeleted = true;
           continue;
         }
 
@@ -233,6 +235,7 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     photoIds.length === 0 &&
     !videoPublished
   ) {
+    if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
     const detail = mediaErrors.length > 0 ? mediaErrors.join('; ') : 'Unknown media upload error';
     throw new Error(
       `Facebook publish aborted — all ${post.content.mediaUrls.length} attached media file(s) failed to upload: ${detail}`,
