@@ -28,6 +28,7 @@ export function PlanSwitchConfirm({
   accountsHeld,
   busy,
   onConfirm,
+  currentPlan,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -36,6 +37,8 @@ export function PlanSwitchConfirm({
   accountsHeld: number;
   busy: boolean;
   onConfirm: () => void;
+  /** The plan they are on: the same plan here means only the billing period changes. */
+  currentPlan?: PaidPlan | null;
 }) {
   const t = useTranslations('plans.switch');
   const tUpgrade = useTranslations('plans.upgrade');
@@ -63,12 +66,19 @@ export function PlanSwitchConfirm({
     charge = t('chargeUnknown');
   }
   const paused = plan === 'builder' ? Math.max(0, accountsHeld - PLANS.builder.accounts) : 0;
+  const intervalOnly = currentPlan === plan;
+  const title = intervalOnly
+    ? t(interval === 'year' ? 'titleInterval' : 'titleIntervalMonthly')
+    : t('title', { plan: name });
+  const confirmLabel = intervalOnly
+    ? t(interval === 'year' ? 'confirmInterval' : 'confirmIntervalMonthly')
+    : t('confirm', { plan: name });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('title', { plan: name })}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{price}</DialogDescription>
         </DialogHeader>
         <p className="font-sans text-[13px] leading-[1.5] text-ink">{charge}</p>
@@ -84,7 +94,7 @@ export function PlanSwitchConfirm({
             disabled={busy || preview.state === 'loading'}
             onClick={onConfirm}
           >
-            {busy ? t('working') : t('confirm', { plan: name })}
+            {busy ? t('working') : confirmLabel}
           </RaisedButton>
           <button
             type="button"

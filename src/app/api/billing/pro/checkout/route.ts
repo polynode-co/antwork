@@ -8,6 +8,17 @@ import { arePlansPricesConfigured } from '@/lib/billing/plans-price-ids';
 import { isPaidPlan } from '@/lib/billing/entitlements';
 
 /**
+ * A Stripe card error (declined, insufficient funds, expired…). `rawType` is
+ * the API's own `card_error`; the library's `type` is not reliable for it (an
+ * `error_if_incomplete` decline arrives as a `StripeAPIError`).
+ */
+function isCardDeclined(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const e = error as { type?: unknown; rawType?: unknown };
+  return e.rawType === 'card_error' || e.type === 'StripeCardError';
+}
+
+/**
  * Start a paid plan (Free / Pro / Business plans). Body: `{ plan: 'builder'
  * | 'business', interval: 'month' | 'year', returnPath? }`. Answers `{ url }`
  * for the browser to follow: Stripe Checkout, or, for someone already paying,
@@ -64,6 +75,14 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ url });
   } catch (error) {
+    // A switch the card could not pay for: Stripe refused it, nothing changed.
+    // A product outcome (the card), not a defect, so no error report.
+    if (isCardDeclined(error)) {
+      return NextResponse.json(
+        { error: 'Your card was declined, so your plan has not changed', code: 'card_declined' },
+        { status: 402 }
+      );
+    }
     if (error instanceof AlreadyOnProError) {
       return NextResponse.json({ error: 'You are already on this plan', code: 'already_pro' }, { status: 409 });
     }

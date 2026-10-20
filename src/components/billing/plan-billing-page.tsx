@@ -12,7 +12,7 @@ import { PLANS, type PaidPlan } from '@/lib/billing/entitlements';
 import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
-import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import type { PlansSummary } from '@/lib/billing/plans-summary';
 import { PageHeader, PageShell } from '@/components/ui/app-page';
 import { Panel, PanelHeader } from '@/components/ui/app-surface';
@@ -98,8 +98,14 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     try {
       await startProCheckout(user, plan, interval, '/billing');
     } catch (error) {
-      reportClientFailure(error, 'billing.plan_page_checkout');
-      toast.error(tUpgrade('failed'));
+      if (error instanceof ApiResponseError && error.code === 'card_declined') {
+        // The card, not us: say so, keep the plan, offer the card page.
+        toast.error(t('toast.declined'));
+        setSwitchTo(null);
+      } else {
+        reportClientFailure(error, 'billing.plan_page_checkout');
+        toast.error(tUpgrade('failed'));
+      }
       setBusy(null);
     }
   };
@@ -371,6 +377,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
           accountsHeld={plans.accountsUsed + plans.accountsPaused}
           busy={busy === switchTo}
           onConfirm={() => choose(switchTo)}
+          currentPlan={paid}
         />
       )}
 

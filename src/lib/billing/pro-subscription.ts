@@ -217,6 +217,11 @@ export async function changePaidPlan(
       // confirm step tells the user what is taken today, and that has to be
       // true. A move down leaves a credit on the customer's balance.
       proration_behavior: 'always_invoice',
+      // A declined card must leave the plan as it was. The default
+      // (`allow_incomplete`) applied the new plan, left the invoice open and
+      // the subscription past due, which still counts as paid: a card that
+      // never paid got Business. This makes Stripe refuse the whole update.
+      payment_behavior: 'error_if_incomplete',
     })
   );
   await captureServer(userId, EVENTS.PLAN_CHANGED, { from: paidPlanOf(user), plan, interval });
@@ -249,9 +254,14 @@ export async function previewPaidPlanChange(
       subscription_details: { items, proration_behavior: 'always_invoice' },
     })
   );
-  // `total`, not `amount_due`: a move down is a negative total (a credit),
-  // which `amount_due` floors at zero.
-  return { amountDue: preview.total, currency: preview.currency };
+  // A charge is `amount_due`: what the card pays after any credit already on
+  // the customer's balance (the invoice `total` overstated it by that credit).
+  // A move down is a negative `total`, which `amount_due` floors at zero, so
+  // the credit comes from `total`.
+  return {
+    amountDue: preview.total < 0 ? preview.total : preview.amount_due,
+    currency: preview.currency,
+  };
 }
 
 /**

@@ -7,7 +7,7 @@ import { useAuth } from '@/components/auth/auth-context';
 import { PLANS, type PaidPlan, type PlanTier } from '@/lib/billing/entitlements';
 import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
-import { reportClientFailure } from '@/lib/client-failure';
+import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { useSubscription } from '@/hooks/use-subscription';
 import { formatMinor, useSwitchPreview } from './use-switch-preview';
@@ -105,8 +105,12 @@ export function PlanUpgradeDialog({
     try {
       await startProCheckout(user, plan, switching ? (currentInterval ?? interval) : interval, returnPath);
     } catch (error) {
-      reportClientFailure(error, 'billing.pro_checkout');
-      toast.error(t('failed'));
+      if (error instanceof ApiResponseError && error.code === 'card_declined') {
+        toast.error(tSwitch('declined'));
+      } else {
+        reportClientFailure(error, 'billing.pro_checkout');
+        toast.error(t('failed'));
+      }
       setBusy(false);
     }
   };

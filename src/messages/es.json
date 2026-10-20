@@ -9839,7 +9839,8 @@
         "resumed": "Tu plan continúa.",
         "failed": "No ha funcionado. Inténtalo de nuevo en un momento.",
         "portalFailed": "No se pudo abrir la facturación. Inténtalo de nuevo en un momento.",
-        "updated": "Tu plan está actualizado."
+        "updated": "Tu plan está actualizado.",
+        "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
       }
     },
     "switch": {
@@ -9851,7 +9852,12 @@
       "paused": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}}, sin borrarse, para que sigan activas {limit}.",
       "confirm": "Cambiar a {plan}",
       "cancel": "Mantener mi plan actual",
-      "working": "Un momento…"
+      "working": "Un momento…",
+      "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo.",
+      "titleInterval": "¿Pasar a pago anual?",
+      "titleIntervalMonthly": "¿Pasar a pago mensual?",
+      "confirmInterval": "Pasar a anual",
+      "confirmIntervalMonthly": "Pasar a mensual"
     }
   }
 }

@@ -164,6 +164,9 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
   const currentUserIdRef = useRef<string | null>(null);
   // Prevent concurrent fetches
   const fetchingRef = useRef(false);
+  // The fetch in flight, so a forced refresh can wait for it and then read
+  // again instead of being skipped by the guard above.
+  const inFlightRef = useRef<Promise<PollOutcome> | null>(null);
   // Stable ref for user to avoid recreating fetchSubscription on every user ref change
   const userRef = useRef(user);
   userRef.current = user;
@@ -175,7 +178,7 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
   const failureStreakRef = useRef(0);
 
   // Fetch subscription from API — stable callback (no deps on user)
-  const fetchSubscription = useCallback(async (showLoading = true): Promise<PollOutcome> => {
+  const fetchSubscriptionOnce = useCallback(async (showLoading = true): Promise<PollOutcome> => {
     const currentUser = userRef.current;
     if (!currentUser) return 'skipped';
     // Allow OAuth users (Google, GitHub) even if emailVerified is false
@@ -233,9 +236,32 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
     }
   }, []); // Stable — reads user from ref
 
-  // Force refresh subscription (for use after payment)
+  const fetchSubscription = useCallback(
+    (showLoading = true): Promise<PollOutcome> => {
+      const run = fetchSubscriptionOnce(showLoading);
+      inFlightRef.current = run;
+      void run.finally(() => {
+        if (inFlightRef.current === run) inFlightRef.current = null;
+      });
+      return run;
+    },
+    [fetchSubscriptionOnce]
+  );
+
+  // Force refresh subscription (for use after payment). A fetch already in
+  // flight started before whatever the caller just changed (the plan page
+  // syncs from Stripe, then refreshes), so its answer may be stale: wait for
+  // it, then read again. Skipping here left the page on the old plan after
+  // Checkout until a reload.
   const refreshSubscription = useCallback(async (): Promise<void> => {
-    await fetchSubscription(true);
+    if (inFlightRef.current) {
+      await inFlightRef.current.catch(
+        // error-reporting: log-only — that fetch reports its own failure; this
+        // only waits for it before reading again.
+        () => undefined
+      );
+    }
+    await fetchSubscription(false);
   }, [fetchSubscription]);
 
   // Track user UID to react only to actual user changes (not ref changes)

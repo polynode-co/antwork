@@ -70,6 +70,7 @@ const stripeCalls: string[] = []
 let liveSubscription: Record<string, unknown> = { id: 'sub_1', items: { data: [] } }
 let subscriptionUpdates: Array<Record<string, unknown>> = []
 let listedSubscriptions: Array<Record<string, unknown>> = []
+let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, currency: 'usd' }
 const previewCalls: Array<Record<string, unknown>> = []
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
@@ -101,7 +102,7 @@ jest.mock('stripe', () =>
     invoices: {
       createPreview: async (params: Record<string, unknown>) => {
         previewCalls.push(params)
-        return { amount_due: 1691, total: 1691, currency: 'usd' }
+        return previewInvoice
       },
     },
     subscriptionItems: {
@@ -161,6 +162,7 @@ beforeEach(() => {
   subscriptionUpdates = []
   liveSubscription = { id: 'sub_1', items: { data: [] } }
   listedSubscriptions = []
+  previewInvoice = { amount_due: 1691, total: 1691, currency: 'usd' }
   seed(0)
 })
 
@@ -284,6 +286,8 @@ describe('changePaidPlan', () => {
     expect(subscriptionUpdates[0]).toMatchObject({
       items: [{ id: 'si_plan', price: 'price_business_y' }],
       proration_behavior: 'always_invoice',
+      // A declined card must leave the plan as it was, not past due on Business.
+      payment_behavior: 'error_if_incomplete',
     })
     expect(userDoc.proPlan).toBe('business')
     expect(accounts.find((a) => a.id === 'p1')!.billingState).toBe('billable')
@@ -418,5 +422,27 @@ describe('previewPaidPlanChange', () => {
       },
     })
     expect(subscriptionUpdates).toHaveLength(0)
+  })
+})
+
+describe('previewPaidPlanChange amounts', () => {
+  const user = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' }
+  beforeEach(() => {
+    liveSubscription = {
+      id: 'sub_1',
+      customer: 'cus_1',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_builder_m' } }] },
+    }
+  })
+
+  it('quotes what the card pays after a credit already on the balance', async () => {
+    // Seen on a local run: total 15609, a 1694 credit, so the card paid 13915.
+    previewInvoice = { amount_due: 13915, total: 15609, currency: 'usd' }
+    expect((await previewPaidPlanChange(user, 'builder', 'year')).amountDue).toBe(13915)
+  })
+
+  it('quotes a move down as a credit, which amount_due cannot show', async () => {
+    previewInvoice = { amount_due: 0, total: -1694, currency: 'usd' }
+    expect((await previewPaidPlanChange(user, 'builder', 'month')).amountDue).toBe(-1694)
   })
 })

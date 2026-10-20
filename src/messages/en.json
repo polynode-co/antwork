@@ -9839,7 +9839,8 @@
         "resumed": "Your plan continues.",
         "failed": "That did not work. Try again in a moment.",
         "portalFailed": "Could not open billing. Try again in a moment.",
-        "updated": "Your plan is updated."
+        "updated": "Your plan is updated.",
+        "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
       }
     },
     "switch": {
@@ -9851,7 +9852,12 @@
       "paused": "{count, plural, one {Your newest account will be paused} other {Your # newest accounts will be paused}}, not deleted, so {limit} stay active.",
       "confirm": "Switch to {plan}",
       "cancel": "Keep my current plan",
-      "working": "One moment…"
+      "working": "One moment…",
+      "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again.",
+      "titleInterval": "Switch to yearly billing?",
+      "titleIntervalMonthly": "Switch to monthly billing?",
+      "confirmInterval": "Switch to yearly",
+      "confirmIntervalMonthly": "Switch to monthly"
     }
   }
 }
