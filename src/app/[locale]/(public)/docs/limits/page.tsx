@@ -1,4 +1,5 @@
 import React from 'react'
+import { usd } from '@/lib/billing/plan-copy-vars';
 import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/routing'
@@ -105,7 +106,7 @@ export default async function LimitsDocsPage({
     builder: String(PLANS.builder.accounts),
     business: String(PLANS.business.accounts),
     extra: String(PLANS.business.extraAccountMonthlyUsd),
-    extraYearly: String(PLANS.business.extraAccountYearlyUsd),
+    extraYearly: usd(PLANS.business.extraAccountYearlyUsd),
     trial: String(PLANS.trialDays),
   }
   const ceiling = num(SELF_SERVE_ACCOUNT_CEILING)

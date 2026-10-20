@@ -8252,6 +8252,16 @@
           "extraBody": "On Business, each account above {business} is ${extra} a month, or ${extraYearly} a year on the yearly plan.",
           "ceiling": "Above {ceiling, number} accounts",
           "ceilingValue": "Talk to us"
+        },
+        "yearlySave": "Save {yearlySave}%",
+        "current": {
+          "badge": "Your plan",
+          "trialBadge": "Your trial",
+          "manage": "Manage your plan",
+          "upgrade": "Upgrade to {plan}",
+          "switch": "Switch to {plan}",
+          "keep": "Keep {plan} after the trial",
+          "moveToFree": "Move to Free"
         }
       }
     },
@@ -9703,7 +9713,7 @@
       "yearly": "Yearly",
       "perMonth": "${price} a month",
       "perYear": "${price} a year",
-      "yearlySaving": "Yearly is up to 20% less than paying monthly.",
+      "yearlySaving": "Yearly is {yearlySave}% off monthly.",
       "builder": {
         "name": "Pro",
         "accounts": "{builder} social accounts"
@@ -9722,7 +9732,8 @@
       "switchCta": "Switch to {plan}",
       "starting": "Opening checkout…",
       "notNow": "Not now",
-      "failed": "Could not open checkout. Try again in a moment."
+      "failed": "Could not open checkout. Try again in a moment.",
+      "yearlySave": "−{yearlySave}%"
     },
     "meter": {
       "free": "Free",

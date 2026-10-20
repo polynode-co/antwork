@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, Check } from 'lucide-react';
 import { Link } from '@/i18n/routing';
@@ -8,6 +8,7 @@ import { raisedCardClass, raisedClass } from '@/components/ui/raised-button';
 import { StartLink } from '@/components/marketing/start-link';
 import { cn } from '@/lib/utils';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
+import { useSubscriptionContext } from '@/contexts/subscription-context';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 
 type Interval = 'month' | 'year';
@@ -42,7 +43,7 @@ function FeatureList({ items, tone }: { items: string[]; tone: 'free' | 'paid' }
 
 type PaidPlan = 'builder' | 'business';
 
-const PAID_PRICES: Record<PaidPlan, { month: number; year: number; yearMonthly: number }> = {
+const PAID_PRICES: Record<PaidPlan, { month: string; year: string; yearMonthly: string }> = {
   builder: {
     month: PRICING_VARS.builderPrice,
     year: PRICING_VARS.builderYearly,
@@ -64,11 +65,51 @@ const PAID_PRICES: Record<PaidPlan, { month: number; year: number; yearMonthly: 
  * `ProCheckoutStarter` turns into checkout for a signed-in reader and a
  * sign-in for everyone else. Pro is the highlighted card: it is the plan
  * every trial runs on.
+ *
+ * Signed in on the plans, the cards also say where the reader stands: their
+ * plan is marked, its button goes to `/billing`, and the others say what
+ * choosing them does (upgrade, switch, keep Pro after the trial, move to
+ * Free). Everyone else, legacy and per-account users included, sees the
+ * public cards.
  */
 export function PlanCards() {
   const t = useTranslations('aiNative.pricingPage.plans');
+  const tPlans = useTranslations('aiNative.pricingPage.plans.current');
+  const { subscription } = useSubscriptionContext();
+  const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
+  const tier = plans?.tier ?? null;
+  const paidTier: PaidPlan | null = tier === 'builder' || tier === 'business' ? tier : null;
+  /** The card that is the reader's: the trial runs on Pro. */
+  const currentCard: 'free' | PaidPlan | null =
+    tier === 'free' ? 'free' : tier === 'trial' ? 'builder' : paidTier;
   const [interval, setBillingInterval] = useState<Interval>('month');
   const yearly = interval === 'year';
+
+  // A yearly payer opens on yearly prices, once the subscription has loaded.
+  useEffect(() => {
+    if (plans?.proInterval === 'year') setBillingInterval('year');
+  }, [plans?.proInterval]);
+
+  const currentBadge = (card: 'free' | PaidPlan) =>
+    currentCard === card ? (
+      <span className="font-mono text-[10px] font-semibold tracking-[1px] uppercase text-flame">
+        {tier === 'trial' ? tPlans('trialBadge') : tPlans('badge')}
+      </span>
+    ) : null;
+
+  /** What a paid card's button says and does for a signed-in plans reader. */
+  const paidAction = (plan: PaidPlan): { href: string; label: string } => {
+    const name = t(`${plan}.name`);
+    if (!plans || tier === 'comped') return { href: `/pricing?start=${plan}`, label: t(`${plan}.cta`) };
+    if (paidTier === plan) return { href: '/billing', label: tPlans('manage') };
+    if (tier === 'trial' && plan === 'builder') {
+      return { href: `/pricing?start=${plan}`, label: tPlans('keep', { plan: name }) };
+    }
+    return {
+      href: `/pricing?start=${plan}`,
+      label: paidTier ? tPlans('switch', { plan: name }) : tPlans('upgrade', { plan: name }),
+    };
+  };
 
   const toggle = (value: Interval) => {
     const selected = interval === value;
@@ -84,13 +125,21 @@ export function PlanCards() {
         )}
       >
         {value === 'month' ? t('monthly') : t('yearly')}
+        {value === 'year' && (
+          <span className={cn('ml-1.5', selected ? 'text-paper' : 'text-flame')}>
+            {t('yearlySave', PRICING_VARS)}
+          </span>
+        )}
       </button>
     );
   };
 
   const paidCard = (plan: PaidPlan) => {
-    const highlighted = plan === 'builder';
+    // The reader's own plan is the highlighted card once there is one.
+    const highlighted = currentCard ? currentCard === plan : plan === 'builder';
     const price = PAID_PRICES[plan];
+    // `/pricing?start=${plan}` is the public action; `paidAction` refines it.
+    const action = paidAction(plan);
     const features =
       plan === 'builder'
         ? [
@@ -121,7 +170,8 @@ export function PlanCards() {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <span className={EYEBROW}>{t(`${plan}.name`)}</span>
-            {highlighted && (
+            {currentBadge(plan)}
+            {highlighted && !currentCard && (
               <span className="font-mono text-[10px] font-semibold tracking-[1px] uppercase text-flame">
                 {t('builder.badge')}
               </span>
@@ -143,13 +193,13 @@ export function PlanCards() {
         <FeatureList tone="paid" items={features} />
         <div className="mt-auto flex flex-col gap-2">
           <Link
-            href={`/pricing?start=${plan}`}
+            href={action.href}
             className={raisedClass(
               highlighted ? 'primary' : 'neutral',
               'w-full justify-center gap-2 px-5 py-[15px] rounded-[4px] font-sans text-[16px] font-semibold'
             )}
           >
-            {t(`${plan}.cta`)}
+            {action.label}
             <ArrowRight className="w-4 h-4" aria-hidden />
           </Link>
           <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{t(`${plan}.reassure`, PRICING_VARS)}</span>
@@ -170,7 +220,10 @@ export function PlanCards() {
         {/* Free */}
         <div className={raisedCardClass('flex flex-col gap-6 rounded-[4px] bg-paper px-5 py-6 sm:px-9 sm:py-9')}>
           <div className="flex flex-col gap-2">
-            <span className={EYEBROW}>{t('free.name')}</span>
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <span className={EYEBROW}>{t('free.name')}</span>
+              {currentBadge('free')}
+            </div>
             <span className="flex items-end gap-1.5">
               <span className="font-ibm-plex text-[48px] lg:text-[56px] leading-none font-bold tabular-nums text-[#2F7D4F]">
                 $0
@@ -187,10 +240,19 @@ export function PlanCards() {
             )}
           />
           <div className="mt-auto flex flex-col gap-2">
-            <StartLink
-              label={t('free.cta')}
-              className={raisedClass('neutral', 'w-full justify-center gap-2 px-5 py-[15px] rounded-[4px] font-sans text-[16px] font-semibold')}
-            />
+            {plans && tier !== 'comped' ? (
+              <Link
+                href="/billing"
+                className={raisedClass('neutral', 'w-full justify-center gap-2 px-5 py-[15px] rounded-[4px] font-sans text-[16px] font-semibold')}
+              >
+                {paidTier ? tPlans('moveToFree') : tPlans('manage')}
+              </Link>
+            ) : (
+              <StartLink
+                label={t('free.cta')}
+                className={raisedClass('neutral', 'w-full justify-center gap-2 px-5 py-[15px] rounded-[4px] font-sans text-[16px] font-semibold')}
+              />
+            )}
             <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{t('free.reassure')}</span>
           </div>
         </div>

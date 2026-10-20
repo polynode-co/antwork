@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { useSubscription } from '@/hooks/use-subscription';
 import { PLANS, type PaidPlan } from '@/lib/billing/entitlements';
-import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
+import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
@@ -151,7 +151,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   } else if (paid) {
     const figures = PLANS[paid];
     statusLine = t(plans.proInterval === 'year' ? 'status.paidYearly' : 'status.paidMonthly', {
-      price: plans.proInterval === 'year' ? figures.yearlyUsd : figures.monthlyUsd,
+      price: usd(plans.proInterval === 'year' ? figures.yearlyUsd : figures.monthlyUsd),
       date: date(plans.currentPeriodEnd),
     });
   } else if (plans.tier === 'trial') {
@@ -314,6 +314,11 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
                 )}
               >
                 {value === 'month' ? tUpgrade('monthly') : tUpgrade('yearly')}
+                {value === 'year' && (
+                  <span className={cn('ml-1.5', interval === 'year' ? 'text-paper' : 'text-flame')}>
+                    {tUpgrade('yearlySave', PLAN_COPY_VARS)}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -335,8 +340,8 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
                 <span className="font-sans text-[20px] font-semibold text-ink tabular-nums">
                   {figures
                     ? interval === 'year'
-                      ? tUpgrade('perYear', { price: figures.yearlyUsd })
-                      : tUpgrade('perMonth', { price: figures.monthlyUsd })
+                      ? tUpgrade('perYear', { price: usd(figures.yearlyUsd) })
+                      : tUpgrade('perMonth', { price: usd(figures.monthlyUsd) })
                     : t('cards.freePrice')}
                 </span>
                 <ul className="font-sans text-[13px] leading-[1.5] text-ink list-disc pl-4 flex-1">

@@ -33,9 +33,9 @@ describe('plan figures', () => {
       postsPerMonth: null,
       analytics: true,
       monthlyUsd: 29,
-      yearlyUsd: 288,
+      yearlyUsd: 278.4,
       extraAccountMonthlyUsd: 3,
-      extraAccountYearlyUsd: 30,
+      extraAccountYearlyUsd: 28.8,
     })
     expect(PLANS.trialDays).toBe(14)
     expect(PLANS.trialPlan).toBe('builder')

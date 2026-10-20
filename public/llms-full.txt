@@ -24,7 +24,7 @@ Available in English and Spanish.
 - **MCP-native.** The integration is the product, not an add-on. Nothing to install, no API key, and the assistant the user already pays for does the writing.
 - **Voice from published posts.** The account's own recent posts are the context, so the voice is the one it has already been publishing in and it drifts as the account drifts.
 - **Works the same in every client.** Tools answer in text, and each post links into the Antwork web app, so Claude, ChatGPT, Cursor and a terminal all get the same thing.
-- **Three plans.** Free covers 2 connected accounts and 10 posts a month, with no card. Pro is $15 a month or $144 a year for 3 accounts, unlimited posts and analytics. Business is $29 a month or $288 a year for 10 accounts, then $3 a month per extra account. MCP access is on every plan, Free included. Drafts and workspaces are unlimited on every plan; each account has a daily posting limit per platform (higher on Pro and Business) and holds up to 100 scheduled posts (1,000 on Pro and Business).
+- **Three plans.** Free covers 2 connected accounts and 10 posts a month, with no card. Pro is $15 a month or $144 a year for 3 accounts, unlimited posts and analytics. Business is $29 a month or $278.40 a year for 10 accounts, then $3 a month per extra account. MCP access is on every plan, Free included. Drafts and workspaces are unlimited on every plan; each account has a daily posting limit per platform (higher on Pro and Business) and holds up to 100 scheduled posts (1,000 on Pro and Business).
 
 ---
 
@@ -66,7 +66,7 @@ Three plans:
 
 - **Free**, $0: 2 social accounts and 10 posts a month (scheduled or published), with no card. No analytics: no analytics page and no MCP analytics tools, though drafting still learns from what performed. Standard daily posting limits.
 - **Pro**, $15 a month, or $144 a year ($12 a month): 3 social accounts, unlimited posts, analytics and higher daily posting limits.
-- **Business**, $29 a month, or $288 a year ($24 a month): 10 social accounts, unlimited posts, analytics and higher daily posting limits. Each account above 10 is $3 a month ($30 a year on the yearly plan).
+- **Business**, $29 a month, or $278.40 a year ($23.20 a month): 10 social accounts, unlimited posts, analytics and higher daily posting limits. Each account above 10 is $3 a month ($28.80 a year on the yearly plan).
 
 Every new sign-up starts with a 14-day Pro trial, no card. On day 14 the account moves to Free unless it pays, and accounts above Free's 2 are paused: kept connected, not publishing, never deleted. MCP and AI-assistant access is on every plan, Free included.
 

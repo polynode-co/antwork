@@ -73,7 +73,17 @@ describe('the Pro and Business prices are the ones Stripe charges', () => {
     ['plans_extra_account_monthly', PLANS.business.extraAccountMonthlyUsd],
     ['plans_extra_account_yearly', PLANS.business.extraAccountYearlyUsd],
   ])('%s matches plans.json', (resource, usd) => {
-    expect(cents(resource)).toBe(usd * 100)
+    expect(cents(resource)).toBe(Math.round(usd * 100))
+  })
+
+  it('makes every yearly price exactly the stated discount off twelve months', () => {
+    const off = 1 - PLANS.yearlyDiscountPercent / 100
+    expect(PLANS.yearlyDiscountPercent).toBe(20)
+    expect(Math.round(PLANS.builder.yearlyUsd * 100)).toBe(Math.round(PLANS.builder.monthlyUsd * 12 * off * 100))
+    expect(Math.round(PLANS.business.yearlyUsd * 100)).toBe(Math.round(PLANS.business.monthlyUsd * 12 * off * 100))
+    expect(Math.round(PLANS.business.extraAccountYearlyUsd * 100)).toBe(
+      Math.round(PLANS.business.extraAccountMonthlyUsd * 12 * off * 100)
+    )
   })
 })
 
@@ -83,15 +93,16 @@ describe('the advertised price is the charged price', () => {
       free: PLANS.free.accounts,
       posts: PLANS.free.postsPerMonth,
       builder: PLANS.builder.accounts,
-      builderPrice: PLANS.builder.monthlyUsd,
-      builderYearly: PLANS.builder.yearlyUsd,
-      builderYearlyMonthly: PLANS.builder.yearlyUsd / 12,
+      builderPrice: '15',
+      builderYearly: '144',
+      builderYearlyMonthly: '12',
       business: PLANS.business.accounts,
-      businessPrice: PLANS.business.monthlyUsd,
-      businessYearly: PLANS.business.yearlyUsd,
-      businessYearlyMonthly: PLANS.business.yearlyUsd / 12,
-      extra: PLANS.business.extraAccountMonthlyUsd,
-      extraYearly: PLANS.business.extraAccountYearlyUsd,
+      businessPrice: '29',
+      businessYearly: '278.40',
+      businessYearlyMonthly: '23.20',
+      extra: '3',
+      extraYearly: '28.80',
+      yearlySave: 20,
       trial: PLANS.trialDays,
     })
   })

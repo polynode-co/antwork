@@ -1,5 +1,6 @@
 import { emailButton, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
+import { usd } from '../../billing/plan-copy-vars'
 import type { Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, withUtm, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
@@ -32,7 +33,7 @@ const COPY = {
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     lead: `On ${EFFECTIVE.en} Antwork moves to three plans, and I want you to hear it from me first.`,
     free: `Free: ${F.accounts} social accounts, as now, and ${F.postsPerMonth} posts a month. Analytics move to the paid plans.`,
-    paid: `Pro: $${B.monthlyUsd} a month or $${B.yearlyUsd} a year, for ${B.accounts} accounts, unlimited posts and analytics. Business: $${Z.monthlyUsd} a month or $${Z.yearlyUsd} a year, for ${Z.accounts} accounts, and $${Z.extraAccountMonthlyUsd} a month for each one after that.`,
+    paid: `Pro: $${usd(B.monthlyUsd)} a month or $${usd(B.yearlyUsd)} a year, for ${B.accounts} accounts, unlimited posts and analytics. Business: $${usd(Z.monthlyUsd)} a month or $${usd(Z.yearlyUsd)} a year, for ${Z.accounts} accounts, and $${usd(Z.extraAccountMonthlyUsd)} a month for each one after that.`,
     trial: `You do not need to do anything. On ${EFFECTIVE.en} your account starts a ${PLANS.trialDays}-day Pro trial, no card. After that it stays on Free unless you choose a plan, and if you have more than ${F.accounts} accounts the newest ones are paused, not deleted.`,
     cta: 'See the plans',
     reply: 'Questions or a case this does not fit? Reply, I read every one.',
@@ -44,7 +45,7 @@ const COPY = {
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     lead: `El ${EFFECTIVE.es} Antwork pasa a tres planes, y quiero que lo sepas por mí primero.`,
     free: `Gratuito: ${F.accounts} cuentas sociales, como ahora, y ${F.postsPerMonth} posts al mes. Las analíticas pasan a los planes de pago.`,
-    paid: `Pro: ${B.monthlyUsd} $ al mes o ${B.yearlyUsd} $ al año, por ${B.accounts} cuentas, posts ilimitados y analíticas. Business: ${Z.monthlyUsd} $ al mes o ${Z.yearlyUsd} $ al año, por ${Z.accounts} cuentas, y ${Z.extraAccountMonthlyUsd} $ al mes por cada una adicional.`,
+    paid: `Pro: ${usd(B.monthlyUsd)} $ al mes o ${usd(B.yearlyUsd)} $ al año, por ${B.accounts} cuentas, posts ilimitados y analíticas. Business: ${usd(Z.monthlyUsd)} $ al mes o ${usd(Z.yearlyUsd)} $ al año, por ${Z.accounts} cuentas, y ${usd(Z.extraAccountMonthlyUsd)} $ al mes por cada una adicional.`,
     trial: `No tienes que hacer nada. El ${EFFECTIVE.es} tu cuenta empieza una prueba de Pro de ${PLANS.trialDays} días, sin tarjeta. Después sigue en el plan gratuito salvo que elijas un plan, y si tienes más de ${F.accounts} cuentas las más recientes se pausan, no se borran.`,
     cta: 'Ver los planes',
     reply: '¿Dudas o un caso que no encaja? Responde, leo todos.',

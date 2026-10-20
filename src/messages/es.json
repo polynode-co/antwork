@@ -8252,6 +8252,16 @@
           "extraBody": "En Business, cada cuenta por encima de {business} cuesta {extra} $ al mes, o {extraYearly} $ al año en el plan anual.",
           "ceiling": "Más de {ceiling, number} cuentas",
           "ceilingValue": "Habla con nosotros"
+        },
+        "yearlySave": "Ahorra un {yearlySave}%",
+        "current": {
+          "badge": "Tu plan",
+          "trialBadge": "Tu prueba",
+          "manage": "Gestionar tu plan",
+          "upgrade": "Mejorar a {plan}",
+          "switch": "Cambiar a {plan}",
+          "keep": "Mantener {plan} tras la prueba",
+          "moveToFree": "Pasar a Gratis"
         }
       }
     },
@@ -9703,7 +9713,7 @@
       "yearly": "Anual",
       "perMonth": "${price} al mes",
       "perYear": "${price} al año",
-      "yearlySaving": "El pago anual cuesta hasta un 20% menos que el mensual.",
+      "yearlySaving": "El pago anual tiene un {yearlySave}% de descuento sobre el mensual.",
       "builder": {
         "name": "Pro",
         "accounts": "{builder} cuentas sociales"
@@ -9722,7 +9732,8 @@
       "switchCta": "Cambiar a {plan}",
       "starting": "Abriendo el pago…",
       "notNow": "Ahora no",
-      "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento."
+      "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
+      "yearlySave": "−{yearlySave}%"
     },
     "meter": {
       "free": "Gratuito",

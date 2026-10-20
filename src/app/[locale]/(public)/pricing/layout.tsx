@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { usd } from '@/lib/billing/plan-copy-vars';
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 import { IntlScope } from '@/i18n/intl-scope'
@@ -16,11 +17,11 @@ import { PLANS } from '@/lib/billing/entitlements'
 const { free, builder, business, trialDays } = PLANS
 const META = {
   en: {
-    title: `Antwork pricing: Free, Pro $${builder.monthlyUsd}/mo, Business $${business.monthlyUsd}/mo`,
+    title: `Antwork pricing: Free, Pro $${usd(builder.monthlyUsd)}/mo, Business $${usd(business.monthlyUsd)}/mo`,
     description:
       `Free: ${free.accounts} social accounts and ${free.postsPerMonth} posts a month, no card. ` +
-      `Pro: $${builder.monthlyUsd} a month or $${builder.yearlyUsd} a year for ${builder.accounts} accounts, unlimited posts and analytics. ` +
-      `Business: $${business.monthlyUsd} a month or $${business.yearlyUsd} a year for ${business.accounts} accounts, then $${business.extraAccountMonthlyUsd} a month per extra account. ` +
+      `Pro: $${usd(builder.monthlyUsd)} a month or $${usd(builder.yearlyUsd)} a year for ${builder.accounts} accounts, unlimited posts and analytics. ` +
+      `Business: $${usd(business.monthlyUsd)} a month or $${usd(business.yearlyUsd)} a year for ${business.accounts} accounts, then $${usd(business.extraAccountMonthlyUsd)} a month per extra account. ` +
       `Every new account starts with a ${trialDays}-day Pro trial, no card. Workspaces are unlimited.`,
     keywords: [
       'Antwork pricing',
@@ -31,11 +32,11 @@ const META = {
     ],
   },
   es: {
-    title: `Precios de Antwork: Gratis, Pro ${builder.monthlyUsd} $/mes, Business ${business.monthlyUsd} $/mes`,
+    title: `Precios de Antwork: Gratis, Pro ${usd(builder.monthlyUsd)} $/mes, Business ${usd(business.monthlyUsd)} $/mes`,
     description:
       `Gratis: ${free.accounts} cuentas sociales y ${free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
-      `Pro: ${builder.monthlyUsd} $ al mes o ${builder.yearlyUsd} $ al año, con ${builder.accounts} cuentas, publicaciones ilimitadas y analíticas. ` +
-      `Business: ${business.monthlyUsd} $ al mes o ${business.yearlyUsd} $ al año, con ${business.accounts} cuentas; cada cuenta extra cuesta ${business.extraAccountMonthlyUsd} $ al mes. ` +
+      `Pro: ${usd(builder.monthlyUsd)} $ al mes o ${usd(builder.yearlyUsd)} $ al año, con ${builder.accounts} cuentas, publicaciones ilimitadas y analíticas. ` +
+      `Business: ${usd(business.monthlyUsd)} $ al mes o ${usd(business.yearlyUsd)} $ al año, con ${business.accounts} cuentas; cada cuenta extra cuesta ${usd(business.extraAccountMonthlyUsd)} $ al mes. ` +
       `Las cuentas nuevas empiezan con ${trialDays} días de Pro gratis, sin tarjeta. Espacios de trabajo ilimitados.`,
     keywords: [
       'precios Antwork',

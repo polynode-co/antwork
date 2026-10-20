@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { PLANS, type PaidPlan, type PlanTier } from '@/lib/billing/entitlements';
-import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
+import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
 import { reportClientFailure } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
@@ -107,8 +107,8 @@ export function PlanUpgradeDialog({
         <span className="font-sans text-[14px] font-semibold text-ink">{t(`${value}.name`)}</span>
         <span className="font-mono text-[12px] text-ink-soft">
           {interval === 'month'
-            ? t('perMonth', { price: figures.monthlyUsd })
-            : t('perYear', { price: figures.yearlyUsd })}
+            ? t('perMonth', { price: usd(figures.monthlyUsd) })
+            : t('perYear', { price: usd(figures.yearlyUsd) })}
         </span>
         <ul className="mt-1 font-sans text-[12px] leading-[1.45] text-ink list-disc pl-4">
           <li>{t(`${value}.accounts`, PLAN_COPY_VARS)}</li>
@@ -131,6 +131,7 @@ export function PlanUpgradeDialog({
         className={`flex-1 px-3 py-1.5 font-sans text-[12px] font-semibold border-[1.5px] border-ink rounded-[4px] ${selected ? 'bg-ink text-paper' : 'bg-paper text-ink hover:bg-band'}`}
       >
         {value === 'month' ? t('monthly') : t('yearly')}
+        {value === 'year' && <span className="ml-1.5 text-flame">{t('yearlySave', PLAN_COPY_VARS)}</span>}
       </button>
     );
   };
@@ -152,7 +153,7 @@ export function PlanUpgradeDialog({
           {offered.map(planOption)}
         </div>
         {interval === 'year' && !onBuilder && (
-          <p className="font-mono text-[11px] text-ink-muted">{t('yearlySaving')}</p>
+          <p className="font-mono text-[11px] text-ink-muted">{t('yearlySaving', PLAN_COPY_VARS)}</p>
         )}
         {onBuilder && <p className="font-sans text-[12px] text-ink-soft">{t('switchNote')}</p>}
         <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
