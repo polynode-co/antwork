@@ -300,7 +300,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Deactivate channels that are no longer selected
+    // Deactivate only channels THIS session offered and the user unticked.
+    // Google lists just the channel of the identity signed in, so connecting a
+    // second channel from another Google identity used to deactivate every
+    // channel already connected (2026-10-18: the user's main channel went
+    // inactive, and they reconnected it three times). Disconnecting is a
+    // deliberate action elsewhere, never a side effect of adding a channel.
+    const sessionAccountIds = new Set(accounts.map((acc: { id: string }) => acc.id));
     const allYouTubeQuery = await adminDb
       .collection('social_accounts')
       .where('workspaceId', '==', workspaceId)
@@ -310,8 +316,7 @@ export async function POST(request: NextRequest) {
 
     for (const accountDoc of allYouTubeQuery.docs) {
       const accountData = accountDoc.data();
-      if (!selectedAccountIds.includes(accountData.accountId)) {
-        // Channel no longer selected - mark as inactive
+      if (sessionAccountIds.has(accountData.accountId) && !selectedAccountIds.includes(accountData.accountId)) {
         await accountDoc.ref.update({
           isActive: false,
           lastSyncAt: Timestamp.now(),

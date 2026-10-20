@@ -203,6 +203,12 @@ export function parsePlatformError(
   else if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {
     actionableAdvice = 'TikTok has a limit on how many posts can be published through their API within 24 hours. Please wait and try again later, or post directly on TikTok.';
   }
+  // Before the 401 auth branch: the token is valid, but the Google identity it
+  // belongs to has no YouTube channel (2026-10-18). "Reconnect" alone sends the
+  // user back to the same account chooser to pick the same identity.
+  else if (platform === 'youtube' && errorMessage.includes('youtubeSignupRequired')) {
+    actionableAdvice = 'This Google login has no YouTube channel. Reconnect YouTube and, in the Google account chooser, pick the account that owns the channel.';
+  }
   // Rate limiting (429) - check before authentication errors
   else if (statusCode === 429 || lowerError.includes('rate limit')) {
     actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;
