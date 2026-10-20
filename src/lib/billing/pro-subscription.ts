@@ -213,6 +213,35 @@ export async function changePaidPlan(
 }
 
 /**
+ * Read the user's plan subscription from Stripe and mirror it, without
+ * waiting for the webhook. The plan page calls it on load, so a user back
+ * from Checkout sees the plan they paid for even when the webhook is late, or
+ * cannot arrive at all (dev sits behind IAP, which answers Stripe with a 401).
+ *
+ * Only a subscription carrying this user's uid and the plans flow is taken,
+ * newest first; the webhook's stale-event guard in `syncProSubscription`
+ * applies here too. Returns whether one was found.
+ */
+export async function refreshProSubscription(userId: string): Promise<boolean> {
+  const user = (await getAdminDb().collection('users').doc(userId).get()).data();
+  const customer = user?.stripeCustomerId as string | undefined;
+  if (!customer) return false;
+  const stripe = stripeClient();
+  const list = await retryStripeCall(() =>
+    stripe.subscriptions.list({ customer, status: 'all', limit: 10 })
+  );
+  const ours = list.data
+    .filter((sub) => isProPlanSubscription(sub) && sub.metadata?.firebase_uid === userId)
+    .sort((a, b) => b.created - a.created);
+  // A live one wins over a newer one that never completed or has ended.
+  const pick =
+    ours.find((sub) => ['active', 'trialing', 'past_due'].includes(sub.status)) ?? ours[0];
+  if (!pick) return false;
+  await syncProSubscription(pick);
+  return true;
+}
+
+/**
  * Move to Free at the end of the paid period (`cancel`), or take that back
  * before it happens (`resume`). Nothing changes until the period ends: the
  * webhook's `deleted` event is what drops the user to Free and pauses accounts

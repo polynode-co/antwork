@@ -69,10 +69,12 @@ jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () =
 const stripeCalls: string[] = []
 let liveSubscription: Record<string, unknown> = { id: 'sub_1', items: { data: [] } }
 let subscriptionUpdates: Array<Record<string, unknown>> = []
+let listedSubscriptions: Array<Record<string, unknown>> = []
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
     subscriptions: {
       retrieve: async () => { stripeCalls.push('retrieve'); return liveSubscription },
+      list: async () => ({ data: listedSubscriptions }),
       update: async (_id: string, params: Record<string, unknown>) => {
         stripeCalls.push('subscription.update')
         subscriptionUpdates.push(params)
@@ -122,6 +124,7 @@ jest.mock('@/lib/billing/plans-price-ids', () => {
 
 import {
   changePaidPlan,
+  refreshProSubscription,
   setPaidPlanCancellation,
   enforcePlanAccountLimit,
   extraAccountQuantity,
@@ -149,6 +152,7 @@ beforeEach(() => {
   stripeCalls.length = 0
   subscriptionUpdates = []
   liveSubscription = { id: 'sub_1', items: { data: [] } }
+  listedSubscriptions = []
   seed(0)
 })
 
@@ -342,5 +346,43 @@ describe('setPaidPlanCancellation', () => {
     expect(subscriptionUpdates[0]).toEqual({ cancel_at_period_end: false })
     expect(userDoc.proCancelAtPeriodEnd).toBe(false)
     expect(events).toContain('plan_cancel_undone')
+  })
+})
+
+describe('refreshProSubscription', () => {
+  const listed = (id: string, status: string, created: number, uid = 'u1', flow = 'pro_plan') => ({
+    id,
+    status,
+    created,
+    cancel_at_period_end: false,
+    metadata: { flow, firebase_uid: uid },
+    items: { data: [{ id: 'si', price: { id: 'price_builder_m' }, current_period_end: 1_900_000_000 }] },
+  })
+
+  it('mirrors a paid plan the webhook never delivered', async () => {
+    userDoc = { stripeCustomerId: 'cus_1' }
+    listedSubscriptions = [listed('sub_live', 'active', 2)]
+    expect(await refreshProSubscription('u1')).toBe(true)
+    expect(userDoc).toMatchObject({ proSubscriptionId: 'sub_live', proStatus: 'active', proPlan: 'builder' })
+  })
+
+  it("prefers the live one, and ignores other flows and other users' subscriptions", async () => {
+    userDoc = { stripeCustomerId: 'cus_1' }
+    listedSubscriptions = [
+      listed('sub_EXAMPLE4', 'incomplete', 9),
+      listed('sub_other_user', 'active', 8, 'u2'),
+      listed('sub_accounts', 'active', 7, 'u1', 'account_billing'),
+      listed('sub_live', 'active', 3),
+    ]
+    await refreshProSubscription('u1')
+    expect(userDoc.proSubscriptionId).toBe('sub_live')
+  })
+
+  it('does nothing without a Stripe customer or a plan subscription', async () => {
+    expect(await refreshProSubscription('u1')).toBe(false)
+    userDoc = { stripeCustomerId: 'cus_1' }
+    listedSubscriptions = [listed('sub_accounts', 'active', 1, 'u1', 'account_billing')]
+    expect(await refreshProSubscription('u1')).toBe(false)
+    expect(userUpdates).toHaveLength(0)
   })
 })

@@ -53,16 +53,33 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   const [confirmFree, setConfirmFree] = useState(false);
   const params = useSearchParams();
 
-  // Back from Checkout or an in-place switch. The webhook may land a moment
-  // after the redirect, so the summary is read again once it has had time.
+  // Ask Stripe on every visit rather than trusting the webhook to have
+  // landed: back from Checkout it usually has not yet, and on dev it never
+  // does (IAP answers Stripe with a 401). Then read the summary again.
   useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
     const success = params.get('success');
-    if (success !== 'pro_started' && success !== 'plan_changed') return;
-    toast.success(t('toast.updated'));
-    const timer = setTimeout(() => void refreshSubscription(), 3000);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
-  }, []);
+    (async () => {
+      try {
+        const response = await fetch('/api/billing/pro/refresh', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+        });
+        if (!response.ok) throw await apiResponseError(response, 'Could not refresh the plan');
+        if (cancelled) return;
+        await refreshSubscription();
+        if (success === 'pro_started' || success === 'plan_changed') toast.success(t('toast.updated'));
+      } catch (error) {
+        // The webhook remains the backstop; the page shows what it has.
+        reportClientFailure(error, 'billing.plan_page_refresh');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per visit
+  }, [user?.uid]);
 
   const date = (iso: string | null) =>
     iso ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
