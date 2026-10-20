@@ -2233,7 +2233,8 @@
         "linkClicks": "LINK CLICKS",
         "profileVisits": "PROFILE VISITS",
         "follows": "FOLLOWS"
-      }
+      },
+      "watchTime": "Watch time"
     },
     "daily": {
       "title": "Views by day",
