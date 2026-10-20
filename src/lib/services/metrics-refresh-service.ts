@@ -4,6 +4,7 @@ import { capabilityFor, capabilityVariantFor, type CapabilityVariant } from '@/l
 import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
+import { tiktokAnalyticsRequestedFor } from '@/lib/socials/tiktok-scopes';
 import { isFacebookStoryPost } from '@/lib/platforms/facebook/story';
 import { isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
@@ -63,7 +64,7 @@ interface RefreshOnePostOutcome {
   status: 'updated' | 'skipped' | 'failed';
   platformMetrics: Record<string, PostMetrics>;
   errors: Array<{ postId: string; platform: string; error: string }>;
-  skipReason?: 'not_published' | 'no_active_bound_account' | 'facebook_story' | 'tiktok_awaiting_video_id';
+  skipReason?: 'not_published' | 'no_active_bound_account' | 'facebook_story' | 'tiktok_awaiting_video_id' | 'tiktok_requires_scope';
   /** `platform:reason` for each read that left fields unavailable. */
   unreadable?: string[];
 }
@@ -479,6 +480,7 @@ async function refreshOnePost(
     : undefined;
 
   let awaitingTikTokVideo = false;
+  let tiktokRequiresScope = false;
 
   for (const [platform, status] of Object.entries(post.platformStatus)) {
     if (!isMetricsSupportedPlatform(platform)) continue;
@@ -496,11 +498,21 @@ async function refreshOnePost(
       postId = videoId;
     }
 
+    // Query Videos needs `video.list`, which only the accounts in
+    // `tiktok-scopes.ts` are asked for. Any other
+    // TikTok token cannot hold it, so asking is a guaranteed 401 every tick.
+    // No row is written: the read model shows `requires_elevated_scope`.
+    if (platform === 'tiktok' && !tiktokAnalyticsRequestedFor(boundAccount.ownerId)) {
+      tiktokRequiresScope = true;
+      continue;
+    }
+
     try {
       const fetcher = METRICS_FETCHERS[platform];
       const stored = post.platformMetrics?.[platform as MetricsPlatformKey];
       const metrics = await fetcher(boundAccount, postId, {
         isVideo: postHasVideo(post),
+        publishedAt: toDate(post.publishedAt),
         previous: stored
           ? { metrics: stored.metrics, fetchedAt: toDate(stored.fetchedAt) }
           : undefined,
@@ -586,7 +598,11 @@ async function refreshOnePost(
           status: 'skipped',
           platformMetrics,
           errors,
-          skipReason: awaitingTikTokVideo ? 'tiktok_awaiting_video_id' : 'no_active_bound_account',
+          skipReason: awaitingTikTokVideo
+            ? 'tiktok_awaiting_video_id'
+            : tiktokRequiresScope
+              ? 'tiktok_requires_scope'
+              : 'no_active_bound_account',
         };
   }
 

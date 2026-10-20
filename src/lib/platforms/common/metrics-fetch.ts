@@ -96,6 +96,8 @@ export interface MetricsFetchContext {
   };
   /** The time of this read. Injected so cadence decisions are testable. */
   now?: Date;
+  /** When the post went out. Bounds date-ranged reports (YouTube Analytics). */
+  publishedAt?: Date;
 }
 
 /**

@@ -42,6 +42,14 @@ export type PlatformCapabilities = Partial<Record<CumulativeMetricField, Capabil
  * `x` splits on whether the token carries `non_public_metrics`. `x/metrics.ts:83`
  * falls back `nonPub -> pub -> 0`, and that final `0` is the fabrication: it
  * means "this token cannot see impressions", not "nobody saw the post".
+ *
+ * `tiktok` splits on whether the token carries `video.list`, without which
+ * Query Videos answers nothing at all (`tiktok/metrics.ts`). The scope is in
+ * the gated list of `src/lib/socials/tiktok-scopes.ts`.
+ *
+ * `youtube` splits on whether the channel granted `yt-analytics.readonly`,
+ * which adds watch time, shares and subscribers gained from the Analytics API
+ * (`youtube/analytics.ts`). See `src/lib/socials/youtube-scopes.ts`.
  */
 export type CapabilityVariant =
   | 'linkedin:personal'
@@ -49,7 +57,10 @@ export type CapabilityVariant =
   | 'facebook:page_post'
   | 'facebook:media_object'
   | 'x:elevated'
-  | 'x:basic';
+  | 'x:basic'
+  | 'tiktok:elevated'
+  | 'tiktok:basic'
+  | 'youtube:analytics';
 
 const BASE: Record<string, PlatformCapabilities> = {
   linkedin: {
@@ -125,9 +136,13 @@ const BASE: Record<string, PlatformCapabilities> = {
   youtube: {
     likes: yes(),
     comments: yes(),
-    // `youtube/metrics.ts:71` — "YouTube doesn't expose share count via API".
-    shares: no('not_exposed_by_api'),
     impressions: yes('views'),
+    // The Data API (`videos.list` statistics) has none of these three. The
+    // Analytics API has all of them behind `yt-analytics.readonly`, so they
+    // are supported only under the `youtube:analytics` overlay.
+    shares: no('requires_elevated_scope'),
+    watchTimeSeconds: no('requires_elevated_scope'),
+    follows: no('requires_elevated_scope'),
   },
 
   tiktok: {
@@ -199,6 +214,25 @@ const VARIANTS: Partial<Record<CapabilityVariant, PlatformCapabilities>> = {
   },
 
   'x:elevated': { impressions: yes('impressions'), linkClicks: yes(), profileVisits: yes() },
+
+  // Query Videos is the only source of TikTok post stats, so without
+  // `video.list` there are none: not zero, unavailable to this token.
+  'tiktok:elevated': {},
+  'tiktok:basic': {
+    likes: no('requires_elevated_scope'),
+    comments: no('requires_elevated_scope'),
+    shares: no('requires_elevated_scope'),
+    impressions: no('requires_elevated_scope'),
+  },
+
+  // reports.query `estimatedMinutesWatched` (x60), `shares`,
+  // `subscribersGained`.
+  // https://developers.google.com/youtube/analytics/metrics
+  'youtube:analytics': {
+    shares: yes(),
+    watchTimeSeconds: yes(),
+    follows: yes(),
+  },
   // All three come from `non_public_metrics`, so they stand or fall together.
   'x:basic': {
     impressions: no('requires_elevated_scope'),
@@ -242,7 +276,12 @@ export function reachBasisFor(platform: string, variant?: CapabilityVariant): Re
 export function capabilityVariantFor(
   platform: string,
   account: { accountType?: string } | undefined,
-  read: { impressions?: number; reach?: number; basis?: Partial<Record<string, ReachBasis>> },
+  read: {
+    impressions?: number;
+    reach?: number;
+    watchTimeSeconds?: number;
+    basis?: Partial<Record<string, ReachBasis>>;
+  },
 ): CapabilityVariant | undefined {
   if (platform === 'linkedin') {
     return account?.accountType === 'organization'
@@ -255,6 +294,20 @@ export function capabilityVariantFor(
     // declaration means the token lacked the scope — which must surface as
     // "requires_elevated_scope", never as zero impressions.
     return read.basis?.impressions ? 'x:elevated' : 'x:basic';
+  }
+
+  if (platform === 'tiktok') {
+    // Same rule as X: the fetcher declares the views basis only when Query
+    // Videos answered, which it does only for a token with `video.list`. A post
+    // the refresh skipped for want of the scope has no row, and reads basic.
+    return read.basis?.impressions ? 'tiktok:elevated' : 'tiktok:basic';
+  }
+
+  if (platform === 'youtube') {
+    // Watch time is written only by an Analytics API read, which only a
+    // channel that granted `yt-analytics.readonly` gets. Without it the Data
+    // API numbers stand alone and the three Analytics fields need the scope.
+    return read.watchTimeSeconds != null ? 'youtube:analytics' : undefined;
   }
 
   if (platform === 'facebook') {

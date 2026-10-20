@@ -414,6 +414,7 @@ export function PostPreviewModal({
     capabilityVariantFor(platform, account ?? undefined, {
       impressions: metricsEntry?.metrics?.impressions,
       reach: metricsEntry?.metrics?.reach,
+      watchTimeSeconds: metricsEntry?.metrics?.watchTimeSeconds,
       basis: metricsEntry?.basis,
     })
   )

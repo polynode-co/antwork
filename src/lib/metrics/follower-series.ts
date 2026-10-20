@@ -59,7 +59,7 @@ export interface FollowerAccountSeries {
  * Pure, so the growth arithmetic is tested without Firestore.
  */
 export function summariseFollowers(
-  account: Pick<SocialAccount, 'id' | 'platform' | 'accountName' | 'accountHandle' | 'accountType'>,
+  account: Pick<SocialAccount, 'id' | 'platform' | 'accountName' | 'accountHandle' | 'accountType'> & { ownerId?: string },
   rows: FollowerSnapshotRow[],
   window: { fromKey: string; toKey: string },
 ): FollowerAccountSeries {

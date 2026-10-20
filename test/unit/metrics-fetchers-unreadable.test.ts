@@ -42,7 +42,7 @@ const account = {
   accessToken: 'tok',
 } as unknown as SocialAccount
 
-const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body, text: async () => '' })
+const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) })
 const fail = (status: number) => ({ ok: false, status, json: async () => ({}), text: async () => 'err' })
 
 function respond(...responses: unknown[]) {

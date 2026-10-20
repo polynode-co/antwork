@@ -74,6 +74,7 @@ export async function POST(
     const variant = capabilityVariantFor(platform, account, {
       impressions: stored?.metrics?.impressions,
       reach: stored?.metrics?.reach,
+      watchTimeSeconds: stored?.metrics?.watchTimeSeconds,
       basis: stored?.basis,
     });
 
