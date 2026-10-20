@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import type { FollowerAccountSeries } from '@/lib/metrics/follower-series'
 import { ChartTooltip } from '@/components/workspace/analytics/chart-tooltip'
+import { PanelHeader, panelClass } from '@/components/ui/app-surface'
 
 /**
  * Followers per connected account: today's count (or the last one in the
@@ -21,12 +22,10 @@ export function FollowersPanel({ accounts }: { accounts: FollowerAccountSeries[]
   if (accounts.length === 0) return null
 
   return (
-    <section className="flex min-w-0 flex-col gap-[14px] rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)]">
-      <div className="flex flex-col gap-1">
-        <h3 className="font-sans text-[15px] font-semibold text-ink">{t('title')}</h3>
-        <p className="font-sans text-[12px] text-ink-muted">{t('subtitle')}</p>
-      </div>
-      <ul className="flex flex-col divide-y divide-rule">
+    <section className={panelClass('flex min-w-0 flex-col')}>
+      <PanelHeader look="landing" title={t('title')} count={accounts.length} />
+      <p className="px-4 pt-3 font-sans text-[12px] text-ink-muted sm:px-5">{t('subtitle')}</p>
+      <ul className="flex flex-col divide-y divide-rule px-4 sm:px-5">
         {accounts.map((account) => (
           <FollowerRow key={account.accountId} account={account} />
         ))}
@@ -79,7 +78,7 @@ function FollowerRow({ account }: { account: FollowerAccountSeries }) {
       </div>
 
       <div className="flex flex-col items-end">
-        <span className="font-mono text-[18px] font-semibold leading-none text-ink tabular-nums">
+        <span className="font-ibm-plex text-[22px] font-light leading-none tracking-[-0.02em] text-ink tabular-nums">
           {measured ? (account.current as number).toLocaleString() : '—'}
         </span>
         {account.change !== null && account.startDate && (

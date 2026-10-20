@@ -62,7 +62,9 @@ export function NetworkRow({
       ) : (
         <div
           className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))]"
-          style={{ '--cols': Math.min(cells.length, 6) } as React.CSSProperties}
+          // One row for up to eight networks (every platform Antwork publishes
+          // to), two even rows past that, so no cell is left alone on a line.
+          style={{ '--cols': cells.length <= 8 ? cells.length : Math.ceil(cells.length / 2) } as React.CSSProperties}
         >
           {cells.map((cell) => {
             const active = selected === cell.platform
