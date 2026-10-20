@@ -9,6 +9,7 @@
     "dev:full": "node scripts/kill-ngrok.js && node scripts/preflight-adc.js && node scripts/preflight-dev-port.js && node scripts/preflight-agent-port.js && concurrently --names \"NEXT,AGENT,NGROK,STRIPE,OPEN,EMU\" --prefix-colors \"blue,cyan,green,magenta,yellow,gray\" \"node scripts/start-next-tunneled.js\" \"node scripts/start-agent.js\" \"node scripts/start-ngrok.js --with-agent\" \"node scripts/stripe-listener.js\" \"node scripts/open-ngrok.js\" \"node scripts/start-emulators.js\"",
     "dev:emu": "USE_FIREBASE_EMULATORS=1 npm run dev:full",
     "dev:emu:reset": "rm -rf .emulator-data",
+    "dev:emu:seed": "node scripts/seed-emulator.mjs",
     "dev:local": "node scripts/preflight-adc.js && next dev",
     "dev:fast": "node scripts/preflight-adc.js && next dev --experimental-https",
     "build": "next build",

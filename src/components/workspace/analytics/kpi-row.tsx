@@ -161,7 +161,9 @@ export function ActionKpiRow({
   }
 
   return (
-    <div className="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:flex lg:flex-row">
+    // Ruled like the headline row above it. Column count follows the cards
+    // that are drawn, which is one to four depending on the platforms in view.
+    <div className="grid w-full grid-cols-2 gap-px border border-rule bg-rule lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
       {fields.map((field) => (
         <KpiCard
           key={field}
