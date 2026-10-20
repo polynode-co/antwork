@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { PanelHeader, panelClass } from '@/components/ui/app-surface'
 import type { ImpressionsDay } from '@/lib/metrics/daily-impressions'
 import { buildTicks, gapFor } from '@/lib/metrics/chart-axis'
 import { ChartTooltip } from '@/components/workspace/analytics/chart-tooltip'
@@ -49,27 +50,28 @@ export function DailyImpressionsChart({ series }: { series: ImpressionsDay[] }) 
       .join(', ')
 
   return (
-    <div className="flex h-full min-h-[280px] min-w-0 flex-1 flex-col gap-[18px] rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h3 className="font-sans text-[15px] font-semibold text-ink">{t('title')}</h3>
-          <p className="font-sans text-[12px] text-ink-muted">{t('subtitle')}</p>
-        </div>
-        <div className="flex items-center gap-3.5">
-          <span className="flex items-center gap-1.5">
-            <span className="h-[6px] w-[6px] rounded-full bg-ink" />
-            <span className="font-mono text-[9px] tracking-[0.067em] text-ink-muted">{t('published')}</span>
-          </span>
-          {anyEstimated && (
+    <div className={panelClass('flex h-full min-h-[300px] min-w-0 flex-1 flex-col')}>
+      <PanelHeader look="landing"
+        title={t('title')}
+        actions={
+          <div className="hidden sm:flex items-center gap-3.5">
             <span className="flex items-center gap-1.5">
-              <span className="h-[9px] w-[9px] rounded-[2px] bg-flame opacity-40" />
-              <span className="font-mono text-[9px] tracking-[0.067em] text-ink-muted">{t('estimated')}</span>
+              <span className="h-[6px] w-[6px] rounded-full bg-ink" />
+              <span className="font-mono text-[9px] tracking-[0.067em] text-ink-muted">{t('published')}</span>
             </span>
-          )}
-        </div>
-      </div>
+            {anyEstimated && (
+              <span className="flex items-center gap-1.5">
+                <span className="h-[9px] w-[9px] rounded-[2px] bg-flame opacity-40" />
+                <span className="font-mono text-[9px] tracking-[0.067em] text-ink-muted">{t('estimated')}</span>
+              </span>
+            )}
+          </div>
+        }
+      />
+      <div className="flex flex-1 flex-col gap-[18px] p-5">
+      <p className="font-sans text-[12px] leading-[1.5] text-ink-muted">{t('subtitle')}</p>
 
-      <div className="flex min-h-[120px] flex-1 items-end" style={{ gap: `${gapFor(series.length)}px` }}>
+      <div className="flex h-[180px] items-end" style={{ gap: `${gapFor(series.length)}px` }}>
         {series.map((day, index) => {
           const value = day.impressions
           const ratio = peak > 0 && value !== null ? value / peak : 0
@@ -156,6 +158,7 @@ export function DailyImpressionsChart({ series }: { series: ImpressionsDay[] }) 
             {label}
           </span>
         ))}
+      </div>
       </div>
     </div>
   )

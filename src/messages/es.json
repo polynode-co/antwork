@@ -2131,7 +2131,9 @@
       "custom": "Personalizado",
       "from": "Desde",
       "to": "Hasta",
-      "lastDays": "{days, plural, =365 {Último año} other {Últimos # días}}"
+      "lastDays": "{days, plural, =365 {Último año} other {Últimos # días}}",
+      "days": "{days} días",
+      "more": "Más"
     },
     "metric": {
       "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}",
@@ -2238,11 +2240,13 @@
     },
     "donut": {
       "title": "Interacción por plataforma",
-      "total": "TOTAL",
       "empty": "No hay interacción registrada en este periodo.",
       "unattributed": "Sin atribuir",
       "filterTo": "Ver solo {name}",
-      "clearFilter": "Viendo solo {name}: haz clic para quitar el filtro"
+      "clearFilter": "Viendo solo {name}: haz clic para quitar el filtro",
+      "count": "{count, plural, =1 {1 red} other {# redes}}",
+      "engaged": "{rate} de interacción",
+      "share": "{pct}% de las interacciones"
     },
     "heatmap": {
       "title": "Cuándo aparece tu audiencia",
@@ -2287,6 +2291,30 @@
       "sourceMixed": "{platforms} más estimado",
       "sourceEstimated": "Estimado a partir de las lecturas de cada publicación",
       "pinterestSaves": "Pinterest (guardados)"
+    },
+    "headline": "Lo que funciona",
+    "lede": "Las publicaciones de este periodo, tal como las ve tu agente. Las métricas se actualizan cada 6 horas.",
+    "insights": {
+      "title": "Lo que ve tu agente",
+      "empty": "Aún no hay suficientes publicaciones en este periodo para leer un patrón. Cada línea necesita al menos 3 publicaciones detrás.",
+      "footer": "Tu agente lee estas mismas filas con get_performance",
+      "bestNetwork": {
+        "title": "{platform} te da tu mejor tasa",
+        "body": "{rate} en {posts} publicaciones, frente a {otherRate} en {other}."
+      },
+      "bestSlot": {
+        "title": "{day} de {from}:00 a {to}:00 es tu mejor franja",
+        "body": "{rate} en {posts} publicaciones, frente a {overall} de tu publicación media."
+      },
+      "trend": {
+        "up": "Interacciones +{pct}%",
+        "down": "Interacciones -{pct}%",
+        "body": "{current} en este periodo, frente a {previous} en el anterior."
+      },
+      "topPost": {
+        "title": "Tu mejor publicación hizo {multiple}× tu media",
+        "body": "{rate} de tasa de interacción, frente a {overall} de tu publicación media."
+      }
     }
   },
   "settings": {
@@ -3220,7 +3248,9 @@
       "edited": "Editado {when}",
       "metricViews": "Visualizaciones",
       "metricLikes": "Me gusta",
-      "metricComments": "Comentarios"
+      "metricComments": "Comentarios",
+      "account": "Cuenta",
+      "madeBy": "Creado por"
     },
     "schedule": {
       "title": "Programar Publicación",
@@ -3403,7 +3433,6 @@
       "scheduledFor": "Programado para",
       "media": "Medios"
     },
-    "countChip": "{count, plural, one {# PUBLICACIÓN} other {# PUBLICACIONES}}",
     "newPost": "Nueva publicación",
     "refresh": "Actualizar publicaciones",
     "searchPlaceholder": "Buscar publicaciones",
@@ -3440,6 +3469,17 @@
       "quota": "Has usado todas las publicaciones de este ciclo de facturación, así que el resto no se reintentó.",
       "showAll": "Ver las {count}",
       "showFewer": "Ver menos"
+    },
+    "eyebrowCount": "Posts · {count}",
+    "lede": "Todo lo que tú y tu agente habéis redactado, programado y publicado.",
+    "statusTabs": "Filtrar por estado",
+    "madeBy": {
+      "agent": "Agente",
+      "web": "App web",
+      "api": "API",
+      "any": "cualquiera",
+      "filterLabel": "Filtrar por quién creó el post",
+      "filterPrefix": "Creado por:"
     }
   },
   "compose": {
@@ -4553,7 +4593,8 @@
     "viewModes": {
       "month": "Mes",
       "week": "Semana",
-      "list": "Lista"
+      "list": "Lista",
+      "label": "Vista del calendario"
     },
     "weekOf": "Semana del",
     "unknownCampaign": "Campaña Desconocida",
@@ -4594,7 +4635,8 @@
       "next": "Periodo siguiente"
     },
     "timezone": {
-      "title": "Las horas se muestran en tu zona horaria"
+      "title": "Las horas se muestran en tu zona horaria",
+      "lede": "Las horas están en tu zona horaria, {zone}."
     },
     "empty": {
       "title": "Nada programado",
@@ -4602,6 +4644,19 @@
     },
     "preview": {
       "eyebrow": "Publicación programada"
+    },
+    "eyebrow": "Calendario · {period}",
+    "summary": "{count, plural, one {# publicación} other {# publicaciones}} en {period}, desde {accounts, plural, one {# cuenta} other {# cuentas}}.",
+    "summaryEmpty": "No hay publicaciones en {period}.",
+    "gaps": {
+      "summary": "{count, plural, one {Queda # día vacío} other {Quedan # días vacíos}} esta semana: {days}. Pide a tu agente que redacte para {count, plural, one {ese día} other {esos días}}, o escribe uno tú.",
+      "cta": "escribir un post",
+      "fillShort": "+ post",
+      "fillDay": "Escribir un post para el {day}"
+    },
+    "legend": {
+      "label": "Leyenda",
+      "empty": "Día vacío esta semana"
     }
   },
   "onboarding": {

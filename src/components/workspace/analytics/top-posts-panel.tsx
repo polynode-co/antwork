@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import Image from 'next/image'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
@@ -8,7 +9,9 @@ import { useAuth } from '@/components/auth/auth-context'
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { UNATTRIBUTED } from '@/lib/metrics/resolve-platform'
-import type { PerformanceRow } from '@/lib/metrics/performance'
+import type { PerformanceAccount, PerformanceRow } from '@/lib/metrics/performance'
+import { PanelHeader, panelClass } from '@/components/ui/app-surface'
+import { PLATFORM_BRAND, type SocialPlatform } from '@/components/socials/platform-brand'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { formatRate } from '@/lib/metrics/analytics-summary'
 
@@ -30,11 +33,14 @@ function measured(cell: PerformanceRow['metrics'][keyof PerformanceRow['metrics'
 export function TopPostsPanel({
   rows,
   workspaceId,
+  accounts = [],
   filterLabel,
   onClearFilter,
 }: {
   rows: PerformanceRow[]
   workspaceId: string
+  /** Names the account a row was posted from, when the row carries one. */
+  accounts?: PerformanceAccount[]
   /** Set when the list is narrowed to a heatmap slot. */
   filterLabel?: string
   onClearFilter?: () => void
@@ -90,37 +96,52 @@ export function TopPostsPanel({
     [rows]
   )
 
+  // Bars are scaled to the best rate in the list, so the leader fills its
+  // track and the rest read as fractions of it.
+  const peakRate = top.length ? (top[0].rate as number) : 0
+  const accountFor = (id?: string) => (id ? accounts.find((a) => a.id === id) : undefined)
+
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-[4px] border-[1.5px] border-ink bg-paper shadow-[0_3px_0_0_theme(colors.lift)]">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3.5 border-b-[1.5px] border-ink bg-band px-5 py-[15px]">
-        <h3 className="font-sans text-[15px] font-semibold text-ink">{t('title')}</h3>
-        {filterLabel ? (
-          /* Says what the list is showing AND how to leave. A narrowed panel
-             with no way back is how a reader ends up believing they have four
-             posts. */
-          <button
-            type="button"
-            onClick={onClearFilter}
-            className="flex items-center gap-1.5 rounded-[3px] bg-flame-tint px-2 py-1 font-sans text-[11px] font-semibold text-ink hover:bg-flame/20 transition-colors"
-          >
-            {filterLabel}
-            <X className="h-3 w-3" />
-          </button>
-        ) : (
-          <span className="font-mono text-[9px] font-semibold tracking-[0.122em] text-[#8C857D]">
-            {t('subtitle')}
-          </span>
-        )}
-      </div>
+    <div className={panelClass('flex min-w-0 flex-col overflow-hidden')}>
+      <PanelHeader look="landing"
+        title={t('title')}
+        actions={
+          filterLabel ? (
+            /* Says what the list is showing AND how to leave. A narrowed panel
+               with no way back is how a reader ends up believing they have four
+               posts. */
+            <button
+              type="button"
+              onClick={onClearFilter}
+              className="flex items-center gap-1.5 rounded-[3px] bg-flame-tint px-2 py-1 font-sans text-[11px] font-semibold text-ink hover:bg-flame/20 transition-colors"
+            >
+              {filterLabel}
+              <X className="h-3 w-3" />
+            </button>
+          ) : (
+            <span className="font-mono text-[10px] lowercase tracking-[0.04em] text-[#8C857D]">
+              {t('subtitle')}
+            </span>
+          )
+        }
+      />
 
       {top.length === 0 ? (
         <p className="px-5 py-10 text-center font-sans text-[13px] text-ink-muted">
           {filterLabel ? t('emptyInSlot') : t('empty')}
         </p>
       ) : (
-        <ul className="flex flex-col overflow-auto">
+        <ul className="flex flex-col">
           {top.map((row, i) => {
             const impressions = measured(row.metrics.impressions) ?? measured(row.metrics.reach)
+            const brand = PLATFORM_BRAND[row.platform as SocialPlatform]
+            const account = accountFor(row.accountId)
+            const who =
+              row.platform === UNATTRIBUTED
+                ? t('unattributed')
+                : account?.handle
+                  ? `@${account.handle.replace(/^@/, '')}`
+                  : account?.name ?? getPlatformDisplayName(row.platform)
             return (
               <li key={row.postId} className={i < top.length - 1 ? 'border-b border-rule' : undefined}>
                 <button
@@ -128,46 +149,60 @@ export function TopPostsPanel({
                   onClick={() => openPost(row.postId, row.platform)}
                   disabled={pendingId !== null}
                   title={t('openPost')}
-                  className={`flex w-full items-center gap-4 px-5 py-[13px] text-left transition-colors hover:bg-band focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40 disabled:cursor-wait${
+                  className={`flex w-full items-stretch text-left transition-colors hover:bg-band focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40 disabled:cursor-wait${
                     pendingId === row.postId ? ' opacity-60' : ''
                   }`}
                 >
-                <span className="shrink-0 font-mono text-[11px] font-semibold text-flame tabular-nums">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
+                  <span className="flex w-[44px] shrink-0 items-center justify-center border-r border-rule font-mono text-[11px] text-[#8C857D] tabular-nums sm:w-[56px]">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
 
-                <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-                  <p className="line-clamp-2 font-sans text-[13px] leading-[19px] text-ink">
-                    {row.text || t('untitled')}
-                  </p>
-                  <span className="font-mono text-[10px] text-ink-muted">
-                    {row.platform === UNATTRIBUTED
-                      ? t('unattributed')
-                      : getPlatformDisplayName(row.platform)}
+                  <span className="hidden w-[200px] shrink-0 items-center gap-2 border-r border-rule px-4 md:flex">
+                    {brand && (
+                      <Image src={brand.logo} alt="" width={14} height={14} className="shrink-0" />
+                    )}
+                    <span className="truncate font-sans text-[13px] text-ink">{who}</span>
                   </span>
-                </div>
 
-                <div className="hidden w-[74px] shrink-0 flex-col items-end gap-[2px] sm:flex">
-                  <span className="font-mono text-[13px] font-semibold text-ink tabular-nums">
-                    {impressions === null ? '—' : impressions.toLocaleString()}
+                  <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-4 py-3">
+                    <span className="line-clamp-1 font-sans text-[13px] leading-[19px] text-ink">
+                      {row.text || t('untitled')}
+                    </span>
+                    {/* The account column folds into the line on a phone. */}
+                    <span className="truncate font-mono text-[10px] text-ink-muted md:hidden">{who}</span>
                   </span>
-                  <span className="font-mono text-[8px] tracking-[0.1em] text-[#8C857D]">
-                    {t('impr')}
-                  </span>
-                </div>
 
-                <div className="hidden w-[74px] shrink-0 flex-col items-end gap-[2px] sm:flex">
-                  <span className="font-mono text-[13px] font-semibold text-ink tabular-nums">
-                    {row.engagement === null ? '—' : row.engagement.toLocaleString()}
+                  <span className="hidden w-[96px] shrink-0 flex-col items-end justify-center gap-[2px] border-l border-rule px-4 sm:flex">
+                    <span className="font-mono text-[12px] text-ink tabular-nums">
+                      {impressions === null ? '—' : impressions.toLocaleString()}
+                    </span>
+                    <span className="font-mono text-[8px] tracking-[0.1em] text-[#8C857D]">
+                      {t('impr')}
+                    </span>
                   </span>
-                  <span className="font-mono text-[8px] tracking-[0.1em] text-[#8C857D]">
-                    {t('eng')}
-                  </span>
-                </div>
 
-                <span className="shrink-0 rounded-[3px] bg-flame-tint px-[9px] py-[5px] font-mono text-[12px] font-semibold text-ink tabular-nums">
-                  {formatRate(row.rate)}
-                </span>
+                  <span className="hidden w-[84px] shrink-0 flex-col items-end justify-center gap-[2px] border-l border-rule px-4 sm:flex">
+                    <span className="font-mono text-[12px] text-ink tabular-nums">
+                      {row.engagement === null ? '—' : row.engagement.toLocaleString()}
+                    </span>
+                    <span className="font-mono text-[8px] tracking-[0.1em] text-[#8C857D]">
+                      {t('eng')}
+                    </span>
+                  </span>
+
+                  <span className="flex w-[92px] shrink-0 items-center gap-3 border-l border-rule px-3 sm:w-[220px] sm:px-4">
+                    <span className="hidden h-[6px] flex-1 bg-band sm:block" aria-hidden>
+                      <span
+                        className="block h-full bg-flame"
+                        style={{
+                          width: `${peakRate > 0 ? ((row.rate as number) / peakRate) * 100 : 0}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="ml-auto font-mono text-[12px] font-medium text-ink tabular-nums">
+                      {formatRate(row.rate)}
+                    </span>
+                  </span>
                 </button>
               </li>
             )

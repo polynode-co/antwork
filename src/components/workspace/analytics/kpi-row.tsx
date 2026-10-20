@@ -25,7 +25,7 @@ function formatDelta(delta: Delta): string {
 }
 
 /**
- * A change badge, or nothing.
+ * A change, or nothing.
  *
  * Nothing, deliberately, when there is no comparable baseline — an empty space
  * says "we cannot tell you" where a `0%` would claim "it did not move".
@@ -38,23 +38,17 @@ function DeltaBadge({ delta }: { delta: Delta | null }) {
   return (
     <span
       className={cn(
-        'flex shrink-0 items-center gap-1 rounded-[3px] px-[7px] py-[3px]',
-        up ? 'bg-flame-tint' : 'bg-band'
+        'flex shrink-0 items-center gap-1 pb-1 font-mono text-[11px] font-medium tabular-nums',
+        up ? 'text-ok' : 'text-danger'
       )}
     >
-      <Icon className={cn('h-[11px] w-[11px]', up ? 'text-flame' : 'text-[#B3261E]')} />
-      <span
-        className={cn(
-          'font-mono text-[10px] font-semibold tabular-nums',
-          up ? 'text-ink' : 'text-[#B3261E]'
-        )}
-      >
-        {formatDelta(delta)}
-      </span>
+      <Icon className="h-[11px] w-[11px]" aria-hidden />
+      {formatDelta(delta)}
     </span>
   )
 }
 
+/** One ruled cell. The rules belong to the row, so the cell draws none. */
 function KpiCard({
   label,
   value,
@@ -67,12 +61,12 @@ function KpiCard({
   compare: string
 }) {
   return (
-    <div className="flex flex-1 min-w-0 flex-col gap-[9px] rounded-[4px] border-[1.5px] border-ink bg-paper p-3.5 sm:p-[17px] shadow-[0_3px_0_0_theme(colors.lift)]">
-      <span className="font-mono text-[9px] font-semibold tracking-[0.133em] text-[#8C857D]">
+    <div className="flex min-w-0 flex-col gap-2.5 bg-paper p-4 sm:px-6 sm:py-5">
+      <span className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[#8C857D]">
         {label}
       </span>
-      <div className="flex w-full flex-wrap items-end gap-2.5">
-        <span className="font-sans text-[24px] leading-[24px] sm:text-[30px] sm:leading-[30px] font-bold tracking-[-0.02em] text-ink tabular-nums">
+      <div className="flex w-full flex-wrap items-end gap-x-3 gap-y-1">
+        <span className="font-ibm-plex font-light text-[32px] leading-none sm:text-[44px] tracking-[-0.03em] text-ink tabular-nums">
           {value}
         </span>
         <DeltaBadge delta={delta} />
@@ -102,7 +96,9 @@ export function KpiRow({
   const t = useTranslations('analytics.kpi')
 
   return (
-    <div className="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:flex lg:flex-row">
+    // A 1px gap over a rule-coloured ground draws the rules between cells,
+    // whichever way the grid wraps.
+    <div className="grid w-full grid-cols-2 gap-px border border-rule bg-rule lg:grid-cols-4">
       <KpiCard
         label={t('impressions')}
         value={formatCount(totals.impressions)}

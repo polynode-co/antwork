@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { PanelHeader, panelClass } from '@/components/ui/app-surface'
 import type { EngagementChartDay } from '@/lib/metrics/daily-impressions'
 import { buildTicks, gapFor } from '@/lib/metrics/chart-axis'
 import { ChartTooltip } from '@/components/workspace/analytics/chart-tooltip'
@@ -53,27 +54,28 @@ export function EngagementSeriesChart({ series }: { series: EngagementChartDay[]
   const ticks = React.useMemo(() => buildTicks(series.map((d) => d.date)), [series])
 
   return (
-    <div className="flex h-full min-h-[280px] min-w-0 flex-1 flex-col gap-[18px] rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h3 className="font-sans text-[15px] font-semibold text-ink">{t('title')}</h3>
-          <p className="font-sans text-[12px] text-ink-muted">{t('subtitle')}</p>
-        </div>
-        <div className="flex items-center gap-3.5">
-          {[
-            { key: 'measured', className: 'bg-flame' },
-            { key: 'spanned', className: 'bg-flame opacity-40' },
-            { key: 'unmeasured', className: 'bg-rule' },
-          ].map((item) => (
-            <span key={item.key} className="flex items-center gap-1.5">
-              <span className={cn('h-[9px] w-[9px] rounded-[2px]', item.className)} />
-              <span className="font-mono text-[9px] tracking-[0.067em] text-ink-muted">
-                {t(item.key)}
+    <div className={panelClass('flex h-full min-h-[300px] min-w-0 flex-1 flex-col')}>
+      <PanelHeader look="landing"
+        title={t('title')}
+        actions={
+          <div className="hidden sm:flex items-center gap-3.5">
+            {[
+              { key: 'measured', className: 'bg-flame' },
+              { key: 'spanned', className: 'bg-flame opacity-40' },
+              { key: 'unmeasured', className: 'bg-rule' },
+            ].map((item) => (
+              <span key={item.key} className="flex items-center gap-1.5">
+                <span className={cn('h-[9px] w-[9px] rounded-[2px]', item.className)} />
+                <span className="font-mono text-[9px] tracking-[0.067em] text-ink-muted">
+                  {t(item.key)}
+                </span>
               </span>
-            </span>
-          ))}
-        </div>
-      </div>
+            ))}
+          </div>
+        }
+      />
+      <div className="flex flex-1 flex-col gap-[18px] p-5">
+      <p className="font-sans text-[12px] leading-[1.5] text-ink-muted">{t('subtitle')}</p>
 
       {measuredDays === 0 ? (
         <div className="flex min-h-[120px] flex-1 items-center justify-center">
@@ -83,7 +85,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementChartDay[]
         </div>
       ) : (
         <>
-          <div className="flex min-h-[120px] flex-1 items-end" style={{ gap: `${gapFor(series.length)}px` }}>
+          <div className="flex h-[180px] items-end" style={{ gap: `${gapFor(series.length)}px` }}>
             {series.map((day, index) => {
               const value = day.engagement
               const ratio = peak > 0 && value !== null ? value / peak : 0
@@ -172,6 +174,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementChartDay[]
           </div>
         </>
       )}
+      </div>
     </div>
   )
 }
