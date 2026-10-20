@@ -9,6 +9,7 @@ import { StartLink } from '@/components/marketing/start-link';
 import { cn } from '@/lib/utils';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { useSubscriptionContext } from '@/contexts/subscription-context';
+import { useAuth } from '@/components/auth/auth-context';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 
 type Interval = 'month' | 'year';
@@ -75,7 +76,22 @@ const PAID_PRICES: Record<PaidPlan, { month: string; year: string; yearMonthly: 
 export function PlanCards() {
   const t = useTranslations('aiNative.pricingPage.plans');
   const tPlans = useTranslations('aiNative.pricingPage.plans.current');
-  const { subscription } = useSubscriptionContext();
+  const { subscription, loading: subscriptionLoading } = useSubscriptionContext();
+  const { user, loading: authLoading } = useAuth();
+  // Until we know who is reading, the parts that differ by reader (badges,
+  // buttons, the lines under them) are held invisible rather than drawn as
+  // the public version and then swapped, which flashed "Get Pro" at a payer
+  // for about a second. Invisible, not absent: the layout does not jump, and
+  // the server HTML still carries the links for crawlers.
+  // Never held for long: a load that is skipped (an unverified email) never
+  // reports done, and buttons that never appear are worse than a flash.
+  const [waitedEnough, setWaitedEnough] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaitedEnough(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+  const resolving =
+    !waitedEnough && (authLoading || (user !== null && subscriptionLoading && !subscription));
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
   const tier = plans?.tier ?? null;
   const signedInOnPlans = plans !== null && tier !== 'comped';
@@ -180,12 +196,14 @@ export function PlanCards() {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <span className={EYEBROW}>{t(`${plan}.name`)}</span>
-            {currentBadge(plan)}
-            {highlighted && !currentCard && (
-              <span className="font-mono text-[10px] font-semibold tracking-[1px] uppercase text-flame">
-                {t('builder.badge')}
-              </span>
-            )}
+            <span className={cn(resolving && 'invisible')}>
+              {currentBadge(plan)}
+              {highlighted && !currentCard && (
+                <span className="font-mono text-[10px] font-semibold tracking-[1px] uppercase text-flame">
+                  {t('builder.badge')}
+                </span>
+              )}
+            </span>
           </div>
           <span className="flex items-end gap-1.5 flex-wrap">
             <span className="font-ibm-plex text-[48px] lg:text-[56px] leading-none font-bold tabular-nums text-ink">
@@ -199,7 +217,7 @@ export function PlanCards() {
           <p className="font-sans text-[14px] leading-[1.5] text-ink-soft">{t(`${plan}.tagline`, PRICING_VARS)}</p>
         </div>
         <FeatureList tone="paid" items={features} />
-        <div className="mt-auto flex flex-col gap-2">
+        <div className={cn('mt-auto flex flex-col gap-2', resolving && 'invisible')}>
           <Link
             href={action.href}
             className={raisedClass(
@@ -233,7 +251,7 @@ export function PlanCards() {
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <span className={EYEBROW}>{t('free.name')}</span>
-              {currentBadge('free')}
+              <span className={cn(resolving && 'invisible')}>{currentBadge('free')}</span>
             </div>
             <span className="flex items-end gap-1.5">
               <span className="font-ibm-plex text-[48px] lg:text-[56px] leading-none font-bold tabular-nums text-[#2F7D4F]">
@@ -250,7 +268,7 @@ export function PlanCards() {
               t(`free.features.${key}`, PRICING_VARS)
             )}
           />
-          <div className="mt-auto flex flex-col gap-2">
+          <div className={cn('mt-auto flex flex-col gap-2', resolving && 'invisible')}>
             {plans && tier !== 'comped' ? (
               <Link
                 href="/billing"
