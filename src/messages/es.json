@@ -8201,7 +8201,7 @@
         "perMonth": "/mes",
         "perYear": "/año",
         "billedMonthly": "Pago mensual. Cancela cuando quieras.",
-        "billedYearly": "{monthly} $ al mes, pago anual",
+        "billedYearly": "Facturado {total} $ al año",
         "free": {
           "name": "Gratis",
           "tagline": "Para una página o una marca que publica unas veces por semana.",
@@ -9712,7 +9712,7 @@
       "monthly": "Mensual",
       "yearly": "Anual",
       "perMonth": "${price} al mes",
-      "perYear": "${price} al año",
+      "perYear": "${price} al mes, facturado ${total} al año",
       "yearlySaving": "El pago anual tiene un {yearlySave}% de descuento sobre el mensual.",
       "builder": {
         "name": "Pro",
@@ -9837,6 +9837,17 @@
         "portalFailed": "No se pudo abrir la facturación. Inténtalo de nuevo en un momento.",
         "updated": "Tu plan está actualizado."
       }
+    },
+    "switch": {
+      "title": "¿Cambiar a {plan}?",
+      "chargeToday": "Stripe cobra {amount} hoy en la tarjeta que ya usas: la diferencia por lo que queda de este periodo de facturación.",
+      "creditToday": "Recibes un crédito de {amount} por lo que queda de este periodo, que se descuenta de tu próxima factura.",
+      "nothingToday": "Hoy no se cobra nada. El nuevo precio empieza con tu próxima factura.",
+      "chargeUnknown": "Stripe cobra o abona la diferencia por lo que queda de este periodo, en la tarjeta que ya usas.",
+      "paused": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}}, sin borrarse, para que sigan activas {limit}.",
+      "confirm": "Cambiar a {plan}",
+      "cancel": "Mantener mi plan actual",
+      "working": "Un momento…"
     }
   }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { PLANS, type PaidPlan, type PlanTier } from '@/lib/billing/entitlements';
@@ -9,6 +9,8 @@ import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
 import { reportClientFailure } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
+import { useSubscription } from '@/hooks/use-subscription';
+import { formatMinor, useSwitchPreview } from './use-switch-preview';
 import {
   Dialog,
   DialogContent,
@@ -71,7 +73,13 @@ export function PlanUpgradeDialog({
   const offered: PaidPlan[] = onBuilder ? ['business'] : ['builder', 'business'];
   const pick = () => (onBuilder ? 'business' : (initialPlan ?? recommendedPlan(reason, accountsHeld)));
   const [plan, setPlan] = useState<PaidPlan>(pick);
-  const [interval, setBillingInterval] = useState<'month' | 'year'>('month');
+  const { subscription } = useSubscription();
+  // A payer switching plan keeps the billing period they are on: the switch
+  // moves every item on the subscription to the interval it is sent.
+  const currentInterval = subscription?.plans?.proInterval ?? null;
+  const [interval, setBillingInterval] = useState<'month' | 'year'>(currentInterval ?? 'month');
+  const tSwitch = useTranslations('plans.switch');
+  const locale = useLocale();
   const [busy, setBusy] = useState(false);
 
   // The reason can change while the dialog stays mounted (the sidebar meter).
@@ -84,7 +92,7 @@ export function PlanUpgradeDialog({
     if (!user) return;
     setBusy(true);
     try {
-      await startProCheckout(user, plan, interval, returnPath);
+      await startProCheckout(user, plan, onBuilder ? (currentInterval ?? interval) : interval, returnPath);
     } catch (error) {
       reportClientFailure(error, 'billing.pro_checkout');
       toast.error(t('failed'));
@@ -108,7 +116,7 @@ export function PlanUpgradeDialog({
         <span className="font-mono text-[12px] text-ink-soft">
           {interval === 'month'
             ? t('perMonth', { price: usd(figures.monthlyUsd) })
-            : t('perYear', { price: usd(figures.yearlyUsd) })}
+            : t('perYear', { price: usd(figures.yearlyUsd / 12), total: usd(figures.yearlyUsd) })}
         </span>
         <ul className="mt-1 font-sans text-[12px] leading-[1.45] text-ink list-disc pl-4">
           <li>{t(`${value}.accounts`, PLAN_COPY_VARS)}</li>
@@ -118,6 +126,27 @@ export function PlanUpgradeDialog({
         </ul>
       </button>
     );
+  };
+
+  // On Pro this dialog is the confirm step: the switch charges the saved card
+  // at once, so it says what Stripe will take today.
+  const preview = useSwitchPreview(open && onBuilder, plan, currentInterval ?? interval);
+  const SwitchCharge = () => {
+    let text: string;
+    if (preview.state === 'ready') {
+      const amount = formatMinor(preview.amountDue, preview.currency, locale);
+      text =
+        preview.amountDue > 0
+          ? tSwitch('chargeToday', { amount })
+          : preview.amountDue < 0
+            ? tSwitch('creditToday', { amount })
+            : tSwitch('nothingToday');
+    } else if (preview.state === 'failed') {
+      text = tSwitch('chargeUnknown');
+    } else {
+      text = tSwitch('working');
+    }
+    return <p className="font-sans text-[12px] leading-[1.5] text-ink-soft">{text}</p>;
   };
 
   const intervalOption = (value: 'month' | 'year') => {
@@ -155,7 +184,7 @@ export function PlanUpgradeDialog({
         {interval === 'year' && !onBuilder && (
           <p className="font-mono text-[11px] text-ink-muted">{t('yearlySaving', PLAN_COPY_VARS)}</p>
         )}
-        {onBuilder && <p className="font-sans text-[12px] text-ink-soft">{t('switchNote')}</p>}
+        {onBuilder && <SwitchCharge />}
         <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
           <RaisedButton
             variant="primary"

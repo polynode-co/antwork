@@ -76,13 +76,17 @@ describe('the Pro and Business prices are the ones Stripe charges', () => {
     expect(cents(resource)).toBe(Math.round(usd * 100))
   })
 
-  it('makes every yearly price exactly the stated discount off twelve months', () => {
+  it('makes every yearly price the stated discount, in whole dollars', () => {
+    // A plan's yearly price is twelve whole-dollar months at the discount, so
+    // the card can lead with a round monthly figure; the extra account, which
+    // is quoted per year, rounds the year instead.
     const off = 1 - PLANS.yearlyDiscountPercent / 100
     expect(PLANS.yearlyDiscountPercent).toBe(20)
-    expect(Math.round(PLANS.builder.yearlyUsd * 100)).toBe(Math.round(PLANS.builder.monthlyUsd * 12 * off * 100))
-    expect(Math.round(PLANS.business.yearlyUsd * 100)).toBe(Math.round(PLANS.business.monthlyUsd * 12 * off * 100))
-    expect(Math.round(PLANS.business.extraAccountYearlyUsd * 100)).toBe(
-      Math.round(PLANS.business.extraAccountMonthlyUsd * 12 * off * 100)
+    for (const plan of [PLANS.builder, PLANS.business]) {
+      expect(plan.yearlyUsd).toBe(Math.round(plan.monthlyUsd * off) * 12)
+    }
+    expect(PLANS.business.extraAccountYearlyUsd).toBe(
+      Math.round(PLANS.business.extraAccountMonthlyUsd * 12 * off)
     )
   })
 })
@@ -98,10 +102,10 @@ describe('the advertised price is the charged price', () => {
       builderYearlyMonthly: '12',
       business: PLANS.business.accounts,
       businessPrice: '29',
-      businessYearly: '278.40',
-      businessYearlyMonthly: '23.20',
+      businessYearly: '276',
+      businessYearlyMonthly: '23',
       extra: '3',
-      extraYearly: '28.80',
+      extraYearly: '29',
       yearlySave: 20,
       trial: PLANS.trialDays,
     })
@@ -298,7 +302,7 @@ describe('pricing copy ships in both locales', () => {
     expect(page.plans.business.features.accounts).toContain('{business}')
     expect(page.plans.business.features.extraMonthly).toContain('{extra}')
     expect(page.plans.business.features.extraYearly).toContain('{extraYearly}')
-    expect(page.plans.billedYearly).toContain('{monthly}')
+    expect(page.plans.billedYearly).toContain('{total}')
     expect(page.plans.finePrint.trialTitle).toContain('{trial}')
     expect(page.plans.finePrint.extraBody).toContain('{extra}')
     expect(page.faq.q2.a).toContain('{builderPrice}')

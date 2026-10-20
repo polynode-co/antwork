@@ -179,14 +179,12 @@ export function PlanCards() {
           </div>
           <span className="flex items-end gap-1.5 flex-wrap">
             <span className="font-ibm-plex text-[48px] lg:text-[56px] leading-none font-bold tabular-nums text-ink">
-              ${yearly ? price.year : price.month}
+              ${yearly ? price.yearMonthly : price.month}
             </span>
-            <span className="font-sans text-[14px] lg:text-[16px] text-ink-soft pb-1">
-              {yearly ? t('perYear') : t('perMonth')}
-            </span>
+            <span className="font-sans text-[14px] lg:text-[16px] text-ink-soft pb-1">{t('perMonth')}</span>
           </span>
           <span className="font-sans text-[12.5px] text-[#8C857D] min-h-[18px]">
-            {yearly ? t('billedYearly', { monthly: price.yearMonthly }) : t('billedMonthly')}
+            {yearly ? t('billedYearly', { total: price.year }) : t('billedMonthly')}
           </span>
           <p className="font-sans text-[14px] leading-[1.5] text-ink-soft">{t(`${plan}.tagline`, PRICING_VARS)}</p>
         </div>

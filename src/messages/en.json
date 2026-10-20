@@ -8201,7 +8201,7 @@
         "perMonth": "/month",
         "perYear": "/year",
         "billedMonthly": "Billed monthly. Cancel any time.",
-        "billedYearly": "${monthly} a month, billed yearly",
+        "billedYearly": "Billed ${total} a year",
         "free": {
           "name": "Free",
           "tagline": "For a page or a brand posting a few times a week.",
@@ -9712,7 +9712,7 @@
       "monthly": "Monthly",
       "yearly": "Yearly",
       "perMonth": "${price} a month",
-      "perYear": "${price} a year",
+      "perYear": "${price} a month, billed ${total} a year",
       "yearlySaving": "Yearly is {yearlySave}% off monthly.",
       "builder": {
         "name": "Pro",
@@ -9837,6 +9837,17 @@
         "portalFailed": "Could not open billing. Try again in a moment.",
         "updated": "Your plan is updated."
       }
+    },
+    "switch": {
+      "title": "Switch to {plan}?",
+      "chargeToday": "Stripe charges {amount} today on the card you already use: the difference for the rest of this billing period.",
+      "creditToday": "You get a {amount} credit for the rest of this billing period, taken off your next invoice.",
+      "nothingToday": "Nothing is charged today. The new price starts with your next invoice.",
+      "chargeUnknown": "Stripe charges or credits the difference for the rest of this billing period, on the card you already use.",
+      "paused": "{count, plural, one {Your newest account will be paused} other {Your # newest accounts will be paused}}, not deleted, so {limit} stay active.",
+      "confirm": "Switch to {plan}",
+      "cancel": "Keep my current plan",
+      "working": "One moment…"
     }
   }
 }

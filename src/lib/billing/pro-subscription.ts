@@ -163,24 +163,12 @@ export async function createProCheckoutSession(input: {
   return { url: session.url, sessionId: session.id };
 }
 
-/**
- * Move a live subscription between Pro and Business, or between monthly
- * and yearly, or both. Prorated by Stripe. Every item on one subscription
- * shares its interval, so the extra-account item moves with the plan item.
- * Going down to Pro drops the extra-account item, and the sync below
- * pauses accounts above Pro's 3; going up restores them and adds extras.
- * Without `toInterval` the interval stays as it is.
- */
-export async function changePaidPlan(
-  userId: string,
-  user: Record<string, unknown>,
+/** The item changes that move `subscription` to `plan` on `interval`. */
+function planChangeItems(
+  subscription: Stripe.Subscription,
   plan: PaidPlan,
   toInterval?: ProInterval
-): Promise<void> {
-  const stripe = stripeClient();
-  const subscription = await retryStripeCall(() =>
-    stripe.subscriptions.retrieve(user.proSubscriptionId as string)
-  );
+): { items: Stripe.SubscriptionUpdateParams.Item[]; interval: ProInterval } {
   const planItem = subscription.items.data.find((item) =>
     isPaidPlan(plansPriceKind(item.price.id)?.item)
   );
@@ -199,6 +187,28 @@ export async function changePaidPlan(
         : { id: extraItem.id, price: getExtraAccountPriceId(interval) }
     );
   }
+  return { items, interval };
+}
+
+/**
+ * Move a live subscription between Pro and Business, or between monthly
+ * and yearly, or both. Prorated by Stripe. Every item on one subscription
+ * shares its interval, so the extra-account item moves with the plan item.
+ * Going down to Pro drops the extra-account item, and the sync below
+ * pauses accounts above Pro's 3; going up restores them and adds extras.
+ * Without `toInterval` the interval stays as it is.
+ */
+export async function changePaidPlan(
+  userId: string,
+  user: Record<string, unknown>,
+  plan: PaidPlan,
+  toInterval?: ProInterval
+): Promise<void> {
+  const stripe = stripeClient();
+  const subscription = await retryStripeCall(() =>
+    stripe.subscriptions.retrieve(user.proSubscriptionId as string)
+  );
+  const { items, interval } = planChangeItems(subscription, plan, toInterval);
 
   const updated = await retryStripeCall(() =>
     stripe.subscriptions.update(subscription.id, {
@@ -210,6 +220,32 @@ export async function changePaidPlan(
   // The webhook would do this too; doing it now means the page the user
   // returns to already shows the new plan.
   await syncProSubscription(updated);
+}
+
+/**
+ * What switching a live subscription to `plan` on `interval` would charge
+ * today, from Stripe's own proration preview, so the confirm step can say the
+ * amount instead of "the difference". Negative is a credit for the next
+ * invoice. Changes nothing.
+ */
+export async function previewPaidPlanChange(
+  user: Record<string, unknown>,
+  plan: PaidPlan,
+  interval: ProInterval
+): Promise<{ amountDue: number; currency: string }> {
+  const stripe = stripeClient();
+  const subscription = await retryStripeCall(() =>
+    stripe.subscriptions.retrieve(user.proSubscriptionId as string)
+  );
+  const { items } = planChangeItems(subscription, plan, interval);
+  const preview = await retryStripeCall(() =>
+    stripe.invoices.createPreview({
+      customer: subscription.customer as string,
+      subscription: subscription.id,
+      subscription_details: { items, proration_behavior: 'create_prorations' },
+    })
+  );
+  return { amountDue: preview.amount_due ?? preview.total, currency: preview.currency };
 }
 
 /**

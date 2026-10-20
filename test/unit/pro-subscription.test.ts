@@ -70,6 +70,7 @@ const stripeCalls: string[] = []
 let liveSubscription: Record<string, unknown> = { id: 'sub_1', items: { data: [] } }
 let subscriptionUpdates: Array<Record<string, unknown>> = []
 let listedSubscriptions: Array<Record<string, unknown>> = []
+const previewCalls: Array<Record<string, unknown>> = []
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
     subscriptions: {
@@ -95,6 +96,12 @@ jest.mock('stripe', () =>
               .map((item) => ({ id: item.id, price: { id: item.price }, current_period_end: 1_900_000_000 })),
           },
         }
+      },
+    },
+    invoices: {
+      createPreview: async (params: Record<string, unknown>) => {
+        previewCalls.push(params)
+        return { amount_due: 1400, total: 1400, currency: 'usd' }
       },
     },
     subscriptionItems: {
@@ -124,6 +131,7 @@ jest.mock('@/lib/billing/plans-price-ids', () => {
 
 import {
   changePaidPlan,
+  previewPaidPlanChange,
   refreshProSubscription,
   setPaidPlanCancellation,
   enforcePlanAccountLimit,
@@ -384,5 +392,27 @@ describe('refreshProSubscription', () => {
     listedSubscriptions = [listed('sub_accounts', 'active', 1, 'u1', 'account_billing')]
     expect(await refreshProSubscription('u1')).toBe(false)
     expect(userUpdates).toHaveLength(0)
+  })
+})
+
+describe('previewPaidPlanChange', () => {
+  it("asks Stripe for the same item changes the switch would make, and changes nothing", async () => {
+    liveSubscription = {
+      id: 'sub_1',
+      customer: 'cus_1',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_builder_m' } }] },
+    }
+    const result = await previewPaidPlanChange(
+      { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' },
+      'business',
+      'month'
+    )
+    expect(result).toEqual({ amountDue: 1400, currency: 'usd' })
+    expect(previewCalls.at(-1)).toMatchObject({
+      customer: 'cus_1',
+      subscription: 'sub_1',
+      subscription_details: { items: [{ id: 'si_plan', price: 'price_business_m' }] },
+    })
+    expect(subscriptionUpdates).toHaveLength(0)
   })
 })

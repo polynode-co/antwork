@@ -46,7 +46,7 @@ export const INTL_SCOPES = {
   dataDeletionStatus: ['toasts.common'],
   featuresAiContent: [],
   featuresScheduling: ['aiNative.calendarDemo'],
-  pricing: ['aiNative.pricingPage', 'plans.upgrade'],
+  pricing: ['aiNative.pricingPage', 'plans.upgrade', 'plans.switch'],
   solutions: ['solutionLinks'],
   login: ['aiNative.hero', 'login'],
   authReviewer: ['reviewerAccess'],

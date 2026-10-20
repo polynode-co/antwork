@@ -2,9 +2,9 @@ import { PLANS } from './entitlements';
 
 /**
  * A dollar amount as copy shows it: whole dollars bare (`15`), anything else
- * with cents (`278.40`). Yearly prices are 20% off and land on cents, which a
- * bare number would print as `278.4`. A string, so ICU copy prints it as is
- * rather than localising the decimal point.
+ * with cents (`2.50`), never `2.5`. Every plan price is whole dollars today
+ * (`pricing-limits.test.ts`); this keeps a future one from printing badly. A
+ * string, so ICU copy prints it as is rather than localising it.
  */
 export function usd(amount: number): string {
   return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);

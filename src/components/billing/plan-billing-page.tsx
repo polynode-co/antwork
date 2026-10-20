@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { PlanSwitchConfirm } from './plan-switch-confirm';
 
 type PlanKey = 'free' | PaidPlan;
 const PLAN_KEYS: PlanKey[] = ['free', 'builder', 'business'];
@@ -53,6 +54,8 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   const [interval, setBillingInterval] = useState<'month' | 'year'>(plans.proInterval ?? 'month');
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmFree, setConfirmFree] = useState(false);
+  // A live plan switching in place charges the saved card, so it confirms first.
+  const [switchTo, setSwitchTo] = useState<PaidPlan | null>(null);
   const params = useSearchParams();
 
   // Ask Stripe on every visit rather than trusting the webhook to have
@@ -203,7 +206,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     return (
       <RaisedButton
         variant={key === 'builder' && !paid ? 'primary' : 'neutral'}
-        onClick={() => choose(key)}
+        onClick={() => (paid ? setSwitchTo(key) : choose(key))}
         disabled={busy !== null || !user}
         className="w-full justify-center px-4 py-2.5 text-[13px] font-semibold"
       >
@@ -340,7 +343,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
                 <span className="font-sans text-[20px] font-semibold text-ink tabular-nums">
                   {figures
                     ? interval === 'year'
-                      ? tUpgrade('perYear', { price: usd(figures.yearlyUsd) })
+                      ? tUpgrade('perYear', { price: usd(figures.yearlyUsd / 12), total: usd(figures.yearlyUsd) })
                       : tUpgrade('perMonth', { price: usd(figures.monthlyUsd) })
                     : t('cards.freePrice')}
                 </span>
@@ -356,6 +359,20 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
         </div>
         <p className="font-sans text-[12px] text-ink-soft">{t('cards.note', PLAN_COPY_VARS)}</p>
       </section>
+
+      {switchTo && (
+        <PlanSwitchConfirm
+          open
+          onOpenChange={(open) => {
+            if (!open) setSwitchTo(null);
+          }}
+          plan={switchTo}
+          interval={interval}
+          accountsHeld={plans.accountsUsed + plans.accountsPaused}
+          busy={busy === switchTo}
+          onConfirm={() => choose(switchTo)}
+        />
+      )}
 
       <Dialog open={confirmFree} onOpenChange={setConfirmFree}>
         <DialogContent className="max-w-md">
