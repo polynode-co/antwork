@@ -13,6 +13,7 @@ import {
   type KpiTotals,
 } from '@/lib/metrics/analytics-summary'
 import { ACTION_FIELDS } from '@/lib/metrics/metric-model'
+import { formatDuration } from '@/lib/metrics/format-duration'
 
 const DASH = '—'
 
@@ -136,7 +137,8 @@ export function KpiRow({
 }
 
 /**
- * The action counters: saves, link clicks, profile visits, follows.
+ * The action counters: saves, link clicks, profile visits, follows, and the
+ * time watched.
  *
  * These add across platforms, unlike the reach family, because a link click
  * is the same act everywhere. What does NOT hold everywhere is coverage, so
@@ -152,18 +154,21 @@ export function ActionKpiRow({
 }) {
   const t = useTranslations('analytics.kpi')
   const fields = ACTION_FIELDS.filter((f) => totals.actions[f].reportable)
-  if (fields.length === 0) return null
+  // Watch time rides in the same row: it is counted the same way, and it is
+  // the number a video-first account (YouTube, reels) actually lives by.
+  const watch = totals.watchTime?.reportable ? totals.watchTime : null
+  if (fields.length === 0 && !watch) return null
 
-  const caption = (field: ActionField): string => {
-    const { total, platforms } = totals.actions[field]
-    if (total === null) return t('notReportedYet')
-    return t('fromPlatforms', { platforms: platforms.map(getPlatformDisplayName).join(', ') })
-  }
+  const describe = ({ total, platforms }: { total: number | null; platforms: string[] }): string =>
+    total === null
+      ? t('notReportedYet')
+      : t('fromPlatforms', { platforms: platforms.map(getPlatformDisplayName).join(', ') })
+  const caption = (field: ActionField): string => describe(totals.actions[field])
 
   return (
     // Ruled like the headline row above it. Column count follows the cards
     // that are drawn, which is one to four depending on the platforms in view.
-    <div className="grid w-full grid-cols-2 gap-px border border-rule bg-rule lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+    <div className="grid w-full grid-cols-2 gap-px border border-rule bg-rule lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
       {fields.map((field) => (
         <KpiCard
           key={field}
@@ -173,6 +178,14 @@ export function ActionKpiRow({
           compare={caption(field)}
         />
       ))}
+      {watch && (
+        <KpiCard
+          label={t('watchTime')}
+          value={watch.total === null ? DASH : formatDuration(watch.total)}
+          delta={deltas.watchTime}
+          compare={describe(watch)}
+        />
+      )}
     </div>
   )
 }

@@ -58,24 +58,33 @@ export interface KpiTotals {
   platforms: string[];
   /** Saves, link clicks, profile visits and follows. See `ActionTotal`. */
   actions: Record<ActionField, ActionTotal>;
+  /**
+   * Seconds watched, summed like an action: a second of video watched is the
+   * same on YouTube and on an Instagram reel. Only platforms that measured it
+   * count, and the card names them.
+   */
+  watchTime: ActionTotal;
+}
+
+/** One cumulative field summed across the platforms that measured it. */
+function summariseField(platforms: PlatformSummary[], field: ActionField | 'watchTimeSeconds'): ActionTotal {
+  let total: number | null = null;
+  const contributing: string[] = [];
+  let reportable = false;
+  for (const summary of platforms) {
+    if (capabilityFor(summary.platform, field)?.supported) reportable = true;
+    const value = summary.totals[field];
+    if (typeof value === 'number') {
+      total = (total ?? 0) + value;
+      contributing.push(summary.platform);
+    }
+  }
+  return { total, platforms: contributing, reportable: reportable || total !== null };
 }
 
 function summariseActions(platforms: PlatformSummary[]): Record<ActionField, ActionTotal> {
   const out = {} as Record<ActionField, ActionTotal>;
-  for (const field of ACTION_FIELDS) {
-    let total: number | null = null;
-    const contributing: string[] = [];
-    let reportable = false;
-    for (const summary of platforms) {
-      if (capabilityFor(summary.platform, field)?.supported) reportable = true;
-      const value = summary.totals[field];
-      if (typeof value === 'number') {
-        total = (total ?? 0) + value;
-        contributing.push(summary.platform);
-      }
-    }
-    out[field] = { total, platforms: contributing, reportable: reportable || total !== null };
-  }
+  for (const field of ACTION_FIELDS) out[field] = summariseField(platforms, field);
   return out;
 }
 
@@ -111,6 +120,7 @@ export function summariseKpis(platforms: PlatformSummary[]): KpiTotals {
     bases: [...bases],
     platforms: platforms.map((p) => p.platform),
     actions: summariseActions(platforms),
+    watchTime: summariseField(platforms, 'watchTimeSeconds'),
   };
 }
 
@@ -126,6 +136,7 @@ export interface KpiDeltas {
   rate: Delta | null;
   posts: Delta | null;
   actions: Record<ActionField, Delta | null>;
+  watchTime: Delta | null;
 }
 
 const noActionDeltas = (): Record<ActionField, Delta | null> =>
@@ -140,16 +151,15 @@ const noActionDeltas = (): Record<ActionField, Delta | null> =>
  */
 export function kpiDeltas(current: KpiTotals, previous: KpiTotals | null): KpiDeltas {
   if (!previous) {
-    return { impressions: null, engagements: null, rate: null, posts: null, actions: noActionDeltas() };
+    return { impressions: null, engagements: null, rate: null, posts: null, actions: noActionDeltas(), watchTime: null };
   }
+  // Only between like and like: if the set of counting platforms changed, the
+  // "change" is partly a platform starting or stopping to report.
+  const likeForLike = (cur: ActionTotal | undefined, prev: ActionTotal | undefined): Delta | null =>
+    cur && prev && cur.platforms.join() === prev.platforms.join() ? percentDelta(cur.total, prev.total) : null;
   const actions = noActionDeltas();
   for (const field of ACTION_FIELDS) {
-    // Only between like and like: if the set of counting platforms changed,
-    // the "change" is partly a platform starting or stopping to report.
-    const cur = current.actions?.[field];
-    const prev = previous.actions?.[field];
-    const sameSource = cur && prev && cur.platforms.join() === prev.platforms.join();
-    actions[field] = sameSource ? percentDelta(cur.total, prev.total) : null;
+    actions[field] = likeForLike(current.actions?.[field], previous.actions?.[field]);
   }
   return {
     impressions: percentDelta(current.impressions, previous.impressions),
@@ -162,6 +172,7 @@ export function kpiDeltas(current: KpiTotals, previous: KpiTotals | null): KpiDe
         : null,
     posts: { kind: 'absolute', value: current.posts - previous.posts },
     actions,
+    watchTime: likeForLike(current.watchTime, previous.watchTime),
   };
 }
 

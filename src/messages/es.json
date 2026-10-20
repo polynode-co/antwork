@@ -2233,7 +2233,8 @@
         "linkClicks": "CLICS EN ENLACES",
         "profileVisits": "VISITAS AL PERFIL",
         "follows": "NUEVOS SEGUIDORES"
-      }
+      },
+      "watchTime": "Tiempo de visualización"
     },
     "daily": {
       "title": "Visualizaciones por día",

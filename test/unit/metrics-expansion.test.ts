@@ -332,6 +332,15 @@ describe('analytics surfaces', () => {
     expect(kpiDeltas(cur, fewer).actions.linkClicks).toBeNull()
   })
 
+  it('sums watch time across the platforms that measured it, and compares like with like', () => {
+    const cur = summariseKpis([summary('youtube', { watchTimeSeconds: 900 }), summary('instagram', { watchTimeSeconds: 300 })])
+    expect(cur.watchTime).toEqual({ total: 1200, platforms: ['youtube', 'instagram'], reportable: true })
+    const prev = summariseKpis([summary('youtube', { watchTimeSeconds: 400 }), summary('instagram', { watchTimeSeconds: 200 })])
+    expect(kpiDeltas(cur, prev).watchTime).toEqual({ kind: 'percent', value: 1 })
+    expect(kpiDeltas(cur, summariseKpis([summary('youtube', { watchTimeSeconds: 400 })])).watchTime).toBeNull()
+    expect(summariseKpis([summary('x', {})]).watchTime.reportable).toBe(false)
+  })
+
   it('exports the new counters, blank when not measured', () => {
     const csv = buildAnalyticsCsv([{
       postId: 'p', platform: 'instagram', text: 't', publishedAt: null, engagement: null, rate: null, degraded: [],
