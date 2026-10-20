@@ -29,6 +29,10 @@ from pydantic import BaseModel, WithJsonSchema
 from app import analytics
 from app.analytics import errors, events, mcp_sdk
 from app.config import AGENT_PUBLIC_URL
+from app.firestore.account_metrics import (
+    get_follower_summaries,
+    get_workspace_follower_history,
+)
 from app.firestore.posts import (
     UNMEASURED_RETRY_PLATFORMS,
     append_media_to_post,
@@ -1458,6 +1462,10 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     payment are listed apart in `pendingPaymentAccounts`. Connecting a new
     account is get_connection_urls.
 
+    `followers` is the latest daily count (`count`, `asOf`) and its net
+    `change` since `changeSince` over the last 30 days; a null `count` comes
+    with a `state`/`reason` (e.g. awaiting_permission), never a 0.
+
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
@@ -1492,6 +1500,20 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
         )
         if url:
             acct["reauthUrl"] = url
+
+    # From the daily snapshots; no platform is called here.
+    try:
+        followers = await asyncio.to_thread(
+            get_follower_summaries, [a.get("id", "") for a in accounts if a.get("id")]
+        )
+    except Exception:
+        # error-reporting: log-only — best-effort enrichment; the account
+        # list is the answer and stands without follower counts
+        logger.warning("[MCP list_social_accounts] follower summaries unavailable", exc_info=True)
+        followers = {}
+    for acct in accounts:
+        if acct.get("id") in followers:
+            acct["followers"] = followers[acct["id"]]
 
     result: dict[str, Any] = {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid}
     # Accounts connected past the allowance and not yet paid for are
@@ -2405,6 +2427,9 @@ async def get_engagement_history(
     `platformTotals`, `rangeTotals`, `startDate` / `endDate`. A `message`
     saying there is no daily data yet is the answer for any `days` value.
 
+    `followers` is a second table, one row per (date, account): followers,
+    dailyChange, approximate, unavailableReason (null followers, never 0).
+
     With `post_id`, one post instead: cumulative* and daily* columns per
     platform, `spanDays` (a daily value can cover several days) and
     `unreadableFields`; without `days`, its whole history.
@@ -2431,6 +2456,7 @@ async def get_engagement_history(
     except Exception as e:
         logger.error("[MCP get_engagement_history] Error: %s", e, exc_info=True)
         return {"error": f"Failed to fetch engagement history (days={days})."}
+    followers = await _follower_history_table(wid, days)
 
     series = data.get("series", [])
     platforms_list = data.get("platforms") or []
@@ -2456,6 +2482,7 @@ async def get_engagement_history(
                     "The daily rollup runs once per day — historical data accumulates from when "
                     "your posts started being tracked. Use get_performance for lifetime totals."
                 ),
+                "followers": followers,
             },
             wid,
         )
@@ -2534,9 +2561,43 @@ async def get_engagement_history(
             "platforms": platforms_list,
             "platformTotals": data.get("platformTotals") or {},
             "rangeTotals": data.get("rangeTotals") or {},
+            "followers": followers,
         },
         wid,
     )
+
+
+# The `followers` table in get_engagement_history: a separate table so the
+# engagement rows above keep their own columns.
+_FOLLOWER_HISTORY_FIELDS: list[tuple[str, str]] = [
+    ("date", "DATE"),
+    ("accountId", "STRING"),
+    ("accountName", "STRING"),
+    ("platform", "STRING"),
+    # Null when the platform gave no count that day; see unavailableReason.
+    ("followers", "INTEGER"),
+    # Against the account's previous counted day in the window.
+    ("dailyChange", "INTEGER"),
+    # YouTube rounds subscriber counts to three significant figures.
+    ("approximate", "BOOL"),
+    ("unavailableReason", "STRING"),
+]
+
+
+async def _follower_history_table(wid: str, days: int) -> dict[str, Any]:
+    """Daily follower counts per active account, as a `{schema, rows, rowCount}` table."""
+    try:
+        accounts = peek_social_accounts(wid)
+        if accounts is None:
+            accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+            cache_social_accounts(wid, accounts)
+        rows = await asyncio.to_thread(get_workspace_follower_history, wid, accounts, days=days)
+    except Exception:
+        # error-reporting: log-only — a second table beside the engagement
+        # rows; an empty one is returned and the engagement answer stands
+        logger.warning("[MCP get_engagement_history] follower history unavailable", exc_info=True)
+        rows = []
+    return _to_tabular(_FOLLOWER_HISTORY_FIELDS, rows)
 
 
 @mcp.tool(annotations=_annot("Get post by ID", read_only=True))

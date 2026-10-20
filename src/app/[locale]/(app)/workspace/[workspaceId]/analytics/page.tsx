@@ -29,6 +29,8 @@ import {
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
 import type { EngagementChartDay, ImpressionsDay } from '@/lib/metrics/daily-impressions'
 import { EngagementSeriesChart } from '@/components/workspace/analytics/engagement-series-chart'
+import { FollowersPanel } from '@/components/workspace/analytics/followers-panel'
+import type { FollowerAccountSeries } from '@/lib/metrics/follower-series'
 
 /**
  * The route returns the lifetime performance rows plus the per-day engagement
@@ -86,6 +88,7 @@ export default function AnalyticsPage() {
   const [data, setData] = React.useState<AnalyticsResponse | null>(null)
   const [accountOptions, setAccountOptions] = React.useState<WorkspacePerformance['accounts']>([])
   const [state, setState] = React.useState<'idle' | 'loading' | 'error'>('idle')
+  const [followers, setFollowers] = React.useState<FollowerAccountSeries[]>([])
 
   const workspaceId = currentWorkspace?.id
 
@@ -124,6 +127,37 @@ export default function AnalyticsPage() {
       }
     })()
 
+    return () => {
+      cancelled = true
+    }
+  }, [workspaceId, user, range.from, range.to, filter.platform, filter.accountId])
+
+  // Followers come from their own route: they exist before anything is
+  // published, and a failure there costs this one panel, never the page.
+  React.useEffect(() => {
+    if (!workspaceId || !user) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const token = await user.getIdToken()
+        const res = await fetch(
+          `/api/workspace/${workspaceId}/analytics/followers?${new URLSearchParams({
+            from: range.from,
+            to: range.to,
+            ...(filter.accountId ? { accountId: filter.accountId } : {}),
+            ...(filter.platform ? { platform: filter.platform } : {}),
+          })}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        )
+        if (!res.ok) throw new Error(`followers ${res.status}`)
+        const json = (await res.json()) as { accounts?: FollowerAccountSeries[] }
+        if (!cancelled) setFollowers(json.accounts ?? [])
+      } catch {
+        // error-reporting: log-only — the panel hides; the route reports its
+        // own failures via serverErrorResponse
+        if (!cancelled) setFollowers([])
+      }
+    })()
     return () => {
       cancelled = true
     }
@@ -290,6 +324,9 @@ export default function AnalyticsPage() {
         />
       )}
 
+      {/* Followers do not wait for a first post. */}
+      {data && platforms.length === 0 && state !== 'error' && <FollowersPanel accounts={followers} />}
+
       {platforms.length > 0 && kpis && deltas && heatmap && (
         <>
           <KpiRow totals={kpis} deltas={deltas} compareLabel={t('kpi.compare')} />
@@ -304,6 +341,8 @@ export default function AnalyticsPage() {
             <EngagementSeriesChart series={data?.engagementDaily ?? []} />
             <DailyImpressionsChart series={data?.impressionsSeries ?? []} />
           </div>
+
+          <FollowersPanel accounts={followers} />
 
           {/* Top posts takes what is left after the two fixed-width panels,
               which is why it is the only flexible item in the row.

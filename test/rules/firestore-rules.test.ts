@@ -557,6 +557,9 @@ describe('default deny', () => {
     // Media-upload tickets (agent-service `app/uploads/tickets.py`).
     'upload_tickets',
     'dataDeletionRequests',
+    // Daily follower counts per account (src/lib/metrics/follower-snapshots.ts);
+    // read through the analytics route, never by the client.
+    'account_metric_snapshots',
   ];
 
   it.each(serverOnly)('denies client access to %s', async (collection) => {

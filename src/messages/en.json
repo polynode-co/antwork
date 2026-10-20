@@ -895,7 +895,7 @@
             {
               "name": "list_social_accounts",
               "kind": "read",
-              "desc": "All connected social accounts with health, expiry, and platform."
+              "desc": "All connected social accounts with health, expiry, platform, and follower count with 30-day growth."
             },
             {
               "name": "get_connection_urls",
@@ -984,7 +984,7 @@
             {
               "name": "get_engagement_history",
               "kind": "read",
-              "desc": "Per-day engagement across the workspace, or for one post with `post_id` (cumulative and daily columns)."
+              "desc": "Per-day engagement across the workspace, plus a daily `followers` table per account, or for one post with `post_id` (cumulative and daily columns)."
             }
           ],
           "tab": "Analytics"
@@ -2287,6 +2287,27 @@
       "sourceMixed": "{platforms} plus estimated",
       "sourceEstimated": "Estimated from post readings",
       "pinterestSaves": "Pinterest (saves)"
+    },
+    "followers": {
+      "title": "Followers",
+      "subtitle": "Followers on each account, counted once a day.",
+      "change": "{change} since {date}",
+      "noChange": "No change since {date}",
+      "approximate": "Rounded by the platform",
+      "collectingSince": "Collecting since {date}",
+      "firstReading": "First count on {date}",
+      "tooltip": "{followers, number} followers",
+      "reason": {
+        "requires_scope": "Needs a permission Antwork doesn't request yet",
+        "hidden_by_owner": "This channel hides its subscriber count",
+        "awaiting_review": "Meta doesn't share this count with Antwork yet",
+        "token_expired": "Reconnect this account to count followers",
+        "forbidden": "The platform refused the read",
+        "not_found": "The platform couldn't find this account",
+        "rate_limited": "Couldn't read it today, trying again tomorrow",
+        "platform_error": "Couldn't read it today, trying again tomorrow",
+        "not_collected": "First count arrives with tonight's update"
+      }
     }
   },
   "settings": {
