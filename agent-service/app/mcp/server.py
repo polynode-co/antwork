@@ -65,7 +65,7 @@ from app.firestore.workspace import (
 from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
-from app.mcp import nextjs_client, pinterest_boards, platform_rules, post_defaults
+from app.mcp import drafting_performance, nextjs_client, pinterest_boards, platform_rules, post_defaults
 from app.mcp import platform_options as platform_settings
 from app.mcp.auth import require_scope
 from app.mcp.context import (
@@ -887,7 +887,9 @@ mcp = MCPServer(
         "Drafting, in order:\n"
         "1. get_post_context for the target account (`account_ids` for "
         "several). Its `recentPosts` are that account's voice: sentence "
-        "length, hooks, emoji and hashtag habits, weighted by what performed. "
+        "length, hooks, emoji and hashtag habits; its `performance.topPosts` "
+        "rank what Antwork measured performing best on that platform, so "
+        "weight topics and hooks by them. "
         "Voice is per account, never reused across accounts. Empty "
         "`recentPosts` means no history, and sample posts or a tone come from "
         "the user. `account_id` is always an account id, never a platform "
@@ -2072,6 +2074,60 @@ async def _pinterest_board_context(wid: str, account: dict) -> dict[str, Any]:
     return context
 
 
+async def _performance_context(
+    wid: str, accounts: list[dict], *, top: int
+) -> dict[str, dict[str, Any]]:
+    """`{accountId: performance}` for `get_post_context`: what performed, measured.
+
+    See `app/mcp/drafting_performance.py`. Both reads are best-effort: drafting
+    stands on `recentPosts`, and a missing ranking only means less to weigh.
+    """
+    ids = [a["id"] for a in accounts if a.get("id")]
+    if not ids:
+        return {}
+
+    async def report() -> dict[str, Any] | None:
+        cached = drafting_performance.cached_report(wid)
+        if cached is not None:
+            return cached
+        try:
+            fresh = await asyncio.to_thread(
+                nextjs_client.get_performance,
+                wid,
+                days=drafting_performance.PERFORMANCE_DAYS,
+                limit=200,
+            )
+        except Exception:
+            # error-reporting: log-only — best-effort enrichment of the drafting
+            # bundle; get_performance reports the same route's failures
+            logger.warning("[MCP get_post_context] performance unavailable", exc_info=True)
+            return None
+        drafting_performance.remember_report(wid, fresh)
+        return fresh
+
+    async def followers() -> dict[str, dict[str, Any]]:
+        try:
+            return await asyncio.to_thread(get_follower_summaries, ids)
+        except Exception:
+            # error-reporting: log-only — best-effort enrichment; the bundle
+            # stands without follower counts
+            logger.warning("[MCP get_post_context] follower summaries unavailable", exc_info=True)
+            return {}
+
+    perf, counts = await asyncio.gather(report(), followers())
+    out: dict[str, dict[str, Any]] = {}
+    for account in accounts:
+        sid = account.get("id")
+        if not sid:
+            continue
+        block = drafting_performance.account_performance(
+            perf, sid, account.get("platform") or "", counts.get(sid), top=top
+        )
+        if block:
+            out[sid] = block
+    return out
+
+
 async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, Any]:
     """`get_post_context` for several accounts at once.
 
@@ -2119,7 +2175,10 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
         }
 
     per_account = _CONTEXT_POST_COUNT if len(accounts) == 1 else _CONTEXT_POST_COUNT_MULTI
-    posts_by_account = await _context_posts_for_accounts(wid, accounts, per_account)
+    posts_by_account, performance = await asyncio.gather(
+        _context_posts_for_accounts(wid, accounts, per_account),
+        _performance_context(wid, accounts, top=drafting_performance.TOP_POSTS_MULTI),
+    )
     board_context = await asyncio.gather(
         *[_pinterest_board_context(wid, account) for account in accounts]
     )
@@ -2138,6 +2197,11 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
                 **boards,
                 **cap,
                 "recentPosts": posts_by_account.get(account["id"], []),
+                **(
+                    {"performance": perf}
+                    if (perf := performance.get(account["id"]))
+                    else {}
+                ),
             }
             for account, boards, cap in zip(accounts, board_context, cap_context)
         ],
@@ -2169,6 +2233,13 @@ async def get_post_context(
       Pinterest its `boards`.
     - `recentPosts`: up to 15 of the account's published posts with their
       metrics. They are the account's voice. Empty means no history.
+    - `performance`: what performed, from Antwork's measured metrics over 90
+      days: `topPosts` (posts published through Antwork, best first by
+      `rankedBy`, the metric that matters on that platform: saves on
+      Instagram, link clicks on Pinterest, watch time on YouTube...) and
+      `followers` (count, change). Lean on what the top posts share (topic,
+      hook, format) when choosing what to write. Absent when nothing is
+      measured yet.
 
     Args:
         platform: "linkedin", "x", "facebook", "instagram", "threads",
@@ -2226,9 +2297,13 @@ async def get_post_context(
     # 15, not 3: three posts is enough to avoid repeating a theme and not
     # enough to imitate a voice. `engagementMetrics` rides along so the model
     # can weight the ones that actually worked.
-    recent_posts = (await _context_posts_for_accounts(wid, [account], _CONTEXT_POST_COUNT)).get(
-        sid, []
+    posts_by_account, performance = await asyncio.gather(
+        _context_posts_for_accounts(wid, [account], _CONTEXT_POST_COUNT),
+        _performance_context(
+            wid, [{**account, "platform": platform}], top=drafting_performance.TOP_POSTS
+        ),
     )
+    recent_posts = posts_by_account.get(sid, [])
 
     payload = {
         "workspace": _workspace_block(wid, workspace),
@@ -2248,6 +2323,7 @@ async def get_post_context(
             )),
         },
         "recentPosts": recent_posts,
+        **({"performance": performance[sid]} if sid in performance else {}),
         # Instagram, TikTok, YouTube and Pinterest only publish with media.
         # Raised here, before the copy is written, so the model asks the user
         # whether they have the image first rather than after N drafts.
