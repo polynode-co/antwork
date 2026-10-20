@@ -3838,7 +3838,9 @@
         "uploadFailed": "{count, plural, one {A file couldn't be uploaded, so it wasn't attached.} other {# files couldn't be uploaded, so they weren't attached.}}",
         "uploadTimedOut": "{count, plural, one {An upload stopped responding, so the file wasn't attached.} other {# uploads stopped responding, so those files weren't attached.}}",
         "uploadPartial": "{count, plural, one {# file was} other {# files were}} attached.",
-        "retryUpload": "Retry"
+        "retryUpload": "Retry",
+        "keepScreenOpen": "Keep this screen open until it finishes.",
+        "uploadResuming": "Upload paused while the screen was hidden. Retrying…"
       },
       "aiHint": {
         "notConnected": {
@@ -3856,7 +3858,13 @@
       "scopeFollowing": "{account} is using the shared text. Type here to write a separate version just for it.",
       "scopeTailored": "{account} has its own copy.",
       "useSharedText": "Use the shared text instead",
-      "close": "Close"
+      "close": "Close",
+      "statusFailed": "Failed",
+      "postNotice": {
+        "loading": "Loading your post…",
+        "failedTitle": "This post didn't publish",
+        "failedHint": "Fix it here, then schedule it or post it now."
+      }
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",

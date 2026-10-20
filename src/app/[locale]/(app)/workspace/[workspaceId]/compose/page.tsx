@@ -34,6 +34,8 @@ import {
 } from '@/components/workspace/compose/draft-payload'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
+import { FailedPostNotice, LoadingPostNotice } from '@/components/workspace/compose/post-notices'
+import { failureAdviceOf } from '@/lib/posts/failure-advice'
 import { usePostEditor } from '@/hooks/use-post-editor'
 import {
   AlertDialog,
@@ -360,6 +362,10 @@ export default function ComposePage() {
     if (opened) trackEvent(EVENTS.COMPOSE_DEEP_LINK_OPENED, { focus, platform: focusPlatformRef.current })
   }, [])
 
+  // A post opened by link is fetched when it is not in the workspace list yet;
+  // without this the composer sat empty, looking like a blank new post.
+  const [isLoadingPost, setIsLoadingPost] = useState(false)
+
   // Load post from URL query parameter if present
   useEffect(() => {
     // Read directly from window.location.search to avoid Next.js useSearchParams
@@ -392,7 +398,7 @@ export default function ComposePage() {
       // with that mount's state. A value that means nothing, or one this load
       // will not act on (a reuse, a post that cannot be edited), goes now.
       const focus = readComposeFocus(window.location.search)
-      const editable = post.status === 'draft' || post.status === 'scheduled'
+      const editable = post.status === 'draft' || post.status === 'scheduled' || post.status === 'failed'
       if (!focus || isReuse || !editable) {
         const cleared = withoutComposeFocus(window.location.href)
         if (cleared) window.history.replaceState({}, '', cleared)
@@ -424,8 +430,10 @@ export default function ComposePage() {
           window.history.replaceState({}, '', newUrl.toString())
         }
       } else {
-        // Only load if post is draft or scheduled (can be edited)
-        if (post.status === 'draft' || post.status === 'scheduled') {
+        // Drafts and scheduled posts load as they are; a failed one loads
+        // editable with what the platform said, so it can be fixed and sent
+        // again from the link the agent handed out.
+        if (editable) {
           // When navigating via URL (e.g. from chat page "edit post"),
           // skip the unsaved changes dialog — the user's intent is clear.
           // For sidebar clicks, the dialog is handled in handleSelectDraft.
@@ -443,8 +451,9 @@ export default function ComposePage() {
     if (!postToLoad) {
       // Post not found in current workspace posts, try fetching from API
       if (!user?.uid) return
-      
+
       user.getIdToken().then(token => {
+        setIsLoadingPost(true)
         fetch(`/api/posts/${postIdFromUrl}?workspaceId=${workspaceId}&userId=${user.uid}`, {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -482,6 +491,7 @@ export default function ComposePage() {
           reportHandledError(error, 'compose_page.fetch_post')
           toast.error(tToasts('failedToLoadPost'))
         })
+        .finally(() => setIsLoadingPost(false))
       })
       return
     }
@@ -502,7 +512,10 @@ export default function ComposePage() {
   const chatResetKey = 0
   const [isPublishing, setIsPublishing] = useState(false)
   // Tracks whether the loaded post is scheduled (read-only until unscheduled)
-  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | null>(null)
+  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | 'failed' | null>(null)
+  // What the platform said about a failed post, shown above the editor until
+  // the post is saved or sent again.
+  const [loadedFailure, setLoadedFailure] = useState<string | null>(null)
   // In flight while the unschedule request runs, so the banner button says so
   // instead of looking like a click that did nothing.
   const [isUnscheduling, setIsUnscheduling] = useState(false)
@@ -699,7 +712,7 @@ export default function ComposePage() {
         pendingConfigPostRef.current = null
         // The unsaved copy replaces the text, never the identity of what is
         // being edited: this is still the same campaign's documents.
-        const resumed = campaignSiblings(draftPost, workspacePosts)
+        const resumed = draftPost.status === 'failed' ? [] : campaignSiblings(draftPost, workspacePosts)
         setCampaignEdit(
           !asClone && resumed.length > 1
             ? hydrateCampaign(draftPost, resumed).edit
@@ -711,7 +724,10 @@ export default function ComposePage() {
         // not the one document that was clicked. Anything else loses the other
         // targets AND their per-account copy, and a save would then write the
         // campaign a second time.
-        const siblings = campaignSiblings(draftPost, workspacePosts)
+        // A failed target opens on its own: `campaignSiblings` leaves failed
+        // posts out, so folding it into its draft siblings would edit those
+        // instead of the post the user came to fix.
+        const siblings = draftPost.status === 'failed' ? [] : campaignSiblings(draftPost, workspacePosts)
         const campaign = siblings.length > 1
           ? hydrateCampaign(draftPost, siblings)
           : null
@@ -788,7 +804,9 @@ export default function ComposePage() {
       }
       
       setDraftId(asClone ? null : draftPost.id)
-      setLoadedPostStatus(!asClone && draftPost.status === 'scheduled' ? 'scheduled' : 'draft')
+      const loadedStatus = asClone ? 'draft' : draftPost.status === 'scheduled' || draftPost.status === 'failed' ? draftPost.status : 'draft'
+      setLoadedPostStatus(loadedStatus)
+      setLoadedFailure(loadedStatus === 'failed' ? failureAdviceOf(draftPost) : null)
       setShowDraftSelection(false)
       isDirtyRef.current = false
     } catch (error) {
@@ -1499,6 +1517,10 @@ export default function ComposePage() {
         scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
       }
 
+      // An edit of an existing campaign keeps naming its documents after the
+      // save (`persistDraft` sets the new `campaignEdit`), so it can stay open
+      // like a single post. Only a brand-new fan-out has nothing to point at.
+      const keepsCampaign = campaignEdit !== null && selectedPlatforms.length > 1
       const { savedDraftId } = await persistDraft({ mediaUrls: finalMediaUrls, scheduledFor })
       
       // Remove from cleared drafts list if it was there (user saved again after clearing)
@@ -1521,22 +1543,39 @@ export default function ComposePage() {
       // This avoids race condition where workspacePosts might not be updated yet
       await loadAvailableDrafts(true)
       
-      // Clear all form state after successfully saving draft
-      setContent('')
-      setForkedTexts({})
-      setMediaFiles([])
-      setWorkspaceMediaUrls([])
-      setSelectedPlatforms([])
-      setUserTags([])
-      setPublishMode('now')
-      setScheduledDate('')
-      setScheduledTime('')
-      setDraftId(null)
-      setCampaignEdit(null)
-      editor.resetAllState()
-
-      // Clear persisted state
-      clearPersistedState()
+      if (savedDraftId || keepsCampaign) {
+        // Stay on the post. Saving used to clear the composer, so someone
+        // reviewing a draft their AI wrote was thrown out of it by the act of
+        // keeping it, and had to find it again to schedule it.
+        // `saveDraftPost` writes `status: 'draft'`, which is what a saved
+        // failed post now is.
+        isDirtyRef.current = false
+        setLoadedPostStatus('draft')
+        setLoadedFailure(null)
+        if (savedDraftId) {
+          loadedPostIdRef.current = savedDraftId
+          const url = new URL(window.location.href)
+          if (url.searchParams.get('postId') !== savedDraftId) {
+            url.searchParams.set('postId', savedDraftId)
+            window.history.replaceState({}, '', url.toString())
+          }
+        }
+      } else {
+        // A new fan-out has no single document to stay on: start over.
+        setContent('')
+        setForkedTexts({})
+        setMediaFiles([])
+        setWorkspaceMediaUrls([])
+        setSelectedPlatforms([])
+        setUserTags([])
+        setPublishMode('now')
+        setScheduledDate('')
+        setScheduledTime('')
+        setDraftId(null)
+        setCampaignEdit(null)
+        editor.resetAllState()
+        clearPersistedState()
+      }
 
       activation.postCreated({
         status: 'draft',
@@ -2310,15 +2349,20 @@ export default function ComposePage() {
           <h1 className="font-ibm-plex text-[22px] font-bold text-ink shrink-0">
             {tCompose('composeTitle')}
           </h1>
-          <span className="hidden sm:flex items-center gap-[7px] px-2.5 py-[5px] rounded-[3px] bg-band border border-[#D8D3C9]">
+          <span className="flex min-w-0 items-center gap-[7px] px-2.5 py-[5px] rounded-[3px] bg-band border border-[#D8D3C9]">
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                loadedPostStatus === 'scheduled' ? 'bg-flame' : 'bg-[#8C857D]'
+                loadedPostStatus === 'scheduled' ? 'bg-flame'
+                  : loadedPostStatus === 'failed' ? 'bg-red-600'
+                  : 'bg-[#8C857D]'
               }`}
             />
-            <span className="font-mono text-[10px] font-semibold tracking-[0.9px] uppercase text-ink-muted whitespace-nowrap">
-              {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled') : tCompose('statusDraft')}
-              {savedLabel ? ` · ${savedLabel}` : ''}
+            <span className="font-mono text-[10px] font-semibold tracking-[0.9px] uppercase text-ink-muted whitespace-nowrap truncate">
+              {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled')
+                : loadedPostStatus === 'failed' ? tCompose('statusFailed')
+                : tCompose('statusDraft')}
+              {/* Phones get the state; the "saved 2 min ago" clock needs the width. */}
+              {savedLabel ? <span className="hidden sm:inline">{` · ${savedLabel}`}</span> : null}
             </span>
           </span>
         </div>
@@ -2402,7 +2446,12 @@ export default function ComposePage() {
               // Only while the box is blank: that is the moment someone who
               // came for AI-written posts is looking for the button that is
               // not here. Once they are typing, they know what this page is.
-              editorNotice={!content.trim() ? <AiDraftingHint workspaceId={workspaceId} /> : null}
+              editorNotice={
+                isLoadingPost ? <LoadingPostNotice />
+                  : loadedPostStatus === 'failed' ? <FailedPostNotice advice={loadedFailure} />
+                  : !content.trim() ? <AiDraftingHint workspaceId={workspaceId} />
+                  : null
+              }
               onUnschedule={handleUnschedule}
               isUnscheduling={isUnscheduling}
               chatResetKey={chatResetKey}

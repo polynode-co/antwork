@@ -529,7 +529,7 @@ export function ComposeCanvas({
     [keptMediaUrls]
   )
 
-  const uploadAndAttachRef = React.useRef<(files: MediaFile[]) => Promise<void>>(async () => {})
+  const uploadAndAttachRef = React.useRef<(files: MediaFile[], options?: { resumed?: boolean }) => Promise<void>>(async () => {})
 
   /**
    * Upload local files, attach whatever landed, and offer a retry for the rest.
@@ -543,11 +543,20 @@ export function ComposeCanvas({
    * The loading toast stays until the last file settles, then becomes the
    * outcome, so there is always something on screen saying where it stands.
    */
-  const uploadAndAttach = React.useCallback(async (files: MediaFile[]) => {
+  const uploadAndAttach = React.useCallback(async (files: MediaFile[], options?: { resumed?: boolean }) => {
     const uid = user?.uid
     if (!uid || !workspaceId || files.length === 0) return
 
-    const toastId = toast.loading(tMedia('uploading', { count: files.length }))
+    // A phone suspends the request when the page is hidden (switching apps,
+    // locking the screen), and the upload is one PUT, so it dies; a video,
+    // the longest upload, is the likeliest to be caught. Say so up front, and
+    // notice it.
+    const toastId = toast.loading(tMedia('uploading', { count: files.length }), {
+      description: isMobileDevice ? tMedia('keepScreenOpen') : undefined,
+    })
+    let hiddenDuringUpload = document.visibilityState === 'hidden'
+    const noteHidden = () => { if (document.visibilityState === 'hidden') hiddenDuringUpload = true }
+    document.addEventListener('visibilitychange', noteHidden)
     const { getAuth: getAuthForUpload } = await import('firebase/auth')
 
     const stages: ComposeUploadStage[] = files.map(() => 'prepare')
@@ -572,6 +581,7 @@ export function ComposeCanvas({
         })
       })
     )
+    document.removeEventListener('visibilitychange', noteHidden)
 
     const uploaded: string[] = []
     const failed: MediaFile[] = []
@@ -598,7 +608,25 @@ export function ComposeCanvas({
     attachMediaUrls(uploaded)
 
     if (failed.length === 0) {
-      toast.success(tMedia('uploaded', { count: uploaded.length }), { id: toastId })
+      toast.success(tMedia('uploaded', { count: uploaded.length }), { id: toastId, description: undefined })
+      return
+    }
+
+    // Interrupted by the page being hidden: try once more by itself as soon
+    // as the user is back, instead of leaving a Retry button they have to find.
+    if (hiddenDuringUpload && !options?.resumed) {
+      toast.loading(tMedia('uploadResuming'), { id: toastId, description: undefined })
+      await new Promise<void>((resolve) => {
+        if (document.visibilityState === 'visible') return resolve()
+        const onVisible = () => {
+          if (document.visibilityState !== 'visible') return
+          document.removeEventListener('visibilitychange', onVisible)
+          resolve()
+        }
+        document.addEventListener('visibilitychange', onVisible)
+      })
+      toast.dismiss(toastId)
+      await uploadAndAttachRef.current(failed, { resumed: true })
       return
     }
     toast.error(
@@ -617,7 +645,7 @@ export function ComposeCanvas({
         },
       }
     )
-  }, [user?.uid, workspaceId, attachMediaUrls, tMedia])
+  }, [user?.uid, workspaceId, attachMediaUrls, tMedia, isMobileDevice])
   uploadAndAttachRef.current = uploadAndAttach
 
   const handleDocumentPaste = React.useCallback((e: ClipboardEvent) => {

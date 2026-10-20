@@ -3854,7 +3854,9 @@
         "uploadFailed": "{count, plural, one {Un archivo no se pudo subir y no se adjuntó.} other {# archivos no se pudieron subir y no se adjuntaron.}}",
         "uploadTimedOut": "{count, plural, one {Una subida dejó de responder y el archivo no se adjuntó.} other {# subidas dejaron de responder y esos archivos no se adjuntaron.}}",
         "uploadPartial": "{count, plural, one {Se adjuntó # archivo} other {Se adjuntaron # archivos}}.",
-        "retryUpload": "Reintentar"
+        "retryUpload": "Reintentar",
+        "keepScreenOpen": "Mantén esta pantalla abierta hasta que termine.",
+        "uploadResuming": "La subida se pausó con la pantalla oculta. Reintentando…"
       },
       "aiHint": {
         "notConnected": {
@@ -3872,7 +3874,13 @@
       "scopeFollowing": "{account} usa el texto compartido. Escribe aquí para crearle una versión aparte.",
       "scopeTailored": "{account} tiene su propio texto.",
       "useSharedText": "Usar el texto compartido",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "statusFailed": "Fallido",
+      "postNotice": {
+        "loading": "Cargando tu publicación…",
+        "failedTitle": "Esta publicación no se publicó",
+        "failedHint": "Corrígela aquí y luego prográmala o publícala ahora."
+      }
     },
     "picker": {
       "label": "Publicar en",
