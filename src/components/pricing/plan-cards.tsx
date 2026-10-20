@@ -78,6 +78,7 @@ export function PlanCards() {
   const { subscription } = useSubscriptionContext();
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
   const tier = plans?.tier ?? null;
+  const signedInOnPlans = plans !== null && tier !== 'comped';
   const paidTier: PaidPlan | null = tier === 'builder' || tier === 'business' ? tier : null;
   /** The card that is the reader's: the trial runs on Pro. */
   const currentCard: 'free' | PaidPlan | null =
@@ -101,7 +102,16 @@ export function PlanCards() {
   const paidAction = (plan: PaidPlan): { href: string; label: string } => {
     const name = t(`${plan}.name`);
     if (!plans || tier === 'comped') return { href: `/pricing?start=${plan}`, label: t(`${plan}.cta`) };
-    if (paidTier === plan) return { href: '/billing', label: tPlans('manage') };
+    if (paidTier === plan) {
+      // Their plan on the other billing period: the switch lives on /billing.
+      const otherInterval = plans.proInterval !== null && plans.proInterval !== interval;
+      return {
+        href: '/billing',
+        label: otherInterval
+          ? tPlans(interval === 'year' ? 'switchToYearly' : 'switchToMonthly')
+          : tPlans('manage'),
+      };
+    }
     if (tier === 'trial' && plan === 'builder') {
       return { href: `/pricing?start=${plan}`, label: tPlans('keep', { plan: name }) };
     }
@@ -200,7 +210,10 @@ export function PlanCards() {
             {action.label}
             <ArrowRight className="w-4 h-4" aria-hidden />
           </Link>
-          <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{t(`${plan}.reassure`, PRICING_VARS)}</span>
+          {/* "Start free" and "cancel any time" speak to someone not yet signed up. */}
+          {!signedInOnPlans && (
+            <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{t(`${plan}.reassure`, PRICING_VARS)}</span>
+          )}
         </div>
       </div>
     );
@@ -251,13 +264,16 @@ export function PlanCards() {
                 className={raisedClass('neutral', 'w-full justify-center gap-2 px-5 py-[15px] rounded-[4px] font-sans text-[16px] font-semibold')}
               />
             )}
-            <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{t('free.reassure')}</span>
+            {!signedInOnPlans && (
+              <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{t('free.reassure')}</span>
+            )}
           </div>
         </div>
 
         {paidCard('builder')}
         {paidCard('business')}
       </div>
+      <p className="font-sans text-[12.5px] text-[#8C857D] text-center lg:text-right">{t('taxNote')}</p>
     </div>
   );
 }

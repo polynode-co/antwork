@@ -101,7 +101,7 @@ jest.mock('stripe', () =>
     invoices: {
       createPreview: async (params: Record<string, unknown>) => {
         previewCalls.push(params)
-        return { amount_due: 1400, total: 1400, currency: 'usd' }
+        return { amount_due: 1691, total: 1691, currency: 'usd' }
       },
     },
     subscriptionItems: {
@@ -283,7 +283,7 @@ describe('changePaidPlan', () => {
     await changePaidPlan('u1', userDoc, 'business')
     expect(subscriptionUpdates[0]).toMatchObject({
       items: [{ id: 'si_plan', price: 'price_business_y' }],
-      proration_behavior: 'create_prorations',
+      proration_behavior: 'always_invoice',
     })
     expect(userDoc.proPlan).toBe('business')
     expect(accounts.find((a) => a.id === 'p1')!.billingState).toBe('billable')
@@ -407,11 +407,15 @@ describe('previewPaidPlanChange', () => {
       'business',
       'month'
     )
-    expect(result).toEqual({ amountDue: 1400, currency: 'usd' })
+    expect(result).toEqual({ amountDue: 1691, currency: 'usd' })
     expect(previewCalls.at(-1)).toMatchObject({
       customer: 'cus_1',
       subscription: 'sub_1',
-      subscription_details: { items: [{ id: 'si_plan', price: 'price_business_m' }] },
+      subscription_details: {
+        items: [{ id: 'si_plan', price: 'price_business_m' }],
+        // The invoice raised now, not the next one with queued prorations.
+        proration_behavior: 'always_invoice',
+      },
     })
     expect(subscriptionUpdates).toHaveLength(0)
   })

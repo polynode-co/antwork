@@ -192,7 +192,7 @@ function planChangeItems(
 
 /**
  * Move a live subscription between Pro and Business, or between monthly
- * and yearly, or both. Prorated by Stripe. Every item on one subscription
+ * and yearly, or both. Prorated by Stripe and invoiced at once. Every item on one subscription
  * shares its interval, so the extra-account item moves with the plan item.
  * Going down to Pro drops the extra-account item, and the sync below
  * pauses accounts above Pro's 3; going up restores them and adds extras.
@@ -213,7 +213,10 @@ export async function changePaidPlan(
   const updated = await retryStripeCall(() =>
     stripe.subscriptions.update(subscription.id, {
       items,
-      proration_behavior: 'create_prorations',
+      // Invoiced and charged now, not queued for the next invoice: the
+      // confirm step tells the user what is taken today, and that has to be
+      // true. A move down leaves a credit on the customer's balance.
+      proration_behavior: 'always_invoice',
     })
   );
   await captureServer(userId, EVENTS.PLAN_CHANGED, { from: paidPlanOf(user), plan, interval });
@@ -242,10 +245,13 @@ export async function previewPaidPlanChange(
     stripe.invoices.createPreview({
       customer: subscription.customer as string,
       subscription: subscription.id,
-      subscription_details: { items, proration_behavior: 'create_prorations' },
+      // The invoice `changePaidPlan` would raise right now, tax included.
+      subscription_details: { items, proration_behavior: 'always_invoice' },
     })
   );
-  return { amountDue: preview.amount_due ?? preview.total, currency: preview.currency };
+  // `total`, not `amount_due`: a move down is a negative total (a credit),
+  // which `amount_due` floors at zero.
+  return { amountDue: preview.total, currency: preview.currency };
 }
 
 /**

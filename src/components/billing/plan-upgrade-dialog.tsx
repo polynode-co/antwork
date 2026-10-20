@@ -27,7 +27,8 @@ export type UpgradeReason =
   | 'post_limit'
   | 'paused'
   | 'trial'
-  | 'analytics';
+  | 'analytics'
+  | 'choose';
 
 /**
  * The plan that answers why the dialog opened. Hitting Pro's (or the
@@ -42,10 +43,16 @@ function recommendedPlan(reason: UpgradeReason, accountsHeld: number): PaidPlan 
 
 /**
  * The plans' one way to a paid plan: says why it opened, offers Pro and
- * Business with the price both ways, and goes straight to Checkout (or, for
- * someone already on Pro, switches the plan in place). Opened by a
- * refused connect (`?error=plan_account_limit`), a post over Free's monthly
- * limit, paused accounts, the analytics page, or the trial meter.
+ * Business with the price both ways, and goes straight to Checkout. Opened by
+ * a refused connect (`?error=plan_account_limit`), a post over Free's monthly
+ * limit, paused accounts, the analytics page, the trial meter, or the pricing
+ * cards.
+ *
+ * For someone already paying it is the confirm step of an in-place switch
+ * instead: it offers only the other paid plan, keeps their billing period, and
+ * says what Stripe will charge or credit today, because the switch takes the
+ * saved card at once. The tier comes from the caller or, failing that, the
+ * subscription context, so no opener can forget it.
  */
 export function PlanUpgradeDialog({
   open,
@@ -60,7 +67,7 @@ export function PlanUpgradeDialog({
   onOpenChange: (open: boolean) => void;
   reason: UpgradeReason;
   returnPath?: string;
-  /** The user's tier now; on Pro only Business is offered. */
+  /** The user's tier now; read from the subscription context when omitted. */
   currentTier?: PlanTier;
   /** Connected plus paused accounts, to recommend a plan that holds them. */
   accountsHeld?: number;
@@ -69,11 +76,15 @@ export function PlanUpgradeDialog({
 }) {
   const t = useTranslations('plans.upgrade');
   const { user } = useAuth();
-  const onBuilder = currentTier === 'builder';
-  const offered: PaidPlan[] = onBuilder ? ['business'] : ['builder', 'business'];
-  const pick = () => (onBuilder ? 'business' : (initialPlan ?? recommendedPlan(reason, accountsHeld)));
-  const [plan, setPlan] = useState<PaidPlan>(pick);
   const { subscription } = useSubscription();
+  const tier = currentTier ?? subscription?.plans?.tier;
+  const paidTier: PaidPlan | null = tier === 'builder' || tier === 'business' ? tier : null;
+  /** The plan a payer would switch to: the other one. */
+  const switchTarget: PaidPlan | null = paidTier ? (paidTier === 'builder' ? 'business' : 'builder') : null;
+  const switching = switchTarget !== null;
+  const offered: PaidPlan[] = switchTarget ? [switchTarget] : ['builder', 'business'];
+  const pick = () => switchTarget ?? initialPlan ?? recommendedPlan(reason, accountsHeld);
+  const [plan, setPlan] = useState<PaidPlan>(pick);
   // A payer switching plan keeps the billing period they are on: the switch
   // moves every item on the subscription to the interval it is sent.
   const currentInterval = subscription?.plans?.proInterval ?? null;
@@ -86,13 +97,13 @@ export function PlanUpgradeDialog({
   useEffect(() => {
     if (open) setPlan(pick());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pick` reads exactly these
-  }, [open, reason, accountsHeld, onBuilder, initialPlan]);
+  }, [open, reason, accountsHeld, switchTarget, initialPlan]);
 
   const go = async () => {
     if (!user) return;
     setBusy(true);
     try {
-      await startProCheckout(user, plan, onBuilder ? (currentInterval ?? interval) : interval, returnPath);
+      await startProCheckout(user, plan, switching ? (currentInterval ?? interval) : interval, returnPath);
     } catch (error) {
       reportClientFailure(error, 'billing.pro_checkout');
       toast.error(t('failed'));
@@ -128,9 +139,11 @@ export function PlanUpgradeDialog({
     );
   };
 
-  // On Pro this dialog is the confirm step: the switch charges the saved card
-  // at once, so it says what Stripe will take today.
-  const preview = useSwitchPreview(open && onBuilder, plan, currentInterval ?? interval);
+  // For a payer this dialog is the confirm step: the switch charges the saved
+  // card at once, so it says what Stripe will take today.
+  const preview = useSwitchPreview(open && switching, plan, currentInterval ?? interval);
+  const pausedOnSwitch =
+    switching && plan === 'builder' ? Math.max(0, accountsHeld - PLANS.builder.accounts) : 0;
   const SwitchCharge = () => {
     let text: string;
     if (preview.state === 'ready') {
@@ -169,10 +182,12 @@ export function PlanUpgradeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{onBuilder ? t('titleBusiness') : t('title')}</DialogTitle>
-          <DialogDescription>{t(`reason.${reason}`, PLAN_COPY_VARS)}</DialogDescription>
+          <DialogTitle>{switching ? t('titleSwitch', { plan: t(`${plan}.name`) }) : t('title')}</DialogTitle>
+          <DialogDescription>
+            {t(`reason.${switching && (reason === 'trial' || reason === 'choose') ? 'choose' : reason}`, PLAN_COPY_VARS)}
+          </DialogDescription>
         </DialogHeader>
-        {!onBuilder && (
+        {!switching && (
           <div role="radiogroup" aria-label={t('intervalLabel')} className="flex gap-2">
             {intervalOption('month')}
             {intervalOption('year')}
@@ -181,20 +196,25 @@ export function PlanUpgradeDialog({
         <div role="radiogroup" aria-label={t('planLabel')} className="flex flex-col gap-2 sm:flex-row">
           {offered.map(planOption)}
         </div>
-        {interval === 'year' && !onBuilder && (
+        {interval === 'year' && !switching && (
           <p className="font-mono text-[11px] text-ink-muted">{t('yearlySaving', PLAN_COPY_VARS)}</p>
         )}
-        {onBuilder && <SwitchCharge />}
+        {switching && <SwitchCharge />}
+        {pausedOnSwitch > 0 && (
+          <p className="font-sans text-[12px] leading-[1.5] text-ink">
+            {tSwitch('paused', { count: pausedOnSwitch, limit: PLANS.builder.accounts })}
+          </p>
+        )}
         <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
           <RaisedButton
             variant="primary"
             className="w-full justify-center px-4 py-2.5 text-[14px] font-semibold"
-            disabled={busy || !user}
+            disabled={busy || !user || (switching && preview.state === 'loading')}
             onClick={go}
           >
             {busy
               ? t('starting')
-              : onBuilder
+              : switching
                 ? t('switchCta', { plan: t(`${plan}.name`) })
                 : t('cta', { plan: t(`${plan}.name`) })}
           </RaisedButton>

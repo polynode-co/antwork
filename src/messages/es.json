@@ -7979,7 +7979,7 @@
       "decoDrafted": "Redactado por tu IA"
     },
     "pricing": {
-      "headline": "Empieza gratis.\nBuilder cuesta {builderPrice} $ al mes.",
+      "headline": "Empieza gratis.\nPro cuesta {builderPrice} $ al mes.",
       "description": "Gratis incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro incluye {builder} cuentas con publicaciones ilimitadas y analíticas, y Business {business}. Cada cuenta nueva empieza con {trial} días de Pro, sin tarjeta.",
       "fullLink": "Ver precios completos y FAQ"
     },
@@ -8137,8 +8137,8 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRECIOS · GRATIS, BUILDER Y BUSINESS",
-      "headline": "Gratis para {free} cuentas.\nBuilder por {builderPrice} $ al mes.",
+      "eyebrow": "PRECIOS · GRATIS, PRO Y BUSINESS",
+      "headline": "Gratis para {free} cuentas.\nPro por {builderPrice} $ al mes.",
       "description": "Cada cuenta nueva empieza con {trial} días de Pro, sin tarjeta. Después sigues en Gratis salvo que pagues. Tanto si llevas una marca como una cuenta de creador o una página de contenido, pagas por lo que publicas, no por usuarios. Los espacios de trabajo, los borradores, tu asistente de IA y las ocho plataformas vienen en todos los planes.",
       "trust": "Sin tarjeta para empezar. El plan Gratis no caduca.",
       "cta": "Empieza gratis",
@@ -8261,8 +8261,11 @@
           "upgrade": "Mejorar a {plan}",
           "switch": "Cambiar a {plan}",
           "keep": "Mantener {plan} tras la prueba",
-          "moveToFree": "Pasar a Gratis"
-        }
+          "moveToFree": "Pasar a Gratis",
+          "switchToYearly": "Pasar a anual",
+          "switchToMonthly": "Pasar a mensual"
+        },
+        "taxNote": "Precios en dólares estadounidenses, sin impuestos. El IVA o el impuesto local se añade al pagar cuando corresponde."
       }
     },
     "calendarDemo": {
@@ -9697,7 +9700,6 @@
   "plans": {
     "upgrade": {
       "title": "Elige un plan",
-      "titleBusiness": "Pasa a Business",
       "reason": {
         "account_limit": "Gratis incluye {free} cuentas sociales. Pro incluye {builder}, y Business {business}.",
         "trial_account_limit": "Tu prueba incluye {builder} cuentas sociales. Business incluye {business}, y cada una adicional cuesta ${extra} al mes.",
@@ -9705,7 +9707,8 @@
         "post_limit": "Has usado las {posts} publicaciones de este mes en Gratis. Pro y Business no tienen límite mensual.",
         "paused": "Algunas de tus cuentas están en pausa porque superan el límite de tu plan. Al mejorar el plan vuelven todas.",
         "trial": "Conserva todo lo que usas en tu prueba.",
-        "analytics": "Las analíticas forman parte de Pro y Business. En Gratis sigues redactando, programando y publicando."
+        "analytics": "Las analíticas forman parte de Pro y Business. En Gratis sigues redactando, programando y publicando.",
+        "choose": "Elige el plan que te encaje. Puedes cambiar, o pasar a Gratis, cuando quieras."
       },
       "intervalLabel": "Periodo de facturación",
       "planLabel": "Plan",
@@ -9733,7 +9736,8 @@
       "starting": "Abriendo el pago…",
       "notNow": "Ahora no",
       "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
-      "yearlySave": "−{yearlySave}%"
+      "yearlySave": "−{yearlySave}%",
+      "titleSwitch": "Pasar a {plan}"
     },
     "meter": {
       "free": "Gratuito",
@@ -9821,7 +9825,7 @@
           "posts": "Publicaciones ilimitadas",
           "analytics": "Analíticas"
         },
-        "note": "Cambiar de plan se prorratea: Stripe cobra o abona solo la diferencia. Los espacios de trabajo son ilimitados en todos los planes."
+        "note": "Cambiar de plan se prorratea: Stripe cobra o abona hoy la diferencia. Los precios no incluyen impuestos. Los espacios de trabajo son ilimitados en todos los planes."
       },
       "confirmFree": {
         "title": "¿Pasar a Gratis?",
@@ -9840,10 +9844,10 @@
     },
     "switch": {
       "title": "¿Cambiar a {plan}?",
-      "chargeToday": "Stripe cobra {amount} hoy en la tarjeta que ya usas: la diferencia por lo que queda de este periodo de facturación.",
-      "creditToday": "Recibes un crédito de {amount} por lo que queda de este periodo, que se descuenta de tu próxima factura.",
+      "chargeToday": "Stripe cobra {amount} hoy, impuestos incluidos, en la tarjeta que ya usas: la diferencia por lo que queda de este periodo de facturación.",
+      "creditToday": "Recibes un crédito de {amount}, impuestos incluidos, por lo que queda de este periodo, que se descuenta de tus próximas facturas.",
       "nothingToday": "Hoy no se cobra nada. El nuevo precio empieza con tu próxima factura.",
-      "chargeUnknown": "Stripe cobra o abona la diferencia por lo que queda de este periodo, en la tarjeta que ya usas.",
+      "chargeUnknown": "Stripe cobra o abona hoy la diferencia por lo que queda de este periodo, en la tarjeta que ya usas.",
       "paused": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}}, sin borrarse, para que sigan activas {limit}.",
       "confirm": "Cambiar a {plan}",
       "cancel": "Mantener mi plan actual",

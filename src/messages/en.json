@@ -7979,7 +7979,7 @@
       "decoDrafted": "Drafted by your AI"
     },
     "pricing": {
-      "headline": "Free to start.\nBuilder is ${builderPrice} a month.",
+      "headline": "Free to start.\nPro is ${builderPrice} a month.",
       "description": "Free covers {free} social accounts and {posts} posts a month. Pro covers {builder} accounts with unlimited posts and analytics, and Business covers {business}. Every new account starts with {trial} days of Pro, no card.",
       "fullLink": "See full pricing & FAQ"
     },
@@ -8137,8 +8137,8 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRICING · FREE, BUILDER AND BUSINESS",
-      "headline": "Free for {free} accounts.\nBuilder for ${builderPrice} a month.",
+      "eyebrow": "PRICING · FREE, PRO AND BUSINESS",
+      "headline": "Free for {free} accounts.\nPro for ${builderPrice} a month.",
       "description": "Every new account starts with {trial} days of Pro, no card. After that you stay on Free unless you pay. Whether you run a brand, a creator account or a content page, you pay for how much you post, not for seats. Workspaces, drafts, your AI assistant and all eight platforms come with every plan.",
       "trust": "No credit card to start. Free has no end date.",
       "cta": "Start free",
@@ -8261,8 +8261,11 @@
           "upgrade": "Upgrade to {plan}",
           "switch": "Switch to {plan}",
           "keep": "Keep {plan} after the trial",
-          "moveToFree": "Move to Free"
-        }
+          "moveToFree": "Move to Free",
+          "switchToYearly": "Switch to yearly",
+          "switchToMonthly": "Switch to monthly"
+        },
+        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies."
       }
     },
     "calendarDemo": {
@@ -9697,7 +9700,6 @@
   "plans": {
     "upgrade": {
       "title": "Pick a plan",
-      "titleBusiness": "Move to Business",
       "reason": {
         "account_limit": "Free includes {free} social accounts. Pro includes {builder}, and Business {business}.",
         "trial_account_limit": "Your trial includes {builder} social accounts. Business includes {business}, and each one after that is ${extra} a month.",
@@ -9705,7 +9707,8 @@
         "post_limit": "You have used this month's {posts} posts on Free. Pro and Business have no monthly limit.",
         "paused": "Some of your accounts are paused because they are over your plan's limit. Upgrading brings them back.",
         "trial": "Keep everything you use in your trial.",
-        "analytics": "Analytics are part of Pro and Business. Free keeps drafting, scheduling and publishing."
+        "analytics": "Analytics are part of Pro and Business. Free keeps drafting, scheduling and publishing.",
+        "choose": "Pick the plan that fits. You can switch, or move to Free, at any time."
       },
       "intervalLabel": "Billing period",
       "planLabel": "Plan",
@@ -9733,7 +9736,8 @@
       "starting": "Opening checkout…",
       "notNow": "Not now",
       "failed": "Could not open checkout. Try again in a moment.",
-      "yearlySave": "−{yearlySave}%"
+      "yearlySave": "−{yearlySave}%",
+      "titleSwitch": "Move to {plan}"
     },
     "meter": {
       "free": "Free",
@@ -9821,7 +9825,7 @@
           "posts": "Unlimited posts",
           "analytics": "Analytics"
         },
-        "note": "Switching plans is prorated: Stripe charges or credits only the difference. Workspaces are unlimited on every plan."
+        "note": "Switching plans is prorated: Stripe charges or credits the difference today. Prices are before tax. Workspaces are unlimited on every plan."
       },
       "confirmFree": {
         "title": "Move to Free?",
@@ -9840,10 +9844,10 @@
     },
     "switch": {
       "title": "Switch to {plan}?",
-      "chargeToday": "Stripe charges {amount} today on the card you already use: the difference for the rest of this billing period.",
-      "creditToday": "You get a {amount} credit for the rest of this billing period, taken off your next invoice.",
+      "chargeToday": "Stripe charges {amount} today, tax included, on the card you already use: the difference for the rest of this billing period.",
+      "creditToday": "You get a {amount} credit, tax included, for the rest of this billing period, taken off your next invoices.",
       "nothingToday": "Nothing is charged today. The new price starts with your next invoice.",
-      "chargeUnknown": "Stripe charges or credits the difference for the rest of this billing period, on the card you already use.",
+      "chargeUnknown": "Stripe charges or credits the difference for the rest of this billing period today, on the card you already use.",
       "paused": "{count, plural, one {Your newest account will be paused} other {Your # newest accounts will be paused}}, not deleted, so {limit} stay active.",
       "confirm": "Switch to {plan}",
       "cancel": "Keep my current plan",
