@@ -192,6 +192,12 @@ class TestToolCallEvent:
         assert "SECRET_TICKET" not in dumped
         assert "x" * 300 not in dumped
 
+    async def test_the_result_is_summarised_without_its_content(self, sent, probe_tools):
+        async with _running():
+            await _rpc("tools/call", {"name": "zz_probe_ok", "arguments": {"text": "x" * 400}})
+        [(_, props)] = _tool_calls(sent)
+        assert props["result_summary"] == {"keys": ["postId", "uploadUrl"]}
+
     async def test_a_returned_error_is_an_error(self, sent, probe_tools):
         """The SDK alone reads `{"error": ...}` as success."""
         async with _running():

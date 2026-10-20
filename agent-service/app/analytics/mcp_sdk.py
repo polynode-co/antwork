@@ -112,6 +112,7 @@ def record_tool_result(result: Any) -> None:
         state["outcome"] = reported or mcp_results.OK
     else:
         state["outcome"] = mcp_results.OK
+    state["result_summary"] = mcp_results.summarize_result(result)
 
 
 def record_tool_raised(registered_tool_name: str) -> None:
@@ -262,6 +263,8 @@ def _before_send(event: dict) -> dict | None:
             props["$mcp_is_error"] = True
             props["$mcp_error_type"] = outcome.code
             props["$mcp_error_message"] = outcome.message
+        if state.get("result_summary") is not None:
+            props["result_summary"] = state["result_summary"]
         props["$set"] = _last_tool_person_properties(props.get("$mcp_tool_name"), dims)
 
     event["properties"] = props
