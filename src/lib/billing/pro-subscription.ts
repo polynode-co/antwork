@@ -12,21 +12,33 @@ import {
 } from '@/lib/socials/account-billing';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { getBillingModel } from './billing-model';
-import { PLANS, activeTrialEnd, hasPaidPro, resolvePlanEntitlements, trialEnd } from './entitlements';
+import {
+  PLANS,
+  activeTrialEnd,
+  hasPaidPro,
+  isPaidPlan,
+  paidPlanOf,
+  resolvePlanEntitlements,
+  trialEnd,
+  type PaidPlan,
+} from './entitlements';
 import {
   getExtraAccountPriceId,
-  getProPriceId,
+  getPlanPriceId,
   plansPriceKind,
   type ProInterval,
 } from './plans-price-ids';
 
 /**
- * The Pro subscription of the Free/Pro plans (pricing v2).
+ * The paid subscription of the Free / Builder / Business plans (pricing v2).
+ * One subscription per user, on Builder or Business; switching plan swaps its
+ * price rather than opening a second one.
  *
  * Stripe holds the truth; the user document mirrors what the app needs to
  * decide limits without a Stripe call (`proSubscriptionId`, `proStatus`,
- * `proInterval`, `proCurrentPeriodEnd`). The no-card trial is not here: it is a
- * date on the user document (`proTrialEndsAt`) and never touches Stripe.
+ * `proPlan`, `proInterval`, `proCurrentPeriodEnd`). The no-card trial is not
+ * here: it is a date on the user document (`proTrialEndsAt`) and never touches
+ * Stripe.
  *
  * Every subscription made here carries `metadata.flow = PRO_PLAN_FLOW`, which is
  * how the webhook keeps it away from the legacy plan handlers.
@@ -45,7 +57,7 @@ function stripeClient(): Stripe {
 
 export class AlreadyOnProError extends Error {
   constructor(userId: string) {
-    super(`User ${userId} already has a live Pro subscription`);
+    super(`User ${userId} is already on that plan`);
     this.name = 'AlreadyOnProError';
   }
 }
@@ -70,22 +82,36 @@ async function accountsByAge(userId: string) {
   };
 }
 
-/** Accounts above Pro's included 10, which Stripe bills one by one. */
+/** Accounts above Business's included 10, which Stripe bills one by one. */
 export function extraAccountQuantity(liveAccounts: number): number {
-  return Math.max(0, liveAccounts - PLANS.pro.accounts);
+  return Math.max(0, liveAccounts - PLANS.business.accounts);
 }
 
-/** Checkout for Pro, monthly or yearly. Extra accounts are added at the count held now. */
+/**
+ * Checkout for Builder or Business, monthly or yearly. On Business, extra
+ * accounts are added at the count held now.
+ *
+ * A user already paying gets their plan switched in place instead
+ * (`changePaidPlan`), and the answer is the success URL rather than a
+ * Checkout one.
+ */
 export async function createProCheckoutSession(input: {
   userId: string;
   userEmail: string;
+  plan: PaidPlan;
   interval: ProInterval;
   returnPath?: string;
-}): Promise<{ url: string; sessionId: string }> {
+}): Promise<{ url: string; sessionId: string | null }> {
   const db = getAdminDb();
   const user = (await db.collection('users').doc(input.userId).get()).data();
-  // One Pro subscription per user. A second checkout would bill twice.
-  if (hasPaidPro(user)) throw new AlreadyOnProError(input.userId);
+  const returnTo = input.returnPath ?? '/home';
+  // One subscription per user. A second checkout would bill twice.
+  const current = paidPlanOf(user);
+  if (current === input.plan) throw new AlreadyOnProError(input.userId);
+  if (current) {
+    await changePaidPlan(input.userId, user!, input.plan);
+    return { url: `${process.env.APP_URL}${returnTo}?success=plan_changed`, sessionId: null };
+  }
 
   const stripe = stripeClient();
   const customer = await StripeCustomerService.getOrCreateStripeCustomer(stripe, {
@@ -94,16 +120,17 @@ export async function createProCheckoutSession(input: {
   });
 
   const { live, paused } = await accountsByAge(input.userId);
-  // Paused accounts come back when Pro starts, so they are billed from the start.
-  const extras = extraAccountQuantity(live.length + paused.length);
+  // Paused accounts come back when the plan starts, so they are billed from
+  // the start. Only Business bills extras; Builder pauses above its 3.
+  const extras =
+    input.plan === 'business' ? extraAccountQuantity(live.length + paused.length) : 0;
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-    { price: getProPriceId(input.interval), quantity: 1 },
+    { price: getPlanPriceId(input.plan, input.interval), quantity: 1 },
   ];
   if (extras > 0) {
     lineItems.push({ price: getExtraAccountPriceId(input.interval), quantity: extras });
   }
 
-  const returnTo = input.returnPath ?? '/home';
   const metadata = { firebase_uid: input.userId, flow: PRO_PLAN_FLOW };
   const session = await retryStripeCall(() =>
     stripe.checkout.sessions.create({
@@ -127,10 +154,51 @@ export async function createProCheckoutSession(input: {
   if (!session.url) throw new Error('Stripe returned a checkout session without a url');
 
   await captureServer(input.userId, EVENTS.PRO_CHECKOUT_STARTED, {
+    plan: input.plan,
     interval: input.interval,
     extra_accounts: extras,
   });
   return { url: session.url, sessionId: session.id };
+}
+
+/**
+ * Move a live subscription between Builder and Business, keeping its billing
+ * interval (every item on one subscription shares it). Prorated by Stripe.
+ * Going down to Builder drops the extra-account item, and the sync below
+ * pauses accounts above Builder's 3; going up restores them and adds extras.
+ */
+export async function changePaidPlan(
+  userId: string,
+  user: Record<string, unknown>,
+  plan: PaidPlan
+): Promise<void> {
+  const stripe = stripeClient();
+  const subscription = await retryStripeCall(() =>
+    stripe.subscriptions.retrieve(user.proSubscriptionId as string)
+  );
+  const planItem = subscription.items.data.find((item) =>
+    isPaidPlan(plansPriceKind(item.price.id)?.item)
+  );
+  if (!planItem) throw new Error(`Subscription ${subscription.id} has no plan item`);
+  const interval = plansPriceKind(planItem.price.id)!.interval;
+  const extraItem = subscription.items.data.find(
+    (item) => plansPriceKind(item.price.id)?.item === 'extra_account'
+  );
+  const items: Stripe.SubscriptionUpdateParams.Item[] = [
+    { id: planItem.id, price: getPlanPriceId(plan, interval) },
+  ];
+  if (plan === 'builder' && extraItem) items.push({ id: extraItem.id, deleted: true });
+
+  const updated = await retryStripeCall(() =>
+    stripe.subscriptions.update(subscription.id, {
+      items,
+      proration_behavior: 'create_prorations',
+    })
+  );
+  await captureServer(userId, EVENTS.PLAN_CHANGED, { from: paidPlanOf(user), plan, interval });
+  // The webhook would do this too; doing it now means the page the user
+  // returns to already shows the new plan.
+  await syncProSubscription(updated);
 }
 
 /** Whether a Stripe subscription belongs to the Free/Pro plans. */
@@ -161,19 +229,22 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     return;
   }
 
-  const proItem = subscription.items.data.find(
-    (item) => plansPriceKind(item.price.id)?.item === 'pro'
+  const planItem = subscription.items.data.find((item) =>
+    isPaidPlan(plansPriceKind(item.price.id)?.item)
   );
-  const interval = plansPriceKind(proItem?.price.id)?.interval ?? null;
-  const periodEnd = proItem?.current_period_end;
+  const kind = plansPriceKind(planItem?.price.id);
+  const plan = kind && isPaidPlan(kind.item) ? kind.item : null;
+  const interval = kind?.interval ?? null;
+  const periodEnd = planItem?.current_period_end;
   const wasLive = hasPaidPro(user);
 
   await userRef.update({
     proSubscriptionId: subscription.id,
     proStatus: subscription.status,
+    ...(plan ? { proPlan: plan } : {}),
     ...(interval ? { proInterval: interval } : {}),
     ...(periodEnd ? { proCurrentPeriodEnd: Timestamp.fromMillis(periodEnd * 1000) } : {}),
-    // Paying ends the trial: Pro starts now and the trial days are not added
+    // Paying ends the trial: the plan starts now and the trial days are not added
     // on. Set to now rather than deleted, so the trial cannot be re-derived
     // from the signup date if Pro is later cancelled.
     ...(subscription.status === 'active' && trialEnd(user) !== null && trialEnd(user)! > Date.now()
@@ -187,15 +258,15 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     await captureServer(
       userId,
       EVENTS.PRO_SUBSCRIBED,
-      { interval, during_trial: activeTrialEnd(user) !== null },
-      { set: { billing_model: 'plans', plan_tier: 'pro', is_paying: true } }
+      { plan, interval, during_trial: activeTrialEnd(user) !== null },
+      { set: { billing_model: 'plans', plan_tier: plan ?? 'business', is_paying: true } }
     );
   }
   if (!live && wasLive) {
     await captureServer(
       userId,
       EVENTS.PRO_ENDED,
-      { status: subscription.status },
+      { plan: paidPlanOf(user), status: subscription.status },
       { set: { billing_model: 'plans', plan_tier: 'free', is_paying: false } }
     );
   }
@@ -206,10 +277,10 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
 /**
  * Pause or restore accounts so the user holds what their tier allows.
  *
- * Free keeps its 3 oldest accounts and the trial its 10 oldest; the newest
- * ones above that are paused (`pausedAccountBillingFields`), which stops them
- * publishing but keeps their tokens, so paying brings them straight back. Paid
- * Pro pauses nothing: accounts above 10 are billed as extras instead.
+ * Free keeps its 2 oldest accounts, and the trial and Builder their 3 oldest;
+ * the newest ones above that are paused (`pausedAccountBillingFields`), which
+ * stops them publishing but keeps their tokens, so paying brings them straight
+ * back. Business pauses nothing: accounts above 10 are billed as extras.
  *
  * Only for `plans` users. Returns what moved.
  */
@@ -227,7 +298,7 @@ export async function enforcePlanAccountLimit(
     userSnap.createTime ? userSnap.createTime.toMillis() : null
   );
   const limit =
-    entitlements.tier === 'pro' || entitlements.accountLimit === null
+    entitlements.tier === 'business' || entitlements.accountLimit === null
       ? Infinity
       : entitlements.accountLimit;
 
@@ -263,13 +334,17 @@ export async function enforcePlanAccountLimit(
       tier: entitlements.tier,
     });
   }
-  if (entitlements.tier === 'pro') await syncExtraAccounts(userId, subscription);
+  // Builder too: a move down from Business must leave no extra-account item.
+  if (entitlements.tier === 'business' || entitlements.tier === 'builder') {
+    await syncExtraAccounts(userId, subscription);
+  }
   return { paused: pausedCount, restored: restoredCount };
 }
 
 /**
- * Set the extra-account item on a live Pro subscription to the accounts above 10.
- * Absolute, so repeating it is harmless. A no-op without paid Pro.
+ * Set the extra-account item on a live subscription to the accounts above
+ * Business's 10, or to none on Builder. Absolute, so repeating it is harmless.
+ * A no-op without a paid plan.
  */
 export async function syncExtraAccounts(
   userId: string,
@@ -279,7 +354,7 @@ export async function syncExtraAccounts(
   const user = (await db.collection('users').doc(userId).get()).data();
   if (!hasPaidPro(user)) return { changed: false, quantity: 0 };
   const { live } = await accountsByAge(userId);
-  const quantity = extraAccountQuantity(live.length);
+  const quantity = paidPlanOf(user) === 'business' ? extraAccountQuantity(live.length) : 0;
 
   const stripe = stripeClient();
   const subscription =

@@ -8,6 +8,8 @@ import { AppEmptyState } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
 import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { PlanUpgradeDialog } from '@/components/billing/plan-upgrade-dialog'
+import { useSubscription } from '@/hooks/use-subscription'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/analytics/account-filter'
@@ -85,7 +87,11 @@ export default function AnalyticsPage() {
   const [slot, setSlot] = React.useState<{ weekday: number; bandKey: string } | null>(null)
   const [data, setData] = React.useState<AnalyticsResponse | null>(null)
   const [accountOptions, setAccountOptions] = React.useState<WorkspacePerformance['accounts']>([])
-  const [state, setState] = React.useState<'idle' | 'loading' | 'error'>('idle')
+  // `locked`: the owner's plan has no analytics (Free); the route says so with a 402.
+  const [state, setState] = React.useState<'idle' | 'loading' | 'error' | 'locked'>('idle')
+  const [upgradeOpen, setUpgradeOpen] = React.useState(false)
+  const { subscription } = useSubscription()
+  const tPlans = useTranslations('plans')
 
   const workspaceId = currentWorkspace?.id
 
@@ -107,6 +113,10 @@ export default function AnalyticsPage() {
           })}`,
           { headers: { Authorization: `Bearer ${token}` } },
         )
+        if (res.status === 402) {
+          if (!cancelled) setState('locked')
+          return
+        }
         if (!res.ok) throw new Error(`performance ${res.status}`)
         const json = (await res.json()) as AnalyticsResponse
         if (!cancelled) {
@@ -269,6 +279,32 @@ export default function AnalyticsPage() {
 
       {/* A failed fetch used to render as a page full of zeros, indistinguishable
           from a genuinely empty workspace. */}
+      {state === 'locked' && (
+        <AppEmptyState
+          icon={Share2}
+          art={<Anty pose="carrying" height={120} />}
+          title={tPlans('analyticsLocked.title')}
+          description={tPlans('analyticsLocked.body')}
+          action={
+            <RaisedButton
+              variant="primary"
+              onClick={() => setUpgradeOpen(true)}
+              className="px-4 py-2.5 font-sans text-[13px] font-semibold"
+            >
+              {tPlans('analyticsLocked.cta')}
+            </RaisedButton>
+          }
+        />
+      )}
+      <PlanUpgradeDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        reason="analytics"
+        returnPath={workspaceId ? `/workspace/${workspaceId}/analytics` : undefined}
+        currentTier={subscription?.plans?.tier}
+        accountsHeld={(subscription?.plans?.accountsUsed ?? 0) + (subscription?.plans?.accountsPaused ?? 0)}
+      />
+
       {state === 'error' && (
         <AppEmptyState
           icon={Share2}

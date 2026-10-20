@@ -69,14 +69,16 @@ export interface User {
    */
   billingModel?: 'legacy' | 'usage' | 'plans';
   /**
-   * Free/Pro plans (`billingModel: 'plans'`), written server-side only: the
-   * no-card trial's end, and the Pro subscription the Stripe webhook mirrors.
-   * `entitlements.ts` reads them.
+   * Free / Builder / Business plans (`billingModel: 'plans'`), written
+   * server-side only: the no-card trial's end, and the paid subscription the
+   * Stripe webhook mirrors (`proPlan` names which plan). `entitlements.ts`
+   * reads them.
    */
   proTrialEndsAt?: Date;
   proSubscriptionId?: string;
   proStatus?: string;
   proInterval?: 'month' | 'year';
+  proPlan?: 'builder' | 'business';
   proCurrentPeriodEnd?: Date;
   /**
    * Connected accounts included before per-account billing starts.

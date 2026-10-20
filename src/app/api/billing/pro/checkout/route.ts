@@ -5,10 +5,13 @@ import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { getBillingModel } from '@/lib/billing/billing-model';
 import { AlreadyOnProError, createProCheckoutSession } from '@/lib/billing/pro-subscription';
 import { arePlansPricesConfigured } from '@/lib/billing/plans-price-ids';
+import { isPaidPlan } from '@/lib/billing/entitlements';
 
 /**
- * Start a Pro checkout (Free/Pro plans). Body: `{ interval: 'month' | 'year',
- * returnPath? }`. Answers `{ url }` for the browser to follow.
+ * Start a paid plan (Free / Builder / Business plans). Body: `{ plan: 'builder'
+ * | 'business', interval: 'month' | 'year', returnPath? }`. Answers `{ url }`
+ * for the browser to follow: Stripe Checkout, or, for someone already paying,
+ * the return page once their plan has been switched in place.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -19,7 +22,9 @@ export async function POST(request: NextRequest) {
     const body = (await request.json().catch(
       // error-reporting: log-only — a missing body means the monthly default.
       () => null
-    )) as { interval?: unknown; returnPath?: unknown } | null;
+    )) as { plan?: unknown; interval?: unknown; returnPath?: unknown } | null;
+    // Builder is the default: it is the plan the trial gives.
+    const plan = isPaidPlan(body?.plan) ? body.plan : 'builder';
     const interval = body?.interval === 'year' ? 'year' : 'month';
     // Same-origin paths only, so the success URL cannot be pointed elsewhere.
     const returnPath =
@@ -29,13 +34,13 @@ export async function POST(request: NextRequest) {
 
     if ((await getBillingModel(userId)) !== 'plans') {
       return NextResponse.json(
-        { error: 'Pro is not available on this account', code: 'pro_not_available' },
+        { error: 'These plans are not available on this account', code: 'pro_not_available' },
         { status: 409 }
       );
     }
     if (!arePlansPricesConfigured()) {
       return NextResponse.json(
-        { error: 'Pro is not set up in this environment yet', code: 'pro_unavailable' },
+        { error: 'Paid plans are not set up in this environment yet', code: 'pro_unavailable' },
         { status: 503 }
       );
     }
@@ -50,11 +55,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { url } = await createProCheckoutSession({ userId, userEmail, interval, returnPath });
+    const { url } = await createProCheckoutSession({
+      userId,
+      userEmail,
+      plan,
+      interval,
+      returnPath,
+    });
     return NextResponse.json({ url });
   } catch (error) {
     if (error instanceof AlreadyOnProError) {
-      return NextResponse.json({ error: 'You are already on Pro', code: 'already_pro' }, { status: 409 });
+      return NextResponse.json({ error: 'You are already on this plan', code: 'already_pro' }, { status: 409 });
     }
     return serverErrorResponse(error, 'api.billing.pro.checkout');
   }

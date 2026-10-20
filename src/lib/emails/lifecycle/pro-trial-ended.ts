@@ -1,4 +1,5 @@
 import { emailButton, emailText } from '../../email-layout'
+import { PLANS } from '../../billing/entitlements'
 import type { Locale } from './blocks'
 import { bilingualEmail, homeLink, liquidGreeting, upgradeLink, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
@@ -8,26 +9,28 @@ const CAMPAIGN = 'pro-trial-ended'
 /** `pro_trial_ended` from the trial sweep (`billing/pro-trial-sweep.ts`). */
 const P = 'event.properties'
 
+const F = PLANS.free
+
 const COPY = {
   en: {
     subject: 'You are on Antwork Free now',
-    preheader: '3 accounts and 10 posts a month, still free.',
+    preheader: `${F.accounts} accounts and ${F.postsPerMonth} posts a month, still free.`,
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    lead: 'Your Pro trial has ended and your account is on Free: 3 accounts and 10 posts a month, at no cost.',
-    paused: '{% if ' + P + '.accounts_paused > 0 %}{{ ' + P + '.accounts_paused }} of your newest accounts are paused. They stay connected; choose which 3 stay active on the Connections page, or upgrade to bring them all back.{% endif %}',
-    cta: 'Upgrade to Pro',
+    lead: `Your trial has ended and your account is on Free: ${F.accounts} accounts and ${F.postsPerMonth} posts a month, at no cost. Analytics are on Builder and Business.`,
+    paused: '{% if ' + P + '.accounts_paused > 0 %}{{ ' + P + `.accounts_paused }} of your newest accounts are paused. They stay connected; choose which ${F.accounts} stay active on the Connections page, or upgrade to bring them back.{% endif %}`,
+    cta: 'Pick a plan',
     manage: 'Choose your accounts',
-    reason: 'You get this because your Antwork Pro trial ended.',
+    reason: 'You get this because your Antwork trial ended.',
   },
   es: {
     subject: 'Ya estás en Antwork gratuito',
-    preheader: '3 cuentas y 10 posts al mes, sin coste.',
+    preheader: `${F.accounts} cuentas y ${F.postsPerMonth} posts al mes, sin coste.`,
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    lead: 'Tu prueba de Pro ha terminado y tu cuenta está en el plan gratuito: 3 cuentas y 10 posts al mes, sin coste.',
-    paused: '{% if ' + P + '.accounts_paused > 0 %}{{ ' + P + '.accounts_paused }} de tus cuentas más recientes están en pausa. Siguen conectadas; elige qué 3 siguen activas en la página de Conexiones, o mejora el plan para recuperarlas todas.{% endif %}',
-    cta: 'Pasar a Pro',
+    lead: `Tu prueba ha terminado y tu cuenta está en el plan gratuito: ${F.accounts} cuentas y ${F.postsPerMonth} posts al mes, sin coste. Las analíticas están en Builder y Business.`,
+    paused: '{% if ' + P + '.accounts_paused > 0 %}{{ ' + P + `.accounts_paused }} de tus cuentas más recientes están en pausa. Siguen conectadas; elige qué ${F.accounts} siguen activas en la página de Conexiones, o mejora el plan para recuperarlas.{% endif %}`,
+    cta: 'Elegir un plan',
     manage: 'Elegir tus cuentas',
-    reason: 'Recibes esto porque terminó tu prueba de Antwork Pro.',
+    reason: 'Recibes esto porque terminó tu prueba de Antwork.',
   },
 }
 
@@ -53,7 +56,7 @@ function render(locale: Locale): LocalizedEmail {
 /** Sent on `pro_trial_ended`, once the trial sweep has moved the user to Free. */
 export const proTrialEnded: LifecycleEmail = {
   key: 'pro-trial-ended',
-  name: 'Billing — Pro trial ended',
+  name: 'Billing — trial ended',
   target: { kind: 'unpublished' },
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

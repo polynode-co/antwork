@@ -35,7 +35,8 @@ it('meters a Free user', async () => {
   userDoc = { billingModel: 'plans' }
   expect(await getPlansSummary('u1')).toMatchObject({
     tier: 'free',
-    accountLimit: 3,
+    accountLimit: 2,
+    analytics: false,
     accountsUsed: 4,
     accountsPaused: 1,
     postsPerMonth: 10,

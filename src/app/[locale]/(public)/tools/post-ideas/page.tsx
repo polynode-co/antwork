@@ -11,6 +11,7 @@ import RelatedTools from '@/components/tools/related-tools';
 import { FaqAccordion } from '@/components/marketing/faq-section';
 import PostIdeas from '@/components/tools/post-ideas/post-ideas';
 import { IDEA_PLATFORMS, POST_IDEAS } from '@/components/tools/post-ideas/ideas';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -59,13 +60,17 @@ export default async function PostIdeasPage({
   const tHero = createTranslator(messages, 'tools.postIdeas.hero');
   const tFaq = createTranslator(messages, 'tools.postIdeas.faq');
   const tCrumb = createTranslator(messages, 'tools.breadcrumb');
-  const faqs = tFaq.raw('items') as { question: string; answer: string }[];
+  // Answers quote the plans through placeholders, so they are formatted, not read raw.
+  const faqs = (tFaq.raw('items') as { question: string; answer: string }[]).map((item, i) => ({
+    question: item.question,
+    answer: String(tFaq(`items.${i}.answer`, PLAN_COPY_VARS)),
+  }));
 
   return (
     <ToolLayout
       cta={{
         title: t('cta.bottom.title'),
-        description: t('cta.bottom.description'),
+        description: t('cta.bottom.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
       }}
     >

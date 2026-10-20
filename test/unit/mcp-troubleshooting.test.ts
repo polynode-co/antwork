@@ -63,7 +63,8 @@ describe('MCP troubleshooting docs', () => {
       }
     }
     expect(fillTroubleshootCopy('{allowance}', '')).toBe(String(PLANS.free.accounts));
-    expect(fillTroubleshootCopy('{proAccounts}', '')).toBe(String(PLANS.pro.accounts));
+    expect(fillTroubleshootCopy('{builderAccounts}', '')).toBe(String(PLANS.builder.accounts));
+    expect(fillTroubleshootCopy('{businessAccounts}', '')).toBe(String(PLANS.business.accounts));
     expect(fillTroubleshootCopy('{url}', '')).toBe(ANTWORK_MCP_URL);
   });
 

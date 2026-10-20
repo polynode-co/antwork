@@ -13,7 +13,7 @@ import {
   SELF_SERVE_ACCOUNT_CEILING,
 } from './plan-limits';
 import { getBillingModel, isUsageBilled, resolveBillingModel } from './billing/billing-model';
-import { resolvePlanEntitlements, type PlanEntitlements } from './billing/entitlements';
+import { PLANS, resolvePlanEntitlements, type PlanEntitlements } from './billing/entitlements';
 import { stampPlansTrial } from './billing/plans-trial';
 import { getAccountAllowance } from './billing/account-allowance-server';
 import { isBillableAccount } from './socials/account-billing';
@@ -99,8 +99,8 @@ export async function getEffectivePlan(userId: string): Promise<PlanType> {
 }
 
 /**
- * The Free/Pro tier as the `PlanType` analytics and messages already speak.
- * Trial and comp read as `pro`: they carry Pro's limits.
+ * The plans tier as the `PlanType` analytics and messages already speak.
+ * Every paid tier, the trial and the comp read as `pro`: unlimited posts.
  */
 function planTypeOf(entitlements: PlanEntitlements): PlanType {
   return entitlements.tier === 'free' ? 'free' : 'pro';
@@ -520,8 +520,8 @@ export class AccountPaymentRequiredError extends Error {
  * the user's message "talk to us" instead of "upgrade".
  */
 /**
- * Over a Free/Pro plan's account limit: Free's 3, or the trial's 10. A refusal
- * whose answer is "upgrade to Pro", so it gets its own `?error=` code and the
+ * Over a plan's account limit: Free's 2, or the trial's or Builder's 3. A
+ * refusal whose answer is "upgrade", so it gets its own `?error=` code and the
  * connections page opens the upgrade dialog instead of a dead end.
  */
 export class PlanAccountLimitError extends SocialAccountLimitReachedError {
@@ -638,16 +638,16 @@ export async function checkSocialAccountLimit(
     throw new AccountCeilingReachedError(currentCount, SELF_SERVE_ACCOUNT_CEILING);
   }
 
-  // Free/Pro plans: Free stops at 3 and the trial at 10 with an upgrade
-  // refusal; paid Pro has no wall.
+  // Plans: Free stops at 2, and the trial and Builder at 3, with an upgrade
+  // refusal; Business has no wall.
   if ((await getBillingModel(userId)) === 'plans') {
     const { data: planUser, createdAtMs } = await readUserDoc(userId);
     const entitlements = resolvePlanEntitlements(planUser, Date.now(), createdAtMs);
     await stampPlansTrial(getAdminDb().collection('users').doc(userId), planUser, createdAtMs);
     const planLimit = entitlements.accountLimit;
-    // Paid Pro has no wall: accounts above its 10 are billed as extras
+    // Business has no wall: accounts above its 10 are billed as extras
     // (`syncExtraAccounts`, on disconnect and in the nightly reconcile).
-    if (entitlements.tier === 'pro') return;
+    if (entitlements.tier === 'business') return;
     if (planLimit === null || currentCount + adding <= planLimit) return;
     const tierPlan = planTypeOf(entitlements);
     await recordQuotaOutcome({
@@ -659,8 +659,8 @@ export async function checkSocialAccountLimit(
     });
     const message =
       entitlements.tier === 'free'
-        ? `Your Free plan includes ${planLimit} social accounts. Upgrade to Pro to connect up to 10.`
-        : `Your Pro trial includes ${planLimit} social accounts. Upgrade to Pro to add more, at $3 a month each.`;
+        ? `Your Free plan includes ${planLimit} social accounts. Upgrade to Builder for ${PLANS.builder.accounts}, or Business for ${PLANS.business.accounts}.`
+        : `Your ${entitlements.tier === 'trial' ? 'trial' : 'Builder plan'} includes ${planLimit} social accounts. Upgrade to Business to connect up to ${PLANS.business.accounts}.`;
     throw new PlanAccountLimitError(currentCount, planLimit, message);
   }
 

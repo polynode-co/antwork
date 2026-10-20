@@ -17,6 +17,7 @@ import {
   formatTime,
   type DemoRequest,
 } from './demo-video'
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 
 /**
  * The product video, in a frame that follows it.
@@ -74,10 +75,10 @@ export function VideoShowcase({ embedded = false }: {
    * whole page. The cue text is memoised on its own value, so a re-render that
    * produces the same VTT does not churn the blob.
    */
-  const cues = React.useMemo(() => allCues((key) => t(`captions.${key}`)), [t])
+  const cues = React.useMemo(() => allCues((key) => t(`captions.${key}`, PLAN_COPY_VARS)), [t])
   const cue = cueAt(cues, current)
 
-  const vtt = React.useMemo(() => buildCaptionsVtt((key) => t(`captions.${key}`)), [t])
+  const vtt = React.useMemo(() => buildCaptionsVtt((key) => t(`captions.${key}`, PLAN_COPY_VARS)), [t])
   const [vttUrl, setVttUrl] = React.useState<string>()
 
   React.useEffect(() => {

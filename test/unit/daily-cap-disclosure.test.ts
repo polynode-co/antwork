@@ -4,8 +4,8 @@
  * Until 2026-10-15 the pricing page said "Unlimited posts" and its FAQ answered
  * "Is there a limit on posts?" with "No", while `DAILY_POST_CAPS` refused the
  * 16th X post of the day. The FAQ quotes figures, so it is held to the constant.
- * Pro's posts are unlimited per month again under the Free/Pro plans, but never
- * per day, so the phrase is only allowed beside the daily limits.
+ * Builder's and Business's posts are unlimited per month, but never per day,
+ * so the phrase is only allowed beside the daily limits.
  */
 
 import fs from 'node:fs'
@@ -23,10 +23,11 @@ describe.each(['en', 'es'])('%s pricing copy', (locale) => {
     expect(answer).toContain(String(DAILY_POST_CAPS.free.threads))
   })
 
-  it('promises unlimited posts only of Pro, and never without its daily limits', () => {
-    // "Unlimited posts" is true of Pro's month, not of its day: every plan has
-    // the per-account daily caps. So the phrase may appear only where Pro is
-    // described, and both of those places must name the daily limits too.
+  it('promises unlimited posts only of the paid plans, and never without their daily limits', () => {
+    // "Unlimited posts" is true of a paid plan's month, not of its day: every
+    // plan has the per-account daily caps. So the phrase may appear only where
+    // Builder and Business are described, and those places name the daily
+    // limits too.
     const claims: string[] = []
     const walk = (node: unknown, at: string) => {
       if (typeof node === 'string') {
@@ -36,9 +37,10 @@ describe.each(['en', 'es'])('%s pricing copy', (locale) => {
       }
     }
     walk(pricing, '')
-    expect(claims.sort()).toEqual(['faq.q2.a', 'plans.pro.features.posts'])
+    expect(claims.sort()).toEqual(['faq.q2.a', 'plans.builder.features.posts', 'plans.business.features.posts'])
     expect(pricing.faq.q2.a).toMatch(/daily|diarios/)
-    expect(pricing.plans.pro.features.caps).toMatch(/daily|diari/)
+    expect(pricing.plans.builder.features.caps).toMatch(/daily|diari/)
+    expect(pricing.plans.business.features.caps).toMatch(/daily|diari/)
   })
 })
 

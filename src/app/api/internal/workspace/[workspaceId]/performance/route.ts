@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +34,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       platform?: string;
       limit?: number;
     };
+
+    // Free on the plans has no analytics. A machine code, so the MCP tool
+    // re-emits it and the model offers the upgrade instead of retrying.
+    const workspace = await getAdminDb().collection('workspaces').doc(params.workspaceId).get();
+    if (!(await ownerHasAnalytics(workspace.data()?.ownerId))) {
+      return NextResponse.json(
+        {
+          error: 'analytics_requires_upgrade',
+          message:
+            "Analytics are part of the Builder and Business plans. This workspace's owner is on Free.",
+        },
+        { status: 402 }
+      );
+    }
 
     const days = Math.min(Math.max(body.days ?? 30, 1), 365);
     const to = new Date();

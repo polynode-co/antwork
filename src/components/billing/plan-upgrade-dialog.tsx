@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
-import { PLANS } from '@/lib/billing/entitlements';
+import { PLANS, type PaidPlan, type PlanTier } from '@/lib/billing/entitlements';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
 import { reportClientFailure } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
@@ -20,37 +21,70 @@ import {
 export type UpgradeReason =
   | 'account_limit'
   | 'trial_account_limit'
+  | 'builder_account_limit'
   | 'post_limit'
   | 'paused'
-  | 'trial';
+  | 'trial'
+  | 'analytics';
 
 /**
- * The Free/Pro plans' one way to Pro: says why it opened, the price both ways,
- * and goes straight to Checkout. Opened by a refused connect
- * (`?error=plan_account_limit`), a post over Free's monthly 10, paused
- * accounts, or the trial meter.
+ * The plan that answers why the dialog opened. Hitting Builder's (or the
+ * trial's) account limit can only be answered by Business; everything else is
+ * answered by Builder, the cheaper one, unless more accounts than Builder
+ * holds are already connected or paused.
+ */
+function recommendedPlan(reason: UpgradeReason, accountsHeld: number): PaidPlan {
+  if (reason === 'trial_account_limit' || reason === 'builder_account_limit') return 'business';
+  return accountsHeld > PLANS.builder.accounts ? 'business' : 'builder';
+}
+
+/**
+ * The plans' one way to a paid plan: says why it opened, offers Builder and
+ * Business with the price both ways, and goes straight to Checkout (or, for
+ * someone already on Builder, switches the plan in place). Opened by a
+ * refused connect (`?error=plan_account_limit`), a post over Free's monthly
+ * limit, paused accounts, the analytics page, or the trial meter.
  */
 export function PlanUpgradeDialog({
   open,
   onOpenChange,
   reason,
   returnPath,
+  currentTier,
+  accountsHeld = 0,
+  initialPlan,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   reason: UpgradeReason;
   returnPath?: string;
+  /** The user's tier now; on Builder only Business is offered. */
+  currentTier?: PlanTier;
+  /** Connected plus paused accounts, to recommend a plan that holds them. */
+  accountsHeld?: number;
+  /** Preselect this plan instead of the one the reason recommends. */
+  initialPlan?: PaidPlan;
 }) {
   const t = useTranslations('plans.upgrade');
   const { user } = useAuth();
+  const onBuilder = currentTier === 'builder';
+  const offered: PaidPlan[] = onBuilder ? ['business'] : ['builder', 'business'];
+  const pick = () => (onBuilder ? 'business' : (initialPlan ?? recommendedPlan(reason, accountsHeld)));
+  const [plan, setPlan] = useState<PaidPlan>(pick);
   const [interval, setBillingInterval] = useState<'month' | 'year'>('month');
   const [busy, setBusy] = useState(false);
+
+  // The reason can change while the dialog stays mounted (the sidebar meter).
+  useEffect(() => {
+    if (open) setPlan(pick());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `pick` reads exactly these
+  }, [open, reason, accountsHeld, onBuilder, initialPlan]);
 
   const go = async () => {
     if (!user) return;
     setBusy(true);
     try {
-      await startProCheckout(user, interval, returnPath);
+      await startProCheckout(user, plan, interval, returnPath);
     } catch (error) {
       reportClientFailure(error, 'billing.pro_checkout');
       toast.error(t('failed'));
@@ -58,7 +92,35 @@ export function PlanUpgradeDialog({
     }
   };
 
-  const option = (value: 'month' | 'year') => {
+  const planOption = (value: PaidPlan) => {
+    const selected = plan === value;
+    const figures = PLANS[value];
+    return (
+      <button
+        key={value}
+        type="button"
+        role="radio"
+        aria-checked={selected}
+        onClick={() => setPlan(value)}
+        className={`flex-1 flex flex-col items-start gap-1 px-3 py-3 text-left border-[1.5px] border-ink rounded-[4px] ${selected ? 'bg-flame-tint' : 'bg-paper hover:bg-band'}`}
+      >
+        <span className="font-sans text-[14px] font-semibold text-ink">{t(`${value}.name`)}</span>
+        <span className="font-mono text-[12px] text-ink-soft">
+          {interval === 'month'
+            ? t('perMonth', { price: figures.monthlyUsd })
+            : t('perYear', { price: figures.yearlyUsd })}
+        </span>
+        <ul className="mt-1 font-sans text-[12px] leading-[1.45] text-ink list-disc pl-4">
+          <li>{t(`${value}.accounts`, PLAN_COPY_VARS)}</li>
+          <li>{t('features.posts')}</li>
+          <li>{t('features.analytics')}</li>
+          <li>{t('features.caps')}</li>
+        </ul>
+      </button>
+    );
+  };
+
+  const intervalOption = (value: 'month' | 'year') => {
     const selected = interval === value;
     return (
       <button
@@ -66,41 +128,33 @@ export function PlanUpgradeDialog({
         role="radio"
         aria-checked={selected}
         onClick={() => setBillingInterval(value)}
-        className={`flex-1 flex flex-col items-start gap-0.5 px-3 py-2.5 text-left border-[1.5px] border-ink rounded-[4px] ${selected ? 'bg-flame-tint' : 'bg-paper hover:bg-band'}`}
+        className={`flex-1 px-3 py-1.5 font-sans text-[12px] font-semibold border-[1.5px] border-ink rounded-[4px] ${selected ? 'bg-ink text-paper' : 'bg-paper text-ink hover:bg-band'}`}
       >
-        <span className="font-sans text-[13px] font-semibold text-ink">
-          {value === 'month' ? t('monthly') : t('yearly')}
-        </span>
-        <span className="font-mono text-[12px] text-ink-soft">
-          {value === 'month'
-            ? t('perMonth', { price: PLANS.pro.monthlyUsd })
-            : t('perYear', { price: PLANS.pro.yearlyUsd })}
-        </span>
-        {value === 'year' && (
-          <span className="font-mono text-[11px] text-ink-muted">{t('yearlySaving')}</span>
-        )}
+        {value === 'month' ? t('monthly') : t('yearly')}
       </button>
     );
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>
-            {t(`reason.${reason}`, { limit: PLANS.free.postsPerMonth })}
-          </DialogDescription>
+          <DialogTitle>{onBuilder ? t('titleBusiness') : t('title')}</DialogTitle>
+          <DialogDescription>{t(`reason.${reason}`, PLAN_COPY_VARS)}</DialogDescription>
         </DialogHeader>
-        <div role="radiogroup" className="flex gap-2">
-          {option('month')}
-          {option('year')}
+        {!onBuilder && (
+          <div role="radiogroup" aria-label={t('intervalLabel')} className="flex gap-2">
+            {intervalOption('month')}
+            {intervalOption('year')}
+          </div>
+        )}
+        <div role="radiogroup" aria-label={t('planLabel')} className="flex flex-col gap-2 sm:flex-row">
+          {offered.map(planOption)}
         </div>
-        <ul className="font-sans text-[13px] leading-[1.5] text-ink list-disc pl-5">
-          <li>{t('features.accounts')}</li>
-          <li>{t('features.posts')}</li>
-          <li>{t('features.caps')}</li>
-        </ul>
+        {interval === 'year' && !onBuilder && (
+          <p className="font-mono text-[11px] text-ink-muted">{t('yearlySaving')}</p>
+        )}
+        {onBuilder && <p className="font-sans text-[12px] text-ink-soft">{t('switchNote')}</p>}
         <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
           <RaisedButton
             variant="primary"
@@ -108,7 +162,11 @@ export function PlanUpgradeDialog({
             disabled={busy || !user}
             onClick={go}
           >
-            {busy ? t('starting') : t('cta')}
+            {busy
+              ? t('starting')
+              : onBuilder
+                ? t('switchCta', { plan: t(`${plan}.name`) })
+                : t('cta', { plan: t(`${plan}.name`) })}
           </RaisedButton>
           <button
             type="button"

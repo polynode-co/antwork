@@ -11,6 +11,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { AntyRunner } from '@/components/landing/ai-native/anty-runner'
 import { loginHrefFor } from '@/lib/connections/automate-intent'
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 
 type FooterLink = { label: string; href: string; external?: boolean; more?: boolean }
 
@@ -284,7 +285,7 @@ export function LandingFooter({
                   </Link>
                 </div>
               )}
-              <span className="font-sans text-[12.5px] text-[#8C857D] text-center md:text-right">{t('ctaFine')}</span>
+              <span className="font-sans text-[12.5px] text-[#8C857D] text-center md:text-right">{t('ctaFine', PLAN_COPY_VARS)}</span>
             </div>
           </div>
 

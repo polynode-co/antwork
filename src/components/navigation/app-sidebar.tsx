@@ -238,14 +238,14 @@ function UsageCard({ accountCount }: { accountCount: number | null }) {
 }
 
 /**
- * The Free/Pro plans meter: the tier, accounts against its limit, posts
- * against Free's monthly 10, days left in the trial, and the way to Pro. Paid
- * Pro shows nothing: there is no limit worth watching.
+ * The plans meter: the tier, accounts against its limit, posts against Free's
+ * monthly limit, days left in the trial, and the way up. Business shows
+ * nothing: there is no limit worth watching.
  */
 function PlansUsageCard({ plans }: { plans: PlansSummary }) {
   const t = useTranslations("plans")
   const [upgradeOpen, setUpgradeOpen] = React.useState(false)
-  if (plans.tier === "pro" || plans.tier === "comped") return null
+  if (plans.tier === "business" || plans.tier === "comped") return null
 
   const daysLeft = plans.trialEndsAt
     ? Math.max(0, Math.ceil((Date.parse(plans.trialEndsAt) - Date.now()) / 86_400_000))
@@ -268,7 +268,7 @@ function PlansUsageCard({ plans }: { plans: PlansSummary }) {
     <div className="w-full flex flex-col gap-2.5 p-[13px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)]">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-[9px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-          {plans.tier === "trial" ? t("meter.trial") : t("meter.free")}
+          {t(`meter.${plans.tier}`)}
         </span>
         {daysLeft !== null && (
           <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
@@ -307,10 +307,14 @@ function PlansUsageCard({ plans }: { plans: PlansSummary }) {
         reason={
           plans.tier === "trial"
             ? "trial"
-            : plans.postsPerMonth !== null && plans.postsUsed >= plans.postsPerMonth
-              ? "post_limit"
-              : "account_limit"
+            : plans.tier === "builder"
+              ? "builder_account_limit"
+              : plans.postsPerMonth !== null && plans.postsUsed >= plans.postsPerMonth
+                ? "post_limit"
+                : "account_limit"
         }
+        currentTier={plans.tier}
+        accountsHeld={plans.accountsUsed + plans.accountsPaused}
       />
     </div>
   )

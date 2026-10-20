@@ -1,15 +1,25 @@
 {
   "free": {
-    "accounts": 3,
-    "postsPerMonth": 10
+    "accounts": 2,
+    "postsPerMonth": 10,
+    "analytics": false
   },
-  "pro": {
+  "builder": {
+    "accounts": 3,
+    "postsPerMonth": null,
+    "analytics": true,
+    "monthlyUsd": 15,
+    "yearlyUsd": 144
+  },
+  "business": {
     "accounts": 10,
     "postsPerMonth": null,
-    "monthlyUsd": 19,
-    "yearlyUsd": 190,
+    "analytics": true,
+    "monthlyUsd": 29,
+    "yearlyUsd": 288,
     "extraAccountMonthlyUsd": 3,
     "extraAccountYearlyUsd": 30
   },
-  "trialDays": 14
+  "trialDays": 14,
+  "trialPlan": "builder"
 }

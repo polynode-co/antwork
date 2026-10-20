@@ -135,16 +135,20 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // Under per-account pricing nothing is "limit reached" — the allowance is a
   // price boundary, so the buttons stay enabled and say what the next one costs.
   const isUsageBilled = subscription?.billingModel === 'usage';
-  // Free/Pro plans: the limit is the tier's, and reaching it opens the upgrade
-  // dialog rather than disabling the buttons.
+  // Plans: the limit is the tier's, and reaching it opens the upgrade dialog
+  // rather than disabling the buttons. Business has no limit (extras are billed).
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
   const atPlanLimit =
     plans !== null &&
-    plans.tier !== 'pro' &&
+    plans.tier !== 'business' &&
     plans.accountLimit !== null &&
     connectedCount >= plans.accountLimit;
   const planLimitReason: UpgradeReason =
-    plans?.tier === 'trial' ? 'trial_account_limit' : 'account_limit';
+    plans?.tier === 'trial'
+      ? 'trial_account_limit'
+      : plans?.tier === 'builder'
+        ? 'builder_account_limit'
+        : 'account_limit';
   const [upgradeReason, setUpgradeReason] = useState<UpgradeReason | null>(null);
   const isLimitReached =
     !isUsageBilled && !plans && !subscriptionLoading && maxSocialAccounts
@@ -1202,6 +1206,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         }}
         reason={upgradeReason ?? planLimitReason}
         returnPath={`/workspace/${workspaceId}/connections`}
+        currentTier={plans?.tier}
+        accountsHeld={connectedCount + (plans?.accountsPaused ?? 0)}
       />
 
       {/* The wall, said on the page. It used to live only in the chips' hover

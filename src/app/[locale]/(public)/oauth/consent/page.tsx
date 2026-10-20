@@ -954,7 +954,7 @@ export default function OAuthConsentPage() {
                       {t('nextLabel')}
                     </p>
                     <p className="text-[12.5px] leading-[1.45] text-ink">
-                      {/* A Free/Pro plans user is told their tier's limit; the
+                      {/* A Free/Builder/Business user is told their tier's limit; the
                           per-account wording ("first N free") is for the
                           users still on that model. */}
                       {subscription?.plans

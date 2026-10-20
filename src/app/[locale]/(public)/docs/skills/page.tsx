@@ -281,7 +281,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           question: 'Do I need a paid Antwork account?',
           answer:
-            `No. The Free plan covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, with unlimited workspaces, and there is no plan gate on MCP access or the skills. Pro is $${PLANS.pro.monthlyUsd} a month for up to ${PLANS.pro.accounts} accounts and unlimited posts: the limits change, not the capability.`,
+            `No. MCP access and the skills work on every plan, including Free, which covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month with unlimited workspaces. The exception is analytics: antwork-analytics and antwork-audit read metrics through the analytics tools, which come with Builder ($${PLANS.builder.monthlyUsd} a month, ${PLANS.builder.accounts} accounts) and Business ($${PLANS.business.monthlyUsd} a month, ${PLANS.business.accounts} accounts). Both have unlimited posts.`,
         },
         {
           question: 'Which assistants can use this?',
@@ -391,7 +391,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           question: '¿Necesito una cuenta de pago de Antwork?',
           answer:
-            `No. El plan Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, con espacios ilimitados, y ni el acceso por MCP ni las skills están limitados por plan. Pro cuesta ${PLANS.pro.monthlyUsd} $ al mes, con hasta ${PLANS.pro.accounts} cuentas y publicaciones ilimitadas: cambian los límites, no las capacidades.`,
+            `No. El acceso por MCP y las skills funcionan en todos los planes, también en Gratis, que incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes con espacios ilimitados. La excepción son las analíticas: antwork-analytics y antwork-audit leen las métricas con las herramientas de analíticas, que vienen con Builder (${PLANS.builder.monthlyUsd} $ al mes, ${PLANS.builder.accounts} cuentas) y Business (${PLANS.business.monthlyUsd} $ al mes, ${PLANS.business.accounts} cuentas). Los dos tienen publicaciones ilimitadas.`,
         },
         {
           question: '¿Qué asistentes pueden usarlo?',

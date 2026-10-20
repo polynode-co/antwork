@@ -4,7 +4,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { resolveBillingModel } from './billing-model';
 import { PLANS, resolvePlanEntitlements, type PlanTier } from './entitlements';
 
-/** What the app shell shows a Free/Pro plans user: tier, limits and usage. */
+/** What the app shell shows a plans user: tier, limits and usage. */
 export interface PlansSummary {
   tier: PlanTier;
   accountLimit: number | null;
@@ -13,9 +13,11 @@ export interface PlansSummary {
   accountsPaused: number;
   postsPerMonth: number | null;
   postsUsed: number;
+  /** Whether the analytics page and the MCP analytics tools are open. */
+  analytics: boolean;
   trialEndsAt: string | null;
   proInterval: 'month' | 'year' | null;
-  prices: typeof PLANS.pro;
+  plans: { builder: typeof PLANS.builder; business: typeof PLANS.business };
 }
 
 /**
@@ -44,9 +46,10 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       accountsPaused,
       postsPerMonth: entitlements.postsPerMonth,
       postsUsed: posts.used,
+      analytics: entitlements.analytics,
       trialEndsAt: entitlements.trialEndsAt ? new Date(entitlements.trialEndsAt).toISOString() : null,
       proInterval: interval === 'month' || interval === 'year' ? interval : null,
-      prices: PLANS.pro,
+      plans: { builder: PLANS.builder, business: PLANS.business },
     };
   } catch (error) {
     await reportServerError(error, 'billing.plans_summary', { distinctId: userId });

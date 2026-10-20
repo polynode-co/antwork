@@ -6,6 +6,7 @@ import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { buildEngagementSeries } from '@/lib/metrics/engagement-series';
 import { buildDailyEngagement, buildDailyImpressions, utcDays } from '@/lib/metrics/daily-impressions';
 import { loadPlatformDaily } from '@/lib/metrics/platform-daily';
+import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,6 +57,13 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     const isMember = workspaceData?.members?.includes(userId);
     if (!isOwner && !isMember) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+    }
+    // Free on the plans has no analytics; the page shows the upgrade instead.
+    if (!(await ownerHasAnalytics(workspaceData?.ownerId))) {
+      return NextResponse.json(
+        { error: 'Analytics are part of Builder and Business', code: 'analytics_requires_upgrade' },
+        { status: 402 }
+      );
     }
 
     const searchParams = request.nextUrl.searchParams;

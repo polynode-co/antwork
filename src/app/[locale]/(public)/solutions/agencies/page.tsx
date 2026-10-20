@@ -165,7 +165,7 @@ const CONTENT = {
         {
           question: 'How many clients can I run?',
           answer:
-            `There is no cap on workspaces, on any plan. Free covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month. Pro is $${PLANS.pro.monthlyUsd} a month for up to ${PLANS.pro.accounts} accounts and unlimited posts, then $${PLANS.pro.extraAccountMonthlyUsd} a month for each account above ${PLANS.pro.accounts}, so the bill grows with your roster rather than with seats.`,
+            `There is no cap on workspaces, on any plan. Free covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month. Business is $${PLANS.business.monthlyUsd} a month for ${PLANS.business.accounts} accounts and unlimited posts, then $${PLANS.business.extraAccountMonthlyUsd} a month for each account above ${PLANS.business.accounts}, so the bill grows with your roster rather than with seats.`,
         },
         {
           question: 'Can one client see another?',
@@ -191,7 +191,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Run your first client free',
-      description: `Free for ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, no card, and every new account starts with ${PLANS.trialDays} days of Pro. Enough to run one client end to end before you decide.`,
+      description: `Free for ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, no card, and every new account starts with ${PLANS.trialDays} days of Builder. Enough to run one client end to end before you decide.`,
       button: 'Start free',
     },
   },
@@ -284,7 +284,7 @@ const CONTENT = {
         {
           question: '¿Cuántos clientes puedo llevar?',
           answer:
-            `No hay límite de espacios en ningún plan. Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes. Pro cuesta ${PLANS.pro.monthlyUsd} $ al mes, con hasta ${PLANS.pro.accounts} cuentas y posts ilimitados, y ${PLANS.pro.extraAccountMonthlyUsd} $ al mes por cada cuenta por encima de ${PLANS.pro.accounts}, así que la factura crece con tu cartera y no con usuarios.`,
+            `No hay límite de espacios en ningún plan. Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes. Business cuesta ${PLANS.business.monthlyUsd} $ al mes, con ${PLANS.business.accounts} cuentas y posts ilimitados, y ${PLANS.business.extraAccountMonthlyUsd} $ al mes por cada cuenta por encima de ${PLANS.business.accounts}, así que la factura crece con tu cartera y no con usuarios.`,
         },
         {
           question: '¿Puede un cliente ver a otro?',
@@ -310,7 +310,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Lleva tu primer cliente gratis',
-      description: `Gratis para ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta, y cada cuenta nueva empieza con ${PLANS.trialDays} días de Pro. Suficiente para llevar un cliente de principio a fin antes de decidir.`,
+      description: `Gratis para ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta, y cada cuenta nueva empieza con ${PLANS.trialDays} días de Builder. Suficiente para llevar un cliente de principio a fin antes de decidir.`,
       button: 'Empieza gratis',
     },
   },

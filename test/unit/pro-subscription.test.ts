@@ -1,6 +1,7 @@
 /**
- * Pro subscription (Free/Pro plans): pausing and restoring accounts to match
- * the tier, and mirroring the Stripe subscription onto the user.
+ * The paid subscription (Free / Builder / Business plans): pausing and
+ * restoring accounts to match the tier, mirroring the Stripe subscription onto
+ * the user, and switching between Builder and Business in place.
  */
 
 process.env.STRIPE_SECRET_KEY ||= 'sk_test_dummy'
@@ -66,9 +67,28 @@ jest.mock('@/lib/server-analytics', () => ({
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
 const stripeCalls: string[] = []
+let liveSubscription: Record<string, unknown> = { id: 'sub_1', items: { data: [] } }
+let subscriptionUpdates: Array<Record<string, unknown>> = []
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
-    subscriptions: { retrieve: async () => { stripeCalls.push('retrieve'); return { id: 'sub_1', items: { data: [] } } } },
+    subscriptions: {
+      retrieve: async () => { stripeCalls.push('retrieve'); return liveSubscription },
+      update: async (_id: string, params: Record<string, unknown>) => {
+        stripeCalls.push('subscription.update')
+        subscriptionUpdates.push(params)
+        const items = (params.items as Array<{ id: string; price?: string; deleted?: boolean }>)
+        return {
+          ...liveSubscription,
+          status: 'active',
+          metadata: { flow: 'pro_plan', firebase_uid: 'u1' },
+          items: {
+            data: items
+              .filter((item) => !item.deleted)
+              .map((item) => ({ id: item.id, price: { id: item.price }, current_period_end: 1_900_000_000 })),
+          },
+        }
+      },
+    },
     subscriptionItems: {
       create: async () => { stripeCalls.push('create') },
       update: async () => { stripeCalls.push('update') },
@@ -78,18 +98,24 @@ jest.mock('stripe', () =>
 )
 jest.mock('@/lib/stripe-retry', () => ({ retryStripeCall: (fn: () => unknown) => fn() }))
 jest.mock('@/services/stripe-customer-service', () => ({ StripeCustomerService: {} }))
-jest.mock('@/lib/billing/plans-price-ids', () => ({
-  getProPriceId: () => 'price_pro_m',
-  getExtraAccountPriceId: () => 'price_extra_m',
-  plansPriceKind: (id: string) =>
-    id === 'price_pro_m'
-      ? { item: 'pro', interval: 'month' }
-      : id === 'price_extra_m'
-        ? { item: 'extra_account', interval: 'month' }
-        : null,
-}))
+jest.mock('@/lib/billing/plans-price-ids', () => {
+  const kinds: Record<string, { item: string; interval: string }> = {
+    price_builder_m: { item: 'builder', interval: 'month' },
+    price_business_m: { item: 'business', interval: 'month' },
+    price_builder_y: { item: 'builder', interval: 'year' },
+    price_business_y: { item: 'business', interval: 'year' },
+    price_extra_m: { item: 'extra_account', interval: 'month' },
+  }
+  return {
+    getPlanPriceId: (plan: string, interval: string) =>
+      `price_${plan}_${interval === 'year' ? 'y' : 'm'}`,
+    getExtraAccountPriceId: () => 'price_extra_m',
+    plansPriceKind: (id: string) => kinds[id] ?? null,
+  }
+})
 
 import {
+  changePaidPlan,
   enforcePlanAccountLimit,
   extraAccountQuantity,
   isProPlanSubscription,
@@ -113,32 +139,43 @@ beforeEach(() => {
   userCreatedAtMs = Date.now() - 30 * DAY
   userUpdates = []
   events = []
+  stripeCalls.length = 0
+  subscriptionUpdates = []
+  liveSubscription = { id: 'sub_1', items: { data: [] } }
   seed(0)
 })
 
 describe('enforcePlanAccountLimit', () => {
-  it('pauses the newest accounts above Free\'s 3 once the trial is over', async () => {
+  it('pauses the newest accounts above Free\'s 2 once the trial is over', async () => {
     seed(5)
     const moved = await enforcePlanAccountLimit('u1')
-    expect(moved).toEqual({ paused: 2, restored: 0 })
+    expect(moved).toEqual({ paused: 3, restored: 0 })
     expect(accounts.map((a) => a.billingState)).toEqual([
       'billable',
       'billable',
-      'billable',
+      'paused',
       'paused',
       'paused',
     ])
     expect(events).toContain('plan_accounts_paused')
   })
 
-  it('pauses nothing for a new sign-up still inside the derived trial', async () => {
+  it("holds a new sign-up inside the derived trial to Builder's 3", async () => {
     userCreatedAtMs = Date.now() - 2 * DAY
-    seed(5)
+    seed(3)
     expect(await enforcePlanAccountLimit('u1')).toEqual({ paused: 0, restored: 0 })
+    seed(5)
+    expect(await enforcePlanAccountLimit('u1')).toEqual({ paused: 2, restored: 0 })
+  })
+
+  it('pauses nothing on Business, whatever the count', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+    seed(14)
+    expect((await enforcePlanAccountLimit('u1')).paused).toBe(0)
   })
 
   it('restores paused accounts, oldest first, when there is room', async () => {
-    seed(2)
+    seed(1)
     accounts.push(
       { id: 'p1', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(5_000) },
       { id: 'p2', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(6_000) }
@@ -150,7 +187,7 @@ describe('enforcePlanAccountLimit', () => {
 })
 
 describe('extra accounts', () => {
-  it('bills only what is above Pro\'s 10', () => {
+  it('bills only what is above Business\'s 10', () => {
     expect(extraAccountQuantity(3)).toBe(0)
     expect(extraAccountQuantity(10)).toBe(0)
     expect(extraAccountQuantity(13)).toBe(3)
@@ -158,12 +195,12 @@ describe('extra accounts', () => {
 })
 
 describe('syncProSubscription', () => {
-  const subscription = (status: string, id = 'sub_1') =>
+  const subscription = (status: string, id = 'sub_1', price = 'price_business_m') =>
     ({
       id,
       status,
       metadata: { flow: 'pro_plan', firebase_uid: 'u1' },
-      items: { data: [{ price: { id: 'price_pro_m' }, current_period_end: 1_900_000_000 }] },
+      items: { data: [{ price: { id: price }, current_period_end: 1_900_000_000 }] },
     }) as never
 
   it('recognises its own subscriptions by flow', () => {
@@ -176,29 +213,82 @@ describe('syncProSubscription', () => {
     expect(userUpdates[0]).toMatchObject({
       proSubscriptionId: 'sub_1',
       proStatus: 'active',
+      proPlan: 'business',
       proInterval: 'month',
     })
     expect(events).toContain('pro_subscribed')
   })
 
-  it('records the end and pauses accounts when Pro is cancelled', async () => {
-    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active' }
+  it('names Builder from its price', async () => {
+    await syncProSubscription(subscription('active', 'sub_1', 'price_builder_m'))
+    expect(userUpdates[0]).toMatchObject({ proPlan: 'builder' })
+  })
+
+  it('records the end and pauses accounts down to Free when the plan is cancelled', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
     seed(6)
     await syncProSubscription(subscription('canceled'))
     expect(events).toContain('pro_ended')
-    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(3)
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(4)
   })
 
-  it('adds the extra-account item for a Pro user above 10, without refetching', async () => {
+  it('adds the extra-account item for a Business user above 10, without refetching', async () => {
     seed(12)
-    stripeCalls.length = 0
     await syncProSubscription(subscription('active'))
     expect(stripeCalls).toEqual(['create'])
+  })
+
+  it('bills no extras on Builder, which pauses above 3 instead', async () => {
+    seed(5)
+    await syncProSubscription(subscription('active', 'sub_1', 'price_builder_m'))
+    expect(stripeCalls).toEqual([])
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(2)
   })
 
   it('ignores a stale event for an older subscription', async () => {
     userDoc = { proSubscriptionId: 'sub_new', proStatus: 'active' }
     await syncProSubscription(subscription('canceled', 'sub_old'))
     expect(userUpdates).toHaveLength(0)
+  })
+})
+
+describe('changePaidPlan', () => {
+  it('moves Builder up to Business on the same interval, restoring paused accounts', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder', proInterval: 'year' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_builder_y' } }] },
+    }
+    seed(3)
+    accounts.push({ id: 'p1', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(9_000) })
+    await changePaidPlan('u1', userDoc, 'business')
+    expect(subscriptionUpdates[0]).toMatchObject({
+      items: [{ id: 'si_plan', price: 'price_business_y' }],
+      proration_behavior: 'create_prorations',
+    })
+    expect(userDoc.proPlan).toBe('business')
+    expect(accounts.find((a) => a.id === 'p1')!.billingState).toBe('billable')
+    expect(events).toContain('plan_changed')
+  })
+
+  it('moves Business down to Builder, dropping the extras and pausing above 3', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_business_m' } },
+          { id: 'si_extra', price: { id: 'price_extra_m' }, quantity: 2 },
+        ],
+      },
+    }
+    seed(12)
+    await changePaidPlan('u1', userDoc, 'builder')
+    expect(subscriptionUpdates[0].items).toEqual([
+      { id: 'si_plan', price: 'price_builder_m' },
+      { id: 'si_extra', deleted: true },
+    ])
+    expect(userDoc.proPlan).toBe('builder')
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(9)
   })
 })

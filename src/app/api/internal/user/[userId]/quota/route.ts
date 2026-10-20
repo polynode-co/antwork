@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
+import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
 
 /**
  * POST /api/internal/user/[userId]/quota
@@ -26,9 +27,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
   }
 
   try {
-    const [quota, workspaces] = await Promise.all([
+    const [quota, workspaces, analytics] = await Promise.all([
       getPostQuotaSnapshot(params.userId),
       getWorkspaceQuota(params.userId),
+      ownerHasAnalytics(params.userId),
     ]);
 
     return NextResponse.json({
@@ -43,6 +45,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
         limit: workspaces.limit,
         remaining: workspaces.remaining,
       },
+      // Whether this user's plan includes analytics; `get_engagement_history`
+      // asks it of the workspace owner.
+      analytics,
       // Present only when the count could not be taken. The caller should treat
       // `used` as unknown rather than as zero.
       ...(quota.indexUnavailable ? { indexUnavailable: true } : {}),

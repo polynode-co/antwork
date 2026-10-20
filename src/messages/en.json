@@ -979,12 +979,12 @@
             {
               "name": "get_performance",
               "kind": "read",
-              "desc": "Engagement per published post, per platform, for a given window. Totals are kept per platform, never summed across them."
+              "desc": "Engagement per published post, per platform, for a given window. Totals are kept per platform, never summed across them. On Builder and Business."
             },
             {
               "name": "get_engagement_history",
               "kind": "read",
-              "desc": "Per-day engagement across the workspace, or for one post with `post_id` (cumulative and daily columns)."
+              "desc": "Per-day engagement across the workspace, or for one post with `post_id` (cumulative and daily columns). On Builder and Business."
             }
           ],
           "tab": "Analytics"
@@ -1110,7 +1110,7 @@
             {
               "id": "linkedin-profile-and-pages",
               "title": "LinkedIn added my profile and my company page",
-              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Free includes {allowance} accounts and Pro up to {proAccounts}, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
+              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Free includes {allowance} accounts, Builder {builderAccounts} and Business up to {businessAccounts}, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
             },
             {
               "id": "platform-did-not-accept-sign-in",
@@ -5111,7 +5111,7 @@
           },
           {
             "question": "Is it free?",
-            "answer": "Yes. The Free plan is $0 with 3 social accounts and 10 posts a month, and new accounts start with a 14-day Pro trial, no card. Pro is $19 a month for up to 10 accounts and unlimited posts. You use your own AI subscription for the writing."
+            "answer": "Yes. The Free plan is $0 with {free} social accounts and {posts} posts a month, and new accounts start with a {trial}-day Builder trial, no card. Builder is ${builderPrice} a month for {builder} accounts, unlimited posts and analytics, and Business is ${businessPrice} a month for {business} accounts. You use your own AI subscription for the writing."
           },
           {
             "question": "How is this different from other AI writing tools?",
@@ -5248,7 +5248,7 @@
           },
           {
             "question": "Is there a free social media scheduling tool?",
-            "answer": "Yes. The Free plan has no end date: 3 social accounts and 10 posts a month, with multi-platform scheduling, the content calendar, analytics and publishing across all 8 supported platforms. No card. New accounts also start with a 14-day Pro trial, and Pro is $19 a month for up to 10 accounts and unlimited posts."
+            "answer": "Yes. The Free plan has no end date: {free} social accounts and {posts} posts a month, with multi-platform scheduling, the content calendar and publishing across all 8 supported platforms. No card. Analytics come with Builder, ${builderPrice} a month for {builder} accounts and unlimited posts, and Business, ${businessPrice} a month for {business} accounts. New accounts also start with a {trial}-day Builder trial."
           },
           {
             "question": "How does social media automation save time?",
@@ -5332,7 +5332,7 @@
       },
       "cta": {
         "title": "The tools tell you when. Antwork does it.",
-        "description": "Draft, schedule and publish to all eight platforms from inside the AI assistant you already work in. Free for 3 accounts, no card.",
+        "description": "Draft, schedule and publish to all eight platforms from inside the AI assistant you already work in. Free for {free} accounts, no card.",
         "ctaText": "Start free"
       },
       "moreFreeTools": {
@@ -5475,7 +5475,7 @@
       "cta": {
         "bottom": {
           "title": "Stop recalculating it by hand.",
-          "description": "Antwork measures engagement on every post it publishes, on all eight networks, and reports the rate as a trend. Free for 3 accounts, no card.",
+          "description": "Antwork measures engagement on every post it publishes, on all eight networks, and reports the rate as a trend. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -5679,7 +5679,7 @@
       "cta": {
         "bottom": {
           "title": "Write it once. Let your AI fit it everywhere.",
-          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all eight networks, from the assistant you already work in. Free for 3 accounts, no card.",
+          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all eight networks, from the assistant you already work in. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -5811,7 +5811,7 @@
       "cta": {
         "bottom": {
           "title": "A styled bio is one line. The posting is the work.",
-          "description": "Antwork drafts in your own voice and publishes to all eight networks from inside the AI assistant you already use. Free for 3 accounts, no card.",
+          "description": "Antwork drafts in your own voice and publishes to all eight networks from inside the AI assistant you already use. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -5950,7 +5950,7 @@
       "cta": {
         "bottom": {
           "title": "Right size, right platform, without the checklist.",
-          "description": "Antwork publishes to all eight networks from inside your AI assistant, so the sizing is one less thing to remember. Free for 3 accounts, no card.",
+          "description": "Antwork publishes to all eight networks from inside your AI assistant, so the sizing is one less thing to remember. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6469,7 +6469,7 @@
       "cta": {
         "bottom": {
           "title": "Found your window? Let your AI hit it.",
-          "description": "Antwork schedules the post and publishes it at the time you picked, from inside the assistant you already work in. Free for 3 accounts, no card.",
+          "description": "Antwork schedules the post and publishes it at the time you picked, from inside the assistant you already work in. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -7256,7 +7256,7 @@
       "copied": "Copied",
       "worksIn": "Works in Claude, ChatGPT and other AI assistants",
       "more": "+ {count} more",
-      "finePrint": "Free for 3 accounts · no card"
+      "finePrint": "Free for {free} accounts · no card"
     },
     "linkedinFormatter": {
       "title": "LinkedIn Text Formatter",
@@ -7355,7 +7355,7 @@
       "cta": {
         "bottom": {
           "title": "Write it here. Post it from your AI.",
-          "description": "Antwork drafts, schedules and publishes LinkedIn posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Free for 3 accounts, no card.",
+          "description": "Antwork drafts, schedules and publishes LinkedIn posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -7457,7 +7457,7 @@
       "cta": {
         "bottom": {
           "title": "Write it once. Post it from your AI.",
-          "description": "Antwork drafts, schedules and publishes X posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Free for 3 accounts, no card.",
+          "description": "Antwork drafts, schedules and publishes X posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -7568,14 +7568,14 @@
           },
           {
             "question": "Can Antwork post them in this order?",
-            "answer": "Yes. Connect Instagram and your AI assistant, Claude, ChatGPT or another, then ask it to schedule the posts in the order you planned. Free covers 3 accounts, no card."
+            "answer": "Yes. Connect Instagram and your AI assistant, Claude, ChatGPT or another, then ask it to schedule the posts in the order you planned. Free covers {free} accounts, no card."
           }
         ]
       },
       "cta": {
         "bottom": {
           "title": "Plan it here. Post it from your AI.",
-          "description": "Antwork schedules and publishes Instagram posts from inside Claude, ChatGPT and other AI assistants, in the order you planned. Free for 3 accounts, no card.",
+          "description": "Antwork schedules and publishes Instagram posts from inside Claude, ChatGPT and other AI assistants, in the order you planned. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -7756,14 +7756,14 @@
           },
           {
             "question": "Is this free?",
-            "answer": "Yes. The list is free and needs no signup. Antwork itself has a Free plan with 3 connected accounts and 10 posts a month; Pro is $19 a month for up to 10 accounts and unlimited posts."
+            "answer": "Yes. The list is free and needs no signup. Antwork itself has a Free plan with {free} connected accounts and {posts} posts a month; Builder is ${builderPrice} a month for {builder} accounts and unlimited posts."
           }
         ]
       },
       "cta": {
         "bottom": {
           "title": "Pick the idea. Your AI drafts it.",
-          "description": "Antwork connects ChatGPT, Claude and other AI apps to your social accounts, so an idea becomes a draft in your voice and then a scheduled post. Free for 3 accounts, no card.",
+          "description": "Antwork connects ChatGPT, Claude and other AI apps to your social accounts, so an idea becomes a draft in your voice and then a scheduled post. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -7792,7 +7792,7 @@
     "sidebarTitle": "Post from your AI, in your own voice.",
     "sidebarDescription": "Connect Claude or ChatGPT once. Drafts start from your recent posts, and nothing goes out until you approve it.",
     "sidebarButton": "Start free",
-    "sidebarFine": "Free for 3 social accounts. No card, no API key.",
+    "sidebarFine": "Free for {free} social accounts. No card, no API key.",
     "inThisGuide": "In this guide",
     "tocSummary": "{label} · {count, plural, one {# section} other {# sections}}",
     "percentRead": "{percent}% read",
@@ -7992,7 +7992,7 @@
       "worksWithAi": "Works with your AI",
       "postsTo": "Posts to",
       "startFree": "Start free",
-      "ctaFine": "Free for 3 social accounts. No card, no API key.",
+      "ctaFine": "Free for {free} social accounts. No card, no API key.",
       "ctaEyebrow": "Ready when you are",
       "ctaTitle": "Your next week of posts is one message away.",
       "ctaBody": "Connect your accounts, tell your AI what is coming up, approve the week.",
@@ -8018,8 +8018,8 @@
       "decoDrafted": "Drafted by your AI"
     },
     "pricing": {
-      "headline": "Free to start.\nPro is ${price} a month.",
-      "description": "Free covers {free} social accounts and {posts} posts a month. Pro covers up to {pro} accounts with unlimited posts. Every new account starts with {trial} days of Pro, no card.",
+      "headline": "Free to start.\nBuilder is ${builderPrice} a month.",
+      "description": "Free covers {free} social accounts and {posts} posts a month. Builder covers {builder} accounts with unlimited posts and analytics, and Business covers {business}. Every new account starts with {trial} days of Builder, no card.",
       "fullLink": "See full pricing & FAQ"
     },
     "videoShowcase": {
@@ -8050,7 +8050,7 @@
         "calendar": "Your whole week, at a glance.",
         "analytics": "Then see what worked. Impressions, engagement, your best posts, and the hours your audience shows up. Pick any range, and every chart follows.",
         "setup": "Setup is two connections. Your social account, then the AI you already pay for. Claude, ChatGPT, Cursor, whichever you use.",
-        "end": "3 accounts free. antwork.io"
+        "end": "{free} accounts free. antwork.io"
       },
       "seek": "Seek in the demo"
     },
@@ -8176,9 +8176,9 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRICING · FREE AND PRO",
-      "headline": "Free for {free} accounts.\nPro for ${price} a month.",
-      "description": "Every new account starts with {trial} days of Pro, no card. After that you stay on Free unless you upgrade. Workspaces, drafts and all eight platforms come with both plans.",
+      "eyebrow": "PRICING · FREE, BUILDER AND BUSINESS",
+      "headline": "Free for {free} accounts.\nBuilder for ${builderPrice} a month.",
+      "description": "Every new account starts with {trial} days of Builder, no card. After that you stay on Free unless you pay. Workspaces, drafts, your AI assistant and all eight platforms come with every plan.",
       "trust": "No credit card to start. Free has no end date.",
       "cta": "Start free",
       "strip": {
@@ -8193,15 +8193,15 @@
         },
         "q2": {
           "q": "How does the pricing work?",
-          "a": "Two plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${price} a month or ${yearly} a year, with up to {pro} accounts, unlimited posts and higher daily posting limits; each account above {pro} is ${extra} a month. There are no seats, and workspaces are unlimited on both."
+          "a": "Three plans. Free is $0 with {free} social accounts and {posts} posts a month. Builder is ${builderPrice} a month or ${builderYearly} a year, with {builder} accounts, unlimited posts, analytics and higher daily posting limits. Business is ${businessPrice} a month or ${businessYearly} a year for {business} accounts, and each account above {business} is ${extra} a month. There are no seats, and workspaces are unlimited on every plan."
         },
         "q3": {
           "q": "What counts as a connected account?",
           "a": "One social profile connected to one workspace. A LinkedIn company page and a LinkedIn personal profile are two accounts. The same profile connected to two workspaces is also two."
         },
         "q4": {
-          "q": "Can I cancel Pro?",
-          "a": "Yes, at any time. When Pro ends you move to Free, with no cancellation fee and no minimum term. Nothing is deleted: accounts above {free} are paused, kept connected but not publishing, until you upgrade again or disconnect others."
+          "q": "Can I cancel?",
+          "a": "Yes, at any time. When Builder or Business ends you move to Free, with no cancellation fee and no minimum term. Nothing is deleted: accounts above {free} are paused, kept connected but not publishing, until you pay again or disconnect others."
         },
         "q5": {
           "q": "Can I switch AIs without losing my work?",
@@ -8209,11 +8209,11 @@
         },
         "q6": {
           "q": "Is there a limit on posts or workspaces?",
-          "a": "Free includes {posts} posts a month, counting every post scheduled or published; drafts do not count. Pro has no monthly limit. Drafts, workspaces, campaigns and media are unlimited on both. Each connected account can also publish up to a daily maximum per platform, set by what the platforms themselves tolerate: on Free that is 15 posts a day on X and 50 on Threads and Instagram, and Pro gets higher limits. Each account can hold up to 100 scheduled posts at a time on Free, or 1,000 on Pro. The full table is on the Limits page."
+          "a": "Free includes {posts} posts a month, counting every post scheduled or published; drafts do not count. Builder and Business have no monthly limit. Drafts, workspaces, campaigns and media are unlimited on every plan. Each connected account can also publish up to a daily maximum per platform, set by what the platforms themselves tolerate: on Free that is 15 posts a day on X and 50 on Threads and Instagram, and Builder and Business get higher limits. Each account can hold up to 100 scheduled posts at a time on Free, or 1,000 on Builder and Business. The full table is on the Limits page."
         },
         "q7": {
           "q": "How do I pay?",
-          "a": "By card, through Stripe. Pro is billed monthly or yearly; the yearly plan is ${yearly}, two months free."
+          "a": "By card, through Stripe. Builder and Business are billed monthly or yearly. Yearly, Builder is ${builderYearly} (${builderYearlyMonthly} a month) and Business is ${businessYearly} (${businessYearlyMonthly} a month)."
         },
         "q8": {
           "q": "Do I need to be a developer?",
@@ -8221,12 +8221,16 @@
         },
         "q9": {
           "q": "What happens when the trial ends?",
-          "a": "Every new account gets {trial} days of Pro without a card. On day {trial} it moves to Free unless you upgrade. Nothing is deleted: if more than {free} accounts are connected, the extra ones are paused, kept connected but not publishing, until you upgrade or disconnect others."
+          "a": "Every new account gets {trial} days of Builder without a card. On day {trial} it moves to Free unless you pay. Nothing is deleted: if more than {free} accounts are connected, the extra ones are paused, kept connected but not publishing, until you pay or disconnect others."
+        },
+        "q10": {
+          "q": "What does Free leave out?",
+          "a": "Analytics. Free has no analytics page and no analytics tools in your AI, though your drafts still learn from what performed. Builder and Business include both. Your AI assistant works on every plan, Free included."
         }
       },
       "closing": {
         "headline": "Ready to get started?",
-        "sub": "Start with {trial} days of Pro. No credit card required.",
+        "sub": "Start with {trial} days of Builder. No credit card required.",
         "docs": "View documentation"
       },
       "plans": {
@@ -8235,40 +8239,56 @@
         "yearly": "Yearly",
         "perMonth": "/month",
         "perYear": "/year",
-        "yearlySaving": "2 months free",
+        "billedMonthly": "Billed monthly. Cancel any time.",
+        "billedYearly": "${monthly} a month, billed yearly",
         "free": {
           "name": "Free",
           "tagline": "For one brand getting into a posting rhythm.",
+          "noCard": "No card, no end date.",
           "features": {
             "accounts": "{free} social accounts",
             "posts": "{posts} posts a month, scheduled or published",
+            "ai": "Drafts from Claude, ChatGPT and other AI assistants, learning from what performed",
             "workspaces": "Unlimited workspaces and drafts",
-            "ai": "Drafts from Claude, ChatGPT and other AI assistants",
             "caps": "Standard daily posting limits"
           },
           "cta": "Start free",
           "reassure": "No card. Takes about a minute."
         },
-        "pro": {
-          "name": "Pro",
-          "tagline": "For posting every day, on more accounts.",
+        "builder": {
+          "name": "Builder",
+          "badge": "Every trial starts here",
+          "tagline": "For one brand posting every day.",
           "features": {
-            "accounts": "Up to {pro} social accounts",
+            "accounts": "{builder} social accounts",
             "posts": "Unlimited posts",
+            "analytics": "Analytics, on the web and in your AI",
             "caps": "Higher daily posting limits",
-            "workspaces": "Unlimited workspaces and drafts",
-            "extraMonthly": "Each account above {pro}: ${extra} a month",
-            "extraYearly": "Each account above {pro}: ${extraYearly} a year"
+            "workspaces": "Unlimited workspaces and drafts"
           },
-          "cta": "Get Pro",
-          "reassure": "Or start free: new accounts get {trial} days of Pro, no card."
+          "cta": "Get Builder",
+          "reassure": "Or start free: new accounts get {trial} days of Builder, no card."
+        },
+        "business": {
+          "name": "Business",
+          "tagline": "For a brand on more networks, or more than one profile on each.",
+          "features": {
+            "accounts": "{business} social accounts",
+            "posts": "Unlimited posts",
+            "analytics": "Analytics, on the web and in your AI",
+            "caps": "Higher daily posting limits",
+            "extraMonthly": "Each account above {business}: ${extra} a month",
+            "extraYearly": "Each account above {business}: ${extraYearly} a year"
+          },
+          "cta": "Get Business",
+          "reassure": "Monthly or yearly. Cancel any time."
         },
         "finePrint": {
           "eyebrow": "The rest of the price list",
-          "trialTitle": "{trial}-day Pro trial, no card",
-          "trialBody": "Every new sign-up starts on Pro. On day {trial} it moves to Free unless you upgrade. Accounts above {free} are paused: kept connected, not publishing, never deleted.",
-          "extraTitle": "More than {pro} accounts",
-          "extraBody": "On Pro, each account above {pro} is ${extra} a month, or ${extraYearly} a year on the yearly plan.",
+          "trialTitle": "{trial}-day Builder trial, no card",
+          "trialBody": "Every new sign-up starts on Builder. On day {trial} it moves to Free unless you pay. Accounts above {free} are paused: kept connected, not publishing, never deleted.",
+          "extraTitle": "More than {business} accounts",
+          "extraBody": "On Business, each account above {business} is ${extra} a month, or ${extraYearly} a year on the yearly plan.",
           "ceiling": "Above {ceiling, number} accounts",
           "ceilingValue": "Talk to us"
         }
@@ -8405,7 +8425,7 @@
     "nextBody": "Connect the account {client} will post to. Your first {free} are free.",
     "nextBodyIncluded": "Connect the account {client} will post to.",
     "allow": "Allow {client}",
-    "freeNote": "Free to start, with {trial} days of Pro. No card.",
+    "freeNote": "Free to start, with {trial} days of Builder. No card.",
     "nextBodyPlans": "Connect the account {client} will post to. Your plan includes {limit, plural, one {# account} other {# accounts}}."
   },
   "connections": {
@@ -8620,7 +8640,7 @@
       "limits": {
         "name": "Limits",
         "lede": "What is included, what is metered, and what happens when a post cannot go out. Accounts, daily and queue limits, upload sizes and post statuses.",
-        "meta": "Free and Pro limits · derived from the code"
+        "meta": "Free, Builder and Business limits · derived from the code"
       },
       "index": {
         "name": "Overview",
@@ -8718,13 +8738,13 @@
   "docsLimits": {
     "meta": {
       "title": "Limits and allowances — Antwork docs",
-      "description": "What the Free and Pro plans include, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
+      "description": "What the Free, Builder and Business plans include, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
     },
     "header": {
       "eyebrow": "Docs",
       "title": "Limits and allowances",
       "subtitle": "What is included, what is metered, and what happens when a post cannot go out.",
-      "lastUpdated": "15 Oct 2026",
+      "lastUpdated": "20 Oct 2026",
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "Limits",
       "chips": {
@@ -8741,21 +8761,21 @@
     },
     "accounts": {
       "title": "Plans and connected accounts",
-      "meta": "{free} on Free · {pro} on Pro",
-      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {pro}, and each account above {pro} is ${extra} a month, or ${extraYearly} a year on the yearly plan. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on both plans.",
+      "meta": "{free} on Free · {builder} on Builder · {business} on Business",
+      "intro": "Free includes {free} connected social accounts, with no card and no end date. Builder includes {builder}. Business includes {business}, and each account above {business} is ${extra} a month, or ${extraYearly} a year on the yearly plan. Builder and Business also include analytics. Every new sign-up starts with {trial} days of Builder, no card. Workspaces are unlimited on every plan.",
       "callout": "The account limit is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
       "crossingTitle": "Reaching the limit",
-      "crossingBody": "On Free, connecting more than {free} accounts asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Pro, each account above {pro} is added to your subscription.",
+      "crossingBody": "On Free or Builder, connecting more accounts than your plan includes asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Business, each account above {business} is added to your subscription.",
       "disconnect": "Disconnecting an account frees its place for another.",
       "ceilingTitle": "The self-serve ceiling",
       "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price.",
-      "trial": "During the trial: up to {pro} accounts. Accounts above {pro} are billed, so they need Pro with a card.",
-      "paused": "When the trial ends without an upgrade, or Pro ends: accounts above {free} are paused. They stay connected but do not publish, and nothing is deleted. Disconnect one to bring the next back, or upgrade."
+      "trial": "During the trial: up to {builder} accounts, as on Builder. More than that needs Business with a card.",
+      "paused": "When the trial ends without paying, or a paid plan ends: accounts above {free} are paused. They stay connected but do not publish, and nothing is deleted. Disconnect one to bring the next back, or upgrade."
     },
     "posts": {
       "title": "Posts",
       "meta": "{posts} a month on Free",
-      "intro": "Free includes {posts} posts a month. Every post scheduled or published counts, in the calendar month it is due to go out; drafts do not count. Pro, including the {trial}-day trial, has no monthly limit.",
+      "intro": "Free includes {posts} posts a month. Every post scheduled or published counts, in the calendar month it is due to go out; drafts do not count. Builder and Business, including the {trial}-day trial, have no monthly limit.",
       "refused": "Past the limit, scheduling or publishing is refused with `post_quota_exceeded` and the draft is kept. Delete a scheduled post to free a place, schedule it for next month, or upgrade."
     },
     "media": {
@@ -8796,16 +8816,16 @@
     "daily": {
       "title": "Daily posting limits",
       "meta": "per account",
-      "intro": "Drafts, workspaces and campaigns are unlimited. Besides the monthly posts on Free, what is limited is how many posts one connected account sends in any rolling 24 hours, per platform. Pro, including the trial, gets the higher figure.",
+      "intro": "Drafts, workspaces and campaigns are unlimited. Besides the monthly posts on Free, what is limited is how many posts one connected account sends in any rolling 24 hours, per platform. Builder and Business, including the trial, get the higher figure.",
       "colPlatform": "Platform",
       "colLimit": "Posts per account, rolling 24 hours",
-      "row": "{free} Free · {paid} Pro",
+      "row": "{free} Free · {paid} Builder and Business",
       "whyTitle": "Why there is a limit",
       "whyBody": "The platforms restrict accounts that post in bursts, and they can restrict the app that sent them, which would stop posting for every Antwork user. These figures sit at or under what the platforms tolerate, and above anything a person posting by hand reaches.",
       "refusedTitle": "What happens at the limit",
       "refusedBody": "Scheduling a post into a 24 hours that is already full is refused straight away with `daily_cap_reached`, and the draft is kept. Schedule it a few hours later. A post that still meets a full window when it goes out is marked failed with the same reason, and nothing is published.",
       "queueTitle": "Scheduled posts per account",
-      "queueBody": "One account can hold up to {free} scheduled posts at a time on Free, and {paid} on Pro. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
+      "queueBody": "One account can hold up to {free} scheduled posts at a time on Free, and {paid} on Builder and Business. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
       "spacingTitle": "X and Threads",
       "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 30 minutes of another post on that account is refused with `posting_too_close`."
     }
@@ -9705,33 +9725,49 @@
   },
   "plans": {
     "upgrade": {
-      "title": "Upgrade to Pro",
+      "title": "Pick a plan",
+      "titleBusiness": "Move to Business",
       "reason": {
-        "account_limit": "Free includes 3 social accounts. Pro includes 10, and each one after that is $3 a month.",
-        "trial_account_limit": "Your trial includes 10 accounts. On Pro, each account after 10 is $3 a month.",
-        "post_limit": "You have used this month's {limit} posts on Free. Pro has no monthly limit.",
-        "paused": "Some of your accounts are paused because Free includes 3. Pro brings them all back.",
-        "trial": "Keep everything you use in your trial."
+        "account_limit": "Free includes {free} social accounts. Builder includes {builder}, and Business {business}.",
+        "trial_account_limit": "Your trial includes {builder} social accounts. Business includes {business}, and each one after that is ${extra} a month.",
+        "builder_account_limit": "Builder includes {builder} social accounts. Business includes {business}, and each one after that is ${extra} a month.",
+        "post_limit": "You have used this month's {posts} posts on Free. Builder and Business have no monthly limit.",
+        "paused": "Some of your accounts are paused because they are over your plan's limit. Upgrading brings them back.",
+        "trial": "Keep everything you use in your trial.",
+        "analytics": "Analytics are part of Builder and Business. Free keeps drafting, scheduling and publishing."
       },
+      "intervalLabel": "Billing period",
+      "planLabel": "Plan",
       "monthly": "Monthly",
       "yearly": "Yearly",
       "perMonth": "${price} a month",
       "perYear": "${price} a year",
-      "yearlySaving": "2 months free",
+      "yearlySaving": "Yearly is up to 20% less than paying monthly.",
+      "builder": {
+        "name": "Builder",
+        "accounts": "{builder} social accounts"
+      },
+      "business": {
+        "name": "Business",
+        "accounts": "{business} social accounts, then ${extra} each"
+      },
       "features": {
-        "accounts": "Up to 10 social accounts, then $3 each",
         "posts": "Unlimited posts",
+        "analytics": "Analytics",
         "caps": "Higher daily posting limits"
       },
-      "cta": "Continue to payment",
+      "switchNote": "Your billing period stays the same, and Stripe charges only the difference for the rest of it.",
+      "cta": "Continue with {plan}",
+      "switchCta": "Switch to {plan}",
       "starting": "Opening checkout…",
       "notNow": "Not now",
       "failed": "Could not open checkout. Try again in a moment."
     },
     "meter": {
       "free": "Free",
-      "trial": "Pro trial",
-      "pro": "Pro",
+      "trial": "Trial",
+      "builder": "Builder",
+      "business": "Business",
       "accounts": "{used} of {limit} accounts",
       "accountsUnlimited": "{used} accounts",
       "posts": "{used} of {limit} posts this month",
@@ -9741,7 +9777,12 @@
     "paused": {
       "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Disconnect one to bring the next back, or upgrade.",
       "badge": "Paused",
-      "upgrade": "Upgrade to Pro"
+      "upgrade": "Upgrade"
+    },
+    "analyticsLocked": {
+      "title": "Analytics are on Builder and Business",
+      "body": "See what each post earned, which days work and which platforms bring the most. Your drafts still learn from what performed on Free.",
+      "cta": "See plans"
     }
   }
 }

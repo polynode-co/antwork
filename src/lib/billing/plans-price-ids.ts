@@ -1,5 +1,5 @@
 /**
- * Stripe price IDs for the Free/Pro plans (pricing v2).
+ * Stripe price IDs for the Free / Builder / Business plans (pricing v2).
  *
  * A separate generated file from `price-ids.<env>.json` for the reason
  * `usage-price-ids.ts` gives: `getPlanFromPriceId` walks every key of that file
@@ -9,6 +9,7 @@
  */
 
 import { getConfig } from '@/lib/config';
+import type { PaidPlan } from './entitlements';
 
 import devPlansPriceIds from '../../../config/stripe/plans-price-ids.dev.json';
 import prdPlansPriceIds from '../../../config/stripe/plans-price-ids.prd.json';
@@ -22,7 +23,8 @@ interface PriceSet {
 }
 
 interface PlansPriceIds {
-  pro: PriceSet;
+  builder: PriceSet;
+  business: PriceSet;
   extraAccount: PriceSet;
 }
 
@@ -37,11 +39,11 @@ function isPrice(id: string | null | undefined): id is string {
   return typeof id === 'string' && id.startsWith('price_');
 }
 
-/** Whether Terraform has created the Pro prices in this environment. */
+/** Whether Terraform has created the plan prices in this environment. */
 export function arePlansPricesConfigured(): boolean {
-  return [raw.pro.monthly, raw.pro.yearly, raw.extraAccount.monthly, raw.extraAccount.yearly].every(
-    isPrice
-  );
+  return [raw.builder, raw.business, raw.extraAccount]
+    .flatMap((set) => [set?.monthly, set?.yearly])
+    .every(isPrice);
 }
 
 function pick(set: PriceSet, interval: ProInterval, label: string): string {
@@ -56,8 +58,8 @@ function pick(set: PriceSet, interval: ProInterval, label: string): string {
 }
 
 /** @throws if Terraform has not been applied in this environment yet. */
-export function getProPriceId(interval: ProInterval): string {
-  return pick(raw.pro, interval, 'Pro');
+export function getPlanPriceId(plan: PaidPlan, interval: ProInterval): string {
+  return pick(raw[plan], interval, plan === 'builder' ? 'Builder' : 'Business');
 }
 
 /** @throws if Terraform has not been applied in this environment yet. */
@@ -68,10 +70,12 @@ export function getExtraAccountPriceId(interval: ProInterval): string {
 /** Which plans price this is, for the webhook. `null` for any other price. */
 export function plansPriceKind(
   priceId: string | null | undefined
-): { item: 'pro' | 'extra_account'; interval: ProInterval } | null {
+): { item: PaidPlan | 'extra_account'; interval: ProInterval } | null {
   if (!priceId) return null;
-  if (priceId === raw.pro.monthly) return { item: 'pro', interval: 'month' };
-  if (priceId === raw.pro.yearly) return { item: 'pro', interval: 'year' };
+  for (const plan of ['builder', 'business'] as const) {
+    if (priceId === raw[plan]?.monthly) return { item: plan, interval: 'month' };
+    if (priceId === raw[plan]?.yearly) return { item: plan, interval: 'year' };
+  }
   if (priceId === raw.extraAccount.monthly) return { item: 'extra_account', interval: 'month' };
   if (priceId === raw.extraAccount.yearly) return { item: 'extra_account', interval: 'year' };
   return null;

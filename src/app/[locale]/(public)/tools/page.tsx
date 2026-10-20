@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
 import { ToolFooterAction } from '@/components/tools/tool-cta';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -94,7 +95,7 @@ export default async function ToolsPage({
     <ToolLayout
       cta={{
         title: t('cta.title'),
-        description: t('cta.description'),
+        description: t('cta.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.ctaText')} />,
       }}
     >

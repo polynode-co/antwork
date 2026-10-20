@@ -13,14 +13,15 @@ import { PLANS } from '@/lib/billing/entitlements'
 // This is the copy Google renders, so it drifts silently — nothing on the page
 // looks wrong when the description is stale. Every number is read from `PLANS`
 // for that reason.
-const { free, pro, trialDays } = PLANS
+const { free, builder, business, trialDays } = PLANS
 const META = {
   en: {
-    title: `Antwork pricing — Free, or Pro at $${pro.monthlyUsd} a month`,
+    title: `Antwork pricing: Free, Builder $${builder.monthlyUsd}/mo, Business $${business.monthlyUsd}/mo`,
     description:
       `Free: ${free.accounts} social accounts and ${free.postsPerMonth} posts a month, no card. ` +
-      `Pro: $${pro.monthlyUsd} a month or $${pro.yearlyUsd} a year for up to ${pro.accounts} accounts and unlimited posts, ` +
-      `then $${pro.extraAccountMonthlyUsd} a month per extra account. Every new account starts with a ${trialDays}-day Pro trial, no card. Workspaces are unlimited.`,
+      `Builder: $${builder.monthlyUsd} a month or $${builder.yearlyUsd} a year for ${builder.accounts} accounts, unlimited posts and analytics. ` +
+      `Business: $${business.monthlyUsd} a month or $${business.yearlyUsd} a year for ${business.accounts} accounts, then $${business.extraAccountMonthlyUsd} a month per extra account. ` +
+      `Every new account starts with a ${trialDays}-day Builder trial, no card. Workspaces are unlimited.`,
     keywords: [
       'Antwork pricing',
       'social media management pricing',
@@ -30,11 +31,12 @@ const META = {
     ],
   },
   es: {
-    title: `Precios de Antwork — Gratis, o Pro por ${pro.monthlyUsd} $ al mes`,
+    title: `Precios de Antwork: Gratis, Builder ${builder.monthlyUsd} $/mes, Business ${business.monthlyUsd} $/mes`,
     description:
       `Gratis: ${free.accounts} cuentas sociales y ${free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
-      `Pro: ${pro.monthlyUsd} $ al mes o ${pro.yearlyUsd} $ al año, con hasta ${pro.accounts} cuentas y publicaciones ilimitadas; ` +
-      `cada cuenta extra cuesta ${pro.extraAccountMonthlyUsd} $ al mes. Las cuentas nuevas empiezan con ${trialDays} días de Pro gratis, sin tarjeta. Espacios de trabajo ilimitados.`,
+      `Builder: ${builder.monthlyUsd} $ al mes o ${builder.yearlyUsd} $ al año, con ${builder.accounts} cuentas, publicaciones ilimitadas y analíticas. ` +
+      `Business: ${business.monthlyUsd} $ al mes o ${business.yearlyUsd} $ al año, con ${business.accounts} cuentas; cada cuenta extra cuesta ${business.extraAccountMonthlyUsd} $ al mes. ` +
+      `Las cuentas nuevas empiezan con ${trialDays} días de Builder gratis, sin tarjeta. Espacios de trabajo ilimitados.`,
     keywords: [
       'precios Antwork',
       'precio gestión de redes sociales',

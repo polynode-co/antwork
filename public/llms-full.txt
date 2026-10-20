@@ -24,7 +24,7 @@ Available in English and Spanish.
 - **MCP-native.** The integration is the product, not an add-on. Nothing to install, no API key, and the assistant the user already pays for does the writing.
 - **Voice from published posts.** The account's own recent posts are the context, so the voice is the one it has already been publishing in and it drifts as the account drifts.
 - **Works the same in every client.** Tools answer in text, and each post links into the Antwork web app, so Claude, ChatGPT, Cursor and a terminal all get the same thing.
-- **Two plans.** Free covers 3 connected accounts and 10 posts a month, with no card. Pro is $19 a month or $190 a year for up to 10 accounts and unlimited posts. Drafts and workspaces are unlimited on every plan; each account has a daily posting limit per platform (higher on Pro) and holds up to 100 scheduled posts (1,000 on Pro).
+- **Three plans.** Free covers 2 connected accounts and 10 posts a month, with no card. Builder is $15 a month or $144 a year for 3 accounts, unlimited posts and analytics. Business is $29 a month or $288 a year for 10 accounts, then $3 a month per extra account. MCP access is on every plan, Free included. Drafts and workspaces are unlimited on every plan; each account has a daily posting limit per platform (higher on Builder and Business) and holds up to 100 scheduled posts (1,000 on Builder and Business).
 
 ---
 
@@ -44,7 +44,7 @@ A content calendar and automated publishing. A scheduled post is queued with a d
 
 ### Analytics (https://antwork.io/features/analytics)
 
-Engagement metrics per post and per platform, and the history behind them.
+Engagement metrics per post and per platform, and the history behind them. Analytics, including the MCP analytics tools (`get_performance`, `get_engagement_history`), are on Builder and Business.
 
 ### Workspaces (https://antwork.io/features/workspaces)
 
@@ -62,9 +62,15 @@ What each one accepts — character limits, media formats, file sizes, duration 
 
 ## Pricing (https://antwork.io/pricing)
 
-Two plans. Free is $0: 3 social accounts and 10 posts a month (scheduled or published), with no card. Pro is $19 a month or $190 a year (2 months free): up to 10 social accounts, unlimited posts and higher daily posting limits. Each account above 10 on Pro is $3 a month ($30 a year on the yearly plan). Every new sign-up starts with a 14-day Pro trial, no card; on day 14 the account moves to Free unless it upgrades, and accounts above 3 are paused (kept connected, not publishing), not deleted.
+Three plans:
 
-Drafts and workspaces are not metered on any plan. Free counts connected accounts and posts a month; Pro counts connected accounts.
+- **Free**, $0: 2 social accounts and 10 posts a month (scheduled or published), with no card. No analytics: no analytics page and no MCP analytics tools, though drafting still learns from what performed. Standard daily posting limits.
+- **Builder**, $15 a month, or $144 a year ($12 a month): 3 social accounts, unlimited posts, analytics and higher daily posting limits.
+- **Business**, $29 a month, or $288 a year ($24 a month): 10 social accounts, unlimited posts, analytics and higher daily posting limits. Each account above 10 is $3 a month ($30 a year on the yearly plan).
+
+Every new sign-up starts with a 14-day Builder trial, no card. On day 14 the account moves to Free unless it pays, and accounts above Free's 2 are paused: kept connected, not publishing, never deleted. MCP and AI-assistant access is on every plan, Free included.
+
+Drafts and workspaces are not metered on any plan. Free counts connected accounts and posts a month; Builder and Business count connected accounts.
 
 Limits, allowances and what each post status means: https://antwork.io/docs/limits
 

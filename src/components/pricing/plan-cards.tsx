@@ -23,7 +23,7 @@ const EYEBROW = 'font-mono text-[11px] font-semibold tracking-[1.4px] uppercase 
  */
 const PRICING_VARS = PLAN_COPY_VARS;
 
-function FeatureList({ items, tone }: { items: string[]; tone: 'free' | 'pro' }) {
+function FeatureList({ items, tone }: { items: string[]; tone: 'free' | 'paid' }) {
   return (
     <ul className="flex flex-col gap-2.5">
       {items.map((item) => (
@@ -40,14 +40,30 @@ function FeatureList({ items, tone }: { items: string[]; tone: 'free' | 'pro' })
   );
 }
 
+type PaidPlan = 'builder' | 'business';
+
+const PAID_PRICES: Record<PaidPlan, { month: number; year: number; yearMonthly: number }> = {
+  builder: {
+    month: PRICING_VARS.builderPrice,
+    year: PRICING_VARS.builderYearly,
+    yearMonthly: PRICING_VARS.builderYearlyMonthly,
+  },
+  business: {
+    month: PRICING_VARS.businessPrice,
+    year: PRICING_VARS.businessYearly,
+    yearMonthly: PRICING_VARS.businessYearlyMonthly,
+  },
+};
+
 /**
- * Free and Pro, side by side, with the monthly/yearly switch on Pro.
+ * Free, Builder and Business, side by side, with one monthly/yearly switch
+ * above the paid cards.
  *
- * Replaces the per-account calculator: there is no arithmetic left to work out,
- * so the page states two prices and what each one covers. Free's CTA is the
- * same `StartLink` the calculator carried; Pro's goes to `/pricing?start=pro`,
- * which `ProCheckoutStarter` turns into checkout for a signed-in reader and a
- * sign-in for everyone else.
+ * Free's CTA is the sign-up `StartLink`. The paid CTAs go to
+ * `/pricing?start=builder` and `/pricing?start=business`, which
+ * `ProCheckoutStarter` turns into checkout for a signed-in reader and a
+ * sign-in for everyone else. Builder is the highlighted card: it is the plan
+ * every trial runs on.
  */
 export function PlanCards() {
   const t = useTranslations('aiNative.pricingPage.plans');
@@ -72,87 +88,122 @@ export function PlanCards() {
     );
   };
 
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Free */}
-      <div className={raisedCardClass('flex flex-col gap-6 rounded-[4px] bg-paper px-5 py-6 sm:px-9 sm:py-9')}>
-        <div className="flex flex-col gap-2">
-          <span className={EYEBROW}>{t('free.name')}</span>
-          <span className="flex items-end gap-1.5">
-            <span className="font-ibm-plex text-[48px] lg:text-[56px] leading-none font-bold tabular-nums text-[#2F7D4F]">
-              $0
-            </span>
-            <span className="font-sans text-[14px] lg:text-[16px] text-ink-soft pb-1">{t('perMonth')}</span>
-          </span>
-          <p className="font-sans text-[14px] leading-[1.5] text-ink-soft">{t('free.tagline')}</p>
-        </div>
-        <FeatureList
-          tone="free"
-          items={(['accounts', 'posts', 'workspaces', 'ai', 'caps'] as const).map((key) =>
-            t(`free.features.${key}`, PRICING_VARS)
-          )}
-        />
-        <div className="mt-auto flex flex-col gap-2">
-          <StartLink
-            label={t('free.cta')}
-            className={raisedClass('neutral', 'w-full justify-center gap-2 px-5 py-[15px] rounded-[4px] font-sans text-[16px] font-semibold')}
-          />
-          <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{t('free.reassure')}</span>
-        </div>
-      </div>
-
-      {/* Pro */}
-      <div className={raisedCardClass('flex flex-col gap-6 rounded-[4px] bg-flame-tint px-5 py-6 sm:px-9 sm:py-9')}>
+  const paidCard = (plan: PaidPlan) => {
+    const highlighted = plan === 'builder';
+    const price = PAID_PRICES[plan];
+    const features =
+      plan === 'builder'
+        ? [
+            t('builder.features.accounts', PRICING_VARS),
+            t('builder.features.posts'),
+            t('builder.features.analytics'),
+            t('builder.features.caps'),
+            t('builder.features.workspaces'),
+          ]
+        : [
+            t('business.features.accounts', PRICING_VARS),
+            t('business.features.posts'),
+            t('business.features.analytics'),
+            t('business.features.caps'),
+            yearly
+              ? t('business.features.extraYearly', PRICING_VARS)
+              : t('business.features.extraMonthly', PRICING_VARS),
+          ];
+    return (
+      <div
+        className={raisedCardClass(
+          cn(
+            'flex flex-col gap-6 rounded-[4px] px-5 py-6 sm:px-9 sm:py-9',
+            highlighted ? 'bg-flame-tint' : 'bg-paper'
+          )
+        )}
+      >
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <span className={EYEBROW}>{t('pro.name')}</span>
-            <div role="radiogroup" aria-label={t('intervalLabel')} className="flex gap-1 p-1 border-[1.5px] border-ink rounded-[4px] bg-paper">
-              {toggle('month')}
-              {toggle('year')}
-            </div>
+            <span className={EYEBROW}>{t(`${plan}.name`)}</span>
+            {highlighted && (
+              <span className="font-mono text-[10px] font-semibold tracking-[1px] uppercase text-flame">
+                {t('builder.badge')}
+              </span>
+            )}
           </div>
           <span className="flex items-end gap-1.5 flex-wrap">
             <span className="font-ibm-plex text-[48px] lg:text-[56px] leading-none font-bold tabular-nums text-ink">
-              ${yearly ? PRICING_VARS.yearly : PRICING_VARS.price}
+              ${yearly ? price.year : price.month}
             </span>
             <span className="font-sans text-[14px] lg:text-[16px] text-ink-soft pb-1">
               {yearly ? t('perYear') : t('perMonth')}
             </span>
-            {yearly && (
-              <span className="font-mono text-[11px] font-semibold tracking-[0.6px] uppercase text-flame pb-1.5 ml-1">
-                {t('yearlySaving')}
-              </span>
-            )}
           </span>
-          <p className="font-sans text-[14px] leading-[1.5] text-ink-soft">{t('pro.tagline', PRICING_VARS)}</p>
+          <span className="font-sans text-[12.5px] text-[#8C857D] min-h-[18px]">
+            {yearly ? t('billedYearly', { monthly: price.yearMonthly }) : t('billedMonthly')}
+          </span>
+          <p className="font-sans text-[14px] leading-[1.5] text-ink-soft">{t(`${plan}.tagline`, PRICING_VARS)}</p>
         </div>
-        <FeatureList
-          tone="pro"
-          items={[
-            t('pro.features.accounts', PRICING_VARS),
-            t('pro.features.posts'),
-            t('pro.features.caps'),
-            t('pro.features.workspaces'),
-            yearly ? t('pro.features.extraYearly', PRICING_VARS) : t('pro.features.extraMonthly', PRICING_VARS),
-          ]}
-        />
+        <FeatureList tone="paid" items={features} />
         <div className="mt-auto flex flex-col gap-2">
           <Link
-            href="/pricing?start=pro"
-            className={raisedClass('primary', 'w-full justify-center gap-2 px-5 py-[15px] rounded-[4px] font-sans text-[16px] font-semibold')}
+            href={`/pricing?start=${plan}`}
+            className={raisedClass(
+              highlighted ? 'primary' : 'neutral',
+              'w-full justify-center gap-2 px-5 py-[15px] rounded-[4px] font-sans text-[16px] font-semibold'
+            )}
           >
-            {t('pro.cta')}
+            {t(`${plan}.cta`)}
             <ArrowRight className="w-4 h-4" aria-hidden />
           </Link>
-          <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{t('pro.reassure', PRICING_VARS)}</span>
+          <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{t(`${plan}.reassure`, PRICING_VARS)}</span>
         </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex justify-center lg:justify-end">
+        <div role="radiogroup" aria-label={t('intervalLabel')} className="flex gap-1 p-1 border-[1.5px] border-ink rounded-[4px] bg-paper">
+          {toggle('month')}
+          {toggle('year')}
+        </div>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Free */}
+        <div className={raisedCardClass('flex flex-col gap-6 rounded-[4px] bg-paper px-5 py-6 sm:px-9 sm:py-9')}>
+          <div className="flex flex-col gap-2">
+            <span className={EYEBROW}>{t('free.name')}</span>
+            <span className="flex items-end gap-1.5">
+              <span className="font-ibm-plex text-[48px] lg:text-[56px] leading-none font-bold tabular-nums text-[#2F7D4F]">
+                $0
+              </span>
+              <span className="font-sans text-[14px] lg:text-[16px] text-ink-soft pb-1">{t('perMonth')}</span>
+            </span>
+            <span className="font-sans text-[12.5px] text-[#8C857D] min-h-[18px]">{t('free.noCard')}</span>
+            <p className="font-sans text-[14px] leading-[1.5] text-ink-soft">{t('free.tagline')}</p>
+          </div>
+          <FeatureList
+            tone="free"
+            items={(['accounts', 'posts', 'ai', 'workspaces', 'caps'] as const).map((key) =>
+              t(`free.features.${key}`, PRICING_VARS)
+            )}
+          />
+          <div className="mt-auto flex flex-col gap-2">
+            <StartLink
+              label={t('free.cta')}
+              className={raisedClass('neutral', 'w-full justify-center gap-2 px-5 py-[15px] rounded-[4px] font-sans text-[16px] font-semibold')}
+            />
+            <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{t('free.reassure')}</span>
+          </div>
+        </div>
+
+        {paidCard('builder')}
+        {paidCard('business')}
       </div>
     </div>
   );
 }
 
 /**
- * Under the cards: the trial, then what the price list holds past Pro's
+ * Under the cards: the trial, then what the price list holds past Business's
  * accounts. Past the self-serve ceiling an unattended card stops being the
  * right way to buy, so the list ends in a person.
  */

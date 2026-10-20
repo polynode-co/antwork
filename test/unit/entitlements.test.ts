@@ -7,11 +7,12 @@ import {
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits'
 
 /**
- * The Free/Pro plans: who gets which limits.
+ * The Free / Builder / Business plans: who gets which limits.
  *
- * Fails closed like the rest of billing: anything unreadable is Free, never
- * Pro, because a wrong Free is a support message and a wrong Pro is product
- * given away without anyone noticing.
+ * Fails closed like the rest of billing: anything unreadable is Free, never a
+ * paid plan, because a wrong Free is a support message and a wrong paid plan
+ * is product given away without anyone noticing. The one exception is a live
+ * subscription missing `proPlan`, which reads as Business (see `paidPlanOf`).
  */
 
 const NOW = Date.parse('2026-11-01T12:00:00Z')
@@ -19,13 +20,25 @@ const DAY = 86_400_000
 
 describe('plan figures', () => {
   it('are the ones the pricing review settled on', () => {
-    expect(PLANS.free).toEqual({ accounts: 3, postsPerMonth: 10 })
-    expect(PLANS.pro.accounts).toBe(10)
-    expect(PLANS.pro.postsPerMonth).toBeNull()
-    expect(PLANS.pro.monthlyUsd).toBe(19)
-    expect(PLANS.pro.yearlyUsd).toBe(190)
-    expect(PLANS.pro.extraAccountMonthlyUsd).toBe(3)
+    expect(PLANS.free).toEqual({ accounts: 2, postsPerMonth: 10, analytics: false })
+    expect(PLANS.builder).toEqual({
+      accounts: 3,
+      postsPerMonth: null,
+      analytics: true,
+      monthlyUsd: 15,
+      yearlyUsd: 144,
+    })
+    expect(PLANS.business).toEqual({
+      accounts: 10,
+      postsPerMonth: null,
+      analytics: true,
+      monthlyUsd: 29,
+      yearlyUsd: 288,
+      extraAccountMonthlyUsd: 3,
+      extraAccountYearlyUsd: 30,
+    })
     expect(PLANS.trialDays).toBe(14)
+    expect(PLANS.trialPlan).toBe('builder')
   })
 })
 
@@ -33,19 +46,21 @@ describe('resolvePlanEntitlements', () => {
   it('gives Free to a user with nothing on their document', () => {
     expect(resolvePlanEntitlements({}, NOW)).toEqual({
       tier: 'free',
-      accountLimit: 3,
+      accountLimit: 2,
       postsPerMonth: 10,
+      analytics: false,
       trialEndsAt: null,
     })
     expect(resolvePlanEntitlements(undefined, NOW).tier).toBe('free')
   })
 
-  it('gives Pro limits, stopping at 10 accounts, inside the trial', () => {
+  it("gives Builder's limits inside the trial", () => {
     const end = NOW + 3 * DAY
     expect(resolvePlanEntitlements({ proTrialEndsAt: new Date(end) }, NOW)).toEqual({
       tier: 'trial',
-      accountLimit: 10,
+      accountLimit: 3,
       postsPerMonth: null,
+      analytics: true,
       trialEndsAt: end,
     })
   })
@@ -62,12 +77,48 @@ describe('resolvePlanEntitlements', () => {
     expect(resolvePlanEntitlements({ proTrialEndsAt: timestamp }, NOW).tier).toBe('trial')
   })
 
-  it('gives Pro to a live subscription, including while Stripe retries a card', () => {
+  it('gives the paid plan to a live subscription, including while Stripe retries a card', () => {
     for (const proStatus of ['active', 'trialing', 'past_due']) {
       expect(
-        resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus }, NOW).tier
-      ).toBe('pro')
+        resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus, proPlan: 'builder' }, NOW)
+      ).toEqual({
+        tier: 'builder',
+        accountLimit: 3,
+        postsPerMonth: null,
+        analytics: true,
+        trialEndsAt: null,
+      })
+      expect(
+        resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus, proPlan: 'business' }, NOW)
+          .accountLimit
+      ).toBe(10)
     }
+  })
+
+  it('reads a live subscription without proPlan as Business, never cutting a payer', () => {
+    expect(
+      resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus: 'active' }, NOW).tier
+    ).toBe('business')
+    expect(
+      resolvePlanEntitlements(
+        { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency' },
+        NOW
+      ).tier
+    ).toBe('business')
+  })
+
+  it('a paid plan wins over a trial still running', () => {
+    expect(
+      resolvePlanEntitlements(
+        {
+          proSubscriptionId: 'sub_1',
+          proStatus: 'active',
+          proPlan: 'business',
+          proTrialEndsAt: new Date(NOW + DAY),
+        },
+        NOW
+      ).tier
+    ).toBe('business')
   })
 
   it('does not give Pro to a subscription that has ended or never started', () => {
@@ -85,6 +136,7 @@ describe('resolvePlanEntitlements', () => {
       tier: 'comped',
       accountLimit: null,
       postsPerMonth: null,
+      analytics: true,
       trialEndsAt: null,
     })
   })
@@ -92,20 +144,20 @@ describe('resolvePlanEntitlements', () => {
   it('ignores a numeric per-account allowance, which belongs to the old pricing', () => {
     expect(
       resolvePlanEntitlements(
-        { accountAllowance: 2, proSubscriptionId: 'sub_1', proStatus: 'active' },
+        { accountAllowance: 2, proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' },
         NOW
       ).accountLimit
     ).toBe(10)
   })
 })
 
-describe('Pro and the daily caps', () => {
-  it('puts Pro and trial users on the paid caps', () => {
+describe('paid plans and the daily caps', () => {
+  it('puts paid and trial users on the paid caps', () => {
     expect(capTierFromUser({ proSubscriptionId: 'sub_1', proStatus: 'active' })).toBe('paid')
     expect(capTierFromUser({ proTrialEndsAt: new Date(Date.now() + DAY) })).toBe('paid')
   })
 
-  it('leaves an ended trial and a cancelled Pro on the free caps', () => {
+  it('leaves an ended trial and a cancelled plan on the free caps', () => {
     expect(capTierFromUser({ proTrialEndsAt: new Date(Date.now() - DAY) })).toBe('free')
     expect(capTierFromUser({ proSubscriptionId: 'sub_1', proStatus: 'canceled' })).toBe('free')
   })

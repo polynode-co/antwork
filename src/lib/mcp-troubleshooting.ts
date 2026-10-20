@@ -48,7 +48,8 @@ export function fillTroubleshootCopy(text: string, prompt: string): string {
   const values: Record<string, string> = {
     url: ANTWORK_MCP_URL,
     allowance: String(PLANS.free.accounts),
-    proAccounts: String(PLANS.pro.accounts),
+    builderAccounts: String(PLANS.builder.accounts),
+    businessAccounts: String(PLANS.business.accounts),
     switchMinutes: String(RECENT_DISCONNECT_WINDOW_MS / 60_000),
     ttl: String(CONSENT_REQUEST_TTL_MINUTES),
     prompt,

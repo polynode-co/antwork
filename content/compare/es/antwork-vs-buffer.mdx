@@ -13,7 +13,7 @@ tldr:
   - "Sí, Buffer tiene un servidor MCP oficial, en mcp.buffer.com/mcp. Claude y ChatGPT se conectan con una aprobación OAuth de un clic desde la página de integraciones de Buffer, y Buffer dice que el acceso MCP está incluido en todos los planes, también el gratuito."
   - "Con él, tu IA puede crear, programar, editar y borrar publicaciones, guardar ideas, gestionar plantillas y leer métricas, en las 12 redes que soporta Buffer."
   - "Antwork también es un servidor MCP, hecho solo para eso: tu IA lee las publicaciones recientes de cada cuenta antes de redactar, envía una campaña a varias cuentas con un texto distinto para cada una y enseña cada borrador en el chat con un enlace para abrirlo en Antwork."
-  - "Buffer es mejor opción si publicas en Bluesky, Mastodon, Substack o Google Business Profile, si necesitas bandeja de comentarios o si tu equipo quiere además una app de programación pulida. Antwork es mejor si trabajas en el chat y publicas mucho en pocas cuentas: Pro cuesta 19 $ al mes por hasta 10 cuentas con publicaciones ilimitadas, y el plan gratis cubre 3 cuentas y 10 publicaciones al mes."
+  - "Buffer es mejor opción si publicas en Bluesky, Mastodon, Substack o Google Business Profile, si necesitas bandeja de comentarios o si tu equipo quiere además una app de programación pulida. Antwork es mejor si trabajas en el chat y publicas mucho en pocas cuentas: Builder cuesta 15 $ al mes por 3 cuentas con publicaciones ilimitadas, y el plan gratis cubre 2 cuentas y 10 publicaciones al mes."
   - "Cada dato de Buffer enlaza a su propia web, verificado por última vez el 10 de octubre de 2026."
 faqs:
   - question: "¿Tiene Buffer un servidor MCP?"
@@ -23,11 +23,11 @@ faqs:
   - question: "¿Qué diferencia hay entre el MCP de Buffer y Antwork?"
     answer: "Los dos permiten que Claude o ChatGPT redacten y programen publicaciones. El MCP de Buffer es una puerta al programador de Buffer, con más redes, ideas y plantillas. Antwork está construido alrededor del chat: una sola llamada le da a tu IA las publicaciones recientes de la cuenta y su engagement antes de redactar, una campaña envía un texto distinto a cada cuenta en un paso y cada borrador vuelve a la conversación con un enlace al editor de Antwork."
   - question: "¿Es gratis el MCP de Buffer?"
-    answer: "Buffer dice que el acceso MCP está incluido en todos los planes, también el gratuito. El plan gratuito cubre 3 canales con 10 publicaciones programadas por canal, y las llamadas MCP comparten la cuota de peticiones a la API del plan (3.000 al mes en Free, según su página de precios). El MCP de Antwork está incluido en todos los planes: el gratis cubre 3 cuentas conectadas y 10 publicaciones al mes, y Pro cuesta 19 $ al mes por hasta 10 cuentas con publicaciones ilimitadas."
+    answer: "Buffer dice que el acceso MCP está incluido en todos los planes, también el gratuito. El plan gratuito cubre 3 canales con 10 publicaciones programadas por canal, y las llamadas MCP comparten la cuota de peticiones a la API del plan (3.000 al mes en Free, según su página de precios). El MCP de Antwork está incluido en todos los planes: el gratis cubre 2 cuentas conectadas y 10 publicaciones al mes, Builder cuesta 15 $ al mes por 3 cuentas y Business 29 $ al mes por 10, los dos con publicaciones ilimitadas."
   - question: "¿Cuál es más barato para gestionar más de 5 canales sociales?"
-    answer: "Depende de cuántas conectes. Buffer cobra 5 USD por canal en Essentials y 10 en Team, así que 5 canales suman 25-50 USD al mes antes del descuento por encima del décimo canal. Antwork cobra por plan: Pro cuesta 19 $ al mes por hasta 10 cuentas con publicaciones ilimitadas, así que 5 canales cuestan 19 $, y cada cuenta por encima de 10 cuesta 3 $ al mes."
+    answer: "Depende de cuántas conectes. Buffer cobra 5 USD por canal en Essentials y 10 en Team, así que 5 canales suman 25-50 USD al mes antes del descuento por encima del décimo canal. Antwork cobra por plan: Builder cuesta 15 $ al mes por 3 cuentas y Business 29 $ al mes por 10, los dos con publicaciones ilimitadas, así que 5 canales cuestan 29 $, y cada cuenta por encima de 10 cuesta 3 $ al mes."
   - question: "¿Tiene Buffer un plan gratuito?"
-    answer: "Sí: el plan gratuito de Buffer cubre 3 canales y 10 publicaciones programadas en cada uno, además del AI Assistant y el acceso MCP. El plan gratis de Antwork cubre 3 cuentas y 10 publicaciones al mes, sin tarjeta y sin fecha límite, y las cuentas nuevas empiezan con 14 días de Pro gratis."
+    answer: "Sí: el plan gratuito de Buffer cubre 3 canales y 10 publicaciones programadas en cada uno, además del AI Assistant y el acceso MCP. El plan gratis de Antwork cubre 2 cuentas y 10 publicaciones al mes, sin tarjeta y sin fecha límite, y las cuentas nuevas empiezan con 14 días de Builder gratis."
 published: true
 ---
 
@@ -52,7 +52,7 @@ Lo que hace el MCP de Buffer sale de tres páginas de Buffer: la [página del MC
 | **Varias cuentas a la vez** | `create_post` publica en un canal por llamada | Una campaña crea una publicación por cuenta, cada una con su texto, y las programa o publica juntas |
 | **Programación** | Crear, programar, publicar ya, editar, borrar; gestionar la cola; ideas y plantillas | Redactar, programar, publicar ya, editar, borrar; cada borrador se enseña en el chat con un enlace al editor de Antwork |
 | **Analítica** | Métricas por publicación y totales de hasta 365 días; Buffer dice que se actualizan una vez al día | Engagement por publicación e historial de engagement, devueltos al chat |
-| **Precio del acceso MCP** | Incluido en todos los planes, también Free. Las llamadas comparten la cuota de API del plan: 3.000 peticiones al mes en Free, 7.500 en Essentials, 15.000 en Team | Incluido en todos los planes. Gratis: 3 cuentas y 10 publicaciones al mes; Pro: 19 $ al mes por hasta 10 cuentas y publicaciones ilimitadas. Las llamadas MCP no se cobran ni se limitan por cuota |
+| **Precio del acceso MCP** | Incluido en todos los planes, también Free. Las llamadas comparten la cuota de API del plan: 3.000 peticiones al mes en Free, 7.500 en Essentials, 15.000 en Team | Incluido en todos los planes. Gratis: 2 cuentas y 10 publicaciones al mes; Builder: 15 $ al mes por 3 cuentas; Business: 29 $ al mes por 10 cuentas, los dos con publicaciones ilimitadas. Las llamadas MCP no se cobran ni se limitan por cuota |
 | **Configuración en Claude** | Conectar desde la página de integraciones de Buffer y aprobar | Añadir un conector personalizado con la URL; funciona en todos los planes de Claude, también Free (Free permite un conector personalizado) |
 | **Configuración en ChatGPT** | Conectar desde la página de integraciones de Buffer y aprobar | Añadir la URL como app con el modo desarrollador activado en ChatGPT |
 | **Otros clientes** | Cualquier cliente MCP; Buffer cita Cursor, Raycast, Perplexity, Notion, Zapier, n8n, Manus y Antigravity | Claude Code, Codex, Cursor, VS Code, Windsurf, Gemini CLI, OpenClaw |
@@ -69,7 +69,7 @@ Lo que hace el MCP de Buffer sale de tres páginas de Buffer: la [página del MC
 - **El chat es tu espacio de trabajo, no una puerta a otra app.** Los borradores vuelven a Claude o ChatGPT, y los apruebas ahí.
 - **Borradores que suenan a la cuenta.** Tu IA lee las publicaciones recientes de cada cuenta y su engagement antes de escribir, siempre, sin que se lo pidas.
 - **Una campaña, muchas cuentas.** Un lanzamiento sale a LinkedIn, X y Threads en un paso con un texto distinto en cada cuenta, y si un token ha caducado solo falla esa cuenta.
-- **Volumen en pocas cuentas.** Antwork Pro cuesta 19 $ al mes por hasta 10 cuentas, sin tope mensual de publicaciones y con hasta 1.000 programadas por cuenta; diez canales en Buffer Essentials son 50 $ al mes, y su plan Free se queda en 10 publicaciones programadas por canal.
+- **Volumen en pocas cuentas.** Antwork Business cuesta 29 $ al mes por 10 cuentas, sin tope mensual de publicaciones y con hasta 1.000 programadas por cuenta; diez canales en Buffer Essentials son 50 $ al mes, y su plan Free se queda en 10 publicaciones programadas por canal.
 
 ## Vista general: el lado del programador
 
@@ -77,8 +77,8 @@ Lo que hace el MCP de Buffer sale de tres páginas de Buffer: la [página del MC
 | :--- | :--- | :--- |
 | **Fundada** | 2026 | 2010 |
 | **Posicionamiento** | Un servidor MCP: tu IA redacta y publica | App de programación, con servidor MCP y AI Assistant |
-| **Plan gratuito** | Sí: 3 cuentas y 10 publicaciones al mes, sin tarjeta | Sí: 3 canales, 10 publicaciones programadas cada uno |
-| **Precio de pago** | Pro: 19 $ al mes o 190 $ al año por hasta 10 cuentas y publicaciones ilimitadas; cada cuenta extra, 3 $ al mes: [precios de Antwork](/es/pricing) | **5 USD/mes por canal** (Essentials), 10 USD/canal (Team): [precios de Buffer](https://buffer.com/pricing) |
+| **Plan gratuito** | Sí: 2 cuentas y 10 publicaciones al mes, sin tarjeta | Sí: 3 canales, 10 publicaciones programadas cada uno |
+| **Precio de pago** | Builder: 15 $ al mes o 144 $ al año por 3 cuentas. Business: 29 $ al mes o 288 $ al año por 10 cuentas; cada cuenta extra, 3 $ al mes. Los dos con publicaciones ilimitadas: [precios de Antwork](/es/pricing) | **5 USD/mes por canal** (Essentials), 10 USD/canal (Team): [precios de Buffer](https://buffer.com/pricing) |
 | **Contenido con IA** | Redacta tu propia IA, leyendo antes las publicaciones recientes de cada cuenta | AI Assistant en el editor, más cualquier asistente vía MCP |
 | **Flujo de trabajo** | Vive dentro de tu chat de IA | App web y móvil, más MCP |
 | **Mejor para** | Quien trabaja en Claude o ChatGPT | Creadores y equipos que quieren una app de programación |
@@ -95,7 +95,7 @@ Buffer ofrece además un plan gratuito real: 3 canales, 10 publicaciones program
 Precios publicados por Buffer, verificados por última vez el 10 de octubre de 2026, facturación mensual; el plan anual sale a 60 y 120 USD por canal y año. Los planes de pago tienen 14 días de prueba gratis. Los proveedores cambian precios sin avisar: abre el enlace antes de decidir nada con estas cifras.
 </Callout>
 
-Antwork tiene dos planes. El gratis cubre 3 cuentas y 10 publicaciones al mes. Pro cuesta 19 $ al mes o 190 $ al año por hasta 10 cuentas y publicaciones ilimitadas, con límites diarios más altos, y cada cuenta por encima de 10 cuesta 3 $ al mes. Workspaces y compañeros son ilimitados en los dos, y las cuentas nuevas empiezan con 14 días de Pro gratis, sin tarjeta. Frente a Buffer Essentials a 5 $ por canal, Pro sale más barato a partir de cuatro canales, y cada cuenta puede tener hasta 100 publicaciones programadas en cola (1.000 en Pro). En el plan gratis, cada cuenta puede publicar hasta 15 posts al día en X y 50 en Threads e Instagram; Pro sube esos límites diarios.
+Antwork tiene tres planes. El gratis cubre 2 cuentas y 10 publicaciones al mes. Builder cuesta 15 $ al mes o 144 $ al año por 3 cuentas, publicaciones ilimitadas, analíticas y límites diarios más altos. Business cuesta 29 $ al mes o 288 $ al año por 10 cuentas, y cada cuenta por encima de 10 cuesta 3 $ al mes. Workspaces y compañeros son ilimitados en todos los planes, y las cuentas nuevas empiezan con 14 días de Builder gratis, sin tarjeta. Frente a Buffer Essentials a 5 $ por canal, Builder cuesta lo mismo con tres canales, Business sale más barato a partir de seis canales, y cada cuenta puede tener hasta 100 publicaciones programadas en cola (1.000 en Builder y Business). En el plan gratis, cada cuenta puede publicar hasta 15 posts al día en X y 50 en Threads e Instagram; Builder y Business suben esos límites diarios.
 
 ## Función por función
 
@@ -117,13 +117,13 @@ La bandeja de Buffer reúne comentarios y respuestas de todas las redes, con sug
 
 ### Multi-workspace / agencias
 
-Los canales de cada cliente se suman a la factura de Buffer. Antwork da a cada cliente un workspace con sus propias cuentas e historial; workspaces y compañeros son ilimitados, y Pro cubre hasta 10 cuentas por 19 $ al mes.
+Los canales de cada cliente se suman a la factura de Buffer. Antwork da a cada cliente un workspace con sus propias cuentas e historial; workspaces y compañeros son ilimitados, y Business cubre 10 cuentas por 29 $ al mes.
 
 ## Pros y contras
 
 ### Pros de Antwork
 - **Hecho para el chat**: Claude o ChatGPT redacta, te enseña el borrador y publica sin otra app.
-- **Precio sencillo**: gratis para 3 cuentas y 10 publicaciones al mes; Pro cuesta 19 $ al mes por hasta 10 cuentas y publicaciones ilimitadas. Workspaces y compañeros ilimitados en los dos.
+- **Precio sencillo**: gratis para 2 cuentas y 10 publicaciones al mes; Builder cuesta 15 $ al mes por 3 cuentas y Business 29 $ al mes por 10, los dos con publicaciones ilimitadas. Workspaces y compañeros ilimitados en todos los planes.
 - **Tu voz, de tus propias publicaciones**: tu IA lee las publicaciones recientes de cada cuenta antes de redactar.
 - **Campañas en varias cuentas** con un texto distinto para cada una.
 

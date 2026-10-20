@@ -52,7 +52,7 @@ faqs:
   - question: "Does an Instagram MCP server need a Facebook Page?"
     answer: "It depends on how it logs in. Meta's Instagram API with Instagram Login needs no Facebook Page. The Instagram API with Facebook Login requires the Instagram account to be linked to a Page. Antwork, Zernio (by default), Postiz's standalone option and PostMCP use Instagram Login; Ayrshare and jlbadano/ig-mcp need a linked Page."
   - question: "Is there a free Instagram MCP server?"
-    answer: "Yes. Buffer and Metricool include their MCP on their Free plans, Zernio makes the first two connected accounts free, Antwork's Free plan covers 3 accounts and 10 posts a month, Composio has a free plan, and the open-source GitHub servers are free. The cost with open-source servers is setup time, and for the ones that log in with your password, account risk."
+    answer: "Yes. Buffer and Metricool include their MCP on their Free plans, Zernio makes the first two connected accounts free, Antwork's Free plan covers 2 accounts and 10 posts a month, Composio has a free plan, and the open-source GitHub servers are free. The cost with open-source servers is setup time, and for the ones that log in with your password, account risk."
 published: true
 ---
 
@@ -105,7 +105,7 @@ Three practical consequences:
 
 | Server | Connects to Instagram via | Paste a key or token? | Publishes | Scheduling | DMs and comments | Price, as the vendor states it |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/docs/mcp) | Official API, Instagram Login with Antwork's app (OAuth); no Facebook Page | No | Feed images, carousels of up to 10 (images and video mixed), Reels, Stories | Yes | No | Free: 3 accounts, 10 posts a month; Pro $19/month ([pricing](/pricing)) |
+| [Antwork](/docs/mcp) | Official API, Instagram Login with Antwork's app (OAuth); no Facebook Page | No | Feed images, carousels of up to 10 (images and video mixed), Reels, Stories | Yes | No | Free: 2 accounts, 10 posts a month; Builder $15/month, Business $29/month ([pricing](/pricing)) |
 | [Zernio](https://zernio.com/instagram-mcp) | Official API, Instagram Login by default or Facebook Login ([docs](https://docs.zernio.com/platforms/instagram)) | No with OAuth; API key for unattended agents | Feed, carousels of up to 10, Reels, Stories | Yes | DM replies; read, reply to, hide and delete comments | 2 accounts free, then $6/account/month for accounts 3 to 10; the MCP server is free ([pricing](https://zernio.com/pricing)) |
 | [Buffer](https://buffer.com/mcp) | Your Buffer account ([setup](https://developers.buffer.com/guides/integrations/claude.html)) | No, OAuth sign-in (an API key also works) | Single images, carousels, video as Reels, Stories, on Business or Creator accounts ([support](https://support.buffer.com/article/657-scheduling-instagram-posts-and-reels)) | Yes | Not stated | MCP "included on every plan, including Free" |
 | [Metricool](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) | Your Metricool account | No (OAuth); API key header for n8n | Feed, carousels, Reels, Stories; Stories with links or stickers go by notification ([help](https://help.metricool.com/en/article/schedule-and-post-on-instagram-1xovmji/)) | Yes (Free: up to 20 posts) | "Not available through the MCP at the moment" ([limits](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) | Free plan included |

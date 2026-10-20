@@ -185,7 +185,7 @@ const CONTENT = {
         {
           question: 'I am a solo creator. Is the free plan enough?',
           answer:
-            `Free covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, with no card and no end date. If you post two or three times a week in total, that is a real month. Posting more often is what Pro is for, at $${PLANS.pro.monthlyUsd} a month, and every new account gets ${PLANS.trialDays} days of it first.`,
+            `Free covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, with no card and no end date. If you post two or three times a week in total, that is a real month. Posting more often is what Builder is for, at $${PLANS.builder.monthlyUsd} a month with unlimited posts and analytics, and every new account gets ${PLANS.trialDays} days of it first.`,
         },
       ],
     },
@@ -304,7 +304,7 @@ const CONTENT = {
         {
           question: 'Voy por libre. ¿Me llega con el plan gratis?',
           answer:
-            `Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta y sin fecha de fin. Si publicas dos o tres veces por semana en total, eso es un mes real. Para publicar más a menudo está Pro, por ${PLANS.pro.monthlyUsd} $ al mes, y cada cuenta nueva tiene antes ${PLANS.trialDays} días de Pro.`,
+            `Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} posts al mes, sin tarjeta y sin fecha de fin. Si publicas dos o tres veces por semana en total, eso es un mes real. Para publicar más a menudo está Builder, por ${PLANS.builder.monthlyUsd} $ al mes con posts ilimitados y analíticas, y cada cuenta nueva tiene antes ${PLANS.trialDays} días de Builder.`,
         },
       ],
     },

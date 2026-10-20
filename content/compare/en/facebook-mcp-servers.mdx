@@ -52,7 +52,7 @@ faqs:
   - question: "Can a Facebook MCP server reply to Messenger messages?"
     answer: "Some can. Meta's pages_messaging permission lets an app 'manage and access Page conversations', and its policy gives businesses 'up to 24 hours to respond to a user', with message tags only for approved cases after that. Composio, Zernio, Ayrshare and HagaiHen/facebook-mcp-server list direct-message tools. Antwork does not do Messenger, and Metricool says inbox messages are not available through its MCP."
   - question: "Is there a free Facebook MCP server?"
-    answer: "Yes. HagaiHen/facebook-mcp-server is free and MIT-licensed, Buffer's and Metricool's MCPs work on their Free plans, Composio has a free plan, Postiz can be self-hosted at no licence cost, Zernio makes the first two connected accounts free, and Antwork's Free plan covers 3 accounts and 10 posts a month. Meta's own ads MCP page does not state a price."
+    answer: "Yes. HagaiHen/facebook-mcp-server is free and MIT-licensed, Buffer's and Metricool's MCPs work on their Free plans, Composio has a free plan, Postiz can be self-hosted at no licence cost, Zernio makes the first two connected accounts free, and Antwork's Free plan covers 2 accounts and 10 posts a month. Meta's own ads MCP page does not state a price."
 published: true
 ---
 
@@ -104,7 +104,7 @@ Three practical consequences:
 
 | Server | Connects to Facebook via | Paste a key or token? | Publishes | Reels and Stories | Scheduling | Comments and Messenger | Price, as the vendor states it |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/docs/mcp) | Official Pages API, Antwork's Meta app (OAuth) | No | Pages: text, up to 10 images, or one video | Video posts; Stories of one photo or one video up to 60 seconds | Yes | Neither | Free: 3 accounts, 10 posts a month; Pro $19/month ([pricing](/pricing)) |
+| [Antwork](/docs/mcp) | Official Pages API, Antwork's Meta app (OAuth) | No | Pages: text, up to 10 images, or one video | Video posts; Stories of one photo or one video up to 60 seconds | Yes | Neither | Free: 2 accounts, 10 posts a month; Builder $15/month, Business $29/month ([pricing](/pricing)) |
 | [Buffer](https://developers.buffer.com/guides/integrations/claude.html) | Your Buffer account; OAuth in Claude, or an API key | No (API key optional) | Pages; Groups by "notification publishing" only ([help](https://support.buffer.com/article/555-using-facebook-with-buffer)) | Reels on Pages; Stories, 1 image or video | Yes | First comments on paid plans; Messenger not stated | MCP "included on every plan, including Free" ([MCP page](https://buffer.com/mcp)) |
 | [Metricool](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) | Your Metricool account (OAuth) | No | "See, create, and publish posts in any connected network" | Not stated | Yes (Free: 20 posts/month) | Not available through the MCP ([limits](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) | Free plan, which covers all networks "except LinkedIn and Twitter" ([pricing](https://metricool.com/pricing/)) |
 | [Postiz](https://postiz.com/mcp) | Postiz's Meta app (OAuth); your own app if self-hosted | No | Pages; "Group publishing is not supported" ([Facebook page](https://postiz.com/channels/facebook)) | Reels and Stories | Yes | Not stated | $29/month (Standard, 5 channels), 7-day trial ([pricing](https://postiz.com/pricing)); self-host free, AGPL-3.0 |

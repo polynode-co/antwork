@@ -5,6 +5,7 @@ import { generatePageMetadata, featureStructuredData, faqStructuredData, siteCon
 import { getMessages, createTranslator } from '@/lib/translations';
 import { AiContentFeature } from '@/components/features/pages/ai-content-feature';
 import { StructuredData } from '@/components/seo/structured-data';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -77,7 +78,11 @@ export default async function AIContentFeaturePage({
     },
   ];
 
-  const faqItems = t.raw('faq.items') as Array<{ question: string; answer: string }>;
+  // Answers quote the plans through placeholders, so they are formatted, not read raw.
+  const faqItems = (t.raw('faq.items') as Array<{ question: string; answer: string }>).map((item, i) => ({
+    question: item.question,
+    answer: String(t(`faq.items.${i}.answer`, PLAN_COPY_VARS)),
+  }));
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const structuredData = [

@@ -102,9 +102,10 @@ export default async function LimitsDocsPage({
   const plan = {
     free: String(PLANS.free.accounts),
     posts: String(PLANS.free.postsPerMonth),
-    pro: String(PLANS.pro.accounts),
-    extra: String(PLANS.pro.extraAccountMonthlyUsd),
-    extraYearly: String(PLANS.pro.extraAccountYearlyUsd),
+    builder: String(PLANS.builder.accounts),
+    business: String(PLANS.business.accounts),
+    extra: String(PLANS.business.extraAccountMonthlyUsd),
+    extraYearly: String(PLANS.business.extraAccountYearlyUsd),
     trial: String(PLANS.trialDays),
   }
   const ceiling = num(SELF_SERVE_ACCOUNT_CEILING)

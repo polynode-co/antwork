@@ -2,7 +2,7 @@ import plans from './plans.json';
 import { normalizeAccountAllowance, type AccountAllowance } from './account-allowance';
 
 /**
- * What a user on the Free/Pro plans may do, in one place.
+ * What a user on the Free / Builder / Business plans may do, in one place.
  *
  * The figures live in `plans.json` so the pricing page, the server and the
  * MCP service read one set of numbers. This module is pure so the browser can
@@ -12,18 +12,31 @@ import { normalizeAccountAllowance, type AccountAllowance } from './account-allo
  * Only the `plans` billing model is answered here. `legacy` and `usage` users
  * keep the rules they have always had (`plan-limits.ts`, the per-account
  * allowance), so nothing about them changes when this ships.
+ *
+ * The stored field names still say `pro` (`proSubscriptionId`, `proStatus`,
+ * `proTrialEndsAt`): they mean "the paid plan", whichever one `proPlan` names.
  */
 export const PLANS = plans;
 
+/** The two paid plans. */
+export type PaidPlan = 'builder' | 'business';
+
+export const PAID_PLANS: readonly PaidPlan[] = ['builder', 'business'];
+
+export function isPaidPlan(value: unknown): value is PaidPlan {
+  return value === 'builder' || value === 'business';
+}
+
 /**
- * Pro is live while the subscription is active, trialing or past due. Past due
- * is Stripe still retrying the card; cutting Pro off on the first failed charge
- * would park someone's accounts over a card that may succeed tomorrow. Stripe
- * cancels the subscription when its retries run out, and that is the downgrade.
+ * A paid plan is live while the subscription is active, trialing or past due.
+ * Past due is Stripe still retrying the card; cutting the plan off on the
+ * first failed charge would pause someone's accounts over a card that may
+ * succeed tomorrow. Stripe cancels the subscription when its retries run out,
+ * and that is the downgrade.
  */
 const PRO_STATUSES = new Set(['active', 'trialing', 'past_due']);
 
-export type PlanTier = 'free' | 'trial' | 'pro' | 'comped';
+export type PlanTier = 'free' | 'trial' | PaidPlan | 'comped';
 
 export interface PlanEntitlements {
   tier: PlanTier;
@@ -31,6 +44,8 @@ export interface PlanEntitlements {
   accountLimit: AccountAllowance;
   /** Posts scheduled or published per calendar month. `null` = unlimited. */
   postsPerMonth: number | null;
+  /** The analytics page and the MCP analytics tools. */
+  analytics: boolean;
   /** When the no-card trial ends (ms), or `null` outside it. */
   trialEndsAt: number | null;
 }
@@ -49,7 +64,7 @@ function millis(value: unknown): number | null {
   return null;
 }
 
-/** A paid Pro subscription that Stripe still considers live. */
+/** A paid subscription (Builder or Business) that Stripe still considers live. */
 export function hasPaidPro(user: Record<string, unknown> | undefined): boolean {
   if (!user) return false;
   return (
@@ -86,8 +101,9 @@ export function activeTrialEnd(
 }
 
 /**
- * Pro limits right now: paid, or inside the trial. Legacy and usage users never
- * carry these fields, so this is safe to ask about anyone.
+ * Paid limits right now (the higher daily caps): a paid plan, or inside the
+ * trial. Legacy and usage users never carry these fields, so this is safe to
+ * ask about anyone.
  */
 export function hasProAccess(
   user: Record<string, unknown> | undefined,
@@ -97,13 +113,29 @@ export function hasProAccess(
 }
 
 /**
+ * Which paid plan a live subscription is on. `proPlan` is written with the
+ * subscription by the webhook; a live subscription without it (written before
+ * Builder existed) reads as Business, the only paid plan there was, so a payer
+ * is never cut to Builder's 3 accounts by a missing field.
+ */
+export function paidPlanOf(user: Record<string, unknown> | undefined): PaidPlan | null {
+  if (!hasPaidPro(user)) return null;
+  return isPaidPlan(user?.proPlan) ? user.proPlan : 'business';
+}
+
+function planLimits(plan: 'free' | PaidPlan) {
+  const p = PLANS[plan];
+  return { accountLimit: p.accounts, postsPerMonth: p.postsPerMonth, analytics: p.analytics };
+}
+
+/**
  * The limits for a `plans` user.
  *
  * An explicit `accountAllowance: null` is still the comp, exactly as under
  * per-account pricing, so a partner or reviewer account keeps working without
- * a Pro subscription. A numeric allowance is ignored here: under plans the
- * account limit belongs to the tier, and an old per-account override (written
- * when 2 was the default) must not cut a Pro user below 10.
+ * a subscription. A numeric allowance is ignored here: under plans the account
+ * limit belongs to the tier, and an old per-account override must not cut a
+ * paying user below their plan.
  */
 export function resolvePlanEntitlements(
   user: Record<string, unknown> | undefined,
@@ -111,31 +143,16 @@ export function resolvePlanEntitlements(
   createdAtMs?: number | null
 ): PlanEntitlements {
   if (user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null) {
-    return { tier: 'comped', accountLimit: null, postsPerMonth: null, trialEndsAt: null };
+    return { tier: 'comped', accountLimit: null, postsPerMonth: null, analytics: true, trialEndsAt: null };
   }
-  if (hasPaidPro(user)) {
-    return {
-      tier: 'pro',
-      accountLimit: PLANS.pro.accounts,
-      postsPerMonth: PLANS.pro.postsPerMonth,
-      trialEndsAt: null,
-    };
-  }
+  const paid = paidPlanOf(user);
+  if (paid) return { tier: paid, ...planLimits(paid), trialEndsAt: null };
   const trialEndsAt = activeTrialEnd(user, nowMs, createdAtMs);
   if (trialEndsAt !== null) {
-    // The trial has Pro's posts and Pro's 10 accounts. Accounts above 10 are
-    // billed per account, which needs a card, so a trial stops at 10.
-    return {
-      tier: 'trial',
-      accountLimit: PLANS.pro.accounts,
-      postsPerMonth: PLANS.pro.postsPerMonth,
-      trialEndsAt,
-    };
+    // The trial is the trial plan's limits (Builder). It never bills extra
+    // accounts, which need a card, so it stops at that plan's account limit.
+    return { tier: 'trial', ...planLimits(PLANS.trialPlan as PaidPlan), trialEndsAt };
   }
-  return {
-    tier: 'free',
-    accountLimit: PLANS.free.accounts,
-    postsPerMonth: PLANS.free.postsPerMonth,
-    trialEndsAt: null,
-  };
+  return { tier: 'free', ...planLimits('free'), trialEndsAt: null };
 }
+

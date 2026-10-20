@@ -14,6 +14,7 @@ import RelatedTools from '@/components/tools/related-tools';
 import EngagementCalculator from '@/components/tools/engagement-calculator/calculator';
 import { SOURCES, platformsWithBenchmark } from '@/components/tools/engagement-calculator/benchmarks';
 import { EngagementLeafLinks } from '@/components/tools/engagement-calculator/leaf-page';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -73,7 +74,7 @@ export default async function EngagementCalculatorPage({
     <ToolLayout
       cta={{
         title: t('cta.bottom.title'),
-        description: t('cta.bottom.description'),
+        description: t('cta.bottom.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
       }}
     >

@@ -59,7 +59,7 @@ it('sends the day-10 notice once, with what the user used', async () => {
   expect(await sweepProTrials(NOW)).toEqual({ ending: 1, ended: 0 })
   expect(events[0]).toMatchObject({
     event: 'pro_trial_ending',
-    props: { days_left: 4, accounts: 5, accounts_over_free: 2, posts_this_month: 23, free_posts_per_month: 10 },
+    props: { days_left: 4, accounts: 5, accounts_over_free: 3, posts_this_month: 23, free_posts_per_month: 10 },
   })
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
 })

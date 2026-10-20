@@ -19,8 +19,8 @@ import es from '@/messages/es.json'
  * The original version of this file guarded a two-tier page whose free limits
  * were hand-written sentences in two languages — change the tier, forget a
  * locale, and the site advertised a quota the product would refuse. Then it
- * guarded a per-account calculator. Now it guards the Free/Pro plan cards, and
- * the same two things must not drift.
+ * guarded a per-account calculator. Now it guards the Free, Builder and
+ * Business plan cards, and the same two things must not drift.
  *
  *   1. The limits shown must be the ones the server enforces.
  *   2. The dollar figures shown must be the ones Stripe actually charges.
@@ -45,7 +45,19 @@ const LANDING = readFileSync(
 )
 const TERRAFORM = readFileSync(join(process.cwd(), 'terraform/app/stripe.tf'), 'utf8')
 
-describe('the Free/Pro plan prices are the ones Stripe charges', () => {
+/** Every dollar figure the plans quote. None may be typed into the copy. */
+const PLAN_FIGURES = [
+  PLANS.builder.monthlyUsd,
+  PLANS.builder.yearlyUsd,
+  PLANS.builder.yearlyUsd / 12,
+  PLANS.business.monthlyUsd,
+  PLANS.business.yearlyUsd,
+  PLANS.business.yearlyUsd / 12,
+  PLANS.business.extraAccountMonthlyUsd,
+  PLANS.business.extraAccountYearlyUsd,
+]
+
+describe('the Builder and Business prices are the ones Stripe charges', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { PLANS } = require('@/lib/billing/entitlements') as typeof import('@/lib/billing/entitlements')
   const cents = (resource: string) => {
@@ -54,10 +66,12 @@ describe('the Free/Pro plan prices are the ones Stripe charges', () => {
   }
 
   it.each([
-    ['plans_pro_monthly', PLANS.pro.monthlyUsd],
-    ['plans_pro_yearly', PLANS.pro.yearlyUsd],
-    ['plans_extra_account_monthly', PLANS.pro.extraAccountMonthlyUsd],
-    ['plans_extra_account_yearly', PLANS.pro.extraAccountYearlyUsd],
+    ['plans_builder_monthly', PLANS.builder.monthlyUsd],
+    ['plans_builder_yearly', PLANS.builder.yearlyUsd],
+    ['plans_business_monthly', PLANS.business.monthlyUsd],
+    ['plans_business_yearly', PLANS.business.yearlyUsd],
+    ['plans_extra_account_monthly', PLANS.business.extraAccountMonthlyUsd],
+    ['plans_extra_account_yearly', PLANS.business.extraAccountYearlyUsd],
   ])('%s matches plans.json', (resource, usd) => {
     expect(cents(resource)).toBe(usd * 100)
   })
@@ -68,11 +82,16 @@ describe('the advertised price is the charged price', () => {
     expect(PLAN_COPY_VARS).toEqual({
       free: PLANS.free.accounts,
       posts: PLANS.free.postsPerMonth,
-      pro: PLANS.pro.accounts,
-      price: PLANS.pro.monthlyUsd,
-      yearly: PLANS.pro.yearlyUsd,
-      extra: PLANS.pro.extraAccountMonthlyUsd,
-      extraYearly: PLANS.pro.extraAccountYearlyUsd,
+      builder: PLANS.builder.accounts,
+      builderPrice: PLANS.builder.monthlyUsd,
+      builderYearly: PLANS.builder.yearlyUsd,
+      builderYearlyMonthly: PLANS.builder.yearlyUsd / 12,
+      business: PLANS.business.accounts,
+      businessPrice: PLANS.business.monthlyUsd,
+      businessYearly: PLANS.business.yearlyUsd,
+      businessYearlyMonthly: PLANS.business.yearlyUsd / 12,
+      extra: PLANS.business.extraAccountMonthlyUsd,
+      extraYearly: PLANS.business.extraAccountYearlyUsd,
       trial: PLANS.trialDays,
     })
   })
@@ -81,9 +100,7 @@ describe('the advertised price is the charged price', () => {
     expect(CARDS).toContain('PLAN_COPY_VARS')
     expect(PAGE).toContain('PLAN_COPY_VARS')
     expect(LANDING).toContain('PLAN_COPY_VARS')
-    const typed = new RegExp(
-      `\\$\\{?(${PLANS.pro.monthlyUsd}|${PLANS.pro.yearlyUsd}|${PLANS.pro.extraAccountMonthlyUsd}|${PLANS.pro.extraAccountYearlyUsd})\\b`
-    )
+    const typed = new RegExp(`\\$\\{?(${PLAN_FIGURES.join('|')})\\b`)
     for (const [name, source] of [
       ['page', PAGE],
       ['cards', CARDS],
@@ -102,8 +119,11 @@ describe('the advertised price is the charged price', () => {
     expect(LANDING).toContain('PlanCards')
   })
 
-  it('sends Pro to the checkout starter the page mounts', () => {
-    expect(CARDS).toContain('/pricing?start=pro')
+  it('sends Builder and Business to the checkout starter the page mounts', () => {
+    // The cards build `/pricing?start=${plan}` for each paid plan.
+    expect(CARDS).toContain('/pricing?start=${plan}')
+    expect(CARDS).toContain("paidCard('builder')")
+    expect(CARDS).toContain("paidCard('business')")
     expect(PAGE).toContain('<ProCheckoutStarter />')
   })
 
@@ -127,12 +147,30 @@ describe('the advertised limits are the enforced limits', () => {
     expect(free.postsPerMonth).toBe(PLAN_COPY_VARS.posts)
   })
 
-  it('are what a Pro user is held to', () => {
-    const pro = resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus: 'active' }, Date.now())
-    expect(pro.tier).toBe('pro')
-    expect(pro.accountLimit).toBe(PLAN_COPY_VARS.pro)
-    // The cards say "unlimited posts" on Pro.
-    expect(pro.postsPerMonth).toBeNull()
+  it.each([
+    ['builder', PLAN_COPY_VARS.builder],
+    ['business', PLAN_COPY_VARS.business],
+  ] as const)('are what a %s user is held to', (plan, accounts) => {
+    const paid = resolvePlanEntitlements(
+      { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: plan },
+      Date.now()
+    )
+    expect(paid.tier).toBe(plan)
+    expect(paid.accountLimit).toBe(accounts)
+    // The cards say "unlimited posts" and "analytics" on both paid plans.
+    expect(paid.postsPerMonth).toBeNull()
+    expect(paid.analytics).toBe(true)
+  })
+
+  it('give Free no analytics, as the page says', () => {
+    expect(resolvePlanEntitlements({}, Date.now()).analytics).toBe(false)
+  })
+
+  it('make the trial Builder, as the page says', () => {
+    const trial = resolvePlanEntitlements({ proTrialEndsAt: Date.now() + 86_400_000 }, Date.now())
+    expect(trial.tier).toBe('trial')
+    expect(trial.accountLimit).toBe(PLAN_COPY_VARS.builder)
+    expect(PLANS.trialPlan).toBe('builder')
   })
 
   it('leave the per-account allowance to the users still on it', () => {
@@ -204,7 +242,8 @@ describe('pricing copy ships in both locales', () => {
     trust: string
     plans: {
       free: { features: Record<string, string>; cta: string }
-      pro: { features: Record<string, string>; cta: string; tagline: string }
+      builder: { features: Record<string, string>; cta: string; tagline: string }
+      business: { features: Record<string, string>; cta: string; tagline: string }
       finePrint: Record<string, string>
     } & Record<string, unknown>
     faq: Record<string, { q: string; a: string }>
@@ -213,20 +252,25 @@ describe('pricing copy ships in both locales', () => {
 
   it.each(Object.keys(locales))('%s has the plan cards block', (locale) => {
     const page = locales[locale as 'en' | 'es'].pricingPage as unknown as Page
-    for (const key of ['intervalLabel', 'monthly', 'yearly', 'perMonth', 'perYear', 'yearlySaving']) {
+    for (const key of ['intervalLabel', 'monthly', 'yearly', 'perMonth', 'perYear', 'billedMonthly', 'billedYearly']) {
       expect(page.plans[key]).toBeTruthy()
     }
     for (const key of ['accounts', 'posts', 'workspaces', 'ai', 'caps']) {
       expect(page.plans.free.features[key]).toBeTruthy()
     }
-    for (const key of ['accounts', 'posts', 'caps', 'workspaces', 'extraMonthly', 'extraYearly']) {
-      expect(page.plans.pro.features[key]).toBeTruthy()
+    for (const key of ['accounts', 'posts', 'analytics', 'caps', 'workspaces']) {
+      expect(page.plans.builder.features[key]).toBeTruthy()
+    }
+    for (const key of ['accounts', 'posts', 'analytics', 'caps', 'extraMonthly', 'extraYearly']) {
+      expect(page.plans.business.features[key]).toBeTruthy()
     }
     for (const key of ['eyebrow', 'trialTitle', 'trialBody', 'extraTitle', 'extraBody', 'ceiling', 'ceilingValue']) {
       expect(page.plans.finePrint[key]).toBeTruthy()
     }
     expect(page.plans.free.cta).toBeTruthy()
-    expect(page.plans.pro.cta).toBeTruthy()
+    expect(page.plans.builder.cta).toBeTruthy()
+    expect(page.plans.business.cta).toBeTruthy()
+    expect(page.plans).not.toHaveProperty('pro')
   })
 
   it.each(Object.keys(locales))('%s keeps the ICU placeholders that carry the numbers', (locale) => {
@@ -235,16 +279,19 @@ describe('pricing copy ships in both locales', () => {
     // and easy to miss in the second locale.
     const page = locales[locale as 'en' | 'es'].pricingPage as unknown as Page
     expect(page.headline).toContain('{free}')
-    expect(page.headline).toContain('{price}')
+    expect(page.headline).toContain('{builderPrice}')
     expect(page.description).toContain('{trial}')
     expect(page.plans.free.features.accounts).toContain('{free}')
     expect(page.plans.free.features.posts).toContain('{posts}')
-    expect(page.plans.pro.features.accounts).toContain('{pro}')
-    expect(page.plans.pro.features.extraMonthly).toContain('{extra}')
-    expect(page.plans.pro.features.extraYearly).toContain('{extraYearly}')
+    expect(page.plans.builder.features.accounts).toContain('{builder}')
+    expect(page.plans.business.features.accounts).toContain('{business}')
+    expect(page.plans.business.features.extraMonthly).toContain('{extra}')
+    expect(page.plans.business.features.extraYearly).toContain('{extraYearly}')
+    expect(page.plans.billedYearly).toContain('{monthly}')
     expect(page.plans.finePrint.trialTitle).toContain('{trial}')
     expect(page.plans.finePrint.extraBody).toContain('{extra}')
-    expect(page.faq.q2.a).toContain('{price}')
+    expect(page.faq.q2.a).toContain('{builderPrice}')
+    expect(page.faq.q2.a).toContain('{businessPrice}')
     expect(page.faq.q2.a).toContain('{free}')
     expect(page.closing.sub).toContain('{trial}')
   })
@@ -253,8 +300,7 @@ describe('pricing copy ships in both locales', () => {
     // Daily caps and queue sizes are written out in the FAQ (they are not plan
     // prices); every plan figure must be a placeholder.
     const text = JSON.stringify(locales[locale as 'en' | 'es'].pricingPage)
-    const figures = [PLANS.pro.monthlyUsd, PLANS.pro.yearlyUsd, PLANS.pro.extraAccountMonthlyUsd, PLANS.pro.extraAccountYearlyUsd]
-    for (const n of figures) {
+    for (const n of PLAN_FIGURES) {
       expect(text).not.toMatch(new RegExp(`\\$${n}\\b|\\b${n} \\$`))
     }
   })
@@ -266,7 +312,7 @@ describe('pricing copy ships in both locales', () => {
     for (const key of ['headline', 'description', 'fullLink']) {
       expect(landing[key]).toBeTruthy()
     }
-    expect(landing.headline).toContain('{price}')
+    expect(landing.headline).toContain('{builderPrice}')
     expect(landing.description).toContain('{free}')
     expect(landing.description).not.toMatch(/outgrow|free tier/i)
   })

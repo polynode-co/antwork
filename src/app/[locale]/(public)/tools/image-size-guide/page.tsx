@@ -15,6 +15,7 @@ import RelatedTools from '@/components/tools/related-tools';
 import ImageSizeGuide from '@/components/tools/image-size-guide/guide';
 import { GUIDE_PLATFORMS } from '@/components/tools/image-size-guide/size-data';
 import LeafLinks from '@/components/tools/image-size-guide/leaf-links';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -68,7 +69,7 @@ export default async function ImageSizeGuidePage({
     <ToolLayout
       cta={{
         title: t('cta.bottom.title'),
-        description: t('cta.bottom.description'),
+        description: t('cta.bottom.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
       }}
     >

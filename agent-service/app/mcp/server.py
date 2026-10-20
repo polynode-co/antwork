@@ -615,7 +615,7 @@ def _validate_platforms(platforms: list[str] | None) -> str | None:
     return None
 
 
-def _build_upgrade_url() -> str:
+def _build_upgrade_url(ref: str = "mcp_quota") -> str:
     """Where to send a user whose plan has run out.
 
     Built from NEXTJS_PUBLIC_URL rather than hardcoded, so dev refusals point at
@@ -625,8 +625,38 @@ def _build_upgrade_url() -> str:
     from app.config import NEXTJS_PUBLIC_URL
 
     base = NEXTJS_PUBLIC_URL.rstrip("/")
-    # `start=pro` opens Pro's checkout for a Free/Pro plans user who is signed in.
-    return f"{base}/pricing?start=pro&ref=mcp_quota"
+    # `start=pro` opens the plan picker for a plans user who is signed in.
+    return f"{base}/pricing?start=pro&ref={ref}"
+
+
+async def _analytics_refusal(wid: str) -> dict[str, Any] | None:
+    """The refusal for a workspace whose owner's plan has no analytics (Free).
+
+    Asked of Next.js (the quota route's `analytics`), which owns the plans;
+    mirroring them here is the drift `get_post_quota` exists to avoid. Fails
+    open: a lookup failure must not lock a paying user out of their numbers.
+    """
+    try:
+        workspace = await asyncio.to_thread(get_workspace, wid)
+        owner_id = (workspace or {}).get("ownerId")
+        if not owner_id:
+            return None
+        quota = await asyncio.to_thread(nextjs_client.get_post_quota, owner_id)
+    except Exception as lookup_err:  # noqa: BLE001 — advisory gate, fails open
+        # error-reporting: log-only — the gate fails open by design.
+        logger.warning("[MCP analytics] plan lookup failed: %s", lookup_err)
+        return None
+    if quota.get("analytics") is not False:
+        return None
+    return {
+        "error": "analytics_requires_upgrade",
+        "message": (
+            "Analytics are part of the Builder and Business plans, and this "
+            "workspace's owner is on Free. Drafting, scheduling and publishing "
+            "keep working. Share upgradeUrl if the user wants their numbers."
+        ),
+        "upgradeUrl": _build_upgrade_url("mcp_analytics"),
+    }
 
 
 async def _post_quota_context(user_id: str | None) -> dict[str, Any]:
@@ -2346,6 +2376,8 @@ async def get_performance(
         # error-reporting: log-only — refusal tier. A machine-coded refusal from
         # the internal route is a product outcome, not a defect; the payload is
         # the answer. Re-emit it so the model reports the real reason.
+        if refusal.payload.get("error") == "analytics_requires_upgrade":
+            return {**refusal.payload, "upgradeUrl": _build_upgrade_url("mcp_analytics")}
         return refusal.payload
 
     rows = report.get("rows") or []
@@ -2463,6 +2495,9 @@ async def get_engagement_history(
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+    refusal = await _analytics_refusal(wid)
+    if refusal:
+        return refusal
 
     try:
         data = await asyncio.to_thread(get_workspace_daily_metrics, wid, days=days)
@@ -2660,6 +2695,9 @@ async def _post_engagement_history(
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
     wid = user_wid
+    refusal = await _analytics_refusal(wid)
+    if refusal:
+        return refusal
 
     try:
         history = await asyncio.to_thread(get_post_metrics_history, post_id, days=days)

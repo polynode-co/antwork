@@ -11,6 +11,7 @@ import RelatedTools from '@/components/tools/related-tools';
 import { FaqAccordion } from '@/components/marketing/faq-section';
 import LinkedInFormatter from '@/components/tools/linkedin-formatter/formatter';
 import { LINKEDIN_POST_LIMIT } from '@/components/tools/linkedin-formatter/format';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -65,7 +66,7 @@ export default async function LinkedInFormatterPage({
     <ToolLayout
       cta={{
         title: t('cta.bottom.title'),
-        description: t('cta.bottom.description'),
+        description: t('cta.bottom.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
       }}
     >

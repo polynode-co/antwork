@@ -12,7 +12,7 @@ import { ProCheckoutStarter } from '@/components/billing/pro-checkout-starter';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { Faq as HouseFaq } from '@/components/marketing/page-sections';
 
-const FAQ_KEYS = ['q1', 'q2', 'q9', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
+const FAQ_KEYS = ['q1', 'q2', 'q9', 'q10', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
 
 const GUTTER = 'px-6 md:px-12 lg:px-[120px]';
 const STRIP_EYEBROW =

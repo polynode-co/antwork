@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Anty } from '@/components/brand/anty';
 import { raisedButtonClass } from '@/components/ui/raised-button';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 /**
  * The article CTA card (Pencil `CTA Card` in the right rail of `X7gD6` /
@@ -20,7 +21,7 @@ export function CtaSidebar() {
         {t('sidebarButton')}
         <ArrowRight className="w-3.5 h-3.5" aria-hidden />
       </Link>
-      <p className="font-sans text-[12px] leading-[1.4] text-ink-muted text-center">{t('sidebarFine')}</p>
+      <p className="font-sans text-[12px] leading-[1.4] text-ink-muted text-center">{t('sidebarFine', PLAN_COPY_VARS)}</p>
     </div>
   );
 }

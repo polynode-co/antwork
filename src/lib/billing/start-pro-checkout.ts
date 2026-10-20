@@ -1,12 +1,15 @@
 import type { User } from 'firebase/auth';
 import { apiResponseError } from '@/lib/client-failure';
+import type { PaidPlan } from './entitlements';
 
 /**
- * Open Pro's Stripe Checkout (Free/Pro plans). Navigates away on success;
- * throws an `ApiResponseError` the caller can show.
+ * Open Stripe Checkout for Builder or Business, or switch a paying user's plan
+ * in place. Navigates away on success; throws an `ApiResponseError` the caller
+ * can show.
  */
 export async function startProCheckout(
   user: User,
+  plan: PaidPlan,
   interval: 'month' | 'year',
   returnPath?: string
 ): Promise<void> {
@@ -14,7 +17,7 @@ export async function startProCheckout(
   const response = await fetch('/api/billing/pro/checkout', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ interval, returnPath }),
+    body: JSON.stringify({ plan, interval, returnPath }),
   });
   if (!response.ok) throw await apiResponseError(response, 'Could not open checkout');
   const { url } = (await response.json()) as { url: string };
