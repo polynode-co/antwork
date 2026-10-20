@@ -107,9 +107,11 @@ export async function createProCheckoutSession(input: {
   const returnTo = input.returnPath ?? '/home';
   // One subscription per user. A second checkout would bill twice.
   const current = paidPlanOf(user);
-  if (current === input.plan) throw new AlreadyOnProError(input.userId);
+  if (current === input.plan && user?.proInterval === input.interval) {
+    throw new AlreadyOnProError(input.userId);
+  }
   if (current) {
-    await changePaidPlan(input.userId, user!, input.plan);
+    await changePaidPlan(input.userId, user!, input.plan, input.interval);
     return { url: `${process.env.APP_URL}${returnTo}?success=plan_changed`, sessionId: null };
   }
 
@@ -162,15 +164,18 @@ export async function createProCheckoutSession(input: {
 }
 
 /**
- * Move a live subscription between Builder and Business, keeping its billing
- * interval (every item on one subscription shares it). Prorated by Stripe.
+ * Move a live subscription between Builder and Business, or between monthly
+ * and yearly, or both. Prorated by Stripe. Every item on one subscription
+ * shares its interval, so the extra-account item moves with the plan item.
  * Going down to Builder drops the extra-account item, and the sync below
  * pauses accounts above Builder's 3; going up restores them and adds extras.
+ * Without `toInterval` the interval stays as it is.
  */
 export async function changePaidPlan(
   userId: string,
   user: Record<string, unknown>,
-  plan: PaidPlan
+  plan: PaidPlan,
+  toInterval?: ProInterval
 ): Promise<void> {
   const stripe = stripeClient();
   const subscription = await retryStripeCall(() =>
@@ -180,14 +185,20 @@ export async function changePaidPlan(
     isPaidPlan(plansPriceKind(item.price.id)?.item)
   );
   if (!planItem) throw new Error(`Subscription ${subscription.id} has no plan item`);
-  const interval = plansPriceKind(planItem.price.id)!.interval;
+  const interval = toInterval ?? plansPriceKind(planItem.price.id)!.interval;
   const extraItem = subscription.items.data.find(
     (item) => plansPriceKind(item.price.id)?.item === 'extra_account'
   );
   const items: Stripe.SubscriptionUpdateParams.Item[] = [
     { id: planItem.id, price: getPlanPriceId(plan, interval) },
   ];
-  if (plan === 'builder' && extraItem) items.push({ id: extraItem.id, deleted: true });
+  if (extraItem) {
+    items.push(
+      plan === 'builder'
+        ? { id: extraItem.id, deleted: true }
+        : { id: extraItem.id, price: getExtraAccountPriceId(interval) }
+    );
+  }
 
   const updated = await retryStripeCall(() =>
     stripe.subscriptions.update(subscription.id, {
@@ -198,6 +209,29 @@ export async function changePaidPlan(
   await captureServer(userId, EVENTS.PLAN_CHANGED, { from: paidPlanOf(user), plan, interval });
   // The webhook would do this too; doing it now means the page the user
   // returns to already shows the new plan.
+  await syncProSubscription(updated);
+}
+
+/**
+ * Move to Free at the end of the paid period (`cancel`), or take that back
+ * before it happens (`resume`). Nothing changes until the period ends: the
+ * webhook's `deleted` event is what drops the user to Free and pauses accounts
+ * above Free's limit.
+ */
+export async function setPaidPlanCancellation(
+  userId: string,
+  user: Record<string, unknown>,
+  cancel: boolean
+): Promise<void> {
+  const stripe = stripeClient();
+  const updated = await retryStripeCall(() =>
+    stripe.subscriptions.update(user.proSubscriptionId as string, {
+      cancel_at_period_end: cancel,
+    })
+  );
+  await captureServer(userId, cancel ? EVENTS.PLAN_CANCEL_SCHEDULED : EVENTS.PLAN_CANCEL_UNDONE, {
+    plan: paidPlanOf(user),
+  });
   await syncProSubscription(updated);
 }
 
@@ -242,6 +276,7 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     proSubscriptionId: subscription.id,
     proStatus: subscription.status,
     ...(plan ? { proPlan: plan } : {}),
+    proCancelAtPeriodEnd: subscription.cancel_at_period_end === true,
     ...(interval ? { proInterval: interval } : {}),
     ...(periodEnd ? { proCurrentPeriodEnd: Timestamp.fromMillis(periodEnd * 1000) } : {}),
     // Paying ends the trial: the plan starts now and the trial days are not added

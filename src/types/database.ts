@@ -79,6 +79,7 @@ export interface User {
   proStatus?: string;
   proInterval?: 'month' | 'year';
   proPlan?: 'builder' | 'business';
+  proCancelAtPeriodEnd?: boolean;
   proCurrentPeriodEnd?: Date;
   /**
    * Connected accounts included before per-account billing starts.

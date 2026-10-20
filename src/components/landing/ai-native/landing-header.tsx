@@ -8,7 +8,7 @@ import { ArrowRight, CreditCard, LogOut, Menu, X } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSubscriptionContext } from '@/contexts/subscription-context'
-import { hasBillingToManage } from '@/lib/billing/billing-portal-access'
+import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { raisedClass } from '@/components/ui/raised-button'
@@ -30,8 +30,8 @@ export function LandingHeader() {
   const [open, setOpen] = React.useState(false)
   const { user, userProfile, loading, logout } = useAuth()
   const { subscription } = useSubscriptionContext()
-  // Same rule as the app's account menu: Billing only for someone paying.
-  const showBilling = hasBillingToManage(subscription)
+  // Same rule as the app's account menu: someone paying, or on the plans.
+  const showBilling = hasBillingToManage(subscription) || hasPlanPage(subscription)
   const router = useRouter()
   const pathname = usePathname()
   const scrolled = useScrolled()

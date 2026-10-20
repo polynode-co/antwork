@@ -1,15 +1,21 @@
 'use client'
 
-import React, { useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { toast } from 'sonner';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useTranslations } from 'next-intl';
-import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
+import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access';
+import { PlanBillingPage } from '@/components/billing/plan-billing-page';
+import type { PlansSummary } from '@/lib/billing/plans-summary';
 
 /**
+ * On the Free / Builder / Business plans this is the plan page
+ * (`PlanBillingPage`). For everyone else it is a hop: to the Stripe portal for
+ * a payer, or to Connections.
+ *
  * Where a signed-in user goes when the Stripe portal is not the answer.
  *
  * This was `/pricing`, and that is a public marketing page whose CTA is
@@ -30,6 +36,7 @@ export default function BillingPage() {
   const { user } = useAuth();
   const t = useTranslations('billing');
   const hasRedirected = useRef(false);
+  const [plans, setPlans] = useState<PlansSummary | null>(null);
 
   useEffect(() => {
     // Prevent duplicate calls (React Strict Mode runs effects twice in development)
@@ -59,6 +66,11 @@ export default function BillingPage() {
         }
         
         const subscription = await response.json();
+
+        if (hasPlanPage(subscription)) {
+          setPlans(subscription.plans as PlansSummary);
+          return;
+        }
         
         // Same test as the menu item, so the link only shows where it leads to
         // the portal.
@@ -92,6 +104,13 @@ export default function BillingPage() {
     checkSubscriptionAndRedirect();
   }, [user, router, t]);
 
+  if (plans) {
+    return (
+      <Suspense fallback={<BrandedLoading />}>
+        <PlanBillingPage initial={plans} />
+      </Suspense>
+    );
+  }
   // Show loading while redirecting
   return <BrandedLoading message={t('redirecting')} />;
 }

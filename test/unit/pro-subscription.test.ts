@@ -76,10 +76,16 @@ jest.mock('stripe', () =>
       update: async (_id: string, params: Record<string, unknown>) => {
         stripeCalls.push('subscription.update')
         subscriptionUpdates.push(params)
-        const items = (params.items as Array<{ id: string; price?: string; deleted?: boolean }>)
+        type Item = { id: string; price?: string; deleted?: boolean }
+        const items: Item[] =
+          (params.items as Item[] | undefined) ??
+          (liveSubscription.items as { data: Array<{ id: string; price: { id: string } }> }).data.map(
+            (item) => ({ id: item.id, price: item.price.id })
+          )
         return {
           ...liveSubscription,
           status: 'active',
+          cancel_at_period_end: params.cancel_at_period_end === true,
           metadata: { flow: 'pro_plan', firebase_uid: 'u1' },
           items: {
             data: items
@@ -116,6 +122,7 @@ jest.mock('@/lib/billing/plans-price-ids', () => {
 
 import {
   changePaidPlan,
+  setPaidPlanCancellation,
   enforcePlanAccountLimit,
   extraAccountQuantity,
   isProPlanSubscription,
@@ -290,5 +297,50 @@ describe('changePaidPlan', () => {
     ])
     expect(userDoc.proPlan).toBe('builder')
     expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(9)
+  })
+})
+
+describe('changePaidPlan: billing period', () => {
+  it('moves monthly to yearly, taking the extra-account item with it', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_business_m' } },
+          { id: 'si_extra', price: { id: 'price_extra_m' }, quantity: 1 },
+        ],
+      },
+    }
+    seed(11)
+    await changePaidPlan('u1', userDoc, 'business', 'year')
+    expect(subscriptionUpdates[0].items).toEqual([
+      { id: 'si_plan', price: 'price_business_y' },
+      { id: 'si_extra', price: 'price_extra_m' },
+    ])
+    expect(userDoc.proInterval).toBe('year')
+  })
+})
+
+describe('setPaidPlanCancellation', () => {
+  beforeEach(() => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' }
+    liveSubscription = { id: 'sub_1', items: { data: [{ id: 'si_plan', price: { id: 'price_builder_m' } }] } }
+  })
+
+  it('schedules the move to Free at period end, pausing nothing yet', async () => {
+    seed(3)
+    await setPaidPlanCancellation('u1', userDoc, true)
+    expect(subscriptionUpdates[0]).toEqual({ cancel_at_period_end: true })
+    expect(userDoc.proCancelAtPeriodEnd).toBe(true)
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+    expect(events).toContain('plan_cancel_scheduled')
+  })
+
+  it('takes it back', async () => {
+    await setPaidPlanCancellation('u1', { ...userDoc, proCancelAtPeriodEnd: true }, false)
+    expect(subscriptionUpdates[0]).toEqual({ cancel_at_period_end: false })
+    expect(userDoc.proCancelAtPeriodEnd).toBe(false)
+    expect(events).toContain('plan_cancel_undone')
   })
 })

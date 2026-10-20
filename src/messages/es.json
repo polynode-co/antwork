@@ -9783,6 +9783,87 @@
       "title": "Las analíticas están en Builder y Business",
       "body": "Mira lo que consiguió cada publicación, qué días funcionan y qué plataformas aportan más. En Gratis tus borradores siguen aprendiendo de lo que funcionó.",
       "cta": "Ver planes"
+    },
+    "page": {
+      "title": "Plan y facturación",
+      "subtitle": "Tu plan, lo que has usado este mes y cómo cambiarlo.",
+      "tier": {
+        "free": "Gratis",
+        "trial": "Prueba de Builder",
+        "builder": "Builder",
+        "business": "Business",
+        "comped": "Cortesía"
+      },
+      "current": {
+        "title": "Plan actual"
+      },
+      "status": {
+        "free": "Gratis, sin coste. Mejora cuando quieras para tener más cuentas, publicaciones ilimitadas y analíticas.",
+        "trial": "{days, plural, one {Te queda # día} other {Te quedan # días}} de prueba. El {date} pasas a Gratis salvo que elijas un plan.",
+        "paidMonthly": "${price} al mes. Se renueva el {date}.",
+        "paidYearly": "${price} al año. Se renueva el {date}.",
+        "cancelling": "Pasa a Gratis el {date}. Hasta entonces todo tu plan sigue funcionando.",
+        "comped": "Acceso de cortesía, sin coste."
+      },
+      "keepPlan": "Mantener {plan}",
+      "portal": "Tarjeta y facturas",
+      "updateCard": "Actualizar tarjeta",
+      "pastDue": "Tu último pago no se completó. Stripe lo reintentará; actualiza tu tarjeta para mantener tu plan.",
+      "working": "Un momento…",
+      "usage": {
+        "title": "Este mes",
+        "accounts": "Cuentas conectadas",
+        "posts": "Publicaciones programadas o publicadas",
+        "analytics": "Analíticas",
+        "ofLimit": "{used} de {limit}",
+        "unlimitedCount": "{used}, sin límite",
+        "paused": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} por encima del límite de tu plan.",
+        "extras": "Cada cuenta por encima de {business} cuesta ${extra} al mes.",
+        "included": "Incluidas",
+        "notIncluded": "No en Gratis"
+      },
+      "cards": {
+        "title": "Planes",
+        "current": "Actual",
+        "yourTrial": "Tu prueba",
+        "freePrice": "0 $",
+        "choose": "Elegir {plan}",
+        "switchTo": "Cambiar a {plan}",
+        "switchToYearly": "Pasar a anual",
+        "switchToMonthly": "Pasar a mensual",
+        "moveToFree": "Pasar a Gratis",
+        "freeFrom": "Desde el {date}",
+        "free": {
+          "accounts": "{free} cuentas sociales",
+          "posts": "{posts} publicaciones al mes",
+          "analytics": "Sin analíticas"
+        },
+        "builder": {
+          "accounts": "{builder} cuentas sociales",
+          "posts": "Publicaciones ilimitadas",
+          "analytics": "Analíticas"
+        },
+        "business": {
+          "accounts": "{business} cuentas sociales, y ${extra} cada una adicional",
+          "posts": "Publicaciones ilimitadas",
+          "analytics": "Analíticas"
+        },
+        "note": "Cambiar de plan se prorratea: Stripe cobra o abona solo la diferencia. Los espacios de trabajo son ilimitados en todos los planes."
+      },
+      "confirmFree": {
+        "title": "¿Pasar a Gratis?",
+        "body": "{plan} sigue funcionando hasta el {date}. Después estarás en Gratis: {free} cuentas, {posts} publicaciones al mes y sin analíticas. Puedes cambiar de idea hasta entonces.",
+        "paused": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}}, sin borrarse, para que sigan activas {free}.",
+        "confirm": "Pasar a Gratis al final del periodo",
+        "keep": "Mantener {plan}"
+      },
+      "toast": {
+        "cancelled": "Hecho. Pasas a Gratis al final de este periodo.",
+        "resumed": "Tu plan continúa.",
+        "failed": "No ha funcionado. Inténtalo de nuevo en un momento.",
+        "portalFailed": "No se pudo abrir la facturación. Inténtalo de nuevo en un momento.",
+        "updated": "Tu plan está actualizado."
+      }
     }
   }
 }

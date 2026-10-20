@@ -9783,6 +9783,87 @@
       "title": "Analytics are on Builder and Business",
       "body": "See what each post earned, which days work and which platforms bring the most. Your drafts still learn from what performed on Free.",
       "cta": "See plans"
+    },
+    "page": {
+      "title": "Plan and billing",
+      "subtitle": "Your plan, what you have used this month, and how to change it.",
+      "tier": {
+        "free": "Free",
+        "trial": "Builder trial",
+        "builder": "Builder",
+        "business": "Business",
+        "comped": "Complimentary"
+      },
+      "current": {
+        "title": "Current plan"
+      },
+      "status": {
+        "free": "Free, at no cost. Upgrade any time for more accounts, unlimited posts and analytics.",
+        "trial": "{days, plural, one {# day} other {# days}} left in your trial. On {date} you move to Free unless you pick a plan.",
+        "paidMonthly": "${price} a month. Renews on {date}.",
+        "paidYearly": "${price} a year. Renews on {date}.",
+        "cancelling": "Moves to Free on {date}. Until then everything in your plan keeps working.",
+        "comped": "Complimentary access, no charge."
+      },
+      "keepPlan": "Keep {plan}",
+      "portal": "Card and invoices",
+      "updateCard": "Update card",
+      "pastDue": "Your last payment did not go through. Stripe will retry; update your card to keep your plan.",
+      "working": "One moment…",
+      "usage": {
+        "title": "This month",
+        "accounts": "Connected accounts",
+        "posts": "Posts scheduled or published",
+        "analytics": "Analytics",
+        "ofLimit": "{used} of {limit}",
+        "unlimitedCount": "{used}, no limit",
+        "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
+        "extras": "Each account above {business} is ${extra} a month.",
+        "included": "Included",
+        "notIncluded": "Not on Free"
+      },
+      "cards": {
+        "title": "Plans",
+        "current": "Current",
+        "yourTrial": "Your trial",
+        "freePrice": "$0",
+        "choose": "Choose {plan}",
+        "switchTo": "Switch to {plan}",
+        "switchToYearly": "Switch to yearly",
+        "switchToMonthly": "Switch to monthly",
+        "moveToFree": "Move to Free",
+        "freeFrom": "From {date}",
+        "free": {
+          "accounts": "{free} social accounts",
+          "posts": "{posts} posts a month",
+          "analytics": "No analytics"
+        },
+        "builder": {
+          "accounts": "{builder} social accounts",
+          "posts": "Unlimited posts",
+          "analytics": "Analytics"
+        },
+        "business": {
+          "accounts": "{business} social accounts, then ${extra} each",
+          "posts": "Unlimited posts",
+          "analytics": "Analytics"
+        },
+        "note": "Switching plans is prorated: Stripe charges or credits only the difference. Workspaces are unlimited on every plan."
+      },
+      "confirmFree": {
+        "title": "Move to Free?",
+        "body": "{plan} keeps working until {date}. After that you are on Free: {free} accounts, {posts} posts a month and no analytics. You can change your mind until then.",
+        "paused": "Your {count, plural, one {newest account} other {# newest accounts}} will be paused, not deleted, so {free} stay active.",
+        "confirm": "Move to Free at the end of the period",
+        "keep": "Keep {plan}"
+      },
+      "toast": {
+        "cancelled": "Done. You move to Free at the end of this period.",
+        "resumed": "Your plan continues.",
+        "failed": "That did not work. Try again in a moment.",
+        "portalFailed": "Could not open billing. Try again in a moment.",
+        "updated": "Your plan is updated."
+      }
     }
   }
 }

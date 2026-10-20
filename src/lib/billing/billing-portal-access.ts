@@ -20,6 +20,9 @@ export interface BillingPortalSubject {
   subscriptionId?: string | null
   subscriptionStatus?: string | null
   hasAccountSubscription?: boolean
+  billingModel?: string | null
+  /** The plans summary; its tier names a paid plan once there is one. */
+  plans?: { tier?: string } | null
 }
 
 const BILLABLE_PLAN_STATUSES = new Set(['active', 'trialing', 'past_due'])
@@ -27,8 +30,19 @@ const BILLABLE_PLAN_STATUSES = new Set(['active', 'trialing', 'past_due'])
 export function hasBillingToManage(subscription: BillingPortalSubject | null | undefined): boolean {
   if (!subscription?.stripeCustomerId) return false
   if (subscription.hasAccountSubscription) return true
+  // Builder or Business, live (the summary resolves `past_due` as still paid).
+  if (subscription.plans?.tier === 'builder' || subscription.plans?.tier === 'business') return true
   return (
     Boolean(subscription.subscriptionId) &&
     BILLABLE_PLAN_STATUSES.has(subscription.subscriptionStatus ?? '')
   )
+}
+
+/**
+ * Whether `/billing` is the in-app plan page rather than a hop to the portal:
+ * anyone on the Free / Builder / Business plans, paying or not, since Free
+ * and trial users are the ones who most need to see their limits.
+ */
+export function hasPlanPage(subscription: BillingPortalSubject | null | undefined): boolean {
+  return subscription?.billingModel === 'plans' && Boolean(subscription.plans)
 }

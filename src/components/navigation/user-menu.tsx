@@ -23,7 +23,7 @@ import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { UserSettingsModal } from '@/components/settings/user-settings-modal'
 import { useSubscriptionContext } from '@/contexts/subscription-context'
-import { hasBillingToManage } from '@/lib/billing/billing-portal-access'
+import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access'
 
 /**
  * `avatar` is the bare circular button the mobile bar needs, where the only
@@ -149,9 +149,10 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
               <Settings />
               {tNav('settings')}
             </DropdownMenuItem>
-            {/* Payers only. A free user has no subscription to manage, and the
-                price they would pay is already on Connections. */}
-            {hasBillingToManage(subscription) && (
+            {/* Payers, and everyone on the plans: their /billing is the plan
+                page. A per-account free user has no subscription to manage,
+                and the price they would pay is already on Connections. */}
+            {(hasBillingToManage(subscription) || hasPlanPage(subscription)) && (
               <DropdownMenuItem onClick={() => router.push('/billing')} className={itemClasses}>
                 <CreditCard />
                 {tNav('billing')}

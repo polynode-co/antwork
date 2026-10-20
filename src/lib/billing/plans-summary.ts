@@ -4,6 +4,13 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { resolveBillingModel } from './billing-model';
 import { PLANS, resolvePlanEntitlements, type PlanTier } from './entitlements';
 
+function isoOf(value: unknown): string | null {
+  if (value && typeof value === 'object' && 'toMillis' in value) {
+    return new Date((value as { toMillis: () => number }).toMillis()).toISOString();
+  }
+  return value instanceof Date ? value.toISOString() : null;
+}
+
 /** What the app shell shows a plans user: tier, limits and usage. */
 export interface PlansSummary {
   tier: PlanTier;
@@ -17,6 +24,12 @@ export interface PlansSummary {
   analytics: boolean;
   trialEndsAt: string | null;
   proInterval: 'month' | 'year' | null;
+  /** When the paid period renews (or, if cancelling, ends). */
+  currentPeriodEnd: string | null;
+  /** The paid plan moves to Free at `currentPeriodEnd`. */
+  cancelAtPeriodEnd: boolean;
+  /** Stripe still retrying a failed charge: the card needs updating. */
+  pastDue: boolean;
   plans: { builder: typeof PLANS.builder; business: typeof PLANS.business };
 }
 
@@ -49,6 +62,9 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       analytics: entitlements.analytics,
       trialEndsAt: entitlements.trialEndsAt ? new Date(entitlements.trialEndsAt).toISOString() : null,
       proInterval: interval === 'month' || interval === 'year' ? interval : null,
+      currentPeriodEnd: isoOf(data?.proCurrentPeriodEnd),
+      cancelAtPeriodEnd: data?.proCancelAtPeriodEnd === true,
+      pastDue: data?.proStatus === 'past_due',
       plans: { builder: PLANS.builder, business: PLANS.business },
     };
   } catch (error) {
