@@ -31,7 +31,7 @@ service cloud.firestore {
         !request.resource.data.keys().hasAny([
           'stripeCustomerId', 'accountAllowance', 'accountSubscriptionId',
           'proTrialEndsAt', 'proSubscriptionId', 'proStatus', 'proInterval',
-          'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd']) &&
+          'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents']) &&
         (!('billingModel' in request.resource.data) ||
          request.resource.data.billingModel == 'usage');
       
@@ -55,7 +55,7 @@ service cloud.firestore {
           .hasAny(['subscriptionStatus', 'stripeCustomerId', 'billingModel',
                    'accountAllowance', 'accountSubscriptionId', 'proTrialEndsAt',
                    'proSubscriptionId', 'proStatus', 'proInterval',
-                   'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd']) &&
+                   'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents']) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
          || !('signupTrackedAt' in resource.data));
       

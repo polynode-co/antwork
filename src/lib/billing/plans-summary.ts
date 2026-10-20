@@ -26,6 +26,8 @@ export interface PlansSummary {
   proInterval: 'month' | 'year' | null;
   /** When the paid period renews (or, if cancelling, ends). */
   currentPeriodEnd: string | null;
+  /** What they pay per billing period before tax, discounts included (cents). */
+  amountCents: number | null;
   /** The paid plan moves to Free at `currentPeriodEnd`. */
   cancelAtPeriodEnd: boolean;
   /** Stripe still retrying a failed charge: the card needs updating. */
@@ -64,6 +66,7 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       proInterval: interval === 'month' || interval === 'year' ? interval : null,
       currentPeriodEnd: isoOf(data?.proCurrentPeriodEnd),
       cancelAtPeriodEnd: data?.proCancelAtPeriodEnd === true,
+      amountCents: typeof data?.proAmountCents === 'number' ? data.proAmountCents : null,
       pastDue: data?.proStatus === 'past_due',
       plans: { builder: PLANS.builder, business: PLANS.business },
     };

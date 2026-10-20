@@ -293,6 +293,59 @@ export async function refreshProSubscription(userId: string): Promise<boolean> {
   return true;
 }
 
+/** A coupon's id, wherever this API version puts it on a discount. */
+function couponOf(discount: unknown): string | Stripe.Coupon | null {
+  if (!discount || typeof discount !== 'object') return null;
+  const d = discount as { coupon?: unknown; source?: { coupon?: unknown } };
+  const coupon = d.coupon ?? d.source?.coupon;
+  return typeof coupon === 'string' || (coupon && typeof coupon === 'object')
+    ? (coupon as string | Stripe.Coupon)
+    : null;
+}
+
+/**
+ * The subscription's price per interval, before tax and after its discounts,
+ * in cents. Items at list price unless a discount is attached, in which case
+ * the discounts (ids in webhook payloads) and their coupons are read from
+ * Stripe. `null` when it cannot be worked out, so the caller keeps whatever it
+ * stored before rather than a wrong number.
+ */
+export async function subscriptionAmountCents(
+  subscription: Stripe.Subscription
+): Promise<number | null> {
+  const list = subscription.items.data.reduce(
+    (sum, item) => sum + (item.price.unit_amount ?? 0) * (item.quantity ?? 1),
+    0
+  );
+  const attached = subscription.discounts ?? [];
+  if (attached.length === 0) return list;
+  try {
+    const stripe = stripeClient();
+    const discounts = attached.some((d) => typeof d === 'string')
+      ? ((
+          await retryStripeCall(() =>
+            stripe.subscriptions.retrieve(subscription.id, { expand: ['discounts'] })
+          )
+        ).discounts ?? [])
+      : attached;
+    let amount = list;
+    for (const discount of discounts) {
+      const ref = couponOf(discount);
+      if (!ref) continue;
+      const coupon =
+        typeof ref === 'string' ? await retryStripeCall(() => stripe.coupons.retrieve(ref)) : ref;
+      if (coupon.amount_off) amount -= coupon.amount_off;
+      else if (coupon.percent_off) amount -= Math.round((amount * coupon.percent_off) / 100);
+    }
+    return Math.max(0, amount);
+  } catch (error) {
+    // error-reporting: log-only — a display figure; the plan itself is synced
+    // regardless, and the stored amount (if any) stays.
+    console.warn('[pro-subscription] could not read discounts', subscription.id, error);
+    return null;
+  }
+}
+
 /**
  * Move to Free at the end of the paid period (`cancel`), or take that back
  * before it happens (`resume`). Nothing changes until the period ends: the
@@ -353,9 +406,14 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
   const periodEnd = planItem?.current_period_end;
   const wasLive = hasPaidPro(user);
 
+  const amountCents = await subscriptionAmountCents(subscription);
+
   await userRef.update({
     proSubscriptionId: subscription.id,
     proStatus: subscription.status,
+    // What they pay per interval before tax, discounts included, so the plan
+    // page states the real price for a grandfathered payer, not the list one.
+    ...(amountCents !== null ? { proAmountCents: amountCents } : {}),
     ...(plan ? { proPlan: plan } : {}),
     proCancelAtPeriodEnd: subscription.cancel_at_period_end === true,
     ...(interval ? { proInterval: interval } : {}),

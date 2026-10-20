@@ -80,6 +80,8 @@ export interface User {
   proInterval?: 'month' | 'year';
   proPlan?: 'builder' | 'business';
   proCancelAtPeriodEnd?: boolean;
+  /** Per billing period, before tax, after discounts (cents). */
+  proAmountCents?: number;
   proCurrentPeriodEnd?: Date;
   /**
    * Connected accounts included before per-account billing starts.

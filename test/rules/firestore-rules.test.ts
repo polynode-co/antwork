@@ -194,6 +194,7 @@ describe('users', () => {
     ['proTrialEndsAt', new Date('2099-01-01')],
     ['proPlan', 'business'],
     ['proCancelAtPeriodEnd', false],
+    ['proAmountCents', 0],
   ])('denies a client writing %s on update', async (field, value) => {
     await assertFails(
       updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), { [field]: value })

@@ -70,6 +70,10 @@ const stripeCalls: string[] = []
 let liveSubscription: Record<string, unknown> = { id: 'sub_1', items: { data: [] } }
 let subscriptionUpdates: Array<Record<string, unknown>> = []
 let listedSubscriptions: Array<Record<string, unknown>> = []
+const coupons: Record<string, Record<string, unknown>> = {
+  'grandfathered-pro-500': { id: 'grandfathered-pro-500', amount_off: 1000 },
+  half: { id: 'half', percent_off: 50 },
+}
 let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, currency: 'usd' }
 const previewCalls: Array<Record<string, unknown>> = []
 jest.mock('stripe', () =>
@@ -98,6 +102,9 @@ jest.mock('stripe', () =>
           },
         }
       },
+    },
+    coupons: {
+      retrieve: async (id: string) => coupons[id],
     },
     invoices: {
       createPreview: async (params: Record<string, unknown>) => {
@@ -131,6 +138,7 @@ jest.mock('@/lib/billing/plans-price-ids', () => {
 })
 
 import {
+  subscriptionAmountCents,
   changePaidPlan,
   previewPaidPlanChange,
   refreshProSubscription,
@@ -444,5 +452,33 @@ describe('previewPaidPlanChange amounts', () => {
   it('quotes a move down as a credit, which amount_due cannot show', async () => {
     previewInvoice = { amount_due: 0, total: -1694, currency: 'usd' }
     expect((await previewPaidPlanChange(user, 'builder', 'month')).amountDue).toBe(-1694)
+  })
+})
+
+describe('subscriptionAmountCents', () => {
+  const sub = (discounts: unknown[] = [], extras = 0) =>
+    ({
+      id: 'sub_1',
+      discounts,
+      items: {
+        data: [
+          { price: { unit_amount: 1500 }, quantity: 1 },
+          ...(extras ? [{ price: { unit_amount: 300 }, quantity: extras }] : []),
+        ],
+      },
+    }) as never
+
+  it('is the list price with extras when nothing is discounted', async () => {
+    expect(await subscriptionAmountCents(sub([], 2))).toBe(2100)
+  })
+
+  it('takes a kept-price coupon off, whether the discount comes as an object or an id', async () => {
+    expect(await subscriptionAmountCents(sub([{ source: { coupon: 'grandfathered-pro-500' } }]))).toBe(500)
+    liveSubscription = { id: 'sub_1', discounts: [{ coupon: coupons['grandfathered-pro-500'] }] }
+    expect(await subscriptionAmountCents(sub(['di_1']))).toBe(500)
+  })
+
+  it('applies a percentage off', async () => {
+    expect(await subscriptionAmountCents(sub([{ source: { coupon: 'half' } }]))).toBe(750)
   })
 })

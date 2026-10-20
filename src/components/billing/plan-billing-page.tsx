@@ -160,7 +160,12 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   } else if (paid) {
     const figures = PLANS[paid];
     statusLine = t(plans.proInterval === 'year' ? 'status.paidYearly' : 'status.paidMonthly', {
-      price: usd(plans.proInterval === 'year' ? figures.yearlyUsd : figures.monthlyUsd),
+      // The amount Stripe bills them (a grandfathered discount included),
+      // falling back to the list price before the first sync records it.
+      price:
+        plans.amountCents !== null
+          ? usd(plans.amountCents / 100)
+          : usd(plans.proInterval === 'year' ? figures.yearlyUsd : figures.monthlyUsd),
       date: date(plans.currentPeriodEnd),
     });
   } else if (plans.tier === 'trial') {
