@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Download, Share2 } from 'lucide-react'
-import { PageShell } from '@/components/ui/app-page'
+import { PageHeader, PageShell } from '@/components/ui/app-page'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
 import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
@@ -11,12 +11,14 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/analytics/account-filter'
-import { RangePicker, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
+import { RangeSegments, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
 import { KpiRow } from '@/components/workspace/analytics/kpi-row'
 import { DailyImpressionsChart } from '@/components/workspace/analytics/daily-impressions-chart'
-import { PlatformDonut } from '@/components/workspace/analytics/platform-donut'
+import { NetworkRow } from '@/components/workspace/analytics/network-row'
+import { AgentInsightsPanel } from '@/components/workspace/analytics/agent-insights'
+import { deriveInsights } from '@/lib/metrics/analytics-insights'
 import { TopPostsPanel } from '@/components/workspace/analytics/top-posts-panel'
 import { SlotHeatmapPanel } from '@/components/workspace/analytics/slot-heatmap'
 import {
@@ -76,6 +78,7 @@ const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 
 export default function AnalyticsPage() {
   const t = useTranslations('analytics')
+  const locale = useLocale()
   const firstRunStep = useFirstRunStep()
   const { currentWorkspace, loading } = useWorkspace()
   const { user } = useAuth()
@@ -183,16 +186,32 @@ export default function AnalyticsPage() {
     () => (data ? summariseKpis(data.platforms) : null),
     [data],
   )
+  const previousKpis = React.useMemo(
+    () => (data?.previous ? summariseKpis(data.previous) : null),
+    [data],
+  )
   const deltas = React.useMemo(
-    () =>
-      kpis
-        ? kpiDeltas(kpis, data?.previous ? summariseKpis(data.previous) : null)
-        : null,
-    [kpis, data],
+    () => (kpis ? kpiDeltas(kpis, previousKpis) : null),
+    [kpis, previousKpis],
   )
   const heatmap = React.useMemo(
     () => (data ? buildSlotHeatmap(data.rows) : null),
     [data],
+  )
+  // Sentences about the same window, each one a comparison of numbers shown
+  // elsewhere on the page. Never anything the rows cannot back.
+  const insights = React.useMemo(
+    () =>
+      data && kpis && heatmap
+        ? deriveInsights({
+            platforms: data.platforms,
+            rows: data.rows,
+            kpis,
+            previous: previousKpis,
+            heatmap,
+          })
+        : [],
+    [data, kpis, previousKpis, heatmap],
   )
 
   /**
@@ -262,43 +281,47 @@ export default function AnalyticsPage() {
         })
       : undefined
 
+  // The kicker names the window the numbers cover, in the reader's locale.
+  const windowLabel = (() => {
+    const fmt = (value: string) =>
+      new Date(`${value}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+    return `${fmt(range.from)} – ${fmt(range.to)}`
+  })()
+
   return (
-    <PageShell bleed>
-      {/* Topbar. The controls move up beside the title: they answer "whose
-          posts, over what window", which is the first question the numbers
-          below raise, and the old strip put them under a heading that then had
-          nothing left to say. */}
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-4 border-b border-[#D8D3C9]">
-        <div className="flex items-center gap-3">
-          <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
-            {t('title')}
-          </h1>
-          {syncedAt && (
-            <span className="flex items-center gap-1.5 rounded-[3px] bg-band px-[9px] py-[5px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-flame" />
-              <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-ink-muted">
-                {t('syncedAt', { at: new Date(syncedAt).toLocaleString() })}
-              </span>
-            </span>
-          )}
-        </div>
+    <PageShell>
+      {/* The controls sit beside the title: they answer "whose posts, over
+          what window", which is the first question the numbers below raise. */}
+      <PageHeader look="landing"
+        eyebrow={`${t('title')} · ${windowLabel}`}
+        title={t('headline')}
+        description={t('lede')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <AccountFilterPicker accounts={accountOptions} value={filter} onChange={changeFilter} />
+            <RangeSegments range={range} onChange={changeRange} />
+            <RaisedButton
+              variant="primary"
+              onClick={exportCsv}
+              disabled={!data || rows.length === 0}
+              className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {t('export')}
+            </RaisedButton>
+          </div>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <AccountFilterPicker accounts={accountOptions} value={filter} onChange={changeFilter} />
-          <RangePicker range={range} onChange={changeRange} />
-          <RaisedButton
-            variant="primary"
-            onClick={exportCsv}
-            disabled={!data || rows.length === 0}
-            className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
-          >
-            <Download className="w-3.5 h-3.5" />
-            {t('export')}
-          </RaisedButton>
-        </div>
-      </header>
+      {syncedAt && (
+        <span className="-mt-3 flex items-center gap-1.5 self-start">
+          <span className="h-1.5 w-1.5 rounded-full bg-ok" />
+          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8C857D]">
+            {t('syncedAt', { at: new Date(syncedAt).toLocaleString() })}
+          </span>
+        </span>
+      )}
 
-      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8 py-[22px] flex flex-col gap-[18px]">
       {state === 'loading' && !data && <BrandedLoading variant="inline" />}
 
       {/* A failed fetch used to render as a page full of zeros, indistinguishable
@@ -331,49 +354,43 @@ export default function AnalyticsPage() {
         <>
           <KpiRow totals={kpis} deltas={deltas} compareLabel={t('kpi.compare')} />
 
-          {/* The two time charts share this row, half each. They are the only
-              things in it: with the donut here too, three items competed for
-              the width and the row overflowed the page. */}
-          <div className="flex w-full flex-col gap-4 lg:flex-row">
-            {/* Both are what was EARNED each day: engagement from the snapshot
-                series, impressions from the platform where it has a daily
-                figure (LinkedIn profiles) and the snapshot estimate elsewhere. */}
+          {/* What was earned each day, beside what it adds up to. */}
+          <div className="flex w-full flex-col gap-6 lg:flex-row">
             <EngagementSeriesChart series={data?.engagementDaily ?? []} />
-            <DailyImpressionsChart series={data?.impressionsSeries ?? []} />
+            <AgentInsightsPanel insights={insights} className="w-full shrink-0 lg:w-[400px]" />
           </div>
 
           <FollowersPanel accounts={followers} />
 
-          {/* Top posts takes what is left after the two fixed-width panels,
-              which is why it is the only flexible item in the row.
-
-              `min-h` rather than `h`: the heatmap is a fixed grid — six bands of
-              38px plus its header and weekday labels — and at 330px its labels
-              rendered 17px BELOW the panel border, outside the box. Letting the
-              row stretch to its tallest child sizes it correctly and keeps
-              doing so if a band is ever added. Top posts still fills the height
-              and scrolls its list internally. */}
-          <div className="flex w-full flex-col gap-4 lg:min-h-[330px] lg:flex-row">
-            <TopPostsPanel
-              rows={slotRows}
-              workspaceId={workspaceId ?? ''}
-              filterLabel={slotLabel}
-              onClearFilter={() => setSlot(null)}
-            />
-            <PlatformDonut
-              platforms={platforms}
-              selected={filter.platform}
-              /* Reuses the account filter rather than adding a second notion of
-                 "current platform" — the dropdown then shows what the donut did,
-                 and there is one place to clear it. */
-              onSelect={(platform) => changeFilter(platform ? { platform } : {})}
-            />
+          {/* `min-h` rather than `h`: the heatmap is a fixed grid — six bands of
+              38px plus its header and weekday labels — and a fixed height once
+              rendered its labels below the panel border. Letting the row
+              stretch to its tallest child sizes it correctly. */}
+          <div className="flex w-full flex-col gap-6 lg:min-h-[330px] lg:flex-row">
+            {/* Impressions from the platform where it has a daily figure
+                (LinkedIn profiles) and the snapshot estimate elsewhere. */}
+            <DailyImpressionsChart series={data?.impressionsSeries ?? []} />
             <SlotHeatmapPanel heatmap={heatmap} selected={slot} onSelect={setSlot} />
           </div>
 
+          <TopPostsPanel
+            rows={slotRows}
+            workspaceId={workspaceId ?? ''}
+            accounts={accountOptions}
+            filterLabel={slotLabel}
+            onClearFilter={() => setSlot(null)}
+          />
+
+          <NetworkRow
+            platforms={platforms}
+            selected={filter.platform}
+            /* Reuses the account filter rather than adding a second notion of
+               "current platform" — the dropdown then shows what the row did,
+               and there is one place to clear it. */
+            onSelect={(platform) => changeFilter(platform ? { platform } : {})}
+          />
         </>
       )}
-      </div>
     </PageShell>
   )
 }

@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { PanelHeader, panelClass } from '@/components/ui/app-surface'
 import {
   formatRate,
   TIME_BANDS,
@@ -42,11 +43,10 @@ export function SlotHeatmapPanel({
 
 
   return (
-    <div className="flex h-full w-full shrink-0 flex-col gap-3.5 rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)] lg:w-[378px]">
-      <div className="flex flex-col gap-1">
-        <h3 className="font-sans text-[15px] font-semibold text-ink">{t('title')}</h3>
-        <p className="font-sans text-[12px] text-ink-muted">{t('subtitle')}</p>
-      </div>
+    <div className={panelClass('flex h-full w-full shrink-0 flex-col lg:w-[378px]')}>
+      <PanelHeader look="landing" title={t('title')} />
+      <div className="flex flex-1 flex-col gap-3.5 p-5">
+      <p className="font-sans text-[12px] leading-[1.5] text-ink-muted">{t('subtitle')}</p>
 
       <div className="flex flex-col gap-[5px]">
         {TIME_BANDS.map((band) => (
@@ -93,7 +93,7 @@ export function SlotHeatmapPanel({
                     onSelect?.(isSelected ? null : { weekday, bandKey: band.key })
                   }
                   className={cn(
-                    'h-[38px] flex-1 rounded-[3px] transition-[outline,opacity]',
+                    'h-[38px] flex-1 rounded-[2px] transition-[outline,opacity]',
                     empty && 'border border-dashed border-rule',
                     isBest && !isSelected && 'border-[1.5px] border-ink',
                     isSelected && 'outline outline-2 outline-offset-1 outline-ink',
@@ -120,6 +120,7 @@ export function SlotHeatmapPanel({
         </div>
       </div>
 
+      </div>
     </div>
   )
 }

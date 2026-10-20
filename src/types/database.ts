@@ -194,9 +194,10 @@ export interface ScheduledPost {
    * Which surface authored this post. Read by the publish worker, which runs
    * later from a Cloud Task with only the document to go on and otherwise
    * cannot attribute a publish to the composer vs. the user's LLM.
-   * Absent on posts created before this shipped.
+   * `api` is the REST API (`/api/v1/posts`). Absent on posts created before
+   * this shipped.
    */
-  createdVia?: 'web' | 'mcp';
+  createdVia?: 'web' | 'mcp' | 'api';
   /**
    * Whether the user asked to publish immediately or at a future time. Both
    * paths write `status: 'scheduled'` and go through Cloud Tasks, so they are

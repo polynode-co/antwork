@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { CalendarRange, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { segmentInGroup } from '@/components/ui/app-page'
 import { Calendar } from '@/components/ui/calendar'
 import {
   DropdownMenu,
@@ -70,12 +71,54 @@ export const toolbarTriggerClass = cn(
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
 )
 
-export function RangePicker({
+/** The windows the segmented control shows outright; the rest sit behind "More". */
+const QUICK = [7, 30, 90] as const
+
+const segmentLabelClass = 'font-mono text-[11px] uppercase tracking-[0.12em] px-3.5 py-2'
+
+/**
+ * The range as a connected control: the three common windows as segments, and
+ * the full picker (every preset plus a custom calendar range) as the last one.
+ * One control with a current position, as the design draws it, without losing
+ * the windows the dropdown always offered.
+ */
+export function RangeSegments({
   range,
   onChange,
 }: {
   range: DateRange
   onChange: (range: DateRange) => void
+}) {
+  const t = useTranslations('analytics')
+  const span = daysIn(range)
+
+  return (
+    <div role="group" aria-label={t('range.label')} className="flex">
+      {QUICK.map((days, i) => (
+        <button
+          key={days}
+          type="button"
+          aria-pressed={span === days}
+          onClick={() => onChange(rangeForDays(days))}
+          className={segmentInGroup(span === days, i, segmentLabelClass)}
+        >
+          {t('range.days', { days })}
+        </button>
+      ))}
+      <RangePicker range={range} onChange={onChange} segmentIndex={QUICK.length} />
+    </div>
+  )
+}
+
+export function RangePicker({
+  range,
+  onChange,
+  segmentIndex,
+}: {
+  range: DateRange
+  onChange: (range: DateRange) => void
+  /** Draws the trigger as the last segment of `RangeSegments`. */
+  segmentIndex?: number
 }) {
   const t = useTranslations('analytics')
   const locale = useLocale()
@@ -84,6 +127,10 @@ export function RangePicker({
   const span = daysIn(range)
   const activePreset = PRESETS.find((days) => days === span)
   const label = activePreset ? t('range.lastDays', { days: activePreset }) : t('range.custom')
+  // As a segment the trigger is "More" while a quick window is current, and
+  // names the window otherwise, so the control always says what is showing.
+  const asSegment = segmentIndex !== undefined
+  const inQuick = QUICK.some((days) => days === span)
 
   return (
     <DropdownMenu
@@ -94,11 +141,25 @@ export function RangePicker({
       }}
     >
       <DropdownMenuTrigger asChild>
-        <button type="button" className={toolbarTriggerClass}>
-          <CalendarRange size={13} className="shrink-0 text-[#8C857D]" />
-          <span className="truncate">{label}</span>
-          <ChevronDown size={12} className="shrink-0 text-[#8C857D]" />
-        </button>
+        {asSegment ? (
+          <button
+            type="button"
+            className={segmentInGroup(
+              !inQuick,
+              segmentIndex ?? 0,
+              cn(segmentLabelClass, 'inline-flex items-center gap-1.5 max-w-[12rem]')
+            )}
+          >
+            <span className="truncate">{inQuick ? t('range.more') : label}</span>
+            <ChevronDown size={12} className="shrink-0" />
+          </button>
+        ) : (
+          <button type="button" className={toolbarTriggerClass}>
+            <CalendarRange size={13} className="shrink-0 text-[#8C857D]" />
+            <span className="truncate">{label}</span>
+            <ChevronDown size={12} className="shrink-0 text-[#8C857D]" />
+          </button>
+        )}
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="min-w-[13rem] p-1">

@@ -45,8 +45,15 @@ export function PageShell({
   )
 }
 
+/** The landing-language look, opted into page by page while the redesign lands. */
+export type Look = 'classic' | 'landing'
+
 /**
  * Page title row.
+ *
+ * `look="landing"` is the agentic redesign: a bracketed mono kicker in flame,
+ * a light IBM Plex title and a soft one-line lede. Posts, Calendar and
+ * Analytics use it; the other pages keep the classic row until they move.
  *
  * One heading size. The app currently runs 18px (posts, media, socials), 28px
  * (dashboard), 34px (setup sequence), `text-lg` (calendar, compose) — four
@@ -59,6 +66,7 @@ export function PageHeader({
   description,
   meta,
   actions,
+  look = 'classic',
   className,
 }: {
   title: React.ReactNode
@@ -66,27 +74,43 @@ export function PageHeader({
   description?: React.ReactNode
   meta?: React.ReactNode
   actions?: React.ReactNode
+  look?: Look
   className?: string
 }) {
+  const landing = look === 'landing'
   return (
     <header
       className={cn(
-        'flex items-baseline justify-between gap-4 flex-wrap pb-4 border-b border-rule',
+        landing
+          ? 'flex items-end justify-between gap-4 flex-wrap pb-6 border-b border-rule'
+          : 'flex items-baseline justify-between gap-4 flex-wrap pb-4 border-b border-rule',
         className
       )}
     >
-      <div className="flex flex-col gap-1.5 min-w-0">
-        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
+      <div className={cn('flex flex-col min-w-0', landing ? 'gap-2' : 'gap-1.5')}>
+        {eyebrow && <Eyebrow look={look}>{eyebrow}</Eyebrow>}
+        <h1
+          className={
+            landing
+              ? 'font-ibm-plex font-light text-[28px] md:text-[34px] leading-[1.08] tracking-[-0.03em] text-ink'
+              : 'font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink'
+          }
+        >
           {title}
         </h1>
         {description && (
-          <p className="font-sans text-[13px] leading-[1.55] text-ink-muted max-w-[720px]">
+          <p
+            className={cn(
+              'font-sans leading-[1.55] max-w-[720px]',
+              landing ? 'text-[14px] text-ink-soft' : 'text-[13px] text-ink-muted'
+            )}
+          >
             {description}
           </p>
         )}
       </div>
-      <div className="flex items-center gap-3 shrink-0">
+      {/* Wraps under the title on a phone instead of running off the screen. */}
+      <div className={cn('flex items-center gap-3', landing ? 'flex-wrap max-w-full' : 'shrink-0')}>
         {meta && <span className="font-sans text-[12px] text-ink-muted">{meta}</span>}
         {actions}
       </div>
@@ -143,22 +167,28 @@ export function SectionHeading({
 export function Eyebrow({
   children,
   rule = false,
+  look = 'classic',
+  tone = 'flame',
   className,
 }: {
   children: React.ReactNode
   rule?: boolean
+  /** `landing`: the redesign's bracketed label, `[THIS WEEK · 9 SCHEDULED]`. */
+  look?: Look
+  tone?: 'flame' | 'ink' | 'muted'
   className?: string
 }) {
-  const label = (
-    <span
-      className={cn(
-        'font-mono text-[11px] font-bold tracking-[0.28em] uppercase text-flame',
-        className
-      )}
-    >
-      {children}
-    </span>
-  )
+  const color = tone === 'flame' ? 'text-flame' : tone === 'ink' ? 'text-ink' : 'text-[#8C857D]'
+  const label =
+    look === 'landing' ? (
+      <span className={cn('font-mono text-[11px] font-medium tracking-[0.14em] uppercase', color, className)}>
+        [{children}]
+      </span>
+    ) : (
+      <span className={cn('font-mono text-[11px] font-bold tracking-[0.28em] uppercase', color, className)}>
+        {children}
+      </span>
+    )
 
   if (!rule) return label
 

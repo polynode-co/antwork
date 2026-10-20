@@ -292,3 +292,24 @@ export interface PostPlatformRow {
   platformStatus: 'success' | 'failed' | 'scheduled' | 'draft'
 }
 
+
+export type MadeBy = 'agent' | 'web' | 'api'
+
+/**
+ * Which surface wrote a post, from `createdVia`: the user's agent over MCP,
+ * the web composer, or the REST API. Null for posts written before the field
+ * existed. It names the surface, never the client, because that is all the
+ * document stores.
+ */
+export function madeByOf(post: Pick<ScheduledPost, 'createdVia'>): MadeBy | null {
+  switch (post.createdVia) {
+    case 'mcp':
+      return 'agent'
+    case 'web':
+      return 'web'
+    case 'api':
+      return 'api'
+    default:
+      return null
+  }
+}

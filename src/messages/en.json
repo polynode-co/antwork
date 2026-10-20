@@ -2131,7 +2131,9 @@
       "custom": "Custom",
       "from": "From",
       "to": "To",
-      "lastDays": "{days, plural, =365 {Last year} other {Last # days}}"
+      "lastDays": "{days, plural, =365 {Last year} other {Last # days}}",
+      "days": "{days} days",
+      "more": "More"
     },
     "metric": {
       "postsCount": "{count, plural, one {# post} other {# posts}}",
@@ -2238,11 +2240,13 @@
     },
     "donut": {
       "title": "Engagement by platform",
-      "total": "TOTAL",
       "empty": "No engagement recorded in this window.",
       "unattributed": "Unattributed",
       "filterTo": "Show only {name}",
-      "clearFilter": "Showing only {name} — click to clear"
+      "clearFilter": "Showing only {name} — click to clear",
+      "count": "{count, plural, =1 {1 network} other {# networks}}",
+      "engaged": "{rate} engaged",
+      "share": "{pct}% of engagement"
     },
     "heatmap": {
       "title": "When your audience shows up",
@@ -2307,6 +2311,30 @@
         "rate_limited": "Couldn't read it today, trying again tomorrow",
         "platform_error": "Couldn't read it today, trying again tomorrow",
         "not_collected": "First count arrives with tonight's update"
+      }
+    },
+    "headline": "What's working",
+    "lede": "Published posts in this window, as your agent sees them. Metrics refresh every 6 hours.",
+    "insights": {
+      "title": "What your agent sees",
+      "empty": "Not enough posts in this window to read a pattern yet. Each line here needs at least 3 posts behind it.",
+      "footer": "Your agent reads these same rows with get_performance",
+      "bestNetwork": {
+        "title": "{platform} earns your best rate",
+        "body": "{rate} across {posts} posts, against {otherRate} on {other}."
+      },
+      "bestSlot": {
+        "title": "{day} {from}:00 to {to}:00 is your best slot",
+        "body": "{rate} across {posts} posts, against {overall} for your average post."
+      },
+      "trend": {
+        "up": "Engagement up {pct}%",
+        "down": "Engagement down {pct}%",
+        "body": "{current} in this window, against {previous} in the one before."
+      },
+      "topPost": {
+        "title": "Your best post did {multiple}× your average",
+        "body": "{rate} engagement rate, against {overall} for your average post."
       }
     }
   },
@@ -3241,7 +3269,9 @@
       "edited": "Edited {when}",
       "metricViews": "Views",
       "metricLikes": "Likes",
-      "metricComments": "Comments"
+      "metricComments": "Comments",
+      "account": "Account",
+      "madeBy": "Made by"
     },
     "schedule": {
       "title": "Schedule Post",
@@ -3424,7 +3454,6 @@
       "scheduledFor": "Scheduled for",
       "media": "Media"
     },
-    "countChip": "{count, plural, one {# POST} other {# POSTS}}",
     "newPost": "New post",
     "refresh": "Refresh posts",
     "searchPlaceholder": "Search posts",
@@ -3461,6 +3490,17 @@
       "quota": "You've used every post in this billing cycle, so the rest weren't retried.",
       "showAll": "Show all {count}",
       "showFewer": "Show fewer"
+    },
+    "eyebrowCount": "Posts · {count}",
+    "lede": "Everything you and your agent have drafted, scheduled and published.",
+    "statusTabs": "Filter by status",
+    "madeBy": {
+      "agent": "Agent",
+      "web": "Web app",
+      "api": "API",
+      "any": "any",
+      "filterLabel": "Filter by who made the post",
+      "filterPrefix": "Made by:"
     }
   },
   "compose": {
@@ -4574,7 +4614,8 @@
     "viewModes": {
       "month": "Month",
       "week": "Week",
-      "list": "List"
+      "list": "List",
+      "label": "Calendar view"
     },
     "weekOf": "Week of",
     "unknownCampaign": "Unknown Campaign",
@@ -4615,7 +4656,8 @@
       "next": "Next period"
     },
     "timezone": {
-      "title": "Times are shown in your own timezone"
+      "title": "Times are shown in your own timezone",
+      "lede": "Times are in your timezone, {zone}."
     },
     "empty": {
       "title": "Nothing scheduled",
@@ -4623,6 +4665,19 @@
     },
     "preview": {
       "eyebrow": "Scheduled post"
+    },
+    "eyebrow": "Calendar · {period}",
+    "summary": "{count, plural, one {# post} other {# posts}} in {period} across {accounts, plural, one {# account} other {# accounts}}.",
+    "summaryEmpty": "No posts in {period}.",
+    "gaps": {
+      "summary": "{count, plural, one {# empty day} other {# empty days}} left this week: {days}. Ask your agent to draft for {count, plural, one {it} other {them}}, or write one yourself.",
+      "cta": "write a post",
+      "fillShort": "+ post",
+      "fillDay": "Write a post for {day}"
+    },
+    "legend": {
+      "label": "Legend",
+      "empty": "Empty day this week"
     }
   },
   "onboarding": {
