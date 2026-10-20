@@ -2216,7 +2216,8 @@
     "filter": {
       "allAccounts": "All accounts",
       "allOn": "All {platform} accounts",
-      "disconnected": "disconnected"
+      "disconnected": "disconnected",
+      "label": "Whose numbers"
     },
     "syncedAt": "Synced {at}",
     "kpi": {
