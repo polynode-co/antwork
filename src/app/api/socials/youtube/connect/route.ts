@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
   // for everyone; yt-analytics.readonly (watch time, shares, subscribers
   // gained), only for the listed accounts. See
   // src/lib/socials/youtube-scopes.ts.
-  const scope = youtubeConnectScope(userId);
+  const scope = youtubeConnectScope();
 
   // Force OAuth consent screen to always show, even if user has previously granted permissions
   // prompt=consent forces the consent screen to appear every time

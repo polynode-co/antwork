@@ -129,7 +129,10 @@ describe('a post the platform no longer returns', () => {
 
 describe('a field the platform did not report', () => {
   it('YouTube: hidden likes are unreadable, not 0', async () => {
-    respond(ok({ items: [{ statistics: { viewCount: '40', commentCount: '1' } }] }))
+    respond(ok({ items: [{ statistics: { viewCount: '40', commentCount: '1' } }] }),
+      // The Analytics read for a channel that has not granted yt-analytics.readonly.
+      { ok: false, status: 403, json: async () => ({ error: { code: 403, errors: [{ reason: 'insufficientPermissions' }] } }) },
+    )
     const r = await fetchYouTubeMetrics(account, 'y1')
     expect(r.unavailable).toEqual(['likes'])
     expect(r.impressions).toBe(40)

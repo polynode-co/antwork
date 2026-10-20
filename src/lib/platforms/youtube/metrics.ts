@@ -5,7 +5,6 @@ import {
   type MetricsFetchContext,
   type MetricsFetchResult,
 } from '../common/metrics-fetch';
-import { youtubeAnalyticsRequestedFor } from '@/lib/socials/youtube-scopes';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 import { fetchYouTubeVideoAnalytics } from './analytics';
 
@@ -13,10 +12,9 @@ import { fetchYouTubeVideoAnalytics } from './analytics';
  * Fetch engagement metrics for a published YouTube video.
  *
  * Views, likes and comments from the Data API (`videos.list`, statistics).
- * For a channel whose owner was asked for `yt-analytics.readonly` (see
- * `src/lib/socials/youtube-scopes.ts`), watch time, shares and subscribers
- * gained from the Analytics API on top (`./analytics.ts`); for every other
- * channel no Analytics request is made and the result is the Data API alone.
+ * Watch time, shares and subscribers gained from the Analytics API on top
+ * (`./analytics.ts`). A channel that has not granted `yt-analytics.readonly`
+ * (see `src/lib/socials/youtube-scopes.ts`) gets the Data API result alone.
  */
 export async function fetchYouTubeMetrics(
   account: SocialAccount,
@@ -25,7 +23,6 @@ export async function fetchYouTubeMetrics(
 ): Promise<MetricsFetchResult> {
   const base = await fetchYouTubeDataMetrics(account, platformPostId);
   if (base.unavailableReason === 'not_found') return base;
-  if (!youtubeAnalyticsRequestedFor(account.ownerId)) return base;
   return withAnalytics(
     base,
     await fetchYouTubeVideoAnalytics(account, platformPostId, {

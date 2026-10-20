@@ -5,7 +5,7 @@
  * read or a zero.
  */
 import { tiktokConnectScope, tiktokAnalyticsRequestedFor } from '@/lib/socials/tiktok-scopes'
-import { youtubeConnectScope, youtubeAnalyticsRequestedFor, YOUTUBE_ANALYTICS_SCOPE } from '@/lib/socials/youtube-scopes'
+import { youtubeConnectScope } from '@/lib/socials/youtube-scopes'
 import { facebookConnectScopes } from '@/lib/socials/facebook-scopes'
 import { fetchTikTokMetrics, requiresScopeResult } from '@/lib/platforms/tiktok/metrics'
 import { fetchTikTokFollowers } from '@/lib/platforms/tiktok/followers'
@@ -73,11 +73,11 @@ describe('scope gating per user', () => {
     expect(tiktokAnalyticsRequestedFor('RedactedUid06000000000000000')).toBe(true)
   })
 
-  it('asks only the listed accounts for yt-analytics.readonly', () => {
-    expect(youtubeConnectScope(OUTSIDER)).not.toContain('yt-analytics')
-    expect(youtubeConnectScope(OUTSIDER).split(' ')).toHaveLength(2)
-    expect(youtubeConnectScope(REVIEWER).split(' ')).toContain(YOUTUBE_ANALYTICS_SCOPE)
-    expect(youtubeAnalyticsRequestedFor(OUTSIDER)).toBe(false)
+  it('asks everyone for yt-analytics.readonly, which is non-sensitive', () => {
+    expect(youtubeConnectScope().split(' ')).toEqual(expect.arrayContaining([
+      'https://www.googleapis.com/auth/youtube.upload',
+      'https://www.googleapis.com/auth/yt-analytics.readonly',
+    ]))
   })
 
   it('facebook still reads the same list', () => {
@@ -219,16 +219,7 @@ describe('YouTube Analytics', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it('without the scope: no Analytics request for other owners, behaviour unchanged', async () => {
-    respond(dataApi())
-    const r = await fetchYouTubeMetrics(yt({ ownerId: OUTSIDER }), 'vid1')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(r.watchTimeSeconds).toBeUndefined()
-    expect(r.unavailable).toBeUndefined()
-    expect(capabilityVariantFor('youtube', undefined, r)).toBeUndefined()
-  })
-
-  it('a review-account token that was not granted the scope keeps the Data API numbers', async () => {
+  it('a channel that has not granted the scope keeps the Data API numbers', async () => {
     respond(dataApi(), json({ error: { code: 403, errors: [{ reason: 'insufficientPermissions' }] } }, 403))
     const r = await fetchYouTubeMetrics(yt(), 'vid1')
     expect(r).toMatchObject({ impressions: 200, likes: 10 })
