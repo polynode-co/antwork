@@ -27,13 +27,19 @@ const BILLING_FALLBACK = '/home?to=connections';
 
 export default function BillingPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const t = useTranslations('billing');
   const hasRedirected = useRef(false);
 
   useEffect(() => {
     // Prevent duplicate calls (React Strict Mode runs effects twice in development)
     if (hasRedirected.current) {
+      return;
+    }
+    // Firebase restores the session after the first render. Deciding before
+    // then read every signed-in visit as signed out: a "sign in" toast and a
+    // hop through /login that bounced straight back here.
+    if (authLoading) {
       return;
     }
 
@@ -90,7 +96,7 @@ export default function BillingPage() {
     };
 
     checkSubscriptionAndRedirect();
-  }, [user, router, t]);
+  }, [user, authLoading, router, t]);
 
   // Show loading while redirecting
   return <BrandedLoading message={t('redirecting')} />;
