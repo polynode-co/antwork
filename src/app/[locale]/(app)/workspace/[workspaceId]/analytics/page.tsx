@@ -10,7 +10,7 @@ import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/fir
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/analytics/account-filter'
+import { AccountFilterChips, type AccountFilter } from '@/components/workspace/analytics/account-filter'
 import { RangeSegments, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
@@ -298,7 +298,6 @@ export default function AnalyticsPage() {
         description={t('lede')}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
-            <AccountFilterPicker accounts={accountOptions} value={filter} onChange={changeFilter} />
             <RangeSegments range={range} onChange={changeRange} />
             <RaisedButton
               variant="primary"
@@ -312,6 +311,8 @@ export default function AnalyticsPage() {
           </div>
         }
       />
+
+      <AccountFilterChips accounts={accountOptions} value={filter} onChange={changeFilter} />
 
       {syncedAt && (
         <span className="-mt-3 flex items-center gap-1.5 self-start">

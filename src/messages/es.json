@@ -2216,7 +2216,8 @@
     "filter": {
       "allAccounts": "Todas las cuentas",
       "allOn": "Todas las cuentas de {platform}",
-      "disconnected": "desconectada"
+      "disconnected": "desconectada",
+      "label": "De quién son los números"
     },
     "syncedAt": "Actualizado {at}",
     "kpi": {

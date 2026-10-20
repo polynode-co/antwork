@@ -63,8 +63,8 @@ function daysIn(range: DateRange): number {
   return Math.round((Date.parse(range.to) - Date.parse(range.from)) / 864e5) + 1
 }
 
-/** Shared with the account filter, so the two triggers cannot drift apart. */
-export const toolbarTriggerClass = cn(
+/** The trigger for the custom-range menu. */
+const toolbarTriggerClass = cn(
   'inline-flex items-center gap-2 px-3 py-[9px] rounded-[4px]',
   'bg-paper border-[1.5px] border-[#D8D3C9] hover:border-ink transition-colors',
   'font-sans text-[13px] text-ink-soft max-w-[15rem]',
