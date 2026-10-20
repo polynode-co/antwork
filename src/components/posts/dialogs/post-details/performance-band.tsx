@@ -4,7 +4,9 @@ import { TrendingDown, TrendingUp, Minus } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { formatMetricNumber } from '@/components/posts/shared/table-utils'
+import { formatDuration } from '@/lib/metrics/format-duration'
 import {
+  averageWatchSeconds,
   ENGAGEMENT_FIELDS,
   isSummable,
   sumCells,
@@ -22,7 +24,11 @@ const TILE_FIELDS: Array<{ field: CumulativeMetricField; labelKey: string }> = [
   { field: 'saves', labelKey: 'metricsSaves' },
   { field: 'bookmarks', labelKey: 'metricsBookmarks' },
   { field: 'clicks', labelKey: 'metricsClicks' },
+  { field: 'linkClicks', labelKey: 'metricsLinkClicks' },
+  { field: 'profileVisits', labelKey: 'metricsProfileVisits' },
+  { field: 'follows', labelKey: 'metricsFollows' },
   { field: 'reach', labelKey: 'metricsReach' },
+  { field: 'watchTimeSeconds', labelKey: 'metricsWatchTime' },
 ]
 
 function percent(part: number, whole: number): string {
@@ -65,6 +71,9 @@ export function PerformanceBand({
     reachValue && supportsRate(basis) && engagement.total !== null && engagement.skipped === 0
       ? percent(engagement.total, reachValue)
       : null
+
+  // Seconds per view, only over a `views` denominator. See `averageWatchSeconds`.
+  const avgWatch = averageWatchSeconds(cells.watchTimeSeconds, reach)
 
   const ratio = reachValue !== null && usual ? reachValue / usual : null
   const comparison =
@@ -124,13 +133,17 @@ export function PerformanceBand({
                 )}
                 title={cell.state === 'unreadable' && cell.asOf ? t('staleValue', { date: cell.asOf.slice(0, 10) }) : undefined}
               >
-                {cell.value !== null ? formatMetricNumber(cell.value) : '—'}
+                {cell.value === null ? '—'
+                  : field === 'watchTimeSeconds' ? formatDuration(cell.value)
+                  : formatMetricNumber(cell.value)}
               </span>
               <span
                 className="font-sans text-[11px] text-ink-muted truncate"
                 title={cell.state === 'awaiting_permission' ? t('awaitingPermission', { platform: platformName }) : undefined}
               >
                 {cell.state === 'awaiting_permission' ? t('notAvailableYet')
+                  : field === 'watchTimeSeconds'
+                    ? avgWatch !== null ? t('avgWatch', { seconds: formatDuration(avgWatch) }) : ' '
                   : isSummable(cell) && reachValue ? t('ofViews', { pct: percent(cell.value, reachValue), basis: basisLabel.toLowerCase() }) : ' '}
               </span>
             </div>

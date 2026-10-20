@@ -10,7 +10,11 @@ export interface PostMetrics {
   saves?: number;        // Instagram
   clicks?: number;       // LinkedIn
   bookmarks?: number;    // X
-  reach?: number;        // Facebook/Instagram
+  reach?: number;        // Facebook/Instagram/LinkedIn
+  linkClicks?: number;   // clicks to the post's destination URL
+  profileVisits?: number; // profile visits driven by the post
+  follows?: number;      // followers gained from the post
+  watchTimeSeconds?: number; // total watch time across all views, seconds
 }
 
 export interface PlatformMetrics {
@@ -38,6 +42,12 @@ export interface PlatformMetrics {
    * Absent means "use the static capability table".
    */
   basis?: Partial<Record<CumulativeMetricField, ReachBasis>>;
+  /**
+   * Fields this post's type cannot have (watch time on a photo). Written from
+   * the fetcher's `inapplicable`; the read model renders them as
+   * `unsupported` / `not_available_for_type` rather than never fetched.
+   */
+  inapplicableFields?: CumulativeMetricField[];
 }
 
 export interface PlatformError {

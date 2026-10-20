@@ -14,7 +14,7 @@ import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/
 import { RangeSegments, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
-import { KpiRow } from '@/components/workspace/analytics/kpi-row'
+import { ActionKpiRow, KpiRow } from '@/components/workspace/analytics/kpi-row'
 import { DailyImpressionsChart } from '@/components/workspace/analytics/daily-impressions-chart'
 import { NetworkRow } from '@/components/workspace/analytics/network-row'
 import { AgentInsightsPanel } from '@/components/workspace/analytics/agent-insights'
@@ -353,6 +353,9 @@ export default function AnalyticsPage() {
       {platforms.length > 0 && kpis && deltas && heatmap && (
         <>
           <KpiRow totals={kpis} deltas={deltas} compareLabel={t('kpi.compare')} />
+          {/* What people did beyond reacting. Summed across platforms because a
+              link click is the same act everywhere; each card names who counted. */}
+          <ActionKpiRow totals={kpis} deltas={deltas} />
 
           {/* What was earned each day, beside what it adds up to. */}
           <div className="flex w-full flex-col gap-6 lg:flex-row">

@@ -4,6 +4,7 @@ import type { PlatformMetrics, ScheduledPost, SocialAccount } from '@/types/data
 import { buildMetricCells } from './build-cells';
 import { capabilityVariantFor, reachBasisFor } from './capabilities';
 import {
+  averageWatchSeconds,
   ENGAGEMENT_FIELDS,
   isSummable,
   sumCells,
@@ -27,6 +28,11 @@ export interface PerformanceRow {
   engagement: number | null;
   /** Only where the denominator supports one. See `supportsRate`. */
   rate: number | null;
+  /**
+   * Seconds watched per view, derived from `watchTimeSeconds` over a `views`
+   * denominator. Null everywhere else; see `averageWatchSeconds`.
+   */
+  avgWatchTimeSeconds?: number | null;
   degraded: CumulativeMetricField[];
 }
 
@@ -221,6 +227,7 @@ export async function buildWorkspacePerformance(
         metrics,
         engagement,
         rate: rateFor(engagement, reach),
+        avgWatchTimeSeconds: averageWatchSeconds(metrics.watchTimeSeconds, reach),
         degraded: stored?.degradedFields ?? [],
       });
     }
@@ -324,9 +331,22 @@ export function summarise(rows: PerformanceRow[]): PlatformSummary[] {
     // Only the gaps that could close. `sumCells` reports every cell it left
     // out, `unsupported` ones included, and those are permanent properties of
     // the platform's API rather than a measurement we are still missing.
+    //
+    // A `never_fetched` cell counts only on a row that was never read at all.
+    // On a row that WAS read, it is a field the post predates (link clicks on
+    // a post published before they were collected) or a counter read on a
+    // slower cadence, and nothing the reader can do will fill it.
     const skipped = platformRows
-      .flatMap((r) => Object.values(r.metrics))
-      .filter((c) => c.state === 'unreadable' || c.state === 'never_fetched' || c.state === 'awaiting_permission').length;
+      .flatMap((r) => {
+        const cells = Object.values(r.metrics);
+        const neverRead = cells.every((c) => c.state === 'never_fetched' || c.state === 'unsupported');
+        return cells.filter(
+          (c) =>
+            c.state === 'unreadable' ||
+            c.state === 'awaiting_permission' ||
+            (c.state === 'never_fetched' && neverRead),
+        );
+      }).length;
 
     const engagement = sumCells(
       platformRows.flatMap((r) => ENGAGEMENT_FIELDS.map((f) => r.metrics[f])),

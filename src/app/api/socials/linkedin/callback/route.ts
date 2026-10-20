@@ -1,4 +1,5 @@
 import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
+import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { NextRequest, NextResponse } from 'next/server';
@@ -91,7 +92,7 @@ export async function GET(request: NextRequest) {
     const profileResponse = await fetch('https://api.linkedin.com/v2/me', {
       headers: {
         Authorization: `Bearer ${access_token}`,
-        'LinkedIn-Version': '202601',
+        'LinkedIn-Version': LINKEDIN_API_VERSION,
       },
     });
 
@@ -109,7 +110,7 @@ export async function GET(request: NextRequest) {
       const emailResponse = await fetch('https://api.linkedin.com/v2/emailAddress?q=members&projection=(elements*(handle~))', {
         headers: {
           Authorization: `Bearer ${access_token}`,
-          'LinkedIn-Version': '202601',
+          'LinkedIn-Version': LINKEDIN_API_VERSION,
         },
       });
       
@@ -140,7 +141,7 @@ export async function GET(request: NextRequest) {
         {
           headers: {
             Authorization: `Bearer ${access_token}`,
-            'LinkedIn-Version': '202601',
+            'LinkedIn-Version': LINKEDIN_API_VERSION,
           },
         }
       );
@@ -189,7 +190,7 @@ export async function GET(request: NextRequest) {
       const orgsResponse = await fetch('https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&projection=(elements*(organization~(id,localizedName,vanityName,logoV2(original~:playableStreams))))', {
         headers: {
           Authorization: `Bearer ${access_token}`,
-          'LinkedIn-Version': '202601',
+          'LinkedIn-Version': LINKEDIN_API_VERSION,
           'X-Restli-Protocol-Version': '2.0.0',
         },
       });

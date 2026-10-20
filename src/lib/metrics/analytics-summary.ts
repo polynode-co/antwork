@@ -1,5 +1,22 @@
 import type { PerformanceRow, PlatformSummary } from './performance';
-import type { ReachBasis } from './metric-model';
+import { ACTION_FIELDS, type ReachBasis } from './metric-model';
+import { capabilityFor } from './capabilities';
+
+export type ActionField = (typeof ACTION_FIELDS)[number];
+
+/**
+ * One action counter across the platforms in view.
+ *
+ * `total` sums only the platforms that measured it and is null when none did.
+ * `platforms` names them, because "84 link clicks" from LinkedIn and X alone
+ * reads differently once you know Instagram was not counting.
+ */
+export interface ActionTotal {
+  total: number | null;
+  platforms: string[];
+  /** Some platform in view can report this field at all. A card is drawn only then. */
+  reportable: boolean;
+}
 
 /**
  * Workspace-level summaries for the analytics header, the daily chart and the
@@ -39,6 +56,27 @@ export interface KpiTotals {
    */
   bases: ReachBasis[];
   platforms: string[];
+  /** Saves, link clicks, profile visits and follows. See `ActionTotal`. */
+  actions: Record<ActionField, ActionTotal>;
+}
+
+function summariseActions(platforms: PlatformSummary[]): Record<ActionField, ActionTotal> {
+  const out = {} as Record<ActionField, ActionTotal>;
+  for (const field of ACTION_FIELDS) {
+    let total: number | null = null;
+    const contributing: string[] = [];
+    let reportable = false;
+    for (const summary of platforms) {
+      if (capabilityFor(summary.platform, field)?.supported) reportable = true;
+      const value = summary.totals[field];
+      if (typeof value === 'number') {
+        total = (total ?? 0) + value;
+        contributing.push(summary.platform);
+      }
+    }
+    out[field] = { total, platforms: contributing, reportable: reportable || total !== null };
+  }
+  return out;
 }
 
 export function summariseKpis(platforms: PlatformSummary[]): KpiTotals {
@@ -72,6 +110,7 @@ export function summariseKpis(platforms: PlatformSummary[]): KpiTotals {
     posts,
     bases: [...bases],
     platforms: platforms.map((p) => p.platform),
+    actions: summariseActions(platforms),
   };
 }
 
@@ -86,7 +125,11 @@ export interface KpiDeltas {
   engagements: Delta | null;
   rate: Delta | null;
   posts: Delta | null;
+  actions: Record<ActionField, Delta | null>;
 }
+
+const noActionDeltas = (): Record<ActionField, Delta | null> =>
+  Object.fromEntries(ACTION_FIELDS.map((f) => [f, null])) as Record<ActionField, Delta | null>;
 
 /**
  * Change against the preceding window of equal length.
@@ -97,7 +140,16 @@ export interface KpiDeltas {
  */
 export function kpiDeltas(current: KpiTotals, previous: KpiTotals | null): KpiDeltas {
   if (!previous) {
-    return { impressions: null, engagements: null, rate: null, posts: null };
+    return { impressions: null, engagements: null, rate: null, posts: null, actions: noActionDeltas() };
+  }
+  const actions = noActionDeltas();
+  for (const field of ACTION_FIELDS) {
+    // Only between like and like: if the set of counting platforms changed,
+    // the "change" is partly a platform starting or stopping to report.
+    const cur = current.actions?.[field];
+    const prev = previous.actions?.[field];
+    const sameSource = cur && prev && cur.platforms.join() === prev.platforms.join();
+    actions[field] = sameSource ? percentDelta(cur.total, prev.total) : null;
   }
   return {
     impressions: percentDelta(current.impressions, previous.impressions),
@@ -109,6 +161,7 @@ export function kpiDeltas(current: KpiTotals, previous: KpiTotals | null): KpiDe
         ? { kind: 'points', value: current.rate - previous.rate }
         : null,
     posts: { kind: 'absolute', value: current.posts - previous.posts },
+    actions,
   };
 }
 

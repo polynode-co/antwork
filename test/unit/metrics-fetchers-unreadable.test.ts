@@ -63,11 +63,16 @@ describe('a post the platform no longer returns', () => {
     expect([...(r.unavailable ?? [])].sort()).toEqual(ALL)
   })
 
+  // A second read on the same UTC day asks only the four core query types;
+  // see `wantsDailyQueries`.
+  const sameDay = { previous: { fetchedAt: new Date('2026-10-20T01:00:00Z') }, now: new Date('2026-10-20T07:00:00Z') }
+
   it('LinkedIn personal: empty on all four queries is not_found', async () => {
     respond(ok({ elements: [] }), ok({ elements: [] }), ok({ elements: [] }), ok({ elements: [] }))
     const r = await fetchLinkedInMetrics(
       { ...account, accountType: 'personal' } as SocialAccount,
       'urn:li:share:1',
+      sameDay,
     )
     expect(r.unavailableReason).toBe('not_found')
   })
@@ -82,6 +87,7 @@ describe('a post the platform no longer returns', () => {
     const r = await fetchLinkedInMetrics(
       { ...account, accountType: 'personal' } as SocialAccount,
       'urn:li:share:1',
+      sameDay,
     )
     expect(r.unavailable).toBeUndefined()
     expect(r.shares).toBe(0)
@@ -170,13 +176,15 @@ describe('a failed insights call is not a clean read', () => {
     respond(ok({ id: 'p1' }), fail(403))
     const r = await fetchPinterestMetrics(account, 'p1')
     expect(r.unavailableReason).toBe('analytics_403')
-    expect([...(r.unavailable ?? [])].sort()).toEqual(['clicks', 'impressions', 'saves'])
+    expect([...(r.unavailable ?? [])].sort()).toEqual(
+      ['clicks', 'follows', 'impressions', 'linkClicks', 'profileVisits', 'saves'],
+    )
   })
 
   it('Pinterest: impressions, clicks and saves all come from the same 30-day window', async () => {
     respond(
       ok({ id: 'p1', pin_metrics: { save_count: 99 } }),
-      ok({ all: { summary_metrics: { IMPRESSION: 7, PIN_CLICK: 2, SAVE: 1 } } }),
+      ok({ all: { summary_metrics: { IMPRESSION: 7, PIN_CLICK: 2, SAVE: 1, OUTBOUND_CLICK: 0, PROFILE_VISIT: 0, USER_FOLLOW: 0 } } }),
     )
     const r = await fetchPinterestMetrics(account, 'p1')
     expect(r.saves).toBe(1)

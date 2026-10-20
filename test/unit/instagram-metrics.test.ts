@@ -52,6 +52,8 @@ describe('fetchInstagramMetrics', () => {
         { name: 'reach', values: [{ value: 2400 }] },
         { name: 'saved', values: [{ value: 7 }] },
         { name: 'shares', values: [{ value: 1 }] },
+        { name: 'follows', values: [{ value: 2 }] },
+        { name: 'profile_visits', values: [{ value: 11 }] },
       ] },
     )
 
@@ -137,6 +139,8 @@ describe('fetchInstagramMetrics', () => {
         { name: 'reach', values: [{ value: 8 }] },
         { name: 'saved', values: [{ value: 0 }] },
         { name: 'shares', values: [{ value: 0 }] },
+        { name: 'follows', values: [{ value: 0 }] },
+        { name: 'profile_visits', values: [{ value: 0 }] },
       ] },
     )
 
@@ -157,5 +161,72 @@ describe('fetchInstagramMetrics', () => {
     // Stories 400 on these, which is why the old code swallowed every failure.
     expect(insightsUrl).not.toContain('saved')
     expect(insightsUrl).not.toContain('shares')
+  })
+
+  it('maps follows and profile visits on a feed post, and calls watch time inapplicable', async () => {
+    mockFetch(
+      { like_count: 4, comments_count: 1, media_product_type: 'FEED', media_type: 'IMAGE' },
+      { data: [
+        { name: 'views', values: [{ value: 500 }] },
+        { name: 'reach', values: [{ value: 400 }] },
+        { name: 'saved', values: [{ value: 3 }] },
+        { name: 'shares', values: [{ value: 2 }] },
+        { name: 'follows', values: [{ value: 5 }] },
+        { name: 'profile_visits', values: [{ value: 21 }] },
+      ] },
+    )
+
+    const result = await fetchInstagramMetrics(account, 'media_1')
+    const insightsUrl = (global.fetch as jest.Mock).mock.calls.map((c) => String(c[0])).find((u) => u.includes('/insights'))!
+
+    expect(insightsUrl).toContain('follows')
+    expect(insightsUrl).toContain('profile_visits')
+    expect(insightsUrl).not.toContain('ig_reels_video_view_total_time')
+    expect(result.follows).toBe(5)
+    expect(result.profileVisits).toBe(21)
+    expect(result.inapplicable).toEqual(['watchTimeSeconds'])
+    expect(result.unavailable).toBeUndefined()
+  })
+
+  it('reads reel watch time in seconds and never asks a reel for follows', async () => {
+    mockFetch(
+      { like_count: 4, comments_count: 1, media_product_type: 'REELS', media_type: 'VIDEO' },
+      { data: [
+        { name: 'views', values: [{ value: 200 }] },
+        { name: 'reach', values: [{ value: 150 }] },
+        { name: 'saved', values: [{ value: 1 }] },
+        { name: 'shares', values: [{ value: 0 }] },
+        { name: 'ig_reels_video_view_total_time', values: [{ value: 1_234_567 }] },
+      ] },
+    )
+
+    const result = await fetchInstagramMetrics(account, 'reel_1')
+    const insightsUrl = (global.fetch as jest.Mock).mock.calls.map((c) => String(c[0])).find((u) => u.includes('/insights'))!
+
+    expect(insightsUrl).not.toContain('follows')
+    expect(insightsUrl).not.toContain('profile_visits')
+    expect(result.watchTimeSeconds).toBe(1235)
+    expect(result.inapplicable).toEqual(['follows', 'profileVisits'])
+  })
+
+  it('withholds the new fields the same way as views while insights are refused', async () => {
+    mockFetch({ like_count: 4, comments_count: 1, media_product_type: 'FEED' }, 403)
+
+    const result = await fetchInstagramMetrics(account, 'media_1')
+
+    expect(result.unavailable).toEqual(expect.arrayContaining(['impressions', 'reach', 'follows', 'profileVisits']))
+    expect(result.follows).toBeUndefined()
+    expect(result.unavailableReason).toBe('insights_403')
+  })
+
+  it('does not turn story replies into comments', async () => {
+    mockFetch(
+      { like_count: 0, comments_count: 0, media_product_type: 'STORY' },
+      { data: [{ name: 'replies', values: [{ value: 9 }] }] },
+    )
+
+    const result = await fetchInstagramMetrics(account, 'story_1')
+
+    expect(result.comments).toBe(0)
   })
 })

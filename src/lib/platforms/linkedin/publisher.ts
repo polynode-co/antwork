@@ -1,4 +1,5 @@
 import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
+import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
@@ -178,7 +179,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
               'Authorization': `Bearer ${account.accessToken}`,
               'Content-Type': 'application/json',
               'X-Restli-Protocol-Version': '2.0.0',
-              'LinkedIn-Version': '202601'
+              'LinkedIn-Version': LINKEDIN_API_VERSION
             },
             body: JSON.stringify({
               initializeUploadRequest: {
@@ -250,7 +251,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
             'Authorization': `Bearer ${account.accessToken}`,
             'Content-Type': 'application/json',
             'X-Restli-Protocol-Version': '2.0.0',
-            'LinkedIn-Version': '202601'
+            'LinkedIn-Version': LINKEDIN_API_VERSION
           },
           body: JSON.stringify({
             registerUploadRequest: {
@@ -394,7 +395,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
           'X-Restli-Protocol-Version': '2.0.0',
-          'LinkedIn-Version': '202601'
+          'LinkedIn-Version': LINKEDIN_API_VERSION
         },
         body: JSON.stringify(restPostsBody)
       });
@@ -503,7 +504,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           'Authorization': `Bearer ${account.accessToken}`,
           'Content-Type': 'application/json',
           'X-Restli-Protocol-Version': '2.0.0',
-          'LinkedIn-Version': '202601'
+          'LinkedIn-Version': LINKEDIN_API_VERSION
         },
         body: JSON.stringify(shareData)
       });
@@ -591,7 +592,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
                 'Authorization': `Bearer ${account.accessToken}`,
                 'Content-Type': 'application/json',
                 'X-Restli-Protocol-Version': '2.0.0',
-                'LinkedIn-Version': '202601'
+                'LinkedIn-Version': LINKEDIN_API_VERSION
               },
               body: JSON.stringify(shareData)
             });

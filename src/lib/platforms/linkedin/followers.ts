@@ -1,4 +1,5 @@
 import type { SocialAccount } from '@/types/database';
+import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import {
   asCount,
   followersFromStatus,
@@ -44,8 +45,7 @@ export async function fetchLinkedInOrgFollowers(account: SocialAccount): Promise
     `https://api.linkedin.com/rest/networkSizes/${urn}?edgeType=COMPANY_FOLLOWED_BY_MEMBER`,
     account.accessToken,
     account.refreshToken ? () => refreshLinkedInToken(account) : null,
-    // Same version the daily-impressions reads send (member-daily.ts).
-    { 'X-Restli-Protocol-Version': '2.0.0', 'LinkedIn-Version': '202601' },
+    { 'X-Restli-Protocol-Version': '2.0.0', 'LinkedIn-Version': LINKEDIN_API_VERSION },
   );
   if (!res.ok) return followersFromStatus(res.status);
   const count = asCount((res.data as { firstDegreeSize?: unknown }).firstDegreeSize);

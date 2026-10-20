@@ -1,5 +1,5 @@
 import type { SocialAccount } from '@/types/database';
-import type { MetricsFetchResult } from './common/metrics-fetch';
+import type { MetricsFetchContext, MetricsFetchResult } from './common/metrics-fetch';
 import { fetchXMetrics } from './x/metrics';
 import { fetchInstagramMetrics } from './instagram/metrics';
 import { fetchFacebookMetrics } from './facebook/metrics';
@@ -18,6 +18,7 @@ import { fetchPinterestMetrics } from './pinterest/metrics';
 export type MetricsFetcher = (
   account: SocialAccount,
   platformPostId: string,
+  context?: MetricsFetchContext,
 ) => Promise<MetricsFetchResult>;
 
 /**

@@ -8,6 +8,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { CUMULATIVE_METRIC_FIELDS } from '@/lib/platforms/common/metrics-fetch';
 import { takeFollowerSnapshots, type FollowerSnapshotRun } from '@/lib/metrics/follower-snapshots';
+import { dailyDelta, OPTIONAL_METRIC_FIELDS } from '@/lib/metrics/daily-delta';
 
 /**
  * The single home for per-post engagement snapshots.
@@ -23,6 +24,7 @@ import { takeFollowerSnapshots, type FollowerSnapshotRun } from '@/lib/metrics/f
  * is what turns them into per-day deltas.
  */
 const SNAPSHOTS = 'post_metric_snapshots';
+
 
 export const dynamic = 'force-dynamic';
 
@@ -401,7 +403,9 @@ async function runRollupForDate(targetDate: string): Promise<{
 
       for (const [platform, todayMetricsRaw] of Object.entries(row.platforms)) {
         const todayMetrics: PostMetrics = todayMetricsRaw as PostMetrics;
-        const yesterdayMetrics = prevPlatforms[platform] || ({} as PostMetrics);
+        // Undefined only for a genuinely new post (baseline `{}`), whose whole
+        // value is its first day.
+        const baselineRow = prevPlatforms[platform] as PostMetrics | undefined;
 
         /**
          * Counters that changed meaning between the two snapshots.
@@ -417,21 +421,9 @@ async function runRollupForDate(targetDate: string): Promise<{
         const rebasedHere = new Set<string>(
           (row.rebased as Record<string, string[]> | null | undefined)?.[platform] ?? [],
         );
-        const diff = (field: keyof PostMetrics): number =>
-          rebasedHere.has(field)
-            ? 0
-            : Math.max(0, ((todayMetrics[field] ?? 0) as number) - ((yesterdayMetrics[field] ?? 0) as number));
-
-        const delta: PostMetrics = {
-          likes: diff('likes'),
-          comments: diff('comments'),
-          shares: diff('shares'),
-          impressions: diff('impressions'),
-        };
-        if (todayMetrics.saves != null) delta.saves = diff('saves');
-        if (todayMetrics.clicks != null) delta.clicks = diff('clicks');
-        if (todayMetrics.reach != null) delta.reach = diff('reach');
-        if (todayMetrics.bookmarks != null) delta.bookmarks = diff('bookmarks');
+        // `dailyDelta` also zeroes an optional field the baseline never had
+        // (link clicks on a post published before they were collected).
+        const delta = dailyDelta(todayMetrics, baselineRow, rebasedHere);
 
         // What this platform's reach number counts today. `impressions` is the
         // default only because that is what a fetcher reporting no basis means.
@@ -453,10 +445,10 @@ async function runRollupForDate(targetDate: string): Promise<{
         bucket.comments = (bucket.comments ?? 0) + (delta.comments ?? 0);
         bucket.shares = (bucket.shares ?? 0) + (delta.shares ?? 0);
         bucket.impressions = (bucket.impressions ?? 0) + (delta.impressions ?? 0);
-        if (delta.saves != null) bucket.saves = (bucket.saves ?? 0) + delta.saves;
-        if (delta.clicks != null) bucket.clicks = (bucket.clicks ?? 0) + delta.clicks;
-        if (delta.reach != null) bucket.reach = (bucket.reach ?? 0) + delta.reach;
-        if (delta.bookmarks != null) bucket.bookmarks = (bucket.bookmarks ?? 0) + delta.bookmarks;
+        for (const field of OPTIONAL_METRIC_FIELDS) {
+          const d = delta[field];
+          if (d != null) bucket[field] = (bucket[field] ?? 0) + d;
+        }
         platformTotals[platform] = bucket;
 
         totals.likes = (totals.likes ?? 0) + (delta.likes ?? 0);

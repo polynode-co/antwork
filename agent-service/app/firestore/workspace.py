@@ -11,6 +11,7 @@ from google.cloud.firestore_v1 import Increment
 from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
+from .posts import _OPTIONAL_METRIC_FIELDS
 
 logger = logging.getLogger(__name__)
 
@@ -166,7 +167,7 @@ def get_workspace_daily_metrics(
         target["comments"] = target.get("comments", 0) + (src.get("comments") or 0)
         target["shares"] = target.get("shares", 0) + (src.get("shares") or 0)
         target["impressions"] = target.get("impressions", 0) + (src.get("impressions") or 0)
-        for opt in ("saves", "clicks", "reach", "bookmarks"):
+        for opt in _OPTIONAL_METRIC_FIELDS:
             if src.get(opt) is not None:
                 target[opt] = target.get(opt, 0) + (src.get(opt) or 0)
 

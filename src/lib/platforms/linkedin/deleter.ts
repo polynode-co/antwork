@@ -1,4 +1,5 @@
 import type { SocialAccount } from '@/types/database';
+import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { ensureValidToken } from '../common/token-utils';
 import { refreshLinkedInToken } from './token';
 
@@ -35,7 +36,7 @@ export async function deleteFromLinkedIn(
       Authorization: `Bearer ${account.accessToken}`,
       'X-Restli-Protocol-Version': '2.0.0',
     };
-    if (endpoint === 'rest') headers['LinkedIn-Version'] = '202601';
+    if (endpoint === 'rest') headers['LinkedIn-Version'] = LINKEDIN_API_VERSION;
     return fetch(url, { method: 'DELETE', headers });
   };
 

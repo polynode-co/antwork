@@ -1,4 +1,5 @@
 import type { SocialAccount } from '@/types/database';
+import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { refreshLinkedInToken } from './token';
 import { isTokenExpired } from '../common/token-utils';
 import { MetricsUnavailableError } from '../common/metrics-fetch';
@@ -80,7 +81,7 @@ async function memberDailySeries(
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'X-Restli-Protocol-Version': '2.0.0',
-      'LinkedIn-Version': '202601',
+      'LinkedIn-Version': LINKEDIN_API_VERSION,
     },
   });
   if (!res.ok) {
@@ -129,7 +130,7 @@ export async function fetchLinkedInOrgDailyImpressions(
     headers: {
       Authorization: `Bearer ${account.accessToken}`,
       'X-Restli-Protocol-Version': '2.0.0',
-      'LinkedIn-Version': '202601',
+      'LinkedIn-Version': LINKEDIN_API_VERSION,
     },
   });
   if (!res.ok) throw new MetricsUnavailableError('linkedin', res.status, 'page daily impressions');

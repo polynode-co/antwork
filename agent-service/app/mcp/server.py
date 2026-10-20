@@ -2262,6 +2262,20 @@ async def get_post_context(
     return await _with_first_draft_hint(payload, wid, has_active_account=True)
 
 
+# The stored counters beyond the four every platform row carries, in column
+# order. Kept in step with CUMULATIVE_METRIC_FIELDS in
+# src/lib/platforms/common/metrics-fetch.ts.
+_EXTRA_METRIC_COLUMNS: tuple[str, ...] = (
+    "reach", "saves", "clicks", "bookmarks",
+    "linkClicks", "profileVisits", "follows", "watchTimeSeconds",
+)
+
+# Counters that mean the same act on every platform, so a cross-platform day
+# total of each is a real quantity. `reach` is not one: distinct people on two
+# platforms (or two posts) overlap.
+_ADDITIVE_EXTRA_COLUMNS: tuple[str, ...] = tuple(f for f in _EXTRA_METRIC_COLUMNS if f != "reach")
+
+
 _GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
     ("postId", "STRING"),
     ("text", "STRING"),
@@ -2279,6 +2293,21 @@ _GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
     # (pinterest). Without this the model has no way to know that adding two
     # rows together is meaningless.
     ("reachBasis", "STRING"),
+    # Distinct people, where the platform reports it beside impressions/views
+    # (linkedin, instagram, facebook). Never added to `impressions`.
+    ("reach", "INTEGER"),
+    ("saves", "INTEGER"),
+    # Any click on the post (linkedin pages, facebook, pinterest).
+    ("clicks", "INTEGER"),
+    ("bookmarks", "INTEGER"),
+    # Clicks through to the post's destination URL.
+    ("linkClicks", "INTEGER"),
+    ("profileVisits", "INTEGER"),
+    # Followers gained from the post.
+    ("follows", "INTEGER"),
+    ("watchTimeSeconds", "INTEGER"),
+    # watchTimeSeconds / views, only where reachBasis is "views".
+    ("avgWatchTimeSeconds", "FLOAT"),
     ("totalEngagement", "INTEGER"),
     # Counters carried forward from an earlier failed read rather than measured
     # on this one. Comma-separated, empty when the row is clean.
@@ -2301,11 +2330,15 @@ async def get_performance(
     """Lifetime engagement per published post, as a table, with totals per platform.
 
     `{schema, rows, rowCount, platformTotals}`, one row per post, with
-    `totalEngagement` for ranking. `impressions` means a different quantity
-    per platform (impressions, views, reach, a rolling 30-day window), named
-    by each row's `reachBasis`, so rows with different bases do not add or
-    compare. A blank cell is a metric the platform does not report, not a
-    zero. `degraded` lists counters carried forward from a failed read.
+    `totalEngagement` (likes+comments+shares) for ranking. Also reach, saves,
+    clicks (any click), bookmarks, linkClicks (to the post's URL),
+    profileVisits, follows (gained), watchTimeSeconds and
+    avgWatchTimeSeconds. `impressions` means a different quantity per
+    platform (impressions, views, reach, a rolling 30-day window), named by
+    each row's `reachBasis`, so rows with different bases do not add or
+    compare; `reach` never adds either. A blank cell is a metric the
+    platform does not report for that post, not a zero. `degraded` lists
+    counters carried forward from a failed read.
 
     Args:
         limit: Max rows to return (default 30, max 50).
@@ -2371,6 +2404,8 @@ async def get_performance(
             "shares": cell(row, "shares"),
             "impressions": cell(row, "impressions"),
             "reachBasis": impressions_cell.get("basis"),
+            **{f: cell(row, f) for f in _EXTRA_METRIC_COLUMNS},
+            "avgWatchTimeSeconds": row.get("avgWatchTimeSeconds"),
             "totalEngagement": row.get("engagement"),
             "degraded": ",".join(f for f in (row.get("degraded") or []) if f not in awaiting),
             "awaitingPermission": ",".join(awaiting),
@@ -2399,6 +2434,7 @@ _ENGAGEMENT_HISTORY_FIELDS: list[tuple[str, str]] = [
     # What `impressions` counts on this row — impressions / views / reach /
     # reach_30d. Without it a chart stacks unlike quantities on one axis.
     ("reachBasis", "STRING"),
+    *[(f, "INTEGER") for f in _EXTRA_METRIC_COLUMNS],
     # Fields whose 0 on this row is an artefact, not a measurement: carried
     # forward from a failed read, or rebased because the counter changed
     # meaning. Comma-separated, null when the row is clean.
@@ -2420,10 +2456,12 @@ async def get_engagement_history(
     """Engagement earned per day, as a long-format table: one row per (date, platform), plus an "all" row per date.
 
     Columns: date, platform, likes, comments, shares, impressions, reachBasis,
-    degraded, awaitingPermission. A null is a day not measured (draw a gap),
-    a 0 is a measured zero. `reachBasis` names what `impressions` counts;
-    different bases do not add, so the "all" row's impressions is null on a
-    mixed day. `degraded` marks zeros that are artefacts. Also returns
+    reach, saves, clicks, bookmarks, linkClicks, profileVisits, follows,
+    watchTimeSeconds, degraded, awaitingPermission. A null is a day not
+    measured or a field the platform does not report (draw a gap), a 0 is a
+    measured zero. `reachBasis` names what `impressions` counts; different
+    bases do not add, so the "all" row's impressions is null on a mixed day
+    and its reach is always null. `degraded` marks zeros that are artefacts. Also returns
     `platformTotals`, `rangeTotals`, `startDate` / `endDate`. A `message`
     saying there is no daily data yet is the answer for any `days` value.
 
@@ -2431,7 +2469,7 @@ async def get_engagement_history(
     dailyChange, approximate, unavailableReason (null followers, never 0).
 
     With `post_id`, one post instead: cumulative* and daily* columns per
-    platform, `spanDays` (a daily value can cover several days) and
+    platform for every counter above, `spanDays` (a daily value can cover several days) and
     `unreadableFields`; without `days`, its whole history.
 
     Args:
@@ -2492,6 +2530,7 @@ async def get_engagement_history(
     rows: list[dict[str, Any]] = []
     for day in series:
         date_key = day.get("date")
+        platform_rows: list[dict[str, Any]] = []
         per_platform = day.get("platforms") or {}
         degraded_map = day.get("degraded") or {}
         rebased_map = day.get("rebased") or {}
@@ -2509,14 +2548,14 @@ async def get_engagement_history(
             withheld = (
                 sorted(
                     f for f in (degraded_map.get(platform_name) or [])
-                    if f in ("likes", "comments", "shares", "impressions")
+                    if f in ("likes", "comments", "shares", "impressions", *_EXTRA_METRIC_COLUMNS)
                     and (_metric_or_none(m, f) or 0) == 0
                 )
                 if platform_name in UNMEASURED_RETRY_PLATFORMS
                 else []
             )
             artefacts = [f for f in artefacts if f not in withheld]
-            rows.append({
+            platform_rows.append({
                 "date": date_key,
                 "platform": platform_name,
                 "likes": None if "likes" in withheld else _metric_or_none(m, "likes"),
@@ -2524,6 +2563,10 @@ async def get_engagement_history(
                 "shares": None if "shares" in withheld else _metric_or_none(m, "shares"),
                 "impressions": None if "impressions" in withheld else _metric_or_none(m, "impressions"),
                 "reachBasis": basis_by_platform.get(platform_name),
+                **{
+                    f: None if f in withheld else _metric_or_none(m, f)
+                    for f in _EXTRA_METRIC_COLUMNS
+                },
                 "degraded": ", ".join(artefacts) if artefacts else None,
                 "awaitingPermission": ", ".join(withheld) if withheld else None,
             })
@@ -2533,10 +2576,20 @@ async def get_engagement_history(
         # one reach basis, and that null is carried here rather than repaired.
         # Summing LinkedIn impressions with TikTok views produces a number that
         # is not a quantity, which is the sum `get_performance` exists to refuse.
+        rows.extend(platform_rows)
         totals = day.get("totals")
+        # The extra counters are not in the rollup's `totals`, so the day's
+        # figure is the sum of the platform rows above: only the fields that
+        # add (never reach), null when no platform measured the field.
+        extra_totals: dict[str, int | None] = {}
+        for f in _ADDITIVE_EXTRA_COLUMNS:
+            values = [r[f] for r in platform_rows if r.get(f) is not None]
+            extra_totals[f] = sum(values) if values else None
         rows.append({
             "date": date_key,
             "platform": "all",
+            **extra_totals,
+            "reach": None,
             "likes": _metric_or_none(totals, "likes"),
             "comments": _metric_or_none(totals, "comments"),
             "shares": _metric_or_none(totals, "shares"),
@@ -2605,8 +2658,10 @@ async def _follower_history_table(wid: str, days: int) -> dict[str, Any]:
 async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, Any]:
     """One post in full: text, account, status, schedule, media, links, and for a published post its lifetime metrics.
 
-    `metricCells` holds each metric with whether it was measured (a 0 the
-    platform reported vs a field it does not report). The text is current
+    `metricCells` holds each metric (likes, comments, shares, impressions,
+    reach, saves, clicks, bookmarks, linkClicks, profileVisits, follows,
+    watchTimeSeconds) with whether it was measured (a 0 the platform
+    reported vs a field it does not report). The text is current
     even if the user edited it in the web composer (`editUrl`; `mediaUrl`
     and `settingsUrl` open its media picker and platform settings).
     Per-day history is get_engagement_history(post_id=...).
@@ -2662,6 +2717,8 @@ _POST_HISTORY_FIELDS: list[tuple[str, str]] = [
     ("dailyComments", "INTEGER"),
     ("dailyShares", "INTEGER"),
     ("dailyImpressions", "INTEGER"),
+    *[(f"cumulative{f[0].upper()}{f[1:]}", "INTEGER") for f in _EXTRA_METRIC_COLUMNS],
+    *[(f"daily{f[0].upper()}{f[1:]}", "INTEGER") for f in _EXTRA_METRIC_COLUMNS],
     ("spanDays", "INTEGER"),
     ("unreadableFields", "STRING"),
     # Never released by the platform, so the cumulative and daily cells are
@@ -2730,6 +2787,8 @@ async def _post_engagement_history(
                 "dailyComments": _metric_or_none(d, "comments"),
                 "dailyShares": _metric_or_none(d, "shares"),
                 "dailyImpressions": _metric_or_none(d, "impressions"),
+                **{f"cumulative{f[0].upper()}{f[1:]}": _metric_or_none(c, f) for f in _EXTRA_METRIC_COLUMNS},
+                **{f"daily{f[0].upper()}{f[1:]}": _metric_or_none(d, f) for f in _EXTRA_METRIC_COLUMNS},
                 "spanDays": (day.get("spanDays") or {}).get(platform_name, 1),
                 "unreadableFields": ",".join((day.get("unreadableFields") or {}).get(platform_name, [])) or None,
                 "awaitingPermission": ",".join((day.get("awaitingPermissionFields") or {}).get(platform_name, [])) or None,

@@ -660,10 +660,7 @@ def get_post_metrics_history(
         today_utc = datetime.now(timezone.utc).date()
         cutoff = (today_utc - _timedelta(days=max(1, int(days)) - 1)).strftime("%Y-%m-%d")
 
-    _METRIC_KEYS = (
-        "likes", "comments", "shares", "impressions",
-        "saves", "clicks", "reach", "bookmarks",
-    )
+    _METRIC_KEYS = _CORE_METRIC_FIELDS + _OPTIONAL_METRIC_FIELDS
 
     # One row per (platform, date) upstream; one entry per date here.
     by_date: dict[str, dict[str, Any]] = {}
@@ -714,6 +711,9 @@ def get_post_metrics_history(
     #   - no earlier row: the value counts only for a post under 2 days old;
     #     an older post's first row is its lifetime, not a day, so `None`.
     #   - a rebased field changed meaning: no delta (`None`).
+    #   - an optional field the earlier row did not have (link clicks on a
+    #     post published before they were collected): its first value is the
+    #     post's lifetime, not a day, so `None`.
     def _diff(
         today: dict[str, Any],
         yesterday: dict[str, Any] | None,
@@ -730,6 +730,8 @@ def get_post_metrics_history(
                 out[k] = None
             elif yesterday is None:
                 out[k] = t if isinstance(age, (int, float)) and age < 2 else None
+            elif k in _OPTIONAL_METRIC_FIELDS and yesterday.get(k) is None:
+                out[k] = None
             else:
                 out[k] = max(0, t - (yesterday.get(k) or 0))
         return out
@@ -1095,7 +1097,12 @@ def register_media_record(
 
 
 _CORE_METRIC_FIELDS = ("likes", "comments", "shares", "impressions")
-_OPTIONAL_METRIC_FIELDS = ("saves", "clicks", "reach", "bookmarks")
+# Kept in step with CUMULATIVE_METRIC_FIELDS in
+# src/lib/platforms/common/metrics-fetch.ts.
+_OPTIONAL_METRIC_FIELDS = (
+    "saves", "clicks", "reach", "bookmarks",
+    "linkClicks", "profileVisits", "follows", "watchTimeSeconds",
+)
 
 
 # Instagram and Threads withhold views, reach, saves and shares from a token

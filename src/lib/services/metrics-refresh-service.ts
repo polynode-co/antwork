@@ -10,6 +10,7 @@ import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status'
 import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
 import { capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits';
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured';
+import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs';
 
 // Re-exported: the refresh's own tests read it from here.
 export { hasUnmeasuredField };
@@ -139,6 +140,7 @@ export function applyMonotonicGuard(
   ctx: GuardContext = {},
 ): GuardedMetrics {
   const unavailable = new Set<CumulativeMetricField>(fetched.unavailable ?? []);
+  const inapplicable = new Set<CumulativeMetricField>(fetched.inapplicable ?? []);
   const degradedFields: CumulativeMetricField[] = [];
   const rebasedFields: CumulativeMetricField[] = [];
 
@@ -210,6 +212,14 @@ export function applyMonotonicGuard(
       continue;
     }
 
+    // The post's type cannot have this field (watch time on a photo). Nothing
+    // was missed, so nothing is degraded; a value stored before the field was
+    // known to be inapplicable is kept rather than deleted.
+    if (inapplicable.has(field)) {
+      if (prev != null) metrics[field] = prev;
+      continue;
+    }
+
     if (unavailable.has(field)) {
       degradedFields.push(field);
       if (prev != null) metrics[field] = prev;
@@ -248,6 +258,18 @@ export function applyMonotonicGuard(
     // A field once read as a real 0 and then degraded loses at most that one
     // day's delta here, which is the cheaper error.
     if (ctx.previousDegraded?.includes(field) && (prev ?? 0) === 0 && raw > 0) {
+      rebasedFields.push(field);
+      metrics[field] = raw;
+      continue;
+    }
+
+    // A field this post has never had a value for, on a post that HAS been
+    // read before: a metric the pipeline started collecting after the post
+    // was published (link clicks, profile visits, follows, watch time), or a
+    // LinkedIn counter first read today. Its first reading is the post's whole
+    // lifetime, and the rollup would diff it against nothing and book all of
+    // it on today. Same remedy as a basis change: take it, skip one delta.
+    if (prev == null && previous != null && raw > 0) {
       rebasedFields.push(field);
       metrics[field] = raw;
       continue;
@@ -476,13 +498,18 @@ async function refreshOnePost(
 
     try {
       const fetcher = METRICS_FETCHERS[platform];
-      const metrics = await fetcher(boundAccount, postId);
+      const stored = post.platformMetrics?.[platform as MetricsPlatformKey];
+      const metrics = await fetcher(boundAccount, postId, {
+        isVideo: postHasVideo(post),
+        previous: stored
+          ? { metrics: stored.metrics, fetchedAt: toDate(stored.fetchedAt) }
+          : undefined,
+      });
       if (metrics.unavailable?.length) {
         unreadable.push(`${platform}:${metrics.unavailableReason ?? 'unspecified'}`);
       }
 
       // Never let a cumulative counter move backwards — see applyMonotonicGuard.
-      const stored = post.platformMetrics?.[platform as MetricsPlatformKey];
       const previous = stored?.metrics;
       const { metrics: collected, degradedFields, rebasedFields } = applyMonotonicGuard(
         metrics,
@@ -526,6 +553,9 @@ async function refreshOnePost(
         // a value that counted something else. Without this the first Instagram
         // `views` read books the post's entire lifetime as one day.
         ...(rebasedFields.length ? { rebasedFields } : {}),
+        // Read by `buildMetricCells`, which shows these as "not available for
+        // this type" rather than as a counter it never managed to fetch.
+        ...(metrics.inapplicable?.length ? { inapplicableFields: metrics.inapplicable } : {}),
       };
       if (metrics.basis) {
         basisByPlatform[platform] = metrics.basis as Record<string, string>;
@@ -672,6 +702,36 @@ async function loadWorkspaceAccounts(workspaceId: string): Promise<SocialAccount
       lastHealthCheckAt: data.lastHealthCheckAt?.toDate?.(),
     } as SocialAccount;
   });
+}
+
+/**
+ * Whether the post went out with a video, from its media URLs' extensions.
+ * `undefined` when it has media whose type the URL does not reveal, so a
+ * fetcher that gates on it can ask rather than guess.
+ */
+export function postHasVideo(post: Pick<ScheduledPost, 'content'>): boolean | undefined {
+  const urls = post.content?.mediaUrls ?? [];
+  if (urls.length === 0) return false;
+  const kinds = urls.map((u) => {
+    try {
+      return detectMediaTypeFromPath(decodeURIComponent(u.split('?')[0]));
+    } catch {
+      // error-reporting: log-only — a malformed URL only costs the hint
+      return detectMediaTypeFromPath(u.split('?')[0]);
+    }
+  });
+  if (kinds.includes('video')) return true;
+  return kinds.every((k) => k !== null) ? false : undefined;
+}
+
+/** Firestore hands back a Timestamp or a Date. */
+function toDate(value: unknown): Date | undefined {
+  if (value instanceof Date) return value;
+  if (value && typeof value === 'object' && 'toDate' in value) {
+    const d = (value as { toDate: () => unknown }).toDate();
+    return d instanceof Date ? d : undefined;
+  }
+  return undefined;
 }
 
 function hydratePost(doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFirestore.DocumentSnapshot): PostWithRef {

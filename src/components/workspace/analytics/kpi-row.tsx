@@ -4,7 +4,15 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { formatRate, type Delta, type KpiDeltas, type KpiTotals } from '@/lib/metrics/analytics-summary'
+import { getPlatformDisplayName } from '@/lib/platform-utils'
+import {
+  formatRate,
+  type ActionField,
+  type Delta,
+  type KpiDeltas,
+  type KpiTotals,
+} from '@/lib/metrics/analytics-summary'
+import { ACTION_FIELDS } from '@/lib/metrics/metric-model'
 
 const DASH = '—'
 
@@ -123,6 +131,46 @@ export function KpiRow({
         delta={deltas.posts}
         compare={compareLabel}
       />
+    </div>
+  )
+}
+
+/**
+ * The action counters: saves, link clicks, profile visits, follows.
+ *
+ * These add across platforms, unlike the reach family, because a link click
+ * is the same act everywhere. What does NOT hold everywhere is coverage, so
+ * each card names the platforms it counted, and a card no platform in view can
+ * report is not drawn at all rather than shown as a dash forever.
+ */
+export function ActionKpiRow({
+  totals,
+  deltas,
+}: {
+  totals: KpiTotals
+  deltas: KpiDeltas
+}) {
+  const t = useTranslations('analytics.kpi')
+  const fields = ACTION_FIELDS.filter((f) => totals.actions[f].reportable)
+  if (fields.length === 0) return null
+
+  const caption = (field: ActionField): string => {
+    const { total, platforms } = totals.actions[field]
+    if (total === null) return t('notReportedYet')
+    return t('fromPlatforms', { platforms: platforms.map(getPlatformDisplayName).join(', ') })
+  }
+
+  return (
+    <div className="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:flex lg:flex-row">
+      {fields.map((field) => (
+        <KpiCard
+          key={field}
+          label={t(`actions.${field}`)}
+          value={formatCount(totals.actions[field].total)}
+          delta={deltas.actions[field]}
+          compare={caption(field)}
+        />
+      ))}
     </div>
   )
 }

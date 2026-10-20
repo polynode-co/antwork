@@ -21,6 +21,12 @@ function measured(cell: PerformanceRow['metrics'][keyof PerformanceRow['metrics'
   return cell?.state === 'measured' && typeof cell.value === 'number' ? cell.value : null
 }
 
+/** A measured number, or a dash for anything else (unsupported, unread, withheld). */
+function formatCell(cell: PerformanceRow['metrics'][keyof PerformanceRow['metrics']] | undefined): string {
+  const value = measured(cell)
+  return value === null ? '—' : value.toLocaleString()
+}
+
 /**
  * The best posts in the window, by engagement rate.
  *
@@ -187,6 +193,26 @@ export function TopPostsPanel({
                     </span>
                     <span className="font-mono text-[8px] tracking-[0.1em] text-[#8C857D]">
                       {t('eng')}
+                    </span>
+                  </span>
+
+                  {/* Wide screens only: two more columns would squeeze the
+                      post text to nothing at laptop width. */}
+                  <span className="hidden w-[84px] shrink-0 flex-col items-end justify-center gap-[2px] border-l border-rule px-4 xl:flex">
+                    <span className="font-mono text-[12px] text-ink tabular-nums">
+                      {formatCell(row.metrics.linkClicks)}
+                    </span>
+                    <span className="font-mono text-[8px] tracking-[0.1em] text-[#8C857D]">
+                      {t('links')}
+                    </span>
+                  </span>
+
+                  <span className="hidden w-[84px] shrink-0 flex-col items-end justify-center gap-[2px] border-l border-rule px-4 xl:flex">
+                    <span className="font-mono text-[12px] text-ink tabular-nums">
+                      {formatCell(row.metrics.follows)}
+                    </span>
+                    <span className="font-mono text-[8px] tracking-[0.1em] text-[#8C857D]">
+                      {t('follows')}
                     </span>
                   </span>
 

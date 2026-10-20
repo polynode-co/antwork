@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
@@ -35,7 +36,7 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         const response = await fetch('https://api.linkedin.com/v2/me', {
           headers: {
             'Authorization': `Bearer ${account.accessToken}`,
-            'LinkedIn-Version': '202601',
+            'LinkedIn-Version': LINKEDIN_API_VERSION,
           },
         });
         

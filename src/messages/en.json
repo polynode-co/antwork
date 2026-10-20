@@ -1718,7 +1718,9 @@
       "openPost": "Open this post",
       "loadFailed": "This post could not be opened. It may have been deleted.",
       "inSlot": "{day} {from}:00–{to}:00",
-      "emptyInSlot": "No post in this slot has a measurable engagement rate."
+      "emptyInSlot": "No post in this slot has a measurable engagement rate.",
+      "links": "LINKS",
+      "follows": "FOLLOWS"
     },
     "platformDistribution": {
       "title": "Posts by Platform",
@@ -2222,7 +2224,15 @@
       "engagements": "ENGAGEMENTS",
       "rate": "ENGAGEMENT RATE",
       "posts": "POSTS PUBLISHED",
-      "compare": "vs the preceding window"
+      "compare": "vs the preceding window",
+      "notReportedYet": "Not reported yet",
+      "fromPlatforms": "From {platforms}",
+      "actions": {
+        "saves": "SAVES",
+        "linkClicks": "LINK CLICKS",
+        "profileVisits": "PROFILE VISITS",
+        "follows": "FOLLOWS"
+      }
     },
     "daily": {
       "title": "Views by day",
@@ -3438,7 +3448,12 @@
       "supportDetails": "Post: {postId}\nPlatform: {platform}\nWorkspace: {workspaceId}\nError: {error}",
       "mediaPdf": "PDF document",
       "mediaUnavailable": "Image couldn't load",
-      "mediaVideoUnavailable": "Video couldn't load"
+      "mediaVideoUnavailable": "Video couldn't load",
+      "metricsLinkClicks": "Link clicks",
+      "metricsProfileVisits": "Profile visits",
+      "metricsFollows": "Follows",
+      "metricsWatchTime": "Watch time",
+      "avgWatch": "{seconds} per view"
     },
     "metrics": {
       "likes": "Likes",

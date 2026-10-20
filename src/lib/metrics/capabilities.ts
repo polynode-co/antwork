@@ -58,6 +58,21 @@ const BASE: Record<string, PlatformCapabilities> = {
     shares: yes(),
     impressions: yes('impressions'),
     clicks: yes(),
+    // Personal posts: memberCreatorPostAnalytics MEMBERS_REACHED. Organization
+    // posts: totalShareStatistics.uniqueImpressionsCount. Both are distinct
+    // members, so reach rather than impressions.
+    reach: yes('reach'),
+    // memberCreatorPostAnalytics POST_SAVE, LINK_CLICKS,
+    // PROFILE_VIEW_FROM_CONTENT and FOLLOWER_GAINED_FROM_CONTENT, all from
+    // LinkedIn-Version 202604. Personal only; see the organization overlay.
+    // https://learn.microsoft.com/en-us/linkedin/marketing/community-management/members/post-statistics
+    saves: yes(),
+    linkClicks: yes(),
+    profileVisits: yes(),
+    follows: yes(),
+    // The member endpoint has no video query type at all, and the
+    // organization one (`videoAnalytics`) is a separate call we do not make.
+    watchTimeSeconds: no('not_exposed_by_api'),
   },
 
   x: {
@@ -66,6 +81,11 @@ const BASE: Record<string, PlatformCapabilities> = {
     shares: yes(),
     impressions: yes('impressions'),
     bookmarks: yes(),
+    // `non_public_metrics.url_link_clicks` and `.user_profile_clicks`, the same
+    // scope and 30-day limit as impressions; see the `x:*` overlays.
+    // https://docs.x.com/x-api/fundamentals/metrics
+    linkClicks: yes(),
+    profileVisits: yes(),
   },
 
   instagram: {
@@ -76,6 +96,13 @@ const BASE: Record<string, PlatformCapabilities> = {
     impressions: yes('views'),
     saves: yes(),
     reach: yes('reach'),
+    // Insights `follows` and `profile_visits` exist for feed posts and stories
+    // but not reels; `ig_reels_video_view_total_time` for reels only. The
+    // fetcher names the ones a post's type cannot have as `inapplicable`.
+    // https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights
+    follows: yes(),
+    profileVisits: yes(),
+    watchTimeSeconds: yes(),
   },
 
   facebook: {
@@ -84,6 +111,8 @@ const BASE: Record<string, PlatformCapabilities> = {
     shares: no('not_exposed_by_api'),
     reach: yes('reach'),
     clicks: yes(),
+    // The "link clicks" share of `post_clicks_by_type`, page posts only.
+    linkClicks: yes(),
   },
 
   threads: {
@@ -119,12 +148,37 @@ const BASE: Record<string, PlatformCapabilities> = {
     impressions: yes('reach_30d'),
     saves: yes(),
     clicks: yes(),
+    // OUTBOUND_CLICK, PROFILE_VISIT and USER_FOLLOW from the same pin analytics
+    // call. The two profile metrics are absent from Pinterest's video-pin
+    // metric set, so a video pin names them `inapplicable`.
+    // https://developers.pinterest.com/docs/api/v5/pins-analytics
+    //
+    // Same window as every Pinterest number here. That window only shrinks a
+    // count for a pin OLDER than it, and the refresh stops reading a pin at
+    // METRICS_MAX_AGE_DAYS, which is no longer than the window; so every
+    // value we store covers the pin's whole life up to that read, and diffing
+    // two of them is sound. `PINTEREST_ANALYTICS_WINDOW_DAYS` and its test pin
+    // that ordering.
+    linkClicks: yes(),
+    profileVisits: yes(),
+    follows: yes(),
+    // VIDEO_V50_WATCH_TIME exists but its unit is undocumented and it does not
+    // reconcile with VIDEO_AVG_WATCH_TIME x VIDEO_MRC_VIEW in Pinterest's own
+    // example, so no total is derived from it.
   },
 };
 
 const VARIANTS: Partial<Record<CapabilityVariant, PlatformCapabilities>> = {
   'linkedin:personal': { clicks: no('not_exposed_by_api') },
-  'linkedin:organization': { clicks: yes() },
+  'linkedin:organization': {
+    clicks: yes(),
+    // organizationalEntityShareStatistics has impressions, unique impressions,
+    // clicks, likes, comments and shares; nothing finer.
+    saves: no('not_exposed_by_api'),
+    linkClicks: no('not_exposed_by_api'),
+    profileVisits: no('not_exposed_by_api'),
+    follows: no('not_exposed_by_api'),
+  },
 
   'facebook:page_post': {
     // The insights endpoint returns `post_total_media_view_unique` (unique viewers), which is REACH.
@@ -141,10 +195,16 @@ const VARIANTS: Partial<Record<CapabilityVariant, PlatformCapabilities>> = {
     impressions: no('not_available_for_type'),
     reach: no('not_available_for_type'),
     clicks: no('not_available_for_type'),
+    linkClicks: no('not_available_for_type'),
   },
 
-  'x:elevated': { impressions: yes('impressions') },
-  'x:basic': { impressions: no('requires_elevated_scope') },
+  'x:elevated': { impressions: yes('impressions'), linkClicks: yes(), profileVisits: yes() },
+  // All three come from `non_public_metrics`, so they stand or fall together.
+  'x:basic': {
+    impressions: no('requires_elevated_scope'),
+    linkClicks: no('requires_elevated_scope'),
+    profileVisits: no('requires_elevated_scope'),
+  },
 };
 
 /**

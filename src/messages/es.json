@@ -1718,7 +1718,9 @@
       "openPost": "Abrir esta publicación",
       "loadFailed": "No se pudo abrir esta publicación. Puede que se haya eliminado.",
       "inSlot": "{day} de {from}:00 a {to}:00",
-      "emptyInSlot": "Ninguna publicación de esta franja tiene una tasa de interacción medible."
+      "emptyInSlot": "Ninguna publicación de esta franja tiene una tasa de interacción medible.",
+      "links": "ENLACES",
+      "follows": "SEGUIDORES"
     },
     "platformDistribution": {
       "title": "Posts por Plataforma",
@@ -2222,7 +2224,15 @@
       "engagements": "INTERACCIONES",
       "rate": "TASA DE INTERACCIÓN",
       "posts": "PUBLICACIONES",
-      "compare": "frente al periodo anterior"
+      "compare": "frente al periodo anterior",
+      "notReportedYet": "Aún sin datos",
+      "fromPlatforms": "De {platforms}",
+      "actions": {
+        "saves": "GUARDADOS",
+        "linkClicks": "CLICS EN ENLACES",
+        "profileVisits": "VISITAS AL PERFIL",
+        "follows": "NUEVOS SEGUIDORES"
+      }
     },
     "daily": {
       "title": "Visualizaciones por día",
@@ -3438,7 +3448,12 @@
       "supportDetails": "Publicación: {postId}\nPlataforma: {platform}\nEspacio de trabajo: {workspaceId}\nError: {error}",
       "mediaPdf": "Documento PDF",
       "mediaUnavailable": "No se pudo cargar la imagen",
-      "mediaVideoUnavailable": "No se pudo cargar el vídeo"
+      "mediaVideoUnavailable": "No se pudo cargar el vídeo",
+      "metricsLinkClicks": "Clics en enlaces",
+      "metricsProfileVisits": "Visitas al perfil",
+      "metricsFollows": "Nuevos seguidores",
+      "metricsWatchTime": "Tiempo de reproducción",
+      "avgWatch": "{seconds} por visualización"
     },
     "metrics": {
       "likes": "Me gusta",

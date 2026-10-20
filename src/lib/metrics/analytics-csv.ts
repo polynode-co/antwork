@@ -18,6 +18,16 @@ const COLUMNS = [
   'shares',
   'engagement',
   'engagement_rate',
+  // Appended, so a sheet built on the columns above keeps working.
+  'reach',
+  'saves',
+  'clicks',
+  'link_clicks',
+  'profile_visits',
+  'follows',
+  'bookmarks',
+  'watch_time_seconds',
+  'avg_watch_time_seconds',
 ] as const;
 
 /**
@@ -58,6 +68,15 @@ export function buildAnalyticsCsv(rows: PerformanceRow[]): string {
         csvField(measured(row.metrics.shares)),
         csvField(row.engagement),
         csvField(row.rate === null ? null : row.rate.toFixed(2)),
+        csvField(measured(row.metrics.reach)),
+        csvField(measured(row.metrics.saves)),
+        csvField(measured(row.metrics.clicks)),
+        csvField(measured(row.metrics.linkClicks)),
+        csvField(measured(row.metrics.profileVisits)),
+        csvField(measured(row.metrics.follows)),
+        csvField(measured(row.metrics.bookmarks)),
+        csvField(measured(row.metrics.watchTimeSeconds)),
+        csvField(row.avgWatchTimeSeconds ?? null),
       ].join(',')
     );
   }
