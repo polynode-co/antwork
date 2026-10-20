@@ -20,7 +20,7 @@ import { shortsMaxDurationSeconds } from '../common/media-specs';
  * simply unknown, and an unknown length never blocks a publish.
  */
 const DURATION_PROBE_MAX_BYTES = 100 * 1024 * 1024;
-import { PreflightRejectionError } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { truncateChars } from '../common/truncate';
 
 const adminDb = getAdminDb();
@@ -101,6 +101,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   let videoMediaUrl: string | null = null;
   let videoSize = 0;
 
+  let mediaDeleted = false;
   for (const mediaUrl of post.content.mediaUrls) {
     try {
       // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
@@ -126,6 +127,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       const [exists] = await file.exists();
       if (!exists) {
         console.warn(`File not found in storage: ${path}`);
+        mediaDeleted = true;
         continue;
       }
 
@@ -161,6 +163,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   }
 
   if (!videoPath) {
+    if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
     throw new Error('No video file found in post media. YouTube requires video content.');
   }
 

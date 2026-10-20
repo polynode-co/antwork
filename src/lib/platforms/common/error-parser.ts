@@ -39,6 +39,15 @@ export class PreflightRejectionError extends Error {
 }
 
 /**
+ * A post's media was deleted from the library after the post was made. The
+ * file is gone, so a retry cannot bring it back: every publisher refuses with
+ * this instead of a plain Error, which Cloud Tasks retried five times
+ * (Instagram, 2026-10-19).
+ */
+export const MEDIA_DELETED_MESSAGE =
+  "This post's media is no longer in your library. Attach it again, then publish.";
+
+/**
  * Is this our own pre-flight refusal?
  *
  * Deliberately NOT `instanceof`. The publisher that throws and the code that

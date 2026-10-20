@@ -1,4 +1,4 @@
-import { isThreadsContainerNotReady } from '@/lib/platforms/common/error-parser';
+import { isThreadsContainerNotReady, MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '@/lib/platforms/common/error-parser';
 import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
@@ -63,6 +63,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
   // Track per-attachment failures so we can surface them when EVERY attached
   // media file fails to be turned into a usable URL for the Threads container.
   const mediaErrors: string[] = [];
+  let mediaDeleted = false;
 
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     console.log(`Processing ${post.content.mediaUrls.length} media URLs for Threads...`);
@@ -106,6 +107,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         if (!exists) {
           console.warn(`Skipping media ${i + 1}: File not found in storage: ${path}`);
           mediaErrors.push(`Media ${i + 1}: File not found in storage (${path})`);
+          mediaDeleted = true;
           continue;
         }
 
@@ -198,6 +200,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     // signed URL → original URL), so reaching this point with mediaItems empty
     // means every attempt failed.
     if (mediaItems.length === 0) {
+      if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
       const detail = mediaErrors.length > 0 ? mediaErrors.join('; ') : 'Unknown media processing error';
       throw new Error(
         `Threads publish aborted — all ${post.content.mediaUrls.length} attached media file(s) failed to upload: ${detail}`,

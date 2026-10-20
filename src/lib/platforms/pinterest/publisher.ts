@@ -6,7 +6,7 @@ import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { assertTextValidForPlatform } from '../common/text-validations';
-import { PreflightRejectionError } from '../common/error-parser';
+import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { isPinterestLink } from './link';
 import { resolvePinterestBoard, NO_PINTEREST_BOARD_MESSAGE } from './boards';
 import { truncateChars } from '../common/truncate';
@@ -118,6 +118,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   let mediaUrl: string | null = null;
   let isVideo = false;
 
+  let mediaDeleted = false;
   for (const mediaUrlItem of post.content.mediaUrls) {
     try {
       // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
@@ -152,6 +153,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       const [exists] = await file.exists();
       if (!exists) {
         console.warn(`File not found in storage: ${path}`);
+        mediaDeleted = true;
         continue;
       }
 
@@ -243,6 +245,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   }
 
   if (!mediaUrl) {
+    if (mediaDeleted) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
     throw new Error('No image or video file found in post media. Pinterest requires an image or video to create a pin.');
   }
 
