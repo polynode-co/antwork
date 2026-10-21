@@ -47,7 +47,7 @@ export function DraftingCards({ copy }: { copy: DraftingCopy }) {
 function Card({ title, body, link, href, children }: { title: string; body: string; link: string; href: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col border border-rule bg-band text-left">
-      <RevealScope className="relative h-[380px] overflow-hidden">
+      <RevealScope className="relative h-[480px] overflow-hidden sm:h-[380px]">
         <div aria-hidden className="absolute inset-0 p-6">
           {children}
         </div>
@@ -97,7 +97,7 @@ function Routing({ copy }: { copy: DraftingCopy }) {
             <div
               key={r.platform}
               className={cn(
-                'flex items-center gap-2.5 rounded-[6px] border bg-white px-2.5 py-2 transition-colors motion-safe:animate-in motion-safe:fade-in',
+                'flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[6px] border bg-white px-2.5 py-2 transition-colors motion-safe:animate-in motion-safe:fade-in sm:flex-nowrap',
                 !decided ? 'border-flame' : r.skip ? 'border-rule' : 'border-rule-strong'
               )}
             >
@@ -112,11 +112,11 @@ function Routing({ copy }: { copy: DraftingCopy }) {
                   <span className="truncate text-[11.5px] text-ink-soft">{r.best}</span>
                 </span>
               </span>
-              <span className={cn('shrink-0 text-[12px]', decided ? 'text-ink-muted' : 'text-flame')}>→</span>
+              <span className={cn('hidden shrink-0 text-[12px] sm:inline', decided ? 'text-ink-muted' : 'text-flame')}>→</span>
               {/* What it decided. */}
               <span
                 className={cn(
-                  'w-[38%] shrink-0 truncate text-[12.5px] font-semibold transition-opacity',
+                  'w-full shrink-0 truncate pl-[28px] text-[12.5px] font-semibold transition-opacity sm:w-[38%] sm:pl-0',
                   decided ? 'opacity-100' : 'opacity-0',
                   r.skip ? 'text-ink-muted line-through decoration-rule-strong' : 'text-ink'
                 )}
@@ -165,7 +165,7 @@ function Learning({ copy }: { copy: DraftingCopy }) {
                   p.built && out ? 'border-ink' : 'border-rule'
                 )}
               >
-                <span className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.06em] text-ink-muted">
+                <span className="flex items-center gap-1.5 truncate whitespace-nowrap font-mono text-[9.5px] uppercase tracking-[0.06em] text-ink-muted">
                   <Image src={getPlatformLogo('instagram') ?? ''} alt="" width={11} height={11} unoptimized className="h-[11px] w-[11px]" />
                   {p.label}
                 </span>
