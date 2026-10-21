@@ -90,14 +90,6 @@ export const CLAUDE_WALKTHROUGH: WalkthroughMedia = {
   aspect: WINDOW_ASPECT,
 }
 
-export const CHATGPT_WALKTHROUGH: WalkthroughMedia = {
-  file: 'chatgpt-setup-2026-09-c.mp4',
-  poster: '/automate/chatgpt-setup-poster.jpg',
-  captions: { en: '/automate/chatgpt-setup.en.vtt', es: '/automate/chatgpt-setup.es.vtt' },
-  duration: 66,
-  aspect: WINDOW_ASPECT,
-}
-
 const cursorConfig = JSON.stringify({ url: ANTWORK_MCP_URL })
 // btoa works in both browser and modern Node — Buffer would break the client bundle.
 const cursorDeeplink = `cursor://anysphere.cursor-deeplink/mcp/install?name=${ANTWORK_MCP_NAME}&config=${btoa(cursorConfig)}`
@@ -117,9 +109,9 @@ const vscodeDeeplink = `vscode:mcp/install?${encodeURIComponent(vscodeConfig)}`
 // stays bare and we copy the URL to the clipboard on click instead.
 const claudeAiDeeplink = 'https://claude.ai/customize/connectors?modal=add-custom-connector'
 
-// ChatGPT's create-app form on the Plugins page, the one "+ → Create app"
-// opens. It only exists with Developer mode on, which stays the prerequisite.
-const chatgptDeeplink = 'https://chatgpt.com/plugins#settings/Connectors?create-connector=true&redirectAfter=%2Fplugins'
+// Antwork's official app in ChatGPT's app directory. Its Connect button replaces the Developer-mode "Create app" form,
+// so there is no URL to paste and no prerequisite.
+export const CHATGPT_APP_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80'
 
 const fullJsonConfig = JSON.stringify(
   {
@@ -178,37 +170,11 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       'aiNative.mcpInstall.chatgpt.step3',
     ],
     install: {
-      kind: 'deeplink-copy',
-      deeplinkUrl: chatgptDeeplink,
+      kind: 'deeplink',
+      url: CHATGPT_APP_URL,
       labelKey: 'aiNative.mcpInstall.chatgpt.buttonLabel',
-      clipboardValue: ANTWORK_MCP_URL,
-      fields: [
-        { value: ANTWORK_MCP_NAME, labelKey: 'aiNative.mcpInstall.chatgpt.nameLabel' },
-        { value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.chatgpt.urlLabel' },
-      ],
     },
     attachInstallAfterStep: 1,
-    // The gate is Developer mode, not the plan. The steps used to send people to
-    // Apps & Connectors → Create app and warn that Free could not do this at all;
-    // both were wrong. The connector is added from Plugins in the left sidebar,
-    // and a Free account was observed completing the flow, so the prerequisite
-    // names the toggle and treats the documented plan list as advisory.
-    //
-    // Developer mode is not step one. It was, asserting a Settings → Apps &
-    // Connectors → Advanced settings path that nobody here has confirmed and
-    // that contradicted the very next step's "left sidebar → Plugins". It is a
-    // precondition, which is what the requirement block above the steps is for,
-    // so the numbered list now starts where the user actually starts clicking.
-    prerequisite: {
-      labelKey: 'aiNative.mcpInstall.chatgpt.prereqLabel',
-      detailKey: 'aiNative.mcpInstall.chatgpt.prereqDetail',
-      learnMoreUrl: 'https://developers.openai.com/api/docs/guides/developer-mode',
-    },
-    walkthrough: {
-      href: '/automate/chatgpt',
-      labelKey: 'aiNative.mcpInstall.chatgpt.walkthrough',
-      media: CHATGPT_WALKTHROUGH,
-    },
   },
   {
     id: 'claude-code',

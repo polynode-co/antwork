@@ -3,7 +3,7 @@ title: "Los mejores servidores MCP de Facebook en 2026: 12 comparados para publi
 seoTitle: "Mejores servidores MCP de Facebook en 2026 (12 comparados)"
 description: "El servidor MCP oficial de Meta es para anuncios, no para publicar en tu Página. Revisamos 12 servidores MCP de Facebook con su propia documentación y las reglas de la API de Meta: cuáles publican en tu Página, cuáles hacen Reels, comentarios y Messenger, y cuánto cuestan."
 date: "2026-10-12"
-updated: "2026-10-12"
+updated: "2026-10-21"
 author: "Iker G."
 tags: ["Facebook MCP", "MCP", "Facebook", "Páginas de Facebook", "Claude", "ChatGPT"]
 shortTitle: "Servidores MCP de Facebook"
@@ -48,7 +48,7 @@ faqs:
   - question: "¿Hay un MCP de Facebook para Claude?"
     answer: "No uno hecho por Anthropic o por Meta para publicar en Páginas. Añades un servidor de terceros a Claude como conector personalizado (claude.ai y Claude Desktop) o con `claude mcp add` (Claude Code). Los servidores alojados con OAuth como Antwork, Buffer, Metricool y Postiz funcionan en claude.ai. La propia documentación de Ayrshare dice que los conectores personales de claude.ai no pueden autenticarse en su servidor, y los servidores locales de GitHub solo funcionan en Claude Desktop o Claude Code."
   - question: "¿Funciona un servidor MCP de Facebook con ChatGPT?"
-    answer: "ChatGPT se conecta a servidores MCP remotos, así que necesitas un servidor alojado con URL pública, añadido en el Modo desarrollador. Antwork, Composio, SocialClaw y Pipeboard documentan compatibilidad con ChatGPT. Un servidor local de GitHub no funciona ahí salvo que lo alojes tú."
+    answer: "ChatGPT se conecta a servidores MCP remotos, así que necesitas un servidor alojado con URL pública, añadido en el Modo desarrollador. Antwork se salta ese paso porque es una app oficial del directorio de ChatGPT; Composio, SocialClaw y Pipeboard documentan compatibilidad con ChatGPT. Un servidor local de GitHub no funciona ahí salvo que lo alojes tú."
   - question: "¿Puede un servidor MCP de Facebook responder mensajes de Messenger?"
     answer: "Algunos sí. El permiso pages_messaging de Meta permite a una app 'manage and access Page conversations' (gestionar las conversaciones de la Página), y su política da a las empresas 'up to 24 hours to respond to a user' (hasta 24 horas para responder), con etiquetas de mensaje solo para casos aprobados a partir de ahí. Composio, Zernio, Ayrshare y HagaiHen/facebook-mcp-server tienen herramientas de mensajes directos. Antwork no usa Messenger, y Metricool dice que los mensajes de la bandeja no están disponibles en su MCP."
   - question: "¿Hay algún servidor MCP de Facebook gratis?"
@@ -192,7 +192,7 @@ Si buscaste "MCP de Facebook" para gestionar anuncios, las herramientas de arrib
 Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cámbiala por la de tu proveedor.
 
 - **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp`, inicia sesión y pídele a Claude que conecte Facebook; eliges tus Páginas en la propia pantalla de Facebook. La guía completa está en [cómo publicar en una Página de Facebook desde Claude](/es/automate/claude/facebook).
-- **ChatGPT:** activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí. Guía: [ChatGPT y Facebook](/es/automate/chatgpt/facebook).
+- **ChatGPT:** Antwork es una app oficial del directorio de ChatGPT: abre [su ficha](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), pulsa Connect, inicia sesión y aprueba el acceso. Para un servidor que no está en el directorio, activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí. Guía: [ChatGPT y Facebook](/es/automate/chatgpt/facebook).
 - **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y luego `/mcp` para iniciar sesión.
 - **Cursor:** añade la URL como servidor MCP remoto en los ajustes de MCP de Cursor.
 

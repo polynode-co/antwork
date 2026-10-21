@@ -849,10 +849,9 @@ function StalledStatus({ attempt }: { attempt: InstallAttempt }) {
             {t('stalledTitle', { name: attempt.clientName })}
           </span>
           <span className="font-sans text-[12.5px] text-[#5C4A1F] leading-[1.5]">
-            {/* ChatGPT fails earlier than the generic advice assumes: with
-                Developer mode off there is no + to press, so ChatGPT never
-                reaches us at all (2026-09-25: two attempts, zero requests in
-                the agent logs, then the URL opened in a browser tab). */}
+            {/* ChatGPT gets its own advice: through its app directory the
+                step that stalls is Connect on the directory listing, not a
+                server URL the generic copy talks about. */}
             {attempt.clientId === 'chatgpt'
               ? t('stalledBodyChatgpt')
               : isGeminiCli

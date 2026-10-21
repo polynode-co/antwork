@@ -5,22 +5,24 @@ import { ArrowRight, Check } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
-import { ANTWORK_MCP_URL, MCP_CLIENTS } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL, CHATGPT_APP_URL, MCP_CLIENTS } from '@/lib/mcp-install'
 
 export type ConnectCtaClient = 'claude-desktop' | 'chatgpt'
 
-/** Each app's add-connector dialog, from the same entry the in-app install panel uses. */
+/** Each app's connect target, from the same entry the in-app install panel uses. */
 function dialogFor(client: ConnectCtaClient): string {
   const install = MCP_CLIENTS.find((c) => c.id === client)?.install
   if (install?.kind === 'deeplink-copy') return install.deeplinkUrl
-  return client === 'chatgpt' ? 'https://chatgpt.com/plugins' : 'https://claude.ai/customize/connectors'
+  if (install?.kind === 'deeplink') return install.url
+  return client === 'chatgpt' ? CHATGPT_APP_URL : 'https://claude.ai/customize/connectors'
 }
 
 /**
- * The hero action on the Claude and ChatGPT pages: opens the app's add-connector
- * dialog (claude.ai's "Add custom connector", ChatGPT's create-app form) with
- * the server URL already on the clipboard, the same handoff the in-app install
- * panel does.
+ * The hero action on the Claude and ChatGPT pages. For Claude it opens
+ * claude.ai's "Add custom connector" dialog with the server URL already on the
+ * clipboard, the same handoff the in-app install panel does. For ChatGPT it
+ * opens the official app's directory listing, which has its own Connect
+ * button, so there is nothing to copy.
  *
  * It sent people to /login, and the login route only lands them in the app, where they still
  * have to
@@ -30,7 +32,7 @@ function dialogFor(client: ConnectCtaClient): string {
  * On a phone it only copies the URL. The Claude app can add a custom
  * connector (Settings, Connectors), but the claude.ai dialog link does not open
  * that screen, so the clipboard is the handoff and the hero's connect card says
- * where to paste it. ChatGPT's Developer mode is still web-only.
+ * where to paste it. ChatGPT's listing opens on a phone too.
  */
 export function ConnectCta({
   client,
@@ -48,6 +50,10 @@ export function ConnectCta({
   const [copied, setCopied] = useState(false)
 
   const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (client === 'chatgpt') {
+      trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, { client_id: client, method: 'deeplink', surface })
+      return
+    }
     const phone = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
     trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, {
       client_id: client,

@@ -1,18 +1,19 @@
 import React from 'react'
-import { Info, Smartphone } from 'lucide-react'
+import { Smartphone } from 'lucide-react'
 import { CopyButton } from '@/components/docs/copy-button'
 import { ConnectCta } from '@/components/automate/connect-cta'
-import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import type { AutomationLocale } from '@/lib/automation-pages'
 
 /**
  * Everything needed to connect Claude or ChatGPT, in the hero.
  *
- * Their setup is a dialog to open and two values to paste, so the reader
- * should not have to scroll to a steps section to find what to paste. Same
- * facts as the `aiNative.mcpInstall.<client>` steps the install panel shows
- * (dialog path, field names, the Developer mode switch); the long versions
- * stay in the setup band below for anyone who gets stuck.
+ * Claude's setup is a dialog to open and two values to paste, so the reader
+ * should not have to scroll to a steps section to find what to paste.
+ * ChatGPT's is the official app's directory listing and a Connect button, so
+ * it has nothing to paste. Same facts as the `aiNative.mcpInstall.<client>`
+ * steps the install panel shows; the long versions stay in the setup band
+ * below for anyone who gets stuck.
  */
 
 type HeroConnectClient = 'claude-desktop' | 'chatgpt'
@@ -44,18 +45,14 @@ const L = {
       plan: 'Free plan works. It allows one custom connector.',
     },
     chatgpt: {
-      time: 'A few minutes',
-      first: 'First: in ChatGPT, Settings, Security and login, switch on Developer mode.',
-      step1: 'Open ChatGPT’s Create app form',
-      step1Note: 'Or on chatgpt.com: Plugins, +, Create app, Create MCP App. No form and no + means Developer mode is still off.',
-      open: 'Open ChatGPT',
-      urlCopied: 'URL copied, paste it in ChatGPT',
-      step2: 'Paste these, keep Authentication on OAuth',
-      step2Note: 'Name taken? Use antwork-io; it connects to the same account.',
-      step3: 'Tick the box, Create, then sign in to Antwork',
-      step3Note: 'Approve the permissions. There is no API key to copy.',
-      name: 'Name',
-      url: 'Connection URL',
+      time: 'About a minute',
+      step1: 'Open Antwork in ChatGPT',
+      step1Note: 'The official Antwork app, in ChatGPT’s app directory.',
+      open: 'Open in ChatGPT',
+      step2: 'Click Connect',
+      step2Note: 'No Developer mode, nothing to paste.',
+      step3: 'Sign in to Antwork and approve',
+      step3Note: 'There is no API key to copy. Then pick Antwork in a chat and ask for a post.',
     },
   },
   es: {
@@ -78,18 +75,14 @@ const L = {
       plan: 'Funciona con el plan gratuito, que permite un conector personalizado.',
     },
     chatgpt: {
-      time: 'Unos minutos',
-      first: 'Antes: en ChatGPT, Ajustes, Seguridad e inicio de sesión, activa el Modo Desarrollador.',
-      step1: 'Abre el formulario Create app de ChatGPT',
-      step1Note: 'O en chatgpt.com: Plugins, +, Create app, Create MCP App. Si no aparece el formulario ni el +, el Modo Desarrollador sigue desactivado.',
-      open: 'Abrir ChatGPT',
-      urlCopied: 'URL copiada, pégala en ChatGPT',
-      step2: 'Pega esto y deja la autenticación en OAuth',
-      step2Note: '¿Nombre en uso? Usa antwork-io; se conecta a la misma cuenta.',
-      step3: 'Marca la casilla, Crear, e inicia sesión en Antwork',
-      step3Note: 'Aprueba los permisos. No hay ninguna clave de API que copiar.',
-      name: 'Nombre',
-      url: 'URL de conexión',
+      time: 'Un minuto',
+      step1: 'Abre Antwork en ChatGPT',
+      step1Note: 'La app oficial de Antwork, en el directorio de apps de ChatGPT.',
+      open: 'Abrir en ChatGPT',
+      step2: 'Pulsa Conectar',
+      step2Note: 'Sin Modo Desarrollador y sin nada que pegar.',
+      step3: 'Inicia sesión en Antwork y aprueba',
+      step3Note: 'No hay ninguna clave de API que copiar. Después elige Antwork en un chat y pide un post.',
     },
   },
 } as const
@@ -107,8 +100,8 @@ export function HeroConnect({
   const isClaude = client === 'claude-desktop'
   const c = isClaude ? t.claude : t.chatgpt
   const fields = [
-    { label: c.name, value: isClaude ? CLAUDE_NAME : ANTWORK_MCP_NAME },
-    { label: c.url, value: ANTWORK_MCP_URL },
+    { label: t.claude.name, value: CLAUDE_NAME },
+    { label: t.claude.url, value: ANTWORK_MCP_URL },
   ]
 
   return (
@@ -118,32 +111,27 @@ export function HeroConnect({
         <span className="font-mono text-[10px] tracking-[0.08em] uppercase text-ink-muted">{c.time}</span>
       </div>
 
-      {!isClaude && (
-        <p className="flex items-start gap-2 px-4 py-2.5 bg-flame-tint border-b border-[#F2C9A8] font-sans text-[13px] leading-[19px] text-ink">
-          <Info aria-hidden="true" className="w-4 h-4 shrink-0 mt-[1px] text-flame" strokeWidth={2} />
-          {t.chatgpt.first}
-        </p>
-      )}
-
       <ol className="flex flex-col">
         <Step n={1} title={c.step1} note={c.step1Note}>
-          <ConnectCta client={client} label={c.open} copiedLabel={c.urlCopied} surface={surface} size="sm" />
+          <ConnectCta client={client} label={c.open} copiedLabel={isClaude ? t.claude.urlCopied : c.open} surface={surface} size="sm" />
         </Step>
         <Step n={2} title={c.step2} note={c.step2Note}>
-          <dl className="flex flex-col gap-1.5">
-            {fields.map((f) => (
-              <div
-                key={f.label}
-                className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[92px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 pl-3 pr-2 py-1.5 bg-band border border-rule rounded-[4px]"
-              >
-                {/* Above the value on a phone, beside it from `sm`: the URL is
-                    26 characters of mono and breaks mid-word in a 92px-shy row. */}
-                <dt className="col-span-2 sm:col-span-1 font-mono text-[10.5px] text-ink-muted">{f.label}</dt>
-                <dd className="min-w-0 break-all font-mono text-[12.5px] text-ink">{f.value}</dd>
-                <CopyButton value={f.value} label={t.copy} copiedLabel={t.copied} iconOnly className="p-1 text-ink-soft hover:text-ink" />
-              </div>
-            ))}
-          </dl>
+          {isClaude && (
+            <dl className="flex flex-col gap-1.5">
+              {fields.map((f) => (
+                <div
+                  key={f.label}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[92px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 pl-3 pr-2 py-1.5 bg-band border border-rule rounded-[4px]"
+                >
+                  {/* Above the value on a phone, beside it from `sm`: the URL is
+                      26 characters of mono and breaks mid-word in a 92px-shy row. */}
+                  <dt className="col-span-2 sm:col-span-1 font-mono text-[10.5px] text-ink-muted">{f.label}</dt>
+                  <dd className="min-w-0 break-all font-mono text-[12.5px] text-ink">{f.value}</dd>
+                  <CopyButton value={f.value} label={t.copy} copiedLabel={t.copied} iconOnly className="p-1 text-ink-soft hover:text-ink" />
+                </div>
+              ))}
+            </dl>
+          )}
         </Step>
         <Step n={3} title={c.step3} note={c.step3Note} />
       </ol>

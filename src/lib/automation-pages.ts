@@ -46,7 +46,7 @@ import {
   DERIVED_TITLE_LIMITS,
   type Platform,
 } from '@/lib/platforms/common/text-validations'
-import { CHATGPT_WALKTHROUGH, CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
+import { CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { getPlatformConfig } from '@/components/socials/platform-data'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 
@@ -605,25 +605,6 @@ const CLAUDE_VIDEO_BASE = {
   ] satisfies WalkthroughChapter[],
 }
 
-const CHATGPT_VIDEO_BASE = {
-  ...CHATGPT_WALKTHROUGH,
-  uploadDate: '2026-09-26',
-  // Each step starts where the narration says it, taken from the English cues
-  // in chatgpt-setup.en.vtt (test/unit/walkthrough-sync.test.ts checks them):
-  //   7.7    "First, turn on Developer mode."
-  //   15.7   "Then open Plugins, press plus,"
-  //   17.954 "and create an app with Antwork's server URL."
-  //   30.48  "ChatGPT sends you to Antwork. Check the permissions and authorize."
-  //   42.88  "Now just ask."
-  chapters: [
-    { start: 7.7, step: 'prereq' },
-    { start: 15.7, step: 1 },
-    { start: 17.954, step: 2, copyUrl: true },
-    { start: 30.48, step: 3 },
-    { start: 42.88, step: 4 },
-  ] satisfies WalkthroughChapter[],
-}
-
 export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>> = {
   openclaw: {
     en: {
@@ -739,27 +720,17 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   },
   chatgpt: {
     en: {
-      lede: 'ChatGPT reaches Antwork through an app you create in Developer mode. It takes about a minute: switch the mode on, add Antwork\'s server URL, and sign in. There is no API key at any point.',
+      lede: 'ChatGPT reaches Antwork through its official app in ChatGPT\'s app directory. It takes about a minute: open Antwork there, click Connect, and sign in. There is no API key at any point.',
       setupMessages: 'aiNative.mcpInstall.chatgpt',
       steps: [],
-      video: {
-        ...CHATGPT_VIDEO_BASE,
-        title: 'Connect Antwork to ChatGPT, then draft a post',
-        description: 'Turn on Developer mode, create an MCP app with Antwork\'s URL, authorize in Antwork, then ask ChatGPT for a LinkedIn post: it reads your recent posts and saves drafts in Antwork.',
-        note: 'Every screen is a real recording of ChatGPT and Antwork, made on 26 September 2026. Only the cursor, zooms and captions are added.',
-      },
       faq: [
         {
-          question: 'Why is there no + on ChatGPT\'s Plugins page?',
-          answer: 'Developer mode is off. Open Settings, then Security and login, and switch on Developer mode. The + appears on the Plugins page straight away.',
+          question: 'Where do I find Antwork in ChatGPT?',
+          answer: 'In ChatGPT\'s app directory, where Antwork is listed as an official app. Open it, click Connect, and sign in to Antwork. There is no Developer mode to switch on, no server URL to paste and no app to create.',
         },
         {
-          question: 'Which ChatGPT plans can connect Antwork?',
-          answer: 'OpenAI lists Developer mode for Plus, Pro, Business, Enterprise and Edu, on the web rather than the mobile apps. A Free account completed this setup when we tested it on 26 September 2026. On a work account your admin may have to allow it.',
-        },
-        {
-          question: 'ChatGPT says the connector name already exists. What now?',
-          answer: 'Give it another name, such as antwork-io. The name only labels the app inside ChatGPT; it connects to the same Antwork account either way.',
+          question: 'How do I use Antwork in a chat once it is connected?',
+          answer: 'Pick Antwork from the tools or app list in ChatGPT\'s composer, or mention it, and ask for a post. If the network you want is not connected yet, ask ChatGPT to connect it and approve on that platform\'s own login screen.',
         },
         {
           question: 'Will ChatGPT post anything without asking me?',
@@ -772,27 +743,17 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
     es: {
-      lede: 'ChatGPT llega a Antwork mediante una app que creas en el Modo Desarrollador. Se tarda un minuto: activas el modo, añades la URL del servidor de Antwork e inicias sesión. En ningún momento hay una clave de API.',
+      lede: 'ChatGPT llega a Antwork mediante su app oficial en el directorio de apps de ChatGPT. Se tarda un minuto: abres Antwork allí, haces clic en Connect e inicias sesión. En ningún momento hay una clave de API.',
       setupMessages: 'aiNative.mcpInstall.chatgpt',
       steps: [],
-      video: {
-        ...CHATGPT_VIDEO_BASE,
-        title: 'Conecta Antwork a ChatGPT y redacta un post',
-        description: 'Activa el Modo Desarrollador, crea una app MCP con la URL de Antwork, autoriza en Antwork y pide a ChatGPT un post de LinkedIn: lee tus posts recientes y guarda borradores en Antwork.',
-        note: 'Todas las pantallas son una grabación real de ChatGPT y Antwork, hecha el 26 de septiembre de 2026. Solo se añaden el cursor, los zooms y los rótulos. La narración es en inglés, con subtítulos en español.',
-      },
       faq: [
         {
-          question: '¿Por qué no hay + en la página de Plugins de ChatGPT?',
-          answer: 'El Modo Desarrollador está desactivado. Abre Ajustes, luego Seguridad e inicio de sesión, y activa el Modo Desarrollador. El + aparece enseguida en la página de Plugins.',
+          question: '¿Dónde encuentro Antwork en ChatGPT?',
+          answer: 'En el directorio de apps de ChatGPT, donde Antwork aparece como app oficial. Ábrela, haz clic en Connect e inicia sesión en Antwork. No hay Modo Desarrollador que activar, ni URL del servidor que pegar, ni app que crear.',
         },
         {
-          question: '¿Qué planes de ChatGPT pueden conectar Antwork?',
-          answer: 'OpenAI ofrece el Modo Desarrollador en Plus, Pro, Business, Enterprise y Edu, en la web y no en las apps móviles. Una cuenta Free completó esta configuración cuando la probamos el 26 de septiembre de 2026. En una cuenta de empresa puede que tu administrador tenga que permitirlo.',
-        },
-        {
-          question: 'ChatGPT dice que el nombre del conector ya existe. ¿Qué hago?',
-          answer: 'Ponle otro nombre, como antwork-io. El nombre solo identifica la app dentro de ChatGPT; se conecta a la misma cuenta de Antwork igualmente.',
+          question: '¿Cómo uso Antwork en un chat una vez conectada?',
+          answer: 'Elige Antwork en la lista de herramientas o apps del compositor de ChatGPT, o menciónala, y pide un post. Si la red que quieres aún no está conectada, pídele a ChatGPT que la conecte y apruébalo en la propia pantalla de inicio de sesión de esa plataforma.',
         },
         {
           question: '¿Publicará ChatGPT algo sin preguntarme?',
@@ -2389,16 +2350,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     en: {
       title: 'ChatGPT LinkedIn Integration: Post to LinkedIn From ChatGPT | Antwork',
       description:
-        'Yes, ChatGPT can post to LinkedIn. Add Antwork as an app in ChatGPT\'s Developer mode, approve LinkedIn once over OAuth, and ChatGPT drafts, schedules and publishes from the chat. No API key, no browser extension.',
+        'Yes, ChatGPT can post to LinkedIn. Connect Antwork from ChatGPT\'s app directory, approve LinkedIn once over OAuth, and ChatGPT drafts, schedules and publishes from the chat. No API key, no browser extension.',
       h1: ['Post to LinkedIn from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts your next LinkedIn post in the chat, shows it to you, and schedules or publishes it to your profile or a Page you manage once you approve.',
       answer:
-        'Yes. ChatGPT can post to LinkedIn through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and approve LinkedIn once on LinkedIn\'s own OAuth screen. From then on ChatGPT reads your recent LinkedIn posts, drafts new ones in that voice, and schedules or publishes them to your profile or a Page you manage from inside the conversation. Antwork calls LinkedIn\'s official API with the scopes you granted, so there is no API key, no browser extension and no copying drafts between tabs.',
+        'Yes. ChatGPT can post to LinkedIn through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and approve LinkedIn once on LinkedIn\'s own OAuth screen. From then on ChatGPT reads your recent LinkedIn posts, drafts new ones in that voice, and schedules or publishes them to your profile or a Page you manage from inside the conversation. Antwork calls LinkedIn\'s official API with the scopes you granted, so there is no API key, no browser extension and no copying drafts between tabs.',
       boundary:
         'Antwork is a publishing app, not a prospecting one. It drafts, schedules and publishes posts, and reads the engagement on posts you own. It does not comment or reply, look up or scrape profiles, enrich leads, send connection requests, or send direct messages.',
       native:
-        'OpenAI\'s LinkedIn app for ChatGPT is for looking people up: title, company and follower count. Publishing is not part of it. ChatGPT can add other apps over MCP in Developer mode, and Antwork is one built for posting: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+        'OpenAI\'s LinkedIn app for ChatGPT is for looking people up: title, company and follower count. Publishing is not part of it. ChatGPT\'s app directory also lists Antwork, an official app built for posting: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
         {
           question: 'Can I use ChatGPT for LinkedIn?',
@@ -2413,7 +2374,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I give my LinkedIn profile to ChatGPT?',
           answer:
-            'Connect it rather than paste it. Turn on Developer mode (Settings, then Security and login), create an app in Plugins with Antwork\'s server URL, sign in to Antwork, then ask ChatGPT to connect LinkedIn. LinkedIn\'s own consent screen opens, and once you approve it ChatGPT can post to that profile. You can revoke the connection from LinkedIn at any time.',
+            'Connect it rather than paste it. Open Antwork in ChatGPT\'s app directory, click Connect and sign in to Antwork, then ask ChatGPT to connect LinkedIn. LinkedIn\'s own consent screen opens, and once you approve it ChatGPT can post to that profile. You can revoke the connection from LinkedIn at any time.',
         },
       ],
       updated: LEAF_UPDATED,
@@ -2421,16 +2382,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'ChatGPT y LinkedIn: publica en LinkedIn desde ChatGPT | Antwork',
       description:
-        'Sí, ChatGPT puede publicar en LinkedIn. Añade Antwork como app en el Modo Desarrollador de ChatGPT, aprueba LinkedIn una vez por OAuth y ChatGPT redacta, programa y publica desde el chat. Sin clave de API ni extensión.',
+        'Sí, ChatGPT puede publicar en LinkedIn. Conecta Antwork desde el directorio de apps de ChatGPT, aprueba LinkedIn una vez por OAuth y ChatGPT redacta, programa y publica desde el chat. Sin clave de API ni extensión.',
       h1: ['Publica en LinkedIn desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT redacta tu próxima publicación de LinkedIn en el chat, te la enseña y la programa o publica en tu perfil o en una Página que gestionas cuando la apruebas.',
       answer:
-        'Sí. ChatGPT puede publicar en LinkedIn a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y apruebas LinkedIn una vez en la propia pantalla de OAuth de LinkedIn. A partir de ahí ChatGPT lee tus publicaciones recientes de LinkedIn, redacta nuevas con esa voz y las programa o publica en tu perfil o en una Página que gestiones, desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos que concediste, así que no hay clave de API, ni extensión de navegador, ni copiar borradores entre pestañas.',
+        'Sí. ChatGPT puede publicar en LinkedIn a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y apruebas LinkedIn una vez en la propia pantalla de OAuth de LinkedIn. A partir de ahí ChatGPT lee tus publicaciones recientes de LinkedIn, redacta nuevas con esa voz y las programa o publica en tu perfil o en una Página que gestiones, desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos que concediste, así que no hay clave de API, ni extensión de navegador, ni copiar borradores entre pestañas.',
       boundary:
         'Antwork es una app de publicación, no de prospección. Redacta, programa y publica, y lee el engagement de las publicaciones que son tuyas. No comenta ni responde, no busca ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.',
       native:
-        'La app de LinkedIn de OpenAI para ChatGPT sirve para buscar personas: cargo, empresa y número de seguidores. Publicar no entra en lo que hace. ChatGPT puede añadir otras apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+        'La app de LinkedIn de OpenAI para ChatGPT sirve para buscar personas: cargo, empresa y número de seguidores. Publicar no entra en lo que hace. El directorio de apps de ChatGPT también incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
         {
           question: '¿Puedo usar ChatGPT para LinkedIn?',
@@ -2445,7 +2406,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo le doy mi perfil de LinkedIn a ChatGPT?',
           answer:
-            'Conéctalo en vez de pegarlo. Activa el Modo Desarrollador (Ajustes, luego Seguridad e inicio de sesión), crea una app en Plugins con la URL del servidor de Antwork, inicia sesión en Antwork y pídele a ChatGPT que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn y, al aprobarla, ChatGPT puede publicar en ese perfil. Puedes revocar la conexión desde LinkedIn cuando quieras.',
+            'Conéctalo en vez de pegarlo. Abre Antwork en el directorio de apps de ChatGPT, haz clic en Connect, inicia sesión en Antwork y pídele a ChatGPT que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn y, al aprobarla, ChatGPT puede publicar en ese perfil. Puedes revocar la conexión desde LinkedIn cuando quieras.',
         },
       ],
       updated: LEAF_UPDATED,
@@ -2462,16 +2423,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
       answer:
-        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels and Reels from inside the conversation, through Instagram\'s official publishing API. No password shared, no API key, no browser extension. Most guides to connecting ChatGPT to Instagram describe analytics connectors, which bring your Instagram numbers into the chat but do not publish; Antwork is the publishing side.',
+        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels and Reels from inside the conversation, through Instagram\'s official publishing API. No password shared, no API key, no browser extension. Most guides to connecting ChatGPT to Instagram describe analytics connectors, which bring your Instagram numbers into the chat but do not publish; Antwork is the publishing side.',
       boundary:
         'Antwork publishes and schedules to your own Instagram account and reads the engagement on your own posts. It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.',
       native:
-        'ChatGPT does not post to Instagram on its own. It can add apps over MCP in Developer mode, and Antwork is one built for publishing: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+        'ChatGPT does not post to Instagram on its own. Its app directory lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
         {
           question: 'How do I connect ChatGPT with Instagram?',
           answer:
-            'Turn on Developer mode in ChatGPT (Settings, then Security and login), open Plugins, press + and create an app with Antwork\'s server URL, then sign in to Antwork. Ask ChatGPT to connect Instagram and approve Instagram\'s login screen with your Business or Creator account. There is no API key at any point.',
+            'Open Antwork in ChatGPT\'s app directory, click Connect, then sign in to Antwork and approve the permissions. Ask ChatGPT to connect Instagram and approve Instagram\'s login screen with your Business or Creator account. There is no API key at any point.',
         },
         {
           question: 'Can ChatGPT post on Instagram for me?',
@@ -2504,16 +2465,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
       answer:
-        'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles y Reels desde la conversación, mediante la API oficial de publicación de Instagram. Sin compartir contraseña, sin clave de API y sin extensión de navegador. La mayoría de guías para conectar ChatGPT con Instagram describen conectores de analítica, que traen tus números de Instagram al chat pero no publican; Antwork es la parte que publica.',
+        'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles y Reels desde la conversación, mediante la API oficial de publicación de Instagram. Sin compartir contraseña, sin clave de API y sin extensión de navegador. La mayoría de guías para conectar ChatGPT con Instagram describen conectores de analítica, que traen tus números de Instagram al chat pero no publican; Antwork es la parte que publica.',
       boundary:
         'Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.',
       native:
-        'ChatGPT no publica en Instagram por sí solo. Puede añadir apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+        'ChatGPT no publica en Instagram por sí solo. Su directorio de apps incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
         {
           question: '¿Cómo conecto ChatGPT con Instagram?',
           answer:
-            'Activa el Modo Desarrollador en ChatGPT (Ajustes, luego Seguridad e inicio de sesión), abre Plugins, pulsa + y crea una app con la URL del servidor de Antwork; después inicia sesión en Antwork. Pídele a ChatGPT que conecte Instagram y aprueba la pantalla de inicio de sesión de Instagram con tu cuenta de Empresa o Creador. En ningún momento hay una clave de API.',
+            'Abre Antwork en el directorio de apps de ChatGPT y haz clic en Connect; después inicia sesión en Antwork y aprueba los permisos. Pídele a ChatGPT que conecte Instagram y aprueba la pantalla de inicio de sesión de Instagram con tu cuenta de Empresa o Creador. En ningún momento hay una clave de API.',
         },
         {
           question: '¿Puede ChatGPT publicar en Instagram por mí?',
@@ -2552,11 +2513,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT drafts posts in the voice of your recent ones, fits them to X\'s limit, and schedules or publishes them to your account once you approve, then shows you how they did.',
       answer:
-        'Yes. ChatGPT can post to X (formerly Twitter) through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on ChatGPT drafts posts in your voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. No API key, no browser extension, no copying drafts into x.com.',
+        'Yes. ChatGPT can post to X (formerly Twitter) through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on ChatGPT drafts posts in your voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. No API key, no browser extension, no copying drafts into x.com.',
       boundary:
         'Antwork publishes and schedules to your own X account and reads the engagement on your own posts. It does not follow, like, repost or reply on your behalf, read your direct messages, or search and scrape other accounts.',
       native:
-        'ChatGPT does not post to X on its own. It can add apps over MCP in Developer mode, and Antwork is one built for publishing: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+        'ChatGPT does not post to X on its own. Its app directory lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
         {
           question: 'Can ChatGPT post to X (Twitter) automatically?',
@@ -2566,7 +2527,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Is there a ChatGPT app for X?',
           answer:
-            'ChatGPT has no built-in way to post to X. Antwork adds one as an MCP app in Developer mode, using X\'s official API and a token you approve on X\'s own consent screen. You can revoke it from X at any time.',
+            'ChatGPT has no built-in way to post to X. Antwork adds one as an official app in ChatGPT\'s app directory, using X\'s official API and a token you approve on X\'s own consent screen. You can revoke it from X at any time.',
         },
         {
           question: 'Will ChatGPT get the X character count right?',
@@ -2584,11 +2545,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT redacta posts con la voz de los recientes, los ajusta al límite de X y los programa o publica en tu cuenta cuando los apruebas, y luego te enseña cómo han ido.',
       answer:
-        'Sí. ChatGPT puede publicar en X (antes Twitter) a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí ChatGPT redacta publicaciones con tu voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. Sin clave de API, sin extensión de navegador y sin copiar borradores en x.com.',
+        'Sí. ChatGPT puede publicar en X (antes Twitter) a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí ChatGPT redacta publicaciones con tu voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. Sin clave de API, sin extensión de navegador y sin copiar borradores en x.com.',
       boundary:
         'Antwork publica y programa en tu propia cuenta de X y lee el engagement de tus propias publicaciones. No sigue, no da me gusta, no republica ni responde en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.',
       native:
-        'ChatGPT no publica en X por sí solo. Puede añadir apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+        'ChatGPT no publica en X por sí solo. Su directorio de apps incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
         {
           question: '¿Puede ChatGPT publicar en X (Twitter) automáticamente?',
@@ -2598,7 +2559,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Hay una app de ChatGPT para X?',
           answer:
-            'ChatGPT no trae una forma de publicar en X. Antwork la añade como app MCP en el Modo Desarrollador, usando la API oficial de X y un token que apruebas en la propia pantalla de consentimiento de X. Puedes revocarlo desde X cuando quieras.',
+            'ChatGPT no trae una forma de publicar en X. Antwork la añade como app oficial en el directorio de apps de ChatGPT, usando la API oficial de X y un token que apruebas en la propia pantalla de consentimiento de X. Puedes revocarlo desde X cuando quieras.',
         },
         {
           question: '¿Contará bien ChatGPT los caracteres de X?',
@@ -2613,16 +2574,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     en: {
       title: 'ChatGPT Facebook Integration: Post to Your Facebook Page From ChatGPT | Antwork',
       description:
-        'Yes, ChatGPT can post to a Facebook Page directly, with no Zapier or Make workflow. Add Antwork as an app in ChatGPT\'s Developer mode, connect your Pages over Facebook\'s own login, and ChatGPT writes, schedules and publishes.',
+        'Yes, ChatGPT can post to a Facebook Page directly, with no Zapier or Make workflow. Connect Antwork from ChatGPT\'s app directory, connect your Pages over Facebook\'s own login, and ChatGPT writes, schedules and publishes.',
       h1: ['Post to your Facebook Page from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts Page posts in the voice of your recent ones, attaches your images or video, and schedules or publishes them to the Pages you manage once you approve. No workflow to build.',
       answer:
-        'Yes. ChatGPT can post to a Facebook Page directly through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, connect Facebook once on Facebook\'s own login screen and pick the Pages you manage. From then on ChatGPT reads your recent Page posts, writes new ones in that voice, and schedules or publishes them with images or a video from inside the conversation, through Meta\'s official Pages API. There is no Zapier or Make scenario to build, no copying drafts into Meta Business Suite, no API key and no browser extension.',
+        'Yes. ChatGPT can post to a Facebook Page directly through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, connect Facebook once on Facebook\'s own login screen and pick the Pages you manage. From then on ChatGPT reads your recent Page posts, writes new ones in that voice, and schedules or publishes them with images or a video from inside the conversation, through Meta\'s official Pages API. There is no Zapier or Make scenario to build, no copying drafts into Meta Business Suite, no API key and no browser extension.',
       boundary:
         'Antwork publishes and schedules to Facebook Pages you manage and reads the engagement on those Pages\' posts. It does not post to personal profiles or Groups, does not use Messenger or Marketplace, and does not browse or scrape other Pages or people.',
       native:
-        'ChatGPT does not post to Facebook on its own. The usual answers are a scheduler you copy the draft into, like Meta Business Suite, or a Zapier or Make workflow you build and maintain. ChatGPT can also add apps over MCP in Developer mode, and Antwork is one built for publishing: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+        'ChatGPT does not post to Facebook on its own. The usual answers are a scheduler you copy the draft into, like Meta Business Suite, or a Zapier or Make workflow you build and maintain. ChatGPT\'s app directory also lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
         {
           question: 'Can ChatGPT post to Facebook?',
@@ -2642,7 +2603,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I connect ChatGPT to Facebook?',
           answer:
-            'Turn on Developer mode in ChatGPT (Settings, then Security and login), open Plugins, press + and create an app with Antwork\'s server URL, then sign in to Antwork. Ask ChatGPT to connect Facebook; Facebook\'s own login opens, and you choose the Pages ChatGPT may post to. There is no API key at any point.',
+            'Open Antwork in ChatGPT\'s app directory, click Connect, then sign in to Antwork and approve the permissions. Ask ChatGPT to connect Facebook; Facebook\'s own login opens, and you choose the Pages ChatGPT may post to. There is no API key at any point.',
         },
       ],
       updated: LEAF_OCT10_UPDATED,
@@ -2650,16 +2611,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'ChatGPT y Facebook: publica en tu Página de Facebook desde ChatGPT | Antwork',
       description:
-        'Sí, ChatGPT puede publicar directamente en una Página de Facebook, sin flujos de Zapier ni Make. Añade Antwork como app en el Modo Desarrollador de ChatGPT, conecta tus Páginas con el inicio de sesión de Facebook y ChatGPT escribe, programa y publica.',
+        'Sí, ChatGPT puede publicar directamente en una Página de Facebook, sin flujos de Zapier ni Make. Conecta Antwork desde el directorio de apps de ChatGPT, conecta tus Páginas con el inicio de sesión de Facebook y ChatGPT escribe, programa y publica.',
       h1: ['Publica en tu Página de Facebook desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT redacta posts para tu Página con la voz de los recientes, adjunta tus imágenes o tu vídeo y los programa o publica en las Páginas que gestionas cuando los apruebas. Sin flujos que montar.',
       answer:
-        'Sí. ChatGPT puede publicar directamente en una Página de Facebook a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork, conectas Facebook una vez en la propia pantalla de inicio de sesión de Facebook y eliges las Páginas que gestionas. A partir de ahí ChatGPT lee las publicaciones recientes de tu Página, escribe nuevas con esa voz y las programa o publica con imágenes o un vídeo desde la conversación, mediante la API oficial de Páginas de Meta. No hay que montar un escenario en Zapier o Make, ni copiar borradores en Meta Business Suite, ni pegar una clave de API, ni instalar una extensión de navegador.',
+        'Sí. ChatGPT puede publicar directamente en una Página de Facebook a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork, conectas Facebook una vez en la propia pantalla de inicio de sesión de Facebook y eliges las Páginas que gestionas. A partir de ahí ChatGPT lee las publicaciones recientes de tu Página, escribe nuevas con esa voz y las programa o publica con imágenes o un vídeo desde la conversación, mediante la API oficial de Páginas de Meta. No hay que montar un escenario en Zapier o Make, ni copiar borradores en Meta Business Suite, ni pegar una clave de API, ni instalar una extensión de navegador.',
       boundary:
         'Antwork publica y programa en las Páginas de Facebook que gestionas y lee el engagement de sus publicaciones. No publica en perfiles personales ni en Grupos, no usa Messenger ni Marketplace, y no navega ni extrae datos de otras Páginas o personas.',
       native:
-        'ChatGPT no publica en Facebook por sí solo. Las respuestas habituales son un programador donde pegas el borrador, como Meta Business Suite, o un flujo de Zapier o Make que montas y mantienes tú. ChatGPT también puede añadir apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+        'ChatGPT no publica en Facebook por sí solo. Las respuestas habituales son un programador donde pegas el borrador, como Meta Business Suite, o un flujo de Zapier o Make que montas y mantienes tú. El directorio de apps de ChatGPT también incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
         {
           question: '¿Puede ChatGPT publicar en Facebook?',
@@ -2679,7 +2640,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo conecto ChatGPT con Facebook?',
           answer:
-            'Activa el Modo Desarrollador en ChatGPT (Ajustes, luego Seguridad e inicio de sesión), abre Plugins, pulsa + y crea una app con la URL del servidor de Antwork; después inicia sesión en Antwork. Pídele a ChatGPT que conecte Facebook: se abre el propio inicio de sesión de Facebook y eliges las Páginas en las que ChatGPT puede publicar. En ningún momento hay una clave de API.',
+            'Abre Antwork en el directorio de apps de ChatGPT y haz clic en Connect; después inicia sesión en Antwork y aprueba los permisos. Pídele a ChatGPT que conecte Facebook: se abre el propio inicio de sesión de Facebook y eliges las Páginas en las que ChatGPT puede publicar. En ningún momento hay una clave de API.',
         },
       ],
       updated: LEAF_OCT10_UPDATED,

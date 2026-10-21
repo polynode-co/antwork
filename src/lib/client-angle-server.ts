@@ -20,9 +20,11 @@ export async function resolveClientAngle(client: string, locale: AutomationLocal
       ? { title: t('prereqLabel'), body: t('prereqShort') }
       : { title: t(`step${step}Title`), body: t(`step${step}`), ...(copyUrl ? { copyUrl } : {}) }
   );
+  // A client without a prerequisite (ChatGPT, through its app) has no `prereqLabel`.
+  const prerequisite = t.has('prereqLabel') ? `${t('prereqLabel')}. ${t('prereqDetail')}` : undefined;
   return {
     ...angle,
-    prerequisite: `${t('prereqLabel')}. ${t('prereqDetail')}`,
+    ...(prerequisite ? { prerequisite } : {}),
     steps,
     ...(guideSteps ? { guideSteps } : {}),
   };

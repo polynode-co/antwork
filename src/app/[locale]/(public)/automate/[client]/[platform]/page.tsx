@@ -166,10 +166,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const groups = platformAngle.promptGroups
   const steps = clientAngle.guideSteps ?? clientAngle.steps
-  // The cards fit four to a row. ChatGPT's setup is five steps (Developer
-  // mode first), so on this page the URL step absorbs the one after it. The
-  // source steps stay as they are: the install modal and the hub's video
-  // chapters read them too.
+  // The cards fit four to a row. A setup longer than that has its URL step
+  // absorb the one after it on this page. The source steps stay as they are:
+  // the install modal and the hub's video chapters read them too.
   const cardSteps = steps.length > 4 ? mergeAfterUrlStep(steps, t.mergedUrlTitle) : steps
   const related = relatedLeaves(client, platform, l)
   const answerBody = leaf.answer.replace(/^(Yes|Sí)\.\s*/, '')
@@ -221,8 +220,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         }
         cta={{
           // Into the setup itself, never /login: the connector's OAuth step is
-          // where the account gets made. Claude and ChatGPT both open their
-          // add-connector form with the URL copied.
+          // where the account gets made. Claude opens its add-connector form
+          // with the URL copied; ChatGPT opens the official app's listing.
           href: '#connect',
           label: t.ctaButton(c.name, p.displayName),
           secondary: { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },

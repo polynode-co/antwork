@@ -3,7 +3,7 @@ title: "Los mejores servidores MCP de LinkedIn en 2026: 12 comparados por lo que
 seoTitle: "Mejores servidores MCP de LinkedIn en 2026 (12 comparados)"
 description: "No existe un servidor MCP oficial de LinkedIn. Revisamos 12 de terceros con su propia documentación y las reglas de la API de LinkedIn: cuáles publican, cuáles hacen scraping y cuáles ponen en riesgo tu cuenta."
 date: "2026-09-26"
-updated: "2026-10-05"
+updated: "2026-10-21"
 author: "Iker G."
 tags: ["LinkedIn MCP", "MCP", "LinkedIn", "Claude", "ChatGPT"]
 shortTitle: "Servidores MCP de LinkedIn"
@@ -48,7 +48,7 @@ faqs:
   - question: "¿Puede un servidor MCP de LinkedIn publicar en una página de empresa?"
     answer: "Solo si la app de LinkedIn del proveedor tiene el permiso w_organization_social, que forma parte de la Community Management API y requiere aprobación de LinkedIn, y solo en páginas donde seas administrador o administrador de contenido. Antwork, PostMCP, Composio y Zapier indican que publican en páginas de empresa; varios otros no lo dicen."
   - question: "¿Funciona un servidor MCP de LinkedIn con ChatGPT?"
-    answer: "ChatGPT se conecta a servidores MCP remotos, no locales, así que necesitas un servidor alojado con URL pública, añadido en el Modo desarrollador. Antwork, Kalovio, Taplio, SocialClaw, Composio, Zapier y Linked API documentan compatibilidad con ChatGPT. Los servidores locales de GitHub no funcionan ahí salvo que los alojes tú."
+    answer: "ChatGPT se conecta a servidores MCP remotos, no locales, así que necesitas un servidor alojado con URL pública, añadido en el Modo desarrollador. Antwork se salta ese paso porque es una app oficial del directorio de ChatGPT; Kalovio, Taplio, SocialClaw, Composio, Zapier y Linked API documentan compatibilidad con ChatGPT. Los servidores locales de GitHub no funcionan ahí salvo que los alojes tú."
   - question: "¿Hay algún servidor MCP de LinkedIn gratis?"
     answer: "Sí. Los servidores de código abierto de GitHub son gratis, Kalovio está en beta pública gratuita, PostMCP tiene un plan gratuito de 20 publicaciones al mes, Composio tiene plan gratuito y Antwork es gratis para dos cuentas conectadas. Con los de código abierto pagas en tiempo de configuración y, con los que automatizan el navegador, en riesgo para la cuenta."
 video:
@@ -197,7 +197,7 @@ Si tu objetivo es publicar, ninguno de estos tres es la herramienta adecuada, te
 Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cámbiala por la de tu proveedor.
 
 - **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp` e inicia sesión con LinkedIn cuando te lo pida. La guía completa, con lo que Claude te enseña antes de publicar nada, está en [cómo conectar Claude a LinkedIn](/es/automate/claude/linkedin).
-- **ChatGPT:** activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí.
+- **ChatGPT:** Antwork es una app oficial del directorio de ChatGPT: abre [su ficha](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), pulsa Connect, inicia sesión y aprueba el acceso. Para un servidor que no está en el directorio, activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí.
 - **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y luego `/mcp` para iniciar sesión.
 - **Cursor:** añade la URL como servidor MCP remoto en los ajustes de MCP de Cursor.
 

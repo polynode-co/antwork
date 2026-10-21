@@ -3,7 +3,7 @@ title: "Best Facebook MCP Servers in 2026: 12 Compared for Posting to a Facebook
 seoTitle: "Best Facebook MCP Servers in 2026 (12 Compared)"
 description: "Meta's official MCP server is for ads, not Page posts. We checked 12 Facebook MCP servers against their own docs and Meta's API rules: which post to your Page, which do Reels, comments and Messenger, and what they cost."
 date: "2026-10-12"
-updated: "2026-10-12"
+updated: "2026-10-21"
 author: "Iker G."
 tags: ["Facebook MCP", "MCP", "Facebook", "Facebook Pages", "Claude", "ChatGPT"]
 shortTitle: "Facebook MCP servers"
@@ -48,7 +48,7 @@ faqs:
   - question: "Is there a Claude MCP for Facebook?"
     answer: "Not one made by Anthropic or Meta for Page posts. You add a third-party server to Claude as a custom connector (claude.ai and Claude Desktop) or with `claude mcp add` (Claude Code). Hosted OAuth servers such as Antwork, Buffer, Metricool and Postiz work in claude.ai. Ayrshare's own docs say claude.ai personal connectors cannot authenticate to its server, and local GitHub servers only run in Claude Desktop or Claude Code."
   - question: "Does a Facebook MCP server work with ChatGPT?"
-    answer: "ChatGPT connects to remote MCP servers, so you need a hosted server with a public URL, added in Developer mode. Antwork, Composio, SocialClaw and Pipeboard document ChatGPT support. A local GitHub server does not work there unless you host it yourself."
+    answer: "ChatGPT connects to remote MCP servers, so you need a hosted server with a public URL, added in Developer mode. Antwork skips that step as an official app in ChatGPT's directory; Composio, SocialClaw and Pipeboard document ChatGPT support. A local GitHub server does not work there unless you host it yourself."
   - question: "Can a Facebook MCP server reply to Messenger messages?"
     answer: "Some can. Meta's pages_messaging permission lets an app 'manage and access Page conversations', and its policy gives businesses 'up to 24 hours to respond to a user', with message tags only for approved cases after that. Composio, Zernio, Ayrshare and HagaiHen/facebook-mcp-server list direct-message tools. Antwork does not do Messenger, and Metricool says inbox messages are not available through its MCP."
   - question: "Is there a free Facebook MCP server?"
@@ -192,7 +192,7 @@ If you searched "Facebook MCP" to manage ads, the tools above are the wrong answ
 The steps are the same for any hosted server. Here they are with Antwork's URL; swap in your vendor's.
 
 - **Claude (claude.ai and Claude Desktop):** Settings → Connectors → Add custom connector, paste `https://api.antwork.io/mcp`, sign in, then ask Claude to connect Facebook and choose your Pages on Facebook's own screen. The full walkthrough is in [how to post to a Facebook Page from Claude](/automate/claude/facebook).
-- **ChatGPT:** turn on Developer mode in Settings → Security and login, open Plugins in the sidebar, click +, and paste the URL. ChatGPT only accepts remote servers, so local GitHub servers will not work here. Walkthrough: [ChatGPT to Facebook](/automate/chatgpt/facebook).
+- **ChatGPT:** Antwork is an official app in ChatGPT's directory: open [its listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), click Connect, sign in and approve. For a server that is not listed, turn on Developer mode in Settings → Security and login, open Plugins in the sidebar, click +, and paste the URL. ChatGPT only accepts remote servers, so local GitHub servers will not work here. Walkthrough: [ChatGPT to Facebook](/automate/chatgpt/facebook).
 - **Claude Code:** run `claude mcp add antwork --transport http https://api.antwork.io/mcp`, then `/mcp` to sign in.
 - **Cursor:** add the URL as a remote MCP server in Cursor's MCP settings.
 

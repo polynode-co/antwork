@@ -112,6 +112,9 @@ function InstallAction({
     return (
       <a
         href={install.url}
+        // A web link (ChatGPT's app listing) opens beside the app; an app
+        // scheme (cursor://, vscode:) hands off to the desktop app as before.
+        {...(install.url.startsWith('https://') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         onClick={() => onAttempt?.('deeplink')}
         className={raisedButtonClass('primary', 'md', 'self-start')}
       >
@@ -239,10 +242,9 @@ function DeeplinkCopyAction({
 }
 
 /**
- * The recorded setup, inline. ChatGPT needs Developer mode,
- * and the link to the hub page asked
- * them to leave the modal to find out how. The narration is English, so a
- * non-English UI turns its subtitles on.
+ * The recorded setup, inline. The link to the hub page asked people to leave
+ * the modal to find out how. The narration is English, so a non-English UI
+ * turns its subtitles on.
  */
 function WalkthroughPlayer({
   media,

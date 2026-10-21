@@ -3,7 +3,7 @@ title: "Best LinkedIn MCP Servers in 2026: 12 Compared by What They Can Actually
 seoTitle: "Best LinkedIn MCP Servers in 2026 (12 Compared)"
 description: "There is no official LinkedIn MCP server. We checked 12 third-party ones against their own docs and LinkedIn's API rules: which can post, which scrape, which risk your account."
 date: "2026-09-26"
-updated: "2026-10-05"
+updated: "2026-10-21"
 author: "Iker G."
 tags: ["LinkedIn MCP", "MCP", "LinkedIn", "Claude", "ChatGPT"]
 shortTitle: "LinkedIn MCP servers"
@@ -48,7 +48,7 @@ faqs:
   - question: "Can a LinkedIn MCP server post to a company page?"
     answer: "Only if the vendor's LinkedIn app has the w_organization_social permission, which is part of LinkedIn's Community Management API and needs LinkedIn's approval, and only for pages where you are an administrator or content admin. Antwork, PostMCP, Composio and Zapier state company-page posting; several others do not."
   - question: "Does a LinkedIn MCP server work with ChatGPT?"
-    answer: "ChatGPT connects to remote MCP servers, not local ones, so you need a hosted server with a public URL, added in Developer mode. Antwork, Kalovio, Taplio, SocialClaw, Composio, Zapier and Linked API document ChatGPT support. Local GitHub servers do not work there unless you host them yourself."
+    answer: "ChatGPT connects to remote MCP servers, not local ones, so you need a hosted server with a public URL, added in Developer mode. Antwork skips that step as an official app in ChatGPT's directory; Kalovio, Taplio, SocialClaw, Composio, Zapier and Linked API document ChatGPT support. Local GitHub servers do not work there unless you host them yourself."
   - question: "Is there a free LinkedIn MCP server?"
     answer: "Yes. The open-source GitHub servers are free, Kalovio is in a free public beta, PostMCP has a free tier of 20 posts a month, Composio has a free plan, and Antwork is free for two connected accounts. The cost with free open-source servers is setup time, and for the browser-automation ones, account risk."
 video:
@@ -197,7 +197,7 @@ If your goal is posting, none of these three is the right tool, however many sta
 The steps are the same for any hosted server. Here they are with Antwork's URL; swap in your vendor's.
 
 - **Claude (claude.ai and Claude Desktop):** Settings → Connectors → Add custom connector, paste `https://api.antwork.io/mcp`, then sign in with LinkedIn when asked. The full walkthrough, with what Claude shows you before anything posts, is in [how to connect Claude to LinkedIn](/automate/claude/linkedin).
-- **ChatGPT:** turn on Developer mode in Settings → Security and login, open Plugins in the sidebar, click +, and paste the URL. ChatGPT only accepts remote servers, so local GitHub servers will not work here.
+- **ChatGPT:** Antwork is an official app in ChatGPT's directory: open [its listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), click Connect, sign in and approve. For a server that is not listed, turn on Developer mode in Settings → Security and login, open Plugins in the sidebar, click +, and paste the URL. ChatGPT only accepts remote servers, so local GitHub servers will not work here.
 - **Claude Code:** run `claude mcp add antwork --transport http https://api.antwork.io/mcp`, then `/mcp` to sign in.
 - **Cursor:** add the URL as a remote MCP server in Cursor's MCP settings.
 

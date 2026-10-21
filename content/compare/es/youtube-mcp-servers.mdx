@@ -3,7 +3,7 @@ title: "Los mejores servidores MCP de YouTube en 2026: 12 comparados según si s
 seoTitle: "Mejores servidores MCP de YouTube en 2026 (12 comparados)"
 description: "No encontramos un servidor MCP oficial de YouTube, así que revisamos 12 de terceros con su propia documentación y las reglas de la API de YouTube: cuáles suben vídeos, cuáles solo leen transcripciones y cuáles necesitan tu propio proyecto de Google Cloud."
 date: "2026-10-13"
-updated: "2026-10-13"
+updated: "2026-10-21"
 author: "Iker G."
 tags: ["MCP de YouTube", "MCP", "YouTube", "Claude", "ChatGPT"]
 shortTitle: "Servidores MCP de YouTube"
@@ -49,7 +49,7 @@ faqs:
   - question: "¿Los vídeos subidos desde un servidor MCP quedan en privado?"
     answer: "Ya no. La documentación de videos.insert de Google, actualizada el 8 de octubre de 2026, dice que los vídeos subidos desde proyectos no verificados no quedan restringidos al modo privado. Si no indicas la privacidad, el vídeo se publica como público por defecto, aunque algunas subidas pueden quedar en privado según los ajustes de la cuenta del creador."
   - question: "¿Puedo subir a YouTube desde Claude o ChatGPT?"
-    answer: "Sí, con un servidor alojado, porque Claude en la web y ChatGPT solo llegan a servidores MCP remotos. Añade Antwork en Claude como conector personalizado o en el modo desarrollador de ChatGPT con https://api.antwork.io/mcp, o usa Composio, Zapier, Metricool, post bridge o Postiz. Los servidores locales de GitHub funcionan en Claude Desktop, Claude Code, Cursor o VS Code."
+    answer: "Sí, con un servidor alojado, porque Claude en la web y ChatGPT solo llegan a servidores MCP remotos. Añade Antwork en Claude como conector personalizado con https://api.antwork.io/mcp o en ChatGPT desde su ficha del directorio de plugins, o usa Composio, Zapier, Metricool, post bridge o Postiz. Los servidores locales de GitHub funcionan en Claude Desktop, Claude Code, Cursor o VS Code."
   - question: "¿Hay algún servidor MCP de YouTube gratis?"
     answer: "Sí. Los seis servidores de GitHub de esta página son gratis con licencia MIT; el coste es el tiempo de configuración y tu propio proyecto de Google Cloud en los que suben vídeos. Antwork es gratis para dos cuentas conectadas, y Metricool dice que su MCP funciona en su plan Free."
 published: true
@@ -113,7 +113,7 @@ Tres consecuencias prácticas:
 
 <Vendor name="Antwork" docs="/es/docs/mcp" ours>
 
-Un servidor MCP alojado en `https://api.antwork.io/mcp`, que se añade a Claude como conector personalizado, a ChatGPT en modo desarrollador, o a Claude Code, Cursor y VS Code por URL. YouTube se conecta con el inicio de sesión de Google y sin proyecto de Google Cloud propio. Los vídeos y los Shorts se suben igual, horizontales o verticales, como públicos, ocultos o privados, y cada post se crea primero como borrador: publicar es un paso que pides tú. La misma cuenta publica también en LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok y Pinterest. Guía paso a paso: [Claude con YouTube](/es/automate/claude/youtube).
+Un servidor MCP alojado en `https://api.antwork.io/mcp`, que se añade a Claude como conector personalizado, a ChatGPT desde [su ficha del directorio](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), o a Claude Code, Cursor y VS Code por URL. YouTube se conecta con el inicio de sesión de Google y sin proyecto de Google Cloud propio. Los vídeos y los Shorts se suben igual, horizontales o verticales, como públicos, ocultos o privados, y cada post se crea primero como borrador: publicar es un paso que pides tú. La misma cuenta publica también en LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok y Pinterest. Guía paso a paso: [Claude con YouTube](/es/automate/claude/youtube).
 
 <Limits>Antwork limita cada vídeo a 1 GB, muy por debajo de los 256 GB de YouTube, porque la subida termina dentro de una sola petición en los servidores de Antwork. Si no indicas un título, los primeros 100 caracteres del texto se convierten en el título. Todavía no gestiona listas, comentarios ni miniaturas personalizadas.</Limits>
 
@@ -185,7 +185,7 @@ Un servidor en Python con 40 herramientas sobre las APIs de datos, Analytics y R
 ## Cómo conectar un servidor MCP de YouTube
 
 - **Alojado, en Claude:** Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor. Para Antwork es `https://api.antwork.io/mcp`.
-- **Alojado, en ChatGPT:** activa el modo desarrollador y crea una app con la URL MCP del servidor y OAuth. Mira [los mejores plugins de ChatGPT para redes sociales](/es/compare/chatgpt-plugins-social-media) para ver cuáles están en el propio directorio de ChatGPT.
+- **Alojado, en ChatGPT:** si el servidor está en el directorio de ChatGPT, como Antwork, abre [su ficha](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80) y pulsa Connect. Si no, activa el modo desarrollador y crea una app con la URL MCP del servidor y OAuth. Mira [los mejores plugins de ChatGPT para redes sociales](/es/compare/chatgpt-plugins-social-media) para ver cuáles están en el propio directorio de ChatGPT.
 - **En tu equipo:** crea un proyecto de Google Cloud, activa la API de datos de YouTube, crea un cliente OAuth y añade el servidor a Claude Desktop, Claude Code, Cursor o VS Code siguiendo su README.
 
 <TryPrompt prompt="Sube mi último vídeo a YouTube como oculto, con un título y una descripción en mi estilo de siempre. Enséñame primero el borrador." />

@@ -1036,17 +1036,17 @@
             {
               "id": "chatgpt-setup-prompt",
               "title": "ChatGPT: I pasted the setup prompt and nothing connected",
-              "body": "The setup prompt is for agents that can change their own setup, like Claude Code, Codex or Cursor. ChatGPT can't: it connects only through its own settings. On chatgpt.com in a browser (not the phone app), open Settings → Security and login and switch on Developer mode, then open Plugins, click +, choose Create app, then Create MCP App, and paste `{url}` into Connection. The ChatGPT setup guide shows each step in a short video."
+              "body": "The setup prompt is for agents that can change their own setup, like Claude Code, Codex or Cursor. ChatGPT can't: it connects through its own app directory instead. Open Antwork in ChatGPT's app directory at https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80, click Connect, then sign in to Antwork and approve the permissions. There is no URL to paste and no API key to copy. The ChatGPT setup guide has each step."
             },
             {
               "id": "chatgpt-no-plus-button",
-              "title": "ChatGPT: there's no + on the Plugins page",
-              "body": "The + only appears once Developer mode is on. In ChatGPT open Settings → Security and login and switch on Developer mode. OpenAI offers it on the web, not in the ChatGPT phone apps, so do this on chatgpt.com from a computer; on a work account your admin may have to allow it. Then open Plugins, click +, choose Create app, then Create MCP App."
+              "title": "ChatGPT: I can't find where to add Antwork",
+              "body": "Antwork is an official app in ChatGPT's app directory, so you don't need Developer mode, the + button or Create app any more. Open https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80 and click Connect, or use the Connect to ChatGPT button in Antwork, which opens the same listing. Then sign in to Antwork and approve the permissions."
             },
             {
               "id": "mcp-url-in-browser",
               "title": "I opened the MCP URL and landed on these docs",
-              "body": "`{url}` is an address for your AI client, not a web page, so opening it in a browser tab sends you here. Paste it into your client instead: the Connection field of the new app in ChatGPT, or MCP server URL in Claude's Add custom connector dialog."
+              "body": "`{url}` is an address for your AI client, not a web page, so opening it in a browser tab sends you here. Paste it into your client instead, such as MCP server URL in Claude's Add custom connector dialog. ChatGPT needs no URL: connect Antwork from ChatGPT's app directory."
             },
             {
               "id": "codex-not-signing-in",
@@ -8133,7 +8133,7 @@
       "waitingFor": "Waiting for {name} to finish connecting…",
       "stalledTitle": "Still nothing from {name}",
       "stalledBody": "Two things usually cause this: the connector was added but not authorized (finish the sign-in step in {name}), or the server URL was pasted with a character missing. Antwork keeps listening — this panel updates the moment it connects.",
-      "stalledBodyChatgpt": "ChatGPT hasn't reached Antwork yet, so the connector was never created. Check that Developer mode is on (Settings → Security and login), that you pressed + on the Plugins page at chatgpt.com, and that the URL went into ChatGPT's connection URL field, not a browser tab. If Developer mode isn't available on your plan, Claude connects in one click.",
+      "stalledBodyChatgpt": "ChatGPT hasn't reached Antwork yet, so the connection isn't finished. Check that you clicked Connect on Antwork's listing in ChatGPT's app directory, and that you then signed in to Antwork and approved the permissions. If it still doesn't connect, Claude connects in one click.",
       "stalledHelpLink": "Connection troubleshooting",
       "closeLabel": "Close",
       "optOut": {
@@ -8199,21 +8199,15 @@
         "step4": "Tell Claude what you want to post. It reads your recent posts first, drafts in your voice, and shows you exactly what it will save before it does. Drafts land in Antwork; nothing is scheduled or published until you say so."
       },
       "chatgpt": {
-        "step1": "Click Connect and we'll open ChatGPT's Create app form with the MCP server URL copied to your clipboard. You can also get there yourself on chatgpt.com: Plugins in the left sidebar, the + in the top-right corner, Create app, then Create MCP App. No form and no + means Developer mode is still off.",
-        "step2": "Name it \"antwork\", paste the MCP server URL into the Connection field (in ChatGPT, not your address bar) and leave Authentication on OAuth. If the name is taken, use another, such as \"antwork-io\".",
-        "step3": "Tick \"I understand and want to continue\", click Create, then sign in with Antwork and approve the permissions. There is no API key to copy. Then ask ChatGPT to connect your LinkedIn.",
-        "prereqLabel": "Turn on Developer mode first",
-        "prereqDetail": "In ChatGPT open Settings → Security and login and switch on Developer mode. Without it the Plugins page has no + and there is nothing to paste the URL into. OpenAI lists it for Plus, Pro, Business, Enterprise and Edu on the web (not the mobile apps), though a Free account completed this setup when we tested it on 26 September 2026. On a work account your admin may have to allow it. If you can't find the switch, Claude connects in one click instead.",
-        "prereqShort": "In ChatGPT open Settings → Security and login and switch on Developer mode. Without it the Plugins page has no +. Plans and work accounts are covered in the questions below.",
-        "step1Title": "Open ChatGPT's Create app form",
-        "step2Title": "Name it and paste the URL",
-        "step3Title": "Confirm, then authorize",
-        "walkthrough": "Watch the 1-minute walkthrough",
+        "step1": "Click Connect and we'll open Antwork's listing in ChatGPT's app directory. You can also open it yourself: https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80.",
+        "step2": "On Antwork's listing, click Connect. It's Antwork's official ChatGPT app, so there is nothing to create, name or paste.",
+        "step3": "Sign in to Antwork and approve the permissions. There is no API key to copy. Then ask ChatGPT to connect your LinkedIn.",
+        "step1Title": "Open Antwork in ChatGPT",
+        "step2Title": "Click Connect",
+        "step3Title": "Sign in and approve",
         "step4Title": "Ask for a post",
-        "step4": "Pick the app you created (antwork) in the composer and tell ChatGPT what to post. It reads your recent posts, then saves drafts in Antwork. Nothing is scheduled or published until you say so.",
-        "buttonLabel": "Connect to ChatGPT",
-        "nameLabel": "Name",
-        "urlLabel": "Connection URL"
+        "step4": "Pick Antwork from the tools in the composer and tell ChatGPT what to post. It reads your recent posts, then saves drafts in Antwork. Nothing is scheduled or published until you say so.",
+        "buttonLabel": "Connect to ChatGPT"
       },
       "windsurf": {
         "step1": "Open Windsurf → Settings → MCP servers → Edit raw config.",
@@ -9287,7 +9281,7 @@
       "title": "4. Check the post",
       "body": "Use the `id` from the response. A draft stays `draft`. A post that goes out moves to `published`, with `publishedUrl` saying where it landed, or to `failed`, with `error` saying why."
     },
-    "mcpCallout": "Would rather drive Antwork from Claude or ChatGPT? That needs no key: add `https://api.antwork.io/mcp` as a connector. The MCP server page has the steps for each client."
+    "mcpCallout": "Would rather drive Antwork from Claude or ChatGPT? That needs no key: add `https://api.antwork.io/mcp` as a connector in Claude, or connect Antwork from ChatGPT's app directory. The MCP server page has the steps for each client."
   },
   "solutionLinks": {
     "siblingsTitle": "Explore related solutions",

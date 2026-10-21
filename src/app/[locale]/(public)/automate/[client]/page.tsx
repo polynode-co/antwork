@@ -683,7 +683,7 @@ const LABELS = {
         client === 'claude-desktop'
           ? "in Claude's connector settings"
           : client === 'chatgpt'
-            ? "in ChatGPT's Developer mode"
+            ? "from ChatGPT's app directory"
             : kind === 'command'
               ? 'with one command'
               : kind === 'deeplink'
@@ -797,7 +797,7 @@ const LABELS = {
       id === 'claude-desktop'
         ? 'One connector URL'
         : id === 'chatgpt'
-          ? 'One app in Developer mode'
+          ? 'The official ChatGPT app'
           : kind === 'command'
             ? 'One command'
             : kind === 'deeplink'
@@ -868,7 +868,7 @@ const LABELS = {
         client === 'claude-desktop'
           ? 'en los ajustes de conectores de Claude'
           : client === 'chatgpt'
-            ? 'en el Modo Desarrollador de ChatGPT'
+            ? 'desde el directorio de apps de ChatGPT'
             : kind === 'command'
               ? 'con un comando'
               : kind === 'deeplink'
@@ -982,7 +982,7 @@ const LABELS = {
       id === 'claude-desktop'
         ? 'Una URL de conector'
         : id === 'chatgpt'
-          ? 'Una app en Modo Desarrollador'
+          ? 'La app oficial de ChatGPT'
           : kind === 'command'
             ? 'Un comando'
             : kind === 'deeplink'
