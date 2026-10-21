@@ -118,9 +118,7 @@
             "height": 1080
           },
           "maxItemsPerPost": 9,
-          "canMixWith": [
-            "document"
-          ],
+          "canMixWith": [],
           "required": false
         },
         "video": {
@@ -155,14 +153,12 @@
           "maxSizeBytes": 104857600,
           "maxSizeHuman": "100 MB",
           "maxItemsPerPost": 1,
-          "canMixWith": [
-            "image"
-          ],
+          "canMixWith": [],
           "required": false
         }
       },
       "canMixImageAndVideo": false,
-      "canMixDocumentWithMedia": true,
+      "canMixDocumentWithMedia": false,
       "maxTotalItems": 9
     },
     "facebook": {

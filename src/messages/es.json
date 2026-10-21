@@ -3993,6 +3993,7 @@
       "requiresVideoWrongMedia": "Adjunta un vídeo. {platform} solo publica vídeos y lo adjuntado no lo es.",
       "photosAndVideo": "Las publicaciones de {platform} llevan fotos o un vídeo, no ambos. Quita el vídeo o las fotos.",
       "multipleVideos": "Las publicaciones de {platform} llevan fotos o un vídeo, y esta tiene {count} vídeos. Deja solo uno.",
+      "documentAndMedia": "Las publicaciones de {platform} llevan un PDF solo, sin fotos ni vídeo. Quita el PDF o el resto de archivos.",
       "requiresImageOrVideo": "Adjunta una imagen o un vídeo. {platform} no publica solo texto.",
       "requiresMediaWrongMedia": "{platform} no puede publicar el archivo adjunto. Adjunta una imagen o un vídeo.",
       "unknownPlatform": "Plataforma desconocida",

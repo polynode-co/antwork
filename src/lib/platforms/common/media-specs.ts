@@ -677,7 +677,8 @@ export function findUnsupportedMediaForPlatform(
 /** Why a post's attachments cannot go out together on a `photosOrOneVideo` platform. */
 export type MediaMixProblem =
   | { kind: 'photos_and_video'; videoCount: number; photoCount: number }
-  | { kind: 'multiple_videos'; videoCount: number; photoCount: number };
+  | { kind: 'multiple_videos'; videoCount: number; photoCount: number }
+  | { kind: 'document_and_media'; videoCount: number; photoCount: number };
 
 /**
  * The attachment combination a `photosOrOneVideo` platform cannot publish, or null.
@@ -697,11 +698,17 @@ export function findMediaMixProblem(
   mediaTypes: Array<MediaType | null | undefined>,
 ): MediaMixProblem | null {
   const key = platform.toLowerCase();
-  if (!(rules.photosOrOneVideo as string[]).includes(key)) return null;
   const specs = getPlatformSpecs(key);
   if (!specs) return null;
   const videoCount = mediaTypes.filter(t => t === 'video').length;
   const photoCount = mediaTypes.filter(t => t === 'image' || t === 'gif').length;
+  // A LinkedIn PDF carousel is its own post type: the publisher sends the
+  // document alone, so photos or a video beside it used to vanish silently.
+  const documentCount = mediaTypes.filter(t => t === 'document').length;
+  if (specs.mediaTypes.document && !specs.canMixDocumentWithMedia && documentCount > 0 && photoCount + videoCount > 0) {
+    return { kind: 'document_and_media', videoCount, photoCount };
+  }
+  if (!(rules.photosOrOneVideo as string[]).includes(key)) return null;
   if (!specs.canMixImageAndVideo && videoCount > 0 && photoCount > 0) {
     return { kind: 'photos_and_video', videoCount, photoCount };
   }
@@ -736,10 +743,13 @@ export function findMediaMixProblemForUrls(platform: string, mediaUrls: string[]
 /**
  * The English refusal for a mix problem. Server surfaces (posts/create, the
  * publisher) speak English; the composer has its own translated copy under
- * `compose.validation.photosAndVideo` / `multipleVideos`.
+ * `compose.validation.photosAndVideo` / `multipleVideos` / `documentAndMedia`.
  */
 export function mediaMixMessage(platform: string, problem: MediaMixProblem): string {
   const name = getPlatformSpecs(platform)?.displayName ?? platform;
+  if (problem.kind === 'document_and_media') {
+    return `${name} posts take a PDF on its own, not with photos or a video. Remove the PDF or the other media.`;
+  }
   if (problem.kind === 'photos_and_video') {
     return `${name} posts take photos or one video, not both. Remove the video or the photos.`;
   }

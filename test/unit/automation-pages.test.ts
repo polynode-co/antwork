@@ -128,7 +128,7 @@ describe('numbers are derived, never typed', () => {
     // LinkedIn is the only supported platform that takes a document.
     expect(types).toContain('document')
     expect(facts.canMixImageAndVideo).toBe(false)
-    expect(facts.canMixDocumentWithMedia).toBe(true)
+    expect(facts.canMixDocumentWithMedia).toBe(false)
     expect(facts.maxTotalItems).toBeGreaterThan(0)
   })
 })

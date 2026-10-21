@@ -434,3 +434,28 @@ class TestDraftSettingsNotice:
     @pytest.mark.parametrize("platform", ["x", "linkedin", "instagram", "youtube", "pinterest"])
     def test_other_platforms_say_nothing(self, platform):
         assert rules.draft_settings_notice(platform, {"accountId": "acc-1"}) is None
+
+
+class TestLinkedInPdfAlone:
+    """A LinkedIn PDF carousel publishes the document alone, so photos or a
+    video beside it were dropped with no error. Same rule as media-specs.ts."""
+
+    PDF = "https://firebasestorage.googleapis.com/v0/b/x/o/workspaces%2Fw%2Fmedia%2Fdeck.pdf?alt=media"
+
+    def test_pdf_with_photos_is_blocked(self):
+        err = rules.check_media_for_publish("linkedin", [self.PDF, IMAGE])
+        assert err["error"] == "unsupported_media"
+        assert err["mediaMix"] == "document_and_media"
+        assert err["message"] == (
+            "LinkedIn posts take a PDF on its own, not with photos or a video. "
+            "Remove the PDF or the other media."
+        )
+
+    def test_pdf_with_a_video_is_blocked(self):
+        err = rules.check_media_for_publish("linkedin", [FIREBASE_VIDEO, self.PDF])
+        assert err["mediaMix"] == "document_and_media"
+
+    def test_pdf_alone_and_photos_alone_are_fine(self):
+        assert rules.check_media_for_publish("linkedin", [self.PDF]) is None
+        assert rules.check_media_for_publish("linkedin", [IMAGE, IMAGE]) is None
+

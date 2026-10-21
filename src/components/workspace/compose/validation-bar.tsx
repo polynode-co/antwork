@@ -311,9 +311,11 @@ export function ValidationBar({
         const mix = findMediaMixProblemForUrls(platformName, mediaUrls)
         if (mix) {
           mediaValid = false
-          mediaError = mix.kind === 'photos_and_video'
-            ? t('photosAndVideo', { platform: displayName })
-            : t('multipleVideos', { platform: displayName, count: mix.videoCount })
+          mediaError = mix.kind === 'document_and_media'
+            ? t('documentAndMedia', { platform: displayName })
+            : mix.kind === 'photos_and_video'
+              ? t('photosAndVideo', { platform: displayName })
+              : t('multipleVideos', { platform: displayName, count: mix.videoCount })
         }
       }
 

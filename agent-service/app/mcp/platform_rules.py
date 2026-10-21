@@ -65,6 +65,7 @@ def _derive_media_rules() -> dict[str, dict]:
             "maxTotalItems": spec["maxTotalItems"],
             "maxVideoSeconds": media_types.get("video", {}).get("maxDurationSeconds"),
             "canMixImageAndVideo": spec.get("canMixImageAndVideo", True),
+            "canMixDocumentWithMedia": spec.get("canMixDocumentWithMedia", True),
             "maxVideoItems": media_types.get("video", {}).get("maxItemsPerPost"),
         }
     return derived
@@ -278,7 +279,7 @@ def check_duration_seconds(platform: str, seconds: float | None) -> str | None:
 
 
 def media_mix_problem(platform: str, types: list[str | None]) -> dict | None:
-    """Photos with a video, or more than one video, where the platform takes neither.
+    """Photos with a video, two videos, or a PDF with other media, where the platform takes none of them.
 
     Mirrors `findMediaMixProblem` + `mediaMixMessage` (media-specs.ts), message
     included, so the composer, posts/create, the publisher and this guard all
@@ -286,14 +287,32 @@ def media_mix_problem(platform: str, types: list[str | None]) -> dict | None:
     unclassifiable media is ignored. None means OK.
     """
     key = (platform or "").lower()
-    if key not in PHOTOS_OR_ONE_VIDEO:
-        return None
     rule = PLATFORM_MEDIA_RULES.get(key)
     if not rule:
         return None
     videos = sum(1 for t in types if t == "video")
     photos = sum(1 for t in types if t in ("image", "gif"))
     name = rule["displayName"]
+    # A LinkedIn PDF carousel is its own post type: the publisher sends the
+    # document alone, so photos or a video beside it used to vanish silently.
+    documents = sum(1 for t in types if t == "document")
+    if (
+        "document" in rule["supports"]
+        and not rule["canMixDocumentWithMedia"]
+        and documents
+        and (photos or videos)
+    ):
+        return {
+            "kind": "document_and_media",
+            "videoCount": videos,
+            "photoCount": photos,
+            "message": (
+                f"{name} posts take a PDF on its own, not with photos or a video. "
+                "Remove the PDF or the other media."
+            ),
+        }
+    if key not in PHOTOS_OR_ONE_VIDEO:
+        return None
     if not rule["canMixImageAndVideo"] and videos and photos:
         return {
             "kind": "photos_and_video",

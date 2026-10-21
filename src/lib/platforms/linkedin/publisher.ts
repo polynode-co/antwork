@@ -5,7 +5,13 @@ import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { ensureValidToken } from '../common/token-utils';
 import { refreshLinkedInToken } from './token';
-import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
+import {
+  isPathMediaType,
+  resolveMediaContentType,
+  extractFirebaseStorageUrl,
+  findMediaMixProblemForUrls,
+  mediaMixMessage,
+} from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
 import { truncateChars } from '../common/truncate';
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
@@ -89,6 +95,14 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
       ? `urn:li:organization:${accountIdStr}`
       : `urn:li:person:${accountIdStr}`;
   }
+
+  // A PDF carousel is its own post type on /rest/posts, so the document branch
+  // below publishes the PDF alone. Photos or a video beside it used to be
+  // uploaded and then dropped with no error. The composer, posts/create and the
+  // MCP guards refuse this already; this is the backstop for a post that
+  // reached here anyway (e.g. one scheduled before the rule changed).
+  const mix = findMediaMixProblemForUrls('linkedin', post.content?.mediaUrls ?? []);
+  if (mix) throw new PreflightRejectionError(mediaMixMessage('linkedin', mix));
 
   // Process media if available
   const imageAssets: string[] = [];
