@@ -48,8 +48,6 @@ import { ANTWORK_MCP_URL, CHATGPT_APP_URL, type McpClientId } from '@/lib/mcp-in
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
 import { FaqAccordion } from '@/components/marketing/faq-section'
-import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
-import { orbitClientCentre, orbitCopy, orbitNetworks } from '@/components/landing/v5/constellation-marks'
 
 export const revalidate = 3600
 
@@ -287,15 +285,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {/* Routing is the hub's real job: each card goes to the pair's guide
           where one exists, otherwise to the platform's rules page. */}
       <Band id="platforms" eyebrow={t.platformsEyebrow} title={t.platformsTitle(c.name)} sub={t.platformsSub}>
-        {/* The landing's orbit, centred on this app: the same eight links as
-            the cards, as one picture. The cards keep each platform's text. */}
-        <NetworkConstellation
-          centre={orbitClientCentre(client)}
-          outer={{ marks: orbitNetworks(locale, client), label: orbitCopy(locale).networksRing }}
-          captions
-          compact
-          labelGround="bg-paper"
-        />
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {platformCards.map((p) => (
             <li key={p.platform}>

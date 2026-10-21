@@ -50,15 +50,18 @@ export function orbitAgents(platform?: string): OrbitMarkData[] {
 }
 
 /**
- * The eight networks, each linking to its `/socials` page, or, given the agent
- * a page is about, to that agent × network page where one exists.
+ * The eight networks, each linking to its `/socials` page.
+ *
+ * Not used on an agent's own hub: there the platform cards already link the
+ * same eight pages with real text, so an orbit only repeated them (removed
+ * 2026-10-21).
  */
-export function orbitNetworks(locale: string, client?: string): OrbitMarkData[] {
+export function orbitNetworks(locale: string): OrbitMarkData[] {
   return ORBIT_PLATFORMS.map((p) => ({
     key: p,
     name: ORBIT_PLATFORM_NAMES[p],
     logo: getPlatformLogo(p) ?? '',
-    href: client && hasAutomationLeafPage(client, p) ? `/automate/${automationSlug(client)}/${p}` : `/socials/${p}`,
+    href: `/socials/${p}`,
     detail: pick(LANDING_V5.networks.formats[p], locale),
   }))
 }
@@ -74,12 +77,6 @@ export function orbitCopy(locale: string) {
     agentsRing: t(C.agentsRing),
     networksRing: t(C.networksRing),
   }
-}
-
-/** The mark for an MCP client, for the middle of its own hub's orbit. */
-export function orbitClientCentre(client: string): { name: string; logo: string } | undefined {
-  const meta = MCP_CLIENTS.find((c) => c.id === client)
-  return meta ? { name: meta.name, logo: meta.logo } : undefined
 }
 
 /** The mark for a network, for the middle of its own page's orbit. */
