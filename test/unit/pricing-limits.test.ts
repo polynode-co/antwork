@@ -39,7 +39,11 @@ const CALCULATOR = readFileSync(
   'utf8'
 )
 const LANDING = readFileSync(
-  join(process.cwd(), 'src/components/landing/ai-native/pricing.tsx'),
+  join(process.cwd(), 'src/components/landing/v5/landing-v5.tsx'),
+  'utf8'
+)
+const LANDING_COPY = readFileSync(
+  join(process.cwd(), 'src/components/landing/v5/landing-v5-content.ts'),
   'utf8'
 )
 const TERRAFORM = readFileSync(join(process.cwd(), 'terraform/app/stripe.tf'), 'utf8')
@@ -59,27 +63,29 @@ describe('the advertised price is the charged price', () => {
     for (const [name, source] of [
       ['calculator', CALCULATOR],
       ['landing', LANDING],
+      ['landing copy', LANDING_COPY],
     ] as const) {
       expect(`${name}: ${/\$\{?5\}?\s*\/?\s*(month|mo\b)/.test(source)}`).toBe(`${name}: false`)
     }
   })
 
-  it('is stated once, by the landing rendering the same calculator', () => {
+  it('is filled into the landing from the same constants', () => {
     // The landing previously restated the price in its own markup, and twice it
     // drifted: the Free/Pro tier cards outlived the tiers, and the card that
     // replaced them still offered an upgrade "when you outgrow the free tier"
-    // months after the tiers were deleted. Rendering the real component is what
-    // stops that recurring, so it is the thing pinned here.
-    expect(LANDING).toContain('PricingCalculator')
-    expect(LANDING).toContain('usePricingCalculatorLabels')
+    // months after the tiers were deleted. The agentic landing shows plan
+    // columns again, so what is pinned is that its numbers are tokens filled
+    // from the constants the calculator and the server use, never typed.
+    expect(LANDING).toContain('ACCOUNT_PRICE_USD')
+    expect(LANDING).toContain('FREE_ACCOUNT_ALLOWANCE')
+    expect(LANDING_COPY).toContain('{price}')
+    expect(LANDING_COPY).toContain('{free}')
   })
 })
 
 describe('the advertised allowance is the enforced allowance', () => {
   it('comes from plan-limits on every surface that shows it', () => {
-    // The landing is absent on purpose: it renders the calculator rather than
-    // its own copy of the number, which the test above pins.
-    for (const source of [PAGE, CALCULATOR]) {
+    for (const source of [PAGE, CALCULATOR, LANDING]) {
       expect(source).toContain('FREE_ACCOUNT_ALLOWANCE')
     }
   })

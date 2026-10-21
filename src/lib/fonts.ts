@@ -19,7 +19,7 @@ import localFont from 'next/font/local'
  * subset, which is what the old config requested and which covers every accented
  * character in both locales (`ñ á é í ó ú ü ¿ ¡` all live in U+0000-00FF).
  *
- * All three families are variable fonts, so each is a single file spanning its
+ * All four families are variable fonts, so each is a single file spanning its
  * whole weight axis rather than one file per weight. Google's own CSS confirms
  * this: requesting IBM Plex Sans at 400/500/600/700 returns four `@font-face`
  * blocks that all point at the *same* woff2.
@@ -54,4 +54,14 @@ export const ibmPlexSans = localFont({
   display: 'optional',
   preload: true,
   variable: '--font-ibm-plex-sans',
+})
+
+// The landing's display face: the hero headline, set heavy and tight.
+export const plusJakartaSans = localFont({
+  src: '../fonts/plus-jakarta-sans-latin-variable.woff2',
+  weight: '200 800',
+  style: 'normal',
+  display: 'optional',
+  preload: true,
+  variable: '--font-plus-jakarta-sans',
 })
