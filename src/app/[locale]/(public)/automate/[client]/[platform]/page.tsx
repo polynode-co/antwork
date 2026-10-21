@@ -159,7 +159,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const title = leaf.h1.filter(Boolean).join(' ')
 
-  const faq = buildFaq(l, c.name, p.displayName, p.textLimit, leaf)
+  const faq = buildFaq(l, c.name, p.displayName, p.textLimit, leaf, client === 'chatgpt')
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
 
   const sampleDraft = t.sampleDraft()
@@ -176,6 +176,13 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const answerBody = leaf.answer.replace(/^(Yes|Sí)\.\s*/, '')
 
   const videoOnly = isHeroConnectClient(client) && !!guide
+  // ChatGPT connects through its official app: the hero card already shows the
+  // whole setup (open the listing, click Connect, sign in), and there is no
+  // walkthrough video. A setup band would only repeat the card, and a "See the
+  // setup" button would only scroll to that repeat, so neither renders.
+  const setupInHeroOnly = isHeroConnectClient(client) && !guide
+  // Official app listing instead of a pasted server URL.
+  const viaAppDirectory = client === 'chatgpt'
   // Claude's v3 setup card (phone steps, sticky bar, return tracker).
   const claudeSetup = claudeAiSetupHref(client) !== null
   // Everyone else's phone bar: the hero's own primary, pinned to the bottom.
@@ -230,7 +237,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           // with the URL copied; ChatGPT opens the official app's listing.
           href: automateHeroHref(client, 'leaf'),
           label: t.ctaButton(c.name, p.displayName),
-          secondary: { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
+          secondary: setupInHeroOnly ? undefined : { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
           // On a phone the setup card and its sticky bar carry the action.
           hideOnPhone: claudeSetup,
           stickyOnPhone: phoneBar !== null,
@@ -322,6 +329,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </div>
       </Band2>
 
+      {setupInHeroOnly ? null : (
+        <>
       {/* Setup: the "how" intent, as cards you can follow in one glance. The
           step that needs the server URL carries it with a Copy button; the
           last one shows a first prompt. */}
@@ -405,6 +414,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </div>
         ) : null}
       </Band2>
+        </>
+      )}
 
       {/* What to ask: three jobs, three prompts each, every one copyable. */}
       <Band2 id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle(c.name)} sub={t.promptsSub(c.name)} alt>
@@ -473,7 +484,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 {col}
               </span>
               <dl className="flex flex-col">
-                {t.optionsRows(c.name, platform === 'linkedin').map((row) => (
+                {t.optionsRows(c.name, platform === 'linkedin', viaAppDirectory).map((row) => (
                   <div key={row[0]} className="flex flex-col gap-0.5 px-4 py-2.5 border-t border-rule first:border-t-0">
                     <dt className="font-mono text-[10.5px] font-semibold tracking-[0.04em] text-[#8C857D]">{row[0]}</dt>
                     <dd className={cn('flex items-center gap-2 font-sans text-[14px] leading-[20px] text-ink', ci === 0 && 'font-semibold')}>
@@ -503,7 +514,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               </tr>
             </thead>
             <tbody>
-              {t.optionsRows(c.name, platform === 'linkedin').map((row) => (
+              {t.optionsRows(c.name, platform === 'linkedin', viaAppDirectory).map((row) => (
                 <tr key={row[0]}>
                   <th scope="row" className="px-[18px] py-[13px] bg-band border-t border-rule font-mono text-[11.5px] font-semibold tracking-[0.03em] text-[#8C857D] align-middle">
                     {row[0]}
@@ -938,9 +949,9 @@ const LABELS = {
     plainNote: 'Hashtags and links count toward the limit.',
     optionsTitle: (c: string, p: string) => `Three ways to get ${c} posting to ${p}`,
     optionsCols: ['Antwork connector', 'An automation tool', 'Build your own'],
-    optionsRows: (c: string, isLinkedin: boolean) => [
+    optionsRows: (c: string, isLinkedin: boolean, viaAppDirectory = false) => [
       ['Where you ask', `In the ${c} chat`, 'In a workflow you build', 'In your own code'],
-      ['Setup', 'Paste one URL, sign in', 'Design a scenario per task', 'Developer app, API access, hosting'],
+      ['Setup', viaAppDirectory ? `Connect it from ${c}'s app directory, sign in` : 'Paste one URL, sign in', 'Design a scenario per task', 'Developer app, API access, hosting'],
       [
         'Writes in your voice',
         isLinkedin ? 'From the posts you made through it' : 'Reads your recent posts',
@@ -1120,9 +1131,9 @@ const LABELS = {
     plainNote: 'Los hashtags y enlaces cuentan para el límite.',
     optionsTitle: (c: string, p: string) => `Tres formas de que ${c} publique en ${p}`,
     optionsCols: ['Conector de Antwork', 'Una herramienta de automatización', 'Hacerlo tú'],
-    optionsRows: (c: string, isLinkedin: boolean) => [
+    optionsRows: (c: string, isLinkedin: boolean, viaAppDirectory = false) => [
       ['Dónde lo pides', `En el chat de ${c}`, 'En un flujo que construyes', 'En tu propio código'],
-      ['Configuración', 'Pegar una URL e iniciar sesión', 'Diseñar un escenario por tarea', 'App de desarrollador, acceso a la API, hosting'],
+      ['Configuración', viaAppDirectory ? `Conectarlo desde el directorio de apps de ${c} e iniciar sesión` : 'Pegar una URL e iniciar sesión', 'Diseñar un escenario por tarea', 'App de desarrollador, acceso a la API, hosting'],
       [
         'Escribe con tu voz',
         isLinkedin ? 'A partir de lo que publicaste con él' : 'Lee tus publicaciones recientes',
@@ -1206,9 +1217,10 @@ function buildFaq(
   clientName: string,
   platformName: string,
   textLimit: number,
-  leaf: LeafAngle
+  leaf: LeafAngle,
+  viaAppDirectory = false
 ): FaqItem[] {
-  const base = baseFaq(l, clientName, platformName, textLimit, leaf.native)
+  const base = baseFaq(l, clientName, platformName, textLimit, leaf.native, viaAppDirectory)
   return [...base.slice(0, 2), ...leaf.faq, ...base.slice(2)]
 }
 
@@ -1217,7 +1229,8 @@ function baseFaq(
   clientName: string,
   platformName: string,
   textLimit: number,
-  native: string
+  native: string,
+  viaAppDirectory = false
 ): FaqItem[] {
   if (l === 'es') {
     return [
@@ -1226,7 +1239,7 @@ function baseFaq(
       // ninguna parte: empezaba por las claves de API.
       {
         question: `¿Puede ${clientName} conectarse a ${platformName}?`,
-        answer: `Sí. Antwork es el conector: añades una URL a ${clientName}, apruebas ${platformName} una vez por OAuth y a partir de ahí ${clientName} redacta, programa y publica en tu cuenta desde el propio chat. No hay clave de API, ni extensión de navegador, ni copiar y pegar entre pestañas.`,
+        answer: `Sí. Antwork es el conector: ${viaAppDirectory ? `conectas la app oficial de Antwork desde el directorio de apps de ${clientName}` : `añades una URL a ${clientName}`}, apruebas ${platformName} una vez por OAuth y a partir de ahí ${clientName} redacta, programa y publica en tu cuenta desde el propio chat. No hay clave de API, ni extensión de navegador, ni copiar y pegar entre pestañas.`,
       },
       // Segunda porque es la objeción, no la pregunta. Quien busca "conector
       // de X para Y" se encuentra resultados que afirman que no existe uno
@@ -1264,7 +1277,7 @@ function baseFaq(
     // LinkedIn", and it used to answer that nowhere — it opened on API keys.
     {
       question: `Can ${clientName} connect to ${platformName}?`,
-      answer: `Yes. Antwork is the connector: you add one URL to ${clientName}, approve ${platformName} once over OAuth, and from then on ${clientName} drafts, schedules and publishes to your account from the chat itself. No API key, no browser extension, no copying between tabs.`,
+      answer: `Yes. Antwork is the connector: ${viaAppDirectory ? `you connect Antwork's official app from ${clientName}'s app directory` : `you add one URL to ${clientName}`}, approve ${platformName} once over OAuth, and from then on ${clientName} drafts, schedules and publishes to your account from the chat itself. No API key, no browser extension, no copying between tabs.`,
     },
     // Second because it is the objection rather than the question. Someone
     // searching "<client> <platform> connector" lands on results asserting

@@ -147,6 +147,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const rawSteps = clientAngle.guideSteps ?? clientAngle.steps
   const steps = rawSteps.length > 4 ? mergeAfterUrlStep(rawSteps, t.mergedUrlTitle) : rawSteps
   const videoOnly = isHeroConnectClient(client) && !!clientAngle.video
+  // ChatGPT's official app: the hero card is the whole setup and there is no
+  // walkthrough video, so a setup band would only repeat it.
+  const setupInHeroOnly = isHeroConnectClient(client) && !clientAngle.video
   // The hero's primary, pinned to the bottom of a phone's viewport.
   const phoneBar = phoneBarFor(client, 'hub')
 
@@ -298,6 +301,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </ul>
       </Band>
 
+      {setupInHeroOnly ? null : (
+        <>
       {/* Setup, as cards. The URL step carries the server URL with Copy. */}
       <Band
         id="connect"
@@ -374,6 +379,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </div>
         ) : null}
       </Band>
+        </>
+      )}
 
       {/* Cross-account prompts: the thing a single-platform guide cannot show. */}
       <Band id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle} sub={t.promptsSub(c.name)}>
