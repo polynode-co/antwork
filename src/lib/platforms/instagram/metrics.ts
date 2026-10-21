@@ -79,6 +79,8 @@ const INSIGHT_TO_FIELD: Record<string, CumulativeMetricField> = {
 /**
  * Reel watch time is read as milliseconds. Meta's reference does not state the
  * unit (checked 2026-10-20); milliseconds is what third-party documentation of
+ * the same field gives. Not yet confirmed against a live value: check one
+ * reel's number against Instagram's own app.
  */
 const MS_PER_SECOND = 1000;
 const toStoredValue = (metric: string, value: number): number =>

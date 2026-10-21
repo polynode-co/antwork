@@ -17,7 +17,7 @@ const IG_API_VERSION = 'v23.0';
  *
  * A basic profile field, not an insight, so it needs only
  * `instagram_business_basic` (Business Login) or `instagram_basic` (Facebook
- * Login) and keeps working without the insights permission.
+ * Login), not the insights permission.
  * https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user
  */
 export async function fetchInstagramFollowers(account: SocialAccount): Promise<FollowerReading> {

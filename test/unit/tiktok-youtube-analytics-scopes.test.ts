@@ -80,9 +80,8 @@ describe('scope gating per user', () => {
     ]))
   })
 
-  it('facebook still reads the same list', () => {
-    expect(facebookConnectScopes({ userId: REVIEWER, businessAccess: false })).toContain('read_insights')
-    expect(facebookConnectScopes({ userId: OUTSIDER, businessAccess: false })).not.toContain('read_insights')
+  it('facebook asks everyone for read_insights', () => {
+    expect(facebookConnectScopes({ businessAccess: false })).toContain('read_insights')
   })
 })
 

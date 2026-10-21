@@ -13,7 +13,7 @@ import { inScopeReview } from './scope-review';
  *
  * Asking anyone outside the app's sandbox for an unapproved scope breaks the
  * consent screen, so they are requested only for the accounts in
- * `scope-review.ts`, exactly as Facebook's `read_insights` is.
+ * `scope-review.ts`.
  *
  * To ask everyone, set `TIKTOK_ANALYTICS_APPROVED` to true (or
  * delete it and the `inScopeReview` check) so everyone is asked. Accounts

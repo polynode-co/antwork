@@ -86,12 +86,12 @@ describe('follower fetchers', () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain('/me/threads_insights?metric=followers_count');
   });
 
-  it.each([400, 403])('Threads %i is awaiting permission, not an error', async (code) => {
+  it.each([
+    [400, 'platform_error'],
+    [403, 'forbidden'],
+  ])('Threads %i is an unreadable read when the permission is held', async (code, reason) => {
     jest.spyOn(global, 'fetch').mockResolvedValue(status(code));
-    expect(await fetchThreadsFollowers(account({ platform: 'threads' }))).toEqual({
-      state: 'awaiting_permission',
-      reason: 'awaiting_review',
-    });
+    expect(await fetchThreadsFollowers(account({ platform: 'threads' }))).toEqual({ state: 'unreadable', reason });
   });
 
   it('X reads public_metrics.followers_count from /2/users/me', async () => {

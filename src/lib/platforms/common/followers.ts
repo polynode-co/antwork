@@ -24,7 +24,7 @@ export type FollowerReason =
   | 'requires_scope'
   /** The owner hid it (YouTube `hiddenSubscriberCount`). */
   | 'hidden_by_owner'
-  /** The permission is not granted yet (Threads insights). */
+  /** The platform had not granted the app the permission yet (Threads insights; old snapshots). */
   | 'awaiting_review'
   | 'token_expired'
   | 'forbidden'

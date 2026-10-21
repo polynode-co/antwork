@@ -6,7 +6,7 @@
  * users), and asking anyone else for it breaks the consent screen for them. So
  * such scopes are requested only for these accounts.
  *
- * Used by `facebook-scopes.ts`, `tiktok-scopes.ts` and `youtube-scopes.ts`.
+ * Used by `tiktok-scopes.ts` and `youtube-scopes.ts`.
  */
 export const SCOPE_REVIEW_USER_IDS: ReadonlySet<string> = new Set([
   'RedactedUid03000000000000000', // review-account@example.test (platform reviewers)
