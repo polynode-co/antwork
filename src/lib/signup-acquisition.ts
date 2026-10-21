@@ -25,10 +25,13 @@ export interface SignupContext {
 }
 
 const MAX = 300
+// A sign-in link's first page carries the consent URL two encodings deep, past
+// character 300 (`signInLinkLanding`). Only its host and path are ever mailed.
+const MAX_LANDING_URL = 2000
 
-function clean(value: unknown): string | undefined {
+function clean(value: unknown, max = MAX): string | undefined {
   if (typeof value !== 'string') return undefined
-  const v = value.replace(/[\r\n\t]+/g, ' ').trim().slice(0, MAX)
+  const v = value.replace(/[\r\n\t]+/g, ' ').trim().slice(0, max)
   return v || undefined
 }
 
@@ -37,7 +40,7 @@ export function sanitizeSignupContext(raw: unknown): SignupContext {
   const o = raw as Record<string, unknown>
   return {
     referringDomain: clean(o.referringDomain),
-    landingUrl: clean(o.landingUrl),
+    landingUrl: clean(o.landingUrl, MAX_LANDING_URL),
     utmSource: clean(o.utmSource),
     utmMedium: clean(o.utmMedium),
     utmCampaign: clean(o.utmCampaign),
@@ -63,6 +66,45 @@ function matches(domain: string, needles: string[]): boolean {
   })
 }
 
+/**
+ * A first page that is our own sign-in email's link (`/verify-email`, then
+ * `/auth/finish`). The browser that opens it has usually never seen us: the
+ * person started on another device, or in a mail app's browser. Its referrer is
+ * then the mail app (`com.google.android.gm`), which is not where they came
+ * from. When the link was heading back to an AI client's consent screen, the
+ * `client_name` on that URL is: ChatGPT and Claude on a phone land here.
+ *
+ * Returns null for any other first page; `client` is null when the link went
+ * anywhere but a consent screen.
+ */
+function signInLinkLanding(landingUrl: string | undefined): { client: string | null } | null {
+  if (!landingUrl) return null
+  let url: URL
+  try {
+    url = new URL(landingUrl)
+  } catch {
+    // error-reporting: log-only — a malformed URL is classified by its referrer as before.
+    return null
+  }
+  if (!/\/(verify-email|auth\/finish)\/?$/.test(url.pathname)) return null
+  // The consent URL sits one or two links deep: continueUrl → /auth/finish?returnUrl= → /oauth/consent.
+  let current = url
+  for (let depth = 0; depth < 4; depth++) {
+    if (/\/oauth\/consent\/?$/.test(current.pathname)) {
+      return { client: clean(current.searchParams.get('client_name'))?.slice(0, 60) ?? null }
+    }
+    const next = current.searchParams.get('continueUrl') ?? current.searchParams.get('returnUrl')
+    if (!next) break
+    try {
+      current = new URL(next, url.origin)
+    } catch {
+      // error-reporting: log-only — an unreadable hop just means no client name.
+      break
+    }
+  }
+  return { client: null }
+}
+
 /** One line: the kind of source, with the domain or campaign that proves it. */
 export function describeChannel(ctx: SignupContext): string {
   if (ctx.utmSource) {
@@ -70,6 +112,13 @@ export function describeChannel(ctx: SignupContext): string {
     return `Campaign (utm: ${parts.join(' / ')})`
   }
   const domain = (ctx.referringDomain ?? '').toLowerCase().replace(/^www\./, '')
+  const signIn = signInLinkLanding(ctx.landingUrl)
+  if (signIn) {
+    const opened = domain && domain !== '$direct' ? ` opened from ${domain}` : ''
+    return signIn.client
+      ? `AI assistant (${signIn.client} connector, signed in through the email link${opened})`
+      : `Unknown (their first page was the sign-in email link${opened}, so they found us on another device or browser)`
+  }
   if (!domain) return 'Not captured (analytics blocked or not loaded)'
   if (domain === '$direct') return 'Direct (no referrer)'
   if (domain === 'antwork.io' || domain.endsWith('.antwork.io')) {
