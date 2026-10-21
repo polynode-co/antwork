@@ -142,18 +142,18 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
           label: t.ctaButton,
           secondary: { href: '#clients', label: t.heroSecondary },
         }}
+        // The landing's orbit beside the headline: every agent and every
+        // network as one picture, each mark a link into its hub or platform
+        // page. The grids below keep the per-client and per-platform text.
+        aside={
+          <NetworkConstellation
+            inner={{ marks: orbitAgents(), label: orbit.agentsRing }}
+            outer={{ marks: orbitNetworks(locale), label: orbit.networksRing }}
+            compact
+            labelGround="bg-paper"
+          />
+        }
       />
-
-      {/* The landing's orbit: every agent and every network as one picture,
-          each mark a link into its hub or platform page. The grids below keep
-          the per-client and per-platform text. */}
-      <Section title={orbit.title} meta={orbit.label} intro={orbit.sub}>
-        <NetworkConstellation
-          inner={{ marks: orbitAgents(), label: orbit.agentsRing }}
-          outer={{ marks: orbitNetworks(locale), label: orbit.networksRing }}
-          labelGround="bg-paper"
-        />
-      </Section>
 
       {/* Client grid */}
       <Section id="clients" title={t.clientsTitle} meta={t.counts(clients.length, platformCount)}>
