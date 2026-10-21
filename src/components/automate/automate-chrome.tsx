@@ -572,7 +572,7 @@ export function OnwardLinks({
   links: { href: string; label: string }[]
 }) {
   return (
-    <Band className="flex flex-col gap-4 pt-12 md:pt-16">
+    <Band className="flex flex-col gap-4 pt-12 pb-20 md:pt-16 md:pb-24">
       <div className="flex items-center gap-4">
         <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
           {label}
