@@ -1048,7 +1048,7 @@ export function ComposeCanvas({
     else setMediaSelectionDialogOpen(true)
   }, [isMobileDevice, mode])
 
-  // Deep-link focus (`?focus=media|settings|schedule`). The page asks once the
+  // Deep-link focus (`?focus=media|settings|schedule|publish`). The page asks once the
   // post is loaded; each request id is honoured once.
   const [datePickerOpenSignal, setDatePickerOpenSignal] = React.useState(0)
   const [optionsFocus, setOptionsFocus] = React.useState<{ accountId?: string; id: number } | null>(null)
@@ -1087,6 +1087,12 @@ export function ComposeCanvas({
         // review page opens, which compose renders only for this.
         setOptionsFocus({ accountId, id: focusRequest.id })
         setMobileDrawerOpen(true)
+        break
+      case 'select-post-now':
+        // "Publish now" from the chat: the rail opens on Post now, and the
+        // user's click on it is what sends. Nothing is published from here.
+        setComposeSidebarCollapsed(false)
+        onPublishModeChange?.('now')
         break
     }
     onFocusHandled?.(focusRequest.target, action !== null)

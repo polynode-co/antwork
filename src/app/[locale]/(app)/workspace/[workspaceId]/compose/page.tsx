@@ -351,6 +351,11 @@ export default function ComposePage() {
   // `?focus=` from an MCP tool's deep link: which control to open once the
   // post is in the composer (see lib/compose/compose-focus.ts).
   const [focusRequest, setFocusRequest] = useState<ComposeFocusRequest | null>(null)
+  // A `?focus=publish` link chose Post now. The draft can load more than once
+  // while the workspace settles, and every load would put back the mode it was
+  // saved with (Schedule, for a draft with a proposed time), so the choice is
+  // held here until the user picks a mode themselves.
+  const postNowFromLinkRef = React.useRef(false)
   const focusPlatformRef = React.useRef<string>('unknown')
   // The canvas acted on the focus (or found nothing it could open): drop it
   // from the URL so a reload reopens the post but not the picker, and count
@@ -398,6 +403,7 @@ export default function ComposePage() {
       // with that mount's state. A value that means nothing, or one this load
       // will not act on (a reuse, a post that cannot be edited), goes now.
       const focus = readComposeFocus(window.location.search)
+      if (focus === 'publish') postNowFromLinkRef.current = true
       const editable = post.status === 'draft' || post.status === 'scheduled' || post.status === 'failed'
       if (!focus || isReuse || !editable) {
         const cleared = withoutComposeFocus(window.location.href)
@@ -702,7 +708,7 @@ export default function ComposePage() {
         setWorkspaceMediaUrls(persistedState.workspaceMediaUrls || [])
         setSelectedPlatforms(persistedState.selectedPlatforms || [])
         setForkedTexts(persistedState.forkedTexts || {})
-        setPublishMode(persistedState.publishMode || 'now')
+        setPublishMode(postNowFromLinkRef.current ? 'now' : (persistedState.publishMode || 'now'))
         setScheduledDate(persistedState.scheduledDate || '')
         setScheduledTime(persistedState.scheduledTime || '')
         // The options and mentions travel with the unsaved copy: they were
@@ -792,7 +798,7 @@ export default function ComposePage() {
           const hours = date.getHours().toString().padStart(2, '0')
           const minutes = date.getMinutes().toString().padStart(2, '0')
           setScheduledTime(`${hours}:${minutes}`)
-          setPublishMode('schedule')
+          setPublishMode(postNowFromLinkRef.current ? 'now' : 'schedule')
         } else {
           setPublishMode('now')
           setScheduledDate('')
@@ -2277,7 +2283,12 @@ export default function ComposePage() {
   }, [lastSavedAt, nowTick, tCompose])
 
   // Wrappers that mark the post as dirty when the user actively changes sidebar settings
-  const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => { isDirtyRef.current = true; setPublishMode(mode) }, [])
+  const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => {
+    isDirtyRef.current = true
+    // The user's own pick wins over the one a publish link made.
+    if (mode === 'schedule') postNowFromLinkRef.current = false
+    setPublishMode(mode)
+  }, [])
   const dirtySetScheduledDate = useCallback((date: string) => { isDirtyRef.current = true; setScheduledDate(date) }, [])
   const dirtySetScheduledTime = useCallback((time: string) => { isDirtyRef.current = true; setScheduledTime(time) }, [])
   const handleUserTagsChange = useCallback((tags: UserTag[]) => { isDirtyRef.current = true; setUserTags(tags) }, [setUserTags])
