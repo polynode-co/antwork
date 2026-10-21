@@ -81,11 +81,11 @@ describe('reaching for the picker is countable', () => {
     expect(ANALYTICS).toContain('EVENTS.SOCIAL_PICKER_REACHED, { source }')
   })
 
-  it('reports from all three paths in', () => {
+  it('reports from both paths in', () => {
     // The sidebar widget is a navigation rather than a click — it lands here
     // with `?addAccount=1` — so it would be missed by instrumenting the
     // buttons alone.
-    for (const source of ['topbar', 'billing_strip', 'sidebar']) {
+    for (const source of ['topbar', 'sidebar']) {
       expect(PAGE).toContain(`goToPicker('${source}')`)
     }
   })

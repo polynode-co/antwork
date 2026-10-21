@@ -50,10 +50,11 @@ describe('Facebook no-Pages recovery', () => {
     expect(neutral.slice(0, 200)).toContain('onRetry({ businessAccess: false })')
   })
 
-  it('states the next account price on the platform chip, not only the tooltip', () => {
-    const chip = read('src/components/socials/social-icon-button.tsx')
-    expect(chip).toMatch(/const priceNote = priced && !comingSoon && !disabled/)
-    expect(chip).toContain('{priceNote}')
+  it('states the next account price before the platform login, not only the tooltip', () => {
+    // In prd a user went through Facebook's whole login before learning the
+    // third account cost money. The strip now stops at NextAccountDialog first.
+    const tab = read('src/components/workspace/socials-tab.tsx')
+    expect(tab).toContain('setNextAccountPlatform(platform)')
   })
 
   it('ships the copy in both locales', () => {

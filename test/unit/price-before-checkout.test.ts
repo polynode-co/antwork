@@ -10,16 +10,12 @@ import { join } from 'path'
  * paying threw away the selection and you had to pick the same accounts again.
  *
  * Three properties fix that, and each is easy to regress:
- *   1. the connect button states the next account's price, before OAuth
+ *   1. the connect strip states the next account's price, before OAuth
  *   2. the select page prices the selection where the quantity is chosen
  *   3. the selection is parked, so paying does not lose it
  */
 
 const SELECT_DIR = 'src/app/api/socials'
-const BUTTON = readFileSync(
-  join(process.cwd(), 'src/components/socials/social-icon-button.tsx'),
-  'utf8'
-)
 const TAB = readFileSync(
   join(process.cwd(), 'src/components/workspace/socials-tab.tsx'),
   'utf8'
@@ -30,8 +26,8 @@ const SELECT_PAGE = readFileSync(
   join(process.cwd(), 'src/components/connections/account-picker-modal.tsx'),
   'utf8'
 )
-const BILLING_BAR = readFileSync(
-  join(process.cwd(), 'src/components/connections/account-billing-bar.tsx'),
+const DIALOG = readFileSync(
+  join(process.cwd(), 'src/components/connections/next-account-dialog.tsx'),
   'utf8'
 )
 
@@ -49,26 +45,24 @@ const SELECT_ROUTES = readdirSync(join(process.cwd(), SELECT_DIR), { withFileTyp
   .map(({ platform, path }) => [platform, readFileSync(path, 'utf8')] as const)
 
 describe('the price is stated before the card form', () => {
-  it('the connect button knows what the next account costs', () => {
-    expect(BUTTON).toContain('nextAccountPrice')
-    expect(TAB).toContain('nextAccountPrice={nextAccountPrice}')
+  it('a connect past the allowance stops at the price before the platform', () => {
+    // The price used to be a line on each of the eight connect chips, then a
+    // billing strip under the list. It is now said once, at the moment it is
+    // true: a connect that would cost an account opens NextAccountDialog
+    // before the redirect to the platform's sign-in.
+    expect(TAB).toContain('if (nextAccountPrice !== null) {')
+    expect(TAB).toContain('setNextAccountPlatform(platform)')
+    expect(TAB).toContain('<NextAccountDialog')
   })
 
-  it('states the price in standing copy, not only on hover', () => {
-    // The price used to be a line under each of the eight connect buttons.
-    // It now lives in the billing strip under the accounts list, which is on
-    // screen whenever the picker is — one sentence instead of eight labels.
-    // A tooltip alone would not do: it never opens on a touch device, which is
-    // exactly where an accidental $5 would be hardest to explain.
-    expect(BILLING_BAR).toContain('ACCOUNT_PRICE_USD')
-    // The allowance arrives as a prop now, because it is per user. The bar
-    // still has to state a price from it.
-    expect(BILLING_BAR).toContain('allowance')
-    expect(BILLING_BAR).toContain("t('atAllowance'")
+  it('states the price, from the per-user allowance, in the dialog', () => {
+    expect(TAB).toContain('allowance={allowance ?? 0}')
+    expect(DIALOG).toContain("t('bodyFirst', { free: allowance, price })")
+    expect(DIALOG).toContain("t('titlePaying', { platform: brand.name, price })")
   })
 
   it('charges nothing while inside the allowance', () => {
-    // The price must appear on the third button, not the first.
+    // The price must stop the third connect, not the first.
     expect(TAB).toContain('isPayingForAccounts(connectedCount + 1, allowance)')
   })
 
