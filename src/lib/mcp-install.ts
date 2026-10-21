@@ -28,6 +28,7 @@ export type McpClientId =
   | 'openclaw'
   | 'hermes'
   | 'grok'
+  | 'muse'
 
 export type InstallMethod =
   | { kind: 'deeplink'; url: string; labelKey: string }
@@ -279,6 +280,28 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     attachInstallAfterStep: 1,
     // Built from xAI's docs and not yet run end to end by us, so it gets its
     // /automate page but no install card until someone has connected through it.
+    hideFromInstallGrid: true,
+  },
+  {
+    id: 'muse',
+    name: 'Meta Muse',
+    logo: '/mcp-clients/muse-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.muse.step1',
+      'aiNative.mcpInstall.muse.step2',
+      'aiNative.mcpInstall.muse.step3',
+    ],
+    // Meta publishes no connector docs (2026-10-21). Third-party guides agree
+    // on a remote custom connector: a public HTTPS URL over streamable HTTP,
+    // added from a chat message ("Add my ... connector: <url>") or, in some
+    // builds, Settings > Connectors > Add custom connector, then an OAuth
+    // sign-in link. Sources: anythingmcp.com/guides/clients/muse,
+    // postiz.com/blog/meta-muse-ai-connectors-schedule-social-media-posts.
+    // No web URL to open, so the URL is copied. US and Canada only so far.
+    install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.muse.description' },
+    attachInstallAfterStep: 1,
+    // Not yet run end to end by us, so it gets its /automate page but no
+    // install card until someone has connected through it.
     hideFromInstallGrid: true,
   },
   {
