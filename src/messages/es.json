@@ -4745,7 +4745,8 @@
     "instagramCheck": {
       "title": "¿Tu Instagram es una cuenta profesional?",
       "continue": "Sí, continuar a Instagram",
-      "notYet": "Todavía no"
+      "notYet": "Todavía no",
+      "guide": "Guía paso a paso"
     }
   },
   "calendarPage": {
@@ -8888,6 +8889,11 @@
         "name": "Errores",
         "lede": "Una única forma de error en todos los endpoints, los códigos que lleva y por qué se rechazó una cuenta.",
         "meta": "type · code · param"
+      },
+      "instagramProfessional": {
+        "name": "Cuenta profesional de Instagram",
+        "lede": "Por qué Instagram necesita una cuenta profesional para conectarse y cómo cambiar una personal gratis en unos dos minutos.",
+        "meta": "Gratis · unos 2 minutos"
       }
     },
     "groups": {
@@ -8996,6 +9002,64 @@
       "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en el plan gratuito, y {paid} en uno de pago. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
       "spacingTitle": "X y Threads",
       "spacingBody": "Las dos restringen las cuentas que se repiten o publican a ráfagas. En X y Threads, una publicación que repite otra reciente de la misma cuenta se rechaza con `duplicate_post`, y una que saldría a menos de 30 minutos de otra publicación de esa cuenta se rechaza con `posting_too_close`."
+    }
+  },
+  "docsInstagramProfessional": {
+    "meta": {
+      "title": "Cambia Instagram a una cuenta profesional — Documentación de Antwork",
+      "description": "Instagram solo deja publicar a apps como Antwork en cuentas profesionales. Cómo cambiar una cuenta personal de Instagram a Creador o Empresa gratis, paso a paso."
+    },
+    "header": {
+      "title": "Cambia Instagram a una cuenta profesional",
+      "subtitle": "Instagram solo deja publicar a las apps en cuentas profesionales. El cambio es gratis, lleva unos dos minutos y conserva tus seguidores y publicaciones.",
+      "breadcrumbRoot": "Documentación",
+      "breadcrumbCurrent": "Cuenta profesional de Instagram",
+      "chips": {
+        "costLabel": "Coste",
+        "costValue": "Gratis",
+        "timeLabel": "Tiempo",
+        "timeValue": "Unos 2 minutos"
+      }
+    },
+    "why": {
+      "title": "Por qué lo pide Instagram",
+      "intro": "La API de publicación de Instagram solo funciona con cuentas profesionales, de Creador o de Empresa. Cuando una cuenta personal inicia sesión para conectarse, Instagram la rechaza en su propia pantalla, así que nunca vuelves a Antwork para ver el motivo.",
+      "callout": "No hace falta una página de Facebook. Antwork se conecta con el inicio de sesión de Instagram, así que basta con una cuenta profesional."
+    },
+    "steps": {
+      "title": "Cámbiala en la app de Instagram",
+      "intro": "En tu móvil, en la app de Instagram:",
+      "step1": "Abre tu perfil y toca el menú (☰) arriba a la derecha.",
+      "step2": "Toca Configuración y actividad.",
+      "step3": "En Para profesionales, toca Tipo de cuenta y herramientas.",
+      "step4": "Toca Cambiar a cuenta profesional y sigue los pasos.",
+      "step5": "Elige una categoría que te describa. Puedes cambiarla después y no afecta a Antwork.",
+      "step6": "Elige Creador o Empresa. Creador encaja con una persona, Empresa con una marca o tienda. Las dos funcionan con Antwork."
+    },
+    "connect": {
+      "title": "Después, conéctala",
+      "body": "Vuelve al enlace de conexión que te dio tu IA, o a Conexiones en Antwork, y elige Instagram. Un enlace de tu IA funciona durante 15 minutos; si ha caducado, pide uno nuevo a tu IA.",
+      "cta": "Abrir Conexiones"
+    },
+    "faq": {
+      "title": "Preguntas frecuentes",
+      "costTitle": "¿Cuesta algo?",
+      "costBody": "No. Las cuentas profesionales son gratis.",
+      "followersTitle": "¿Pierdo seguidores o publicaciones?",
+      "followersBody": "No. Tu nombre de usuario, tus seguidores y tus publicaciones se quedan como están.",
+      "privateTitle": "¿Mi cuenta pasa a ser pública?",
+      "privateBody": "Sí. Las cuentas profesionales son públicas, así que una cuenta privada pasa a ser pública al cambiar.",
+      "backTitle": "¿Puedo volver atrás?",
+      "backBody": "Sí, desde el mismo menú Tipo de cuenta y herramientas. Después, Antwork ya no puede publicar en ella."
+    },
+    "contact": {
+      "formCta": "Enviar un mensaje",
+      "title": "Contacto",
+      "subtitle": "¿La has cambiado y Instagram sigue rechazando la conexión? Cuéntanos qué ves.",
+      "location": "Antwork · España · UE"
+    },
+    "crossLinks": {
+      "platforms": "Especificaciones por plataforma"
     }
   },
   "testimonialForm": {
@@ -9899,6 +9963,16 @@
     "copied": "Enlace copiado. Pégalo en tu navegador.",
     "expiry": "El enlace funciona durante 15 minutos. Después, pide uno nuevo a tu IA.",
     "opening": "Abriendo {platform}…",
-    "unknown": "Este enlace de conexión no es válido. Pide uno nuevo a tu IA."
+    "unknown": "Este enlace de conexión no es válido. Pide uno nuevo a tu IA.",
+    "instagram": {
+      "title": "Primero cambia Instagram a una cuenta profesional",
+      "body": "Instagram solo deja publicar a las apps en cuentas profesionales, y rechaza una cuenta personal en su propia pantalla de inicio de sesión. El cambio lleva unos dos minutos en la app de Instagram y conserva tus seguidores y publicaciones.",
+      "step1": "En la app de Instagram, abre tu perfil y toca el menú (☰) arriba a la derecha.",
+      "step2": "Toca Configuración y actividad, luego Tipo de cuenta y herramientas, y luego Cambiar a cuenta profesional.",
+      "step3": "Elige Creador o Empresa. Las dos funcionan con Antwork, y el cambio es gratis.",
+      "noPage": "No hace falta una página de Facebook.",
+      "switched": "Ya la he cambiado, continuar a Instagram",
+      "guide": "Abrir la guía completa"
+    }
   }
 }

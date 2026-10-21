@@ -9,6 +9,12 @@ import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
 import { externalBrowserUrl, getInAppBrowser } from '@/lib/in-app-browser';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
+import {
+  INSTAGRAM_PROFESSIONAL_GUIDE,
+  InstagramAccountCheck,
+  instagramCheckNeeded,
+} from '@/components/socials/instagram-account-check';
+import { Link } from '@/i18n/routing';
 
 const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest']);
 
@@ -25,6 +31,13 @@ const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 
  * phone it offers to continue here or to open the link in the real browser,
  * and records which browser the link opened in. The query string (signed
  * token included) is passed through untouched; this page grants nothing.
+ *
+ * Instagram first asks whether the account is Professional, the question the
+ * Connections page already asks. Instagram refuses a personal account on its
+ * own sign-in screen and never sends the user back: on 2026-10-21 a ChatGPT
+ * user opened five Instagram links in twelve minutes, none reached our
+ * callback, and they left with nothing connected. The requirement was in the
+ * tool result; the assistant did not repeat it.
  */
 export default function ConnectHandoffPage() {
   const t = useTranslations('connectHandoff');
@@ -32,6 +45,9 @@ export default function ConnectHandoffPage() {
   const search = useSearchParams();
   const [copied, setCopied] = useState(false);
   const [mobile, setMobile] = useState<boolean | null>(null);
+  // null until the browser is known; 'ask' | 'steps' while the Instagram
+  // question is open, 'done' once it is answered or not needed.
+  const [igCheck, setIgCheck] = useState<'ask' | 'steps' | 'done' | null>(null);
 
   const valid = PLATFORMS.has(platform);
   const connectUrl = useMemo(
@@ -43,6 +59,14 @@ export default function ConnectHandoffPage() {
 
   useEffect(() => {
     if (!connectUrl) return;
+    // A reconnect is an account that already passed Instagram once.
+    const needsCheck =
+      platform === 'instagram' && search.get('reauthenticate') !== 'true' && instagramCheckNeeded(false);
+    setIgCheck(needsCheck ? 'ask' : 'done');
+  }, [connectUrl, platform, search]);
+
+  useEffect(() => {
+    if (!connectUrl || igCheck !== 'done') return;
     const ua = navigator.userAgent || '';
     const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
     setMobile(isMobile);
@@ -54,7 +78,7 @@ export default function ConnectHandoffPage() {
       action: isMobile ? 'shown' : 'auto_continue',
     });
     if (!isMobile) window.location.replace(connectUrl);
-  }, [connectUrl, platform, search]);
+  }, [connectUrl, igCheck, platform, search]);
 
   const track = (action: string) =>
     trackEvent(EVENTS.CONNECT_LINK_OPENED, {
@@ -95,6 +119,57 @@ export default function ConnectHandoffPage() {
     return (
       <main className="min-h-[70vh] flex items-center justify-center px-4">
         <p className="font-sans text-[15px] text-ink">{t('unknown')}</p>
+      </main>
+    );
+  }
+
+  if (igCheck === 'ask' || igCheck === 'steps') {
+    return (
+      <main className="min-h-[80vh] flex items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md flex flex-col gap-5">
+          {igCheck === 'ask' ? (
+            <InstagramAccountCheck
+              surface="connect_link"
+              onContinue={() => setIgCheck('done')}
+              onCancel={() => setIgCheck('steps')}
+            />
+          ) : (
+            <>
+              <h1 className="font-sans text-[22px] font-semibold leading-tight text-ink">{t('instagram.title')}</h1>
+              <p className="font-sans text-[15px] leading-[1.5] text-ink-soft">{t('instagram.body')}</p>
+              <ol className="flex flex-col gap-2.5 list-decimal pl-5 font-sans text-[15px] leading-[1.5] text-ink">
+                <li>{t('instagram.step1')}</li>
+                <li>{t('instagram.step2')}</li>
+                <li>{t('instagram.step3')}</li>
+              </ol>
+              <p className="font-sans text-[13px] leading-[1.5] text-ink-muted">{t('instagram.noPage')}</p>
+              <RaisedButton
+                variant="primary"
+                onClick={() => {
+                  trackEvent(EVENTS.SOCIAL_CONNECT_PREREQ_ANSWERED, {
+                    platform: 'instagram',
+                    answer: 'switched',
+                    surface: 'connect_link',
+                  });
+                  setIgCheck('done');
+                }}
+                className="w-full justify-center px-4 py-3 text-[15px] font-semibold"
+              >
+                {t('instagram.switched')}
+              </RaisedButton>
+              <Link
+                href={INSTAGRAM_PROFESSIONAL_GUIDE}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center justify-center gap-2 font-sans text-[14px] text-ink underline underline-offset-2"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden />
+                {t('instagram.guide')}
+              </Link>
+              <p className="font-sans text-[12px] leading-[1.5] text-ink-muted">{t('expiry')}</p>
+            </>
+          )}
+        </div>
       </main>
     );
   }

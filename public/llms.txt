@@ -81,6 +81,7 @@ Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads
 - [REST API](https://antwork.io/docs/api): Create, schedule, check, list and delete posts on connected LinkedIn and X accounts from your own server, authenticated with an API key created in account settings.
 - [Antwork CLI](https://antwork.io/docs/cli): `npm install -g antwork` — draft, schedule and publish from a terminal. Signs in through the browser; not usable in CI, because the authorization server has no device-code or client-credentials grant.
 - [Platform specifications](https://antwork.io/docs/platforms): Character limits, media formats, file sizes and duration ceilings per network, read from the same rules file the publishers validate against.
+- [Switch Instagram to a Professional account](https://antwork.io/docs/instagram-professional): Instagram connects only Creator or Business accounts; how to switch a personal account for free in the Instagram app, with no Facebook Page needed.
 - [Agent skills](https://antwork.io/docs/skills): Open-source Claude Code plugin wrapping the MCP tools in higher-level workflows.
 
 ## Resources

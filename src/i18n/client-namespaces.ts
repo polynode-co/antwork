@@ -51,7 +51,7 @@ export const INTL_SCOPES = {
   login: ['aiNative.hero', 'login'],
   authReviewer: ['reviewerAccess'],
   oauthConsent: ['oauthConsent', 'onboarding.questionnaire.foundVia'],
-  connectHandoff: ['connectHandoff'],
+  connectHandoff: ['connectHandoff', 'socials.instagramCheck', 'socials.platforms'],
   resetPassword: ['common'],
   verifyEmail: ['verifyEmailPage'],
   docs: ['docsChrome'],
