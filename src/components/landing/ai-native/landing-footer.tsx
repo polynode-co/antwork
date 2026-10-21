@@ -147,10 +147,14 @@ export function LandingFooter({
     // Added 2026-10-21 (DataForSEO, US): X MCP servers (`x mcp` 390/mo, KD 11,
     // plus `twitter mcp` 210/mo) and TikTok MCP servers (`tiktok mcp` 210/mo,
     // KD 17), the two platform MCP queries with volume and no page of ours.
+    // Labels are the searched words alone ("LinkedIn MCP", not "LinkedIn MCP
+    // servers"), 2026-10-21: the anchor matches the query and fits a phone column.
+    // Pinterest MCP and Hootsuite alternatives left the footer the same day: the
+    // least demand and the least ICP fit (Hootsuite buyers are marketing teams).
+    // Both pages stay, reached from /compare.
     {
       title: t('sections.compare'),
       links: [
-        { label: t('links.compare'), href: '/compare' },
         { label: t('links.claudeConnectorsSocial'), href: '/compare/claude-connectors-social-media' },
         { label: t('links.chatgptPluginsSocial'), href: '/compare/chatgpt-plugins-social-media' },
         { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
@@ -158,11 +162,10 @@ export function LandingFooter({
         { label: t('links.tiktokMcpServers'), href: '/compare/tiktok-mcp-servers' },
         { label: t('links.instagramMcpServers'), href: '/compare/instagram-mcp-servers' },
         { label: t('links.youtubeMcpServers'), href: '/compare/youtube-mcp-servers' },
-        { label: t('links.pinterestMcpServers'), href: '/compare/pinterest-mcp-servers' },
         { label: t('links.facebookMcpServers'), href: '/compare/facebook-mcp-servers' },
         { label: t('links.socialMediaMcpServers'), href: '/compare/social-media-mcp-servers' },
-        { label: t('links.hootsuiteAlternatives'), href: '/compare/hootsuite-alternatives' },
         { label: t('links.bufferAlternatives'), href: '/compare/buffer-alternatives' },
+        { label: t('links.compare'), href: '/compare', more: true },
       ],
     },
     {
