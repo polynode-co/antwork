@@ -203,6 +203,9 @@ export function LandingFooter({
     // 2026, KD 7, after OpenAI renamed apps to plugins in July), YouTube MCP servers (`youtube mcp`
     // 320/mo + `youtube mcp server` 140/mo, KD 4-5) and Facebook MCP servers
     // (`facebook mcp` 260/mo, 590/mo since May 2026).
+    // Added 2026-10-21 (DataForSEO, US): X MCP servers (`x mcp` 390/mo, KD 11,
+    // plus `twitter mcp` 210/mo) and TikTok MCP servers (`tiktok mcp` 210/mo,
+    // KD 17), the two platform MCP queries with volume and no page of ours.
     {
       title: t('sections.compare'),
       links: [
@@ -210,6 +213,8 @@ export function LandingFooter({
         { label: t('links.claudeConnectorsSocial'), href: '/compare/claude-connectors-social-media' },
         { label: t('links.chatgptPluginsSocial'), href: '/compare/chatgpt-plugins-social-media' },
         { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
+        { label: t('links.xMcpServers'), href: '/compare/x-mcp-servers' },
+        { label: t('links.tiktokMcpServers'), href: '/compare/tiktok-mcp-servers' },
         { label: t('links.instagramMcpServers'), href: '/compare/instagram-mcp-servers' },
         { label: t('links.youtubeMcpServers'), href: '/compare/youtube-mcp-servers' },
         { label: t('links.pinterestMcpServers'), href: '/compare/pinterest-mcp-servers' },

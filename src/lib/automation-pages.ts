@@ -1237,6 +1237,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   x: {
     en: {
       lede: 'X is the only platform that does not count characters the way you do, and the only one where a GIF is its own kind of attachment.',
+      compareLink: {
+        label: 'X MCP servers compared: which post with their own approved app, and which need your developer keys',
+        href: '/compare/x-mcp-servers',
+      },
       only: [
         {
           title: 'The counter does not match yours',
@@ -1292,6 +1296,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
     },
     es: {
       lede: 'X es la única plataforma que no cuenta los caracteres como los cuentas tú, y la única donde un GIF es un tipo de adjunto propio.',
+      compareLink: {
+        label: 'Servidores MCP de X comparados: cuáles publican con su propia app aprobada y cuáles piden tus claves de desarrollador',
+        href: '/compare/x-mcp-servers',
+      },
       only: [
         {
           title: 'El contador no coincide con el tuyo',
@@ -1655,6 +1663,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   tiktok: {
     en: {
       lede: 'TikTok is the only video platform here that will take a landscape or a square cut, not just a vertical one.',
+      compareLink: {
+        label: 'TikTok MCP servers compared: which can post publicly, and which only read or scrape',
+        href: '/compare/tiktok-mcp-servers',
+      },
       only: [
         {
           title: 'It is not vertical-only',
@@ -1711,6 +1723,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
     },
     es: {
       lede: 'TikTok es la única plataforma de vídeo de aquí que acepta un montaje apaisado o cuadrado, no solo vertical.',
+      compareLink: {
+        label: 'Servidores MCP de TikTok comparados: cuáles publican en público y cuáles solo leen o extraen datos',
+        href: '/compare/tiktok-mcp-servers',
+      },
       only: [
         {
           title: 'No es solo vertical',

@@ -1,6 +1,6 @@
 ---
-title: "Buffer MCP vs Antwork (2026): Posting From Claude and ChatGPT, Compared"
-seoTitle: "Buffer MCP vs Antwork (2026)"
+title: "Buffer MCP in 2026: What It Does, and Antwork as an Alternative"
+seoTitle: "Buffer MCP: What It Does, and an Alternative (2026)"
 description: "Buffer has an official MCP server. Here is what it does, per Buffer's own docs, next to Antwork row by row: sign-in, platforms, drafting, scheduling, analytics and price. Plus the plain scheduler comparison."
 date: "2026-05-21"
 updated: "2026-10-21"
@@ -14,7 +14,7 @@ tldr:
   - "Through it your AI can create, schedule, edit and delete posts, save ideas, manage templates and read post metrics, on the 12 networks Buffer supports."
   - "Antwork is an MCP server too, built only for that job: your AI reads each account's recent posts before drafting, sends one campaign to several accounts with a different text per account, and shows each draft in the chat with a link to open it in Antwork."
   - "Buffer is the better pick for Bluesky, Mastodon, Substack or Google Business Profile, a community inbox, or a team that also wants a polished scheduler app. Antwork is the better pick if the chat is where you work and you post a lot on a few accounts: 2 accounts free with no monthly post cap, then $5 a month each."
-  - "Every Buffer fact below links to Buffer's own page, last verified on 10 October 2026."
+  - "Every Buffer fact below links to Buffer's own page, last verified on 21 October 2026."
 faqs:
   - question: "Does Buffer have an MCP server?"
     answer: "Yes. Buffer runs an official remote MCP server at https://mcp.buffer.com/mcp. Claude, ChatGPT, Cursor, Perplexity and other assistants connect from Buffer's Apps & Integrations page with an OAuth approval; other MCP clients can use a Buffer API key as a Bearer header. Buffer says MCP access is included on every plan, including Free."
@@ -34,7 +34,7 @@ published: true
 **Does Buffer have an MCP server? Yes.** Buffer runs an official one at `https://mcp.buffer.com/mcp`, and Claude and ChatGPT connect to it with a one-click approval. So the real question in 2026 is not "can my AI post through Buffer" but which MCP server fits how you work. Antwork's whole product is an MCP server for Claude, ChatGPT and the other AI apps, so this page starts there and then covers the plain scheduler comparison.
 
 <Callout type="info">
-Disclosure: we build Antwork. Every Buffer fact below links to Buffer's own page, **last verified on 10 October 2026**. Where Buffer is the better choice, this page says so.
+Disclosure: we build Antwork. Every Buffer fact below links to Buffer's own page, **last verified on 21 October 2026**. Where Buffer is the better choice, this page says so.
 </Callout>
 
 If you are weighing several MCP servers, see [the social media MCP servers compared](/compare/social-media-mcp-servers). For schedulers in general, [the 9 best Buffer alternatives](/compare/buffer-alternatives).
@@ -52,7 +52,7 @@ What Buffer's MCP does comes from three Buffer pages: the [Buffer MCP page](http
 | **Several accounts at once** | `create_post` targets one channel per call | One campaign writes a separate post per account, each with its own text, and schedules or publishes them together |
 | **Scheduling** | Create, schedule, publish now, edit, delete; manage the queue; ideas and post templates | Draft, schedule, publish now, edit, delete; each draft shown in the chat with a link to Antwork's composer |
 | **Analytics** | Per-post metrics and totals over up to 365 days; Buffer says metrics refresh once a day | Per-post engagement and engagement history, read back into the chat |
-| **Price for MCP access** | Included on every plan, Free too. Calls share the plan's API allowance: 3,000 requests a month on Free, 7,500 on Essentials, 15,000 on Team | Included. 2 accounts free with no monthly post cap, then $5 per account a month. MCP calls are not metered |
+| **Price for MCP access** | Included on every plan, Free too. Calls share the plan's API allowance: 3,000 requests a month on Free, 7,500 on Essentials, 15,000 on Team, and 250 a day (500 on Team) | Included. 2 accounts free with no monthly post cap, then $5 per account a month. MCP calls are not metered |
 | **Setup in Claude** | Connect from Buffer's Integrations page and approve | Add a custom connector with the URL; works on every Claude plan, Free included (Free allows one custom connector) |
 | **Setup in ChatGPT** | Connect from Buffer's Integrations page and approve | ChatGPT's plugin directory: open [Antwork's listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), click Connect, sign in and approve. No URL to paste |
 | **Other clients** | Any MCP client; Buffer lists Cursor, Raycast, Perplexity, Notion, Zapier, n8n, Manus, Antigravity | Claude Code, Codex, Cursor, VS Code, Windsurf, Gemini CLI, OpenClaw |
@@ -92,7 +92,7 @@ One thing in Buffer's favour that comparison pages usually get wrong: the rate i
 Buffer also offers a real free tier: 3 channels, 10 scheduled posts each, the AI Assistant and MCP access included. That is genuinely useful for an individual creator or for testing.
 
 <Callout type="info">
-Prices as published by Buffer, last verified on 10 October 2026, monthly billing; yearly is $60 and $120 per channel. Paid plans have a 14-day free trial. Vendors change pricing without notice, so open the linked page before you decide anything on these numbers.
+Prices as published by Buffer, last verified on 21 October 2026, monthly billing; yearly is $60 and $120 per channel. Paid plans have a 14-day free trial. Vendors change pricing without notice, so open the linked page before you decide anything on these numbers.
 </Callout>
 
 Antwork bills per connected account: first 2 accounts free, then $5 per account a month, with unlimited workspaces and teammates and no monthly post cap. Each account can publish up to 15 posts a day on X and 50 on Threads and Instagram. Buffer's Essentials unit price is the same $5, so for a handful of channels the bills are close; Antwork's first two accounts cost nothing, and each account can queue up to 100 scheduled posts (1,000 on a paid plan).

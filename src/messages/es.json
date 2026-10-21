@@ -8168,6 +8168,8 @@
           "chatgptFacebook": "Publica en Facebook desde ChatGPT"
         },
         "linkedinMcpServers": "Servidores MCP de LinkedIn",
+        "xMcpServers": "Servidores MCP de X (Twitter)",
+        "tiktokMcpServers": "Servidores MCP de TikTok",
         "claudeConnectorsSocial": "Conectores de Claude",
         "chatgptPluginsSocial": "Plugins de ChatGPT",
         "youtubeMcpServers": "Servidores MCP de YouTube",

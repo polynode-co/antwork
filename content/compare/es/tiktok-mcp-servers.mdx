@@ -1,0 +1,163 @@
+---
+title: "Los mejores servidores MCP de TikTok en 2026: 12 comparados, y cuáles publican en público"
+seoTitle: "Mejores servidores MCP de TikTok en 2026 (12 comparados)"
+description: "El servidor MCP oficial de TikTok es para anuncios, no para publicaciones. Revisamos 12 servidores MCP de TikTok con su propia documentación y las reglas de la Content Posting API de TikTok: cuáles publican en público, cuáles solo en privado con tu propia app y cuáles solo leen o extraen datos."
+date: "2026-10-21"
+updated: "2026-10-21"
+author: "Iker G."
+tags: ["TikTok MCP", "MCP", "TikTok", "Claude", "ChatGPT"]
+shortTitle: "Servidores MCP de TikTok"
+category: "Servidores MCP"
+itemCount: 12
+itemNoun: "servidores"
+tableHeading: "Los 12 servidores comparados"
+cellsLinked: true
+faqTitle: "Servidores MCP de TikTok: preguntas frecuentes"
+shortAnswer:
+  - job: "Publicar TikToks desde Claude o ChatGPT, gratis para 2 cuentas"
+    pick: "Antwork"
+    ours: true
+  - job: "Carruseles de fotos y borradores en tu bandeja de TikTok"
+    pick: "Upload-Post"
+  - job: "Campañas e informes de anuncios en TikTok"
+    pick: "TikTok for Business MCP"
+  - job: "Leer transcripciones y detalles de vídeos"
+    pick: "Seym0n/tiktok-mcp"
+  - job: "Extraer perfiles y hashtags"
+    pick: "Apify"
+disclosure: "Construimos Antwork, uno de los servidores de publicación de la lista. Aparece con sus límites, y cuando otra herramienta es mejor para un trabajo, esta página lo dice."
+methodology:
+  - "Solo la documentación, los precios o el README de cada proveedor"
+  - "Contrastado con la documentación de la Content Posting API de TikTok"
+  - "No indicado = la página del proveedor no lo dice"
+tldr:
+  - "Respuesta corta: para publicar TikToks desde Claude o ChatGPT, usa un servidor alojado cuya app de TikTok haya superado la auditoría de Direct Post de TikTok, para que las publicaciones puedan salir en público. Antwork (gratis para 2 cuentas), Blotato y Upload-Post dicen que la suya la ha superado."
+  - "La auditoría es la línea que importa. Las directrices de TikTok dicen 'Unaudited API Clients can only post contents in SELF_ONLY viewership' (las apps sin auditar solo publican en privado), así que un servidor con tu propia app de desarrollador nueva publica vídeos privados hasta que superes tú la auditoría."
+  - "El servidor MCP oficial de TikTok es el de TikTok for Business, y es para anuncios: gestión de campañas, informes, audiencias y creatividades. No publica contenido orgánico."
+  - "Algunos servidores solo leen: Seym0n/tiktok-mcp devuelve subtítulos y detalles de publicaciones, y Apify extrae perfiles, vídeos y hashtags. Ninguno publica."
+  - "Cada dato enlaza a la página del propio proveedor o a la documentación para desarrolladores de TikTok, revisada el 21 de octubre de 2026."
+faqs:
+  - question: "¿Tiene TikTok un servidor MCP oficial?"
+    answer: "Sí, para anuncios. El TikTok for Business MCP Server cubre gestión de campañas, informes de rendimiento, configuración de audiencias y creatividades, sin necesidad de 'developer credential, API key management, or custom coding' (credenciales de desarrollador, claves de API ni código). No publica vídeos orgánicos. Todos los servidores MCP que publican en un perfil de TikTok son de terceros y usan la Content Posting API de TikTok."
+  - question: "¿Por qué mis publicaciones de TikTok desde un servidor MCP salen en privado?"
+    answer: "Porque la app de TikTok que usa el servidor no ha superado la auditoría de TikTok. Sus directrices dicen 'Unaudited API Clients can only post contents in SELF_ONLY viewership', y para levantar esa restricción la app debe 'undergo an audit' (pasar una auditoría). Les pasa a los servidores que alojas tú con tu propia app (Composio, Postiz autoalojado, tiktok-studio-mcp). Los servidores alojados con una app auditada, como Antwork, Blotato y Upload-Post, pueden publicar en público."
+  - question: "¿Pueden Claude o ChatGPT publicar en TikTok?"
+    answer: "Sí, con un servidor MCP de TikTok. Añade un servidor alojado como Antwork a Claude como conector personalizado, o conecta la app oficial de Antwork en ChatGPT, inicia sesión con TikTok, y tu IA puede redactar el texto y programar o publicar el vídeo. TikTok exige un vídeo (o fotos, donde el servidor las admite), así que la IA necesita antes tu archivo."
+  - question: "¿Puede un servidor MCP de TikTok elegir quién ve mi publicación?"
+    answer: "Las directrices de TikTok dicen 'Users must manually select the privacy status from a dropdown and there should be no default value' (el usuario elige la privacidad a mano, sin valor por defecto), y el nivel elegido debe ser uno de los que TikTok ofrece a esa cuenta. En Antwork lo eliges en los ajustes de TikTok de la publicación, a los que te enlaza tu IA; Upload-Post permite al agente consultar qué niveles de privacidad admite la cuenta antes de publicar."
+  - question: "¿Hay algún servidor MCP de TikTok gratis?"
+    answer: "Antwork es gratis para dos cuentas conectadas, con hasta 15 publicaciones al día por cuenta en TikTok. Upload-Post permite crear una cuenta gratis, Composio tiene un plan gratuito de 100.000 llamadas al mes, Postiz se puede alojar gratis, y Buffer y Metricool incluyen su MCP en sus planes Free. Los servidores de código abierto son gratis, pero usan tu propia app de desarrollador de TikTok, que solo publica en privado hasta que la auditen."
+  - question: "¿Funciona un servidor MCP de TikTok con ChatGPT?"
+    answer: "ChatGPT se conecta a servidores MCP remotos, así que necesitas uno alojado. Antwork es una app oficial del directorio de ChatGPT, y Blotato se conecta como plugin MCP personalizado con OAuth. Los servidores locales de GitHub se ejecutan en tu ordenador y no funcionan en ChatGPT salvo que los alojes tú."
+published: true
+---
+
+**Respuesta corta: para publicar TikToks desde Claude, ChatGPT o Cursor, usa un servidor MCP alojado cuya app de TikTok haya superado la auditoría de Direct Post de TikTok.** Inicias sesión con TikTok una vez, y tus publicaciones pueden salir en público. Antwork (gratis para dos cuentas), Blotato y Upload-Post funcionan así. Un servidor con tu propia app de desarrollador nueva solo publica vídeos privados hasta que superes tú esa auditoría, y el servidor MCP de TikTok es para anuncios, no para publicaciones.
+
+Esta página ordena los doce servidores MCP de TikTok que más aparecen usando solo dos fuentes: **la documentación de cada proveedor** y **la documentación para desarrolladores de TikTok**. Todo se revisó el 21 de octubre de 2026, y cada fila enlaza al lugar de donde sale el dato. Para servidores que publican en todas las redes, consulta [servidores MCP para redes sociales comparados](/es/compare/social-media-mcp-servers).
+
+## ¿Publicar, leer o hacer anuncios?
+
+| Quieres que tu IA | Tipo de servidor | Ejemplos |
+| :--- | :--- | :--- |
+| Publique y programe vídeos en público | Alojado, con la app de TikTok auditada del proveedor | Antwork, Blotato, Upload-Post |
+| Programe TikTok junto a otras redes, en una herramienta que ya usas | MCP de un programador | Buffer, Metricool, Postiz Cloud |
+| Publique desde tu propia instalación | Tu propia app de desarrollador de TikTok (privado hasta la auditoría) | Composio, Postiz autoalojado, tiktok-studio-mcp |
+| Gestione campañas e informes de anuncios | MCP de anuncios | TikTok for Business MCP, Pipeboard |
+| Lea transcripciones o extraiga vídeos y perfiles | Lector o scraper | Seym0n/tiktok-mcp, Apify |
+
+## Qué permite la API de TikTok a cualquier servidor MCP
+
+Todos los servidores que publican usan la Content Posting API de TikTok, y sus reglas deciden qué puede hacer un servidor antes de comparar funciones.
+
+| Regla | Qué dice TikTok | Fuente |
+| :--- | :--- | :--- |
+| Las apps sin auditar publican en privado | "Unaudited API Clients can only post contents in SELF_ONLY viewership." Para levantarlo, la app debe "undergo an audit" (pasar una auditoría) | [Directrices de contenido](https://developers.tiktok.com/doc/content-sharing-guidelines) |
+| El creador elige la audiencia | "Users must manually select the privacy status from a dropdown and there should be no default value" (sin valor por defecto) | [Directrices de contenido](https://developers.tiktok.com/doc/content-sharing-guidelines) |
+| Las interacciones empiezan desactivadas | "Users must manually turn on these interaction settings and none should be checked by default" | [Directrices de contenido](https://developers.tiktok.com/doc/content-sharing-guidelines) |
+| Límite diario de publicaciones | Hay un límite de publicaciones por cuenta de creador en una ventana de 24 horas mediante Direct Post | [Directrices de contenido](https://developers.tiktok.com/doc/content-sharing-guidelines) |
+| Los borradores van a la bandeja | Con Upload en lugar de Direct Post, el usuario debe pulsar la notificación de la bandeja para terminar la publicación en TikTok | [Subir contenido](https://developers.tiktok.com/doc/content-posting-api-get-started-upload-content) |
+
+Tres consecuencias prácticas:
+
+1. **Pregunta de quién es la app.** Si el servidor usa su propia app auditada, las publicaciones pueden ser públicas. Si usa la tuya, son privadas hasta que superes la auditoría.
+2. **Tu IA no puede elegir la audiencia a escondidas.** TikTok exige que el creador la elija, cada vez, entre las opciones que TikTok ofrece a esa cuenta.
+3. **Direct Post y los borradores son trabajos distintos.** Direct Post publica. Upload envía el vídeo a tu bandeja de TikTok para terminarlo en la app, donde puedes añadir un sonido.
+
+## Los 12 servidores comparados
+
+| Servidor | Se conecta a TikTok mediante | ¿Pegas una clave o token? | Publica | Publicaciones públicas | Programación | Precio, según el proveedor |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [Antwork](/es/docs/mcp) | La app de TikTok de Antwork, con la auditoría de Direct Post superada (OAuth) | No | Vídeo, uno por publicación | Sí | Sí | 2 cuentas gratis, después 5 $ por cuenta/mes ([precios](/es/pricing)) |
+| [Blotato](https://www.blotato.com/mcp/tiktok) | La app de TikTok de Blotato (OAuth en Claude) | No en Claude; una clave en cabecera en otros clientes | Vídeo, presentaciones de fotos | Sí, Blotato se encarga de la revisión de la app | Sí | Desde 29 $/mes; el MCP no entra en la prueba |
+| [Upload-Post](https://upload-post.com/mcp/tiktok) | "Upload-Post's approved TikTok app" (su app aprobada) | OAuth o una clave de API de Upload-Post | Vídeo, carruseles de hasta 35 fotos, borradores en la bandeja | Sí, según los niveles que TikTok permita a la cuenta | Sí | Cuenta gratis; de pago desde 24 $/mes; servidor MIT |
+| [Postiz](https://docs.postiz.com/providers/tiktok) | La app de Postiz en Cloud (OAuth); tu propia app si lo alojas tú | No | Publicación directa o subida a la bandeja | En Cloud: no indicado. Autoalojado: SELF_ONLY hasta que auditen tu app | Sí | Cloud con prueba de 7 días; autoalojado gratis, AGPL-3.0 ([MCP](https://postiz.com/mcp)) |
+| [Buffer](https://buffer.com/mcp) | Tus canales de Buffer (OAuth o clave de API) | No con clientes OAuth | Publicaciones en tu cola de Buffer; TikTok por MCP no indicado | No indicado | Sí | MCP en todos los planes, Free incluido ([precios](https://buffer.com/pricing)) |
+| [Metricool](https://claude.com/connectors/metricool-social-media-management) | Tu marca de Metricool (OAuth) | No | Publicaciones programadas; su ficha en Claude incluye TikTok | No indicado | Sí, también a la mejor hora | MCP en cualquier plan, Free incluido ([FAQ](https://help.metricool.com/faqs-about-the-metricool-mcp-1i3w0)) |
+| [Composio](https://composio.dev/toolkits/tiktok) | **Tu propia** app OAuth de TikTok | No indicado | Vídeo desde una URL, publicaciones de 1 a 35 fotos | Solo cuando auditen tu app | No incluye herramienta de programación | Plan gratuito con 100.000 llamadas/mes |
+| [tiktok-studio-mcp](https://github.com/aaronckj/tiktok-studio-mcp) | **Tu propia** app de desarrollador de TikTok, en local | Sí, las credenciales de tu app | Borradores en la bandeja por defecto; el modo publicar necesita `video.publish` | Solo cuando auditen tu app | No indicado | Gratis, MIT |
+| [TikTok for Business MCP](https://ads.tiktok.com/resources/help/article/about-tiktok-for-business-mcp-server) | El MCP de anuncios de la propia TikTok | Sin credenciales de desarrollador | Solo anuncios, sin publicaciones orgánicas | n/a | n/a | No indicado |
+| [Pipeboard](https://pipeboard.co/guides/tiktok-ads-mcp) | Una sesión de Pipeboard o un token de API | Token opcional | Solo anuncios: campañas y creatividades de vídeo | n/a | n/a | No indicado en esa página |
+| [Seym0n/tiktok-mcp](https://github.com/Seym0n/tiktok-mcp) | TikNeuron | Sí, una clave MCP de TikNeuron | No publica; subtítulos, detalles de publicaciones, búsqueda | n/a | n/a | Gratis, MIT; requiere una cuenta de TikNeuron |
+| [Apify TikTok MCP](https://apify.com/mcp/tiktok-mcp-server) | Scraping | Un token de Apify u OAuth | No publica | n/a | n/a | Tu plan de Apify |
+
+"No indicado" significa que la página del proveedor no lo dice, no que la función no exista. Los proveedores cambian rápido en este terreno, así que abre la página enlazada antes de fiarte de una celda concreta.
+
+## Servidores de publicación, uno a uno
+
+<Vendor name="Antwork" docs="/es/docs/mcp" ours>
+
+Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA e inicias sesión con TikTok una vez. Antwork publica con su propia app de TikTok, que superó la auditoría de Direct Post de TikTok el 19 de octubre de 2026, así que las publicaciones salen con la audiencia que elijas, pública incluida. Tu IA redacta el texto a partir de las publicaciones recientes de la cuenta, guarda un borrador y solo publica o programa cuando lo apruebas. La misma conexión cubre LinkedIn, X, Instagram, Threads, Facebook, YouTube y Pinterest, y una campaña lleva un lanzamiento a varias cuentas con un texto distinto para cada una. Funciona en Claude, ChatGPT (como app oficial), Claude Code, Codex y Cursor. Las 2 primeras cuentas son gratis, con hasta 15 publicaciones al día por cuenta en TikTok.
+
+<Limits>Solo vídeo: sin carruseles de fotos y sin borradores enviados a tu bandeja de TikTok. Como exige TikTok, eliges quién ve cada publicación en sus ajustes de TikTok dentro de Antwork; tu IA no puede elegirlo por ti. Las métricas de las publicaciones de TikTok todavía no están disponibles.</Limits>
+
+</Vendor>
+
+<Vendor name="Blotato" docs="https://www.blotato.com/mcp/tiktok">
+
+Un servidor alojado en `https://mcp.blotato.com/mcp` que publica vídeos y presentaciones de fotos en TikTok. Su página explica que "TikTok requires an app review before your posts appear publicly rather than as private drafts" (TikTok exige revisar la app antes de que las publicaciones salgan en público) y que Blotato se encarga de esa revisión. Las publicaciones programadas salen sin que Claude tenga que estar abierto. Blotato también genera imágenes y vídeo. El acceso al MCP necesita un plan de pago; la prueba de 7 días no lo incluye.
+
+</Vendor>
+
+<Vendor name="Upload-Post" docs="https://upload-post.com/mcp/tiktok">
+
+El conjunto de funciones de TikTok más amplio de la lista: vídeos, carruseles de hasta 35 fotos, los cuatro niveles de privacidad "limited per account by TikTok" (según lo que TikTok permita a cada cuenta) y un modo borrador que envía el vídeo a tu bandeja de TikTok para que añadas un sonido en la app (en ese modo TikTok ignora el texto y la privacidad enviados por la API). Publica con "Upload-Post's approved TikTok app", inicia sesión con OAuth o con una clave de API, y el código de su servidor tiene licencia MIT. Elígelo si te importan los carruseles o los borradores en la bandeja.
+
+</Vendor>
+
+<Vendor name="Postiz" docs="https://docs.postiz.com/providers/tiktok">
+
+Código abierto (AGPL-3.0), con una versión en la nube y un MCP incluido en todos los planes. Admite los dos modos de TikTok: publicar directamente o subir a la bandeja. Si lo alojas tú, necesitas tu propia app de desarrollador de TikTok, que publica en SELF_ONLY hasta que TikTok la audite.
+
+</Vendor>
+
+<Vendor name="Buffer y Metricool">
+
+Los dos tienen servidores MCP oficiales con OAuth incluidos en sus planes Free, y los dos admiten TikTok como canal en sus apps. La página MCP de Buffer no dice si se puede publicar en TikTok a través del MCP; la ficha de Metricool en el directorio de Claude incluye TikTok entre sus 11 redes. Encajan si ya programas en uno de ellos. Consulta [Buffer MCP vs Antwork](/es/compare/antwork-vs-buffer) y [Metricool MCP vs Antwork](/es/compare/antwork-vs-metricool).
+
+</Vendor>
+
+## Servidores con tu propia app de TikTok
+
+**Composio** ofrece nueve herramientas de TikTok, entre ellas publicar un vídeo desde una URL y publicaciones de 1 a 35 fotos, pero "Tiktok requires connections to go through your own OAuth app" (exige pasar por tu propia app OAuth). **tiktok-studio-mcp** se ejecuta en local con tu propia app de desarrollador y, por defecto, envía borradores a la bandeja; su modo publicar necesita el permiso `video.publish` y, para publicaciones públicas, la auditoría de TikTok. Hasta que tu app la supere, los dos solo publican vídeos privados.
+
+## Servidores de anuncios y de solo lectura
+
+**TikTok for Business MCP** es el de la propia TikTok, y va de anuncios de pago: "campaign management, performance reporting, audience configuration, and creative operations" (campañas, informes, audiencias y creatividades). **Pipeboard** gestiona campañas y creatividades de TikTok Ads. **Seym0n/tiktok-mcp** lee subtítulos, detalles de publicaciones y resultados de búsqueda mediante TikNeuron, y **Apify** extrae vídeos, hashtags y perfiles. Ninguno de los cuatro publica contenido orgánico.
+
+## Cómo conectar un servidor MCP de TikTok
+
+Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cambia la de tu proveedor.
+
+- **Claude (claude.ai y Claude Desktop):** Settings → Connectors → Add custom connector, pega `https://api.antwork.io/mcp` e inicia sesión cuando te lo pida. Tienes la guía en [cómo conectar Claude a TikTok](/es/automate/claude/tiktok).
+- **ChatGPT:** Antwork es una app oficial del directorio de ChatGPT: abre [su ficha](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), haz clic en Connect, inicia sesión y aprueba.
+- **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y después `/mcp` para iniciar sesión.
+- **Cursor:** añade la URL como servidor MCP remoto en los ajustes de MCP de Cursor.
+
+Después dale el vídeo y pide: *"Escribe un texto de TikTok para este clip al estilo de mis últimos posts, y prográmalo para el viernes a las 18:00."*
+
+## Antes de dar permiso de publicación a una IA en TikTok
+
+- **Comprueba la auditoría antes que las funciones.** Un servidor con una app sin auditar publica en privado, por buenas que sean sus herramientas.
+- **Mantén un paso de revisión.** Elige un servidor que guarde borradores y solo publique cuando se lo pidas expresamente.
+- **Respeta el límite diario.** TikTok limita las publicaciones por cuenta de creador en una ventana de 24 horas, sumando todas las apps que publican por ti.
