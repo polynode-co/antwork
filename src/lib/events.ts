@@ -42,6 +42,11 @@ export const EVENTS = {
   // run: `method` says whether we could hand off to the system browser by URL
   // scheme or had to fall back to telling the user where the menu item is.
   IN_APP_BROWSER_HANDOFF: 'in_app_browser_handoff',
+  // A connect link from an AI assistant opened its handoff page
+  // (`/connect/<platform>`). `action`: auto_continue (a computer, forwarded at
+  // once), shown, continue, open_in_browser or copy_link. `in_app_browser` is
+  // the first record of which browser these links open in.
+  CONNECT_LINK_OPENED: 'connect_link_opened',
 
   // Activation.
   //

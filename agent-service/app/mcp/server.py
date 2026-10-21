@@ -677,7 +677,9 @@ def _build_reauth_url(
         "reauthenticate": "true",
         "accountId": account_id,
     })
-    return f"{base}/api/socials/{platform}/connect?{qs}"
+    # Through the handoff page, like get_connection_urls: on a phone it offers
+    # the real browser before the platform's login.
+    return f"{base}/connect/{platform}?{qs}"
 
 
 def _build_resume_checkout_url(wid: str) -> str:
@@ -1598,7 +1600,11 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     platforms = ["linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"]
     qs = urlencode({"workspaceId": wid, "userId": user_id, "mcpToken": mcp_token})
     urls = {
-        p: f"{base}/api/socials/{p}/connect?{qs}" for p in platforms if p not in COMING_SOON_PLATFORMS
+        # `/connect/<platform>` is a page that forwards to the platform's
+        # login at once on a computer and, on a phone, offers to open the link
+        # in the real browser: these links open inside the assistant app's own
+        # browser, which is not logged in to Instagram (prd, 2026-10-20).
+        p: f"{base}/connect/{p}?{qs}" for p in platforms if p not in COMING_SOON_PLATFORMS
     }
 
     accounts = await asyncio.to_thread(

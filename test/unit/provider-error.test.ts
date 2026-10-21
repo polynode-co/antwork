@@ -6,6 +6,7 @@ jest.mock('@/lib/social-connect-analytics', () => ({
   redirectWithConnectFailure: (args: { redirectUrl: string }) => redirectWithConnectFailure(args),
 }))
 
+import { signConnectState } from '@/lib/socials/oauth-state'
 import {
   isUserDenial,
   readConnectState,
@@ -55,6 +56,25 @@ describe('readConnectState', () => {
     const payload = { workspaceId: 'ws1', userId: 'u1', pad: '>>>???' }
     expect(readConnectState(state(payload))).toEqual({ workspaceId: 'ws1', userId: 'u1' })
     expect(readConnectState(state(payload, 'base64url'))).toEqual({ workspaceId: 'ws1', userId: 'u1' })
+  })
+
+  it('reads the signed state every connect now carries, even once it has expired', () => {
+    // The bug: a signed `payload.signature` state is not base64 JSON, so this
+    // returned {} and a Cancel on Instagram recorded nothing.
+    process.env.MCP_CONNECT_SECRET = 'test-secret'
+    const signed = signConnectState({ workspaceId: 'ws2', userId: 'u2' })!
+    expect(readConnectState(signed)).toEqual({ workspaceId: 'ws2', userId: 'u2' })
+
+    jest.useFakeTimers().setSystemTime(Date.now() + 2 * 60 * 60 * 1000)
+    expect(readConnectState(signed)).toEqual({ workspaceId: 'ws2', userId: 'u2' })
+    jest.useRealTimers()
+  })
+
+  it('does not trust a state signed with another secret', () => {
+    process.env.MCP_CONNECT_SECRET = 'other-secret'
+    const forged = signConnectState({ workspaceId: 'ws3', userId: 'u3' })!
+    process.env.MCP_CONNECT_SECRET = 'test-secret'
+    expect(readConnectState(forged)).toEqual({})
   })
 
   it('degrades to nothing rather than throwing', () => {

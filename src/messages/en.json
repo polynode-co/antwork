@@ -9745,5 +9745,16 @@
         "href": "/compare/social-media-mcp-servers"
       }
     ]
+  },
+  "connectHandoff": {
+    "title": "Connect {platform}",
+    "body": "{platform}'s login works best in your phone's browser, where you are already signed in. If this page opened inside an app, open it in Safari or Chrome.",
+    "continue": "Continue to {platform}",
+    "openInBrowser": "Open in my browser",
+    "copyLink": "Copy link",
+    "copied": "Link copied. Paste it in your browser.",
+    "expiry": "The link works for 15 minutes. After that, ask your AI for a new one.",
+    "opening": "Opening {platform}…",
+    "unknown": "This connect link isn't valid. Ask your AI for a new one."
   }
 }

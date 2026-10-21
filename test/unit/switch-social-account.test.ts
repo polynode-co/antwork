@@ -91,16 +91,15 @@ describe('reconnecting right after a disconnect', () => {
 describe('connect routes', () => {
   const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
 
-  it('instagram adds force_reauth for an explicit switch or a second account', () => {
+  it('instagram adds force_reauth only for an explicit switch', () => {
     const route = read('src/app/api/socials/instagram/connect/route.ts')
-    expect(route).toContain("searchParams.get('switchAccount') === 'true'")
+    expect(route).toContain("const switchAccount = searchParams.get('switchAccount') === 'true'")
     expect(route).toContain("switchAccount ? forceLoginParams('instagram') : {}")
     expect(route).not.toMatch(/`force_reauth=true/)
-    // 2026-10-19: an active Instagram account in the workspace means the user
-    // wants another one; a named reconnect keeps the fast path.
-    expect(route).toContain('if (!switchAccount && !reauthenticate)')
-    expect(route).toContain(".where('platform', '==', 'instagram')")
-    expect(route).toContain('switchAccount = !existing.empty')
+    // 2026-10-21: no automatic login screen when Instagram is already
+    // connected. It got in the way of connects; the same account coming back is
+    // handled after the fact (`already=` and "Use a different account").
+    expect(route).not.toContain('switchAccount = !existing.empty')
   })
 
   it('instagram says when the account that came back was already connected', () => {

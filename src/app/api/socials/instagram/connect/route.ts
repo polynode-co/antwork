@@ -18,30 +18,15 @@ export async function GET(request: NextRequest) {
   const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
   // "Use a different account": the one case that asks Instagram for a fresh
   // login. See src/lib/socials/switch-account.ts.
-  let switchAccount = searchParams.get('switchAccount') === 'true';
+  const switchAccount = searchParams.get('switchAccount') === 'true';
 
-  // Connecting Instagram where one is already connected is asking for a second
-  // account, so it gets the login screen too. Without it Instagram hands back
-  // the logged-in account again: on 2026-10-19 a new user "connected" the same
-  // account four times, then deleted their Antwork account to start over. A
-  // first connect, and a reconnect of a named account, keep the fast path.
-  if (!switchAccount && !reauthenticate) {
-    try {
-      const existing = await getAdminDb()
-        .collection('social_accounts')
-        .where('workspaceId', '==', workspaceId)
-        .where('ownerId', '==', userId)
-        .where('platform', '==', 'instagram')
-        .where('isActive', '==', true)
-        .limit(1)
-        .get();
-      switchAccount = !existing.empty;
-    } catch (error) {
-      // error-reporting: log-only — fails open to the passwordless connect; the
-      // callback still says when the account came back already connected.
-      console.warn('[instagram/connect] could not check for an existing account:', error);
-    }
-  }
+  // A connect where Instagram is already connected used to force the login
+  // screen too. It cost more than it saved: a forced login is a password
+  // screen a connect can stall on, where the fast path has none. So every connect
+  // takes the fast path. If Instagram hands back the
+  // account already connected, the callback says so (`already=`) and
+  // Connections offers "Use a different account", which is the explicit
+  // switch above.
 
 
   // Check account limit during onboarding (5 accounts max)

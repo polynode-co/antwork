@@ -9745,5 +9745,16 @@
         "href": "/compare/social-media-mcp-servers"
       }
     ]
+  },
+  "connectHandoff": {
+    "title": "Conecta {platform}",
+    "body": "El inicio de sesión de {platform} funciona mejor en el navegador del móvil, donde ya tienes la sesión iniciada. Si esta página se abrió dentro de una app, ábrela en Safari o Chrome.",
+    "continue": "Continuar a {platform}",
+    "openInBrowser": "Abrir en mi navegador",
+    "copyLink": "Copiar enlace",
+    "copied": "Enlace copiado. Pégalo en tu navegador.",
+    "expiry": "El enlace funciona durante 15 minutos. Después, pide uno nuevo a tu IA.",
+    "opening": "Abriendo {platform}…",
+    "unknown": "Este enlace de conexión no es válido. Pide uno nuevo a tu IA."
   }
 }

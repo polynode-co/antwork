@@ -76,6 +76,25 @@ export function readExpiredConnectState(
   };
 }
 
+/**
+ * Who a signed state belongs to, expired or not, for attribution only: the
+ * provider-error branch of a callback (the user pressed Cancel on Instagram)
+ * needs the workspace and user to record the outcome and send them back to
+ * Connections, but grants nothing. The signature is still checked. Null for
+ * anything not signed by us.
+ */
+export function readConnectStateOwner(
+  raw: string | null | undefined
+): { workspaceId?: string; userId?: string } | null {
+  const decoded = decodeConnectState(raw);
+  if (!decoded) return null;
+  const { workspaceId, userId } = decoded.claims as { workspaceId?: unknown; userId?: unknown };
+  return {
+    workspaceId: typeof workspaceId === 'string' && workspaceId ? workspaceId : undefined,
+    userId: typeof userId === 'string' && userId ? userId : undefined,
+  };
+}
+
 function decodeConnectState(
   raw: string | null | undefined
 ): { claims: Record<string, unknown>; expired: boolean } | null {

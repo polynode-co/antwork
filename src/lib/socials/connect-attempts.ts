@@ -22,12 +22,19 @@ import { EVENTS } from '@/lib/events'
  * here needs a cleanup job.
  *
  * Status moves `open` -> `picker` (LinkedIn/YouTube handed off to the account
- * picker) -> `connected` | `failed` | `abandoned`.
+ * picker) -> `connected` | `failed` | `abandoned`, or `superseded` when the
+ * same user starts the same platform again before this one ended.
  */
 
 export const CONNECT_ATTEMPTS_COLLECTION = 'social_connect_attempts'
 
-export type ConnectAttemptStatus = 'open' | 'picker' | 'connected' | 'failed' | 'abandoned'
+export type ConnectAttemptStatus =
+  | 'open'
+  | 'picker'
+  | 'connected'
+  | 'failed'
+  | 'abandoned'
+  | 'superseded'
 
 /** Statuses the sweep and the closers still consider live. */
 const LIVE_STATUSES: ConnectAttemptStatus[] = ['open', 'picker']
@@ -56,6 +63,10 @@ export async function recordConnectAttempt(args: {
   surface: 'web' | 'mcp'
 }): Promise<void> {
   try {
+    // A new click replaces the user's earlier live attempt on this platform:
+    // one person clicking Connect six times in ten minutes was six
+    // "abandoned" events, which made one stuck person read as a wall. Only the last attempt of a burst can now be abandoned.
+    await moveLiveAttempts(args.userId, args.platform, ['open'], 'superseded')
     const startedAt = Timestamp.now()
     await getAdminDb()
       .collection(CONNECT_ATTEMPTS_COLLECTION)

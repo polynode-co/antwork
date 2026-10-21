@@ -35,7 +35,7 @@ def test_threads_gets_a_reauth_link_like_every_platform():
 
     assert url is not None
     parsed = urlparse(url)
-    assert parsed.path == "/api/socials/threads/connect"
+    assert parsed.path == "/connect/threads"
     qs = parse_qs(parsed.query)
     assert qs["reauthenticate"] == ["true"]
     assert qs["accountId"] == ["acc1"]

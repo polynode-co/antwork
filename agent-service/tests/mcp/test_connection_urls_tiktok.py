@@ -23,6 +23,6 @@ async def test_tiktok_gets_a_connect_url(monkeypatch):
 
     result = await server.get_connection_urls()
 
-    assert "/api/socials/tiktok/connect?" in result["connectionUrls"]["tiktok"]
+    assert "/connect/tiktok?" in result["connectionUrls"]["tiktok"]
     assert "tiktok" in result["notConnected"]
     assert result["comingSoon"] == {}
