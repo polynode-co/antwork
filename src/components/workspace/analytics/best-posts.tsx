@@ -2,10 +2,11 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Play } from 'lucide-react'
 import { Link } from '@/i18n/routing'
-import { mediaDisplayUrl } from '@/lib/media/media-display'
+import { mediaDisplayUrl, seekToPosterFrame } from '@/lib/media/media-display'
 import type { BestPost } from '@/lib/metrics/analytics-overview'
+import type { PerformanceRow } from '@/lib/metrics/performance'
 import { rowMetricValue, type KeyMetric } from '@/lib/metrics/key-metric'
 import { AnalyticsPanel, PlatformLogo, reuseHref, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
 
@@ -62,15 +63,7 @@ export function BestPosts({ posts, workspaceId }: { posts: BestPost[]; workspace
                 className="relative flex h-[120px] items-start justify-between overflow-hidden p-2.5"
                 style={{ backgroundColor: TINT[row.platform] ?? '#EEE9E1' }}
               >
-                {row.imageUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={mediaDisplayUrl(row.imageUrl)}
-                    alt=""
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover"
-                  />
-                )}
+                <Thumb row={row} />
                 <span className="relative flex h-6 w-6 items-center justify-center bg-paper/90">
                   <PlatformLogo platform={row.platform} size={16} />
                 </span>
@@ -83,9 +76,11 @@ export function BestPosts({ posts, workspaceId }: { posts: BestPost[]; workspace
                   .filter(Boolean)
                   .join(' · ')}
               </span>
-              <p className="line-clamp-2 font-sans text-[14px] font-medium leading-[1.35] text-ink">
-                {row.text || t('untitled')}
-              </p>
+              {hasMedia(row) && (
+                <p className="line-clamp-2 font-sans text-[14px] font-medium leading-[1.35] text-ink">
+                  {row.text || t('untitled')}
+                </p>
+              )}
               {stats.length > 0 && <p className="font-sans text-[12px] text-ink-soft">{stats.join(' · ')}</p>}
               <Link
                 href={reuseHref(workspaceId, row.postId) as never}
@@ -99,5 +94,59 @@ export function BestPosts({ posts, workspaceId }: { posts: BestPost[]; workspace
         })}
       </div>
     </AnalyticsPanel>
+  )
+}
+
+function hasMedia(row: PerformanceRow): boolean {
+  return Boolean(row.imageUrl || row.videoUrl)
+}
+
+/**
+ * What fills the tile. An image is shown as is; a video has no stored
+ * thumbnail, so the tile draws a frame of the file itself. A text post has
+ * nothing to show but its words, so they move up into the tile instead of
+ * leaving an empty box above them. A file that fails to load (an expired
+ * platform CDN link on an imported post) falls back to the plain tint.
+ */
+function Thumb({ row }: { row: PerformanceRow }) {
+  const t = useTranslations('analytics.v2.best')
+  const [failed, setFailed] = React.useState(false)
+  const fail = React.useCallback(() => setFailed(true), [])
+
+  if (!hasMedia(row)) {
+    return (
+      <p className="absolute inset-x-2.5 bottom-2.5 line-clamp-3 font-sans text-[14px] font-medium leading-[1.35] text-ink">
+        {row.text || t('untitled')}
+      </p>
+    )
+  }
+  if (failed) return null
+  if (row.imageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={mediaDisplayUrl(row.imageUrl)}
+        alt=""
+        loading="lazy"
+        onError={fail}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+    )
+  }
+  return (
+    <>
+      <video
+        src={mediaDisplayUrl(row.videoUrl as string)}
+        preload="metadata"
+        muted
+        playsInline
+        onLoadedMetadata={seekToPosterFrame}
+        onError={fail}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      <span className="absolute bottom-2.5 left-2.5 flex h-6 w-6 items-center justify-center bg-ink/80 text-white">
+        <Play size={12} fill="currentColor" aria-hidden />
+      </span>
+    </>
   )
 }

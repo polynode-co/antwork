@@ -32,3 +32,10 @@ export function firstImageUrl(mediaUrls: readonly string[] | null | undefined): 
   if (!first) return undefined
   return resolveMediaKind({ url: first }) === 'image' ? first : undefined
 }
+
+/** The first media item when it is a video; the card shows a frame of it. */
+export function firstVideoUrl(mediaUrls: readonly string[] | null | undefined): string | undefined {
+  const first = (mediaUrls ?? []).find((u) => typeof u === 'string' && u.trim() !== '')
+  if (!first) return undefined
+  return resolveMediaKind({ url: first }) === 'video' ? first : undefined
+}

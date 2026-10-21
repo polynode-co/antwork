@@ -5,7 +5,7 @@ import type { PerformanceAccount, PerformanceRow } from '@/lib/metrics/performan
 import type { AccountSeries } from '@/lib/metrics/account-series'
 import type { FollowerAccountSeries } from '@/lib/metrics/follower-series'
 import { KEY_METRIC_RANKING, keyMetricFor, rowMetricValue } from '@/lib/metrics/key-metric'
-import { derivePostFormat, firstImageUrl } from '@/lib/metrics/post-format'
+import { derivePostFormat, firstImageUrl, firstVideoUrl } from '@/lib/metrics/post-format'
 import {
   bucketPair,
   granularityFor,
@@ -114,6 +114,8 @@ describe('format derivation', () => {
   it('offers a thumbnail only for an image', () => {
     expect(firstImageUrl(['https://x/a.png'])).toBe('https://x/a.png')
     expect(firstImageUrl(['https://x/a.mov'])).toBeUndefined()
+    expect(firstVideoUrl(['https://x/a.mov'])).toBe('https://x/a.mov')
+    expect(firstVideoUrl(['https://x/a.png'])).toBeUndefined()
   })
 })
 

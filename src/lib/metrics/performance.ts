@@ -13,7 +13,7 @@ import {
   type ReachBasis,
 } from './metric-model';
 import { expandPostPlatforms, UNATTRIBUTED } from './resolve-platform';
-import { derivePostFormat, firstImageUrl, type PostFormat } from './post-format';
+import { derivePostFormat, firstImageUrl, firstVideoUrl, type PostFormat } from './post-format';
 
 const adminDb = getAdminDb();
 
@@ -39,6 +39,8 @@ export interface PerformanceRow {
   format?: PostFormat;
   /** The first media item, when it is an image, for a thumbnail. */
   imageUrl?: string;
+  /** The first media item, when it is a video: no thumbnail is stored, so the card draws a frame. */
+  videoUrl?: string;
 }
 
 export interface PlatformSummary {
@@ -246,6 +248,7 @@ export async function buildWorkspacePerformance(
         degraded: stored?.degradedFields ?? [],
         format: platform === UNATTRIBUTED ? undefined : derivePostFormat(platform, post.content?.mediaUrls),
         imageUrl: firstImageUrl(post.content?.mediaUrls),
+        videoUrl: firstVideoUrl(post.content?.mediaUrls),
       });
     }
   }
