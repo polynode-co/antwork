@@ -13,6 +13,7 @@ import {
   type ReachBasis,
 } from './metric-model';
 import { expandPostPlatforms, UNATTRIBUTED } from './resolve-platform';
+import { derivePostFormat, firstImageUrl, type PostFormat } from './post-format';
 
 const adminDb = getAdminDb();
 
@@ -34,6 +35,10 @@ export interface PerformanceRow {
    */
   avgWatchTimeSeconds?: number | null;
   degraded: CumulativeMetricField[];
+  /** Read off the post's media list; see `derivePostFormat`. */
+  format?: PostFormat;
+  /** The first media item, when it is an image, for a thumbnail. */
+  imageUrl?: string;
 }
 
 export interface PlatformSummary {
@@ -102,6 +107,15 @@ export interface PerformanceAccount {
   isActive: boolean;
   /** Posts by this account inside the window. */
   postCount: number;
+  /** LinkedIn and Facebook split on it: a page reports differently from a profile. */
+  accountType?: string;
+  /**
+   * The token health cron gave up on this account's token. Its numbers stop
+   * moving until it is reconnected, which is the one thing the reader can do.
+   */
+  needsReconnect?: boolean;
+  /** When the account was connected, ISO. "Collecting since" for a new one. */
+  connectedAt?: string | null;
 }
 
 export interface WorkspacePerformance {
@@ -230,6 +244,8 @@ export async function buildWorkspacePerformance(
         rate: rateFor(engagement, reach),
         avgWatchTimeSeconds: averageWatchSeconds(metrics.watchTimeSeconds, reach),
         degraded: stored?.degradedFields ?? [],
+        format: platform === UNATTRIBUTED ? undefined : derivePostFormat(platform, post.content?.mediaUrls),
+        imageUrl: firstImageUrl(post.content?.mediaUrls),
       });
     }
   }
@@ -287,6 +303,11 @@ function describeAccounts(
       imageUrl: a.profileImageUrl,
       isActive: a.isActive !== false,
       postCount: counts.get(a.id) ?? 0,
+      accountType: a.accountType,
+      needsReconnect:
+        a.tokenHealthStatus === 'expired' ||
+        a.tokenHealthStatus === 'needs_reconnection',
+      connectedAt: toIso(a.connectedAt),
     }))
     .filter((a) => a.platform && (a.postCount > 0 || a.isActive))
     .sort(

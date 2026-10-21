@@ -2,25 +2,32 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { loadFollowerSeries } from '@/lib/metrics/follower-series';
+import { loadWorkspaceSeries } from '@/lib/metrics/account-series';
 
 export const dynamic = 'force-dynamic';
 
 const adminDb = getAdminDb();
 
-/** Same bound as the performance route: the window sizes the read. */
-const MAX_WINDOW_DAYS = 730;
+/**
+ * One year. The read covers the window AND the equally long one before it,
+ * plus a week of baseline, so this bounds it at a little over two years of
+ * snapshots, the same ceiling the performance route allows under `compare`.
+ */
+const MAX_WINDOW_DAYS = 366;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Follower count per connected account over a window, from the daily
- * `account_metric_snapshots` (see `src/lib/metrics/follower-snapshots.ts`).
+ * Per-account daily series for the analytics page: followers gained and every
+ * post counter earned per day, for the window and the one before it. See
+ * `src/lib/metrics/account-series.ts`.
  *
- * A sibling of `/analytics/performance` rather than part of it: followers are
- * per account and exist before anything is published, and a failure here
- * should cost one panel, not the page.
+ * A sibling of `/analytics/performance`, which lists posts and their lifetime
+ * totals: the two answer different questions ("what did each post do" vs
+ * "what happened each day"), and a failure here should cost the charts, not
+ * the post table.
  *
- * Query params: from/to (YYYY-MM-DD, inclusive, required), platform, accountId.
+ * Query params: from/to (YYYY-MM-DD, inclusive, required). No account filter:
+ * the whole workspace is one cached read, and the page narrows it locally.
  */
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   let userId: string | undefined;
@@ -43,20 +50,16 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     const from = search.get('from') ?? '';
     const to = search.get('to') ?? '';
     const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5;
-    if (!DAY.test(from) || !DAY.test(to) || !(span >= 0) || span > MAX_WINDOW_DAYS) {
+    if (!DAY.test(from) || !DAY.test(to) || !(span >= 0) || span >= MAX_WINDOW_DAYS) {
       return NextResponse.json({ error: 'Invalid date range' }, { status: 400 });
     }
 
-    const accounts = await loadFollowerSeries(
-      params.workspaceId,
-      { fromKey: from, toKey: to },
-      { platform: search.get('platform') || undefined, accountId: search.get('accountId') || undefined },
-    );
-    return NextResponse.json({ window: { from, to }, accounts });
+    const series = await loadWorkspaceSeries(params.workspaceId, { fromKey: from, toKey: to });
+    return NextResponse.json(series);
   } catch (error) {
-    return serverErrorResponse(error, 'api.workspace.analytics.followers', {
+    return serverErrorResponse(error, 'api.workspace.analytics.series', {
       distinctId: userId,
-      body: { error: 'Failed to load followers' },
+      body: { error: 'Failed to load analytics series' },
     });
   }
 }

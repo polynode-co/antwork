@@ -1699,29 +1699,6 @@
       "less": "Less",
       "more": "More"
     },
-    "topPosts": {
-      "title": "Top posts",
-      "description": "Posts with the highest engagement in this period",
-      "noPosts": "No published posts with metrics yet",
-      "post": "Post",
-      "platforms": "Platforms",
-      "platform": "Platform",
-      "total": "Total",
-      "engRate": "eng %",
-      "viewLive": "View on platform",
-      "subtitle": "BY ENGAGEMENT RATE",
-      "impr": "VIEWS",
-      "eng": "ENG",
-      "untitled": "(no text)",
-      "unattributed": "Unattributed",
-      "empty": "No post in this window has a measurable engagement rate.",
-      "openPost": "Open this post",
-      "loadFailed": "This post could not be opened. It may have been deleted.",
-      "inSlot": "{day} {from}:00–{to}:00",
-      "emptyInSlot": "No post in this slot has a measurable engagement rate.",
-      "links": "LINKS",
-      "follows": "FOLLOWS"
-    },
     "platformDistribution": {
       "title": "Posts by Platform",
       "description": "How your posts are distributed across platforms",
@@ -2213,68 +2190,7 @@
       "title": "By platform",
       "description": "Each platform on its own. Numbers are never added across platforms, because an impression and a view are not the same measurement."
     },
-    "filter": {
-      "allAccounts": "All accounts",
-      "allOn": "All {platform} accounts",
-      "disconnected": "disconnected",
-      "label": "Whose numbers"
-    },
-    "syncedAt": "Synced {at}",
-    "kpi": {
-      "impressions": "VIEWS",
-      "engagements": "ENGAGEMENTS",
-      "rate": "ENGAGEMENT RATE",
-      "posts": "POSTS PUBLISHED",
-      "compare": "vs the preceding window",
-      "notReportedYet": "Not reported yet",
-      "fromPlatforms": "From {platforms}",
-      "actions": {
-        "saves": "SAVES",
-        "linkClicks": "LINK CLICKS",
-        "profileVisits": "PROFILE VISITS",
-        "follows": "FOLLOWS"
-      },
-      "watchTime": "Watch time"
-    },
-    "daily": {
-      "title": "Views by day",
-      "subtitle": "Views earned each day, in UTC, from each platform's own daily figures where it has one: LinkedIn, Facebook, Instagram (reach) and Pinterest.",
-      "published": "Published",
-      "estimated": "Estimated",
-      "tooltip": "{impressions} views",
-      "notMeasured": "Not measured",
-      "sourcePlatform": "From {platforms}",
-      "sourceEstimated": "Estimated from post readings",
-      "sourceMixed": "{platforms} plus estimated",
-      "sourceSpanned": "Estimated; one reading covering {days} days",
-      "publishedThatDay": "{posts, plural, =1 {1 post} other {# posts}} published",
-      "instagramReach": "Instagram (reach)"
-    },
-    "donut": {
-      "title": "Engagement by platform",
-      "empty": "No engagement recorded in this window.",
-      "unattributed": "Unattributed",
-      "filterTo": "Show only {name}",
-      "clearFilter": "Showing only {name} — click to clear",
-      "count": "{count, plural, =1 {1 network} other {# networks}}",
-      "engaged": "{rate} engaged",
-      "share": "{pct}% of engagement"
-    },
     "heatmap": {
-      "title": "When your audience shows up",
-      "subtitle": "Engagement rate by slot, over the selected window.",
-      "band": "{from}–{to}",
-      "cell": "{rate} across {posts, plural, =1 {1 post} other {# posts}}",
-      "cellEmpty": "You have not published in this slot.",
-      "day": {
-        "mon": "M",
-        "tue": "T",
-        "wed": "W",
-        "thu": "T",
-        "fri": "F",
-        "sat": "S",
-        "sun": "S"
-      },
       "dayLong": {
         "mon": "Monday",
         "tue": "Tuesday",
@@ -2283,36 +2199,9 @@
         "fri": "Friday",
         "sat": "Saturday",
         "sun": "Sunday"
-      },
-      "cellSelected": "{rate} across {posts, plural, =1 {1 post} other {# posts}} — click to clear"
-    },
-    "export": "Export",
-    "engagementSeries": {
-      "title": "Engagement earned",
-      "subtitle": "Likes, comments and shares earned each day, in UTC. LinkedIn, Facebook and Pinterest (saves) report their own; other platforms are estimated from post readings.",
-      "measured": "Measured",
-      "spanned": "Multi-day",
-      "unmeasured": "Not measured",
-      "tooltip": "{engagement} engagement across {posts} post(s)",
-      "tooltipSpanned": "{engagement} engagement across {posts} post(s), covering {days} days",
-      "notMeasured": "No reading taken this day",
-      "empty": "No engagement readings in this window yet. A post appears from its first reading after publishing.",
-      "partial": "Partial: a counter could not be read this day",
-      "tooltipPlatform": "{engagement} engagement",
-      "sourcePlatform": "From {platforms}",
-      "sourceMixed": "{platforms} plus estimated",
-      "sourceEstimated": "Estimated from post readings",
-      "pinterestSaves": "Pinterest (saves)"
+      }
     },
     "followers": {
-      "title": "Followers",
-      "subtitle": "Followers on each account, counted once a day.",
-      "change": "{change} since {date}",
-      "noChange": "No change since {date}",
-      "approximate": "Rounded by the platform",
-      "collectingSince": "Collecting since {date}",
-      "firstReading": "First count on {date}",
-      "tooltip": "{followers, number} followers",
       "reason": {
         "requires_scope": "Needs a permission Antwork doesn't request yet",
         "hidden_by_owner": "This channel hides its subscriber count",
@@ -2325,28 +2214,283 @@
         "not_collected": "First count arrives with tonight's update"
       }
     },
-    "headline": "What's working",
-    "lede": "Published posts in this window, as your agent sees them. Metrics refresh every 6 hours.",
-    "insights": {
-      "title": "What your agent sees",
-      "empty": "Not enough posts in this window to read a pattern yet. Each line here needs at least 3 posts behind it.",
-      "footer": "Your agent reads these same rows with get_performance",
-      "bestNetwork": {
-        "title": "{platform} earns your best rate",
-        "body": "{rate} across {posts} posts, against {otherRate} on {other}."
+    "v2": {
+      "title": "How you're doing",
+      "tabs": {
+        "label": "Accounts",
+        "all": "All accounts"
       },
-      "bestSlot": {
-        "title": "{day} {from}:00 to {to}:00 is your best slot",
-        "body": "{rate} across {posts} posts, against {overall} for your average post."
+      "summary": {
+        "followersAndVisits": "{direction, select, up {You gained} other {You lost}} {count, plural, one {# follower} other {# followers}} and sent {visits, plural, one {# person} other {# people}} to your site.",
+        "followersOnly": "{direction, select, up {You gained} other {You lost}} {count, plural, one {# follower} other {# followers}}.",
+        "visitsOnly": "You sent {visits, plural, one {# person} other {# people}} to your site.",
+        "accountFollowers": "{direction, select, up {Up} other {Down}} {count, plural, one {# follower} other {# followers}} in {days} days.",
+        "format": "{network} {format} did best: they get {multiple}× more {metric} than your other posts.",
+        "trend": "{metric} {direction, select, up {up} other {down}} {pct}% on the previous {days} days.",
+        "thin": "Not much to read yet in this window. Numbers fill in as your posts collect views and your accounts are counted each day."
       },
-      "trend": {
-        "up": "Engagement up {pct}%",
-        "down": "Engagement down {pct}%",
-        "body": "{current} in this window, against {previous} in the one before."
+      "tiles": {
+        "followers": {
+          "label": "New followers",
+          "question": "Is my audience growing?"
+        },
+        "visits": {
+          "label": "Visits to your site",
+          "question": "Do posts send people to me?"
+        },
+        "reach": {
+          "label": "People reached",
+          "question": "How many saw my posts?"
+        },
+        "savesShares": {
+          "label": "Saves & shares",
+          "question": "Is my content worth keeping?"
+        },
+        "vsPrevious": "{change} vs prev. {days} days",
+        "followersOn": "Followers on {networks}",
+        "visitsOn": "Link clicks on {networks}",
+        "reachOn": "{basis} on {networks}",
+        "notAdded": "{networks} count something else, not added",
+        "savesSharesOn": "Saves and shares on {networks}",
+        "none": "No network here reports this yet"
       },
-      "topPost": {
-        "title": "Your best post did {multiple}× your average",
-        "body": "{rate} engagement rate, against {overall} for your average post."
+      "metric": {
+        "followers": "Followers",
+        "impressions": "Impressions",
+        "views": "Views",
+        "reach": "Reach",
+        "reach30d": "Reach (30-day)",
+        "likes": "Likes",
+        "comments": "Comments",
+        "shares": "Shares",
+        "saves": "Saves",
+        "clicks": "Clicks",
+        "linkClicks": "Link clicks",
+        "profileVisits": "Profile visits",
+        "follows": "Follows from posts",
+        "bookmarks": "Bookmarks",
+        "watchTimeSeconds": "Watch time",
+        "engagement": "Engagement"
+      },
+      "metricLower": {
+        "followers": "followers",
+        "impressions": "impressions",
+        "views": "views",
+        "reach": "reach",
+        "reach30d": "30-day reach",
+        "likes": "likes",
+        "comments": "comments",
+        "shares": "shares",
+        "saves": "saves",
+        "clicks": "clicks",
+        "linkClicks": "link clicks",
+        "profileVisits": "profile visits",
+        "follows": "follows",
+        "bookmarks": "bookmarks",
+        "watchTimeSeconds": "watch time",
+        "engagement": "engagement"
+      },
+      "format": {
+        "text": "Text",
+        "image": "Image",
+        "carousel": "Carousel",
+        "video": "Video"
+      },
+      "formatPlural": {
+        "text": "text posts",
+        "image": "single images",
+        "carousel": "carousels",
+        "video": "videos"
+      },
+      "reason": {
+        "awaiting": "Not shared by the platform yet",
+        "notYet": "Not measured yet",
+        "noDaily": "On your posts, but no daily readings in this window"
+      },
+      "growth": {
+        "title": "Audience growth",
+        "sub": "new followers per day",
+        "total": "Total followers",
+        "change": "{change} in {days} days",
+        "bestDay": "{date}: {change} followers. Your best day in this window.",
+        "bestDayAfter": "{date}: {change} followers, around your post \"{post}\". Your best day in this window.",
+        "noGains": "No new followers counted in this window yet.",
+        "collectingSince": "Counting since {date}.",
+        "notCounted": "Not counted this day",
+        "empty": "Follower counts arrive once a day. The first ones land with tonight’s update."
+      },
+      "next": {
+        "title": "Do more of this",
+        "sub": "from your top posts",
+        "empty": "Nothing clears the bar for advice yet. Findings appear once a few posts have numbers to compare.",
+        "agentNote": "Your AI agent reads these same rankings before every draft.",
+        "draftLikeIt": "Draft one like it",
+        "planWeek": "Plan your week",
+        "seePosts": "See your posts",
+        "format": {
+          "title": "{format} get {multiple}× more {metric}",
+          "body": "Your {count, plural, one {# post} other {# posts}} of {format} on {network} averaged {average} {metric}; your other posts averaged {other}."
+        },
+        "bestNetwork": {
+          "title": "{network} engages best",
+          "body": "{rate} engagement across {count, plural, one {# post} other {# posts}}, against {otherRate} on {other}."
+        },
+        "bestSlot": {
+          "title": "{day} {from}:00 to {to}:00 is your best slot",
+          "body": "Posts there averaged {rate} engagement across {count, plural, one {# post} other {# posts}}, against {overall} overall."
+        },
+        "topPost": {
+          "title": "One post did {multiple}× your average",
+          "body": "It reached {rate} engagement; your average post got {overall}."
+        },
+        "trend": {
+          "up": "Engagement up {pct}%",
+          "down": "Engagement down {pct}%",
+          "body": "{current} this window, against {previous} in the one before."
+        }
+      },
+      "accounts": {
+        "title": "Your accounts",
+        "sub": "each judged by what matters on that network",
+        "account": "Account",
+        "followers": "Followers",
+        "matters": "What matters here",
+        "reach": "Reach",
+        "bestPost": "Best post",
+        "status": "Status",
+        "change": "{change} this window",
+        "fromPosts": "from {count, plural, one {# post} other {# posts}}",
+        "watched": "watched",
+        "linkedinPage": "LinkedIn page",
+        "untitled": "(no text)",
+        "export": "Export CSV"
+      },
+      "status": {
+        "live": "All metrics live",
+        "review": "Some stats not available yet",
+        "reviewMeta": "Views not shared by Meta yet",
+        "scope": "Waiting on {platform} access",
+        "followersUnsupported": "Followers not shared",
+        "collecting": "Collecting",
+        "collectingSince": "Collecting since {date}",
+        "reconnect": "Reconnect to see stats",
+        "disconnected": "Disconnected"
+      },
+      "trends": {
+        "title": "How each network is trending",
+        "sub": "{granularity} · click a row to open the account",
+        "day": "daily",
+        "week": "weekly",
+        "month": "monthly",
+        "followers": "Followers",
+        "notMeasured": "Not measured yet"
+      },
+      "best": {
+        "title": "What worked best",
+        "sub": "compared with each account's own average",
+        "multiple": "{multiple}× {metric}",
+        "most": "Most {metric}",
+        "followsStat": "{count, plural, one {+# follower} other {+# followers}}",
+        "draft": "Draft one like it",
+        "untitled": "(no text)"
+      },
+      "timing": {
+        "title": "When your audience responds",
+        "sub": "engagement rate by posting time",
+        "hereTitle": "Best time here",
+        "hereSub": "by posting time",
+        "band": "{from}–{to}",
+        "best": "BEST",
+        "cell": "{rate} across {count, plural, one {# post} other {# posts}}",
+        "cellEmpty": "You have not published in this slot.",
+        "note": "{day} {from}:00 to {to}:00 is your strongest slot: {rate} engagement across {count, plural, one {# post} other {# posts}}.",
+        "noBest": "No slot has {min} posts yet, so none is called best."
+      },
+      "gaps": {
+        "title": "Not measured yet",
+        "foot": "A dash always means not measured, never zero.",
+        "none": "Everything your accounts can report is being measured.",
+        "metaReview": {
+          "title": "{platform} {fields}",
+          "body": "Meta is reviewing our access. They'll appear here on their own."
+        },
+        "tiktokScope": {
+          "title": "TikTok stats",
+          "body": "TikTok is reviewing our access. Reconnect once it's approved."
+        },
+        "youtubeScope": {
+          "title": "YouTube {fields}",
+          "body": "Reconnect the channel and allow YouTube Analytics to see these."
+        },
+        "followersUnsupported": {
+          "title": "Followers on {handle}",
+          "titleLinkedin": "Followers on your personal profile",
+          "body": "{platform} doesn't share this with apps like Antwork."
+        },
+        "followersReview": {
+          "title": "{platform} followers",
+          "body": "{platform} doesn't share this with Antwork yet."
+        },
+        "reconnect": {
+          "body": "The connection expired. Reconnect it to see stats again."
+        }
+      },
+      "history": {
+        "title": "{metric} over time",
+        "granularity": "Bucket size",
+        "day": "Daily",
+        "week": "Weekly",
+        "month": "Monthly",
+        "previous": "Previous {days} days",
+        "previousShort": "Previous",
+        "posted": "A post went out",
+        "postsCount": "{count, plural, =0 {No posts} one {# post} other {# posts}}",
+        "empty": "Nothing measured for this metric in this window yet.",
+        "best": {
+          "day": "Best day: {date}, {value}.",
+          "week": "Best week: from {date}, {value}.",
+          "month": "Best month: from {date}, {value}."
+        },
+        "sourceFollowers": "Followers are counted once a day; each bar is the change since the count before.",
+        "sourcePlatform": "From {platform}'s own daily figures, including posts made outside Antwork.",
+        "sourceMixed": "From {platform}'s own daily figures since {date}, including posts made outside Antwork; earlier days are estimated from your posts.",
+        "sourceEstimated": "Earned per day by posts published through Antwork, from each post’s readings."
+      },
+      "allMetrics": {
+        "titleDaily": "Every metric, day by day",
+        "titleWeekly": "Every metric, week by week",
+        "titleMonthly": "Every metric, month by month",
+        "sub": "grey = same {unit}, previous {days} days",
+        "unit": {
+          "day": "day",
+          "week": "week",
+          "month": "month"
+        }
+      },
+      "formats": {
+        "title": "What works here",
+        "sub": "average per post, by format",
+        "posts": "{count, plural, one {# post} other {# posts}}",
+        "empty": "Formats are compared once a few posts have numbers."
+      },
+      "posts": {
+        "title": "Every post on this account",
+        "sub": "sort by any column · {count, plural, one {# post} other {# posts}}",
+        "post": "Post",
+        "format": "Format",
+        "date": "Date",
+        "untitled": "(no text)",
+        "showAll": "Show all {count} posts",
+        "showFewer": "Show fewer",
+        "export": "Export CSV",
+        "empty": "Nothing published from this account in this window.",
+        "loadFailed": "This post could not be opened. It may have been deleted."
+      },
+      "loadFailed": {
+        "title": "Analytics could not load",
+        "body": "Try again in a moment. Your posts and accounts are fine.",
+        "posts": "Post numbers could not load, so the post sections are hidden. Try again in a moment.",
+        "series": "Daily numbers could not load, so the charts are hidden. Try again in a moment."
       }
     }
   },

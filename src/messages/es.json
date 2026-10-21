@@ -1699,29 +1699,6 @@
       "less": "Menos",
       "more": "Más"
     },
-    "topPosts": {
-      "title": "Mejores publicaciones",
-      "description": "Posts con mayor interacción en este período",
-      "noPosts": "Sin posts publicados con métricas aún",
-      "post": "Post",
-      "platforms": "Plataformas",
-      "platform": "Plataforma",
-      "total": "Total",
-      "engRate": "% inter.",
-      "viewLive": "Ver en la plataforma",
-      "subtitle": "POR TASA DE INTERACCIÓN",
-      "impr": "VISTAS",
-      "eng": "INT",
-      "untitled": "(sin texto)",
-      "unattributed": "Sin atribuir",
-      "empty": "Ninguna publicación de este periodo tiene una tasa de interacción medible.",
-      "openPost": "Abrir esta publicación",
-      "loadFailed": "No se pudo abrir esta publicación. Puede que se haya eliminado.",
-      "inSlot": "{day} de {from}:00 a {to}:00",
-      "emptyInSlot": "Ninguna publicación de esta franja tiene una tasa de interacción medible.",
-      "links": "ENLACES",
-      "follows": "SEGUIDORES"
-    },
     "platformDistribution": {
       "title": "Posts por Plataforma",
       "description": "Cómo se distribuyen tus posts entre plataformas",
@@ -2213,68 +2190,7 @@
       "title": "Por plataforma",
       "description": "Cada plataforma por separado. Los números nunca se suman entre plataformas, porque una impresión y una visualización no son la misma medida."
     },
-    "filter": {
-      "allAccounts": "Todas las cuentas",
-      "allOn": "Todas las cuentas de {platform}",
-      "disconnected": "desconectada",
-      "label": "De quién son los números"
-    },
-    "syncedAt": "Actualizado {at}",
-    "kpi": {
-      "impressions": "VISUALIZACIONES",
-      "engagements": "INTERACCIONES",
-      "rate": "TASA DE INTERACCIÓN",
-      "posts": "PUBLICACIONES",
-      "compare": "frente al periodo anterior",
-      "notReportedYet": "Aún sin datos",
-      "fromPlatforms": "De {platforms}",
-      "actions": {
-        "saves": "GUARDADOS",
-        "linkClicks": "CLICS EN ENLACES",
-        "profileVisits": "VISITAS AL PERFIL",
-        "follows": "NUEVOS SEGUIDORES"
-      },
-      "watchTime": "Tiempo de visualización"
-    },
-    "daily": {
-      "title": "Visualizaciones por día",
-      "subtitle": "Visualizaciones obtenidas cada día, en UTC, con las cifras diarias de cada plataforma cuando las tiene: LinkedIn, Facebook, Instagram (alcance) y Pinterest.",
-      "published": "Publicado",
-      "estimated": "Estimado",
-      "tooltip": "{impressions} visualizaciones",
-      "notMeasured": "Sin medir",
-      "sourcePlatform": "Según {platforms}",
-      "sourceEstimated": "Estimado a partir de las lecturas de las publicaciones",
-      "sourceMixed": "{platforms} más estimación",
-      "sourceSpanned": "Estimado; una lectura que cubre {days} días",
-      "publishedThatDay": "{posts, plural, =1 {Se publicó 1 publicación} other {Se publicaron # publicaciones}}",
-      "instagramReach": "Instagram (alcance)"
-    },
-    "donut": {
-      "title": "Interacción por plataforma",
-      "empty": "No hay interacción registrada en este periodo.",
-      "unattributed": "Sin atribuir",
-      "filterTo": "Ver solo {name}",
-      "clearFilter": "Viendo solo {name}: haz clic para quitar el filtro",
-      "count": "{count, plural, =1 {1 red} other {# redes}}",
-      "engaged": "{rate} de interacción",
-      "share": "{pct}% de las interacciones"
-    },
     "heatmap": {
-      "title": "Cuándo aparece tu audiencia",
-      "subtitle": "Tasa de interacción por franja, en el periodo seleccionado.",
-      "band": "{from}–{to}",
-      "cell": "{rate} en {posts, plural, =1 {1 publicación} other {# publicaciones}}",
-      "cellEmpty": "No has publicado en esta franja.",
-      "day": {
-        "mon": "L",
-        "tue": "M",
-        "wed": "X",
-        "thu": "J",
-        "fri": "V",
-        "sat": "S",
-        "sun": "D"
-      },
       "dayLong": {
         "mon": "El lunes",
         "tue": "El martes",
@@ -2283,36 +2199,9 @@
         "fri": "El viernes",
         "sat": "El sábado",
         "sun": "El domingo"
-      },
-      "cellSelected": "{rate} en {posts, plural, =1 {1 publicación} other {# publicaciones}}: haz clic para quitar el filtro"
-    },
-    "export": "Exportar",
-    "engagementSeries": {
-      "title": "Interacción obtenida",
-      "subtitle": "Me gusta, comentarios y compartidos obtenidos cada día, en UTC. LinkedIn, Facebook y Pinterest (guardados) dan su propia cifra; el resto se estima a partir de las lecturas de cada publicación.",
-      "measured": "Medido",
-      "spanned": "Varios días",
-      "unmeasured": "Sin medir",
-      "tooltip": "{engagement} de interacción en {posts} publicación(es)",
-      "tooltipSpanned": "{engagement} de interacción en {posts} publicación(es), abarcando {days} días",
-      "notMeasured": "No se tomó ninguna lectura este día",
-      "empty": "Aún no hay lecturas de interacción en este periodo. Una publicación aparece desde su primera lectura tras publicarse.",
-      "partial": "Parcial: no se pudo leer un contador este día",
-      "tooltipPlatform": "{engagement} de interacción",
-      "sourcePlatform": "De {platforms}",
-      "sourceMixed": "{platforms} más estimado",
-      "sourceEstimated": "Estimado a partir de las lecturas de cada publicación",
-      "pinterestSaves": "Pinterest (guardados)"
+      }
     },
     "followers": {
-      "title": "Seguidores",
-      "subtitle": "Seguidores de cada cuenta, contados una vez al día.",
-      "change": "{change} desde el {date}",
-      "noChange": "Sin cambios desde el {date}",
-      "approximate": "Cifra redondeada por la plataforma",
-      "collectingSince": "Recopilando desde el {date}",
-      "firstReading": "Primer recuento el {date}",
-      "tooltip": "{followers, number} seguidores",
       "reason": {
         "requires_scope": "Requiere un permiso que Antwork aún no solicita",
         "hidden_by_owner": "Este canal oculta su número de suscriptores",
@@ -2325,28 +2214,283 @@
         "not_collected": "El primer recuento llega con la actualización de esta noche"
       }
     },
-    "headline": "Lo que funciona",
-    "lede": "Las publicaciones de este periodo, tal como las ve tu agente. Las métricas se actualizan cada 6 horas.",
-    "insights": {
-      "title": "Lo que ve tu agente",
-      "empty": "Aún no hay suficientes publicaciones en este periodo para leer un patrón. Cada línea necesita al menos 3 publicaciones detrás.",
-      "footer": "Tu agente lee estas mismas filas con get_performance",
-      "bestNetwork": {
-        "title": "{platform} te da tu mejor tasa",
-        "body": "{rate} en {posts} publicaciones, frente a {otherRate} en {other}."
+    "v2": {
+      "title": "Cómo te va",
+      "tabs": {
+        "label": "Cuentas",
+        "all": "Todas las cuentas"
       },
-      "bestSlot": {
-        "title": "{day} de {from}:00 a {to}:00 es tu mejor franja",
-        "body": "{rate} en {posts} publicaciones, frente a {overall} de tu publicación media."
+      "summary": {
+        "followersAndVisits": "{direction, select, up {Ganaste} other {Perdiste}} {count, plural, one {# seguidor} other {# seguidores}} y llevaste {visits, plural, one {# persona} other {# personas}} a tu web.",
+        "followersOnly": "{direction, select, up {Ganaste} other {Perdiste}} {count, plural, one {# seguidor} other {# seguidores}}.",
+        "visitsOnly": "Llevaste {visits, plural, one {# persona} other {# personas}} a tu web.",
+        "accountFollowers": "{direction, select, up {+{count}} other {-{count}}} {count, plural, one {seguidor} other {seguidores}} en {days} días.",
+        "format": "Lo que mejor te funcionó en {network}: {format}, con {multiple}× más {metric} que el resto de tus publicaciones.",
+        "trend": "{metric}: {direction, select, up {sube} other {baja}} un {pct}% frente a los {days} días anteriores.",
+        "thin": "Todavía hay poco que leer en este periodo. Los números se completan a medida que tus publicaciones suman vistas y tus cuentas se cuentan cada día."
       },
-      "trend": {
-        "up": "Interacciones +{pct}%",
-        "down": "Interacciones -{pct}%",
-        "body": "{current} en este periodo, frente a {previous} en el anterior."
+      "tiles": {
+        "followers": {
+          "label": "Nuevos seguidores",
+          "question": "¿Crece mi audiencia?"
+        },
+        "visits": {
+          "label": "Visitas a tu web",
+          "question": "¿Mis publicaciones me traen gente?"
+        },
+        "reach": {
+          "label": "Personas alcanzadas",
+          "question": "¿Cuánta gente vio mis publicaciones?"
+        },
+        "savesShares": {
+          "label": "Guardados y compartidos",
+          "question": "¿Merece la pena guardar mi contenido?"
+        },
+        "vsPrevious": "{change} frente a los {days} días anteriores",
+        "followersOn": "Seguidores en {networks}",
+        "visitsOn": "Clics en enlaces en {networks}",
+        "reachOn": "{basis} en {networks}",
+        "notAdded": "{networks} miden otra cosa y no se suman",
+        "savesSharesOn": "Guardados y compartidos en {networks}",
+        "none": "Ninguna red de aquí lo mide todavía"
       },
-      "topPost": {
-        "title": "Tu mejor publicación hizo {multiple}× tu media",
-        "body": "{rate} de tasa de interacción, frente a {overall} de tu publicación media."
+      "metric": {
+        "followers": "Seguidores",
+        "impressions": "Impresiones",
+        "views": "Visualizaciones",
+        "reach": "Alcance",
+        "reach30d": "Alcance (30 días)",
+        "likes": "Me gusta",
+        "comments": "Comentarios",
+        "shares": "Compartidos",
+        "saves": "Guardados",
+        "clicks": "Clics",
+        "linkClicks": "Clics en enlaces",
+        "profileVisits": "Visitas al perfil",
+        "follows": "Seguidores desde publicaciones",
+        "bookmarks": "Marcadores",
+        "watchTimeSeconds": "Tiempo de reproducción",
+        "engagement": "Interacción"
+      },
+      "metricLower": {
+        "followers": "seguidores",
+        "impressions": "impresiones",
+        "views": "visualizaciones",
+        "reach": "alcance",
+        "reach30d": "alcance a 30 días",
+        "likes": "me gusta",
+        "comments": "comentarios",
+        "shares": "compartidos",
+        "saves": "guardados",
+        "clicks": "clics",
+        "linkClicks": "clics en enlaces",
+        "profileVisits": "visitas al perfil",
+        "follows": "seguidores",
+        "bookmarks": "marcadores",
+        "watchTimeSeconds": "tiempo de reproducción",
+        "engagement": "interacción"
+      },
+      "format": {
+        "text": "Texto",
+        "image": "Imagen",
+        "carousel": "Carrusel",
+        "video": "Vídeo"
+      },
+      "formatPlural": {
+        "text": "publicaciones de texto",
+        "image": "imágenes sueltas",
+        "carousel": "carruseles",
+        "video": "vídeos"
+      },
+      "reason": {
+        "awaiting": "La plataforma aún no lo comparte",
+        "notYet": "Aún sin medir",
+        "noDaily": "En tus publicaciones, pero sin lecturas diarias en este periodo"
+      },
+      "growth": {
+        "title": "Crecimiento de la audiencia",
+        "sub": "nuevos seguidores por día",
+        "total": "Seguidores totales",
+        "change": "{change} en {days} días",
+        "bestDay": "{date}: {change} seguidores. Tu mejor día de este periodo.",
+        "bestDayAfter": "{date}: {change} seguidores, en torno a tu publicación \"{post}\". Tu mejor día de este periodo.",
+        "noGains": "Aún no hay seguidores nuevos contados en este periodo.",
+        "collectingSince": "Contando desde el {date}.",
+        "notCounted": "Ese día no se contó",
+        "empty": "Los seguidores se cuentan una vez al día. Los primeros llegan con la actualización de esta noche."
+      },
+      "next": {
+        "title": "Haz más de esto",
+        "sub": "según tus mejores publicaciones",
+        "empty": "Todavía nada da para un consejo. Aparecerán ideas cuando haya unas cuantas publicaciones con números que comparar.",
+        "agentNote": "Tu agente de IA lee esta misma clasificación antes de cada borrador.",
+        "draftLikeIt": "Crear uno parecido",
+        "planWeek": "Planificar la semana",
+        "seePosts": "Ver tus publicaciones",
+        "format": {
+          "title": "Los {format} consiguen {multiple}× más {metric}",
+          "body": "Tus {count, plural, one {# publicación} other {# publicaciones}} de {format} en {network} promediaron {average} {metric}; el resto, {other}."
+        },
+        "bestNetwork": {
+          "title": "{network} es donde más interactúan",
+          "body": "{rate} de interacción en {count, plural, one {# publicación} other {# publicaciones}}, frente a {otherRate} en {other}."
+        },
+        "bestSlot": {
+          "title": "El {day} de {from}:00 a {to}:00 es tu mejor franja",
+          "body": "Las publicaciones de esa franja promediaron {rate} de interacción en {count, plural, one {# publicación} other {# publicaciones}}, frente a {overall} en general."
+        },
+        "topPost": {
+          "title": "Una publicación hizo {multiple}× tu media",
+          "body": "Llegó a {rate} de interacción; tu publicación media, a {overall}."
+        },
+        "trend": {
+          "up": "La interacción sube un {pct}%",
+          "down": "La interacción baja un {pct}%",
+          "body": "{current} en este periodo, frente a {previous} en el anterior."
+        }
+      },
+      "accounts": {
+        "title": "Tus cuentas",
+        "sub": "cada una medida por lo que importa en su red",
+        "account": "Cuenta",
+        "followers": "Seguidores",
+        "matters": "Lo que importa aquí",
+        "reach": "Alcance",
+        "bestPost": "Mejor publicación",
+        "status": "Estado",
+        "change": "{change} en este periodo",
+        "fromPosts": "de {count, plural, one {# publicación} other {# publicaciones}}",
+        "watched": "reproducido",
+        "linkedinPage": "Página de LinkedIn",
+        "untitled": "(sin texto)",
+        "export": "Exportar CSV"
+      },
+      "status": {
+        "live": "Todas las métricas activas",
+        "review": "Algunos datos aún no están disponibles",
+        "reviewMeta": "Meta aún no comparte las visualizaciones",
+        "scope": "Esperando acceso de {platform}",
+        "followersUnsupported": "Seguidores no disponibles",
+        "collecting": "Recopilando",
+        "collectingSince": "Recopilando desde el {date}",
+        "reconnect": "Reconecta para ver datos",
+        "disconnected": "Desconectada"
+      },
+      "trends": {
+        "title": "Cómo evoluciona cada red",
+        "sub": "{granularity} · haz clic en una fila para abrir la cuenta",
+        "day": "por días",
+        "week": "por semanas",
+        "month": "por meses",
+        "followers": "Seguidores",
+        "notMeasured": "Aún sin medir"
+      },
+      "best": {
+        "title": "Lo que mejor funcionó",
+        "sub": "frente a la media de cada cuenta",
+        "multiple": "{multiple}× {metric}",
+        "most": "Más {metric}",
+        "followsStat": "{count, plural, one {+# seguidor} other {+# seguidores}}",
+        "draft": "Crear uno parecido",
+        "untitled": "(sin texto)"
+      },
+      "timing": {
+        "title": "Cuándo responde tu audiencia",
+        "sub": "tasa de interacción según la hora de publicación",
+        "hereTitle": "Mejor momento aquí",
+        "hereSub": "según la hora de publicación",
+        "band": "{from}–{to}",
+        "best": "MEJOR",
+        "cell": "{rate} en {count, plural, one {# publicación} other {# publicaciones}}",
+        "cellEmpty": "No has publicado en esta franja.",
+        "note": "El {day} de {from}:00 a {to}:00 es tu franja más fuerte: {rate} de interacción en {count, plural, one {# publicación} other {# publicaciones}}.",
+        "noBest": "Ninguna franja tiene aún {min} publicaciones, así que ninguna se marca como la mejor."
+      },
+      "gaps": {
+        "title": "Aún sin medir",
+        "foot": "Un guion siempre significa sin medir, nunca cero.",
+        "none": "Todo lo que tus cuentas pueden informar se está midiendo.",
+        "metaReview": {
+          "title": "{platform}: {fields}",
+          "body": "Meta está revisando nuestro acceso. Aparecerán aquí solos."
+        },
+        "tiktokScope": {
+          "title": "Datos de TikTok",
+          "body": "TikTok está revisando nuestro acceso. Reconecta cuando lo apruebe."
+        },
+        "youtubeScope": {
+          "title": "YouTube: {fields}",
+          "body": "Reconecta el canal y permite YouTube Analytics para verlos."
+        },
+        "followersUnsupported": {
+          "title": "Seguidores de {handle}",
+          "titleLinkedin": "Seguidores de tu perfil personal",
+          "body": "{platform} no comparte este dato con apps como Antwork."
+        },
+        "followersReview": {
+          "title": "Seguidores de {platform}",
+          "body": "{platform} aún no comparte este dato con Antwork."
+        },
+        "reconnect": {
+          "body": "La conexión caducó. Reconéctala para volver a ver los datos."
+        }
+      },
+      "history": {
+        "title": "{metric} a lo largo del tiempo",
+        "granularity": "Agrupar por",
+        "day": "Días",
+        "week": "Semanas",
+        "month": "Meses",
+        "previous": "{days} días anteriores",
+        "previousShort": "Anterior",
+        "posted": "Salió una publicación",
+        "postsCount": "{count, plural, =0 {Sin publicaciones} one {# publicación} other {# publicaciones}}",
+        "empty": "Aún no se ha medido nada de esta métrica en este periodo.",
+        "best": {
+          "day": "Mejor día: {date}, {value}.",
+          "week": "Mejor semana: desde el {date}, {value}.",
+          "month": "Mejor mes: desde el {date}, {value}."
+        },
+        "sourceFollowers": "Los seguidores se cuentan una vez al día; cada barra es el cambio desde el recuento anterior.",
+        "sourcePlatform": "Con las cifras diarias de {platform}, incluidas las publicaciones hechas fuera de Antwork.",
+        "sourceMixed": "Con las cifras diarias de {platform} desde el {date}, incluidas las publicaciones hechas fuera de Antwork; los días anteriores se estiman a partir de tus publicaciones.",
+        "sourceEstimated": "Lo que ganan cada día las publicaciones hechas con Antwork, según las lecturas de cada una."
+      },
+      "allMetrics": {
+        "titleDaily": "Todas las métricas, día a día",
+        "titleWeekly": "Todas las métricas, semana a semana",
+        "titleMonthly": "Todas las métricas, mes a mes",
+        "sub": "gris = mismo {unit}, {days} días anteriores",
+        "unit": {
+          "day": "día",
+          "week": "semana",
+          "month": "mes"
+        }
+      },
+      "formats": {
+        "title": "Lo que funciona aquí",
+        "sub": "media por publicación, según el formato",
+        "posts": "{count, plural, one {# publicación} other {# publicaciones}}",
+        "empty": "Los formatos se comparan cuando hay unas cuantas publicaciones con números."
+      },
+      "posts": {
+        "title": "Todas las publicaciones de esta cuenta",
+        "sub": "ordena por cualquier columna · {count, plural, one {# publicación} other {# publicaciones}}",
+        "post": "Publicación",
+        "format": "Formato",
+        "date": "Fecha",
+        "untitled": "(sin texto)",
+        "showAll": "Ver las {count} publicaciones",
+        "showFewer": "Ver menos",
+        "export": "Exportar CSV",
+        "empty": "Esta cuenta no publicó nada en este periodo.",
+        "loadFailed": "No se pudo abrir esta publicación. Puede que se haya eliminado."
+      },
+      "loadFailed": {
+        "title": "No se pudieron cargar las estadísticas",
+        "body": "Vuelve a intentarlo en un momento. Tus publicaciones y cuentas están bien.",
+        "posts": "No se pudieron cargar los números de las publicaciones, así que esas secciones están ocultas. Vuelve a intentarlo en un momento.",
+        "series": "No se pudieron cargar los números diarios, así que los gráficos están ocultos. Vuelve a intentarlo en un momento."
       }
     }
   },

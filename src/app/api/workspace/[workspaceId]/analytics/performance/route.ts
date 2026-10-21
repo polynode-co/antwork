@@ -3,9 +3,6 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
-import { buildEngagementSeries } from '@/lib/metrics/engagement-series';
-import { buildDailyEngagement, buildDailyImpressions, utcDays } from '@/lib/metrics/daily-impressions';
-import { loadPlatformDaily } from '@/lib/metrics/platform-daily';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,64 +76,9 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       compare,
     });
 
-    // Engagement EARNED per day, from the snapshot series. Returned alongside
-    // rather than from its own route: the page needs both for one render, and a
-    // second round trip would let the two disagree about the window.
-    //
-    // Never fatal. The lifetime numbers above are the page's primary content
-    // and predate this by months; a snapshot query that fails should cost the
-    // one chart, not the whole page.
-    // Platform-reported daily figures first (see platform-daily.ts), so the
-    // snapshot estimate below can leave those accounts out rather than count
-    // them twice. Also never fatal: a failure here only drops the accounts
-    // back to the estimate.
-    const days = utcDays(from, to);
-    let platformDaily: Awaited<ReturnType<typeof loadPlatformDaily>> = {
-      series: [],
-      exactFrom: new Map(),
-      exactEngagementFrom: new Map(),
-    };
-    try {
-      platformDaily = await loadPlatformDaily(
-        workspaceId,
-        { fromKey: days[0], toKey: days[days.length - 1] },
-        { platform, accountId },
-      );
-    } catch (dailyError) {
-      // error-reporting: log-only — the chart falls back to the estimate for
-      // every account, which is what it showed before this source existed
-      console.warn('[analytics] platform daily impressions unavailable:', dailyError);
-    }
-
-    let engagementSeries: Awaited<ReturnType<typeof buildEngagementSeries>> = [];
-    try {
-      engagementSeries = await buildEngagementSeries(
-        workspaceId,
-        { from, to },
-        { platform, accountId },
-        { exactReachFrom: platformDaily.exactFrom, exactEngagementFrom: platformDaily.exactEngagementFrom },
-      );
-    } catch (seriesError) {
-      // error-reporting: log-only — a degraded chart on an otherwise complete
-      // page. The composite index it needs is the likely cause and is declared
-      // in firestore.indexes.json.
-      console.warn('[analytics] engagement series unavailable:', seriesError);
-    }
-
-    const impressionsSeries = buildDailyImpressions({
-      days,
-      engagementSeries,
-      platformDaily: platformDaily.series,
-      publishedAt: performance.rows.map((row) => row.publishedAt),
-    });
-
-    const engagementDaily = buildDailyEngagement({
-      days,
-      engagementSeries,
-      platformDaily: platformDaily.series,
-    });
-
-    return NextResponse.json({ ...performance, engagementDaily, impressionsSeries });
+    // What each day earned lives in `/analytics/series`: a different question
+    // with its own reads, so a failure there costs the charts and not this.
+    return NextResponse.json(performance);
   } catch (error) {
     return serverErrorResponse(error, 'api.workspace.analytics.performance', {
       distinctId: userId,

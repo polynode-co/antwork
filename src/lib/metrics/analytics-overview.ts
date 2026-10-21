@@ -1,0 +1,613 @@
+import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch'
+import type { AccountSeries, SeriesField, SeriesPair } from './account-series'
+import type { FollowerAccountSeries } from './follower-series'
+import type { PerformanceAccount, PerformanceRow } from './performance'
+import type { PostFormat } from './post-format'
+import { capabilityFor, reachBasisFor } from './capabilities'
+import { addSeries, percentChange, sparkBuckets, sumSeries } from './analytics-buckets'
+import { keyMetricFor, MIN_RANKED, rowMetricValue, type KeyMetric } from './key-metric'
+import type { ReachBasis } from './metric-model'
+import type { Insight } from './analytics-insights'
+
+/**
+ * The analytics page's view model, computed from the two reads it makes: the
+ * post rows (`/analytics/performance`) and the per-account daily series
+ * (`/analytics/series`). Pure, so every sentence and badge the page shows can
+ * be tested against the numbers it came from.
+ *
+ * Nothing here invents a number. A total over nothing measured is null and
+ * renders as a dash; a comparison needs a floor of posts on both sides.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Reach family                                                                */
+/* -------------------------------------------------------------------------- */
+
+/** What the platform's own daily figure counts, where it stands in for a field. */
+const EXACT_BASIS: Record<string, ReachBasis> = {
+  linkedin: 'impressions',
+  pinterest: 'impressions',
+  facebook: 'views',
+  instagram: 'reach',
+}
+
+/**
+ * The reach-family field an account's series is read from, and what it
+ * counts. The platform's own daily figure first (it covers every post), then
+ * the post-level headline (`impressions`, which is views on some networks),
+ * then distinct reach.
+ */
+export function reachFieldFor(account: AccountSeries): { field: SeriesField; basis: ReachBasis } | null {
+  const order: SeriesField[] = account.exact ? [account.exact.field, 'impressions', 'reach'] : ['impressions', 'reach']
+  for (const field of order) {
+    if (!account.metrics[field]) continue
+    return { field, basis: fieldBasis(account.platform, field, account.exact) ?? 'impressions' }
+  }
+  return null
+}
+
+/**
+ * What a reach-family field counts on this account. The platform's own daily
+ * figure, where it stands in for the field, counts what that figure counts.
+ */
+export function fieldBasis(
+  platform: string,
+  field: CumulativeMetricField,
+  exact: AccountSeries['exact'] | undefined,
+): ReachBasis | undefined {
+  if (field !== 'impressions' && field !== 'reach') return undefined
+  if (exact?.field === field) return EXACT_BASIS[platform]
+  return field === 'reach' ? 'reach' : reachBasisFor(platform)
+}
+
+/* -------------------------------------------------------------------------- */
+/* Outcome tiles                                                               */
+/* -------------------------------------------------------------------------- */
+
+export type TileKey = 'followers' | 'visits' | 'reach' | 'savesShares'
+
+export interface OutcomeTile {
+  key: TileKey
+  value: number | null
+  previous: number | null
+  /** Relative change, 0-1 fraction. Null without a comparable baseline. */
+  change: number | null
+  bars: (number | null)[]
+  /** Networks whose numbers are in `value`, in display order, deduplicated. */
+  networks: string[]
+  /** Reach only: what the counted networks measure. */
+  basis?: ReachBasis
+  /** Reach only: networks that measure something else and are NOT added in. */
+  excluded?: string[]
+}
+
+const unique = (list: string[]) => [...new Set(list)]
+
+function tileFrom(
+  key: TileKey,
+  parts: Array<{ platform: string; pair: SeriesPair }>,
+  length: { current: number; previous: number },
+  extra: Partial<OutcomeTile> = {},
+): OutcomeTile {
+  const current = addSeries(parts.map((p) => p.pair.current), length.current)
+  const previous = addSeries(parts.map((p) => p.pair.previous), length.previous)
+  const value = sumSeries(current)
+  const prev = sumSeries(previous)
+  return {
+    key,
+    value,
+    previous: prev,
+    change: percentChange(value, prev),
+    bars: sparkBuckets(current),
+    networks: unique(parts.filter((p) => p.pair.current.some((v) => v !== null)).map((p) => p.platform)),
+    ...extra,
+  }
+}
+
+/** Two series added day by day, or the one that exists. */
+function combine(a: SeriesPair | undefined, b: SeriesPair | undefined): SeriesPair | undefined {
+  if (!a) return b
+  if (!b) return a
+  return {
+    current: addSeries([a.current, b.current], a.current.length),
+    previous: addSeries([a.previous, b.previous], a.previous.length),
+  }
+}
+
+/**
+ * The four outcome tiles for a set of accounts.
+ *
+ * Followers, link clicks and saves + shares are acts that mean the same thing
+ * on every network, so they add up. Reach does not: an impression, a view and
+ * a person reached are different quantities. The reach tile therefore counts
+ * only the networks that share the most common measure (the one with the
+ * largest total), names them, and names the ones it left out, rather than
+ * adding LinkedIn impressions to TikTok views.
+ */
+export function outcomeTiles(accounts: AccountSeries[], length: { current: number; previous: number }): OutcomeTile[] {
+  const followers = tileFrom(
+    'followers',
+    accounts.map((a) => ({ platform: a.platform, pair: a.followerGains })),
+    length,
+  )
+
+  const visits = tileFrom(
+    'visits',
+    accounts.flatMap((a) => (a.metrics.linkClicks ? [{ platform: a.platform, pair: a.metrics.linkClicks }] : [])),
+    length,
+  )
+
+  const savesShares = tileFrom(
+    'savesShares',
+    accounts.flatMap((a) => {
+      const pair = combine(a.metrics.saves, a.metrics.shares)
+      return pair ? [{ platform: a.platform, pair }] : []
+    }),
+    length,
+  )
+
+  const byBasis = new Map<ReachBasis, Array<{ platform: string; pair: SeriesPair }>>()
+  for (const account of accounts) {
+    const reach = reachFieldFor(account)
+    const pair = reach ? account.metrics[reach.field] : undefined
+    if (!reach || !pair) continue
+    const list = byBasis.get(reach.basis) ?? []
+    list.push({ platform: account.platform, pair })
+    byBasis.set(reach.basis, list)
+  }
+  const groups = [...byBasis.entries()].map(([basis, parts]) => ({
+    basis,
+    parts,
+    total: sumSeries(parts.flatMap((p) => p.pair.current)) ?? -1,
+  }))
+  groups.sort((a, b) => b.total - a.total)
+  const chosen = groups[0]
+  const reach = chosen
+    ? tileFrom('reach', chosen.parts, length, {
+        basis: chosen.basis,
+        excluded: unique(groups.slice(1).flatMap((g) => g.parts.map((p) => p.platform))).filter(
+          (p) => !chosen.parts.some((c) => c.platform === p),
+        ),
+      })
+    : tileFrom('reach', [], length)
+
+  return [followers, visits, reach, savesShares]
+}
+
+/* -------------------------------------------------------------------------- */
+/* Formats                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export interface FormatAverage {
+  format: PostFormat
+  average: number
+  posts: number
+}
+
+/** Mean of a metric per format, over the posts where it was measured. Best first. */
+export function formatAverages(rows: PerformanceRow[], metric: KeyMetric): FormatAverage[] {
+  const groups = new Map<PostFormat, number[]>()
+  for (const row of rows) {
+    if (!row.format) continue
+    const value = rowMetricValue(row, metric)
+    if (value === null) continue
+    const list = groups.get(row.format) ?? []
+    list.push(value)
+    groups.set(row.format, list)
+  }
+  return [...groups.entries()]
+    .map(([format, values]) => ({
+      format,
+      average: values.reduce((s, v) => s + v, 0) / values.length,
+      posts: values.length,
+    }))
+    .sort((a, b) => b.average - a.average)
+}
+
+export interface FormatFinding {
+  accountId?: string
+  platform: string
+  format: PostFormat
+  metric: KeyMetric
+  /** The format's average over the average of every other post. */
+  multiple: number
+  average: number
+  otherAverage: number
+  posts: number
+  /** The format's best post, the one a "draft one like it" link reuses. */
+  bestPostId: string
+}
+
+/** A format has to clear this over the rest before it is called out. */
+const MIN_FORMAT_MULTIPLE = 1.5
+
+/**
+ * Whether one format clearly beats the rest of an account's posts on the
+ * metric it is judged by. Both sides need `MIN_RANKED` measured posts, or
+ * "carousels do 3× better" is one carousel.
+ */
+export function formatFinding(rows: PerformanceRow[], platform: string, metric: KeyMetric): FormatFinding | null {
+  const averages = formatAverages(rows, metric)
+  const top = averages[0]
+  if (!top || top.posts < MIN_RANKED || top.average <= 0) return null
+  const others = rows.filter((r) => r.format && r.format !== top.format && rowMetricValue(r, metric) !== null)
+  if (others.length < MIN_RANKED) return null
+  const otherAverage = others.reduce((s, r) => s + (rowMetricValue(r, metric) as number), 0) / others.length
+  const multiple = otherAverage > 0 ? top.average / otherAverage : Infinity
+  if (multiple < MIN_FORMAT_MULTIPLE) return null
+  const best = rows
+    .filter((r) => r.format === top.format && rowMetricValue(r, metric) !== null)
+    .sort((a, b) => (rowMetricValue(b, metric) as number) - (rowMetricValue(a, metric) as number))[0]
+  return {
+    accountId: best.accountId,
+    platform,
+    format: top.format,
+    metric,
+    multiple: Number.isFinite(multiple) ? multiple : top.average,
+    average: top.average,
+    otherAverage,
+    posts: top.posts,
+    bestPostId: best.postId,
+  }
+}
+
+/** Rows grouped by the account that published them. */
+export function rowsByAccount(rows: PerformanceRow[]): Map<string, PerformanceRow[]> {
+  const out = new Map<string, PerformanceRow[]>()
+  for (const row of rows) {
+    if (!row.accountId) continue
+    const list = out.get(row.accountId) ?? []
+    list.push(row)
+    out.set(row.accountId, list)
+  }
+  return out
+}
+
+/** The strongest format finding across accounts, each judged by its own metric. */
+export function bestFormatFinding(
+  rows: PerformanceRow[],
+  accounts: Array<{ id: string; platform: string }>,
+): FormatFinding | null {
+  const grouped = rowsByAccount(rows)
+  let best: FormatFinding | null = null
+  for (const account of accounts) {
+    const accountRows = grouped.get(account.id) ?? []
+    const metric = keyMetricFor(account.platform, accountRows)
+    if (!metric) continue
+    const finding = formatFinding(accountRows, account.platform, metric)
+    if (finding && (!best || finding.multiple > best.multiple)) best = finding
+  }
+  return best
+}
+
+/* -------------------------------------------------------------------------- */
+/* Summary sentence                                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The header sentence, as data. The component turns it into words; this
+ * decides what may be said. Every part is optional and absent when its number
+ * is: a sentence that says nothing falls back to `thin`.
+ */
+export interface Summary {
+  followers: number | null
+  visits: number | null
+  /** The strongest thing that worked, if anything cleared its floor. */
+  highlight:
+    | { kind: 'format'; platform: string; format: PostFormat; metric: KeyMetric; multiple: number }
+    | { kind: 'trend'; metric: KeyMetric; change: number }
+    | null
+  thin: boolean
+}
+
+/** A key metric moving less than this between windows is noise, not news. */
+const MIN_TREND = 0.2
+
+export function buildSummary(input: {
+  followers: number | null
+  visits: number | null
+  format: FormatFinding | null
+  /** The key metric now and in the previous window, for a single account. */
+  trend?: { metric: KeyMetric; current: number | null; previous: number | null }
+}): Summary {
+  const followers = input.followers !== null && input.followers !== 0 ? input.followers : null
+  const visits = input.visits !== null && input.visits > 0 ? input.visits : null
+
+  let highlight: Summary['highlight'] = null
+  if (input.format) {
+    highlight = {
+      kind: 'format',
+      platform: input.format.platform,
+      format: input.format.format,
+      metric: input.format.metric,
+      multiple: input.format.multiple,
+    }
+  } else if (input.trend) {
+    const change = percentChange(input.trend.current, input.trend.previous)
+    if (change !== null && Math.abs(change) >= MIN_TREND) {
+      highlight = { kind: 'trend', metric: input.trend.metric, change }
+    }
+  }
+
+  return { followers, visits, highlight, thin: followers === null && visits === null && highlight === null }
+}
+
+/* -------------------------------------------------------------------------- */
+/* What worked best                                                            */
+/* -------------------------------------------------------------------------- */
+
+export type WhyTag =
+  | { kind: 'multiple'; metric: KeyMetric; multiple: number }
+  /** Not enough posts to state a multiple honestly; it led on the metric. */
+  | { kind: 'most'; metric: KeyMetric }
+
+export interface BestPost {
+  row: PerformanceRow
+  metric: KeyMetric
+  value: number
+  why: WhyTag
+  /** value / account average, for ordering; 1 when no average exists. */
+  ratio: number
+}
+
+/** Only a lead this large is stated as a multiple of the account's average. */
+const MIN_WHY_MULTIPLE = 1.5
+
+/**
+ * Why a post stands out, measured against its OWN account's average on the
+ * metric that account is judged by. A LinkedIn post is never compared with a
+ * TikTok one: their numbers do not share a unit.
+ */
+export function whyVsOwnAverage(row: PerformanceRow, accountRows: PerformanceRow[], metric: KeyMetric): WhyTag | null {
+  const value = rowMetricValue(row, metric)
+  if (value === null) return null
+  const measured = accountRows.map((r) => rowMetricValue(r, metric)).filter((v): v is number => v !== null)
+  if (measured.length >= MIN_RANKED) {
+    const average = measured.reduce((s, v) => s + v, 0) / measured.length
+    if (average > 0 && value / average >= MIN_WHY_MULTIPLE) {
+      return { kind: 'multiple', metric, multiple: value / average }
+    }
+  }
+  return { kind: 'most', metric }
+}
+
+/**
+ * Up to `count` standout posts: each account's best first, ordered by how far
+ * above its own average it is, then second-bests to fill.
+ */
+export function bestPosts(
+  rows: PerformanceRow[],
+  accounts: Array<{ id: string; platform: string }>,
+  count = 4,
+): BestPost[] {
+  const grouped = rowsByAccount(rows)
+  const perAccount: BestPost[][] = []
+  for (const account of accounts) {
+    const accountRows = grouped.get(account.id) ?? []
+    const metric = keyMetricFor(account.platform, accountRows)
+    if (!metric) continue
+    const measured = accountRows.filter((r) => rowMetricValue(r, metric) !== null)
+    const average = measured.reduce((s, r) => s + (rowMetricValue(r, metric) as number), 0) / (measured.length || 1)
+    const ranked = measured
+      .map((row) => {
+        const value = rowMetricValue(row, metric) as number
+        return {
+          row,
+          metric,
+          value,
+          why: whyVsOwnAverage(row, accountRows, metric) as WhyTag,
+          ratio: average > 0 ? value / average : 1,
+        }
+      })
+      .filter((p) => p.value > 0)
+      .sort((a, b) => b.value - a.value)
+    if (ranked.length) perAccount.push(ranked)
+  }
+  const byRatio = (a: BestPost, b: BestPost) => b.ratio - a.ratio
+  const firsts = perAccount.map((list) => list[0]).sort(byRatio)
+  const rest = perAccount.flatMap((list) => list.slice(1)).sort(byRatio)
+  return [...firsts, ...rest].slice(0, count)
+}
+
+/* -------------------------------------------------------------------------- */
+/* Account status                                                              */
+/* -------------------------------------------------------------------------- */
+
+export type AccountStatus =
+  | 'disconnected'
+  | 'reconnect'
+  /** The platform has not released some fields to Antwork yet. */
+  | 'review'
+  /** The token lacks a scope the platform keeps behind its own review. */
+  | 'scope'
+  /** Everything else is live; the platform does not share follower counts. */
+  | 'followersUnsupported'
+  /** Connected, nothing read yet. */
+  | 'collecting'
+  | 'live'
+
+const hasCellState = (rows: PerformanceRow[], test: (field: CumulativeMetricField, state: string, reason?: string) => boolean) =>
+  rows.some((row) =>
+    (Object.entries(row.metrics) as Array<[CumulativeMetricField, PerformanceRow['metrics'][CumulativeMetricField]]>).some(
+      ([field, cell]) => test(field, cell.state, cell.reason),
+    ),
+  )
+
+/**
+ * One chip per account, from what its metric cells and token actually say.
+ * The most actionable state wins: a reconnect before a review the reader can
+ * only wait out.
+ */
+export function accountStatus(
+  account: Pick<PerformanceAccount, 'isActive' | 'needsReconnect' | 'platform'>,
+  rows: PerformanceRow[],
+  followers: FollowerAccountSeries | null,
+): AccountStatus {
+  if (!account.isActive) return 'disconnected'
+  if (account.needsReconnect || followers?.reason === 'token_expired') return 'reconnect'
+  if (hasCellState(rows, (_f, state) => state === 'awaiting_permission') || followers?.reason === 'awaiting_review') {
+    return 'review'
+  }
+  if (hasCellState(rows, (_f, state, reason) => state === 'unsupported' && reason === 'requires_elevated_scope') &&
+    (account.platform === 'tiktok' || account.platform === 'youtube')) {
+    return 'scope'
+  }
+  if (followers?.state !== 'measured' && followers?.reason === 'requires_scope') return 'followersUnsupported'
+  if (rows.length === 0 && (!followers || followers.state === 'not_collected')) return 'collecting'
+  return 'live'
+}
+
+/* -------------------------------------------------------------------------- */
+/* Not measured yet                                                            */
+/* -------------------------------------------------------------------------- */
+
+export type GapKind = 'metaReview' | 'tiktokScope' | 'youtubeScope' | 'followersUnsupported' | 'followersReview' | 'reconnect'
+
+export interface Gap {
+  kind: GapKind
+  accountId: string
+  platform: string
+  /** The fields concerned, where the gap is about specific ones. */
+  fields: CumulativeMetricField[]
+}
+
+/**
+ * Everything the page cannot show yet, and why, from the same states the
+ * cells carry. Each gap is something the reader either waits out or fixes.
+ */
+export function notMeasured(
+  accounts: Array<Pick<PerformanceAccount, 'id' | 'platform' | 'isActive' | 'needsReconnect'>>,
+  rows: PerformanceRow[],
+  followers: Map<string, FollowerAccountSeries | null>,
+): Gap[] {
+  const grouped = rowsByAccount(rows)
+  const gaps: Gap[] = []
+  for (const account of accounts) {
+    if (!account.isActive) continue
+    const accountRows = grouped.get(account.id) ?? []
+    const follower = followers.get(account.id) ?? null
+    const base = { accountId: account.id, platform: account.platform }
+
+    if (account.needsReconnect || follower?.reason === 'token_expired') {
+      gaps.push({ ...base, kind: 'reconnect', fields: [] })
+      continue
+    }
+
+    const fields = (test: (state: string, reason?: string) => boolean): CumulativeMetricField[] => {
+      const out = new Set<CumulativeMetricField>()
+      for (const row of accountRows) {
+        for (const [field, cell] of Object.entries(row.metrics) as Array<[CumulativeMetricField, PerformanceRow['metrics'][CumulativeMetricField]]>) {
+          if (test(cell.state, cell.reason)) out.add(field)
+        }
+      }
+      return [...out]
+    }
+
+    const awaiting = fields((state) => state === 'awaiting_permission')
+    if (awaiting.length) gaps.push({ ...base, kind: 'metaReview', fields: awaiting })
+
+    const scoped = fields((state, reason) => state === 'unsupported' && reason === 'requires_elevated_scope')
+    if (scoped.length && account.platform === 'tiktok') gaps.push({ ...base, kind: 'tiktokScope', fields: scoped })
+    if (scoped.length && account.platform === 'youtube') gaps.push({ ...base, kind: 'youtubeScope', fields: scoped })
+
+    if (follower && follower.state !== 'measured') {
+      if (follower.reason === 'requires_scope') gaps.push({ ...base, kind: 'followersUnsupported', fields: [] })
+      else if (follower.reason === 'awaiting_review') gaps.push({ ...base, kind: 'followersReview', fields: [] })
+    }
+  }
+  return gaps
+}
+
+/* -------------------------------------------------------------------------- */
+/* Per-account totals                                                          */
+/* -------------------------------------------------------------------------- */
+
+/** A key metric as a daily series: engagement is likes + comments + shares. */
+export function keyMetricSeries(account: AccountSeries, metric: KeyMetric): SeriesPair | undefined {
+  if (metric !== 'engagement') return account.metrics[metric]
+  const parts = (['likes', 'comments', 'shares'] as const).map((f) => account.metrics[f]).filter(Boolean) as SeriesPair[]
+  if (parts.length === 0) return undefined
+  return parts.reduce((a, b) => combine(a, b) as SeriesPair)
+}
+
+/** Sum of a metric over an account's rows, and how many posts measured it. */
+export function rowsTotal(rows: PerformanceRow[], metric: KeyMetric): { total: number | null; posts: number } {
+  const values = rows.map((r) => rowMetricValue(r, metric)).filter((v): v is number => v !== null)
+  return { total: values.length ? values.reduce((s, v) => s + v, 0) : null, posts: values.length }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Which metrics an account has                                                */
+/* -------------------------------------------------------------------------- */
+
+/** Display order for an account's metric strip and post table. */
+export const FIELD_ORDER: readonly CumulativeMetricField[] = [
+  'impressions',
+  'reach',
+  'likes',
+  'comments',
+  'shares',
+  'saves',
+  'linkClicks',
+  'clicks',
+  'profileVisits',
+  'follows',
+  'bookmarks',
+  'watchTimeSeconds',
+]
+
+/**
+ * Every counter this account's platform reports, in display order.
+ *
+ * From the account's own cells when it has posts (they already carry the
+ * variant: a LinkedIn page, an X token without the elevated scope), from the
+ * capability table when it has none, plus anything its series measured (a
+ * Facebook page's daily views, which no post cell carries).
+ */
+export function supportedFields(
+  platform: string,
+  rows: PerformanceRow[],
+  series: AccountSeries | undefined,
+  accountType?: string,
+): CumulativeMetricField[] {
+  return FIELD_ORDER.filter((field) => {
+    if (series?.metrics[field]) return true
+    if (rows.length) return rows.some((r) => r.metrics[field] && r.metrics[field].state !== 'unsupported')
+    const variant = platform === 'linkedin' ? (accountType === 'organization' ? 'linkedin:organization' : 'linkedin:personal') : undefined
+    return capabilityFor(platform, field, variant)?.supported === true
+  })
+}
+
+/* -------------------------------------------------------------------------- */
+/* Do more of this                                                             */
+/* -------------------------------------------------------------------------- */
+
+export type Finding =
+  | { kind: 'format'; finding: FormatFinding }
+  /** `postId` is the post a "draft one like it" link reuses, when there is one. */
+  | { kind: 'insight'; insight: Insight; postId?: string }
+
+const MAX_FINDINGS = 3
+
+/**
+ * Up to three things worth repeating, each with a post to start from.
+ *
+ * A format that clearly wins comes first: it is the most specific advice
+ * ("draft a carousel"). Then the comparisons `deriveInsights` already makes
+ * about the same rows, which carry their own floors.
+ */
+export function doMoreFindings(format: FormatFinding | null, insights: Insight[], rows: PerformanceRow[]): Finding[] {
+  const rated = rows.filter((r) => r.rate !== null)
+  const topBy = (list: PerformanceRow[]) =>
+    list.length ? list.reduce((a, b) => ((b.rate as number) > (a.rate as number) ? b : a)).postId : undefined
+
+  const out: Finding[] = []
+  if (format) out.push({ kind: 'format', finding: format })
+  for (const insight of insights) {
+    if (insight.kind === 'topPost') out.push({ kind: 'insight', insight, postId: topBy(rated) })
+    else if (insight.kind === 'bestNetwork') {
+      out.push({ kind: 'insight', insight, postId: topBy(rated.filter((r) => r.platform === insight.platform)) })
+    } else out.push({ kind: 'insight', insight })
+  }
+  return out.slice(0, MAX_FINDINGS)
+}

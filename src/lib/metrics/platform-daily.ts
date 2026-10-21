@@ -72,7 +72,12 @@ function fetcherFor(account: SocialAccount): Fetcher | null {
 
 export interface PlatformDailyResult {
   /** One entry per account that answered, with its platform. */
-  series: Array<{ platform: string; series: Map<string, number>; engagement?: Map<string, number> }>;
+  series: Array<{
+    accountId: string;
+    platform: string;
+    series: Map<string, number>;
+    engagement?: Map<string, number>;
+  }>;
   exactFrom: Map<string, string>;
   exactEngagementFrom: Map<string, string>;
 }
@@ -126,7 +131,12 @@ export async function loadPlatformDaily(
   const out: PlatformDailyResult = { series: [], exactFrom: new Map(), exactEngagementFrom: new Map() };
   for (const r of results) {
     if (!r) continue;
-    out.series.push({ platform: r.account.platform, series: r.daily.series, engagement: r.daily.engagement });
+    out.series.push({
+      accountId: r.account.id,
+      platform: r.account.platform,
+      series: r.daily.series,
+      engagement: r.daily.engagement,
+    });
     out.exactFrom.set(r.account.id, r.daily.fromKey);
     if (r.daily.engagement) out.exactEngagementFrom.set(r.account.id, r.daily.fromKey);
   }

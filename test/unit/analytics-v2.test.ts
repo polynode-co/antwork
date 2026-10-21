@@ -1,0 +1,387 @@
+import fs from 'fs'
+import path from 'path'
+import { measured, awaitingPermission, unsupported, type MetricCell } from '@/lib/metrics/metric-model'
+import type { PerformanceAccount, PerformanceRow } from '@/lib/metrics/performance'
+import type { AccountSeries } from '@/lib/metrics/account-series'
+import type { FollowerAccountSeries } from '@/lib/metrics/follower-series'
+import { KEY_METRIC_RANKING, keyMetricFor, rowMetricValue } from '@/lib/metrics/key-metric'
+import { derivePostFormat, firstImageUrl } from '@/lib/metrics/post-format'
+import {
+  bucketPair,
+  granularityFor,
+  percentChange,
+  postsPerBucket,
+  sparkBuckets,
+  sumSeries,
+} from '@/lib/metrics/analytics-buckets'
+import {
+  accountStatus,
+  bestPosts,
+  buildSummary,
+  formatFinding,
+  notMeasured,
+  outcomeTiles,
+  whyVsOwnAverage,
+} from '@/lib/metrics/analytics-overview'
+
+/**
+ * The analytics page's view model. Every sentence, tag and chip it shows is
+ * derived here from the numbers beside it, so these pin what may be said.
+ */
+
+const cells = (values: Partial<Record<string, MetricCell>>) => values as PerformanceRow['metrics']
+
+let seq = 0
+const row = (over: Partial<PerformanceRow> = {}): PerformanceRow => ({
+  postId: `p${++seq}`,
+  platform: 'instagram',
+  text: 'post',
+  publishedAt: '2026-10-01T10:00:00.000Z',
+  accountId: 'ig',
+  metrics: cells({}),
+  engagement: null,
+  rate: null,
+  degraded: [],
+  ...over,
+})
+
+const pair = (current: (number | null)[], previous: (number | null)[] = current.map(() => null)) => ({ current, previous })
+
+const series = (over: Partial<AccountSeries>): AccountSeries => ({
+  accountId: 'a',
+  platform: 'linkedin',
+  followers: null,
+  followerGains: pair([null, null]),
+  metrics: {},
+  exact: null,
+  ...over,
+})
+
+/* ------------------------------------------------------------------------ */
+
+describe('per-platform key metric', () => {
+  it('mirrors RANKING in the agent service, platform by platform', () => {
+    // The page and the drafting agent must agree about which post "worked".
+    const py = fs.readFileSync(path.join(process.cwd(), 'agent-service/app/mcp/drafting_performance.py'), 'utf8')
+    const block = py.slice(py.indexOf('RANKING: dict'), py.indexOf('}', py.indexOf('RANKING: dict')))
+    const parsed: Record<string, string[]> = {}
+    for (const match of block.matchAll(/"(\w+)":\s*\(([^)]*)\)/g)) {
+      parsed[match[1]] = [...match[2].matchAll(/"(\w+)"/g)].map((m) => m[1])
+    }
+    expect(Object.keys(parsed).length).toBeGreaterThanOrEqual(8)
+    expect(Object.fromEntries(Object.entries(KEY_METRIC_RANKING).map(([k, v]) => [k, [...v]]))).toEqual(parsed)
+  })
+
+  it('takes the first metric measured on at least two posts', () => {
+    const rows = [
+      row({ metrics: cells({ saves: awaitingPermission(), shares: measured(4) }) }),
+      row({ metrics: cells({ saves: measured(9), shares: measured(2) }) }),
+    ]
+    // Saves is first for Instagram, but only one post measured it.
+    expect(keyMetricFor('instagram', rows)).toBe('shares')
+  })
+
+  it('returns null rather than a metric the network does not care about', () => {
+    expect(keyMetricFor('pinterest', [row({ platform: 'pinterest' })])).toBeNull()
+  })
+
+  it('reads engagement from the row, not from a cell', () => {
+    expect(rowMetricValue(row({ engagement: 12 }), 'engagement')).toBe(12)
+    expect(rowMetricValue(row({ metrics: cells({ likes: unsupported('not_exposed_by_api') }) }), 'likes')).toBeNull()
+  })
+})
+
+describe('format derivation', () => {
+  it('reads the format off the media list', () => {
+    expect(derivePostFormat('linkedin', [])).toBe('text')
+    expect(derivePostFormat('linkedin', undefined)).toBe('text')
+    expect(derivePostFormat('instagram', ['https://x/a.jpg'])).toBe('image')
+    expect(derivePostFormat('instagram', ['https://x/a.jpg', 'https://x/b.jpg'])).toBe('carousel')
+    expect(
+      derivePostFormat('instagram', ['https://firebasestorage.googleapis.com/v0/b/x/o/ws%2Fclip.mp4?alt=media']),
+    ).toBe('video')
+  })
+
+  it('treats YouTube and TikTok as video whatever the URL says', () => {
+    expect(derivePostFormat('tiktok', ['https://signed/abc'])).toBe('video')
+    expect(derivePostFormat('youtube', [])).toBe('video')
+  })
+
+  it('ignores blank entries', () => {
+    expect(derivePostFormat('x', ['', '  '])).toBe('text')
+  })
+
+  it('offers a thumbnail only for an image', () => {
+    expect(firstImageUrl(['https://x/a.png'])).toBe('https://x/a.png')
+    expect(firstImageUrl(['https://x/a.mov'])).toBeUndefined()
+  })
+})
+
+describe('the "why" tag, against the account\'s own average', () => {
+  const rows = [10, 12, 8, 34].map((v) => row({ metrics: cells({ saves: measured(v) }) }))
+
+  it('states a multiple when the post clears 1.5× its average', () => {
+    const why = whyVsOwnAverage(rows[3], rows, 'saves')
+    expect(why?.kind).toBe('multiple')
+    // average = 16, 34 / 16 = 2.125
+    expect(why && why.kind === 'multiple' && why.multiple).toBeCloseTo(2.125)
+  })
+
+  it('falls back to "most" below the bar or without enough posts', () => {
+    expect(whyVsOwnAverage(rows[1], rows, 'saves')).toEqual({ kind: 'most', metric: 'saves' })
+    expect(whyVsOwnAverage(rows[3], [rows[3]], 'saves')).toEqual({ kind: 'most', metric: 'saves' })
+  })
+
+  it('says nothing about a post whose metric was not measured', () => {
+    expect(whyVsOwnAverage(row(), rows, 'saves')).toBeNull()
+  })
+
+  it('never compares one account with another', () => {
+    const ig = [5, 5, 30].map((v) => row({ accountId: 'ig', metrics: cells({ saves: measured(v) }) }))
+    const li = [100, 100, 120].map((v) =>
+      row({ platform: 'linkedin', accountId: 'li', engagement: v, metrics: cells({}) }),
+    )
+    const picked = bestPosts([...ig, ...li], [
+      { id: 'ig', platform: 'instagram' },
+      { id: 'li', platform: 'linkedin' },
+    ])
+    // The Instagram post is 2.25× its own average; the LinkedIn one only 1.1×,
+    // even though its raw number is four times larger.
+    expect(picked[0].row.accountId).toBe('ig')
+    expect(picked[0].why).toMatchObject({ kind: 'multiple', metric: 'saves' })
+    expect(picked[1].row.accountId).toBe('li')
+    expect(picked[1].why).toEqual({ kind: 'most', metric: 'engagement' })
+  })
+})
+
+describe('summary sentence', () => {
+  it('is thin when nothing cleared a floor', () => {
+    expect(buildSummary({ followers: null, visits: 0, format: null })).toMatchObject({ thin: true, highlight: null })
+    // No change in followers is not news either.
+    expect(buildSummary({ followers: 0, visits: null, format: null }).thin).toBe(true)
+  })
+
+  it('carries followers, visits and the winning format', () => {
+    const rows = [
+      ...[40, 42].map((v) => row({ format: 'carousel', metrics: cells({ saves: measured(v) }) })),
+      ...[12, 14].map((v) => row({ format: 'image', metrics: cells({ saves: measured(v) }) })),
+    ]
+    const format = formatFinding(rows, 'instagram', 'saves')
+    expect(format).toMatchObject({ format: 'carousel', posts: 2 })
+    expect(format?.multiple).toBeCloseTo(41 / 13)
+    expect(buildSummary({ followers: 48, visits: 312, format })).toEqual({
+      followers: 48,
+      visits: 312,
+      highlight: { kind: 'format', platform: 'instagram', format: 'carousel', metric: 'saves', multiple: format!.multiple },
+      thin: false,
+    })
+  })
+
+  it('keeps a loss as a negative, for "you lost"', () => {
+    expect(buildSummary({ followers: -3, visits: null, format: null }).followers).toBe(-3)
+  })
+
+  it('needs two posts on each side before naming a format', () => {
+    const rows = [
+      row({ format: 'carousel', metrics: cells({ saves: measured(90) }) }),
+      ...[10, 12].map((v) => row({ format: 'image', metrics: cells({ saves: measured(v) }) })),
+    ]
+    expect(formatFinding(rows, 'instagram', 'saves')).toBeNull()
+  })
+
+  it('mentions a key-metric trend only when it moved at least 20%', () => {
+    expect(
+      buildSummary({ followers: null, visits: null, format: null, trend: { metric: 'saves', current: 110, previous: 100 } })
+        .highlight,
+    ).toBeNull()
+    expect(
+      buildSummary({ followers: null, visits: null, format: null, trend: { metric: 'saves', current: 196, previous: 100 } })
+        .highlight,
+    ).toEqual({ kind: 'trend', metric: 'saves', change: 0.96 })
+  })
+})
+
+describe('status chip', () => {
+  const account: Pick<PerformanceAccount, 'isActive' | 'needsReconnect' | 'platform'> = {
+    isActive: true,
+    needsReconnect: false,
+    platform: 'instagram',
+  }
+  const followers = (over: Partial<FollowerAccountSeries>): FollowerAccountSeries => ({
+    accountId: 'a',
+    platform: 'instagram',
+    accountName: '',
+    accountHandle: '',
+    state: 'measured',
+    current: 10,
+    currentDate: null,
+    start: null,
+    startDate: null,
+    change: null,
+    collectingSince: null,
+    approximate: false,
+    points: [],
+    ...over,
+  })
+
+  it('is live when every cell is measured', () => {
+    expect(accountStatus(account, [row({ metrics: cells({ likes: measured(1) }) })], followers({}))).toBe('live')
+  })
+
+  it('names a pending permission from awaiting cells', () => {
+    expect(accountStatus(account, [row({ metrics: cells({ impressions: awaitingPermission() }) })], followers({}))).toBe(
+      'review',
+    )
+  })
+
+  it('puts a reconnect before anything the reader can only wait out', () => {
+    const rows = [row({ metrics: cells({ impressions: awaitingPermission() }) })]
+    expect(accountStatus({ ...account, needsReconnect: true }, rows, followers({}))).toBe('reconnect')
+    expect(accountStatus(account, rows, followers({ state: 'unavailable', reason: 'token_expired' } as never))).toBe(
+      'reconnect',
+    )
+  })
+
+  it('flags a TikTok token without the video scope', () => {
+    const rows = [row({ platform: 'tiktok', metrics: cells({ likes: unsupported('requires_elevated_scope') }) })]
+    expect(accountStatus({ ...account, platform: 'tiktok' }, rows, null)).toBe('scope')
+  })
+
+  it('says when a platform does not share followers', () => {
+    expect(
+      accountStatus(
+        { ...account, platform: 'linkedin' },
+        [row({ platform: 'linkedin', metrics: cells({ likes: measured(1) }) })],
+        followers({ state: 'unavailable', reason: 'requires_scope', current: null } as never),
+      ),
+    ).toBe('followersUnsupported')
+  })
+
+  it('is collecting for a new account and disconnected for an inactive one', () => {
+    expect(accountStatus(account, [], followers({ state: 'not_collected', current: null }))).toBe('collecting')
+    expect(accountStatus({ ...account, isActive: false }, [], null)).toBe('disconnected')
+  })
+})
+
+describe('not measured yet', () => {
+  it('lists each gap once, from real states', () => {
+    const gaps = notMeasured(
+      [
+        { id: 'ig', platform: 'instagram', isActive: true, needsReconnect: false },
+        { id: 'tt', platform: 'tiktok', isActive: true, needsReconnect: false },
+        { id: 'li', platform: 'linkedin', isActive: true, needsReconnect: false },
+        { id: 'x', platform: 'x', isActive: true, needsReconnect: true },
+      ],
+      [
+        row({ accountId: 'ig', metrics: cells({ impressions: awaitingPermission(), saves: awaitingPermission() }) }),
+        row({ accountId: 'ig', metrics: cells({ impressions: awaitingPermission() }) }),
+        row({ accountId: 'tt', platform: 'tiktok', metrics: cells({ likes: unsupported('requires_elevated_scope') }) }),
+      ],
+      new Map([['li', { state: 'unavailable', reason: 'requires_scope' } as unknown as FollowerAccountSeries]]),
+    )
+    expect(gaps.map((g) => [g.kind, g.accountId])).toEqual([
+      ['metaReview', 'ig'],
+      ['tiktokScope', 'tt'],
+      ['followersUnsupported', 'li'],
+      ['reconnect', 'x'],
+    ])
+    expect(gaps[0].fields).toEqual(['impressions', 'saves'])
+  })
+})
+
+describe('bucketing', () => {
+  const days = Array.from({ length: 10 }, (_, i) => `2026-10-${String(i + 1).padStart(2, '0')}`)
+
+  it('sums what was observed and keeps an all-null bucket null', () => {
+    expect(sumSeries([null, null])).toBeNull()
+    expect(sumSeries([null, 0, 3])).toBe(3)
+  })
+
+  it('weekly buckets count back from the last day, beside the previous window', () => {
+    const current = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2]
+    const previous = [null, null, null, 1, 1, null, 1, 1, 1, 1]
+    const buckets = bucketPair(days, current, previous, 'week')
+    expect(buckets).toEqual([
+      { start: '2026-10-01', end: '2026-10-03', value: 3, previous: null, partial: true },
+      { start: '2026-10-04', end: '2026-10-10', value: 14, previous: 6, partial: false },
+    ])
+  })
+
+  it('daily buckets are the days themselves', () => {
+    const buckets = bucketPair(days.slice(0, 3), [1, null, 3], [null, 2, null], 'day')
+    expect(buckets.map((b) => [b.value, b.previous, b.partial])).toEqual([
+      [1, null, false],
+      [null, 2, false],
+      [3, null, false],
+    ])
+  })
+
+  it('counts posts into the bucket their publish day falls in', () => {
+    const buckets = bucketPair(days, days.map(() => 1), days.map(() => null), 'week')
+    expect(postsPerBucket(buckets, ['2026-10-02', '2026-10-09', '2026-10-10'])).toEqual([1, 2])
+  })
+
+  it('chooses daily bars up to a fortnight', () => {
+    expect(granularityFor(7)).toBe('day')
+    expect(granularityFor(14)).toBe('day')
+    expect(granularityFor(30)).toBe('week')
+  })
+
+  it('sparkbars split the window evenly into 14, or one per day when shorter', () => {
+    const thirty = Array.from({ length: 30 }, () => 1)
+    const bars = sparkBuckets(thirty)
+    expect(bars).toHaveLength(14)
+    expect(bars.reduce((a, b) => (a ?? 0) + (b ?? 0), 0)).toBe(30)
+    expect(sparkBuckets([1, null, 2])).toEqual([1, null, 2])
+    expect(sparkBuckets([])).toEqual([])
+  })
+
+  it('has no percentage without a positive baseline', () => {
+    expect(percentChange(10, 0)).toBeNull()
+    expect(percentChange(10, null)).toBeNull()
+    expect(percentChange(15, 10)).toBeCloseTo(0.5)
+  })
+})
+
+describe('outcome tiles', () => {
+  const length = { current: 2, previous: 2 }
+
+  it('adds followers, link clicks, saves and shares across networks', () => {
+    const tiles = outcomeTiles(
+      [
+        series({
+          accountId: 'ig',
+          platform: 'instagram',
+          followerGains: pair([3, 2], [1, 1]),
+          metrics: { saves: pair([4, null]), shares: pair([1, 1]) },
+        }),
+        series({ accountId: 'x', platform: 'x', followerGains: pair([1, null]), metrics: { linkClicks: pair([5, 5], [5, null]) } }),
+      ],
+      length,
+    )
+    const byKey = Object.fromEntries(tiles.map((t) => [t.key, t]))
+    expect(byKey.followers).toMatchObject({ value: 6, previous: 2, change: 2, networks: ['instagram', 'x'] })
+    expect(byKey.visits).toMatchObject({ value: 10, previous: 5, change: 1, networks: ['x'] })
+    expect(byKey.savesShares).toMatchObject({ value: 6, networks: ['instagram'] })
+  })
+
+  it('never adds reach across bases: counts the largest and names the rest', () => {
+    const tiles = outcomeTiles(
+      [
+        series({ accountId: 'li', platform: 'linkedin', metrics: { impressions: pair([500, 500]) } }),
+        series({ accountId: 'x', platform: 'x', metrics: { impressions: pair([100, 100]) } }),
+        series({ accountId: 'tt', platform: 'tiktok', metrics: { impressions: pair([300, 300]) } }),
+      ],
+      length,
+    )
+    const reach = tiles.find((t) => t.key === 'reach')!
+    // LinkedIn + X impressions (1,200) outweigh TikTok views (600); the views
+    // are named, not added.
+    expect(reach).toMatchObject({ value: 1200, basis: 'impressions', networks: ['linkedin', 'x'], excluded: ['tiktok'] })
+  })
+
+  it('is a dash, not zero, when nothing was measured', () => {
+    const tiles = outcomeTiles([series({})], length)
+    expect(tiles.every((t) => t.value === null && t.change === null)).toBe(true)
+  })
+})

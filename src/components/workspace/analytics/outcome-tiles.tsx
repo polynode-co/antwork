@@ -1,0 +1,69 @@
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { getPlatformDisplayName } from '@/lib/platform-utils'
+import type { OutcomeTile } from '@/lib/metrics/analytics-overview'
+import { ChangeText, formatChange, formatSigned, SparkBars, useCompact, useMetricLabel } from './analytics-ui'
+
+const names = (platforms: string[]) => platforms.map(getPlatformDisplayName).join(', ')
+
+/**
+ * The four outcomes a one-brand operator posts for: followers, visits to
+ * their site, people reached, and content worth keeping. Each tile is what
+ * was EARNED in the window, beside the window before, with the networks it
+ * counted named underneath, because "312 visits" reads differently once you
+ * know Instagram does not report link clicks.
+ */
+export function OutcomeTiles({ tiles, days }: { tiles: OutcomeTile[]; days: number }) {
+  const t = useTranslations('analytics.v2.tiles')
+  const fmt = useCompact()
+  const label = useMetricLabel()
+
+  const source = (tile: OutcomeTile): string => {
+    if (tile.networks.length === 0) return t('none')
+    const on = names(tile.networks)
+    switch (tile.key) {
+      case 'followers':
+        return t('followersOn', { networks: on })
+      case 'visits':
+        return t('visitsOn', { networks: on })
+      case 'savesShares':
+        return t('savesSharesOn', { networks: on })
+      case 'reach': {
+        const counted = t('reachOn', { basis: label('impressions', tile.basis), networks: on })
+        return tile.excluded?.length ? `${counted}. ${t('notAdded', { networks: names(tile.excluded) })}` : counted
+      }
+    }
+  }
+
+  return (
+    <div className="grid w-full grid-cols-1 gap-px border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-4">
+      {tiles.map((tile) => {
+        const value =
+          tile.key === 'followers' ? (formatSigned(tile.value, (v) => fmt(v)) ?? fmt(null)) : fmt(tile.value)
+        const change = formatChange(tile.change)
+        return (
+          <div key={tile.key} className="flex min-w-0 flex-col gap-2.5 bg-paper px-5 pb-4 pt-[18px]">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">{t(`${tile.key}.label`)}</span>
+            <span className="font-sans text-[13px] text-ink-soft">{t(`${tile.key}.question`)}</span>
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <span className="font-ibm-plex text-[34px] font-light leading-none tracking-[-0.03em] text-ink tabular-nums sm:text-[40px]">
+                {value}
+              </span>
+              {change && (
+                <ChangeText
+                  text={t('vsPrevious', { change, days })}
+                  direction={tile.change}
+                  className="text-[11.5px]"
+                />
+              )}
+            </div>
+            <SparkBars values={tile.bars} />
+            <span className="font-sans text-[11.5px] leading-[1.45] text-ink-muted">{source(tile)}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}

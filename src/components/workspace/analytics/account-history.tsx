@@ -1,0 +1,322 @@
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { Info } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { getPlatformDisplayName } from '@/lib/platform-utils'
+import type { SeriesPair } from '@/lib/metrics/account-series'
+import {
+  bucketPair,
+  postsPerBucket,
+  type Bucket,
+  type Granularity,
+} from '@/lib/metrics/analytics-buckets'
+import type { KeyMetric } from '@/lib/metrics/key-metric'
+import { ChartTooltip } from './chart-tooltip'
+import {
+  AnalyticsPanel,
+  ChangeText,
+  DASH,
+  GhostBars,
+  QUIET_BAR,
+  useCompact,
+  useShortDate,
+} from './analytics-ui'
+
+/** One metric of one account, as the strip, the chart and the multiples use it. */
+export interface AccountMetric {
+  key: KeyMetric | 'followers'
+  label: string
+  /** The strip's number: earned in the window, or the follower count. */
+  value: number | null
+  /** The strip's change, already formatted ("+11%", "+184"), and its sign. */
+  changeText: string | null
+  direction: number | null
+  /** Daily values for both windows. Absent when nothing was measured. */
+  pair?: SeriesPair
+  /** Why there is no number, when there is none. */
+  reason?: string
+  /** Where the chart's numbers come from, said under it. */
+  source: string
+}
+
+/**
+ * Every metric this account's platform supports, with its change on the
+ * previous window. Selecting one draws its history below.
+ */
+export function MetricStrip({
+  metrics,
+  selected,
+  onSelect,
+}: {
+  metrics: AccountMetric[]
+  selected: AccountMetric['key']
+  onSelect: (key: AccountMetric['key']) => void
+}) {
+  const fmt = useCompact()
+  return (
+    // One ruled row that scrolls sideways when a platform reports more
+    // metrics than fit, rather than wrapping into a ragged second row.
+    <div className="-mx-4 flex overflow-x-auto border-y border-rule scrollbar-hide sm:mx-0 sm:border-x">
+      {metrics.map((m) => {
+        const active = m.key === selected
+        return (
+          <button
+            key={m.key}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onSelect(m.key)}
+            title={m.reason}
+            className={cn(
+              'flex min-w-[132px] flex-1 flex-col gap-1 border-r border-rule px-4 py-3.5 text-left transition-colors last:border-r-0',
+              active ? 'bg-flame-tint shadow-[inset_0_0_0_1px_#FF6D1F]' : 'bg-paper hover:bg-band',
+            )}
+          >
+            <span className={cn('truncate font-mono text-[9.5px] uppercase tracking-[0.1em]', active ? 'text-flame' : 'text-ink-muted')}>
+              {m.label}
+            </span>
+            <span className="flex items-baseline gap-2">
+              <span className="font-ibm-plex text-[26px] font-light leading-none text-ink tabular-nums">
+                {m.value === null ? DASH : fmt(m.value, m.key === 'followers' ? undefined : m.key)}
+              </span>
+              <ChangeText text={m.changeText} direction={m.direction} className="text-[10.5px]" />
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+const GRANULARITIES: Granularity[] = ['day', 'week', 'month']
+
+/** A round ceiling for the y axis: 37 → 40, 1,240 → 1,500. */
+function niceCeiling(value: number): number {
+  if (value <= 0) return 1
+  const power = 10 ** Math.floor(Math.log10(value))
+  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((s) => s * power >= value) ?? 10
+  return step * power
+}
+
+/**
+ * The selected metric's history: this window's buckets in flame beside the
+ * same span of the previous window in grey, with a dot under each bucket for
+ * every post that went out in it.
+ */
+export function HistoryChart({
+  metric,
+  days,
+  publishedDays,
+  granularity,
+  onGranularity,
+}: {
+  metric: AccountMetric
+  days: string[]
+  publishedDays: string[]
+  granularity: Granularity
+  onGranularity: (g: Granularity) => void
+}) {
+  const t = useTranslations('analytics.v2.history')
+  const fmt = useCompact()
+  const shortDate = useShortDate()
+  const [hovered, setHovered] = React.useState<number | null>(null)
+
+  const buckets: Bucket[] = metric.pair ? bucketPair(days, metric.pair.current, metric.pair.previous, granularity) : []
+  const posts = postsPerBucket(buckets, publishedDays)
+  const peak = Math.max(0, ...buckets.flatMap((b) => [b.value ?? 0, b.previous ?? 0]))
+  const top = niceCeiling(peak)
+  const ticks = [top, (top * 3) / 4, top / 2, top / 4, 0]
+  const hasData = buckets.some((b) => b.value !== null || b.previous !== null)
+  const best = buckets.reduce<Bucket | null>((a, b) => (b.value !== null && (a === null || b.value > (a.value as number)) ? b : a), null)
+  const fmtValue = (v: number | null) => fmt(v, metric.key === 'followers' ? undefined : metric.key)
+  const labelEvery = Math.max(1, Math.ceil(buckets.length / 5))
+
+  return (
+    <AnalyticsPanel
+      title={t('title', { metric: metric.label })}
+      actions={
+        <div role="group" aria-label={t('granularity')} className="flex items-center gap-3">
+          {GRANULARITIES.map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={granularity === g}
+              onClick={() => onGranularity(g)}
+              className={cn(
+                'font-mono text-[10px] uppercase tracking-[0.08em]',
+                granularity === g ? 'text-ink underline underline-offset-4' : 'text-ink-muted hover:text-ink',
+              )}
+            >
+              {t(g)}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-2.5 px-4 pb-4 pt-[18px] sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-[18px] gap-y-1.5">
+          <Legend swatch="bg-flame" text={metric.label} />
+          <Legend swatch={QUIET_BAR} text={t('previous', { days: days.length })} />
+          <Legend swatch="bg-ink rounded-full" text={t('posted')} />
+        </div>
+
+        {!hasData ? (
+          <p className="py-12 text-center font-sans text-[13px] text-ink-muted">{metric.reason ?? t('empty')}</p>
+        ) : (
+          <>
+            <div className="flex h-[220px] w-full">
+              <div className="flex w-9 shrink-0 flex-col justify-between pb-[18px] pr-1.5 text-right">
+                {ticks.map((v) => (
+                  <span key={v} className="font-mono text-[9.5px] leading-none text-ink-muted tabular-nums">
+                    {fmtValue(v)}
+                  </span>
+                ))}
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div
+                  className="flex min-h-0 flex-1 items-end border-b border-rule px-2"
+                  style={{ gap: buckets.length > 40 ? 2 : buckets.length > 20 ? 4 : 10 }}
+                  onMouseLeave={() => setHovered(null)}
+                >
+                  {buckets.map((b, i) => (
+                    <div
+                      key={b.start}
+                      className="relative flex h-full min-w-0 flex-1 items-end gap-[3px]"
+                      onMouseEnter={() => setHovered(i)}
+                    >
+                      <span className={cn('flex-1', QUIET_BAR)} style={{ height: `${b.previous === null ? 0 : (Math.max(b.previous, 0) / top) * 100}%` }} />
+                      <span
+                        className={cn('flex-1', b.value === null ? 'border-t border-dashed border-rule-strong' : 'bg-flame', b.partial && 'opacity-60')}
+                        style={{ height: b.value === null ? 2 : `${(Math.max(b.value, 0) / top) * 100}%` }}
+                      />
+                      {hovered === i && (
+                        <ChartTooltip index={i} count={buckets.length}>
+                          <div className="font-mono text-[10px] font-semibold text-ink tabular-nums">
+                            {b.start === b.end ? shortDate(b.start) : `${shortDate(b.start)} – ${shortDate(b.end)}`}
+                          </div>
+                          <div className="font-sans text-[11px] text-ink">{metric.label}: {fmtValue(b.value)}</div>
+                          <div className="font-sans text-[11px] text-ink-muted">{t('previousShort')}: {fmtValue(b.previous)}</div>
+                          <div className="font-sans text-[11px] text-ink-muted">{t('postsCount', { count: posts[i] })}</div>
+                        </ChartTooltip>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="flex h-[18px] px-2 pt-1.5" style={{ gap: buckets.length > 40 ? 2 : buckets.length > 20 ? 4 : 10 }} aria-hidden>
+                  {posts.map((n, i) => (
+                    <span key={buckets[i].start} className="flex min-w-0 flex-1 justify-center gap-[3px] overflow-hidden">
+                      {Array.from({ length: Math.min(n, 4) }, (_, k) => (
+                        <span key={k} className="h-[5px] w-[5px] shrink-0 rounded-full bg-ink" />
+                      ))}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="flex pl-11 pr-2">
+              {buckets.map((b, i) => (
+                <span key={b.start} className="min-w-0 flex-1 overflow-visible whitespace-nowrap font-mono text-[9.5px] uppercase text-ink-muted">
+                  {i % labelEvery === 0 ? shortDate(b.start) : ''}
+                </span>
+              ))}
+            </div>
+          </>
+        )}
+
+        <p className="flex items-start gap-2 bg-band px-2.5 py-2 font-sans text-[12.5px] leading-[1.45] text-ink">
+          <Info size={14} className="mt-px shrink-0 text-ok" aria-hidden />
+          <span>
+            {best && best.value !== null ? `${t(`best.${granularity}`, { date: shortDate(best.start), value: fmtValue(best.value) })} ` : ''}
+            {metric.source}
+          </span>
+        </p>
+      </div>
+    </AnalyticsPanel>
+  )
+}
+
+function Legend({ swatch, text }: { swatch: string; text: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className={cn('h-2.5 w-2.5 rounded-[1px]', swatch)} aria-hidden />
+      <span className="font-sans text-[12px] text-ink-soft">{text}</span>
+    </span>
+  )
+}
+
+/**
+ * Every other metric as a small chart, this window beside the last. Selecting
+ * one moves it into the big chart above.
+ */
+export function AllMetrics({
+  metrics,
+  days,
+  granularity,
+  onSelect,
+}: {
+  metrics: AccountMetric[]
+  days: string[]
+  granularity: Granularity
+  onSelect: (key: AccountMetric['key']) => void
+}) {
+  const t = useTranslations('analytics.v2.allMetrics')
+  const fmt = useCompact()
+  const shortDate = useShortDate()
+  if (metrics.length === 0) return null
+
+  return (
+    <AnalyticsPanel
+      title={t(granularity === 'day' ? 'titleDaily' : granularity === 'month' ? 'titleMonthly' : 'titleWeekly')}
+      note={t('sub', { unit: t(`unit.${granularity}`), days: days.length })}
+    >
+      <div className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2 lg:grid-cols-3">
+        {metrics.map((m) => {
+          const buckets = m.pair ? bucketPair(days, m.pair.current, m.pair.previous, granularity) : []
+          return (
+            <button
+              key={m.key}
+              type="button"
+              onClick={() => onSelect(m.key)}
+              className="flex min-w-0 flex-col gap-2.5 bg-paper px-[18px] py-4 text-left transition-colors hover:bg-band"
+            >
+              <span className="flex items-start justify-between gap-2">
+                <span className="flex flex-col gap-0.5">
+                  <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-muted">{m.label}</span>
+                  <span className="font-ibm-plex text-[22px] font-light leading-none text-ink tabular-nums">
+                    {m.value === null ? DASH : fmt(m.value, m.key === 'followers' ? undefined : m.key)}
+                  </span>
+                </span>
+                <ChangeText text={m.changeText} direction={m.direction} />
+              </span>
+              {buckets.length ? (
+                <GhostBars buckets={buckets} />
+              ) : (
+                <span className="flex h-[70px] items-center font-sans text-[11.5px] text-ink-muted">{m.reason}</span>
+              )}
+              {buckets.length > 0 && (
+                <span className="flex justify-between font-mono text-[9px] uppercase text-ink-muted">
+                  <span>{shortDate(days[0])}</span>
+                  <span>{shortDate(days[days.length - 1])}</span>
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+    </AnalyticsPanel>
+  )
+}
+
+/** "Instagram's own daily figures" vs the snapshot estimate, said plainly. */
+export function useSourceLine() {
+  const t = useTranslations('analytics.v2.history')
+  return (kind: 'followers' | 'platform' | 'mixed' | 'estimated', platform: string, since?: string) =>
+    kind === 'followers'
+      ? t('sourceFollowers')
+      : kind === 'platform'
+        ? t('sourcePlatform', { platform: getPlatformDisplayName(platform) })
+        : kind === 'mixed'
+          ? t('sourceMixed', { platform: getPlatformDisplayName(platform), date: since ?? '' })
+          : t('sourceEstimated')
+}

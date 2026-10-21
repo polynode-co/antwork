@@ -3,124 +3,99 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { PanelHeader, panelClass } from '@/components/ui/app-surface'
-import {
-  formatRate,
-  TIME_BANDS,
-  WEEKDAYS,
-  type SlotHeatmap,
-} from '@/lib/metrics/analytics-summary'
+import { formatRate, MIN_POSTS_FOR_BEST, TIME_BANDS, WEEKDAYS, type SlotHeatmap } from '@/lib/metrics/analytics-summary'
+import { AnalyticsPanel } from './analytics-ui'
 
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 
+/** The frame's ramp, coolest first. */
+const RAMP = ['#FFD9C2', '#FFB48A', '#FF8A4F'] as const
+
 /**
- * Engagement rate by weekday and time band.
+ * Engagement rate by weekday and four-hour band, days down the side as drawn.
  *
- * A slot with no posts is drawn EMPTY, not cold. Those are different claims:
- * "nobody engaged at 3am on a Tuesday" versus "you have never posted then", and
- * on a workspace with eight posts across 42 slots almost every cell is the
- * second. A dashed outline says so.
- *
- * The callout underneath appears only when the winning slot clears
- * `MIN_POSTS_FOR_BEST`; below that the panel simply names no best slot rather
- * than naming a slot chosen by one lucky post.
+ * A slot with no posts is EMPTY, not cold: "you never posted then" is not
+ * "nobody engaged then", and on a small workspace most cells are the first.
+ * The best slot is named only once it has `MIN_POSTS_FOR_BEST` posts, so one
+ * lucky post does not become a scheduling rule.
  */
 export function SlotHeatmapPanel({
   heatmap,
-  selected,
-  onSelect,
+  title,
+  note,
+  className,
 }: {
   heatmap: SlotHeatmap
-  /** The slot the posts panel is currently narrowed to, if any. */
-  selected?: { weekday: number; bandKey: string } | null
-  /** Toggles that narrowing. Passing the selected slot again clears it. */
-  onSelect?: (slot: { weekday: number; bandKey: string } | null) => void
+  title: string
+  note: string
+  className?: string
 }) {
-  const t = useTranslations('analytics.heatmap')
+  const t = useTranslations('analytics.v2.timing')
+  const tDay = useTranslations('analytics.heatmap.dayLong')
 
   const cellFor = (weekday: number, bandKey: string) =>
     heatmap.slots.find((s) => s.weekday === weekday && s.bandKey === bandKey)
-
+  const bestBand = heatmap.best ? TIME_BANDS.find((b) => b.key === heatmap.best?.bandKey) : undefined
 
   return (
-    <div className={panelClass('flex h-full w-full shrink-0 flex-col lg:w-[378px]')}>
-      <PanelHeader look="landing" title={t('title')} />
-      <div className="flex flex-1 flex-col gap-3.5 p-5">
-      <p className="font-sans text-[12px] leading-[1.5] text-ink-muted">{t('subtitle')}</p>
-
-      <div className="flex flex-col gap-[5px]">
-        {TIME_BANDS.map((band) => (
-          <div key={band.key} className="flex items-center gap-[5px]">
-            <span className="w-[40px] shrink-0 font-mono text-[9px] text-[#8C857D] tabular-nums">
-              {t('band', { from: band.startHour, to: band.endHour })}
+    <AnalyticsPanel title={title} note={note} className={className}>
+      <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
+        <div className="flex gap-1">
+          <span className="w-11 shrink-0" />
+          {TIME_BANDS.map((band) => (
+            <span key={band.key} className="flex-1 text-center font-mono text-[9px] text-ink-muted tabular-nums">
+              {t('band', { from: String(band.startHour).padStart(2, '0'), to: String(band.endHour).padStart(2, '0') })}
             </span>
-            {WEEKDAYS.map((weekday) => {
+          ))}
+        </div>
+        {WEEKDAYS.map((weekday) => (
+          <div key={weekday} className="flex items-center gap-1">
+            <span className="w-11 shrink-0 font-mono text-[9.5px] uppercase text-ink-muted">
+              {tDay(DAY_KEYS[weekday]).slice(0, 3)}
+            </span>
+            {TIME_BANDS.map((band) => {
               const slot = cellFor(weekday, band.key)
               const empty = !slot || slot.rate === null
-              // Floored at 0.12 so a populated-but-weak slot is still visibly a
-              // slot you have used.
-              const intensity =
-                !empty && heatmap.peak
-                  ? Math.max((slot.rate as number) / heatmap.peak, 0.12)
-                  : 0
-              const isBest =
-                heatmap.best &&
-                slot &&
-                heatmap.best.weekday === slot.weekday &&
-                heatmap.best.bandKey === slot.bandKey
-
-              const isSelected =
-                selected && slot && selected.weekday === weekday && selected.bandKey === band.key
-              // An empty cell has nothing to show, so it stays inert rather
-              // than offering a click that would blank the panel beside it.
-              const clickable = Boolean(onSelect) && !empty
-
+              const share = !empty && heatmap.peak ? (slot.rate as number) / heatmap.peak : 0
+              const best = Boolean(
+                heatmap.best && slot && heatmap.best.weekday === slot.weekday && heatmap.best.bandKey === slot.bandKey,
+              )
               return (
-                <button
-                  key={`${band.key}-${weekday}`}
-                  type="button"
-                  disabled={!clickable}
-                  aria-pressed={Boolean(isSelected)}
+                <span
+                  key={band.key}
                   title={
                     empty
                       ? t('cellEmpty')
-                      : t(isSelected ? 'cellSelected' : 'cell', {
-                          rate: formatRate(slot.rate),
-                          posts: slot.posts,
-                        })
-                  }
-                  onClick={() =>
-                    onSelect?.(isSelected ? null : { weekday, bandKey: band.key })
+                      : t('cell', { rate: formatRate(slot.rate), count: slot.posts })
                   }
                   className={cn(
-                    'h-[38px] flex-1 rounded-[2px] transition-[outline,opacity]',
-                    empty && 'border border-dashed border-rule',
-                    isBest && !isSelected && 'border-[1.5px] border-ink',
-                    isSelected && 'outline outline-2 outline-offset-1 outline-ink',
-                    clickable && 'cursor-pointer hover:opacity-80',
-                    'disabled:cursor-default focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-flame'
+                    'flex h-[26px] flex-1 items-center justify-center',
+                    empty && 'border border-dashed border-rule bg-[#F4EFE7]',
                   )}
-                  style={empty ? undefined : { backgroundColor: `rgba(255, 109, 31, ${intensity})` }}
-                />
+                  style={
+                    empty
+                      ? undefined
+                      : { backgroundColor: best ? '#FF6D1F' : RAMP[Math.min(RAMP.length - 1, Math.floor(share * RAMP.length))] }
+                  }
+                >
+                  {best && <span className="font-mono text-[9px] text-white">{t('best')}</span>}
+                </span>
               )
             })}
           </div>
         ))}
-
-        <div className="flex items-center gap-[5px]">
-          <span className="h-[10px] w-[40px] shrink-0" />
-          {WEEKDAYS.map((weekday) => (
-            <span
-              key={weekday}
-              className="flex-1 text-center font-mono text-[9px] text-[#8C857D]"
-            >
-              {t(`day.${DAY_KEYS[weekday]}`)}
-            </span>
-          ))}
-        </div>
+        <p className="pt-2 font-sans text-[12.5px] leading-[1.5] text-ink-soft">
+          {heatmap.best && bestBand
+            ? t('note', {
+                day: tDay(DAY_KEYS[heatmap.best.weekday]),
+                from: bestBand.startHour,
+                to: bestBand.endHour,
+                rate: formatRate(heatmap.best.rate),
+                count: heatmap.best.posts,
+              })
+            : t('noBest', { min: MIN_POSTS_FOR_BEST })}
+        </p>
       </div>
-
-      </div>
-    </div>
+    </AnalyticsPanel>
   )
 }

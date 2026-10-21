@@ -1,7 +1,7 @@
 /**
  * One post's reach, earned per day of its life, from its snapshot rows.
  *
- * The same rules as `engagement-series.ts`, applied to a single post:
+ * The same rules as `account-series.ts`, applied to a single post:
  *  - a day with no reading is `null`, never 0;
  *  - a delta spanning several days is booked on the day it was observed, with
  *    `spanDays`, not spread across days nobody measured;

@@ -1,8 +1,6 @@
-import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { staticFollowerReading } from '@/lib/platforms/followers';
 import type { FollowerReason, FollowerState } from '@/lib/platforms/common/followers';
-import { ACCOUNT_SNAPSHOTS } from './follower-snapshots';
 
 /**
  * Follower counts per account over a window, from `account_metric_snapshots`.
@@ -105,61 +103,4 @@ export function summariseFollowers(
     approximate: inWindow.some((r) => r.approximate === true),
     points,
   };
-}
-
-/**
- * Cached per (workspace, window, account) for an hour in this instance's
- * memory. A snapshot is written once a day, and the page refetches on every
- * filter change; each uncached load costs accounts × days reads.
- */
-const CACHE_TTL_MS = 60 * 60 * 1000;
-const CACHE_MAX = 300;
-const cache = new Map<string, { at: number; value: FollowerAccountSeries[] }>();
-
-export async function loadFollowerSeries(
-  workspaceId: string,
-  window: { fromKey: string; toKey: string },
-  filters: { platform?: string; accountId?: string } = {},
-): Promise<FollowerAccountSeries[]> {
-  const key = `${workspaceId}:${window.fromKey}:${window.toKey}:${filters.platform ?? ''}:${filters.accountId ?? ''}`;
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
-
-  const db = getAdminDb();
-  const accountsSnap = await db
-    .collection('social_accounts')
-    .where('workspaceId', '==', workspaceId)
-    .where('isActive', '==', true)
-    .get();
-  const accounts = accountsSnap.docs
-    .map((doc) => ({ id: doc.id, ...doc.data() }) as SocialAccount)
-    .filter((a) => !filters.accountId || a.id === filters.accountId)
-    .filter((a) => filters.accountId || !filters.platform || a.platform === filters.platform);
-  if (accounts.length === 0) return [];
-
-  // One account: query by it (served by accountId+date). Otherwise one query
-  // for the workspace (workspaceId+date) rather than one per account.
-  const base = db.collection(ACCOUNT_SNAPSHOTS);
-  const query =
-    accounts.length === 1
-      ? base.where('accountId', '==', accounts[0].id)
-      : base.where('workspaceId', '==', workspaceId);
-  const snap = await query.where('date', '>=', window.fromKey).where('date', '<=', window.toKey).get();
-
-  const byAccount = new Map<string, FollowerSnapshotRow[]>();
-  for (const doc of snap.docs) {
-    const row = doc.data() as FollowerSnapshotRow;
-    if (!row.accountId) continue;
-    const list = byAccount.get(row.accountId) ?? [];
-    list.push(row);
-    byAccount.set(row.accountId, list);
-  }
-
-  const value = accounts
-    .map((account) => summariseFollowers(account, byAccount.get(account.id) ?? [], window))
-    .sort((a, b) => (b.current ?? -1) - (a.current ?? -1));
-
-  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
-  cache.set(key, { at: Date.now(), value });
-  return value;
 }
