@@ -147,6 +147,8 @@ export function LandingFooter({
     // Added 2026-10-21 (DataForSEO, US): X MCP servers (`x mcp` 390/mo, KD 11,
     // plus `twitter mcp` 210/mo) and TikTok MCP servers (`tiktok mcp` 210/mo,
     // KD 17), the two platform MCP queries with volume and no page of ours.
+    // Labels are the searched words alone ("LinkedIn MCP", not "LinkedIn MCP
+    // servers"), 2026-10-21: the anchor matches the query and fits a phone column.
     {
       title: t('sections.compare'),
       links: [
