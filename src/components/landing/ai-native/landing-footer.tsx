@@ -53,12 +53,12 @@ export function LandingFooter({
   // otherwise sit alone in a half-empty row.
   // Every agent hub, linked from every page: hardcoded rather than derived
   // from MCP_CLIENTS so the automate data stays out of every bundle;
-  // automation-linking.test.ts catches drift.
+  // automation-linking.test.ts catches drift. Codex is left out (2026-10-21):
+  // it has no leaf pages; /automate links it.
   const agents: FooterLink[] = [
     { label: 'Claude', href: '/automate/claude' },
     { label: 'ChatGPT', href: '/automate/chatgpt' },
     { label: 'Claude Code', href: '/automate/claude-code' },
-    { label: 'Codex', href: '/automate/codex' },
     { label: 'Cursor', href: '/automate/cursor' },
     { label: 'VS Code', href: '/automate/vscode' },
     { label: 'Gemini CLI', href: '/automate/gemini-cli' },
