@@ -196,6 +196,8 @@ export function SocialPageTemplate({
 
       {c.formats ? <FormatsBandSection f={c.formats} t={t} /> : null}
 
+      {c.scheduler ? <SchedulerCompareSection s={c.scheduler} t={t} /> : null}
+
       {c.compare ? (
         <section className="bg-band border-t border-rule px-[18px] md:px-10 lg:px-20 py-10">
           <div className="mx-auto max-w-[1280px] flex flex-col md:flex-row items-start md:items-center justify-center gap-5 md:gap-8">
@@ -338,6 +340,63 @@ function FormatsBandSection({ f, t }: { f: NonNullable<SocialContent['formats']>
             </div>
           </div>
         </div>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * "Your AI vs a classic scheduler": a three-column table on desktop that
+ * stacks into one card per job on a phone, then the deeper pages to read next.
+ */
+function SchedulerCompareSection({ s, t }: { s: NonNullable<SocialContent['scheduler']>; t: T }) {
+  const colHead = 'font-mono text-[11px] font-semibold tracking-[0.12em] uppercase'
+  return (
+    <section className="bg-band border-t border-rule px-[18px] md:px-10 lg:px-20 py-16 md:py-[104px]">
+      <div className="mx-auto max-w-[1280px] flex flex-col gap-7 md:gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_460px] gap-3.5 lg:gap-20 lg:items-end">
+          <div className="flex flex-col gap-3.5">
+            <span className="font-mono text-[12px] font-semibold tracking-[0.14em] uppercase text-flame">{t(s.kicker)}</span>
+            <h2 className="font-ibm-plex font-bold text-[30px] md:text-[44px] leading-[1.1] tracking-[-0.01em]">{t(s.title)}</h2>
+          </div>
+          <p className="text-[16px] md:text-[17px] leading-[1.55] text-ink-soft">{t(s.body)}</p>
+        </div>
+
+        <div role="table" className="flex flex-col overflow-hidden rounded-[16px] border border-rule bg-white">
+          <div role="row" className="hidden md:grid grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)] gap-6 border-b border-rule px-6 py-4">
+            <span role="columnheader" className={`${colHead} text-ink-muted`}>{t(s.head.task)}</span>
+            <span role="columnheader" className={`${colHead} text-ink-muted`}>{t(s.head.classic)}</span>
+            <span role="columnheader" className={`${colHead} text-flame`}>{t(s.head.antwork)}</span>
+          </div>
+          {s.rows.map((row, i) => (
+            <div
+              key={i}
+              role="row"
+              className={`grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)] gap-2 md:gap-6 px-5 md:px-6 py-5 ${i > 0 ? 'border-t border-rule' : ''}`}
+            >
+              <span role="rowheader" className="font-ibm-plex font-bold text-[17px]">{t(row.task)}</span>
+              <span role="cell" className="flex flex-col gap-1 text-[15px] leading-[1.5] text-ink-muted">
+                <span className={`${colHead} md:hidden`}>{t(s.head.classic)}</span>
+                {t(row.classic)}
+              </span>
+              <span role="cell" className="flex flex-col gap-1 text-[15px] leading-[1.5]">
+                <span className={`${colHead} text-flame md:hidden`}>{t(s.head.antwork)}</span>
+                {t(row.antwork)}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <ul className="flex flex-col md:flex-row flex-wrap gap-3 md:gap-x-8">
+          {s.links.map((link) => (
+            <li key={link.href}>
+              <Link href={link.href as never} className="inline-flex items-center gap-1.5 text-[15px] font-semibold underline underline-offset-4 hover:text-flame">
+                {t(link.label)}
+                <ArrowRight className="h-3.5 w-3.5 text-flame" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )

@@ -58,6 +58,20 @@ export interface FormatsBand {
   after: { kicker: L; title: L; body: L }
 }
 
+/**
+ * "Your AI vs a classic scheduler", for a page whose search is for a scheduler
+ * (LinkedIn). The classic column describes the manual workflow, not another
+ * product's features, so it needs no source. `links` are internal paths.
+ */
+export interface SchedulerCompare {
+  kicker: L
+  title: L
+  body: L
+  head: { task: L; classic: L; antwork: L }
+  rows: { task: L; classic: L; antwork: L }[]
+  links: { label: L; href: string }[]
+}
+
 export interface SocialContent {
   /** Brand colour for the platform's marks in the illustrations. */
   brand: string
@@ -77,6 +91,7 @@ export interface SocialContent {
   // `accounts` picks the "Post to" card's account set when kind is 'accounts'.
   spotlight: { kind: SpotlightKind; kicker: L; title: L; body: L; bullets: [L, L]; accounts?: 'facebook' }
   formats?: FormatsBand
+  scheduler?: SchedulerCompare
   compare?: { line: L; href: string; label: L }
   offer: L
   final: { headline: L; sub: L }
@@ -115,17 +130,17 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
   linkedin: {
     brand: '#0A66C2',
     meta: {
-      title: { en: 'LinkedIn Post Scheduler: Schedule Posts from ChatGPT or Claude | Antwork', es: 'Programador de posts de LinkedIn: programa desde ChatGPT o Claude | Antwork' },
+      title: { en: 'LinkedIn Post Scheduler You Run from Claude or ChatGPT | Antwork', es: 'Programar publicaciones en LinkedIn desde Claude o ChatGPT | Antwork' },
       description: {
-        en: 'A LinkedIn post scheduler you run from ChatGPT or Claude. Drafts sound like your recent posts, you approve each one, and they go out on your profile or company Page. Free for {free} accounts.',
-        es: 'Un programador de LinkedIn que manejas desde ChatGPT o Claude. Los borradores suenan como tus últimos posts, apruebas cada uno y salen en tu perfil o tu página de empresa. Gratis para {free} cuentas.',
+        en: 'The LinkedIn post scheduler you run from your AI. Ask Claude or ChatGPT to plan the week, approve each draft, and it goes out on your profile or Company Page. Free for {free} accounts.',
+        es: 'Programar publicaciones en LinkedIn desde tu IA: pide a Claude o ChatGPT que planifique la semana, aprueba cada borrador y sale en tu perfil o tu página de empresa. Gratis para {free} cuentas.',
       },
     },
-    pill: { en: 'LinkedIn post scheduler', es: 'Programador de posts de LinkedIn' },
-    h1: { en: 'Schedule a week of LinkedIn posts in one conversation.', es: 'Programa una semana de posts de LinkedIn en una sola conversación.' },
+    pill: { en: 'LinkedIn post scheduler', es: 'Programador de LinkedIn' },
+    h1: { en: 'The LinkedIn post scheduler you run from your AI.', es: 'Programar publicaciones en LinkedIn desde tu IA.' },
     lede: {
-      en: 'Tell ChatGPT or Claude what happened this week. It drafts posts that sound like your last ones, you tweak what you want, and they go out on your profile or company Page while you get on with work.',
-      es: 'Cuéntale a ChatGPT o a Claude qué ha pasado esta semana. Redacta posts que suenan como los últimos tuyos, retocas lo que quieras y salen en tu perfil o tu página de empresa mientras sigues con tu trabajo.',
+      en: 'Antwork is a LinkedIn post scheduler that works inside Claude or ChatGPT. Ask it to plan your week: it drafts from your recent posts, you approve each one, and they go out on your profile or Company Page while you get on with work.',
+      es: 'Con Antwork, programar publicaciones en LinkedIn se hace desde Claude o ChatGPT. Pídele que planifique tu semana: redacta a partir de tus últimos posts, apruebas cada uno y salen en tu perfil o tu página de empresa mientras sigues con lo tuyo.',
     },
     chat: {
       from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
@@ -158,7 +173,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       msg: { en: 'Turn our changelog into three LinkedIn posts for next week.', es: 'Convierte nuestro changelog en tres posts de LinkedIn para la semana que viene.' },
       draft: { en: 'We rebuilt pricing this week. You now pay per account, and the first two are free…', es: 'Esta semana rehicimos los precios. Ahora pagas por cuenta, y las dos primeras son gratis…' },
       steps: [
-        { title: { en: 'Tell your AI what happened', es: 'Cuéntale a tu IA qué ha pasado' }, body: { en: 'A launch, a lesson, a hire. One sentence in ChatGPT or Claude is enough to start.', es: 'Un lanzamiento, una lección, una contratación. Una frase en ChatGPT o Claude basta para empezar.' } },
+        { title: { en: 'Connect, then ask for the week', es: 'Conecta y pide la semana' }, body: { en: 'Add Antwork to Claude or ChatGPT and connect LinkedIn once. Then ask it to plan the week: a launch, a lesson, a hire.', es: 'Añade Antwork a Claude o ChatGPT y conecta LinkedIn una vez. Luego pídele que planifique la semana: un lanzamiento, una lección, una contratación.' } },
         { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent LinkedIn posts, so they sound like you. Nothing goes out until you say so.', es: 'Los borradores parten de tus últimos posts de LinkedIn, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
         STEP3_DEFAULT,
       ],
@@ -243,6 +258,51 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         body: { en: 'Once a post is published, ask your AI for its impressions, reactions, comments and shares, and which posts did best.', es: 'Cuando el post ya está publicado, pide a tu IA sus impresiones, reacciones, comentarios y compartidos, y qué posts funcionaron mejor.' },
       },
     },
+    scheduler: {
+      kicker: { en: 'Your AI vs a classic scheduler', es: 'Tu IA frente a un programador clásico' },
+      title: { en: 'The same LinkedIn week, without the second app.', es: 'La misma semana en LinkedIn, sin otra app más.' },
+      body: {
+        en: 'A classic LinkedIn scheduler is a dashboard you open to write, paste and pick slots. Here the scheduling happens in the chat where you already think out loud.',
+        es: 'Un programador clásico de LinkedIn es un panel que abres para escribir, pegar y elegir huecos. Aquí se programa en el chat donde ya le das vueltas a las ideas.',
+      },
+      head: {
+        task: { en: 'The job', es: 'La tarea' },
+        classic: { en: 'In a classic scheduler', es: 'En un programador clásico' },
+        antwork: { en: 'From your AI, with Antwork', es: 'Desde tu IA, con Antwork' },
+      },
+      rows: [
+        {
+          task: { en: 'Plan the week', es: 'Planificar la semana' },
+          classic: { en: 'Open the dashboard and write each post in its composer, one at a time.', es: 'Abres el panel y escribes cada post en su editor, uno a uno.' },
+          antwork: { en: 'One message: "plan next week on LinkedIn". You get the set of drafts back in the chat.', es: 'Un mensaje: "planifica la semana que viene en LinkedIn". Te devuelve todos los borradores en el chat.' },
+        },
+        {
+          task: { en: 'Sound like you', es: 'Sonar a ti' },
+          classic: { en: 'Draft in your AI, then copy and paste it across and fix the tone by hand.', es: 'Redactas en tu IA, lo copias y pegas, y arreglas el tono a mano.' },
+          antwork: { en: 'Your AI reads your recent LinkedIn posts before it writes. You edit what you want.', es: 'Tu IA lee tus últimos posts de LinkedIn antes de escribir. Tú editas lo que quieras.' },
+        },
+        {
+          task: { en: 'Profile and Company Page', es: 'Perfil y página de empresa' },
+          classic: { en: 'Tick both accounts, then tailor the post for each one yourself.', es: 'Marcas las dos cuentas y adaptas tú el post a cada una.' },
+          antwork: { en: 'Ask for both. Each account gets its own version, in its own voice.', es: 'Pide los dos. Cada cuenta recibe su propia versión, con su propia voz.' },
+        },
+        {
+          task: { en: 'Pick the times', es: 'Elegir las horas' },
+          classic: { en: 'Pick a slot for each post, or drop it into a queue.', es: 'Eliges un hueco para cada post o lo metes en una cola.' },
+          antwork: { en: 'Say the days and times in plain words, up to {days} days ahead. The calendar is there to check.', es: 'Dices los días y las horas con tus palabras, hasta con {days} días. El calendario está para revisarlo.' },
+        },
+        {
+          task: { en: 'See how it did', es: 'Ver qué tal ha ido' },
+          classic: { en: 'Open the analytics tab and read the charts.', es: 'Abres la pestaña de analítica y lees los gráficos.' },
+          antwork: { en: 'Ask your AI which posts did best, then plan the next week from that.', es: 'Pregunta a tu IA qué posts funcionaron mejor y planifica la siguiente semana a partir de ahí.' },
+        },
+      ],
+      links: [
+        { label: { en: 'Every LinkedIn MCP server, compared', es: 'Todos los servidores MCP de LinkedIn, comparados' }, href: '/compare/linkedin-mcp-servers' },
+        { label: { en: 'Schedule LinkedIn posts from Claude', es: 'Programar LinkedIn desde Claude' }, href: '/automate/claude/linkedin' },
+        { label: { en: 'Schedule LinkedIn posts from ChatGPT', es: 'Programar LinkedIn desde ChatGPT' }, href: '/automate/chatgpt/linkedin' },
+      ],
+    },
     compare: {
       line: { en: 'Using Buffer? Both connect to ChatGPT and Claude. With Antwork, drafts start from your own recent posts, and you approve each one in the chat.', es: '¿Usas Buffer? Los dos se conectan a ChatGPT y Claude. Con Antwork, los borradores parten de tus propios posts recientes y apruebas cada uno en el chat.' },
       href: '/compare/antwork-vs-buffer',
@@ -270,8 +330,12 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         },
       },
       {
-        q: { en: 'Can I schedule posts to a company Page?', es: '¿Puedo programar posts en una página de empresa?' },
-        a: { en: 'Yes, to any Page where you are an admin or content admin. It sits next to your personal profile when you choose where a post goes.', es: 'Sí, en cualquier página donde seas administrador o administrador de contenido. Aparece junto a tu perfil personal cuando eliges dónde va un post.' },
+        q: { en: 'Does it post to LinkedIn Company Pages?', es: '¿Publica en páginas de empresa de LinkedIn?' },
+        a: { en: 'Yes, to any Company Page where you are an admin or content admin. It sits next to your personal profile when you choose where a post goes, and each one keeps its own voice.', es: 'Sí, en cualquier página de empresa donde seas administrador o administrador de contenido. Aparece junto a tu perfil personal cuando eliges dónde va un post, y cada una mantiene su propia voz.' },
+      },
+      {
+        q: { en: 'Does it use LinkedIn\'s official API?', es: '¿Usa la API oficial de LinkedIn?' },
+        a: { en: 'Yes. You connect through LinkedIn\'s own sign-in and approve the access there, and posts go out through LinkedIn\'s official API. Antwork never asks for your LinkedIn password and does not drive a browser.', es: 'Sí. Te conectas con el inicio de sesión de LinkedIn y apruebas el acceso allí, y los posts salen por la API oficial de LinkedIn. Antwork nunca te pide la contraseña de LinkedIn ni maneja un navegador.' },
       },
       {
         q: { en: 'Can I schedule a PDF carousel on LinkedIn?', es: '¿Puedo programar un carrusel PDF en LinkedIn?' },
@@ -288,13 +352,23 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         },
         source: { label: 'LinkedIn Help', href: 'https://www.linkedin.com/help/linkedin/answer/a548192' },
       },
-      FREE_FAQ(
-        { en: 'Is there a free LinkedIn scheduler?', es: '¿Hay algún programador de LinkedIn gratis?' },
-        { en: 'LinkedIn\'s built-in scheduler is free.', es: 'El programador de LinkedIn es gratis.' },
-      ),
       {
-        q: { en: 'Does Antwork write the posts for me?', es: '¿Antwork escribe los posts por mí?' },
-        a: { en: 'Your AI helps with ideas and a first draft in the voice of your recent posts. You edit and approve; nothing is published without your OK.', es: 'Tu IA te ayuda con ideas y un primer borrador con la voz de tus últimos posts. Tú editas y apruebas; no se publica nada sin tu visto bueno.' },
+        q: { en: 'Does it pick the best time to post?', es: '¿Elige la mejor hora para publicar?' },
+        a: {
+          en: 'You or your AI choose each time; there is no automatic queue. Once enough of your posts are in, Antwork\'s analytics show which weekday and time of day did best for you, and the free best-time guide covers LinkedIn in general.',
+          es: 'La hora la eliges tú o tu IA; no hay cola automática. Cuando ya hay suficientes posts tuyos, la analítica de Antwork muestra qué día y franja horaria te funcionaron mejor, y la guía gratuita de mejores horas cubre LinkedIn en general.',
+        },
+      },
+      {
+        q: { en: 'Is it free?', es: '¿Es gratis?' },
+        a: {
+          en: 'LinkedIn\'s built-in scheduler is free. Antwork is free for {free} connected accounts, so your profile and one Company Page cost nothing, with no card to start.',
+          es: 'El programador de LinkedIn es gratis. Antwork es gratis para {free} cuentas conectadas, así que tu perfil y una página de empresa no te cuestan nada, y no pide tarjeta para empezar.',
+        },
+      },
+      {
+        q: { en: 'Can I review a post before it goes out?', es: '¿Puedo revisar un post antes de que salga?' },
+        a: { en: 'Always. Your AI saves drafts only; nothing is scheduled or published until you approve it. You can edit in the chat or open the draft in Antwork\'s composer, and change or cancel a scheduled post before its time.', es: 'Siempre. Tu IA solo guarda borradores; no se programa ni se publica nada hasta que lo apruebas. Puedes editar en el chat o abrir el borrador en el editor de Antwork, y cambiar o cancelar un post programado antes de su hora.' },
       },
     ],
   },
@@ -302,17 +376,17 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
   instagram: {
     brand: '#DD2A7B',
     meta: {
-      title: { en: 'Instagram Post Scheduler: Posts, Reels & Stories | Antwork', es: 'Programador de Instagram: posts, Reels y Stories | Antwork' },
+      title: { en: 'Instagram Post Scheduler: Posts, Reels & Stories | Antwork', es: 'Programar publicaciones de Instagram desde ChatGPT o Claude | Antwork' },
       description: {
         en: 'Schedule Instagram posts, carousels, Reels and Stories from ChatGPT or Claude. Captions sound like your recent posts and you approve each one. Free for {free} accounts.',
-        es: 'Programa posts, carruseles, Reels y Stories de Instagram desde ChatGPT o Claude. Los textos suenan como tus últimos posts y apruebas cada uno. Gratis para {free} cuentas.',
+        es: 'Programar publicaciones de Instagram, carruseles, Reels y Stories desde ChatGPT o Claude: los textos suenan a tus últimos posts y apruebas cada uno. Gratis para {free} cuentas.',
       },
     },
     pill: { en: 'Instagram post scheduler', es: 'Programador de posts de Instagram' },
-    h1: { en: 'Schedule Instagram posts, Reels and Stories from ChatGPT.', es: 'Programa posts, Reels y Stories de Instagram desde ChatGPT.' },
+    h1: { en: 'Schedule Instagram posts, Reels and Stories from ChatGPT.', es: 'Programar publicaciones de Instagram desde ChatGPT o Claude.' },
     lede: {
       en: 'Tell ChatGPT or Claude what you are posting this week. It writes captions that sound like your last ones, you tweak what you want, and your posts, carousels, Reels and Stories go out on time.',
-      es: 'Cuéntale a ChatGPT o a Claude qué vas a publicar esta semana. Escribe textos que suenan como los últimos tuyos, retocas lo que quieras y tus posts, carruseles, Reels y Stories salen a su hora.',
+      es: 'Programar publicaciones de Instagram ya no es ir post a post: cuéntale a ChatGPT o a Claude qué vas a subir esta semana. Te propone textos que suenan como los últimos tuyos, retocas lo que quieras y tus posts, carruseles, Reels y Stories salen a su hora.',
     },
     chat: {
       from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
@@ -385,10 +459,10 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     },
     faq: [
       {
-        q: { en: 'Can you schedule Instagram posts?', es: '¿Se pueden programar posts en Instagram?' },
+        q: { en: 'Can you schedule Instagram posts?', es: '¿Se pueden programar publicaciones en Instagram?' },
         a: {
           en: 'Yes. In the Instagram app you can schedule posts and Reels. Antwork schedules feed posts, carousels, Reels and Stories, drafted from ChatGPT or Claude, next to your other accounts.',
-          es: 'Sí. En la app de Instagram puedes programar posts y Reels. Antwork programa posts, carruseles, Reels y Stories, redactados desde ChatGPT o Claude, junto a tus otras cuentas.',
+          es: 'Sí. En la app de Instagram puedes programar publicaciones y Reels. Antwork programa publicaciones, carruseles, Reels y Stories desde ChatGPT, Claude o la web en el ordenador, junto a tus otras cuentas.',
         },
         source: { label: 'Instagram Help', href: 'https://help.instagram.com/439971288310029/' },
       },
@@ -404,10 +478,20 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         q: { en: 'Can I use trending audio on a scheduled Reel?', es: '¿Puedo usar audio en tendencia en un Reel programado?' },
         a: { en: 'Antwork publishes your video with the audio it already has. To use a sound from Instagram\'s library, or to add stickers, post that Reel from the Instagram app.', es: 'Antwork publica tu vídeo con el audio que ya tiene. Para usar un sonido de la biblioteca de Instagram, o añadir stickers, publica ese Reel desde la app de Instagram.' },
       },
-      FREE_FAQ(
-        { en: 'Is there a free Instagram scheduler?', es: '¿Hay algún programador de Instagram gratis?' },
-        { en: 'Instagram\'s own scheduler and Meta Business Suite are free.', es: 'El programador de Instagram y Meta Business Suite son gratis.' },
-      ),
+      {
+        q: { en: 'Can I schedule Reels and carousels?', es: '¿Puedo programar Reels y carruseles?' },
+        a: {
+          en: 'Yes. A Reel is one video that also shows on your grid; a carousel holds up to {items} photos and videos, mixed. Add the files from the chat or the composer, approve the caption and pick the time.',
+          es: 'Sí. Un Reel es un vídeo que también aparece en tu cuadrícula; un carrusel lleva hasta {items} fotos y vídeos, mezclados como quieras. Sube los archivos desde el chat o el editor, aprueba el texto y elige la hora.',
+        },
+      },
+      {
+        q: { en: 'Is it free to schedule Instagram posts?', es: '¿Es gratis programar publicaciones de Instagram?' },
+        a: {
+          en: 'Instagram\'s own scheduler and Meta Business Suite are free. Antwork is free for {free} connected accounts, for example Instagram plus one more, with no card to start.',
+          es: 'El programador de Instagram y Meta Business Suite son gratis. Antwork es gratis para {free} cuentas conectadas, por ejemplo Instagram y otra más, y no pide tarjeta para empezar.',
+        },
+      },
     ],
   },
 
