@@ -45,10 +45,9 @@ import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
  * 2026-10-15; design: "App - Home v2" in antwork.pen):
  *
  * - Needs you: actions only, each leaving when its cause is resolved. Setup
- *   steps, failures, broken connections and the AI manager's drafts all land
- *   here, so nothing on Home is dismissed with an X.
- * - This week: what goes out over the next seven days, the empty days (with
- *   what has worked as tips), and the always-on manager that fills them.
+ *   steps, failures and broken connections all land here, so nothing on Home is dismissed with an X.
+ * - This week: what goes out over the next seven days, and the empty days (with
+ *   what has worked as tips).
  * - Pulse: is it working.
  *
  * Accounts and per-account detail live in Connections and Analytics. Built
@@ -183,7 +182,6 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   firstPost: { icon: MessageSquarePlus, tone: 'bg-flame-tint text-flame', href: '/compose' },
   connectAccount: { icon: Plug, tone: 'bg-flame-tint text-flame', href: '/connections' },
   connectAi: { icon: Bot, tone: 'bg-flame-tint text-flame', href: '/connections' },
-  managerDrafts: { icon: Sparkles, tone: 'bg-flame-tint text-flame', href: '/posts?status=draft' },
   failed: { icon: RotateCcw, tone: 'bg-[#FBEDEA] text-danger', href: '/posts' },
   reconnect: { icon: PlugZap, tone: 'bg-[#FBEDEA] text-danger', href: '/connections' },
   expiring: { icon: PlugZap, tone: 'bg-flame-tint text-flame', href: '/connections' },

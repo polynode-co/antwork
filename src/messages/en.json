@@ -9563,11 +9563,6 @@
         "title": "Connect your AI",
         "detail": "Add Antwork to Claude or ChatGPT so it can draft and schedule posts for you.",
         "cta": "Connect AI"
-      },
-      "managerDrafts": {
-        "title": "{count, plural, one {# draft from your AI manager is ready} other {# drafts from your AI manager are ready}}",
-        "detail": "Written in each account's voice. Read them, change anything that is off, and schedule the ones you like.",
-        "cta": "Review drafts"
       }
     },
     "upNext": {
@@ -9681,62 +9676,6 @@
           "title": "Posts with a link",
           "cta": "Add a link to the next one"
         }
-      }
-    },
-    "manager": {
-      "title": "Let your AI fill the empty days every week",
-      "body": "{client} drafts the coming days in each account's voice, on your own plan. Nothing goes out until you approve it.",
-      "yourAi": "Your AI",
-      "setUp": "Set up",
-      "in": "In",
-      "clientLabel": "AI app",
-      "every": "Every",
-      "at": "at",
-      "draftsPerWeek": "drafts per week",
-      "drafts": "drafts for the coming week",
-      "days": {
-        "monday": "Monday",
-        "tuesday": "Tuesday",
-        "wednesday": "Wednesday",
-        "thursday": "Thursday",
-        "friday": "Friday",
-        "saturday": "Saturday",
-        "sunday": "Sunday"
-      },
-      "daysShort": {
-        "monday": "Mon",
-        "tuesday": "Tue",
-        "wednesday": "Wed",
-        "thursday": "Thu",
-        "friday": "Fri",
-        "saturday": "Sat",
-        "sunday": "Sun"
-      },
-      "daysLabel": "Day the manager runs",
-      "copy": "Copy setup prompt",
-      "copied": "Copied",
-      "steps": {
-        "claude-desktop": {
-          "copy": "Copy the setup prompt.",
-          "paste": "Paste it in a new Claude chat with the Antwork connector on.",
-          "schedule": "Click Schedule on the card Claude shows. It runs once right away, so your first drafts arrive in minutes."
-        },
-        "claude-code": {
-          "copy": "Copy the setup prompt.",
-          "paste": "Paste it into Claude Code. It starts with /schedule, which creates a cloud routine.",
-          "schedule": "Confirm the routine. It runs once right away, so your first drafts arrive in minutes."
-        }
-      },
-      "fineprint": {
-        "claude-desktop": "Needs a Claude Pro plan or higher. If you use Open in Claude, Claude shows a caution note above the prompt, as it does for any prompt opened from a link.",
-        "claude-code": "Needs a Claude Pro plan or higher. Cloud routines use the connectors on your claude.ai account, so Antwork has to be connected there too."
-      },
-      "open": "Open {client}",
-      "runNow": {
-        "intro": "{client} can't run the manager on a schedule yet, so run it now: it reads each account's recent posts and drafts the coming week in their voice. Nothing goes out until you approve it. Weekly autopilot needs Claude or Claude Code.",
-        "open": "Draft my week in {client}",
-        "copy": "Copy the prompt",
-        "fineprint": "Paste it into a new chat with the Antwork connector on."
       }
     },
     "week": {

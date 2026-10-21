@@ -53,30 +53,23 @@ describe('buildNeeds', () => {
     expect(buildNeeds(a, [], NOW, { emptyWeek: false, aiSettled: false }).map(n => n.kind)).toEqual(['connectAi'])
   })
 
-  it('puts setup first, then failures, broken accounts, then manager drafts', () => {
-    const needs = buildNeeds(
-      [],
-      [post('f', { status: 'failed' }), post('m', { status: 'draft', campaignId: 'manager-2026-10-09' })],
-      NOW,
-      { aiSettled: false }
-    )
-    expect(needs.map(n => n.kind)).toEqual(['connectAccount', 'connectAi', 'failed', 'managerDrafts'])
+  it('puts setup first, then failures', () => {
+    const needs = buildNeeds([], [post('f', { status: 'failed' })], NOW, { aiSettled: false })
+    expect(needs.map(n => n.kind)).toEqual(['connectAccount', 'connectAi', 'failed'])
   })
 
-  it('counts manager drafts apart from stale drafts, and never as stale', () => {
+  it('counts any old draft as stale, whatever campaign it belongs to', () => {
     const needs = buildNeeds(
       [account('a')],
       [
         post('m1', { status: 'draft', campaignId: 'manager-2026-09-01', createdAt: new Date(NOW - 30 * DAY) }),
-        post('m2', { status: 'draft', campaignId: 'manager-2026-10-09' }),
         post('old', { status: 'draft', createdAt: new Date(NOW - 10 * DAY) }),
-        post('done', { status: 'scheduled', campaignId: 'manager-2026-10-09', scheduledFor: new Date(NOW + DAY) }),
+        post('fresh', { status: 'draft' }),
       ],
       NOW,
       { emptyWeek: false }
     )
-    expect(needs.find(n => n.kind === 'managerDrafts')?.count).toBe(2)
-    expect(needs.find(n => n.kind === 'staleDrafts')?.count).toBe(1)
+    expect(needs.find(n => n.kind === 'staleDrafts')?.count).toBe(2)
   })
 
   it('leaves the empty week to the caller when asked', () => {

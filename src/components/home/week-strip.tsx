@@ -1,11 +1,8 @@
 'use client'
 
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, Sparkles } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { AccountAvatar } from '@/components/workspace/account-avatar'
-import { ManagerSetupForm, useManagerClient } from '@/components/home/manager-setup-form'
 import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 import { cn } from '@/lib/utils'
 import type { WeekDay, WeekTip } from '@/lib/home/week'
@@ -16,8 +13,7 @@ import type { SocialAccount } from '@/types/database'
  *
  * Today and the six days after it. A day shows what goes out, or an empty
  * slot with "+ Draft", carrying a tip from what has worked when there is one
- * (see `buildWeek`). The always-on manager lives in the footer: it exists to
- * fill exactly these empty days, so its setup opens here, on demand.
+ * (see `buildWeek`).
  */
 export function WeekStrip({
   days,
@@ -31,9 +27,6 @@ export function WeekStrip({
   locale: string
 }) {
   const t = useTranslations('home.week')
-  const tm = useTranslations('home.manager')
-  const [setupOpen, setSetupOpen] = useState(false)
-  const managerClient = useManagerClient()
   const scheduled = days.reduce((n, d) => n + d.posts.length, 0)
   const empty = days.filter((d) => d.posts.length === 0).length
   const dayFmt = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' })
@@ -108,31 +101,6 @@ export function WeekStrip({
         ))}
       </ol>
 
-      <div className="border-t-[1.5px] border-ink bg-band">
-        <button
-          type="button"
-          onClick={() => setSetupOpen((v) => !v)}
-          aria-expanded={setupOpen}
-          className="w-full flex items-center gap-3 px-[18px] py-3 text-left"
-        >
-          <span className="w-7 h-7 shrink-0 rounded-[4px] bg-flame-tint flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-flame" aria-hidden />
-          </span>
-          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span className="font-sans text-[13px] font-semibold text-ink">{tm('title')}</span>
-            <span className="font-sans text-[12px] leading-[1.4] text-ink-soft">{tm('body', { client: (managerClient.options.length === 1 && managerClient.client.name) || tm('yourAi') })}</span>
-          </span>
-          <span className="flex items-center gap-1 font-sans text-[12px] font-semibold text-ink shrink-0">
-            {tm('setUp')}
-            <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', setupOpen && 'rotate-180')} aria-hidden />
-          </span>
-        </button>
-        {setupOpen && (
-          <div className="px-[18px] pb-4 pt-1">
-            <ManagerSetupForm />
-          </div>
-        )}
-      </div>
     </section>
   )
 }

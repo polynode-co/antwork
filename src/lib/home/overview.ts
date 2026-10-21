@@ -1,6 +1,5 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { connectionExpiry, daysUntil } from '@/lib/socials/account-attention'
-import { isManagerCampaign } from '@/lib/manager/manager-prompt'
 
 /**
  * What the workspace Home shows, computed from data the app already holds:
@@ -19,7 +18,6 @@ export type NeedKind =
   | 'connectAccount'
   | 'failed'
   | 'reconnect'
-  | 'managerDrafts'
   | 'expiring'
   | 'emptyWeek'
   | 'staleDrafts'
@@ -49,7 +47,7 @@ const accountName = (a: SocialAccount) => a.accountName || a.accountHandle || a.
  * Ordered by what it costs to ignore. Setup comes first while it is missing
  * (nothing else can happen without an account or an AI), then posts that
  * already failed (something the user expected did not happen), accounts that
- * cannot publish, drafts the AI manager left for review, accounts that will
+ * cannot publish, accounts that will
  * stop, the empty week, then other drafts.
  *
  * Every item is derived and leaves when its cause is resolved; Home has no
@@ -83,13 +81,6 @@ export function buildNeeds(
     needs.push({ kind: 'reconnect', count: broken.length, names: broken.map(accountName), days: null })
   }
 
-  // Drafts the always-on manager wrote (campaignId manager-<date>), waiting
-  // for the user. Counted apart from stale drafts: these are fresh by design.
-  const managerDrafts = posts.filter(p => p.status === 'draft' && !p.deletedAt && isManagerCampaign(p.campaignId))
-  if (managerDrafts.length > 0) {
-    needs.push({ kind: 'managerDrafts', count: managerDrafts.length, names: [], days: null })
-  }
-
   const expiring = accounts.filter(a => a.tokenHealthStatus === 'expiring_soon')
   if (expiring.length > 0) {
     const days = expiring
@@ -113,7 +104,7 @@ export function buildNeeds(
   }
 
   const stale = posts.filter(p => {
-    if (p.status !== 'draft' || p.deletedAt || isManagerCampaign(p.campaignId)) return false
+    if (p.status !== 'draft' || p.deletedAt) return false
     const t = time(p.createdAt)
     return Number.isFinite(t) && now - t >= STALE_DRAFT_DAYS * DAY
   })

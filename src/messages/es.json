@@ -9563,11 +9563,6 @@
         "title": "Conecta tu IA",
         "detail": "Añade Antwork a Claude o ChatGPT para que pueda preparar y programar posts por ti.",
         "cta": "Conectar IA"
-      },
-      "managerDrafts": {
-        "title": "{count, plural, one {# borrador de tu gestor de IA está listo} other {# borradores de tu gestor de IA están listos}}",
-        "detail": "Escritos con la voz de cada cuenta. Léelos, cambia lo que no te convenza y programa los que te gusten.",
-        "cta": "Revisar borradores"
       }
     },
     "upNext": {
@@ -9681,62 +9676,6 @@
           "title": "Posts con enlace",
           "cta": "Añade un enlace al siguiente"
         }
-      }
-    },
-    "manager": {
-      "title": "Deja que tu IA llene los días vacíos cada semana",
-      "body": "{client} redacta los próximos días con la voz de cada cuenta, con tu propio plan. No se publica nada hasta que lo apruebes.",
-      "yourAi": "Tu IA",
-      "setUp": "Configurar",
-      "in": "En",
-      "clientLabel": "App de IA",
-      "every": "Cada",
-      "at": "a las",
-      "draftsPerWeek": "borradores por semana",
-      "drafts": "borradores para la próxima semana",
-      "days": {
-        "monday": "lunes",
-        "tuesday": "martes",
-        "wednesday": "miércoles",
-        "thursday": "jueves",
-        "friday": "viernes",
-        "saturday": "sábado",
-        "sunday": "domingo"
-      },
-      "daysShort": {
-        "monday": "Lun",
-        "tuesday": "Mar",
-        "wednesday": "Mié",
-        "thursday": "Jue",
-        "friday": "Vie",
-        "saturday": "Sáb",
-        "sunday": "Dom"
-      },
-      "daysLabel": "Día en que se ejecuta",
-      "copy": "Copiar prompt",
-      "copied": "Copiado",
-      "steps": {
-        "claude-desktop": {
-          "copy": "Copia el prompt de configuración.",
-          "paste": "Pégalo en un chat nuevo de Claude con el conector de Antwork activado.",
-          "schedule": "Pulsa Programar en la tarjeta que muestra Claude. Se ejecuta una vez al momento, así que tus primeros borradores llegan en minutos."
-        },
-        "claude-code": {
-          "copy": "Copia el prompt de configuración.",
-          "paste": "Pégalo en Claude Code. Empieza por /schedule, que crea una rutina en la nube.",
-          "schedule": "Confirma la rutina. Se ejecuta una vez al momento, así que tus primeros borradores llegan en minutos."
-        }
-      },
-      "fineprint": {
-        "claude-desktop": "Necesita un plan Claude Pro o superior. Si usas Abrir en Claude, Claude muestra un aviso encima del prompt, como con cualquier prompt abierto desde un enlace.",
-        "claude-code": "Necesita un plan Claude Pro o superior. Las rutinas en la nube usan los conectores de tu cuenta de claude.ai, así que Antwork tiene que estar conectado allí también."
-      },
-      "open": "Abrir {client}",
-      "runNow": {
-        "intro": "{client} aún no puede ejecutar el gestor de forma programada, así que ejecútalo ahora: lee las últimas publicaciones de cada cuenta y redacta la próxima semana con su voz. No se publica nada hasta que lo apruebes. El piloto automático semanal necesita Claude o Claude Code.",
-        "open": "Redactar mi semana en {client}",
-        "copy": "Copiar el prompt",
-        "fineprint": "Pégalo en un chat nuevo con el conector de Antwork activado."
       }
     },
     "week": {

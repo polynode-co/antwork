@@ -112,12 +112,8 @@ export const EVENTS = {
   // client connects.
   AI_WALKTHROUGH_PLAYED: 'ai_walkthrough_played',
   AI_FIRST_PROMPT_COPIED: 'ai_first_prompt_copied',
-  // The always-on manager's setup prompt, copied or opened in Claude (Home card).
-  MANAGER_SETUP_COPIED: 'manager_setup_copied',
   // A new account was held at its first workspace by the signup gate (`lib/signup-gate.ts`). `reason`: disposable_email | ip_velocity.
   SIGNUP_HELD: 'signup_held',
-  // The user opened or copied the one-off "draft my week now" prompt (AIs that cannot schedule the manager).
-  MANAGER_RUN_OPENED: 'manager_run_opened',
   // The intent half of the pair below, emitted by the connect route just before
   // it hands the user to the provider's consent screen.
   //
