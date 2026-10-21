@@ -47,6 +47,7 @@ import {
 import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { PaywallDialog } from '@/components/connections/paywall-dialog';
+import { NextAccountDialog } from '@/components/connections/next-account-dialog';
 import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/account-allowance';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
@@ -105,7 +106,6 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const tPaywall = useTranslations('socials.paywall');
   const tSwitch = useTranslations('socials.switchAccount');
   const tPlatforms = useTranslations('socials.platforms');
-  const tRequirements = useTranslations('socials.requirements');
 
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
@@ -146,6 +146,13 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     isUsageBilled && isPayingForAccounts(connectedCount + 1, allowance)
       ? ACCOUNT_PRICE_USD
       : null;
+
+  // A card on file: the next connect only adds a seat to the live
+  // subscription, with no checkout (`provisionPaidAccount`). Without one, the
+  // account is parked and paid for through `PaywallDialog`'s Checkout.
+  const payingForAccounts = subscription?.hasAccountSubscription === true;
+  // The network whose connect is waiting on `NextAccountDialog`.
+  const [nextAccountPlatform, setNextAccountPlatform] = useState<(typeof PLATFORM_ORDER)[number] | null>(null);
 
   useEffect(() => {
     onAccountsChange?.({
@@ -996,6 +1003,16 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     }
   };
 
+  // Instagram first asks whether the account is a professional one; every
+  // other network goes straight to its sign-in.
+  const startConnect = (platform: (typeof PLATFORM_ORDER)[number]) => {
+    if (platform === 'instagram' && instagramCheckNeeded(accounts.some((a) => a.platform === 'instagram'))) {
+      setInstagramCheckOpen(true);
+      return;
+    }
+    void handleConnect(platform);
+  };
+
   return (
     <>
       {/* An account connected but not yet paid for. Without this the user sees
@@ -1088,11 +1105,6 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         </div>
       )}
 
-      {/* Platform Connect Strip */}
-      {/* One flat row of eight, not a grid of raised cards. The picker is a
-          control; the connected list below it is the content, and the cards
-          made those two read the other way round. `id` is the scroll target for
-          the topbar's Connect account button and the billing strip's. */}
       {facebookNoPages && (
         <FacebookPageRecovery
           reason={facebookNoPages}
@@ -1102,157 +1114,144 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           }
         />
       )}
-      <p className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] mb-3">
-        {tSection('add')}
-      </p>
-      {/* `tabIndex={-1}`: the grid is not interactive itself — every tile inside
-          is its own button — but it has to be focusable for the two "Connect
-          account" controls that scroll here to land focus on it. That is what
-          makes them work with a keyboard, and what announces the grid instead
-          of moving the viewport in silence. `outline-none` because the ring
-          flash those controls add is the visible affordance; a focus outline on
-          a div nobody tabbed to reads as a rendering artefact. */}
-      <div
-        id="add-account"
-        tabIndex={-1}
-        className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 mb-4 scroll-mt-24 outline-none"
-      >
-        {PLATFORM_ORDER.map((platform) => (
-          <SocialIconButton
-            key={platform}
-            platform={platform}
-            onConnect={() => {
-              if (
-                platform === 'instagram' &&
-                instagramCheckNeeded(accounts.some((a) => a.platform === 'instagram'))
-              ) {
-                setInstagramCheckOpen(true);
-                return;
-              }
-              void handleConnect(platform);
-            }}
-            disabled={isLimitReached}
-            nextAccountPrice={nextAccountPrice}
-            comingSoon={isConnectComingSoon(platform, user?.uid)}
-          />
-        ))}
-      </div>
 
-      {instagramCheckOpen && (
-        <div className="mb-4">
-          <InstagramAccountCheck
-            surface="connections"
-            onContinue={() => {
-              setInstagramCheckOpen(false);
-              void handleConnect('instagram');
-            }}
-            onCancel={() => setInstagramCheckOpen(false)}
-          />
-        </div>
-      )}
-
-      {/* The wall, said on the page. It used to live only in the chips' hover
-          tooltip, which never opens on touch — so on a phone eight greyed
-          buttons did nothing and nothing said why. */}
-      {isLimitReached && (
-        <div
-          role="status"
-          className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[4px] border-[1.5px] border-ink bg-band px-3.5 py-3"
-        >
-          <p className="font-sans text-[13px] leading-[1.45] text-ink">
-            {tPlatforms('accountLimitReached')}
-          </p>
-          <RaisedButton
-            variant="primary"
-            onClick={() => router.push(`/${locale}/billing`)}
-            className="shrink-0 px-4 py-2 rounded-[4px] font-sans text-[13px] font-semibold"
+      {/* One component, as antwork.pen "CONNECTIONS page": the networks to
+          connect across the top, the accounts already connected under them. */}
+      <div className="border border-rule bg-white">
+        <div className="flex flex-col gap-3 border-b border-rule bg-band px-4 py-4 sm:px-5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <p className="font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase text-[#8C857D]">
+              [{tSection('add')}]
+            </p>
+            <p className="font-sans text-[12.5px] text-ink-soft">{tSection('addHint')}</p>
+          </div>
+          {/* `id` is the scroll target for the page's Connect a network
+              button. `tabIndex={-1}`: the grid is not interactive itself —
+              every chip is its own button — but it has to be focusable for the
+              control that scrolls here to land focus on it. `outline-none`
+              because the ring flash that control adds is the visible cue. */}
+          <div
+            id="add-account"
+            tabIndex={-1}
+            className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2 scroll-mt-24 outline-none"
           >
-            {tPlatforms('accountLimitAction')}
-          </RaisedButton>
-        </div>
-      )}
+            {PLATFORM_ORDER.map((platform) => (
+              <SocialIconButton
+                key={platform}
+                platform={platform}
+                onConnect={() => {
+                  // Past the allowance, the price first (`NextAccountDialog`),
+                  // before the platform's sign-in. Inside it, straight on.
+                  if (nextAccountPrice !== null) {
+                    setNextAccountPlatform(platform);
+                    return;
+                  }
+                  startConnect(platform);
+                }}
+                disabled={isLimitReached}
+                unconnected={!accounts.some((a) => a.platform === platform)}
+                comingSoon={isConnectComingSoon(platform, user?.uid)}
+              />
+            ))}
+          </div>
 
-      {/* What each platform needs you to have ALREADY, before the button works.
-          Six of the eight gate on something, and every one of those gates is
-          enforced on the platform's side — so the user is redirected away,
-          refused there, and never returns to see the toast we wrote. In prd
-          that reads as silence: `facebook/callback` was not reached
-          across several attempts, and one user tried Instagram four times in 90
-          seconds with nothing telling her that a personal account cannot
-          connect.
+          {instagramCheckOpen && (
+            <InstagramAccountCheck
+              surface="connections"
+              onContinue={() => {
+                setInstagramCheckOpen(false);
+                void handleConnect('instagram');
+              }}
+              onCancel={() => setInstagramCheckOpen(false)}
+            />
+          )}
 
-          Rendered here rather than on the chips because the chips are eight
-          across at xl and two across on a phone — there is no room for a second
-          line in either — and because the tooltip that carries the same copy
-          does not open on touch. */}
-      <div className="mb-4 rounded-[4px] border-[1.5px] border-[#D8D3C9] bg-paper px-3 py-2.5">
-        <p className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] mb-1.5">
-          {tRequirements('heading')}
-        </p>
-        <ul className="space-y-1">
-          {PLATFORMS_WITH_REQUIREMENT.filter((platform) => !isConnectComingSoon(platform, user?.uid)).map((platform) => (
-            <li
-              key={platform}
-              className="font-sans text-[11px] leading-[1.45] text-[#6B6560]"
+          {/* The wall, said on the page. The chips' tooltip never opens on
+              touch, so on a phone greyed buttons did nothing and nothing said why. */}
+          {isLimitReached && (
+            <div
+              role="status"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-ink bg-white px-3.5 py-3"
             >
-              <span className="font-semibold text-ink">
-                {PLATFORM_BRAND[platform].name}
-              </span>{' '}
-              {tPlatforms(`${platform}.requirement`)}
-            </li>
-          ))}
-        </ul>
+              <p className="font-sans text-[13px] leading-[1.45] text-ink">
+                {tPlatforms('accountLimitReached')}
+              </p>
+              <button
+                type="button"
+                onClick={() => router.push(`/${locale}/billing`)}
+                className="shrink-0 bg-flame px-4 py-2 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
+              >
+                {tPlatforms('accountLimitAction')}
+              </button>
+            </div>
+          )}
+
+          {/* What each platform needs you to have ALREADY, before the button
+              works. Every one of those gates is enforced on the platform's
+              side — the user is redirected away, refused there, and never sees
+              a toast of ours — so it is said here, in standing copy. */}
+          <ul className="flex flex-col gap-0.5">
+            {PLATFORMS_WITH_REQUIREMENT.filter((platform) => !isConnectComingSoon(platform, user?.uid)).map((platform) => (
+              <li key={platform} className="font-sans text-[11px] leading-[1.45] text-[#6B6560]">
+                <span className="font-semibold text-ink">{PLATFORM_BRAND[platform].name}</span>{' '}
+                {tPlatforms(`${platform}.requirement`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {accountsLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <BrandedLoading />
+          </div>
+        ) : accounts.length > 0 ? (
+          <>
+            {/* Above the list, not inside it: "your posts are about to stop
+                going out" is the one state worth interrupting someone for. */}
+            <div className="px-4 pt-4 empty:hidden sm:px-5">
+              <AccountAttentionBanner
+                accounts={accounts}
+                onReauthenticate={handleReauthenticateAccount}
+              />
+            </div>
+            <ConnectedAccountsList
+              accounts={accounts}
+              onDisconnect={handleDisconnectAccount}
+              onRefresh={handleRefreshAccount}
+              onReauthenticate={handleReauthenticateAccount}
+              onUseDifferentAccount={handleUseDifferentAccount}
+              onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
+            />
+          </>
+        ) : (
+          <div className="py-14 text-center">
+            <Share2 className="w-7 h-7 text-[#B8B2AA] mx-auto mb-3" />
+            <h3 className="font-ibm-plex text-[18px] font-light text-ink mb-1.5">
+              {tEmpty('title')}
+            </h3>
+            <p className="font-sans text-[13px] text-ink-soft max-w-md mx-auto leading-[1.55]">
+              {tEmpty('description')}
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* Connected Accounts */}
-      {/* Counts THIS workspace, which is the list underneath it. It used to
-          print the owner-wide billing count instead, so a user with accounts
-          in another workspace got "6 connected" sitting on top of "No social
-          accounts connected yet". The allowance and the price are one element
-          further down, in the billing strip, where they are owner-wide and say
-          so. */}
-      <div className="flex items-center justify-between gap-3 pt-4 border-t border-rule mb-3">
-        <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-          {tSection('connected')}
-        </span>
-        <span className="font-sans text-[12px] text-ink-muted tabular-nums">
-          {tSection('inWorkspace', { count: accounts.length })}
-        </span>
-      </div>
-
-      {accountsLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <BrandedLoading />
-        </div>
-      ) : accounts.length > 0 ? (
-        <>
-          {/* Above the list, not inside it: a health pill in a row is something
-              you find only if you go looking, and "your posts are about to stop
-              going out" is the one state worth interrupting someone for. */}
-          <AccountAttentionBanner
-            accounts={accounts}
-            onReauthenticate={handleReauthenticateAccount}
-          />
-          <ConnectedAccountsList
-            accounts={accounts}
-            onDisconnect={handleDisconnectAccount}
-            onRefresh={handleRefreshAccount}
-            onReauthenticate={handleReauthenticateAccount}
-            onUseDifferentAccount={handleUseDifferentAccount}
-            onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
-          />
-        </>
-      ) : (
-        <div className="border border-[#D8D3C9] rounded-[4px] bg-band py-16 text-center">
-          <Share2 className="w-8 h-8 text-[#999999] mx-auto mb-4" />
-          <h3 className="text-[18px] font-semibold text-[#1A1A1A] mb-1.5">
-            {tEmpty('title')}
-          </h3>
-          <p className="font-sans text-[13px] text-[#777777] max-w-md mx-auto leading-[1.55]">
-            {tEmpty('description')}
-          </p>
-        </div>
-      )}
+      <NextAccountDialog
+        open={nextAccountPlatform !== null}
+        onOpenChange={(open) => {
+          if (!open) setNextAccountPlatform(null);
+        }}
+        platform={nextAccountPlatform}
+        paying={payingForAccounts}
+        connectedCount={connectedCount}
+        allowance={allowance ?? 0}
+        price={nextAccountPrice ?? ACCOUNT_PRICE_USD}
+        onContinue={() => {
+          const platform = nextAccountPlatform;
+          setNextAccountPlatform(null);
+          if (platform) startConnect(platform);
+        }}
+      />
 
       <PaywallDialog
         // An unlimited allowance never parks an account, so never has a price.

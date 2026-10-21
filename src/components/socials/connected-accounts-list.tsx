@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import Image from 'next/image';
 import {
@@ -16,6 +16,7 @@ import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { AccountHealthPill } from '@/components/socials/account-health-pill';
+import { useWorkspace } from '@/contexts/workspace-context';
 
 /**
  * The connected accounts, as a list.
@@ -73,6 +74,23 @@ export function ConnectedAccountsList({
   const t = useTranslations('socials.table');
   const tActions = useTranslations('socials.actions');
   const tSwitch = useTranslations('socials.switchAccount');
+  // The next post each account has queued, from the posts the workspace
+  // context already holds — no request of its own.
+  const { scheduledPosts } = useWorkspace();
+  // Read once: "next" is relative to when the page opened, and a clock read
+  // in render would be impure.
+  const [now] = useState(() => Date.now());
+  const nextPostAt = useMemo(() => {
+    const next = new Map<string, Date>();
+    for (const p of scheduledPosts) {
+      if (p.status !== 'scheduled' || !p.accountId || !p.scheduledFor) continue;
+      const at = p.scheduledFor instanceof Date ? p.scheduledFor : new Date(p.scheduledFor);
+      if (Number.isNaN(at.getTime()) || at.getTime() < now) continue;
+      const prev = next.get(p.accountId);
+      if (!prev || at < prev) next.set(p.accountId, at);
+    }
+    return next;
+  }, [scheduledPosts, now]);
 
   // Newest first. Not adjustable any more, which is the point — see the note
   // above; this is the order someone setting accounts up expects to see.
@@ -85,7 +103,7 @@ export function ConnectedAccountsList({
   );
 
   return (
-    <div className="w-full flex flex-col border border-[#D8D3C9] rounded-[4px] overflow-hidden">
+    <div className="w-full flex flex-col">
       {sorted.map((account, index) => {
         const brand = PLATFORM_BRAND[account.platform as keyof typeof PLATFORM_BRAND];
         const handle = account.accountHandle?.replace(/^@/, '');
@@ -96,6 +114,9 @@ export function ConnectedAccountsList({
           account.platform !== 'threads';
         const canSwitch = Boolean(onUseDifferentAccount) && offersAccountSwitch(account.platform);
         const hasActions = canRefresh || Boolean(onReauthenticate) || Boolean(onDisconnect) || canSwitch;
+        const stopped =
+          account.tokenHealthStatus === 'needs_reconnection' || account.tokenHealthStatus === 'expired';
+        const next = nextPostAt.get(account.id);
 
         return (
           <div
@@ -111,14 +132,15 @@ export function ConnectedAccountsList({
               }
             }}
             className={cn(
-              'flex items-center gap-4 sm:gap-5 px-4 py-3.5 bg-paper text-left transition-colors',
+              'flex items-center gap-4 sm:gap-5 px-4 sm:px-5 py-3 text-left transition-colors',
               index < sorted.length - 1 && 'border-b border-rule',
-              onRowClick && 'cursor-pointer hover:bg-band'
+              stopped ? 'bg-[#FCEDE9]' : 'bg-white',
+              onRowClick && (stopped ? 'cursor-pointer' : 'cursor-pointer hover:bg-band')
             )}
           >
             {/* Identity */}
             <div className="flex-1 min-w-0 flex items-center gap-[11px]">
-              <span className="w-[30px] h-[30px] shrink-0 flex items-center justify-center bg-band border border-[#D8D3C9] rounded-[4px]">
+              <span className="w-[30px] h-[30px] shrink-0 flex items-center justify-center bg-white border border-rule">
                 {brand ? (
                   <Image
                     src={brand.logo}
@@ -146,8 +168,20 @@ export function ConnectedAccountsList({
               className="hidden sm:inline-flex"
             />
 
+            {/* Next post: what this account is about to publish. */}
+            <span className="hidden lg:flex w-[150px] shrink-0 flex-col gap-0.5">
+              <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8C857D]">
+                {t('nextPost')}
+              </span>
+              <span className="font-mono text-[11.5px] text-ink-soft tabular-nums">
+                {next
+                  ? next.toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+                  : '—'}
+              </span>
+            </span>
+
             {/* Last sync */}
-            <span className="hidden lg:flex w-[190px] shrink-0 flex-col gap-0.5">
+            <span className="hidden xl:flex w-[170px] shrink-0 flex-col gap-0.5">
               <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8C857D]">
                 {t('lastSync')}
               </span>
@@ -155,6 +189,20 @@ export function ConnectedAccountsList({
                 {formatDateTime(account.lastSyncAt, locale)}
               </span>
             </span>
+
+            {/* A stopped account says the fix on its row, not only in a menu. */}
+            {stopped && onReauthenticate && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onReauthenticate(account.id, account.accountName, account.platform);
+                }}
+                className="shrink-0 bg-danger px-3 py-1.5 font-sans text-[12.5px] font-semibold text-white hover:brightness-110"
+              >
+                {t('reconnect')} →
+              </button>
+            )}
 
             {/* Actions */}
             <span className="shrink-0" onClick={(event) => event.stopPropagation()}>

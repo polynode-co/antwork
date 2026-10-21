@@ -1,11 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { useLocale, useTranslations } from "next-intl"
+import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { BookOpen, Bot, Calendar, ChartColumn, Check, ChevronsUpDown, FileText, House, Image as ImageIcon, LifeBuoy, Plus, Settings, TriangleAlert } from 'lucide-react'
+import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, Image as ImageIcon, LifeBuoy, Plug, Plus, Settings, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -17,15 +17,9 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { useAuth } from "@/components/auth/auth-context"
-import { useSubscription } from "@/hooks/use-subscription"
 import { useSocialAccounts } from "@/components/forms/shared/platform-selector"
-import { useConnectedClientsPolling, type ConnectedClient } from "@/components/onboarding/install-panel"
-import { useOwnerAccountCount } from "@/hooks/use-owner-account-count"
 import { useWorkspaceAccountCounts } from "@/hooks/use-workspace-account-counts"
-import { normalizeAccountAllowance } from "@/lib/billing/account-allowance"
-import { resolveMcpClient } from "@/lib/mcp-install"
-import { PLATFORM_BRAND, PLATFORM_ORDER, type SocialPlatform } from "@/components/socials/platform-brand"
-import { ACCOUNT_PRICE_USD } from "@/components/pricing/plan-data"
+import { PLATFORM_BRAND, type SocialPlatform } from "@/components/socials/platform-brand"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
 import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-modal"
 import { UserMenu } from "@/components/navigation/user-menu"
@@ -40,6 +34,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+/**
+ * The workspace rail, as antwork.pen "SIDEBAR (slim) — alt D": the workspace,
+ * New post, the pages, and one Connections row. Flat and ruled like the
+ * landing, no raised cards.
+ *
+ * The per-network account list and the AI clients section are gone. Neither is
+ * daily navigation: connecting is setup, and the one thing about it worth a
+ * permanent place is an account that stopped posting — so that is a badge on
+ * Connections and a card at the foot that appears only when it is true. The
+ * free-allowance meter went too; a price belongs to the moment an account
+ * would cost one (the paid-account dialogs on Connections), not to every page.
+ */
+
 type NavItem = {
   key: string
   labelKey: string
@@ -53,6 +60,7 @@ function NavLink({
   isActive,
   label,
   count,
+  badge,
   onClick,
 }: {
   item: NavItem
@@ -60,16 +68,16 @@ function NavLink({
   label: string
   /** Suppressed at zero: "Posts 0" is noise, and the page says it better. */
   count?: number
+  /** Something to fix, in red. Wins over `count`. */
+  badge?: number
   onClick: () => void
 }) {
   return (
     <button
       onClick={onClick}
       className={cn(
-        "relative flex items-center justify-between gap-3 w-full rounded-[4px] px-2.5 py-2 text-left transition-colors",
-        isActive
-          ? "bg-flame-tint border-l-2 border-flame pl-2"
-          : "hover:bg-ink/[0.04]",
+        "relative flex items-center justify-between gap-3 w-full px-2.5 py-2 text-left border transition-colors",
+        isActive ? "bg-white border-rule" : "border-transparent hover:bg-ink/[0.04]",
       )}
     >
       <span className="flex items-center gap-[11px] min-w-0">
@@ -86,147 +94,16 @@ function NavLink({
           {label}
         </span>
       </span>
-      {count !== undefined && count > 0 && (
-        <span className="font-mono text-[11px] text-[#8C857D] shrink-0 tabular-nums">
-          {count}
+      {badge !== undefined && badge > 0 ? (
+        <span className="min-w-[18px] h-[18px] px-1.5 rounded-full bg-danger font-mono text-[10.5px] font-semibold leading-[18px] text-center text-white tabular-nums shrink-0">
+          {badge}
         </span>
+      ) : (
+        count !== undefined && count > 0 && (
+          <span className="font-mono text-[11px] text-[#8C857D] shrink-0 tabular-nums">{count}</span>
+        )
       )}
     </button>
-  )
-}
-
-/** Mono section label, with an optional count and a "+" that goes to the connect flow. */
-function SectionHead({
-  label,
-  count,
-  addHref,
-  addLabel,
-}: {
-  label: string
-  count?: number
-  addHref?: string
-  addLabel?: string
-}) {
-  return (
-    <div className="flex items-center justify-between px-2.5 pb-1.5 pt-[22px]">
-      <span className="flex items-center gap-1.5 font-mono text-[9px] font-semibold tracking-[0.14em] uppercase text-[#8C857D]">
-        {label}
-        {count !== undefined && <span className="font-normal tabular-nums">{count}</span>}
-      </span>
-      {addHref && (
-        <Link
-          href={addHref as never}
-          aria-label={addLabel}
-          className="text-[#8C857D] hover:text-ink transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5" strokeWidth={2} />
-        </Link>
-      )}
-    </div>
-  )
-}
-
-/** A real logo, never a stand-in glyph. `invert` is for marks drawn white-on-transparent, darkened the way the install grid does it. */
-function Logo({ src, invert }: { src: string; invert?: boolean }) {
-  return (
-    <Image
-      src={src}
-      alt=""
-      width={16}
-      height={16}
-      className={cn("w-4 h-4 object-contain shrink-0", invert && "brightness-0")}
-      unoptimized
-    />
-  )
-}
-
-/**
- * What the free allowance has left, and what the next account costs.
- *
- * This replaced an "upgrade" banner that named a plan nobody is on any more:
- * pricing is per connected account now, so the question is not "which tier"
- * but "how many of the free two are gone". The meter is one segment per free
- * slot plus one for the next account, because at an allowance of two a
- * percentage bar is a worse way of saying "one left".
- *
- * Hidden once billing has started. Past the allowance there is no allowance to
- * report, and the accounts page is where a bill belongs.
- *
- * `accountCount` is owner-wide, and has to be: the allowance is per user, not
- * per workspace. Fed the focused workspace's list instead, this card sat in
- * front of someone paying for five accounts reading "1 of 2" — the hide-past-
- * the-allowance rule below can never fire on a count that resets per workspace.
- *
- * The line under the meter reads off `remaining` rather than naming a position
- * in the sequence. It used to say "a third account adds $5" at every count the
- * card renders at, which is true only at the last of them — on an empty
- * workspace it priced an account two connections away.
- */
-function UsageCard({ accountCount }: { accountCount: number | null }) {
-  const { getCurrentPlan, subscription } = useSubscription()
-  const router = useRouter()
-  const t = useTranslations("sidebar")
-  const { currentWorkspace } = useWorkspace()
-
-  // Null while the count is in flight. Nothing beats a meter drawn from a
-  // stand-in, which is what the workspace-scoped number was.
-  if (accountCount === null) return null
-
-  // This user's allowance, not the default. An unlimited one has nothing to
-  // meter — a bar that can never fill is noise, and "0 of ∞" is worse — so the
-  // whole card goes.
-  const allowance = normalizeAccountAllowance(subscription?.accountAllowance)
-  if (allowance === null) return null
-  if (getCurrentPlan() !== "free" || accountCount > allowance) return null
-
-  const used = Math.min(accountCount, allowance)
-  const remaining = allowance - used
-  const segments = allowance + 1
-
-  return (
-    <div className="w-full flex flex-col gap-2.5 p-[13px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[9px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-          {t("freePlan")}
-        </span>
-        <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
-          {t("usageOf", { used, total: allowance })}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-1" aria-hidden>
-        {Array.from({ length: segments }, (_, i) => (
-          <span
-            key={i}
-            className={cn("flex-1 h-[5px] rounded-[3px]", i < used ? "bg-flame" : "bg-rule")}
-          />
-        ))}
-      </div>
-
-      <p className="font-sans text-[11px] leading-[16px] text-ink-muted">
-        {remaining > 0
-          ? t("allowanceLeft", { remaining, price: ACCOUNT_PRICE_USD })
-          : t("allowanceUsed", { free: allowance, price: ACCOUNT_PRICE_USD })}
-      </p>
-
-      <button
-        type="button"
-        onClick={() =>
-          // `?addAccount=1` and not a bare push: this button is reachable from the
-          // connections page itself (the sidebar persists across routes), where a
-          // push to the same path is a no-op — nothing visibly happens and the
-          // click reads as broken. The param makes the page notice even when the
-          // route doesn't change.
-          router.push(`/workspace/${currentWorkspace?.id}/connections?addAccount=1` as never)
-        }
-        className="w-full inline-flex items-center justify-center gap-[7px] px-2.5 py-2.5 bg-flame-tint border-[1.5px] border-ink rounded-[3px] hover:bg-flame hover:text-white transition-colors group"
-      >
-        <Plus className="w-3 h-3 shrink-0 text-flame group-hover:text-white" strokeWidth={2.5} />
-        <span className="font-sans text-[12px] font-semibold text-ink group-hover:text-white">
-          {t("addAccount")}
-        </span>
-      </button>
-    </div>
   )
 }
 
@@ -256,7 +133,7 @@ function WorkspaceMark({
   return (
     <span
       className={cn(
-        "flex items-center justify-center shrink-0 bg-flame text-[13px] font-bold text-white",
+        "flex items-center justify-center shrink-0 bg-ink text-[13px] font-bold text-white",
         className
       )}
     >
@@ -280,15 +157,10 @@ function WorkspaceMark({
 function WorkspaceSwitcher({
   onOpenSettings,
   onCreateWorkspace,
-  accountCount,
-  aiCount,
   accountCounts,
 }: {
   onOpenSettings: () => void
   onCreateWorkspace: () => void
-  accountCount: number
-  /** Distinct AI clients connected; null while unknown, and then not shown. */
-  aiCount: number | null
   /** Publish targets per workspace id. Null while the first read is in flight. */
   accountCounts: Record<string, number> | null
 }) {
@@ -322,28 +194,19 @@ function WorkspaceSwitcher({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        {/* A raised card rather than a bare row: it is the one control in here
-            that changes what every other item points at, and it was reading as
-            a heading. */}
         <button
           type="button"
-          className="flex items-center gap-2.5 w-full min-w-0 px-[11px] py-2.5 bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] hover:bg-band transition-colors text-left"
+          className="flex items-center gap-2.5 w-full min-w-0 px-1.5 py-1.5 rounded-[3px] hover:bg-ink/[0.04] transition-colors text-left"
         >
           <WorkspaceMark
             name={currentWorkspace.name}
             logoUrl={currentWorkspace.logoUrl}
-            className="w-7 h-7 rounded-[4px] text-white"
+            className="w-7 h-7 text-white"
           />
-          <span className="min-w-0 flex-1 flex flex-col gap-[1px]">
-            <span className="font-sans text-[14px] font-semibold text-ink truncate">
-              {currentWorkspace.name}
-            </span>
-            <span className="font-mono text-[10px] text-ink-muted truncate">
-              {t("accountCount", { count: accountCount })}
-              {aiCount !== null && aiCount > 0 && ` · ${t("aiCount", { count: aiCount })}`}
-            </span>
+          <span className="min-w-0 flex-1 font-sans text-[14px] font-semibold text-ink truncate">
+            {currentWorkspace.name}
           </span>
-          <ChevronsUpDown className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" strokeWidth={2} />
+          <ChevronDown className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" strokeWidth={2} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -425,10 +288,10 @@ function NewPostButton({ href, muted }: { href: string; muted: boolean }) {
       href={href as never}
       aria-keyshortcuts="c"
       className={cn(
-        "flex items-center justify-between w-full px-3 py-2.5 rounded-[4px] border-[1.5px] transition-colors",
+        "flex items-center justify-between w-full px-3 py-2.5 transition-colors",
         muted
-          ? "bg-paper border-rule-strong text-[#8C857D] hover:text-ink"
-          : "bg-flame border-ink text-white shadow-[0_2px_0_0_theme(colors.ink.DEFAULT)] hover:brightness-105",
+          ? "bg-white border border-rule text-[#8C857D] hover:text-ink"
+          : "bg-flame text-ink hover:bg-[#FF8A4C]",
       )}
     >
       <span className="flex items-center gap-[9px]">
@@ -437,8 +300,8 @@ function NewPostButton({ href, muted }: { href: string; muted: boolean }) {
       </span>
       <kbd
         className={cn(
-          "font-mono text-[10px] font-semibold px-1.5 py-[1px] rounded-[3px]",
-          muted ? "bg-rule" : "bg-white/20",
+          "font-mono text-[10px] font-semibold px-1.5 py-[1px] border",
+          muted ? "border-rule" : "border-ink/40",
         )}
       >
         C
@@ -455,205 +318,46 @@ function healthOf(a: SocialAccount): Health {
   return "ok"
 }
 
-const HEALTH_DOT: Record<Health, string> = {
-  ok: "bg-ok",
-  warn: "bg-[#E8A33D]",
-  broken: "bg-danger",
-}
-
 /**
- * Connected accounts, one row per platform, with their health.
- *
- * The old rail said "Connections 9" and nothing else, so an account whose token
- * had lapsed was invisible until a post failed on it. Grouped by platform
- * rather than listed: a workspace with three LinkedIn pages would otherwise
- * push everything below off the screen, and the warning above the list is
- * where an individual account gets named.
+ * An account that stopped posting (or is about to), named, at the foot of the
+ * rail — only while it is true. A disconnected token fails silently until a
+ * post does, so this is the one piece of account state that earns a place on
+ * every page.
  */
-function AccountsSection({ workspaceId, accounts }: { workspaceId: string; accounts: SocialAccount[] }) {
+function ReconnectAlert({ workspaceId, accounts }: { workspaceId: string; accounts: SocialAccount[] }) {
   const t = useTranslations("sidebar.accounts")
-  const connectionsHref = `/workspace/${workspaceId}/connections`
-
-  const rows = PLATFORM_ORDER.map((platform) => {
-    const mine = accounts.filter((a) => a.platform === platform)
-    const worst: Health = mine.some((a) => healthOf(a) === "broken")
-      ? "broken"
-      : mine.some((a) => healthOf(a) === "warn")
-        ? "warn"
-        : "ok"
-    return { platform, count: mine.length, health: worst }
-  }).filter((r) => r.count > 0)
-
   const broken = accounts.filter((a) => healthOf(a) === "broken")
   const expiring = accounts.filter((a) => healthOf(a) === "warn")
   const flagged = broken.length > 0 ? broken : expiring
-  const flaggedPlatforms = new Set(flagged.map((a) => a.platform))
-  const singlePlatform =
-    flaggedPlatforms.size === 1 ? PLATFORM_BRAND[[...flaggedPlatforms][0] as SocialPlatform]?.name : undefined
+  if (flagged.length === 0) return null
+  const platforms = new Set(flagged.map((a) => a.platform))
+  const only = platforms.size === 1 ? ([...platforms][0] as SocialPlatform) : undefined
+  const isBroken = broken.length > 0
 
   return (
-    <div className="flex flex-col">
-      <SectionHead
-        label={t("label")}
-        count={accounts.length}
-        addHref={`${connectionsHref}?addAccount=1`}
-        addLabel={t("add")}
-      />
-
-      {flagged.length > 0 && (
-        <Link
-          href={connectionsHref as never}
-          className={cn(
-            "mb-1.5 flex items-start gap-[9px] px-2.5 py-2 rounded-[4px] border",
-            broken.length > 0 ? "bg-danger/5 border-danger/40" : "bg-[#FFF4E0] border-[#E8A33D]",
-          )}
-        >
-          <TriangleAlert
-            className={cn("w-3.5 h-3.5 mt-[1px] shrink-0", broken.length > 0 ? "text-danger" : "text-[#B76E00]")}
-            strokeWidth={2}
-          />
-          <span className="flex flex-col gap-[1px] min-w-0">
-            <span className="font-sans text-[12px] font-semibold text-ink leading-[16px]">
-              {broken.length > 0
-                ? t("needReconnect", { count: broken.length, platform: singlePlatform ?? "none" })
-                : t("expiringSoon", { count: expiring.length, platform: singlePlatform ?? "none" })}
-            </span>
-            <span className={cn("font-sans text-[12px] font-semibold", broken.length > 0 ? "text-danger" : "text-[#B76E00]")}>
-              {t("reconnect")} →
-            </span>
-          </span>
-        </Link>
+    <Link
+      href={`/workspace/${workspaceId}/connections` as never}
+      className={cn(
+        "flex items-start gap-[9px] px-3 py-2.5 border",
+        isBroken ? "bg-[#FCEDE9] border-[#E5A497]" : "bg-[#FFF4E0] border-[#E8A33D]",
       )}
-
-      {rows.length === 0 ? (
-        <Link
-          href={`${connectionsHref}?addAccount=1` as never}
-          className="flex items-center gap-[9px] px-2.5 py-2.5 bg-paper border border-rule-strong rounded-[4px] hover:border-ink transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5 text-flame shrink-0" strokeWidth={2.5} />
-          <span className="flex flex-col gap-[1px] min-w-0">
-            <span className="font-sans text-[12px] font-semibold text-ink">{t("emptyTitle")}</span>
-            <span className="flex items-center gap-1 pt-0.5" aria-hidden>
-              {PLATFORM_ORDER.map((p) => (
-                <Image key={p} src={PLATFORM_BRAND[p].logo} alt="" width={12} height={12} className="w-3 h-3 object-contain" unoptimized />
-              ))}
-            </span>
-          </span>
-        </Link>
+    >
+      {only && PLATFORM_BRAND[only] ? (
+        <Image src={PLATFORM_BRAND[only].logo} alt="" width={14} height={14} className="w-3.5 h-3.5 mt-[2px] object-contain shrink-0" unoptimized />
       ) : (
-        <div className="flex flex-col">
-          {rows.map((r) => (
-            <Link
-              key={r.platform}
-              href={connectionsHref as never}
-              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[4px] hover:bg-ink/[0.04] transition-colors"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <Logo src={PLATFORM_BRAND[r.platform].logo} />
-                <span className="font-sans text-[13px] text-ink-soft truncate">{PLATFORM_BRAND[r.platform].name}</span>
-              </span>
-              <span className="flex items-center gap-[7px] shrink-0">
-                {r.count > 1 && (
-                  <span className="font-mono text-[11px] text-[#8C857D] tabular-nums">{r.count}</span>
-                )}
-                <span
-                  className={cn("w-1.5 h-1.5 rounded-full", HEALTH_DOT[r.health])}
-                  aria-label={t(`health.${r.health}`)}
-                />
-              </span>
-            </Link>
-          ))}
-        </div>
+        <TriangleAlert className={cn("w-3.5 h-3.5 mt-[2px] shrink-0", isBroken ? "text-danger" : "text-[#B76E00]")} strokeWidth={2} />
       )}
-    </div>
-  )
-}
-
-/** "2d ago" in the viewer's locale. Coarse on purpose: this is "is it still in use", not an audit log. */
-function useAgo() {
-  const locale = useLocale()
-  return React.useCallback(
-    (iso: string | null) => {
-      if (!iso) return null
-      const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60_000)
-      const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "narrow" })
-      if (mins < 60) return rtf.format(-Math.max(mins, 0), "minute")
-      const hours = Math.round(mins / 60)
-      if (hours < 24) return rtf.format(-hours, "hour")
-      return rtf.format(-Math.round(hours / 24), "day")
-    },
-    [locale],
-  )
-}
-
-/**
- * Which AI clients can post to this account, and when each last did.
- *
- * When the AI is how someone posts, "is my Claude still hooked up?"
- * deserves an answer without opening Connections. Clients are per user, not per
- * workspace, the same as the grant itself. Two registrations of one client
- * (a reinstall) collapse to the most recent.
- */
-function AiClientsSection({
-  workspaceId,
-  clients,
-}: {
-  workspaceId: string
-  clients: ConnectedClient[]
-}) {
-  const t = useTranslations("sidebar.ai")
-  const ago = useAgo()
-  const connectionsHref = `/workspace/${workspaceId}/connections`
-
-  const rows = React.useMemo(() => {
-    const byKey = new Map<string, { name: string; logo?: string; invert?: boolean; lastActiveAt: string | null }>()
-    for (const c of clients) {
-      const meta = resolveMcpClient(c)
-      const key = meta?.id ?? c.clientName
-      const prev = byKey.get(key)
-      if (prev && (prev.lastActiveAt ?? "") >= (c.lastActiveAt ?? "")) continue
-      byKey.set(key, { name: meta?.name ?? c.clientName, logo: meta?.logo, invert: meta?.invert, lastActiveAt: c.lastActiveAt })
-    }
-    return [...byKey.values()].sort((a, b) => (b.lastActiveAt ?? "").localeCompare(a.lastActiveAt ?? ""))
-  }, [clients])
-
-  return (
-    <div className="flex flex-col">
-      <SectionHead label={t("label")} count={rows.length} addHref={connectionsHref} addLabel={t("add")} />
-      {rows.length === 0 ? (
-        <Link
-          href={connectionsHref as never}
-          className="flex items-center gap-[9px] px-2.5 py-2.5 bg-paper border border-rule-strong rounded-[4px] hover:border-ink transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5 text-flame shrink-0" strokeWidth={2.5} />
-          <span className="font-sans text-[12px] font-semibold text-ink">{t("emptyTitle")}</span>
-        </Link>
-      ) : (
-        <div className="flex flex-col">
-          {rows.map((r) => (
-            <Link
-              key={r.name}
-              href={connectionsHref as never}
-              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[4px] hover:bg-ink/[0.04] transition-colors"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                {r.logo ? (
-                  <Logo src={r.logo} invert={r.invert} />
-                ) : (
-                  // A client we have no logo for (a custom MCP host). Naming a
-                  // brand we cannot show is better than borrowing another's mark.
-                  <Bot className="w-4 h-4 shrink-0 text-ink-muted" strokeWidth={1.75} />
-                )}
-                <span className="font-sans text-[13px] text-ink-soft truncate">{r.name}</span>
-              </span>
-              {r.lastActiveAt && (
-                <span className="font-mono text-[10px] text-[#8C857D] shrink-0">{ago(r.lastActiveAt)}</span>
-              )}
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
+      <span className="flex flex-col gap-0.5 min-w-0">
+        <span className={cn("font-sans text-[12.5px] font-semibold leading-[16px]", isBroken ? "text-[#7A271A]" : "text-ink")}>
+          {isBroken
+            ? t("needReconnect", { count: broken.length, platform: only ? PLATFORM_BRAND[only].name : "none" })
+            : t("expiringSoon", { count: expiring.length, platform: only ? PLATFORM_BRAND[only].name : "none" })}
+        </span>
+        <span className={cn("font-mono text-[11px]", isBroken ? "text-danger" : "text-[#B76E00]")}>
+          {t("reconnect")} →
+        </span>
+      </span>
+    </Link>
   )
 }
 
@@ -662,56 +366,35 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = useSafePathname()
   const t = useTranslations("navigation")
   const ts = useTranslations("sidebar")
-  const { userProfile } = useAuth()
   const { currentWorkspace, scheduledPosts } = useWorkspace()
   const { socialAccounts, allAccounts } = useSocialAccounts()
-  const { count: ownerAccountCount, refresh: refreshOwnerAccountCount } =
-    useOwnerAccountCount()
   const { counts: workspaceAccountCounts, refresh: refreshWorkspaceAccountCounts } =
     useWorkspaceAccountCounts()
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
   const isMobile = useIsMobile()
 
-  // The shared, refcounted poller Connections and Home already use, so the rail
-  // adds no loop of its own. It backs off to 5 minutes once a client is
-  // connected and stops in a hidden tab. Off for anyone who said they will not
-  // use an AI: there is nothing for the section to show them.
-  const aiOptedOut = Boolean(userProfile?.aiOptOutAt)
-  const connectedClients = useConnectedClientsPolling("authenticated", !aiOptedOut)
-
-  // Both counts are snapshots, and the sidebar outlives the pages that change
-  // them — connect an account and this rail is not remounted. The live
-  // workspace subscription is the cheapest signal that something happened, so
-  // re-count when it moves. It fires once more than strictly needed on load.
-  //
-  // Only the current workspace's list is live, so this signal misses an account
-  // connected into a DIFFERENT workspace in another tab. That number is stale
-  // until the next mount, which is the right trade: a second live subscription
-  // across every workspace costs a document read per account per session to
-  // keep a switcher row honest between tabs.
+  // The switcher's per-workspace counts are a snapshot, and the sidebar
+  // outlives the pages that change them. The live workspace subscription is the
+  // cheapest signal that something happened, so re-count when it moves.
   React.useEffect(() => {
-    refreshOwnerAccountCount()
     refreshWorkspaceAccountCounts()
-  }, [socialAccounts.length, refreshOwnerAccountCount, refreshWorkspaceAccountCounts])
+  }, [socialAccounts.length, refreshWorkspaceAccountCounts])
 
   if (!currentWorkspace) return null
 
   const wsId = currentWorkspace.id
 
-  // One short list. The CREATE / SETUP split put Analytics and Support under
-  // "setup", which neither is. Compose became the New post button; Connections
-  // is the two sections below, which link there; Support moved to the footer.
   const navItems: NavItem[] = [
     { key: "home", labelKey: "home", href: `/workspace/${wsId}/home`, match: "/home", icon: House },
     { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
     { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },
     { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
-    // No "API keys" row. The REST API is for developers,
-    // and a key in the main nav
-    // read as a step every user has to take — the product's pitch is connecting
-    // your AI with no key at all. The page is reached from Settings → Developer.
+    // No "API keys" row: the page is reached from Settings → Developer.
     { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: ChartColumn },
+    // Connections: your AI and your networks, both setup. One row instead of
+    // two lists; the badge is the part of it that cannot wait.
+    { key: "connections", labelKey: "connections", href: `/workspace/${wsId}/connections`, match: "/connections", icon: Plug },
   ]
 
   // Counts come from context the sidebar already has — no request is added for
@@ -721,35 +404,29 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     posts: scheduledPosts.length,
     calendar: scheduledPosts.filter((p) => p.status === "scheduled").length,
   }
-
-  const aiCount = connectedClients
-    ? new Set(connectedClients.map((c) => resolveMcpClient(c)?.id ?? c.clientName)).size
-    : null
+  const needReconnect = allAccounts.filter((a) => healthOf(a) === "broken").length
 
   return (
     // `collapsible="none"` renders a bare 16rem div at every width, which left
     // ~119px for content on a 375px phone. Only mobile switches to "offcanvas"
-    // (a Sheet driven by `openMobile`); desktop keeps the always-open panel it
-    // has today, so nothing changes above 768px.
+    // (a Sheet driven by `openMobile`); desktop keeps the always-open panel.
     <Sidebar
       collapsible={isMobile ? "offcanvas" : "none"}
-      className="bg-[#FAF7F1] border-r border-[#E5E2DC] h-full flex flex-col overflow-hidden"
+      className="bg-band border-r border-rule h-full flex flex-col overflow-hidden"
       {...props}
     >
-      <SidebarHeader className="px-3.5 pt-4 pb-2 bg-band shrink-0">
+      <SidebarHeader className="px-3 pt-4 pb-2 bg-band shrink-0">
         <WorkspaceSwitcher
           onOpenSettings={() => setWorkspaceModalOpen(true)}
           onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
-          accountCount={socialAccounts.length}
-          aiCount={aiCount}
           accountCounts={workspaceAccountCounts}
         />
-        <div className="pt-3.5">
+        <div className="pt-3">
           <NewPostButton href={`/workspace/${wsId}/compose`} muted={socialAccounts.length === 0} />
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="px-3.5 pt-1.5 pb-4 bg-band scrollbar-hide flex-1">
+      <SidebarContent className="px-3 pt-2.5 pb-4 bg-band scrollbar-hide flex-1">
         <div className="flex flex-col gap-0.5">
           {navItems.map((item) => (
             <NavLink
@@ -758,46 +435,37 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               isActive={pathname?.includes(item.match) || false}
               label={t(item.labelKey)}
               count={counts[item.key]}
+              badge={item.key === "connections" ? needReconnect : undefined}
               onClick={() => router.push(item.href)}
             />
           ))}
         </div>
-
-        <AccountsSection workspaceId={wsId} accounts={allAccounts} />
-        {!aiOptedOut && connectedClients !== null && (
-          <AiClientsSection workspaceId={wsId} clients={connectedClients} />
-        )}
       </SidebarContent>
 
-      <SidebarFooter className="px-3.5 pt-0 pb-3.5 bg-band shrink-0 flex flex-col gap-3">
-        {/* Not on an empty workspace: the setup card above already asks for the
-            first account, and two cards saying it pushed AI clients off a
-            1000px screen. */}
-        {socialAccounts.length > 0 && <UsageCard accountCount={ownerAccountCount} />}
-        <div className="flex flex-col">
+      <SidebarFooter className="px-3 pt-0 pb-3 bg-band shrink-0 flex flex-col gap-2.5">
+        <ReconnectAlert workspaceId={wsId} accounts={allAccounts} />
+        <div className="flex items-center gap-1 pt-2.5 border-t border-rule">
+          <UserMenu variant="row" />
           <Link
             href={`/workspace/${wsId}/support` as never}
+            aria-label={t("support")}
+            title={t("support")}
             className={cn(
-              "flex items-center gap-2.5 px-2.5 py-1.5 rounded-[4px] hover:bg-ink/[0.04] transition-colors",
-              pathname?.includes("/support") && "bg-flame-tint",
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-[#8C857D] hover:bg-ink/[0.04] hover:text-ink transition-colors",
+              pathname?.includes("/support") && "text-flame",
             )}
           >
-            <LifeBuoy className="w-[15px] h-[15px] text-[#8C857D]" strokeWidth={1.75} />
-            <span className="font-sans text-[13px] text-ink-muted">{t("support")}</span>
+            <LifeBuoy className="w-4 h-4" strokeWidth={1.75} />
           </Link>
           <Link
             href={"/docs/mcp" as never}
-            className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-[4px] hover:bg-ink/[0.04] transition-colors"
+            aria-label={ts("docs")}
+            title={ts("docs")}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-[#8C857D] hover:bg-ink/[0.04] hover:text-ink transition-colors"
           >
-            <BookOpen className="w-[15px] h-[15px] text-[#8C857D]" strokeWidth={1.75} />
-            <span className="font-sans text-[13px] text-ink-muted">{ts("docs")}</span>
+            <BookOpen className="w-4 h-4" strokeWidth={1.75} />
           </Link>
         </div>
-        {/* The account menu used to sit at the foot of the rail. Same job, same
-            place in the layout — one column further right, and in the raised
-            card the switcher at the top of this sidebar is drawn in, so the two
-            ends of the rail match instead of one being a bare row. */}
-        <UserMenu variant="card" />
       </SidebarFooter>
       <WorkspaceIdentityModal open={workspaceModalOpen} onOpenChange={setWorkspaceModalOpen} />
       <CreateWorkspaceModal open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen} />

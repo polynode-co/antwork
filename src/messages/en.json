@@ -148,8 +148,7 @@
     "account": "Account",
     "apiKeys": "API keys",
     "more": "More",
-    "switchOrSettings": "Switch workspace or open its settings",
-    "aiCount": "{count, plural, one {# AI} other {# AIs}}"
+    "switchOrSettings": "Switch workspace or open its settings"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -4490,7 +4489,9 @@
       "lastSync": "Last Sync",
       "connectionExpiration": "Connection Expiration",
       "actions": "Actions",
-      "voiceProfile": "Voice Profile"
+      "voiceProfile": "Voice Profile",
+      "nextPost": "Next post",
+      "reconnect": "Reconnect"
     },
     "accountTypes": {
       "personal": "Personal",
@@ -4667,13 +4668,9 @@
       "swapped": "Swapped. The new account is connected.",
       "swapError": "Couldn't swap the accounts. Please try again."
     },
-    "connectPrice": {
-      "perMonth": "${price}/month"
-    },
     "sections": {
-      "add": "Add an account",
-      "connected": "Connected",
-      "inWorkspace": "{count, plural, =0 {none in this workspace} one {# in this workspace} other {# in this workspace}}"
+      "add": "Connect a network",
+      "addHint": "Several profiles on one network? Add each one."
     },
     "picker": {
       "title": "Connect {platform}",
@@ -4711,9 +4708,6 @@
       "allowanceRemaining": "Your first {free} accounts are free and you have {remaining} left. We ticked what fits. Each extra account is ${price} a month.",
       "allowanceSpent": "Your {free} free accounts are in use, so each account you tick here is ${price} a month."
     },
-    "requirements": {
-      "heading": "Before you connect"
-    },
     "switchAccount": {
       "menuItem": "Use a different account",
       "action": "Use a different account",
@@ -4747,6 +4741,23 @@
       "continue": "Yes, continue to Instagram",
       "notYet": "Not yet",
       "guide": "Step-by-step guide"
+    },
+    "nextAccount": {
+      "eyebrow": "Account {count}",
+      "titleFirst": "Your first {free} accounts are free. {platform} would be account {count}.",
+      "bodyFirst": "Each account after the first {free} is ${price} a month. It starts today, prorated, and stops the day you remove it.",
+      "titlePaying": "Add {platform} for ${price} more a month?",
+      "bodyPaying": "Your card on file is charged the difference, prorated for today. Remove the account any time and the bill drops that day.",
+      "freeRow": "{count, plural, one {# account} other {# accounts}}",
+      "free": "Free",
+      "fromToday": "From today",
+      "nowRow": "Now · {count, plural, one {# account} other {# accounts}}",
+      "withRow": "With {platform} · {count} accounts",
+      "perMonth": "${amount} / month",
+      "nextStepFirst": "You sign in to {platform}, then confirm at checkout.",
+      "notNow": "Not now",
+      "ctaFirst": "Continue to {platform}",
+      "ctaPaying": "Add and connect"
     }
   },
   "calendarPage": {
@@ -8060,32 +8071,12 @@
     "backToLogin": "Back to Login"
   },
   "sidebar": {
-    "freePlan": "free plan",
-    "freePlanUpgrade": "free plan — upgrade for more",
-    "upgrade": "upgrade",
-    "usageOf": "{used} of {total}",
-    "allowanceLeft": "{remaining, plural, one {# free account left} other {# free accounts left}}. Then ${price} a month each.",
-    "allowanceUsed": "Your {free} free accounts are in use. The next adds ${price} a month.",
-    "addAccount": "Add account",
     "newPost": "New post",
     "docs": "Docs & prompts",
     "accounts": {
-      "label": "Accounts",
-      "add": "Connect an account",
       "needReconnect": "{platform, select, none {{count, plural, one {# account needs} other {# accounts need}} reconnecting} other {{count, plural, one {# {platform} account needs} other {# {platform} accounts need}} reconnecting}}",
       "expiringSoon": "{platform, select, none {{count, plural, one {# account token expires} other {# account tokens expire}} soon} other {{count, plural, one {# {platform} token expires} other {# {platform} tokens expire}} soon}}",
-      "reconnect": "Reconnect",
-      "emptyTitle": "Connect your first account",
-      "health": {
-        "ok": "Connected",
-        "warn": "Token expiring soon",
-        "broken": "Needs reconnecting"
-      }
-    },
-    "ai": {
-      "label": "AI clients",
-      "add": "Connect an AI client",
-      "emptyTitle": "Connect your AI"
+      "reconnect": "Reconnect"
     }
   },
   "aiNative": {
@@ -8615,24 +8606,7 @@
     "title": "Connections",
     "subtitle": "Antwork needs two things before it can post for you: an AI to draft with, and at least one social account to publish to.",
     "docs": "MCP docs",
-    "connect": "Connect account",
-    "ai": {
-      "eyebrow": "Step 01",
-      "title": "Your AI",
-      "body": "Add Antwork to the AI you already use. Once connected you can draft, schedule and publish just by asking, without opening this dashboard.",
-      "listening": "Listening"
-    },
-    "socials": {
-      "eyebrow": "Step 02",
-      "title": "Your social accounts",
-      "body": "Connect the accounts you want to post to. Antwork also reads each account's recent posts to learn how you write.",
-      "pricing": "First 2 free · $5/mo after",
-      "pricingIncluded": "All accounts included"
-    },
-    "setup": {
-      "connected": "Connected",
-      "notUsing": "Not using one"
-    },
+    "connect": "Connect a network",
     "activation": {
       "label": "Get Antwork running",
       "progress": "{done} of {total}",
@@ -8665,21 +8639,46 @@
       "copied": "Copied",
       "open": "Open {client}"
     },
-    "billing": {
-      "included": "{count, plural, one {# account} other {# accounts}} connected. All included on your account.",
-      "within": "Your first {free} accounts are free. {remaining} still unused, then ${price} a month each.",
-      "atAllowance": "Your {free} free accounts are in use. The next one adds ${price} a month.",
-      "over": "{billed, plural, one {# account} other {# accounts}} beyond the free {free}, at ${total} a month.",
-      "plan": "{count} of {max} accounts on your plan.",
-      "acrossWorkspaces": "Counted across all {count} of your workspaces.",
-      "prorated": "Prorated the day you add it. Disconnect and the unused days become credit for future bills, not a refund.",
-      "add": "Add another account"
-    },
     "claudeSkill": {
       "title": "Add the Antwork skill to Claude",
       "body": "Plans a content calendar, a campaign or an analytics report, and audits your accounts. One ZIP, uploaded once in claude.ai settings.",
       "howTo": "How to install",
       "download": "Download skill"
+    },
+    "header": {
+      "title": "Your AI and your networks",
+      "sub": "Your AI drafts and schedules; Antwork publishes to every network connected here."
+    },
+    "flow": {
+      "ai": "{count, plural, =0 {No AI connected yet} one {# AI connected} other {# AIs connected}}",
+      "lastUsed": "{client} used {ago}",
+      "networks": "{count, plural, =0 {No networks yet} one {# network} other {# networks}}",
+      "health": "{posting} posting · {stopped} stopped"
+    },
+    "aiSection": {
+      "title": "Your AI",
+      "sub": "These are the common ones. Any AI agent that supports MCP works with the same address.",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "lastUsed": "last used {ago}",
+      "connect": "Connect",
+      "hide": "Hide setup",
+      "hints": {
+        "claude-desktop": "add it as a connector in Claude",
+        "chatgpt": "add the Antwork app in ChatGPT",
+        "claude-code": "one command in your terminal",
+        "codex": "one command in your terminal",
+        "cursor": "add the MCP address in settings"
+      },
+      "anyTitle": "Any other AI agent",
+      "anyBody": "Gemini CLI, OpenClaw, VS Code, Hermes… anything that speaks MCP",
+      "copy": "Copy the MCP address",
+      "copied": "Copied",
+      "guide": "Setup guide"
+    },
+    "networks": {
+      "title": "Your networks",
+      "sub": "Every profile Antwork posts to. Connect a network, or add another profile on one you have."
     }
   },
   "workspace": {

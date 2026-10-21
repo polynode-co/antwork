@@ -32,7 +32,7 @@ import { hasBillingToManage } from '@/lib/billing/billing-portal-access'
  * the top of the rail and the usage card above it, so the foot of the sidebar
  * stops reading as an unstyled leftover row.
  */
-type UserMenuVariant = 'avatar' | 'card'
+type UserMenuVariant = 'avatar' | 'card' | 'row'
 
 export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } = {}) {
   const router = useRouter()
@@ -48,6 +48,9 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
   const userEmail = user.email || ''
   const avatarUrl = userProfile?.photoURL || user.photoURL || ''
   const isCard = variant === 'card'
+  // `row`: the sidebar's foot, flat — the avatar and the name, no box, with
+  // support and docs as icons beside it.
+  const isRow = variant === 'row'
 
   const handleLogout = async () => {
     if (logoutLoading) return
@@ -74,7 +77,21 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          {isCard ? (
+          {isRow ? (
+            <button
+              type="button"
+              aria-label={displayName}
+              className="flex items-center gap-2.5 flex-1 min-w-0 px-1.5 py-1.5 rounded-[3px] hover:bg-ink/[0.04] transition-colors text-left"
+            >
+              <Avatar className="w-[26px] h-[26px] rounded-full">
+                {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
+                <AvatarFallback className="rounded-full bg-ink text-paper font-sans text-[11px] font-semibold">
+                  {getInitials(displayName)}
+                </AvatarFallback>
+              </Avatar>
+              <span className="min-w-0 truncate font-sans text-[13px] font-semibold text-ink">{displayName}</span>
+            </button>
+          ) : isCard ? (
             <button
               type="button"
               aria-label={displayName}
@@ -114,8 +131,8 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          align={isCard ? 'start' : 'end'}
-          side={isCard ? 'top' : 'bottom'}
+          align={isCard || isRow ? 'start' : 'end'}
+          side={isCard || isRow ? 'top' : 'bottom'}
           sideOffset={6}
           className="w-64 p-0 overflow-hidden"
         >

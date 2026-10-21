@@ -148,8 +148,7 @@
     "account": "Cuenta",
     "apiKeys": "Claves de API",
     "more": "Más",
-    "switchOrSettings": "Cambia de espacio o abre sus ajustes",
-    "aiCount": "{count, plural, one {# IA} other {# IAs}}"
+    "switchOrSettings": "Cambia de espacio o abre sus ajustes"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -4490,7 +4489,9 @@
       "lastSync": "Última Sincronización",
       "connectionExpiration": "Expiración de Conexión",
       "actions": "Acciones",
-      "voiceProfile": "Perfil de Voz"
+      "voiceProfile": "Perfil de Voz",
+      "nextPost": "Próximo post",
+      "reconnect": "Reconectar"
     },
     "accountTypes": {
       "personal": "Personal",
@@ -4667,13 +4668,9 @@
       "swapped": "Hecho. La nueva cuenta ya está conectada.",
       "swapError": "No se pudieron cambiar las cuentas. Inténtalo de nuevo."
     },
-    "connectPrice": {
-      "perMonth": "{price} $/mes"
-    },
     "sections": {
-      "add": "Añadir una cuenta",
-      "connected": "Conectadas",
-      "inWorkspace": "{count, plural, =0 {ninguna en este espacio} one {# en este espacio} other {# en este espacio}}"
+      "add": "Conectar una red",
+      "addHint": "¿Varios perfiles en una red? Añade cada uno."
     },
     "picker": {
       "title": "Conectar {platform}",
@@ -4711,9 +4708,6 @@
       "allowanceRemaining": "Tus primeras {free} cuentas son gratis y te {remaining, plural, one {queda #} other {quedan #}}. Hemos marcado las que caben. Cada cuenta extra cuesta {price} $ al mes.",
       "allowanceSpent": "Tus {free} cuentas gratuitas están en uso, así que cada cuenta que marques aquí cuesta {price} $ al mes."
     },
-    "requirements": {
-      "heading": "Antes de conectar"
-    },
     "switchAccount": {
       "menuItem": "Usar otra cuenta",
       "action": "Usar otra cuenta",
@@ -4747,6 +4741,23 @@
       "continue": "Sí, continuar a Instagram",
       "notYet": "Todavía no",
       "guide": "Guía paso a paso"
+    },
+    "nextAccount": {
+      "eyebrow": "Cuenta {count}",
+      "titleFirst": "Tus primeras {free} cuentas son gratis. {platform} sería la cuenta {count}.",
+      "bodyFirst": "Cada cuenta después de las primeras {free} cuesta {price} $ al mes. Empieza hoy, prorrateada, y se detiene el día que la quitas.",
+      "titlePaying": "¿Añadir {platform} por {price} $ más al mes?",
+      "bodyPaying": "Se cobra la diferencia a tu tarjeta, prorrateada desde hoy. Quita la cuenta cuando quieras y la factura baja ese mismo día.",
+      "freeRow": "{count, plural, one {# cuenta} other {# cuentas}}",
+      "free": "Gratis",
+      "fromToday": "Desde hoy",
+      "nowRow": "Ahora · {count, plural, one {# cuenta} other {# cuentas}}",
+      "withRow": "Con {platform} · {count} cuentas",
+      "perMonth": "{amount} $ / mes",
+      "nextStepFirst": "Inicias sesión en {platform} y confirmas en el pago.",
+      "notNow": "Ahora no",
+      "ctaFirst": "Continuar a {platform}",
+      "ctaPaying": "Añadir y conectar"
     }
   },
   "calendarPage": {
@@ -8060,32 +8071,12 @@
     "backToLogin": "Volver al Inicio de Sesión"
   },
   "sidebar": {
-    "freePlan": "plan gratuito",
-    "freePlanUpgrade": "plan gratuito — mejora para más",
-    "upgrade": "mejorar",
-    "usageOf": "{used} de {total}",
-    "allowanceLeft": "{remaining, plural, one {Te queda # cuenta gratuita} other {Te quedan # cuentas gratuitas}}. Después {price} $ al mes cada una.",
-    "allowanceUsed": "Tus {free} cuentas gratuitas están en uso. La siguiente añade {price} $ al mes.",
-    "addAccount": "Añadir cuenta",
     "newPost": "Nueva publicación",
     "docs": "Documentación y prompts",
     "accounts": {
-      "label": "Cuentas",
-      "add": "Conectar una cuenta",
       "needReconnect": "{platform, select, none {{count, plural, one {# cuenta necesita} other {# cuentas necesitan}} reconectarse} other {{count, plural, one {# cuenta de {platform} necesita} other {# cuentas de {platform} necesitan}} reconectarse}}",
       "expiringSoon": "{platform, select, none {{count, plural, one {# token de cuenta caduca} other {# tokens de cuenta caducan}} pronto} other {{count, plural, one {# token de {platform} caduca} other {# tokens de {platform} caducan}} pronto}}",
-      "reconnect": "Reconectar",
-      "emptyTitle": "Conecta tu primera cuenta",
-      "health": {
-        "ok": "Conectada",
-        "warn": "El token caduca pronto",
-        "broken": "Necesita reconectarse"
-      }
-    },
-    "ai": {
-      "label": "Clientes de IA",
-      "add": "Conectar un cliente de IA",
-      "emptyTitle": "Conecta tu IA"
+      "reconnect": "Reconectar"
     }
   },
   "aiNative": {
@@ -8615,24 +8606,7 @@
     "title": "Conexiones",
     "subtitle": "Antwork necesita dos cosas antes de poder publicar por ti: una IA con la que redactar y al menos una cuenta social donde publicar.",
     "docs": "Documentación MCP",
-    "connect": "Conectar cuenta",
-    "ai": {
-      "eyebrow": "Paso 01",
-      "title": "Tu IA",
-      "body": "Añade Antwork a la IA que ya usas. Una vez conectada, puedes redactar, programar y publicar solo con pedirlo, sin abrir este panel.",
-      "listening": "Escuchando"
-    },
-    "socials": {
-      "eyebrow": "Paso 02",
-      "title": "Tus cuentas sociales",
-      "body": "Conecta las cuentas en las que quieras publicar. Antwork también lee las publicaciones recientes de cada cuenta para aprender cómo escribes.",
-      "pricing": "Las 2 primeras gratis · $5/mes después",
-      "pricingIncluded": "Todas las cuentas incluidas"
-    },
-    "setup": {
-      "connected": "Conectada",
-      "notUsing": "Sin IA"
-    },
+    "connect": "Conectar una red",
     "activation": {
       "label": "Pon Antwork en marcha",
       "progress": "{done} de {total}",
@@ -8665,21 +8639,46 @@
       "copied": "Copiado",
       "open": "Abrir {client}"
     },
-    "billing": {
-      "included": "{count, plural, one {# cuenta conectada} other {# cuentas conectadas}}. Todas incluidas en tu cuenta.",
-      "within": "Tus primeras {free} cuentas son gratis. Te quedan {remaining}, después {price} $ al mes cada una.",
-      "atAllowance": "Tus {free} cuentas gratuitas están en uso. La siguiente añade {price} $ al mes.",
-      "over": "{billed, plural, one {# cuenta} other {# cuentas}} más allá de las {free} gratuitas, por {total} $ al mes.",
-      "plan": "{count} de {max} cuentas en tu plan.",
-      "acrossWorkspaces": "Contadas en todos tus {count} espacios de trabajo.",
-      "prorated": "Se prorratea el día que la añades. Desconéctala y los días no usados quedan como crédito para futuras facturas, no como reembolso.",
-      "add": "Añadir otra cuenta"
-    },
     "claudeSkill": {
       "title": "Añade la skill de Antwork a Claude",
       "body": "Planifica un calendario de contenido, una campaña o un informe de analítica, y audita tus cuentas. Un ZIP que subes una vez en los ajustes de claude.ai.",
       "howTo": "Cómo instalarla",
       "download": "Descargar skill"
+    },
+    "header": {
+      "title": "Tu IA y tus redes",
+      "sub": "Tu IA redacta y programa; Antwork publica en cada red conectada aquí."
+    },
+    "flow": {
+      "ai": "{count, plural, =0 {Ninguna IA conectada aún} one {# IA conectada} other {# IA conectadas}}",
+      "lastUsed": "{client} usado {ago}",
+      "networks": "{count, plural, =0 {Aún sin redes} one {# red} other {# redes}}",
+      "health": "{posting} publicando · {stopped} detenidas"
+    },
+    "aiSection": {
+      "title": "Tu IA",
+      "sub": "Estas son las más comunes. Cualquier agente de IA compatible con MCP funciona con la misma dirección.",
+      "connected": "Conectado",
+      "notConnected": "Sin conectar",
+      "lastUsed": "usado {ago}",
+      "connect": "Conectar",
+      "hide": "Ocultar pasos",
+      "hints": {
+        "claude-desktop": "añádelo como conector en Claude",
+        "chatgpt": "añade la app de Antwork en ChatGPT",
+        "claude-code": "un comando en tu terminal",
+        "codex": "un comando en tu terminal",
+        "cursor": "añade la dirección MCP en ajustes"
+      },
+      "anyTitle": "Cualquier otro agente de IA",
+      "anyBody": "Gemini CLI, OpenClaw, VS Code, Hermes… cualquiera que hable MCP",
+      "copy": "Copiar la dirección MCP",
+      "copied": "Copiado",
+      "guide": "Guía de instalación"
+    },
+    "networks": {
+      "title": "Tus redes",
+      "sub": "Cada perfil en el que publica Antwork. Conecta una red o añade otro perfil en una que ya tengas."
     }
   },
   "workspace": {
