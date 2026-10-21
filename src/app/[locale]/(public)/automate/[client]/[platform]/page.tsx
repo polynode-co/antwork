@@ -52,7 +52,9 @@ import {
   leafAngle,
   type AutomationLocale,
   type LeafAngle,
+  UPLOAD_CAP,
 } from '@/lib/automation-pages'
+import { MAX_VIDEO_PDF_UPLOAD_BYTES } from '@/lib/media/upload-limits'
 import { ANTWORK_MCP_URL, CHATGPT_APP_URL, type McpClientId } from '@/lib/mcp-install'
 import { automateHeroHref, claudeAiSetupHref, phoneBarFor } from '@/lib/automate-setup'
 import { PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
@@ -159,7 +161,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const title = leaf.h1.filter(Boolean).join(' ')
 
-  const faq = buildFaq(l, c.name, p.displayName, p.textLimit, leaf, client === 'chatgpt')
+  const faq = buildFaq(l, c.name, p.displayName, p.textLimit, leaf, client === 'chatgpt', platform)
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
 
   const sampleDraft = t.sampleDraft()
@@ -289,7 +291,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           <InChatBand
             proof={proof}
             tryLabel={t.tryLabel}
-            points={t.inChatPoints(c.name, p.displayName, platformAngle.card.posts, p.media.every((m) => m.type === 'video'))}
+            points={t.inChatPoints(c.name, p.displayName, platformAngle.card.posts, p.media.every((m) => m.type === 'video'), platform)}
           />
         </Band2>
       ) : null}
@@ -498,7 +500,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 {col}
               </span>
               <dl className="flex flex-col">
-                {t.optionsRows(c.name, platform === 'linkedin', viaAppDirectory).map((row) => (
+                {t.optionsRows(c.name, platform, viaAppDirectory).map((row) => (
                   <div key={row[0]} className="flex flex-col gap-0.5 px-4 py-2.5 border-t border-rule first:border-t-0">
                     <dt className="font-mono text-[10.5px] font-semibold tracking-[0.04em] text-[#8C857D]">{row[0]}</dt>
                     <dd className={cn('flex items-center gap-2 font-sans text-[14px] leading-[20px] text-ink', ci === 0 && 'font-semibold')}>
@@ -528,7 +530,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               </tr>
             </thead>
             <tbody>
-              {t.optionsRows(c.name, platform === 'linkedin', viaAppDirectory).map((row) => (
+              {t.optionsRows(c.name, platform, viaAppDirectory).map((row) => (
                 <tr key={row[0]}>
                   <th scope="row" className="px-[18px] py-[13px] bg-band border-t border-rule font-mono text-[11.5px] font-semibold tracking-[0.03em] text-[#8C857D] align-middle">
                     {row[0]}
@@ -746,6 +748,23 @@ const PROOF_HANDLE = (platform: string, platformName: string) =>
       ? '@fennelstreet'
       : '@fennelstreetkitchen'
 
+/**
+ * What Antwork can read back from a platform, which decides what the page may
+ * promise about voice and metrics.
+ *
+ * - `linkedin`: LinkedIn closes post history to apps for personal profiles
+ *   (r_member_social), so a profile's voice comes from the posts published
+ *   through Antwork; a Company Page is read from LinkedIn. Metrics work.
+ * - `none`: TikTok's `video.list` and `user.info.stats` are not asked for
+ *   (`src/lib/socials/tiktok-scopes.ts`), so there are no past videos and no
+ *   metrics to read.
+ */
+function readBack(platform: string): 'full' | 'linkedin' | 'none' {
+  if (platform === 'tiktok') return 'none'
+  if (platform === 'linkedin') return 'linkedin'
+  return 'full'
+}
+
 /** Platforms whose post cannot go out without media, and which kind. */
 function requiredMedia(platform: string): 'photos' | 'video' | null {
   if (platform === 'instagram') return 'photos'
@@ -803,11 +822,16 @@ function acceptsRows(
   const account = angle.keyFacts?.[0]
   return [
     ...(account ? [{ label: t.accountLabel, value: account.title, note: angle.prerequisite ?? account.body }] : []),
-    ...p.media.map((m) => ({
-      label: t.mediaLabel[m.type],
-      value: t.mediaValue(m.extensions, m.maxSize),
-      note: [m.ceiling, t.perPost(m.maxItems)].filter(Boolean).join(' · '),
-    })),
+    ...p.media.map((m) => {
+      // A video or PDF larger than Antwork's upload limit never reaches the
+      // platform, so the row states the limit a user actually hits.
+      const capped = (m.type === 'video' || m.type === 'document') && m.maxBytes > MAX_VIDEO_PDF_UPLOAD_BYTES
+      return {
+        label: t.mediaLabel[m.type],
+        value: t.mediaValue(m.extensions, capped ? UPLOAD_CAP : m.maxSize),
+        note: [m.ceiling, t.perPost(m.maxItems), capped ? t.capNote(m.maxSize) : ''].filter(Boolean).join(' · '),
+      }
+    }),
     ...(p.maxTotalItems > 1
       ? [{ label: t.itemsLabel, value: t.itemsValue(p.maxTotalItems), note: p.canMixImageAndVideo ? t.canMix : t.cannotMix }]
       : []),
@@ -911,27 +935,42 @@ const LABELS = {
     inChatEyebrow: 'In the chat',
     inChatTitle: (c: string, p: string) => `What posting to ${p} from ${c} looks like`,
     tryLabel: 'Try',
-    inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean) => [
+    inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean, platform: string) => [
       {
         title: 'Say what it is for, attach the media',
         body: `If you have more than one ${p} account, name the one it is for, and attach the ${videoOnly ? 'video' : 'photo or video'} in the chat. ${p} takes ${posts.charAt(0).toLowerCase() + posts.slice(1)}. If ${c} cannot upload it, the draft comes with a link that opens it in Antwork with the media picker open.`,
         example: `Post this to our ${p} account, with the ${videoOnly ? 'video' : 'photo'} I attached.`,
       },
-      {
-        title: `${c} reads your recent posts first`,
-        body: 'Before writing, it reads the last 15 posts on that account and how each one performed, so the draft matches your tone, length and hashtag habits. Change it in plain words: shorter, warmer, no hashtags.',
-        example: 'Make it shorter and drop the hashtags.',
-      },
+      readBack(platform) === 'none'
+        ? {
+            title: `Show ${c} the voice you want`,
+            body: `${p} does not let Antwork read your past posts yet, so paste a caption or two you like and ${c} writes to match. Change the draft in plain words: shorter, warmer, no hashtags.`,
+            example: 'Here are two captions I like. Write it like those, and shorter.',
+          }
+        : {
+            title: `${c} reads your recent posts first`,
+            body:
+              readBack(platform) === 'linkedin'
+                ? 'Before writing, it reads the recent posts on that account, so the draft matches your tone, length and hashtag habits. A Company Page is read from LinkedIn; a personal profile, from the posts you published through Antwork. Change it in plain words: shorter, warmer, no hashtags.'
+                : 'Before writing, it reads the last 15 posts on that account and how each one performed, so the draft matches your tone, length and hashtag habits. Change it in plain words: shorter, warmer, no hashtags.',
+            example: 'Make it shorter and drop the hashtags.',
+          },
       {
         title: 'You choose when it goes out',
         body: "Say publish now, or give a day and time. Scheduled posts sit in Antwork's calendar, where you can move or cancel them from the chat or the web app.",
         example: 'Schedule it for Thursday at 6pm.',
       },
-      {
-        title: 'Ask how it did',
-        body: `Antwork pulls each post's numbers from ${p} every few hours, so ${c} can tell you what worked and what to post next.`,
-        example: 'How did that post do compared with my last five?',
-      },
+      readBack(platform) === 'none'
+        ? {
+            title: 'Check it went out',
+            body: `${c} can tell you whether each post published and, if one failed, why. ${p} view and like counts are not available yet: ${p} is still reviewing the permission.`,
+            example: 'Did my last post go out?',
+          }
+        : {
+            title: 'Ask how it did',
+            body: `Antwork pulls each post's numbers from ${p} every few hours, so ${c} can tell you what worked and what to post next.`,
+            example: 'How did that post do compared with my last five?',
+          },
     ],
     videoBandTitle: (c: string, p: string) => `Watch ${c} connect to ${p}`,
     videoLength: (sec: number) => `The whole setup, in ${sec} seconds`,
@@ -953,6 +992,7 @@ const LABELS = {
     acceptsTitle: (p: string) => `What ${p} accepts`,
     mediaLabel: { image: 'Images', video: 'Video', gif: 'GIFs', document: 'Documents' } as Record<string, string>,
     mediaValue: (ext: string, size: string) => `${ext}, up to ${size}`,
+    capNote: (size: string) => `Antwork's upload limit; the platform takes up to ${size}`,
     perPost: (n: number) => (n === 1 ? 'one per post' : `up to ${n} per post`),
     itemsLabel: 'Per post',
     itemsValue: (n: number) => `Up to ${n} items`,
@@ -964,12 +1004,16 @@ const LABELS = {
     plainNote: 'Hashtags and links count toward the limit.',
     optionsTitle: (c: string, p: string) => `Three ways to get ${c} posting to ${p}`,
     optionsCols: ['Antwork connector', 'An automation tool', 'Build your own'],
-    optionsRows: (c: string, isLinkedin: boolean, viaAppDirectory = false) => [
+    optionsRows: (c: string, platform: string, viaAppDirectory = false) => [
       ['Where you ask', `In the ${c} chat`, 'In a workflow you build', 'In your own code'],
       ['Setup', viaAppDirectory ? `Connect it from ${c}'s app directory, sign in` : 'Paste one URL, sign in', 'Design a scenario per task', 'Developer app, API access, hosting'],
       [
         'Writes in your voice',
-        isLinkedin ? 'From the posts you made through it' : 'Reads your recent posts',
+        readBack(platform) === 'none'
+          ? 'From examples you paste in'
+          : readBack(platform) === 'linkedin'
+            ? 'From the posts you made through it'
+            : 'Reads your recent posts',
         'Only what you wire in',
         'Only what you build',
       ],
@@ -984,9 +1028,11 @@ const LABELS = {
     cantTitle: 'Cannot',
     canItems: (platform: string): string[] => [
       'Draft posts in the chat and show them to you before anything goes out',
-      ...(platform === 'linkedin' ? [] : ['Write in the voice of your recent posts on that account']),
+      ...(readBack(platform) === 'full' ? ['Write in the voice of your recent posts on that account'] : []),
       'Publish now or schedule, and move or cancel what is scheduled',
-      'Read how your own posts performed',
+      readBack(platform) === 'none'
+        ? 'Tell you whether each post went out, and why one failed'
+        : 'Read how your own posts performed',
       'Draft the same idea for each of your other connected accounts',
     ],
     eyebrow: 'Automate',
@@ -1094,27 +1140,42 @@ const LABELS = {
     inChatEyebrow: 'En el chat',
     inChatTitle: (c: string, p: string) => `Así se publica en ${p} desde ${c}`,
     tryLabel: 'Prueba',
-    inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean) => [
+    inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean, platform: string) => [
       {
         title: 'Di para qué cuenta es y adjunta el contenido',
         body: `Si tienes más de una cuenta de ${p}, di para cuál es, y adjunta ${videoOnly ? 'el vídeo' : 'la foto o el vídeo'} en el chat. ${p} acepta ${posts.charAt(0).toLowerCase() + posts.slice(1)}. Si ${c} no puede subirlo, el borrador trae un enlace que lo abre en Antwork con el selector de multimedia abierto.`,
         example: `Publica esto en nuestra cuenta de ${p}, con ${videoOnly ? 'el vídeo' : 'la foto'} que he adjuntado.`,
       },
-      {
-        title: `${c} lee primero tus publicaciones recientes`,
-        body: 'Antes de escribir, lee las últimas 15 publicaciones de esa cuenta y cómo funcionó cada una, así que el borrador sigue tu tono, tu extensión y tu uso de hashtags. Cámbialo con tus palabras: más corto, más cercano, sin hashtags.',
-        example: 'Hazlo más corto y quita los hashtags.',
-      },
+      readBack(platform) === 'none'
+        ? {
+            title: `Enséñale a ${c} la voz que quieres`,
+            body: `${p} aún no deja que Antwork lea tus publicaciones anteriores, así que pega uno o dos textos que te gusten y ${c} escribe en esa línea. Cambia el borrador con tus palabras: más corto, más cercano, sin hashtags.`,
+            example: 'Estos son dos textos que me gustan. Escríbelo como ellos, y más corto.',
+          }
+        : {
+            title: `${c} lee primero tus publicaciones recientes`,
+            body:
+              readBack(platform) === 'linkedin'
+                ? 'Antes de escribir, lee las publicaciones recientes de esa cuenta, así que el borrador sigue tu tono, tu extensión y tu uso de hashtags. Una Página de empresa se lee de LinkedIn; un perfil personal, de lo que publicaste con Antwork. Cámbialo con tus palabras: más corto, más cercano, sin hashtags.'
+                : 'Antes de escribir, lee las últimas 15 publicaciones de esa cuenta y cómo funcionó cada una, así que el borrador sigue tu tono, tu extensión y tu uso de hashtags. Cámbialo con tus palabras: más corto, más cercano, sin hashtags.',
+            example: 'Hazlo más corto y quita los hashtags.',
+          },
       {
         title: 'Tú decides cuándo sale',
         body: 'Di publícalo ya, o da un día y una hora. Las publicaciones programadas quedan en el calendario de Antwork, donde puedes moverlas o cancelarlas desde el chat o la aplicación web.',
         example: 'Prográmalo para el jueves a las 18:00.',
       },
-      {
-        title: 'Pregunta cómo fue',
-        body: `Antwork trae los números de cada publicación desde ${p} cada pocas horas, así que ${c} puede decirte qué funcionó y qué publicar después.`,
-        example: '¿Qué tal funcionó comparado con mis últimas cinco?',
-      },
+      readBack(platform) === 'none'
+        ? {
+            title: 'Comprueba que salió',
+            body: `${c} puede decirte si cada publicación salió y, si alguna falló, por qué. Las visualizaciones y los me gusta de ${p} aún no están disponibles: ${p} todavía está revisando el permiso.`,
+            example: '¿Salió mi última publicación?',
+          }
+        : {
+            title: 'Pregunta cómo fue',
+            body: `Antwork trae los números de cada publicación desde ${p} cada pocas horas, así que ${c} puede decirte qué funcionó y qué publicar después.`,
+            example: '¿Qué tal funcionó comparado con mis últimas cinco?',
+          },
     ],
     videoBandTitle: (c: string, p: string) => `Mira cómo se conecta ${c} con ${p}`,
     videoLength: (sec: number) => `Toda la configuración, en ${sec} segundos`,
@@ -1136,6 +1197,7 @@ const LABELS = {
     acceptsTitle: (p: string) => `Qué acepta ${p}`,
     mediaLabel: { image: 'Imágenes', video: 'Vídeo', gif: 'GIFs', document: 'Documentos' } as Record<string, string>,
     mediaValue: (ext: string, size: string) => `${ext}, hasta ${size}`,
+    capNote: (size: string) => `Límite de subida de Antwork; la plataforma admite hasta ${size}`,
     perPost: (n: number) => (n === 1 ? 'uno por publicación' : `hasta ${n} por publicación`),
     itemsLabel: 'Por publicación',
     itemsValue: (n: number) => `Hasta ${n} elementos`,
@@ -1147,12 +1209,16 @@ const LABELS = {
     plainNote: 'Los hashtags y enlaces cuentan para el límite.',
     optionsTitle: (c: string, p: string) => `Tres formas de que ${c} publique en ${p}`,
     optionsCols: ['Conector de Antwork', 'Una herramienta de automatización', 'Hacerlo tú'],
-    optionsRows: (c: string, isLinkedin: boolean, viaAppDirectory = false) => [
+    optionsRows: (c: string, platform: string, viaAppDirectory = false) => [
       ['Dónde lo pides', `En el chat de ${c}`, 'En un flujo que construyes', 'En tu propio código'],
       ['Configuración', viaAppDirectory ? `Conectarlo desde el directorio de apps de ${c} e iniciar sesión` : 'Pegar una URL e iniciar sesión', 'Diseñar un escenario por tarea', 'App de desarrollador, acceso a la API, hosting'],
       [
         'Escribe con tu voz',
-        isLinkedin ? 'A partir de lo que publicaste con él' : 'Lee tus publicaciones recientes',
+        readBack(platform) === 'none'
+          ? 'A partir de ejemplos que pegas'
+          : readBack(platform) === 'linkedin'
+            ? 'A partir de lo que publicaste con él'
+            : 'Lee tus publicaciones recientes',
         'Solo lo que conectes',
         'Solo lo que construyas',
       ],
@@ -1167,9 +1233,11 @@ const LABELS = {
     cantTitle: 'No puede',
     canItems: (platform: string): string[] => [
       'Redactar publicaciones en el chat y enseñártelas antes de que salga nada',
-      ...(platform === 'linkedin' ? [] : ['Escribir con la voz de tus publicaciones recientes en esa cuenta']),
+      ...(readBack(platform) === 'full' ? ['Escribir con la voz de tus publicaciones recientes en esa cuenta'] : []),
       'Publicar ya o programar, y mover o cancelar lo programado',
-      'Leer cómo rindieron tus propias publicaciones',
+      readBack(platform) === 'none'
+        ? 'Decirte si cada publicación salió, y por qué falló alguna'
+        : 'Leer cómo rindieron tus propias publicaciones',
       'Redactar la misma idea para cada una de tus otras cuentas conectadas',
     ],
     eyebrow: 'Automatiza',
@@ -1234,9 +1302,10 @@ function buildFaq(
   platformName: string,
   textLimit: number,
   leaf: LeafAngle,
-  viaAppDirectory = false
+  viaAppDirectory = false,
+  platform = ''
 ): FaqItem[] {
-  const base = baseFaq(l, clientName, platformName, textLimit, leaf.native, viaAppDirectory)
+  const base = baseFaq(l, clientName, platformName, textLimit, leaf.native, viaAppDirectory, platform)
   return [...base.slice(0, 2), ...leaf.faq, ...base.slice(2)]
 }
 
@@ -1246,8 +1315,10 @@ function baseFaq(
   platformName: string,
   textLimit: number,
   native: string,
-  viaAppDirectory = false
+  viaAppDirectory = false,
+  platform = ''
 ): FaqItem[] {
+  const history = readBack(platform)
   if (l === 'es') {
     return [
       // Primera a propósito. La página existe para responder "¿puede Claude
@@ -1284,7 +1355,12 @@ function baseFaq(
       },
       {
         question: `¿Suena el texto a IA?`,
-        answer: `Antwork le pasa al agente los posts recientes de esa cuenta, con lo que rindió cada uno, y el agente escribe igual. En ${platformName} eso incluye la longitud que el formato premia, hasta ${textLimit.toLocaleString('es-ES')} caracteres.`,
+        answer:
+          history === 'none'
+            ? `Escribe como los ejemplos que le das. ${platformName} aún no deja que Antwork lea tus publicaciones anteriores, así que pega uno o dos textos tuyos que te gusten y el agente sigue su tono y su extensión, hasta ${textLimit.toLocaleString('es-ES')} caracteres.`
+            : history === 'linkedin'
+              ? `Antwork le pasa al agente las publicaciones recientes de esa cuenta y el agente escribe igual: las de una Página de empresa, leídas de LinkedIn, o las que publicaste con Antwork en un perfil personal, porque LinkedIn no deja a las apps leer su historial. En ${platformName} eso incluye la longitud que el formato premia, hasta ${textLimit.toLocaleString('es-ES')} caracteres.`
+              : `Antwork le pasa al agente los posts recientes de esa cuenta, con lo que rindió cada uno, y el agente escribe igual. En ${platformName} eso incluye la longitud que el formato premia, hasta ${textLimit.toLocaleString('es-ES')} caracteres.`,
       },
     ]
   }
@@ -1323,7 +1399,12 @@ function baseFaq(
     },
     {
       question: 'Does the writing sound like AI?',
-      answer: `Antwork hands the agent that account's recent posts, along with how each performed, and the agent writes to match them. On ${platformName} that includes writing to the length the format rewards, up to ${textLimit.toLocaleString('en-US')} characters.`,
+      answer:
+        history === 'none'
+          ? `It writes like the examples you give it. ${platformName} does not let Antwork read your past posts yet, so paste a caption or two of yours that you like and the agent follows their tone and length, up to ${textLimit.toLocaleString('en-US')} characters.`
+          : history === 'linkedin'
+            ? `Antwork hands the agent that account's recent posts and the agent writes to match them: a Company Page's, read from LinkedIn, or for a personal profile the posts you published through Antwork, because LinkedIn does not let apps read a profile's history. On ${platformName} that includes writing to the length the format rewards, up to ${textLimit.toLocaleString('en-US')} characters.`
+            : `Antwork hands the agent that account's recent posts, along with how each performed, and the agent writes to match them. On ${platformName} that includes writing to the length the format rewards, up to ${textLimit.toLocaleString('en-US')} characters.`,
     },
   ]
 }

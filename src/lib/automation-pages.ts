@@ -49,6 +49,8 @@ import {
 import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { getPlatformConfig } from '@/components/socials/platform-data'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { MAX_VIDEO_PDF_UPLOAD_BYTES } from '@/lib/media/upload-limits'
+import { DAILY_POST_CAPS, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 
 export type AutomationLocale = 'en' | 'es'
 
@@ -301,6 +303,8 @@ export interface MediaRow {
   type: MediaType
   extensions: string
   maxSize: string
+  /** The platform's own ceiling in bytes, to compare with Antwork's upload limit. */
+  maxBytes: number
   maxItems: number
   /** Resolution / duration ceiling, already humanised. Empty when unspecified. */
   ceiling: string
@@ -391,6 +395,7 @@ export function getPlatformFacts(
         type,
         extensions: spec.extensions.join(', '),
         maxSize: spec.maxSizeHuman,
+        maxBytes: spec.maxSizeBytes,
         maxItems: spec.maxItemsPerPost,
         ceiling: humaniseCeiling(spec, locale),
       }
@@ -600,7 +605,7 @@ export interface ClientAngle {
    * here. `copyUrl` marks the step that asks for the MCP server URL.
    */
   guideSteps?: { title: string; body: string; copyUrl?: boolean }[]
-  /** Client-specific questions, rendered on the hub with FAQPage markup. */
+/** Client-specific questions, rendered on the hub with FAQPage markup. */
   faq?: { question: string; answer: string }[]
 }
 
@@ -1121,6 +1126,20 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   },
 }
 
+/* Numbers the LinkedIn and TikTok copy quotes, read from the rules the server enforces. */
+/** Antwork's own upload ceiling for a video or PDF, humanised ("1 GB"). */
+export const UPLOAD_CAP =
+  MAX_VIDEO_PDF_UPLOAD_BYTES >= 1024 ** 3
+    ? `${Math.round(MAX_VIDEO_PDF_UPLOAD_BYTES / 1024 ** 3)} GB`
+    : `${Math.round(MAX_VIDEO_PDF_UPLOAD_BYTES / 1024 ** 2)} MB`
+const LINKEDIN_MEDIA = getPlatformSpecs('linkedin')?.mediaTypes
+const LINKEDIN_PDF_SIZE = LINKEDIN_MEDIA?.document?.maxSizeHuman ?? ''
+const LINKEDIN_MAX_IMAGES = LINKEDIN_MEDIA?.image?.maxItemsPerPost ?? 1
+const TIKTOK_VIDEO = getPlatformSpecs('tiktok')?.mediaTypes.video
+const TIKTOK_MAX_MINUTES = Math.floor((TIKTOK_VIDEO?.maxDurationSeconds ?? 0) / 60)
+const TIKTOK_FORMATS = (TIKTOK_VIDEO?.extensions ?? []).map((e) => e.replace('.', '').toUpperCase())
+const TIKTOK_RATIOS = (TIKTOK_VIDEO?.aspectRatios ?? []).join(', ')
+
 export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAngle>> = {
   linkedin: {
     en: {
@@ -1135,8 +1154,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'LinkedIn accepts a document post — a PDF up to 100 MB that readers swipe through in the feed. Attach one and the agent posts it as a carousel. No other platform Antwork supports takes a document at all.',
         },
         {
-          title: 'A document can ride with images, video cannot',
-          body: 'You can attach a document alongside images, but images and video can never share a post. Ask for both and the agent has to split them, so it will tell you before it drafts rather than after it fails.',
+          title: 'A document post is the PDF alone',
+          body: `A document post carries one PDF and the text, nothing else: images attached to it are not sent. A regular post takes up to ${LINKEDIN_MAX_IMAGES} images or one video, never both, so a PDF, a photo set and a clip are three separate posts.`,
         },
         {
           title: 'Long actually works here',
@@ -1190,8 +1209,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'LinkedIn acepta publicaciones de documento: un PDF de hasta 100 MB que se desliza en el feed. Adjunta uno y el agente lo publica como carrusel. Ninguna otra plataforma compatible con Antwork acepta documentos.',
         },
         {
-          title: 'Un documento puede ir con imágenes, el vídeo no',
-          body: 'Puedes adjuntar un documento junto a imágenes, pero imágenes y vídeo nunca comparten publicación. Si pides ambos el agente tiene que separarlos, y te lo dice antes de redactar en lugar de después de fallar.',
+          title: 'Una publicación de documento es solo el PDF',
+          body: `Una publicación de documento lleva un PDF y el texto, nada más: las imágenes que le adjuntes no se envían. Una publicación normal admite hasta ${LINKEDIN_MAX_IMAGES} imágenes o un vídeo, nunca las dos cosas, así que un PDF, unas fotos y un vídeo son tres publicaciones distintas.`,
         },
         {
           title: 'Aquí lo largo sí funciona',
@@ -1678,7 +1697,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'The largest frame of any platform here',
-          body: 'Up to 4096 by 4096, the highest resolution ceiling Antwork will accept anywhere, with ten minutes of runtime at 4 GB. Nothing you export will be too detailed for it.',
+          body: `Up to 4096 by 4096, the highest resolution ceiling Antwork will accept anywhere, with up to ${TIKTOK_MAX_MINUTES} minutes of runtime. TikTok takes files up to 4 GB; Antwork's own upload limit is ${UPLOAD_CAP}, which still holds a ${TIKTOK_MAX_MINUTES}-minute 1080p export.`,
         },
         {
           title: 'More caption than the format suggests',
@@ -1686,7 +1705,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
       ],
       keyFacts: [
-        { title: 'Video posts', body: 'One video per post. Claude or ChatGPT writes the caption and hook.' },
+        { title: 'Video posts', body: `One video per post, up to ${UPLOAD_CAP}. Claude or ChatGPT writes the caption and hook.` },
         { title: 'Public, through Direct Post', body: 'You choose who can see each post, as TikTok requires.' },
       ],
       promptGroups: {
@@ -1701,9 +1720,9 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           'Move tomorrow\'s TikTok to Sunday.',
         ],
         learn: [
-          'How are my TikTok posts doing compared with last month?',
-          'Which of my recent TikToks got the most views?',
-          'Take the hook from my best TikTok and write three more like it.',
+          'Did my last TikTok go out? If not, tell me why.',
+          'Show me every TikTok I posted through Antwork this month.',
+          'Here are two captions I like. Write the next three in that style.',
         ],
       },
       cannot: [
@@ -1711,14 +1730,16 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Browse the For You feed',
         'Follow, like or comment on other accounts',
         'Send direct messages',
+        'Delete a video once it is live',
+        'Read views or likes yet (TikTok is reviewing the permission)',
         'Post anything you have not approved',
       ],
       card: { who: 'Public, through Direct Post', posts: 'Video posts' },
       prompts: [
-        'Write a TikTok caption for this video in my voice, with a hook in the first line.',
-        'Schedule this TikTok for Friday evening and tell me why that slot.',
-        'Take the hook from my best TikTok and write three more like it.',
-        'How are my TikTok posts doing compared to last month?',
+        'Write a TikTok caption for this video, with a hook in the first line.',
+        'Schedule this TikTok for Friday at 6pm.',
+        'Give me three opening hooks for this TikTok and pick the strongest.',
+        'Did my last TikTok go out? If not, tell me why.',
       ],
     },
     es: {
@@ -1738,7 +1759,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'El fotograma más grande de todas las de aquí',
-          body: 'Hasta 4096 por 4096, el tope de resolución más alto que Antwork acepta en ningún sitio, con diez minutos de duración y 4 GB. Nada de lo que exportes le va a resultar demasiado detallado.',
+          body: `Hasta 4096 por 4096, el tope de resolución más alto que Antwork acepta en ningún sitio, con hasta ${TIKTOK_MAX_MINUTES} minutos de duración. TikTok acepta archivos de hasta 4 GB; el límite de subida de Antwork es ${UPLOAD_CAP}, que da de sobra para ${TIKTOK_MAX_MINUTES} minutos en 1080p.`,
         },
         {
           title: 'Más pie del que parece',
@@ -1746,7 +1767,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
       ],
       keyFacts: [
-        { title: 'Publicaciones de vídeo', body: 'Un vídeo por publicación. El asistente escribe el texto y el gancho.' },
+        { title: 'Publicaciones de vídeo', body: `Un vídeo por publicación, de hasta ${UPLOAD_CAP}. El asistente escribe el texto y el gancho.` },
         { title: 'En público, con Direct Post', body: 'Tú eliges quién ve cada publicación, como exige TikTok.' },
       ],
       promptGroups: {
@@ -1761,9 +1782,9 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           'Pasa el TikTok de mañana al domingo.',
         ],
         learn: [
-          '¿Cómo van mis TikToks frente al mes pasado?',
-          '¿Cuál de mis TikToks recientes tuvo más visualizaciones?',
-          'Coge el gancho de mi mejor TikTok y escribe tres más parecidos.',
+          '¿Salió mi último TikTok? Si no, dime por qué.',
+          'Enséñame todos los TikToks que publiqué con Antwork este mes.',
+          'Estos son dos textos que me gustan. Escribe los tres siguientes en ese estilo.',
         ],
       },
       cannot: [
@@ -1771,14 +1792,16 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Navegar por el feed Para ti',
         'Seguir, dar me gusta o comentar en otras cuentas',
         'Enviar mensajes directos',
+        'Borrar un vídeo ya publicado',
+        'Leer visualizaciones o me gusta todavía (TikTok está revisando el permiso)',
         'Publicar nada que no hayas aprobado',
       ],
       card: { who: 'En público, con Direct Post', posts: 'Publicaciones de vídeo' },
       prompts: [
-        'Escribe un pie de TikTok para este vídeo con mi voz y un gancho en la primera línea.',
-        'Programa este TikTok para el viernes por la tarde y dime por qué esa franja.',
-        'Coge el gancho de mi mejor TikTok y escribe tres más en esa línea.',
-        '¿Cómo van mis publicaciones de TikTok comparadas con el mes pasado?',
+        'Escribe un pie de TikTok para este vídeo con un gancho en la primera línea.',
+        'Programa este TikTok para el viernes a las 18:00.',
+        'Dame tres ganchos de apertura para este TikTok y elige el mejor.',
+        '¿Salió mi último TikTok? Si no, dime por qué.',
       ],
     },
   },
@@ -1973,6 +1996,16 @@ const LEAF_OCT10_UPDATED = '2026-10-10'
  * connect Claude to LinkedIn for free?".
  */
 const LEAF_OCT12_UPDATED = '2026-10-12'
+/**
+ * Claude x LinkedIn and Claude x TikTok, deepened 2026-10-21 to the standard of
+ * the Claude x YouTube leaf (the template for the
+ * others): price-first snippet, the self-hosted alternative named in
+ * the answer, and FAQ on the mechanics people ask about (formats, settings,
+ * limits, what is not possible yet). Every number below is read from the
+ * rules the publisher and the daily cap enforce.
+ */
+const LEAF_OCT21_UPDATED = '2026-10-21'
+
 
 /**
  * Keyed `<client>/<platform>`, one entry per `AUTOMATION_LEAF_PAGES` pair.
@@ -1982,9 +2015,12 @@ const LEAF_OCT12_UPDATED = '2026-10-12'
 export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
   'claude-desktop/linkedin': {
     en: {
-      title: 'LinkedIn Connector for Claude: Post to LinkedIn From Claude | Antwork',
+      // Retitled 2026-10-21 to the YouTube leaf's shape: the query names first
+      // (`linkedin mcp`, `claude linkedin connector`), then the price, the
+      // usual follow-up question.
+      title: 'LinkedIn MCP & Connector for Claude, Free to Start | Antwork',
       description:
-        'Yes, Claude can post to LinkedIn. Antwork is a LinkedIn connector for Claude: paste one URL, approve LinkedIn once over OAuth, and Claude drafts, schedules and publishes to your profile or Company Page. No API key, no browser extension.',
+        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: Claude drafts, schedules and publishes to your LinkedIn profile or Company Page via LinkedIn's API.`,
       h1: ['Post to LinkedIn from', 'Claude', ''],
       subhead:
         'Claude drafts your next LinkedIn post in the chat, shows it to you, and schedules or publishes it to your profile or Company Page once you approve. No copying drafts between tabs.',
@@ -2002,7 +2038,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `and reads the engagement on posts you own. It does not comment or reply, search ` +
         `or scrape profiles, enrich leads, send connection requests, or send direct messages.`,
       native:
-        'Anthropic does not publish a first-party LinkedIn connector, but Claude supports custom connectors over MCP and Antwork is one. You add it from Claude\'s own connector settings and its tools become available like any other: no browser extension, no API key, and no intermediate workflow to maintain.',
+        `Neither Anthropic nor LinkedIn publishes a LinkedIn connector or MCP server for Claude, so every option is ` +
+        `third-party. Most LinkedIn MCP servers on GitHub either drive your logged-in browser session, which ` +
+        `LinkedIn's User Agreement prohibits, or need you to register your own LinkedIn developer app and paste ` +
+        `its token. Antwork is hosted on LinkedIn's official API instead: you add it from Claude's connector ` +
+        `settings, approve LinkedIn on its own consent screen, and its tools appear like any other.`,
       faq: [
         {
           question: 'Is there a LinkedIn connector for Claude?',
@@ -2056,14 +2096,46 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `open your inbox or your direct messages, and it cannot look up anyone else's profile. You can ` +
             `revoke the connection from LinkedIn at any time and the token stops working immediately.`,
         },
-    
+        {
+          question: 'Can Claude post a PDF carousel to LinkedIn?',
+          answer:
+            `Yes. Attach a PDF and Antwork publishes it as a LinkedIn document post, the carousel readers swipe ` +
+            `through in the feed, up to ${LINKEDIN_PDF_SIZE}. A document post is the PDF and your text only, so ` +
+            `post images separately: a regular post takes up to ${LINKEDIN_MAX_IMAGES} images, or one video, ` +
+            `never both.`,
+        },
+        {
+          question: 'Can Claude tag people or Company Pages in a LinkedIn post?',
+          answer:
+            `Yes, when Antwork has their LinkedIn ID. A mention goes out as a real LinkedIn tag when the post ` +
+            `carries the person's or Page's LinkedIn URN; give Claude the URN and it attaches the tag, and in the ` +
+            `Antwork composer typing @ offers the accounts connected to your workspace. A name without an ID is ` +
+            `posted as plain text, and a PDF document post carries no tags.`,
+        },
+        {
+          question: 'Does Claude read my past LinkedIn posts to match my voice?',
+          answer:
+            `For a Company Page, yes: Antwork reads the Page's recent posts from LinkedIn and Claude writes to ` +
+            `match them. For a personal profile, LinkedIn does not let apps read your post history, so Claude ` +
+            `learns from the posts you publish through Antwork. Until there are some, paste two or three posts ` +
+            `you like into the chat and Claude follows those.`,
+        },
+        {
+          question: 'How many LinkedIn posts can Claude schedule?',
+          answer:
+            `On the free plan, each LinkedIn account can publish up to ${DAILY_POST_CAPS.free.linkedin} posts in ` +
+            `any 24 hours, with up to ${QUEUED_POST_CAPS.free} waiting on the calendar. Each post can run to ` +
+            `${PLATFORM_TEXT_LIMITS.linkedin.toLocaleString('en-US')} characters. Antwork publishes at the time ` +
+            `you gave Claude, whether or not the chat is still open, and you can move or cancel a scheduled post ` +
+            `from the chat or the web app.`,
+        },
       ],
-      updated: LEAF_OCT12_UPDATED,
+      updated: LEAF_OCT21_UPDATED,
     },
     es: {
-      title: 'Conector de LinkedIn para Claude: publica en LinkedIn desde Claude | Antwork',
+      title: 'MCP y conector de LinkedIn para Claude, gratis | Antwork',
       description:
-        'Sí, Claude puede publicar en LinkedIn. Antwork es un conector de LinkedIn para Claude: pegas una URL, apruebas LinkedIn una vez por OAuth y Claude redacta, programa y publica en tu perfil o tu Página de empresa. Sin clave de API ni extensión.',
+        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: Claude redacta, programa y publica en tu perfil o Página de empresa de LinkedIn con su API oficial.`,
       h1: ['Publica en LinkedIn desde', 'Claude', ''],
       subhead:
         'Claude redacta tu próxima publicación de LinkedIn en el chat, te la enseña y la programa o publica en tu perfil o tu Página de empresa cuando la apruebas. Sin copiar borradores entre pestañas.',
@@ -2081,7 +2153,12 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `engagement de las publicaciones que son tuyas. No comenta ni responde, no busca ` +
         `ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.`,
       native:
-        'Anthropic no publica un conector propio de LinkedIn, pero Claude admite conectores personalizados sobre MCP y Antwork es uno. Lo añades desde los ajustes de conectores de Claude y sus herramientas quedan disponibles como las demás: sin extensión de navegador, sin clave de API y sin un flujo intermedio que mantener.',
+        `Ni Anthropic ni LinkedIn publican un conector o servidor MCP de LinkedIn para Claude, así que todas las ` +
+        `opciones son de terceros. La mayoría de servidores MCP de LinkedIn en GitHub manejan tu sesión abierta ` +
+        `del navegador, algo que prohíbe el Acuerdo de Usuario de LinkedIn, o te piden registrar tu propia app de ` +
+        `desarrollador de LinkedIn y pegar su token. Antwork, en cambio, está alojado sobre la API oficial de ` +
+        `LinkedIn: lo añades desde los ajustes de conectores de Claude, apruebas LinkedIn en su propia pantalla ` +
+        `de consentimiento y sus herramientas aparecen como las demás.`,
       faq: [
         {
           question: '¿Existe un conector de LinkedIn para Claude?',
@@ -2136,9 +2213,42 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `nadie más. Puedes revocar la conexión desde LinkedIn cuando quieras y el token deja de funcionar ` +
             `al instante.`,
         },
-    
+        {
+          question: '¿Puede Claude publicar un carrusel en PDF en LinkedIn?',
+          answer:
+            `Sí. Adjunta un PDF y Antwork lo publica como publicación de documento de LinkedIn, el carrusel que ` +
+            `se desliza en el feed, de hasta ${LINKEDIN_PDF_SIZE}. Una publicación de documento lleva solo el PDF ` +
+            `y tu texto, así que las imágenes van aparte: una publicación normal admite hasta ` +
+            `${LINKEDIN_MAX_IMAGES} imágenes o un vídeo, nunca las dos cosas.`,
+        },
+        {
+          question: '¿Puede Claude etiquetar a personas o Páginas de empresa en LinkedIn?',
+          answer:
+            `Sí, cuando Antwork tiene su identificador de LinkedIn. Una mención sale como etiqueta real de ` +
+            `LinkedIn cuando la publicación lleva el URN de LinkedIn de esa persona o Página; dale el URN a ` +
+            `Claude y añade la etiqueta, y en el editor de Antwork, al escribir @, te ofrece las cuentas ` +
+            `conectadas a tu espacio. Un nombre sin identificador se publica como texto normal, y una publicación ` +
+            `de documento en PDF no lleva etiquetas.`,
+        },
+        {
+          question: '¿Lee Claude mis publicaciones anteriores de LinkedIn para imitar mi voz?',
+          answer:
+            `En una Página de empresa, sí: Antwork lee de LinkedIn las publicaciones recientes de la Página y ` +
+            `Claude escribe en esa línea. En un perfil personal, LinkedIn no deja que las apps lean tu historial, ` +
+            `así que Claude aprende de las publicaciones que haces a través de Antwork. Mientras no haya ninguna, ` +
+            `pega en el chat dos o tres publicaciones que te gusten y Claude las sigue.`,
+        },
+        {
+          question: '¿Cuántas publicaciones de LinkedIn puede programar Claude?',
+          answer:
+            `En el plan gratuito, cada cuenta de LinkedIn puede publicar hasta ${DAILY_POST_CAPS.free.linkedin} ` +
+            `veces en 24 horas, con hasta ${QUEUED_POST_CAPS.free} publicaciones esperando en el calendario. ` +
+            `Cada una puede llegar a ${PLATFORM_TEXT_LIMITS.linkedin.toLocaleString('es-ES')} caracteres. ` +
+            `Antwork publica a la hora que le diste a Claude, aunque el chat ya esté cerrado, y puedes mover o ` +
+            `cancelar una publicación programada desde el chat o la app web.`,
+        },
       ],
-      updated: LEAF_OCT12_UPDATED,
+      updated: LEAF_OCT21_UPDATED,
     },
   },
   'claude-desktop/instagram': {
@@ -2295,18 +2405,20 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
   },
   'claude-desktop/tiktok': {
     en: {
-      title: 'Claude TikTok Connector: Post to TikTok From Claude, Publicly | Antwork',
+      // Retitled 2026-10-21 to the YouTube leaf's shape: `tiktok mcp` first,
+      // then the public-posting angle and the price.
+      title: 'TikTok MCP for Claude: Public Posts, Free to Start | Antwork',
       description:
-        'Yes, Claude can post to TikTok, and the posts can be public. Antwork is a TikTok-audited app: connect TikTok once over its own login and Claude writes captions, schedules and publishes your videos from the chat.',
+        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: Claude writes the caption and posts your video to TikTok, public included, via an audited app.`,
       h1: ['Post to TikTok from', 'Claude', ''],
       subhead:
         'Claude writes the caption and the hook for your video, you choose who can see it, and it goes out now or on schedule from the chat, publicly, through TikTok\'s Direct Post API.',
       answer:
-        'Yes. Claude can post to TikTok through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect TikTok once on TikTok\'s own login screen, and from then on Claude writes the caption and hook, schedules and publishes your videos from inside the conversation. Antwork uses TikTok\'s official Content Posting API as an app that has passed TikTok\'s audit, which matters here: TikTok restricts apps that have not passed it to private posts, so many do-it-yourself TikTok setups for Claude can only post videos that nobody else can see.',
+        'Yes. Claude can post to TikTok through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect TikTok once on TikTok\'s own login screen, and from then on Claude writes the caption and hook, schedules and publishes your videos from inside the conversation. Antwork posts through its own TikTok app on TikTok\'s Direct Post API, and that matters here: TikTok limits unaudited apps to private posts, so a do-it-yourself TikTok MCP server on your own developer app can only post videos that nobody else can see.',
       boundary:
-        'Antwork publishes and schedules videos to your own TikTok account and reads the engagement on your own posts. It does not make or edit the video, browse the For You feed, follow, like or comment on other accounts, or send direct messages.',
+        'Antwork publishes and schedules videos to your own TikTok account. It does not make or edit the video, post photo carousels, send drafts to your TikTok inbox, delete a video once it is live, browse the For You feed, follow, like or comment on other accounts, or send direct messages. TikTok view and like counts are not available yet.',
       native:
-        'Claude does not post to TikTok on its own, and Anthropic does not ship a TikTok connector. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other. Because Antwork\'s TikTok app is audited, the audience options TikTok offers your account include public, not only private.',
+        'Claude does not post to TikTok on its own, and Anthropic does not ship a TikTok connector. TikTok\'s own MCP server, from TikTok for Business, runs ads rather than organic posts. The open-source TikTok MCP servers on GitHub run on your own TikTok developer app, and TikTok limits an unaudited app to private posts. Antwork is hosted on its own TikTok app instead: you add it from Claude\'s connector settings, sign in with TikTok, and the audience options TikTok offers your account include public.',
       faq: [
         {
           question: 'Can Claude post to TikTok?',
@@ -2319,9 +2431,37 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'They can be. Antwork has passed TikTok\'s audit, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so you pick it in Antwork, from the settings link Claude gives you with the draft, before it goes out.',
         },
         {
+          question: 'Do I need a TikTok developer account or API key?',
+          answer:
+            'No. A self-hosted TikTok MCP server needs your own TikTok developer app, its client key and secret, and TikTok\'s audit before anything you post can be public. Antwork already runs its own TikTok app, so you only sign in with the TikTok account you post from and approve the permissions it asks for.',
+        },
+        {
+          question: 'What can I set on a TikTok post?',
+          answer:
+            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. You set them in Antwork from the settings link Claude gives you with the draft. Claude cannot choose them for you.',
+        },
+        {
+          question: 'How long can a TikTok video be?',
+          answer:
+            `Up to ${TIKTOK_MAX_MINUTES} minutes, or less if TikTok allows your account less: Antwork asks TikTok ` +
+            `for your account's own maximum before it posts. The file can be up to ${UPLOAD_CAP}, Antwork's upload ` +
+            `limit, in ${TIKTOK_FORMATS.join(', ')}, at ${TIKTOK_RATIOS}. The caption can run to ` +
+            `${PLATFORM_TEXT_LIMITS.tiktok.toLocaleString('en-US')} characters.`,
+        },
+        {
           question: 'Can Claude make the TikTok video for me?',
           answer:
             'No. Claude writes the caption, the hook and the hashtags; the video is yours. Attach it on the post Claude drafts, or pick one already in your Antwork media library.',
+        },
+        {
+          question: 'Can Claude see how my TikToks performed?',
+          answer:
+            'Not yet. Reading views, likes and your past videos needs two more TikTok permissions, and TikTok is still reviewing Antwork\'s request for them. Until then Claude can draft, schedule and publish, and tell you whether each post went out, but not how it did. It also cannot read your earlier TikToks, so paste a caption or two you like and Claude will match them.',
+        },
+        {
+          question: 'Can Claude delete a TikTok after it is posted?',
+          answer:
+            'No. TikTok\'s API gives apps no way to delete a video, so a live TikTok is removed in the TikTok app. A draft or a scheduled post that has not gone out yet can be deleted from the chat.',
         },
         {
           question: 'How do I set up Claude for TikTok?',
@@ -2329,21 +2469,21 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect TikTok. TikTok\'s own login opens; approve it and Claude can draft and post from then on. The free Claude plan allows one custom connector.',
         },
       ],
-      updated: LEAF_ADDED_UPDATED,
+      updated: LEAF_OCT21_UPDATED,
     },
     es: {
-      title: 'Conector de TikTok para Claude: publica en TikTok desde Claude, en público | Antwork',
+      title: 'MCP de TikTok para Claude: en público y gratis | Antwork',
       description:
-        'Sí, Claude puede publicar en TikTok, y en público. Antwork es una app auditada por TikTok: conecta TikTok una vez con su propio inicio de sesión y Claude escribe los textos, programa y publica tus vídeos desde el chat.',
+        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: Claude escribe el texto y publica tu vídeo en TikTok, también en público, con una app auditada.`,
       h1: ['Publica en TikTok desde', 'Claude', ''],
       subhead:
         'Claude escribe el texto y el gancho de tu vídeo, tú eliges quién puede verlo y sale ahora o programado desde el chat, en público, a través de la API Direct Post de TikTok.',
       answer:
-        'Sí. Claude puede publicar en TikTok a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok, y a partir de ahí Claude escribe el texto y el gancho, programa y publica tus vídeos desde la conversación. Antwork usa la API oficial de publicación de TikTok como app que ha pasado la auditoría de TikTok, y eso importa: TikTok limita a las apps que no la han pasado a publicaciones privadas, así que muchas configuraciones caseras de TikTok para Claude solo pueden publicar vídeos que no ve nadie más.',
+        'Sí. Claude puede publicar en TikTok a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok, y a partir de ahí Claude escribe el texto y el gancho, programa y publica tus vídeos desde la conversación. Antwork publica con su propia app de TikTok sobre la API Direct Post de TikTok, y eso importa: TikTok limita a publicaciones privadas a las apps sin auditar, así que un servidor MCP de TikTok casero, con tu propia app de desarrollador, solo puede publicar vídeos que no ve nadie más.',
       boundary:
-        'Antwork publica y programa vídeos en tu propia cuenta de TikTok y lee el engagement de tus propias publicaciones. No crea ni edita el vídeo, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos.',
+        'Antwork publica y programa vídeos en tu propia cuenta de TikTok. No crea ni edita el vídeo, no publica carruseles de fotos, no envía borradores a tu bandeja de TikTok, no borra un vídeo ya publicado, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos. Las visualizaciones y los me gusta de TikTok aún no están disponibles.',
       native:
-        'Claude no publica en TikTok por sí solo, y Anthropic no ofrece un conector de TikTok. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás. Como la app de TikTok de Antwork está auditada, las opciones de audiencia que TikTok ofrece a tu cuenta incluyen la pública, no solo la privada.',
+        'Claude no publica en TikTok por sí solo, y Anthropic no ofrece un conector de TikTok. El servidor MCP propio de TikTok, de TikTok for Business, gestiona anuncios, no publicaciones orgánicas. Los servidores MCP de TikTok de código abierto en GitHub funcionan con tu propia app de desarrollador de TikTok, y TikTok limita a publicaciones privadas a una app sin auditar. Antwork, en cambio, está alojado sobre su propia app de TikTok: lo añades desde los ajustes de conectores de Claude, inicias sesión con TikTok y las opciones de audiencia que TikTok ofrece a tu cuenta incluyen la pública.',
       faq: [
         {
           question: '¿Puede Claude publicar en TikTok?',
@@ -2353,7 +2493,25 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Serán públicas mis publicaciones de TikTok?',
           answer:
-            'Pueden serlo. Antwork ha pasado la auditoría de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que la eliges en la publicación que redacta Claude antes de que salga.',
+            'Pueden serlo. Antwork ha pasado la auditoría de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que la eliges en Antwork, desde el enlace de ajustes que te da Claude con el borrador, antes de que salga.',
+        },
+        {
+          question: '¿Necesito una cuenta de desarrollador de TikTok o una clave de API?',
+          answer:
+            'No. Un servidor MCP de TikTok autoalojado necesita tu propia app de desarrollador de TikTok, su clave y su secreto de cliente, y pasar la auditoría de TikTok antes de que lo que publiques pueda ser público. Antwork ya tiene su propia app de TikTok, así que solo inicias sesión con la cuenta de TikTok desde la que publicas y apruebas los permisos que pide.',
+        },
+        {
+          question: '¿Qué puedo ajustar en una publicación de TikTok?',
+          answer:
+            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. Los ajustas en Antwork desde el enlace de ajustes que te da Claude con el borrador. Claude no puede elegirlos por ti.',
+        },
+        {
+          question: '¿Cuánto puede durar un vídeo de TikTok?',
+          answer:
+            `Hasta ${TIKTOK_MAX_MINUTES} minutos, o menos si TikTok permite menos a tu cuenta: Antwork le pregunta a ` +
+            `TikTok el máximo de tu cuenta antes de publicar. El archivo puede pesar hasta ${UPLOAD_CAP}, el límite ` +
+            `de subida de Antwork, en ${TIKTOK_FORMATS.join(', ')}, con formato ${TIKTOK_RATIOS}. El texto puede ` +
+            `llegar a ${PLATFORM_TEXT_LIMITS.tiktok.toLocaleString('es-ES')} caracteres.`,
         },
         {
           question: '¿Puede Claude hacer el vídeo de TikTok por mí?',
@@ -2361,12 +2519,22 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'No. Claude escribe el texto, el gancho y los hashtags; el vídeo es tuyo. Adjúntalo en la publicación que redacta Claude o elige uno que ya tengas en tu biblioteca de medios de Antwork.',
         },
         {
+          question: '¿Puede Claude ver qué tal han ido mis TikToks?',
+          answer:
+            'Todavía no. Leer visualizaciones, me gusta y tus vídeos anteriores requiere dos permisos más de TikTok, y TikTok aún está revisando la solicitud de Antwork. Hasta entonces Claude puede redactar, programar y publicar, y decirte si cada publicación salió, pero no cómo funcionó. Tampoco puede leer tus TikToks anteriores, así que pega uno o dos textos que te gusten y Claude los imitará.',
+        },
+        {
+          question: '¿Puede Claude borrar un TikTok ya publicado?',
+          answer:
+            'No. La API de TikTok no deja que las apps borren vídeos, así que un TikTok publicado se borra desde la app de TikTok. Un borrador o una publicación programada que aún no ha salido sí se puede borrar desde el chat.',
+        },
+        {
           question: '¿Cómo configuro Claude para TikTok?',
           answer:
             'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte TikTok. Se abre el propio inicio de sesión de TikTok; apruébalo y Claude podrá redactar y publicar desde entonces. El plan gratuito de Claude permite un conector personalizado.',
         },
       ],
-      updated: LEAF_ADDED_UPDATED,
+      updated: LEAF_OCT21_UPDATED,
     },
   },
   'claude-desktop/youtube': {
