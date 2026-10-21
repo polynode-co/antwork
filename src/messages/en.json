@@ -8107,7 +8107,6 @@
       "sections": {
         "product": "Product",
         "features": "Features",
-        "solutions": "Who it's for",
         "platforms": "Platforms",
         "agents": "Agents",
         "company": "Company",
@@ -8142,11 +8141,6 @@
           "analytics": "Analytics",
           "workspaces": "Workspaces"
         },
-        "solutions": {
-          "agencies": "Agencies",
-          "businesses": "Businesses",
-          "contentCreators": "Content creators"
-        },
         "tools": {
           "all": "All tools",
           "characterCounter": "Character counter",
@@ -8156,16 +8150,16 @@
         },
         "freeTools": "Free tools",
         "guides": {
-          "claudeLinkedin": "Post to LinkedIn from Claude",
-          "claudeInstagram": "Post to Instagram from Claude",
-          "claudeFacebook": "Post to Facebook from Claude",
-          "claudeTiktok": "Post to TikTok from Claude",
-          "claudeYoutube": "Post to YouTube from Claude",
-          "claudeX": "Post to X from Claude",
-          "chatgptLinkedin": "Post to LinkedIn from ChatGPT",
-          "chatgptInstagram": "Post to Instagram from ChatGPT",
-          "chatgptX": "Post to X from ChatGPT",
-          "chatgptFacebook": "Post to Facebook from ChatGPT"
+          "claudeLinkedin": "LinkedIn × Claude",
+          "claudeInstagram": "Instagram × Claude",
+          "claudeFacebook": "Facebook × Claude",
+          "claudeTiktok": "TikTok × Claude",
+          "claudeYoutube": "YouTube × Claude",
+          "claudeX": "X × Claude",
+          "chatgptLinkedin": "LinkedIn × ChatGPT",
+          "chatgptInstagram": "Instagram × ChatGPT",
+          "chatgptX": "X × ChatGPT",
+          "chatgptFacebook": "Facebook × ChatGPT"
         },
         "linkedinMcpServers": "LinkedIn MCP servers",
         "xMcpServers": "X (Twitter) MCP servers",
@@ -9510,46 +9504,6 @@
     },
     "mcpCallout": "Would rather drive Antwork from Claude or ChatGPT? That needs no key: add `https://api.antwork.io/mcp` as a connector in Claude, or connect Antwork from ChatGPT's app directory. The MCP server page has the steps for each client.",
     "chatgptListing": "Antwork in the ChatGPT plugin directory"
-  },
-  "solutionLinks": {
-    "siblingsTitle": "Explore related solutions",
-    "featuresTitle": "Relevant features",
-    "solutions": {
-      "agencies": {
-        "title": "For agencies",
-        "description": "Running social for clients rather than for yourself? One workspace per client, each account drafting in the voice of its own recent posts."
-      },
-      "businesses": {
-        "title": "For businesses",
-        "description": "Running one brand rather than a whole roster? A week of posts in one sitting."
-      },
-      "contentCreators": {
-        "title": "For content creators",
-        "description": "Posting as yourself? Turn what you already published into next week, in your own voice."
-      }
-    },
-    "features": {
-      "aiContent": {
-        "title": "AI drafting",
-        "description": "Your AI helps you research, draft and polish posts in the chat you already use. You keep the final say."
-      },
-      "analytics": {
-        "title": "Analytics",
-        "description": "Ask your assistant how a post did, and get impressions, engagement and reach per account."
-      },
-      "scheduling": {
-        "title": "Scheduling",
-        "description": "What the queue looks like once a week of posts is in it."
-      },
-      "voiceProfiles": {
-        "title": "Voice profiles",
-        "description": "How a voice gets learned from published posts instead of described in a prompt."
-      },
-      "workspaces": {
-        "title": "Workspaces",
-        "description": "One workspace per brand or client, each with its own accounts, voice and calendar."
-      }
-    }
   },
   "home": {
     "title": "Home",

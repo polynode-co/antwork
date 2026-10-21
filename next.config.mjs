@@ -528,34 +528,18 @@ const nextConfig = {
       // The /solutions index is gone: it was a hub with three cards and no
       // content of its own, and the landing section at /#use-cases now does
       // that job in the page people actually land on. Same move as /features.
+      // The /solutions pages are gone too (2026-10-21): their audiences are not the ones the
+      // landing leads with. Every /solutions URL, including the older
+      // community-managers and startups ones, goes straight to the landing's
+      // "Who it's for", so nothing chains.
       {
-        source: '/solutions',
-        destination: '/#use-cases',
+        source: '/solutions/:path*',
+        destination: '/#who-its-for',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/solutions',
-        destination: '/:locale/#use-cases',
-        permanent: true,
-      },
-      {
-        source: '/solutions/community-managers',
-        destination: '/solutions/agencies',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/solutions/community-managers',
-        destination: '/:locale/solutions/agencies',
-        permanent: true,
-      },
-      {
-        source: '/solutions/startups',
-        destination: '/solutions/businesses',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/solutions/startups',
-        destination: '/:locale/solutions/businesses',
+        source: '/:locale(en|es)/solutions/:path*',
+        destination: '/:locale/#who-its-for',
         permanent: true,
       },
       {
