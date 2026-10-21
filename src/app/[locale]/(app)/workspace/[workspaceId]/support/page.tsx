@@ -10,7 +10,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { SupportNote } from '@/components/posts/dialogs/post-details/support-note'
-import { PageShell } from '@/components/ui/app-page'
+import { PageHeader, PageShell } from '@/components/ui/app-page'
 import { raisedClass } from '@/components/ui/raised-button'
 import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 import { buildNeeds } from '@/lib/home/overview'
@@ -125,17 +125,12 @@ export default function SupportPage() {
 
   return (
     <PageShell bleed>
-      <header className="shrink-0 flex items-center px-4 sm:px-8 py-[18px] border-b border-[#D8D3C9]">
-        <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">{t('title')}</h1>
-      </header>
+      <div className="shrink-0 px-4 sm:px-6 md:px-10 pt-6 md:pt-8">
+        <PageHeader look="landing" eyebrow={t('eyebrow')} title={t('heading')} description={t('intro')} />
+      </div>
 
       <div className="flex-1 min-h-0 overflow-auto">
         <div className="mx-auto w-full max-w-[1180px] px-4 sm:px-8 py-7 flex flex-col gap-6">
-          <div className="flex flex-col gap-1.5">
-            <h2 className="font-sans text-[24px] font-bold tracking-[-0.01em] text-ink">{t('heading')}</h2>
-            <p className="max-w-[620px] font-sans text-[14px] leading-[1.5] text-ink-soft">{t('intro')}</p>
-          </div>
-
           <section aria-labelledby="support-checks" className={homeCard}>
             <div className={homeCardHead}>
               <h2 id="support-checks" className={homeCardTitle}>

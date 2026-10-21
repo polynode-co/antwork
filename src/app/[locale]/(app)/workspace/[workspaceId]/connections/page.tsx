@@ -9,7 +9,7 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { SocialsTab } from '@/components/workspace/socials-tab'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { PageShell } from '@/components/ui/app-page'
+import { PageShell, PageHeader } from '@/components/ui/app-page'
 import { OnboardingQuestionnaire } from '@/components/onboarding/onboarding-questionnaire'
 import { ClaudeSkillStrip } from '@/components/connections/claude-skill-strip'
 import { SetupCompletePrompt } from '@/components/onboarding/setup-complete-prompt'
@@ -355,37 +355,36 @@ export default function ConnectionsPage() {
   return (
     <PageShell bleed>
       <div ref={scrollerRef} className="flex-1 min-h-0 overflow-auto">
-        <div className="mx-auto w-full max-w-[1120px] px-4 sm:px-6 md:px-10 pt-8 pb-12 flex flex-col gap-9">
-          <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-col gap-2.5">
-              <span className="font-mono text-[10.5px] tracking-[0.14em] uppercase text-ink-muted">[{t('title')}]</span>
-              <h1 className="font-ibm-plex text-[30px] md:text-[36px] font-light leading-[1.1] tracking-[-0.02em] text-ink">
-                {t('header.title')}
-              </h1>
-              <p className="font-sans text-[14.5px] leading-[1.5] text-ink-soft max-w-[620px]">{t('header.sub')}</p>
-            </div>
-            <div className="flex items-center gap-2.5 shrink-0">
-              {/* New tab: this is the onboarding page, and a reader who leaves it
-                  for the docs in the same tab rarely finds the way back. */}
-              <Link
-                href="/docs/mcp"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden sm:inline-flex items-center gap-2 px-3 py-[9px] border border-rule bg-white font-sans text-[13px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
-              >
-                <BookOpen className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />
-                {t('docs')}
-              </Link>
-              <button
-                type="button"
-                onClick={() => goToPicker('topbar')}
-                className="inline-flex items-center gap-2 bg-flame px-4 py-[9px] font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
-              >
-                <Plus className="w-3.5 h-3.5 shrink-0" />
-                {t('connect')}
-              </button>
-            </div>
-          </header>
+        <div className="w-full max-w-[1200px] px-4 sm:px-6 md:px-10 pt-6 md:pt-8 pb-12 flex flex-col gap-9">
+          <PageHeader
+            look="landing"
+            eyebrow={t('title')}
+            title={t('header.title')}
+            description={t('header.sub')}
+            actions={
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {/* New tab: this is the onboarding page, and a reader who leaves it
+                      for the docs in the same tab rarely finds the way back. */}
+                  <Link
+                    href="/docs/mcp"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hidden sm:inline-flex items-center gap-2 px-3 py-[9px] border border-rule bg-white font-sans text-[13px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
+                  >
+                    <BookOpen className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />
+                    {t('docs')}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => goToPicker('topbar')}
+                    className="inline-flex items-center gap-2 bg-flame px-4 py-[9px] font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
+                  >
+                    <Plus className="w-3.5 h-3.5 shrink-0" />
+                    {t('connect')}
+                  </button>
+                </div>
+            }
+          />
 
           {/* Setup is done and nothing is drafted: the next step is in the
               AI, so say what to ask it, above the sections that are finished. */}
