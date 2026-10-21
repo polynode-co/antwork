@@ -47,7 +47,6 @@ export const INTL_SCOPES = {
   featuresAiContent: [],
   featuresScheduling: ['aiNative.calendarDemo'],
   pricing: ['aiNative.pricingPage'],
-  solutions: ['solutionLinks'],
   login: ['aiNative.hero', 'login'],
   authReviewer: ['reviewerAccess'],
   oauthConsent: ['oauthConsent', 'onboarding.questionnaire.foundVia'],

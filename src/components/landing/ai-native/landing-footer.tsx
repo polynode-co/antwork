@@ -14,18 +14,6 @@ import { loginHrefFor } from '@/lib/connections/automate-intent'
 
 type FooterLink = { label: string; href: string; external?: boolean; more?: boolean }
 
-type Chip = {
-  label: string
-  href: string
-  logo: string
-  /**
-   * How the mark is knocked back. `gray` desaturates and keeps the internal
-   * contrast; `ink-strong` is for marks that are white on transparency —
-   * grayscale leaves those white and they vanish on the cream, so they have to
-   * be flattened to ink to be visible at all.
-   */
-  tone?: 'gray' | 'ink-strong'
-}
 
 
 
@@ -63,6 +51,22 @@ export function LandingFooter({
   // "Footer - Mobile v2" in antwork.pen). `wide` columns span both mobile
   // columns: the guide labels do not fit half a phone, and Company would
   // otherwise sit alone in a half-empty row.
+  // Every agent hub, linked from every page: hardcoded rather than derived
+  // from MCP_CLIENTS so the automate data stays out of every bundle;
+  // automation-linking.test.ts catches drift.
+  const agents: FooterLink[] = [
+    { label: 'Claude', href: '/automate/claude' },
+    { label: 'ChatGPT', href: '/automate/chatgpt' },
+    { label: 'Claude Code', href: '/automate/claude-code' },
+    { label: 'Codex', href: '/automate/codex' },
+    { label: 'Cursor', href: '/automate/cursor' },
+    { label: 'VS Code', href: '/automate/vscode' },
+    { label: 'Gemini CLI', href: '/automate/gemini-cli' },
+    { label: 'OpenClaw', href: '/automate/openclaw' },
+    { label: 'Hermes Agent', href: '/automate/hermes' },
+    { label: 'Grok', href: '/automate/grok' },
+  ]
+
   const navCols: { title: string; links: FooterLink[]; wide?: boolean }[] = [
     {
       title: t('sections.product'),
@@ -80,12 +84,8 @@ export function LandingFooter({
       ],
     },
     {
-      title: t('sections.solutions'),
-      links: [
-        { label: t('links.solutions.agencies'), href: '/solutions/agencies' },
-        { label: t('links.solutions.businesses'), href: '/solutions/businesses' },
-        { label: t('links.solutions.contentCreators'), href: '/solutions/content-creators' },
-      ],
+      title: t('sections.agents'),
+      links: [...agents, { label: t('links.allApps'), href: '/automate', more: true }],
     },
     // The `/automate` leaves, labelled with the H1 each page carries ("Post to
     // <platform> from <app>"), then the cluster index. Sitewide on purpose:
@@ -181,31 +181,7 @@ export function LandingFooter({
   // Hardcoded rather than derived from MCP_CLIENTS, so the automate data stays
   // out of every page's bundle for a handful of links; automation-linking.test.ts
   // catches the drift that trade allows.
-  const agents: Chip[] = [
-    { label: 'Claude', href: '/automate/claude', logo: '/claude-logo.png', tone: 'gray' },
-    { label: 'ChatGPT', href: '/automate/chatgpt', logo: '/mcp-clients/chatgpt-logo.png', tone: 'gray' },
-    { label: 'Claude Code', href: '/automate/claude-code', logo: '/claude-code-bot-icon.png', tone: 'gray' },
-    { label: 'Codex', href: '/automate/codex', logo: '/mcp-clients/codex-logo.png', tone: 'gray' },
-    { label: 'Cursor', href: '/automate/cursor', logo: '/cursor-logo.png', tone: 'gray' },
-    { label: 'VS Code', href: '/automate/vscode', logo: '/vscode-logo.png', tone: 'gray' },
-    { label: 'Gemini CLI', href: '/automate/gemini-cli', logo: '/mcp-clients/gemini-logo.png', tone: 'gray' },
-    { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png', tone: 'gray' },
-    { label: 'Hermes Agent', href: '/automate/hermes', logo: '/mcp-clients/hermes-logo.png', tone: 'gray' },
-    { label: 'Grok', href: '/automate/grok', logo: '/mcp-clients/grok-logo.png', tone: 'gray' },
-  ]
 
-  const platforms: Chip[] = [
-    { label: 'LinkedIn', href: '/socials/linkedin', logo: '/linkedin-logo.svg', tone: 'gray' },
-    { label: 'X', href: '/socials/x', logo: '/x-logo.svg', tone: 'ink-strong' },
-    { label: 'Instagram', href: '/socials/instagram', logo: '/instagram-logo.svg', tone: 'gray' },
-    // `threads-white-icon.webp`, not `threads-logo.webp`: the latter is a white
-    // glyph knocked out of a solid black circle, which flattens to a blob.
-    { label: 'Threads', href: '/socials/threads', logo: '/threads-white-icon.webp', tone: 'ink-strong' },
-    { label: 'Facebook', href: '/socials/facebook', logo: '/facebook-logo.svg', tone: 'gray' },
-    { label: 'TikTok', href: '/socials/tiktok', logo: '/tiktok-logo.svg', tone: 'ink-strong' },
-    { label: 'YouTube', href: '/socials/youtube', logo: '/youtube-logo.svg', tone: 'gray' },
-    { label: 'Pinterest', href: '/socials/pinterest', logo: '/pinterest-logo.svg', tone: 'gray' },
-  ]
 
   // Every public page ends on the same dark grid footer. A page that passes
   // no button or picture gets the landing's: start, connect your AI, and the
@@ -239,10 +215,6 @@ export function LandingFooter({
         ),
       }}
       navCols={navCols}
-      linkRows={[
-        { head: t('worksWithAi'), links: [...agents, { label: t('links.allApps'), href: '/automate', more: true }] },
-        { head: t('postsTo'), links: [...platforms, { label: t('links.allPlatforms'), href: '/socials', more: true }] },
-      ]}
       copyright={t('copyright')}
       builtBy={t('builtBy')}
       signIn={{ href: isAuthed ? '/home' : loginHref, label: isAuthed ? tHeader('goToApp') : t('signIn') }}
@@ -326,7 +298,6 @@ function FooterGrid({ table }: { table: React.RefObject<HTMLElement | null> }) {
 function GridFooter({
   cta,
   navCols,
-  linkRows,
   copyright,
   builtBy,
   signIn,
@@ -334,8 +305,6 @@ function GridFooter({
 }: {
   cta?: { title: string; description?: string; action?: React.ReactNode; visual?: React.ReactNode }
   navCols: { title: string; links: FooterLink[] }[]
-  /** Text rows under the table: every agent hub and every network page, linked from every page. */
-  linkRows: { head: string; links: FooterLink[] }[]
   copyright: string
   builtBy: string
   signIn: { href: string; label: string }
@@ -379,22 +348,6 @@ function GridFooter({
             </div>
           ))}
         </nav>
-        {linkRows.map((row) => (
-          <div key={row.head} className="grid grid-cols-2 border-l border-white/10 sm:grid-cols-4 lg:grid-cols-6">
-            <span className="col-span-2 flex h-[44px] items-center border-b border-r border-white/10 bg-white/[0.05] px-4 font-mono text-[10.5px] font-semibold uppercase tracking-[1.6px] text-[#A8A29A] sm:col-span-1">
-              {row.head}
-            </span>
-            {row.links.map((link) => (
-              <div key={link.href} className="border-r border-white/10">
-                <GridLink link={link} />
-              </div>
-            ))}
-            {/* Close the last row of the widest layout with empty cells. */}
-            {Array.from({ length: (6 - ((row.links.length + 1) % 6)) % 6 }, (_, i) => (
-              <span key={i} className="hidden h-[44px] border-b border-r border-white/10 lg:block" aria-hidden />
-            ))}
-          </div>
-        ))}
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 py-[18px]">
           <span className="w-full text-[12px] text-[#8C857D] sm:w-auto">{copyright}</span>
@@ -440,12 +393,13 @@ function CornerMark() {
 function GridLink({ link }: { link: FooterLink }) {
   const cls = cn(
     CELL_HOVER,
-    'flex h-[44px] items-center gap-2 border-b border-white/10 px-4 text-[13.5px]',
+    'flex min-h-[44px] items-center gap-2 border-b border-white/10 px-4 py-1.5 text-[13.5px] sm:h-[44px] sm:py-0',
     link.more ? 'font-semibold text-flame' : 'text-[#EDEAE4]'
   )
   const inner = (
     <>
-      <span className="min-w-0 flex-1 truncate">{link.label}</span>
+      {/* Wraps on a phone, where two columns cut the longer labels; one line from sm up. */}
+      <span className="min-w-0 flex-1 leading-[1.3] sm:truncate">{link.label}</span>
       <ArrowUpRight
         aria-hidden
         className="h-3.5 w-3.5 shrink-0 text-white/70 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"

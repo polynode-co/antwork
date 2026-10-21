@@ -7,7 +7,6 @@ import {
   toolsForPlatform,
 } from '@/lib/cross-links'
 import { ENGAGEMENT_LEAVES, leafBenchmark, leafPath } from '@/components/tools/engagement-calculator/leaves'
-import { SOLUTION_FEATURES, SOLUTION_SLUGS, solutionSiblings } from '@/lib/solution-links'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
 
@@ -132,37 +131,3 @@ describe('engagement calculator leaves', () => {
   })
 })
 
-describe('solutions -> siblings + features', () => {
-  const keyOf = (slug: string) => slug.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
-
-  it('every solution and feature link resolves to a real, non-redirected page', () => {
-    for (const slug of SOLUTION_SLUGS) {
-      assertLinkable(`/solutions/${slug}`)
-      expect(solutionSiblings(slug)).not.toContain(slug)
-      expect(solutionSiblings(slug)).toHaveLength(SOLUTION_SLUGS.length - 1)
-      expect(SOLUTION_FEATURES[slug].length).toBeGreaterThan(0)
-      for (const f of SOLUTION_FEATURES[slug]) assertLinkable(`/features/${f}`)
-    }
-  })
-
-  it('every card has copy in both locales', () => {
-    for (const messages of [en, es]) {
-      const m = messages.solutionLinks as {
-        solutions: Record<string, { title: string; description: string }>
-        features: Record<string, { title: string; description: string }>
-      }
-      for (const slug of SOLUTION_SLUGS) expect(m.solutions[keyOf(slug)]?.title).toBeTruthy()
-      for (const f of Object.values(SOLUTION_FEATURES).flat()) {
-        expect(m.features[keyOf(f)]?.description).toBeTruthy()
-      }
-    }
-  })
-
-  it('every solution page renders the shared block', () => {
-    for (const slug of SOLUTION_SLUGS) {
-      expect(read(join(root, 'src/components/solutions/pages', `${slug}-solution.tsx`))).toContain(
-        `<SolutionCrossLinks current="${slug}"`
-      )
-    }
-  })
-})

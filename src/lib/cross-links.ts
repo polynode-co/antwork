@@ -5,8 +5,7 @@
  * best-time leaf exists, the counter knows its text limit, the size guide has a
  * tab for it, the calculator has a published benchmark for it. Nothing here is
  * a hand-typed list of pairs, so a link can only point at something that
- * exists. Server-only in practice: it pulls in every tool's data, which is why
- * the solutions graph lives apart from it in `solution-links.ts`.
+ * exists. Server-only in practice: it pulls in every tool's data.
  *
  * Every href here is asserted against the route tree and the redirect list in
  * `test/unit/cross-links.test.ts`.

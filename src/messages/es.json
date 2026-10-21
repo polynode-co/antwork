@@ -8107,7 +8107,6 @@
       "sections": {
         "product": "Producto",
         "features": "Funciones",
-        "solutions": "Para quién es",
         "platforms": "Plataformas",
         "agents": "Agentes",
         "company": "Empresa",
@@ -8142,11 +8141,6 @@
           "analytics": "Analíticas",
           "workspaces": "Espacios de trabajo"
         },
-        "solutions": {
-          "agencies": "Agencias",
-          "businesses": "Empresas",
-          "contentCreators": "Creadores de contenido"
-        },
         "tools": {
           "all": "Todas las herramientas",
           "characterCounter": "Contador de caracteres",
@@ -8156,16 +8150,16 @@
         },
         "freeTools": "Herramientas gratis",
         "guides": {
-          "claudeLinkedin": "Publica en LinkedIn desde Claude",
-          "claudeInstagram": "Publica en Instagram desde Claude",
-          "claudeFacebook": "Publica en Facebook desde Claude",
-          "claudeTiktok": "Publica en TikTok desde Claude",
-          "claudeYoutube": "Publica en YouTube desde Claude",
-          "claudeX": "Publica en X desde Claude",
-          "chatgptLinkedin": "Publica en LinkedIn desde ChatGPT",
-          "chatgptInstagram": "Publica en Instagram desde ChatGPT",
-          "chatgptX": "Publica en X desde ChatGPT",
-          "chatgptFacebook": "Publica en Facebook desde ChatGPT"
+          "claudeLinkedin": "LinkedIn × Claude",
+          "claudeInstagram": "Instagram × Claude",
+          "claudeFacebook": "Facebook × Claude",
+          "claudeTiktok": "TikTok × Claude",
+          "claudeYoutube": "YouTube × Claude",
+          "claudeX": "X × Claude",
+          "chatgptLinkedin": "LinkedIn × ChatGPT",
+          "chatgptInstagram": "Instagram × ChatGPT",
+          "chatgptX": "X × ChatGPT",
+          "chatgptFacebook": "Facebook × ChatGPT"
         },
         "linkedinMcpServers": "Servidores MCP de LinkedIn",
         "xMcpServers": "Servidores MCP de X (Twitter)",
@@ -9510,46 +9504,6 @@
     },
     "mcpCallout": "¿Prefieres manejar Antwork desde Claude o ChatGPT? Eso no necesita clave: añade `https://api.antwork.io/mcp` como conector en Claude, o conecta Antwork desde el directorio de apps de ChatGPT. La página del servidor MCP tiene los pasos para cada cliente.",
     "chatgptListing": "Antwork en el directorio de plugins de ChatGPT"
-  },
-  "solutionLinks": {
-    "siblingsTitle": "Explora otras soluciones",
-    "featuresTitle": "Funciones relacionadas",
-    "solutions": {
-      "agencies": {
-        "title": "Para agencias",
-        "description": "¿Llevas redes de clientes y no las tuyas? Un espacio por cliente, y cada cuenta redacta con la voz de sus propios posts recientes."
-      },
-      "businesses": {
-        "title": "Para empresas",
-        "description": "¿Llevas una sola marca y no una cartera de clientes? Una semana de posts de una sentada."
-      },
-      "contentCreators": {
-        "title": "Para creadores de contenido",
-        "description": "¿Publicas como tú? Convierte lo que ya publicaste en la semana que viene, con tu propia voz."
-      }
-    },
-    "features": {
-      "aiContent": {
-        "title": "Redacción con IA",
-        "description": "Tu IA te ayuda a investigar, redactar y pulir posts en el chat que ya usas. La última palabra es tuya."
-      },
-      "analytics": {
-        "title": "Analíticas",
-        "description": "Pregunta a tu asistente cómo fue un post y recibe impresiones, interacciones y alcance por cuenta."
-      },
-      "scheduling": {
-        "title": "Programación",
-        "description": "Qué aspecto tiene la cola cuando ya hay una semana de posts dentro."
-      },
-      "voiceProfiles": {
-        "title": "Perfiles de voz",
-        "description": "Cómo se aprende una voz de posts publicados en vez de describirla en un prompt."
-      },
-      "workspaces": {
-        "title": "Espacios de trabajo",
-        "description": "Un espacio por marca o cliente, cada uno con sus cuentas, su voz y su calendario."
-      }
-    }
   },
   "home": {
     "title": "Inicio",

@@ -347,7 +347,7 @@ export function LandingV5({ locale }: { locale: string }) {
         </Section>
 
         {/* Who it's for */}
-        <Section label={t(C.who.label)} title={t(C.who.title)} sub={t(C.who.sub)}>
+        <Section id="who-its-for" label={t(C.who.label)} title={t(C.who.title)} sub={t(C.who.sub)}>
           <RevealScope step={500} className="grid border-l border-t border-rule sm:grid-cols-2 lg:grid-cols-4">
             {C.who.cards.map((card, i) => (
               <WhoExchange key={i} n={i} card={card} t={t} you={t(C.who.you)} yourAi={t(C.who.yourAi)} />
