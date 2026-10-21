@@ -46,7 +46,7 @@ import {
   DERIVED_TITLE_LIMITS,
   type Platform,
 } from '@/lib/platforms/common/text-validations'
-import { CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
+import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { getPlatformConfig } from '@/components/socials/platform-data'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 
@@ -90,8 +90,9 @@ export function clientFromSlug(slug: string): string | null {
 
 /**
  * Which client can drive which platform. The full cross product, and true:
- * every one of these eight clients really can post to every one of these eight
- * platforms through the MCP server.
+ * every one of these clients really can post to every one of these eight
+ * platforms through the MCP server, because the platforms are Antwork's side of
+ * it. Hermes Agent (added 2026-10-21) has a hub and no leaf pages.
  *
  * This is a support matrix, NOT a page list — see `AUTOMATION_LEAF_PAGES` for
  * the pages. It feeds the hub platform grid, the agent block on
@@ -168,6 +169,14 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'gemini-cli', platform: 'youtube' },
   { client: 'gemini-cli', platform: 'facebook' },
   { client: 'gemini-cli', platform: 'pinterest' },
+  { client: 'hermes', platform: 'linkedin' },
+  { client: 'hermes', platform: 'x' },
+  { client: 'hermes', platform: 'instagram' },
+  { client: 'hermes', platform: 'threads' },
+  { client: 'hermes', platform: 'tiktok' },
+  { client: 'hermes', platform: 'youtube' },
+  { client: 'hermes', platform: 'facebook' },
+  { client: 'hermes', platform: 'pinterest' },
 ]
 
 /**
@@ -910,6 +919,81 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         {
           title: 'Redacta, y publica como segundo paso',
           body: 'Redactar y publicar son llamadas distintas. Codex escribe primero y solo publica cuando se lo dices.',
+        },
+      ],
+    },
+  },
+  // Hermes Agent, from its docs only (hermes-agent.nousresearch.com, read
+  // 2026-10-21: docs/reference/cli-commands, docs/user-guide/features/mcp). We
+  // have not run the flow end to end, so nothing here describes its UI.
+  hermes: {
+    en: {
+      lede: 'Hermes Agent connects to Antwork over MCP with a browser OAuth prompt. There is no API key to generate, copy, or paste into a config file.',
+      steps: [
+        {
+          title: 'Approve in the browser',
+          body: 'The first time Hermes connects, it opens your browser when it can and waits for the OAuth callback on a local port. Approve Antwork\'s consent screen and the connection is live.',
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Hermes to connect your account and it gives you a connect link per platform. Authorize once and Antwork holds and refreshes that token for you.',
+        },
+        {
+          title: 'If the browser did not open',
+          body: `Or if the authorization expired, run hermes mcp login ${ANTWORK_MCP_NAME} from a fresh terminal. It runs the same OAuth flow again, outside any Hermes session.`,
+        },
+      ],
+      faq: [
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. Hermes registers itself with Antwork and you sign in on Antwork\'s own consent page. Hermes keeps the token in ~/.hermes/mcp-tokens/, and you can revoke the connection any time from Settings, then Connected apps, in Antwork.',
+        },
+        {
+          question: 'Can I add it in config.yaml instead?',
+          answer: `Yes. Under mcp_servers, add an entry named ${ANTWORK_MCP_NAME} with url: "${ANTWORK_MCP_URL}" and auth: oauth, then run /reload-mcp or start a new session. If you edit the config from inside a running session, the reload has a 30-second timeout that can be too short for OAuth; run hermes mcp login ${ANTWORK_MCP_NAME} from a fresh terminal instead.`,
+        },
+        {
+          question: 'How do I check it is connected?',
+          answer: `Run hermes mcp test ${ANTWORK_MCP_NAME} to test the connection, or hermes mcp list to see every MCP server Hermes has configured.`,
+        },
+        {
+          question: 'Will Hermes post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Hermes Agent se conecta a Antwork por MCP con una autorización OAuth en el navegador. No hay ninguna clave de API que generar, copiar ni pegar en un archivo de configuración.',
+      steps: [
+        {
+          title: 'Autoriza en el navegador',
+          body: 'La primera vez que Hermes se conecta, abre el navegador cuando puede y espera la respuesta de OAuth en un puerto local. Acepta la pantalla de consentimiento de Antwork y la conexión queda activa.',
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide a Hermes que conecte tu cuenta y te da un enlace de conexión por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
+        },
+        {
+          title: 'Si el navegador no se abrió',
+          body: `O si la autorización ha caducado, ejecuta hermes mcp login ${ANTWORK_MCP_NAME} desde una terminal nueva. Repite el mismo proceso de OAuth, fuera de cualquier sesión de Hermes.`,
+        },
+      ],
+      faq: [
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Hermes se registra en Antwork y tú inicias sesión en la propia página de consentimiento de Antwork. Hermes guarda el token en ~/.hermes/mcp-tokens/, y puedes revocar la conexión cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+        },
+        {
+          question: '¿Puedo añadirlo en config.yaml?',
+          answer: `Sí. En mcp_servers, añade una entrada llamada ${ANTWORK_MCP_NAME} con url: "${ANTWORK_MCP_URL}" y auth: oauth, y después ejecuta /reload-mcp o abre una sesión nueva. Si editas la configuración desde una sesión abierta, la recarga tiene un límite de 30 segundos que puede quedarse corto para OAuth; en ese caso ejecuta hermes mcp login ${ANTWORK_MCP_NAME} desde una terminal nueva.`,
+        },
+        {
+          question: '¿Cómo compruebo que está conectado?',
+          answer: `Ejecuta hermes mcp test ${ANTWORK_MCP_NAME} para probar la conexión, o hermes mcp list para ver todos los servidores MCP que Hermes tiene configurados.`,
+        },
+        {
+          question: '¿Publicará Hermes algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
         },
       ],
     },

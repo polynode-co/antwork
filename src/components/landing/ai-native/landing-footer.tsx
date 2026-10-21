@@ -233,7 +233,7 @@ export function LandingFooter({
   ]
 
   // Hardcoded rather than derived from MCP_CLIENTS, so the automate data stays
-  // out of every page's bundle for eight links; automation-linking.test.ts
+  // out of every page's bundle for a handful of links; automation-linking.test.ts
   // catches the drift that trade allows.
   const agents: Chip[] = [
     { label: 'Claude', href: '/automate/claude', logo: '/claude-logo.png', tone: 'gray' },
@@ -244,6 +244,7 @@ export function LandingFooter({
     { label: 'VS Code', href: '/automate/vscode', logo: '/vscode-logo.png', tone: 'gray' },
     { label: 'Gemini CLI', href: '/automate/gemini-cli', logo: '/mcp-clients/gemini-logo.png', tone: 'gray' },
     { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png', tone: 'gray' },
+    { label: 'Hermes Agent', href: '/automate/hermes', logo: '/mcp-clients/hermes-logo.png', tone: 'gray' },
   ]
 
   const platforms: Chip[] = [

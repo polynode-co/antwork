@@ -1,8 +1,11 @@
 import fs from 'fs'
 import path from 'path'
 import {
+  AUTOMATION_LEAF_PAGES,
   AUTOMATION_MATRIX,
   CLIENT_ANGLE,
+  automationClients,
+  automationSlug,
   PLATFORM_ANGLE,
   getClientFacts,
   getPlatformFacts,
@@ -10,7 +13,7 @@ import {
 } from '@/lib/automation-pages'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
-import { MCP_CLIENTS } from '@/lib/mcp-install'
+import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, INSTALL_GRID_CLIENTS, MCP_CLIENTS } from '@/lib/mcp-install'
 
 const LOCALES = ['en', 'es'] as const
 
@@ -190,5 +193,35 @@ describe('install instructions come from the client registry', () => {
       expect(getClientFacts(client).install.toLowerCase()).not.toContain('api_key')
       expect(getClientFacts(client).install.toLowerCase()).not.toContain('apikey')
     }
+  })
+})
+
+describe('Hermes Agent', () => {
+  // One hub, built from Hermes's docs, and nothing more until the flow has
+  // been run end to end: no leaf pages and no in-app install card.
+  it('has a hub at /automate/hermes in both locales', () => {
+    expect(automationClients()).toContain('hermes')
+    expect(automationSlug('hermes')).toBe('hermes')
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE.hermes[locale]
+      expect(angle.lede.length).toBeGreaterThan(0)
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.faq?.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('has no leaf pages', () => {
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'hermes')).toEqual([])
+  })
+
+  it('installs with OAuth over the shared server URL, and is not offered as a card', () => {
+    expect(getClientFacts('hermes').install).toBe(
+      `hermes mcp add ${ANTWORK_MCP_NAME} --url ${ANTWORK_MCP_URL} --auth oauth`
+    )
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain('hermes')
+  })
+
+  it('has no em dashes in its copy', () => {
+    expect(JSON.stringify(CLIENT_ANGLE.hermes)).not.toContain('\u2014')
   })
 })

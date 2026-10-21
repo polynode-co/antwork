@@ -26,6 +26,7 @@ export type McpClientId =
   | 'codex'
   | 'gemini-cli'
   | 'openclaw'
+  | 'hermes'
 
 export type InstallMethod =
   | { kind: 'deeplink'; url: string; labelKey: string }
@@ -226,6 +227,31 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       command: `mcporter config add ${ANTWORK_MCP_NAME} --url ${ANTWORK_MCP_URL} --auth oauth`,
       descriptionKey: 'aiNative.mcpInstall.openclaw.description',
     },
+  },
+  {
+    id: 'hermes',
+    name: 'Hermes Agent',
+    logo: '/mcp-clients/hermes-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.hermes.step1',
+      'aiNative.mcpInstall.hermes.step2',
+    ],
+    install: {
+      kind: 'command',
+      // `hermes mcp add <name> --url <url> --auth oauth` registers a remote
+      // server; on first connect Hermes opens the browser and waits for the
+      // OAuth callback on a loopback port, which our dynamic client
+      // registration accepts. `hermes mcp login <name>` re-runs that flow.
+      // Sources (2026-10-21):
+      // hermes-agent.nousresearch.com/docs/reference/cli-commands
+      // hermes-agent.nousresearch.com/docs/user-guide/features/mcp
+      command: `hermes mcp add ${ANTWORK_MCP_NAME} --url ${ANTWORK_MCP_URL} --auth oauth`,
+      descriptionKey: 'aiNative.mcpInstall.hermes.description',
+    },
+    // Built from Hermes's docs and not yet run end to end by us, so it gets
+    // its /automate page but no install card until someone has connected
+    // through it.
+    hideFromInstallGrid: true,
   },
   {
     id: 'cursor',

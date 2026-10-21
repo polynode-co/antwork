@@ -8374,6 +8374,11 @@
         "step1": "Run this in your terminal. It adds Antwork to Codex, then opens your browser to sign in to Antwork and approve the connection. There is no API key to copy.",
         "step2": "Start codex and ask it to connect your LinkedIn. The Codex app and IDE extension read the same config, so they have Antwork too.",
         "description": "Adds Antwork to Codex and signs you in"
+      },
+      "hermes": {
+        "step1": "Run this in your terminal. When Hermes first connects it opens your browser to sign in to Antwork and approve the connection. There is no API key to copy.",
+        "step2": "If the browser did not open, run hermes mcp login antwork from a fresh terminal. Then ask Hermes to connect your LinkedIn.",
+        "description": "Adds Antwork to Hermes Agent with OAuth"
       }
     },
     "pricingPage": {

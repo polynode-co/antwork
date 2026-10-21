@@ -620,7 +620,8 @@ function CampaignProof({ t, client, appName }: { t: Labels; client: string; appN
   )
 }
 
-/** The proof for IDE apps (Cursor, VS Code): the same campaign, as the text it is there. */
+/** The proof for IDE apps (Cursor, VS Code), and for Hermes Agent, whose own UI
+ *  we have not recorded: the same campaign, as the text it is there. */
 function IdeTerminal({ t, appName }: { t: Labels; appName: string }) {
   return (
     <div className="flex flex-col bg-[#1A1917] border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
