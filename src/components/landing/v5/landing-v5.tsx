@@ -143,8 +143,8 @@ export function landingFooterCta(locale: string) {
     ),
     // Beside the ask: the antwork wordmark in ASCII, with ants carrying posts.
     visual: (
-      <div className="flex h-[300px] items-center justify-center overflow-hidden" aria-hidden>
-        <AsciiColony className="select-none whitespace-pre text-[10px] text-flame md:text-[11px]" />
+      <div className="flex h-[180px] items-center justify-center overflow-hidden sm:h-[300px]" aria-hidden>
+        <AsciiColony className="select-none whitespace-pre text-[7px] text-flame sm:text-[10px] md:text-[11px]" />
       </div>
     ),
   }
@@ -193,8 +193,8 @@ export function LandingV5({ locale }: { locale: string }) {
                 platforms={PLATFORMS.map((p) => ({ id: p, name: PLATFORM_NAMES[p] }))}
               />
             </div>
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-              <span className="text-[13px] text-ink-soft">{t(C.worksWith)}</span>
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 sm:gap-x-6">
+              <span className="w-full text-[13px] text-ink-soft sm:w-auto">{t(C.worksWith)}</span>
               {AGENTS.map((a) => (
                 <Link key={a.name} href={a.href as never} className="group flex items-center gap-[7px]">
                   <Image src={a.logo} alt="" width={18} height={18} className="h-[18px] w-[18px] object-contain" />
@@ -438,7 +438,7 @@ function WhoExchange({
   yourAi: string
 }) {
   return (
-    <div className={cn('flex min-h-[400px] flex-col gap-3.5 border-b border-r border-rule p-[22px] text-left', n === 0 && 'bg-white')}>
+    <div className={cn('flex flex-col gap-3.5 border-b border-r border-rule p-[22px] text-left sm:min-h-[400px]', n === 0 && 'bg-white')}>
       <div className="flex items-center">
         <span className="font-mono text-[10.5px] tracking-[0.14em] text-[#C2410C]">[0{n + 1}]</span>
         <span className="ml-auto flex gap-1.5">

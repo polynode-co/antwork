@@ -153,10 +153,10 @@ export function WhereYouWork({ copy }: { copy: WhereCopy }) {
               </button>
             ))}
           </div>
-          <p className="lg:hidden text-[13px] leading-[1.5] text-ink-soft">{copy.tabs[index]?.body}</p>
+          <p className="min-h-[60px] lg:hidden text-[13px] leading-[1.5] text-ink-soft">{copy.tabs[index]?.body}</p>
         </div>
         {/* One frame for every tab: same width, same height. */}
-        <div className="min-w-0 flex-1 min-h-[560px] md:h-[560px]" role="tabpanel">
+        <div className="h-[560px] min-w-0 overflow-hidden lg:flex-1" role="tabpanel">
           <RevealScope key={tab} className="h-full" step={300}>
             {tab === 'terminal' && <TerminalPanel copy={copy} />}
             {tab === 'chat' && <ChatPanel copy={copy} />}
@@ -180,7 +180,7 @@ function DarkWindow({ title, children }: { title: string; children: React.ReactN
         <span className="flex-1" />
         <span className="font-mono text-[12px] text-[#8C857D]">&gt;_</span>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-auto overflow-y-hidden px-5 pt-[18px] pb-4 font-mono text-[12.5px] leading-[1.55] text-[#EDEAE4]">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-auto overflow-y-hidden px-5 pt-[18px] pb-4 max-lg:justify-end font-mono text-[12.5px] leading-[1.55] text-[#EDEAE4]">
         {children}
       </div>
     </div>

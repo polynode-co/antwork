@@ -116,7 +116,7 @@ export function PromptHero({
         </div>
         <div className="flex-1" />
         <div className="mt-6 flex flex-col-reverse gap-4 md:flex-row md:items-center md:gap-5">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2" role="tablist">
+          <div className="hidden flex-wrap items-center gap-x-5 gap-y-2 md:flex" role="tablist">
             {prompts.map((p, i) => (
               <button
                 key={p.chip}
@@ -139,13 +139,13 @@ export function PromptHero({
           </div>
           <StartLink
             label={startLabel}
-            className="md:ml-auto inline-flex w-fit items-center gap-2 text-[13.5px] font-semibold text-white hover:text-flame"
+            className="inline-flex w-full items-center justify-center gap-2 bg-flame px-5 py-3 text-[14px] font-semibold text-[#1C1B19] hover:bg-[#FF8A4C] md:ml-auto md:w-fit md:bg-transparent md:p-0 md:text-[13.5px] md:text-white md:hover:bg-transparent md:hover:text-flame"
           />
         </div>
       </div>
-      <div className="mx-[22px] flex h-[30px] items-center gap-1.5 rounded-b-[4px] bg-[#2A2926] px-3">
-        <span className="text-[11px] text-[#B8B2AA]">{publishesTo}</span>
-        <span className="flex-1" />
+      <div className="mx-[22px] flex h-[30px] items-center justify-center gap-1.5 rounded-b-[4px] bg-[#2A2926] px-3 sm:justify-start">
+        <span className="hidden text-[11px] text-[#B8B2AA] sm:inline">{publishesTo}</span>
+        <span className="hidden flex-1 sm:block" />
         {platforms.map((p) => (
           <Link
             key={p.id}
