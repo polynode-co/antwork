@@ -1,6 +1,6 @@
 import React from 'react'
 import Image from 'next/image'
-import { ArrowRight, ArrowUpRight, Check, CircleUser, Minus, Plus } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Minus, Plus } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { StartLink } from '@/components/marketing/start-link'
 import { SectionSeen } from '@/components/landing/section-seen'
@@ -21,6 +21,7 @@ import { ProductShot } from './product-shot'
 import { DraftingCards } from './drafting-cards'
 import { AsciiColony } from './ascii-colony'
 import { NetworkConstellation } from './network-constellation'
+import { LandingPricingCalculator } from './pricing-calculator'
 import { Appear, RevealScope, Typed } from './motion'
 
 const PLATFORMS = ['instagram', 'tiktok', 'facebook', 'linkedin', 'youtube', 'x', 'threads', 'pinterest'] as const
@@ -333,14 +334,16 @@ export function LandingV5({ locale }: { locale: string }) {
         {/* Pricing */}
         <SectionSeen section="pricing" />
         <Section id="pricing" label={t(C.pricing.label)} title={t(C.pricing.title)} sub={t(C.pricing.sub)}>
-          <div className="grid border border-rule bg-band md:grid-cols-3">
-            <Plan dots={1} plan={C.pricing.free} t={t} href={null} />
-            <Plan dots={2} plan={C.pricing.perAccount} t={t} href={null} featured />
-            <Plan dots={3} plan={C.pricing.brands} t={t} href="/contact" />
+          <LandingPricingCalculator />
+          <div className="mt-6 flex flex-col items-center gap-3 text-center">
+            <p className="text-[13px] text-ink-soft">
+              {t(C.pricing.note)} <span className="font-semibold text-ink">{t(C.pricing.noteStrong)}</span>
+            </p>
+            <Link href={'/pricing' as never} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink hover:text-flame">
+              {t(C.pricing.fullLink)}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
           </div>
-          <p className="mt-5 text-center text-[13px] text-ink-soft">
-            {t(C.pricing.note)} <span className="font-semibold text-ink">{t(C.pricing.noteStrong)}</span>
-          </p>
         </Section>
 
         {/* Who it's for */}
@@ -413,75 +416,6 @@ export function LandingV5({ locale }: { locale: string }) {
 
       </div>
     </>
-  )
-}
-
-type PlanCopy = {
-  name: L
-  price: L
-  per: L
-  desc: L
-  chip: L
-  head: L
-  items: L[]
-  cta: L
-}
-
-function Plan({
-  dots,
-  plan,
-  t,
-  href,
-  featured,
-}: {
-  dots: number
-  plan: PlanCopy
-  t: (l: L) => string
-  href: string | null
-  featured?: boolean
-}) {
-  const buttonClass = cn(
-    'mt-auto inline-flex w-full items-center justify-center gap-2 rounded-[4px] py-3 text-[13.5px] font-semibold',
-    featured
-      ? 'border-[1.5px] border-ink bg-flame text-white shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)]'
-      : 'border border-rule bg-white text-ink hover:border-ink'
-  )
-  return (
-    <div className={cn('flex flex-col border-rule px-[22px] pt-6 pb-[22px] text-left max-md:border-b md:border-r md:last:border-r-0', featured && 'bg-white')}>
-      <span className="flex gap-[3px]" aria-hidden>
-        {Array.from({ length: dots }, (_, i) => (
-          <span key={i} className={cn('h-2 w-2 rounded-[1px]', featured ? 'bg-flame' : 'bg-rule-strong')} />
-        ))}
-      </span>
-      <span className="mt-4 text-[15px] font-medium text-ink">{t(plan.name)}</span>
-      <span className="mt-2.5 flex items-end gap-2">
-        <span className="font-ibm-plex font-light text-[44px] leading-none tracking-[-0.03em] text-ink">{t(plan.price)}</span>
-        <span className="pb-1 text-[13px] text-ink-soft">{t(plan.per)}</span>
-      </span>
-      <p className="mt-3 text-[13.5px] leading-[1.5] text-ink-soft">{t(plan.desc)}</p>
-      <span className="mt-4 flex items-center gap-2 rounded-[4px] border border-rule bg-white px-2.5 py-2 text-[12.5px] font-semibold text-ink">
-        <CircleUser className="h-3.5 w-3.5 text-ink-soft" aria-hidden />
-        {t(plan.chip)}
-      </span>
-      <span className="my-5 h-px bg-rule" />
-      <span className="text-[13px] font-semibold text-ink">{t(plan.head)}</span>
-      <ul className="mt-3 mb-6 flex flex-col gap-[9px]">
-        {plan.items.map((it) => (
-          <li key={it.en} className="flex gap-2 text-[13px] leading-[1.45] text-ink-soft">
-            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-            {t(it)}
-          </li>
-        ))}
-      </ul>
-      {href ? (
-        <Link href={href as never} className={buttonClass}>
-          {t(plan.cta)}
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-        </Link>
-      ) : (
-        <StartLink label={t(plan.cta)} className={buttonClass} />
-      )}
-    </div>
   )
 }
 

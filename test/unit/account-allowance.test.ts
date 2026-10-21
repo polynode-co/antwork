@@ -108,6 +108,8 @@ const ALLOWED_CONSTANT_IMPORTERS = new Set([
   'src/components/socials/social-route.tsx',
   // The landing: the pricing section and the FAQ's cost answer.
   'src/components/landing/v5/landing-v5.tsx',
+  // The landing's calculator, the same rule as pricing-calculator.tsx redrawn.
+  'src/components/landing/v5/pricing-calculator.tsx',
   // The /automate leaf FAQs: "free for your first {allowance} accounts".
   'src/lib/automation-pages.ts',
 ]);
