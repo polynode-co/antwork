@@ -99,7 +99,7 @@ export const LISTINGS: readonly Listing[] = [
   {
     id: 'tensorblock-awesome',
     name: 'TensorBlock/awesome-mcp-servers',
-    landingPath: '/docs/mcp',
+    landingPath: '/',
     profileUrl: 'https://github.com/TensorBlock/awesome-mcp-servers/blob/main/docs/social-media--content-platforms.md',
     status: 'live',
   },
