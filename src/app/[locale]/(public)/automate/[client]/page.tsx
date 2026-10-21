@@ -221,7 +221,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               client={client}
               script={{ ask: t.terminalAsk, drafted: t.terminalDrafted, lines: t.terminalLines, confirm: t.terminalConfirm }}
             />
-          ) : client === 'grok' ? (
+          ) : client === 'grok' || client === 'muse' ? (
             // A chat app, so the chat proof rather than a terminal. Drawn, not
             // recorded: we have not run Antwork in Grok end to end.
             <CampaignProof t={t} client={client} appName={c.name} />
@@ -594,7 +594,7 @@ type Labels = (typeof LABELS)['en'] | (typeof LABELS)['es']
 
 /** Claude, ChatGPT and Grok: chat apps, named as a connector / app rather than an MCP server. */
 function isChatApp(client: string): boolean {
-  return client === 'claude-desktop' || client === 'chatgpt' || client === 'grok'
+  return client === 'claude-desktop' || client === 'chatgpt' || client === 'grok' || client === 'muse'
 }
 
 type SetupStep = { title: string; body: string; copyUrl?: boolean }
@@ -650,7 +650,7 @@ function CampaignProof({ t, client, appName }: { t: Labels; client: string; appN
   ]
   return (
     <ChatWindow
-      host={client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-desktop' ? 'claude.ai' : client === 'grok' ? 'grok.com' : appName}
+      host={client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-desktop' ? 'claude.ai' : client === 'grok' ? 'grok.com' : client === 'muse' ? 'Muse' : appName}
     >
       <UserTurn>{t.campaignAsk}</UserTurn>
       <ToolChip>{t.campaignTool}</ToolChip>
@@ -724,16 +724,18 @@ const LABELS = {
     shortAnswer: 'The short answer',
     shortQuestion: (c: string) => `Can ${c} manage your social media?`,
     yesLine: (client: string) =>
-      client === 'chatgpt' ? 'Yes, through an app.' : client === 'claude-desktop' || client === 'grok' ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
+      client === 'chatgpt' ? 'Yes, through an app.' : client === 'claude-desktop' || client === 'grok' || client === 'muse' ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
     chatgptListing: 'Antwork in the ChatGPT plugin directory',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} does not post to social media on its own. Antwork is a Model Context Protocol (MCP) ${
-        client === 'chatgpt' ? 'app' : client === 'claude-desktop' || client === 'grok' ? 'connector' : 'server'
+        client === 'chatgpt' ? 'app' : client === 'claude-desktop' || client === 'grok' || client === 'muse' ? 'connector' : 'server'
       } you add ${
         client === 'claude-desktop'
           ? "in Claude's connector settings"
           : client === 'grok'
             ? 'as a custom connector at grok.com'
+            : client === 'muse'
+              ? 'as a custom connector in Muse'
             : client === 'chatgpt'
             ? "from ChatGPT's app directory"
             : kind === 'command'
@@ -846,7 +848,7 @@ const LABELS = {
     otherEyebrow: 'Other AI apps',
     otherTitle: 'Use a different assistant?',
     installHow: (id: string, kind: InstallKind) =>
-      id === 'claude-desktop' || id === 'grok'
+      id === 'claude-desktop' || id === 'grok' || id === 'muse'
         ? 'One connector URL'
         : id === 'chatgpt'
           ? 'The official ChatGPT app'
@@ -912,16 +914,18 @@ const LABELS = {
     shortAnswer: 'La respuesta corta',
     shortQuestion: (c: string) => `¿Puede ${c} gestionar tus redes sociales?`,
     yesLine: (client: string) =>
-      client === 'chatgpt' ? 'Sí, mediante una app.' : client === 'claude-desktop' || client === 'grok' ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
+      client === 'chatgpt' ? 'Sí, mediante una app.' : client === 'claude-desktop' || client === 'grok' || client === 'muse' ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
     chatgptListing: 'Antwork en el directorio de plugins de ChatGPT',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} no publica en redes sociales por sí solo. Antwork es ${
-        client === 'chatgpt' ? 'una app' : client === 'claude-desktop' || client === 'grok' ? 'un conector' : 'un servidor'
+        client === 'chatgpt' ? 'una app' : client === 'claude-desktop' || client === 'grok' || client === 'muse' ? 'un conector' : 'un servidor'
       } sobre Model Context Protocol (MCP) que añades ${
         client === 'claude-desktop'
           ? 'en los ajustes de conectores de Claude'
           : client === 'grok'
             ? 'como conector personalizado en grok.com'
+            : client === 'muse'
+              ? 'como conector personalizado en Muse'
             : client === 'chatgpt'
             ? 'desde el directorio de apps de ChatGPT'
             : kind === 'command'
@@ -1034,7 +1038,7 @@ const LABELS = {
     otherEyebrow: 'Otras apps de IA',
     otherTitle: '¿Usas otro asistente?',
     installHow: (id: string, kind: InstallKind) =>
-      id === 'claude-desktop' || id === 'grok'
+      id === 'claude-desktop' || id === 'grok' || id === 'muse'
         ? 'Una URL de conector'
         : id === 'chatgpt'
           ? 'La app oficial de ChatGPT'

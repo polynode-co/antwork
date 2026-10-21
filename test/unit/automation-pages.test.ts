@@ -260,3 +260,34 @@ describe('Grok', () => {
     expect(JSON.stringify(CLIENT_ANGLE.grok)).not.toContain('\u2014')
   })
 })
+
+describe('Meta Muse', () => {
+  // One hub, built from third-party guides (Meta publishes no connector docs),
+  // and nothing more until the flow has been run end to end: no leaf pages and
+  // no in-app install card.
+  it('has a hub at /automate/muse in both locales', () => {
+    expect(automationClients()).toContain('muse')
+    expect(automationSlug('muse')).toBe('muse')
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE.muse[locale]
+      expect(angle.lede.length).toBeGreaterThan(0)
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.faq?.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('has no leaf pages', () => {
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'muse')).toEqual([])
+  })
+
+  it('copies the shared server URL, and is not offered as a card', () => {
+    const meta = MCP_CLIENTS.find((c) => c.id === 'muse')!
+    expect(meta.install).toMatchObject({ kind: 'paste-url', url: ANTWORK_MCP_URL })
+    expect(getClientFacts('muse').install).toBe(ANTWORK_MCP_URL)
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain('muse')
+  })
+
+  it('has no em dashes in its copy', () => {
+    expect(JSON.stringify(CLIENT_ANGLE.muse)).not.toContain('—')
+  })
+})

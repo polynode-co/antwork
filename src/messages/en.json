@@ -8379,6 +8379,12 @@
         "step3": "Antwork asks you to sign in and approve the connection. There is no API key to copy. Then ask Grok to connect your LinkedIn.",
         "buttonLabel": "Connect to Grok",
         "urlLabel": "MCP server URL"
+      },
+      "muse": {
+        "step1": "Copy the MCP server URL below.",
+        "step2": "In Muse (the app, the web or WhatsApp), send \"Add my Antwork connector:\" followed by the URL. If your Muse has Settings, then Connectors, you can use Add custom connector there instead.",
+        "step3": "Muse replies with a sign-in link. Sign in to Antwork and approve the connection. There is no API key to copy. Then ask Muse to connect your LinkedIn.",
+        "description": "The MCP server URL to give Muse"
       }
     },
     "pricingPage": {

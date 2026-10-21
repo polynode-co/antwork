@@ -187,6 +187,14 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok', platform: 'youtube' },
   { client: 'grok', platform: 'facebook' },
   { client: 'grok', platform: 'pinterest' },
+  { client: 'muse', platform: 'linkedin' },
+  { client: 'muse', platform: 'x' },
+  { client: 'muse', platform: 'instagram' },
+  { client: 'muse', platform: 'threads' },
+  { client: 'muse', platform: 'tiktok' },
+  { client: 'muse', platform: 'youtube' },
+  { client: 'muse', platform: 'facebook' },
+  { client: 'muse', platform: 'pinterest' },
 ]
 
 /**
@@ -1083,6 +1091,84 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           question: '¿Publicará Grok algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
+        },
+      ],
+    },
+  },
+  // Meta Muse, launched 2026-09-08 (US), 2026-09-18 (Canada). Meta publishes
+  // no connector docs; this follows third-party guides read 2026-10-21
+  // (anythingmcp.com/guides/clients/muse, Postiz's Muse guide): a remote
+  // custom connector added from a chat message or Settings > Connectors, then
+  // an OAuth sign-in link. Nothing here claims more than that, and the flow
+  // has not been run end to end by us.
+  muse: {
+    en: {
+      lede: 'Meta Muse connects to Antwork as a custom connector: you give it one URL, Muse sends you a sign-in link, and you approve the connection on Antwork\'s own page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Give Muse the URL',
+          body: `In Muse, on the app, the web or WhatsApp, send "Add my Antwork connector: ${ANTWORK_MCP_URL}". If your Muse has Settings, then Connectors, Add custom connector takes the same URL.`,
+        },
+        {
+          title: 'Sign in to Antwork',
+          body: 'Muse replies with a sign-in link. Open it, sign in to Antwork and approve the connection, and Muse can use Antwork in your chats.',
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Muse to connect your account and it gives you a connect link per platform. Authorize once and Antwork holds and refreshes that token for you.',
+        },
+      ],
+      faq: [
+        {
+          question: 'Where is Muse available?',
+          answer: 'Meta offers Muse in the US and Canada so far, on the app, the web and WhatsApp. Antwork works wherever your Muse does.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. You sign in on Antwork\'s own consent page, and you can revoke the connection any time from Settings, then Connected apps, in Antwork.',
+        },
+        {
+          question: 'Why a custom connector?',
+          answer: 'Muse reaches outside services through connectors, and Antwork is a remote MCP server on a public HTTPS address, which is what a custom connector needs. Muse runs in Meta\'s cloud, so it connects to Antwork from there, not from your phone.',
+        },
+        {
+          question: 'Will Muse post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Meta Muse se conecta a Antwork como conector personalizado: le das una URL, Muse te envía un enlace de inicio de sesión y apruebas la conexión en la propia página de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Dale la URL a Muse',
+          body: `En Muse, en la app, la web o WhatsApp, envía "Add my Antwork connector: ${ANTWORK_MCP_URL}". Si tu Muse tiene Ajustes, luego Conectores, Add custom connector acepta la misma URL.`,
+        },
+        {
+          title: 'Inicia sesión en Antwork',
+          body: 'Muse te responde con un enlace de inicio de sesión. Ábrelo, inicia sesión en Antwork y aprueba la conexión, y Muse podrá usar Antwork en tus chats.',
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide a Muse que conecte tu cuenta y te da un enlace de conexión por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Dónde está disponible Muse?',
+          answer: 'Por ahora Meta ofrece Muse en Estados Unidos y Canadá, en la app, la web y WhatsApp. Antwork funciona allí donde funcione tu Muse.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Inicias sesión en la propia página de consentimiento de Antwork, y puedes revocar la conexión cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+        },
+        {
+          question: '¿Por qué un conector personalizado?',
+          answer: 'Muse llega a servicios externos mediante conectores, y Antwork es un servidor MCP remoto en una dirección HTTPS pública, que es lo que necesita un conector personalizado. Muse se ejecuta en la nube de Meta, así que se conecta a Antwork desde allí, no desde tu móvil.',
+        },
+        {
+          question: '¿Publicará Muse algo sin preguntarme?',
           answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
         },
       ],

@@ -65,6 +65,7 @@ export function LandingFooter({
     { label: 'OpenClaw', href: '/automate/openclaw' },
     { label: 'Hermes Agent', href: '/automate/hermes' },
     { label: 'Grok', href: '/automate/grok' },
+    { label: 'Meta Muse', href: '/automate/muse' },
   ]
 
   const navCols: { title: string; links: FooterLink[]; wide?: boolean }[] = [
