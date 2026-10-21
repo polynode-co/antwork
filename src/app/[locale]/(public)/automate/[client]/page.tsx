@@ -27,6 +27,8 @@ import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-con
 import { InChatBand } from '@/components/automate/in-chat-points'
 import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
 import { ConnectCta } from '@/components/automate/connect-cta'
+import { PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
+import { automateHeroHref, phoneBarFor } from '@/lib/automate-setup'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
@@ -145,6 +147,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const rawSteps = clientAngle.guideSteps ?? clientAngle.steps
   const steps = rawSteps.length > 4 ? mergeAfterUrlStep(rawSteps, t.mergedUrlTitle) : rawSteps
   const videoOnly = isHeroConnectClient(client) && !!clientAngle.video
+  // The hero's primary, pinned to the bottom of a phone's viewport.
+  const phoneBar = phoneBarFor(client, 'hub')
 
   const faq = [
     { question: t.faqLead(c.name), answer: t.faqLeadAnswer(c.name, platformList) },
@@ -181,7 +185,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         cta={{
           // A one-click client's install IS the primary action, so the button
           // opens the app rather than jumping to the steps.
-          href: c.installKind === 'deeplink' && c.deeplinkUrl ? c.deeplinkUrl : '#connect',
+          href: automateHeroHref(client, 'hub'),
           label: c.installKind === 'deeplink' ? t.installButton(c.name) : t.connect(c.name),
           secondary: { href: '#platforms', label: t.pickPlatform },
           // Claude and ChatGPT keep a one-click action beside the card: the same
@@ -190,6 +194,17 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           action: isHeroConnectClient(client) ? (
             <ConnectCta client={client} label={t.connect(c.name)} copiedLabel={t.urlCopied(c.name)} surface="automate_hub" />
           ) : undefined,
+          stickyOnPhone: phoneBar !== null,
+          stickyAction:
+            phoneBar?.kind === 'connect' ? (
+              <ConnectCta
+                client={phoneBar.client}
+                label={t.connect(c.name)}
+                copiedLabel={t.urlCopied(c.name)}
+                surface="automate_hub"
+                block
+              />
+            ) : undefined,
         }}
         install={c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
         // Claude and ChatGPT: the setup card beside the headline, and the chat
@@ -525,6 +540,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           ),
         }}
       />
+
+      {/* Room for the phone's sticky bar, so it never covers the footer. */}
+      {phoneBar ? <PhoneStickyBarSpacer /> : null}
 
       <StructuredData
         data={[

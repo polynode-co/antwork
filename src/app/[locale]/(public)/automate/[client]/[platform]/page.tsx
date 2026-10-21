@@ -54,7 +54,8 @@ import {
   type LeafAngle,
 } from '@/lib/automation-pages'
 import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
-import { claudeAiSetupHref } from '@/lib/automate-setup'
+import { automateHeroHref, claudeAiSetupHref, phoneBarFor } from '@/lib/automate-setup'
+import { PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
 import {
   walkthroughVideoSrc,
   walkthroughVideoStructuredData,
@@ -177,6 +178,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const videoOnly = isHeroConnectClient(client) && !!guide
   // Claude's v3 setup card (phone steps, sticky bar, return tracker).
   const claudeSetup = claudeAiSetupHref(client) !== null
+  // Everyone else's phone bar: the hero's own primary, pinned to the bottom.
+  const phoneBar = phoneBarFor(client, 'leaf')
   const proof = (
     <ChatProof
       t={t}
@@ -225,11 +228,22 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           // Into the setup itself, never /login: the connector's OAuth step is
           // where the account gets made. Claude opens its add-connector form
           // with the URL copied; ChatGPT opens the official app's listing.
-          href: '#connect',
+          href: automateHeroHref(client, 'leaf'),
           label: t.ctaButton(c.name, p.displayName),
           secondary: { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
           // On a phone the setup card and its sticky bar carry the action.
           hideOnPhone: claudeSetup,
+          stickyOnPhone: phoneBar !== null,
+          stickyAction:
+            phoneBar?.kind === 'connect' ? (
+              <ConnectCta
+                client={phoneBar.client}
+                label={t.ctaButton(c.name, p.displayName)}
+                copiedLabel={t.urlCopied(c.name)}
+                surface="automate_leaf"
+                block
+              />
+            ) : undefined,
           action: isHeroConnectClient(client) ? (
             <ConnectCta
               client={client}
@@ -613,7 +627,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       />
 
       {/* Room for the phone's sticky Connect bar, so it never covers the footer. */}
-      {claudeSetup ? <div aria-hidden="true" className="h-[84px] md:hidden" /> : null}
+      {claudeSetup || phoneBar ? <PhoneStickyBarSpacer /> : null}
 
       <StructuredData
         data={[

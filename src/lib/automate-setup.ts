@@ -26,6 +26,42 @@ export function claudeAiSetupHref(client: string): string | null {
     : null
 }
 
+export type AutomatePage = 'hub' | 'leaf'
+
+/**
+ * Where the hero's primary link points when the page renders a plain link
+ * (every client but Claude and ChatGPT, whose hero holds a `ConnectCta`).
+ * A hub for a one-click client (Cursor, VS Code) opens the app's install
+ * deeplink; everything else jumps to the setup band. The phone bar reads the
+ * same value, so the two cannot drift.
+ */
+export function automateHeroHref(client: string, page: AutomatePage): string {
+  const install = MCP_CLIENTS.find((c) => c.id === client)?.install
+  return page === 'hub' && install?.kind === 'deeplink' && install.url ? install.url : '#connect'
+}
+
+/**
+ * The phone's sticky bottom bar on an /automate page: the hero's primary action
+ * again, same label, same link, same `ai_connect_attempted` (only `ConnectCta`
+ * sends one; the plain links send nothing, here as in the hero).
+ *
+ * - `connect`: Claude and ChatGPT, a `ConnectCta` (claude.ai's dialog with the
+ *   URL copied, ChatGPT's official app listing).
+ * - `link`: everyone else, `automateHeroHref`. That is the install deeplink on
+ *   a Cursor or VS Code hub, mirrored as the hero shows it on a phone today
+ *   (`cursor://` and `vscode:` do nothing there), and `#connect` otherwise.
+ * - null: a Claude leaf, whose setup card owns its bar (`ClaudeLeafSetup`,
+ *   with the "Back to the Claude app" return state), or an unknown client.
+ */
+export type PhoneBar = { kind: 'connect'; client: 'claude-desktop' | 'chatgpt' } | { kind: 'link'; href: string }
+
+export function phoneBarFor(client: string, page: AutomatePage): PhoneBar | null {
+  if (!MCP_CLIENTS.some((c) => c.id === client)) return null
+  if (page === 'leaf' && claudeAiSetupHref(client) !== null) return null
+  if (client === 'claude-desktop' || client === 'chatgpt') return { kind: 'connect', client }
+  return { kind: 'link', href: automateHeroHref(client, page) }
+}
+
 /** The four steps the return-state tracker walks, in order. */
 export const SETUP_STEPS = ['copy', 'add', 'signin', 'connect'] as const
 export type SetupStep = (typeof SETUP_STEPS)[number]

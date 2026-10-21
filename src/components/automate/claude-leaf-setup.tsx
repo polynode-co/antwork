@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Check, ChevronDown, Circle, CircleCheck, CircleDot, Copy, Info, RotateCcw } from 'lucide-react'
 import { CopyButton } from '@/components/docs/copy-button'
 import { ConnectCta } from '@/components/automate/connect-cta'
+import { PhoneStickyBar } from '@/components/automate/phone-sticky-bar'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
@@ -192,9 +193,9 @@ export function ClaudeLeafSetup({
           <PhoneCard t={t} platformName={platformName} prerequisite={prerequisite} />
         </div>
         <div className="hidden md:block">{desktopCard}</div>
-        <StickyBar>
+        <PhoneStickyBar>
           <ConnectCta client={client} label={ctaLabel} copiedLabel={copiedLabel} surface={SURFACE} block />
-        </StickyBar>
+        </PhoneStickyBar>
       </>
     )
   }
@@ -213,7 +214,7 @@ export function ClaudeLeafSetup({
           setStart(null)
         }}
       />
-      <StickyBar>
+      <PhoneStickyBar>
         <a
           href={CLAUDE_AI_ADD_CONNECTOR_URL}
           target="_blank"
@@ -232,17 +233,8 @@ export function ClaudeLeafSetup({
           {t.back.backToClaude}
           <ArrowUpRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
         </a>
-      </StickyBar>
+      </PhoneStickyBar>
     </>
-  )
-}
-
-/** The phone's primary action stays in reach while the reader scrolls. Phones only. */
-function StickyBar({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="md:hidden fixed inset-x-0 bottom-0 z-40 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] bg-paper/95 backdrop-blur border-t border-rule">
-      {children}
-    </div>
   )
 }
 
