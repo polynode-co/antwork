@@ -245,6 +245,7 @@ export function LandingFooter({
     { label: 'Gemini CLI', href: '/automate/gemini-cli', logo: '/mcp-clients/gemini-logo.png', tone: 'gray' },
     { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png', tone: 'gray' },
     { label: 'Hermes Agent', href: '/automate/hermes', logo: '/mcp-clients/hermes-logo.png', tone: 'gray' },
+    { label: 'Grok', href: '/automate/grok', logo: '/mcp-clients/grok-logo.png', tone: 'gray' },
   ]
 
   const platforms: Chip[] = [

@@ -225,3 +225,38 @@ describe('Hermes Agent', () => {
     expect(JSON.stringify(CLIENT_ANGLE.hermes)).not.toContain('\u2014')
   })
 })
+
+describe('Grok', () => {
+  // One hub, built from xAI's docs (docs.x.ai/grok/connectors), and nothing
+  // more until the flow has been run end to end: no leaf pages and no in-app
+  // install card.
+  it('has a hub at /automate/grok in both locales', () => {
+    expect(automationClients()).toContain('grok')
+    expect(automationSlug('grok')).toBe('grok')
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE.grok[locale]
+      expect(angle.lede.length).toBeGreaterThan(0)
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.faq?.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('has no leaf pages', () => {
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'grok')).toEqual([])
+  })
+
+  it('opens grok.com/connectors with the shared server URL to paste, and is not offered as a card', () => {
+    const meta = MCP_CLIENTS.find((c) => c.id === 'grok')!
+    expect(meta.install).toMatchObject({
+      kind: 'deeplink-copy',
+      deeplinkUrl: 'https://grok.com/connectors',
+      clipboardValue: ANTWORK_MCP_URL,
+    })
+    expect(getClientFacts('grok').install).toBe(ANTWORK_MCP_URL)
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain('grok')
+  })
+
+  it('has no em dashes in its copy', () => {
+    expect(JSON.stringify(CLIENT_ANGLE.grok)).not.toContain('\u2014')
+  })
+})

@@ -27,6 +27,7 @@ export type McpClientId =
   | 'gemini-cli'
   | 'openclaw'
   | 'hermes'
+  | 'grok'
 
 export type InstallMethod =
   | { kind: 'deeplink'; url: string; labelKey: string }
@@ -251,6 +252,33 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // Built from Hermes's docs and not yet run end to end by us, so it gets
     // its /automate page but no install card until someone has connected
     // through it.
+    hideFromInstallGrid: true,
+  },
+  {
+    id: 'grok',
+    name: 'Grok',
+    logo: '/mcp-clients/grok-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.grok.step1',
+      'aiNative.mcpInstall.grok.step2',
+      'aiNative.mcpInstall.grok.step3',
+    ],
+    install: {
+      kind: 'deeplink-copy',
+      // grok.com/connectors, then New Connector, then Custom: enter the MCP
+      // server URL and complete any authentication it asks for. The server has
+      // to be reachable over the public internet, which ours is. The docs say
+      // nothing about prefilling the dialog, so we open the page bare and copy
+      // the URL, like the Claude handoff. Source (2026-10-21):
+      // https://docs.x.ai/grok/connectors
+      deeplinkUrl: 'https://grok.com/connectors',
+      labelKey: 'aiNative.mcpInstall.grok.buttonLabel',
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [{ value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.grok.urlLabel' }],
+    },
+    attachInstallAfterStep: 1,
+    // Built from xAI's docs and not yet run end to end by us, so it gets its
+    // /automate page but no install card until someone has connected through it.
     hideFromInstallGrid: true,
   },
   {

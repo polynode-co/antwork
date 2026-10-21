@@ -92,7 +92,7 @@ export function clientFromSlug(slug: string): string | null {
  * Which client can drive which platform. The full cross product, and true:
  * every one of these clients really can post to every one of these eight
  * platforms through the MCP server, because the platforms are Antwork's side of
- * it. Hermes Agent (added 2026-10-21) has a hub and no leaf pages.
+ * it. Hermes Agent and Grok (both added 2026-10-21) have a hub and no leaf pages.
  *
  * This is a support matrix, NOT a page list — see `AUTOMATION_LEAF_PAGES` for
  * the pages. It feeds the hub platform grid, the agent block on
@@ -177,6 +177,14 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'hermes', platform: 'youtube' },
   { client: 'hermes', platform: 'facebook' },
   { client: 'hermes', platform: 'pinterest' },
+  { client: 'grok', platform: 'linkedin' },
+  { client: 'grok', platform: 'x' },
+  { client: 'grok', platform: 'instagram' },
+  { client: 'grok', platform: 'threads' },
+  { client: 'grok', platform: 'tiktok' },
+  { client: 'grok', platform: 'youtube' },
+  { client: 'grok', platform: 'facebook' },
+  { client: 'grok', platform: 'pinterest' },
 ]
 
 /**
@@ -993,6 +1001,83 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           question: '¿Publicará Hermes algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
+        },
+      ],
+    },
+  },
+  // Grok, from xAI's docs only (https://docs.x.ai/grok/connectors, read
+  // 2026-10-21). They do not say how a custom connector authenticates, which
+  // transports it speaks, where else it works beyond grok.com, or whether a
+  // tool call asks first, so nothing here claims any of that. Not yet run end
+  // to end by us.
+  grok: {
+    en: {
+      lede: 'Grok connects to Antwork as a custom connector at grok.com: one URL, then a sign-in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Open Grok\'s connectors',
+          body: 'Go to grok.com/connectors and click New Connector, then Custom.',
+        },
+        {
+          title: 'Paste the server URL',
+          body: `Enter ${ANTWORK_MCP_URL} as the MCP server URL. Antwork asks you to sign in and approve the connection, and Grok then makes Antwork's tools available in your conversations.`,
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Grok to connect your account and it gives you a connect link per platform. Authorize once and Antwork holds and refreshes that token for you.',
+        },
+      ],
+      faq: [
+        {
+          question: 'Where do I add it?',
+          answer: 'At grok.com/connectors: click New Connector, then Custom, and enter the URL. Grok then makes Antwork\'s tools available in your conversations, the same way as its built-in and catalog connectors.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. You sign in on Antwork\'s own consent page, and you can revoke the connection any time from Settings, then Connected apps, in Antwork.',
+        },
+        {
+          question: 'I\'m on Grok Business or Enterprise. What changes?',
+          answer: 'A team admin has to provision the connector in the cloud console first. Once they have, members can use it.',
+        },
+        {
+          question: 'Will Grok post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Grok se conecta a Antwork como conector personalizado en grok.com: una URL y después un inicio de sesión en la página de consentimiento de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Abre los conectores de Grok',
+          body: 'Ve a grok.com/connectors y pulsa New Connector, luego Custom.',
+        },
+        {
+          title: 'Pega la URL del servidor',
+          body: `Introduce ${ANTWORK_MCP_URL} como URL del servidor MCP. Antwork te pide que inicies sesión y apruebes la conexión, y Grok pone las herramientas de Antwork a tu disposición en tus conversaciones.`,
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide a Grok que conecte tu cuenta y te da un enlace de conexión por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Dónde lo añado?',
+          answer: 'En grok.com/connectors: pulsa New Connector, luego Custom, e introduce la URL. Grok pone entonces las herramientas de Antwork a tu disposición en tus conversaciones, igual que sus conectores integrados y de catálogo.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Inicias sesión en la propia página de consentimiento de Antwork, y puedes revocar la conexión cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+        },
+        {
+          question: 'Uso Grok Business o Enterprise. ¿Qué cambia?',
+          answer: 'Un administrador del equipo tiene que dar de alta el conector en la consola de la nube primero. Una vez hecho, los miembros pueden usarlo.',
+        },
+        {
+          question: '¿Publicará Grok algo sin preguntarme?',
           answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
         },
       ],

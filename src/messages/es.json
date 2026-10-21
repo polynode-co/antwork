@@ -8379,6 +8379,13 @@
         "step1": "Ejecuta esto en tu terminal. La primera vez que Hermes se conecta abre el navegador para que inicies sesión en Antwork y apruebes la conexión. No hay ninguna clave de API que copiar.",
         "step2": "Si el navegador no se abrió, ejecuta hermes mcp login antwork desde una terminal nueva. Después pide a Hermes que conecte tu LinkedIn.",
         "description": "Añade Antwork a Hermes Agent con OAuth"
+      },
+      "grok": {
+        "step1": "Pulsa Conectar y abriremos grok.com/connectors con la URL MCP copiada en tu portapapeles.",
+        "step2": "Pulsa New Connector, luego Custom, y pega la URL como URL del servidor MCP.",
+        "step3": "Antwork te pide que inicies sesión y apruebes la conexión. No hay ninguna clave de API que copiar. Después pide a Grok que conecte tu LinkedIn.",
+        "buttonLabel": "Conectar con Grok",
+        "urlLabel": "URL del servidor MCP"
       }
     },
     "pricingPage": {
