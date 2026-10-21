@@ -21,20 +21,10 @@ import { ProductShot } from './product-shot'
 import { DraftingCards } from './drafting-cards'
 import { AsciiColony } from './ascii-colony'
 import { NetworkConstellation } from './network-constellation'
+import { ORBIT_PLATFORMS as PLATFORMS, ORBIT_PLATFORM_NAMES as PLATFORM_NAMES, orbitAgents, orbitNetworks } from './constellation-marks'
 import { LandingPricingCalculator } from './pricing-calculator'
 import { Appear, RevealScope, Typed } from './motion'
 
-const PLATFORMS = ['instagram', 'tiktok', 'facebook', 'linkedin', 'youtube', 'x', 'threads', 'pinterest'] as const
-const PLATFORM_NAMES: Record<string, string> = {
-  instagram: 'Instagram',
-  tiktok: 'TikTok',
-  facebook: 'Facebook',
-  linkedin: 'LinkedIn',
-  youtube: 'YouTube',
-  x: 'X',
-  threads: 'Threads',
-  pinterest: 'Pinterest',
-}
 const AGENTS = [
   { logo: '/claude-logo.png', name: 'Claude', href: '/automate/claude' },
   { logo: '/claude-code-bot-icon.png', name: 'Claude Code', href: '/automate/claude-code' },
@@ -366,21 +356,8 @@ export function LandingV5({ locale }: { locale: string }) {
         <Section label={t(C.networks.label)} title={t(C.networks.title)} sub={t(C.networks.sub)}>
           <div className="flex flex-col items-center gap-4">
             <NetworkConstellation
-              agents={[...AGENTS, { logo: '/vscode-logo.png', name: 'VS Code', href: '/automate/vscode' }].map((a) => ({
-                key: a.href,
-                name: a.name,
-                logo: a.logo,
-                href: a.href,
-              }))}
-              networks={PLATFORMS.map((p) => ({
-                key: p,
-                name: PLATFORM_NAMES[p],
-                logo: getPlatformLogo(p) ?? '',
-                href: `/socials/${p}`,
-                detail: t(C.networks.formats[p]),
-              }))}
-              agentsLabel={t(C.networks.agentsRing)}
-              networksLabel={t(C.networks.networksRing)}
+              inner={{ marks: orbitAgents(), label: t(C.networks.agentsRing) }}
+              outer={{ marks: orbitNetworks(locale), label: t(C.networks.networksRing) }}
             />
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
               <Link href={'/socials' as never} className="inline-flex items-center gap-1 text-[13px] font-semibold text-ink hover:text-flame">

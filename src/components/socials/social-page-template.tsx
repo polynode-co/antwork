@@ -15,6 +15,8 @@ import { StartLink } from '@/components/marketing/start-link'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { AgentLinksCard } from './agent-links-card'
 import { CopyButton } from '@/components/docs/copy-button'
+import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
+import { orbitAgents, orbitCopy, orbitPlatformCentre } from '@/components/landing/v5/constellation-marks'
 
 /**
  * The `/socials/<platform>` landing page, as designed in antwork.pen ("Page -
@@ -44,6 +46,8 @@ interface AutomationLink {
 
 export interface SocialPageTemplateProps {
   locale: string
+  /** The platform's slug, for the orbit centred on it in the agent card. */
+  slug: string
   platformName: string
   content: SocialContent
   /** Numbers the copy refers to, read from code by the route. */
@@ -58,6 +62,7 @@ export const PEACH = '#FFE3D1'
 
 export function SocialPageTemplate({
   locale,
+  slug,
   platformName,
   content: c,
   vars,
@@ -70,6 +75,9 @@ export function SocialPageTemplate({
   const bestTime = tools.find((tool) => tool.tool === 'best-time-to-post')
   const imageSizes = tools.find((tool) => tool.tool === 'image-size-guide')
   const engagement = tools.find((tool) => tool.tool === 'engagement-calculator')
+  // The landing's orbit, centred on this network: the agents that drive it,
+  // each linking to its page for this network where one exists.
+  const orbitMarks = orbitAgents(slug)
 
   return (
     <div className="bg-paper text-ink min-h-screen">
@@ -252,7 +260,24 @@ export function SocialPageTemplate({
       </section>
 
 
-      <AgentLinksCard title={t(SOCIAL_COMMON.scheduleFromAi)} items={automations} allLabel={t(SOCIAL_COMMON.allApps)} />
+      <AgentLinksCard
+        title={t(SOCIAL_COMMON.scheduleFromAi)}
+        items={automations}
+        allLabel={t(SOCIAL_COMMON.allApps)}
+        alsoLabel={t(SOCIAL_COMMON.alsoWorksWith)}
+        orbit={{
+          hrefs: orbitMarks.map((m) => m.href),
+          view: (
+            <NetworkConstellation
+              centre={orbitPlatformCentre(slug)}
+              outer={{ marks: orbitMarks, label: orbitCopy(locale).agentsRing }}
+              captions
+              compact
+              labelGround="bg-paper"
+            />
+          ),
+        }}
+      />
 
       <LandingFooter cta={{ title: t(c.final.headline), description: t(c.final.sub) }} />
     </div>

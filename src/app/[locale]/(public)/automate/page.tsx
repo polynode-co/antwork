@@ -26,6 +26,8 @@ import {
 } from '@/lib/automation-pages'
 import { StartLink } from '@/components/marketing/start-link'
 import { raisedButtonClass } from '@/components/ui/raised-button'
+import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
+import { orbitAgents, orbitCopy, orbitNetworks } from '@/components/landing/v5/constellation-marks'
 
 export const revalidate = 3600
 
@@ -96,6 +98,8 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
     }
   )
 
+  const orbit = orbitCopy(locale)
+
   const num = (n: number) => n.toLocaleString(isEs ? 'es-ES' : 'en-US')
 
   const clients = automationClients().map((id) => {
@@ -139,6 +143,17 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
           secondary: { href: '#clients', label: t.heroSecondary },
         }}
       />
+
+      {/* The landing's orbit: every agent and every network as one picture,
+          each mark a link into its hub or platform page. The grids below keep
+          the per-client and per-platform text. */}
+      <Section title={orbit.title} meta={orbit.label} intro={orbit.sub}>
+        <NetworkConstellation
+          inner={{ marks: orbitAgents(), label: orbit.agentsRing }}
+          outer={{ marks: orbitNetworks(locale), label: orbit.networksRing }}
+          labelGround="bg-paper"
+        />
+      </Section>
 
       {/* Client grid */}
       <Section id="clients" title={t.clientsTitle} meta={t.counts(clients.length, platformCount)}>

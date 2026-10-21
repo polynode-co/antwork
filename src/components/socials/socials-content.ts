@@ -1159,6 +1159,7 @@ export const SOCIAL_COMMON = {
   faqTitle: { en: 'Scheduling on {platform}, answered', es: 'Programar en {platform}, respondido' },
   scheduleFromAi: { en: 'Schedule {platform} from your AI', es: 'Programa {platform} desde tu IA' },
   allApps: { en: 'All AI apps', es: 'Todas las apps de IA' },
+  alsoWorksWith: { en: 'Also works with', es: 'También funciona con' },
   source: { en: 'Source', es: 'Fuente' },
   postTo: { en: 'Post to', es: 'Publicar en' },
   copy: { en: 'Copy', es: 'Copiar' },

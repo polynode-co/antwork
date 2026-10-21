@@ -77,6 +77,7 @@ export function SocialRoutePage({
     <>
       <SocialPageTemplate
         locale={locale}
+        slug={slug}
         platformName={name}
         content={c}
         vars={vars}
