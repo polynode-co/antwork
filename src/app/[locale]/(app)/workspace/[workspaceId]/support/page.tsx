@@ -31,13 +31,12 @@ export default function SupportPage() {
   const t = useTranslations('workspaceSupport')
   const locale = useLocale()
   const { workspaceId } = useParams<{ workspaceId: string }>()
-  const { user, userProfile } = useAuth()
+  const { user } = useAuth()
   const { currentWorkspace, scheduledPosts } = useWorkspace()
   const { socialAccounts, loading: accountsLoading } = useSocialAccounts()
   const base = `/workspace/${workspaceId}`
 
-  const aiOptedOut = Boolean(userProfile?.aiOptOutAt)
-  const clients = useConnectedClientsPolling('authenticated', !aiOptedOut)
+  const clients = useConnectedClientsPolling('authenticated', true)
   const [now] = React.useState(() => Date.now())
   const needs = buildNeeds(socialAccounts, scheduledPosts, now)
   const failed = needs.find((n) => n.kind === 'failed')
@@ -51,9 +50,7 @@ export default function SupportPage() {
   const aiConnected = Boolean(latestClient)
 
   const checks: CheckRow[] = [
-    aiOptedOut
-      ? { icon: Bot, ok: true, title: t('checks.aiOptedOut'), detail: t('checks.aiOptedOutDetail') }
-      : clients === null
+    clients === null
         ? { icon: Bot, ok: null, title: t('checks.checking'), detail: '' }
         : latestClient
           ? {
@@ -119,7 +116,7 @@ export default function SupportPage() {
   const details = [
     `Workspace: ${workspaceName} (${workspaceId})`,
     `Accounts: ${socialAccounts.map((a) => `${a.platform}${a.isActive === false ? ' (inactive)' : ''}`).join(', ') || 'none'}`,
-    `AI connected: ${aiOptedOut ? 'opted out' : aiConnected ? latestClient?.clientName || 'yes' : 'no'}`,
+    `AI connected: ${aiConnected ? latestClient?.clientName || 'yes' : 'no'}`,
     `Failed posts: ${failed?.count ?? 0}`,
   ].join('\n')
 

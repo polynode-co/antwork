@@ -57,7 +57,7 @@ export default function WorkspaceHomePage() {
   const t = useTranslations('home')
   const locale = useLocale()
   const { workspaceId } = useParams<{ workspaceId: string }>()
-  const { user, userProfile } = useAuth()
+  const { user } = useAuth()
   const { currentWorkspace, scheduledPosts, loading, postsLoading } = useWorkspace()
   const { socialAccounts, loading: accountsLoading } = useSocialAccounts()
 
@@ -69,11 +69,9 @@ export default function WorkspaceHomePage() {
     return () => clearInterval(id)
   }, [])
   // Whether an AI is connected. Unknown until the shared poll answers, which
-  // shows no "connect your AI" item rather than a wrong one. Saying "I won't
-  // use an AI" settles it as surely as connecting one.
-  const aiOptedOut = Boolean(userProfile?.aiOptOutAt)
-  const clients = useConnectedClientsPolling('authenticated', !aiOptedOut)
-  const aiSettled = aiOptedOut ? true : clients == null ? undefined : clients.length > 0
+  // shows no "connect your AI" item rather than a wrong one.
+  const clients = useConnectedClientsPolling('authenticated', true)
+  const aiSettled = clients == null ? undefined : clients.length > 0
 
   // AI and an account connected, nothing drafted: the next step is asking the
   // AI for a first post, so the item opens it with that prompt in the chat.

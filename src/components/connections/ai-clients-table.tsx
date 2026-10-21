@@ -56,22 +56,18 @@ function ClientLogo({ src, invert }: { src?: string; invert?: boolean }) {
  * that can post to this account, the common ones not yet connected, and the
  * line that any MCP client works with the same address.
  *
- * Connecting is the existing `InstallPanel` — its steps, deep links and
- * "listening" state — opened under the table on the client you picked. With
- * nothing connected it is open from the start: this is where a new account
- * lands after signup, and the first thing to do is here.
+ * Connecting is the existing `InstallPanel` in its compact form: Connect opens
+ * that client's install modal (steps, deep links, "listening" state). The
+ * table is the list, so the panel's own client grid is not drawn again.
  */
 export function AiClientsTable({
   clients,
   hideFirstPrompt,
-  optedOut,
   footer,
 }: {
   /** The shared poll's answer; null while the first read is in flight. */
   clients: ConnectedClient[] | null
   hideFirstPrompt: boolean
-  /** "I won't use an AI": the panel holds that answer and its undo, so it stays open. */
-  optedOut: boolean
   footer?: React.ReactNode
 }) {
   const t = useTranslations('connections.aiSection')
@@ -81,10 +77,10 @@ export function AiClientsTable({
   const offered = COMMON_CLIENTS.map((id) => MCP_CLIENTS.find((c) => c.id === id)).filter(
     (c): c is (typeof MCP_CLIENTS)[number] => Boolean(c) && !connectedIds.has(c!.id),
   )
-  // Which client's setup is open under the table. `''` is the panel with no
-  // client picked, open by default until something is connected.
+  // The client whose install modal is open, if any.
   const [open, setOpen] = useState<string | null>(null)
-  const panel = open ?? ((clients !== null || optedOut) && rows.length === 0 ? '' : null)
+  // The panel only carries the install modal now, so it mounts while one is open.
+  const showPanel = open !== null
 
   return (
     <div className="flex flex-col gap-4">
@@ -114,11 +110,10 @@ export function AiClientsTable({
             <span className="hidden flex-1 font-mono text-[11px] text-ink-muted md:inline">{t(`hints.${c.id}`)}</span>
             <button
               type="button"
-              onClick={() => setOpen(panel === c.id ? null : c.id)}
-              aria-expanded={panel === c.id}
+              onClick={() => setOpen(c.id)}
               className="ml-auto shrink-0 bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#2A2926]"
             >
-              {panel === c.id ? t('hide') : t('connect')}
+              {t('connect')}
             </button>
           </div>
         ))}
@@ -148,17 +143,17 @@ export function AiClientsTable({
         </div>
       </div>
 
-      {panel !== null && (
-        <div className="border border-rule bg-white p-4 sm:p-5">
-          <InstallPanel
-            key={panel || 'any'}
-            mode="authenticated"
-            preselectedClientId={panel || null}
-            hideHeader
-            hideIdleStatus
-            hideFirstPrompt={hideFirstPrompt}
-          />
-        </div>
+      {showPanel && (
+        <InstallPanel
+          key={open ?? 'none'}
+          mode="authenticated"
+          preselectedClientId={open}
+          compact
+          onInstallClose={() => setOpen(null)}
+          hideHeader
+          hideIdleStatus
+          hideFirstPrompt={hideFirstPrompt}
+        />
       )}
       {footer}
     </div>
