@@ -10,7 +10,8 @@ What this module adds on top, and why each piece exists:
 
 * **Only what PostHog's fields cannot say.** `client_surface` (one label per
   app, where clients send several names), `client_name` / `client_id` (the
-  OAuth registration, which `ai_client_connected` shares), `auth_method`,
+  OAuth registration, which `ai_client_connected` shares), `install_source`
+  (a plugin that names itself, see `install_source`), `auth_method`,
   `error_kind`, `failure_class` and `is_internal`. Everything else the old
   `mcp_tool_invoked` carried is a `$mcp_*` field, and the `mcp_tool_calls`
   view maps those back to the old column names for history. They come from
@@ -78,6 +79,25 @@ _SECRET_VALUE = re.compile(r"token=|/uploads/|[?&](sig|signature|X-Goog-Signatur
 
 # PostHog's name, not ours: one event for every tool, the tool a property.
 TOOL_CALL_EVENT = "$mcp_tool_call"
+
+# Packages that ship Antwork pre-wired and name themselves in an
+# `X-Antwork-Install` header, because the URL alone cannot tell a plugin install
+# from someone who added the connector by hand. A header, not a `?via=` query:
+# OAuth clients compare the server URL to the protected-resource metadata, and a
+# query string would break sign-in. Client-supplied, so anything off this list
+# collapses to "other" instead of minting a property value per caller.
+INSTALL_SOURCE_HEADER = b"x-antwork-install"
+KNOWN_INSTALL_SOURCES = frozenset({"antwork-skills", "clawhub"})
+
+
+def install_source(raw: bytes | str | None) -> str | None:
+    """The `install_source` dimension for one request's header value, or None."""
+    if isinstance(raw, bytes):
+        raw = raw.decode("latin-1")
+    value = (raw or "").strip().lower()
+    if not value:
+        return None
+    return value if value in KNOWN_INSTALL_SOURCES else "other"
 
 _client: Any = None
 _analytics: Any = None
@@ -266,6 +286,9 @@ def _before_send(event: dict) -> dict | None:
         if state.get("result_summary") is not None:
             props["result_summary"] = state["result_summary"]
         props["$set"] = _last_tool_person_properties(props.get("$mcp_tool_name"), dims)
+        if dims.get("install_source"):
+            props["$set"]["mcp_last_install_source"] = dims["install_source"]
+            props["$set_once"] = {"mcp_first_install_source": dims["install_source"]}
 
     event["properties"] = props
     return event

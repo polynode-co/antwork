@@ -758,6 +758,11 @@ class MCPRoutingMiddleware:
             # "Claude", indistinguishable from claude.ai, and claude.ai alone
             # splits across the several names it sends.
             client_surface=surface,
+            # Set only by packages that ship Antwork pre-wired (the antwork-skills
+            # plugin); None for everyone who added the connector by hand.
+            install_source=mcp_sdk.install_source(
+                dict(scope.get("headers", [])).get(mcp_sdk.INSTALL_SOURCE_HEADER)
+            ),
             auth_method=token_data.get("authMethod") or "oauth",
         )
 
