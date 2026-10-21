@@ -311,14 +311,15 @@ def _publish_blockers(post: dict) -> dict | None:
 
 # The panels the composer opens from a deep link (`?focus=`). Keep in step with
 # the compose page, which reads the same values.
-_COMPOSE_FOCUS = ("media", "settings", "schedule")
+_COMPOSE_FOCUS = ("media", "settings", "schedule", "publish")
 
 
 def _post_edit_url(wid: str | None, post_id: str | None, focus: str | None = None) -> str | None:
     """The post open in the web composer, or None without both ids.
 
     `focus` opens one panel on arrival: `media` (the media picker), `settings`
-    (the per-platform options) or `schedule` (the date picker). Signed-out
+    (the per-platform options), `schedule` (the date picker) or `publish` (Post
+    now selected, one click from sending). Opening a link never sends anything. Signed-out
     visitors go through `/login`, which returns them here.
     """
     if not wid or not post_id:
@@ -342,6 +343,21 @@ def _post_links(wid: str | None, post_id: str | None) -> dict[str, str]:
         "editUrl": _post_edit_url(wid, post_id),
         "mediaUrl": _post_edit_url(wid, post_id, "media"),
         "settingsUrl": _post_edit_url(wid, post_id, "settings"),
+    }
+    return {k: v for k, v in links.items() if v}
+
+
+def _draft_links(wid: str | None, post_id: str | None) -> dict[str, str]:
+    """`publishUrl` and `scheduleUrl` for a fresh draft: its two next steps.
+
+    Hosts that turn result links into buttons (ChatGPT does, beside "Open draft")
+    can offer "Publish now" and "Schedule" without an app. Both land on the
+    composer with that choice made and wait for the click there: a link must
+    never send, because link previews and prefetchers open links too.
+    """
+    links = {
+        "publishUrl": _post_edit_url(wid, post_id, "publish"),
+        "scheduleUrl": _post_edit_url(wid, post_id, "schedule"),
     }
     return {k: v for k, v in links.items() if v}
 
@@ -904,7 +920,10 @@ mcp = MCPServer(
         "3. schedule_post or publish_post sends it, only once the user has "
         "approved that post. Both take one `post_id`, `post_ids`, or a "
         "`campaign_id`; a set goes in one call, which waits once. publish_post "
-        "on a failed post retries it.\n"
+        "on a failed post retries it. After a draft, offer the user its next "
+        "step as a choice: publish now, schedule (propose a time, e.g. when "
+        "the account's `topPosts` went out), or keep as a draft; their pick is "
+        "the approval for that call.\n"
         "update_post is for a later change the user asks for, batched into "
         "one call.\n\n"
         "Platform rules (refused at publish, flagged at draft):\n"
@@ -917,7 +936,9 @@ mcp = MCPServer(
         "account's `boards` in get_post_context.\n\n"
         "Links: every post result carries `editUrl` (the draft in the "
         "Antwork web composer), `mediaUrl` (same, media picker open) and "
-        "`settingsUrl` (platform settings open). The copy shown in chat plus "
+        "`settingsUrl` (platform settings open); a new draft also carries "
+        "`publishUrl` and `scheduleUrl` (the composer with that choice made, "
+        "waiting for the user's click). The copy shown in chat plus "
         "the link that fits the next step is the whole answer; a signed-out "
         "user signs in and lands on the same page.\n\n"
         "Media: add_media stores one file and attaches it to every post in "
@@ -3041,6 +3062,7 @@ async def _draft_one_post(
             "status": "draft",
             "scheduled": False,
             **_post_links(wid, post_id),
+            **_draft_links(wid, post_id),
             **_char_limit_info(platform, text),
         }
         if campaign_id:
@@ -4309,7 +4331,7 @@ _CAMPAIGN_ROW_KEYS = (
     "mediaRequired", "settingsRequired", "derivedTitle", "pinterestBoard",
     "prefilledSettings", "accountHealthWarnings",
     "characterCount", "characterLimit", "overLimit",
-    "editUrl", "mediaUrl", "settingsUrl",
+    "editUrl", "mediaUrl", "settingsUrl", "publishUrl", "scheduleUrl",
 )
 
 

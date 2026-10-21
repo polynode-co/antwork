@@ -96,6 +96,22 @@ def test_post_links(public_url):
     assert server._post_links("ws1", None) == {}
 
 
+def test_draft_links_are_the_two_next_steps(public_url):
+    # Buttons a host can offer after a draft. Each lands on the composer with
+    # the choice made; the user's click there is what sends.
+    assert server._draft_links("ws1", "p1") == {
+        "publishUrl": BASE + "&focus=publish",
+        "scheduleUrl": BASE + "&focus=schedule",
+    }
+    assert server._draft_links("ws1", None) == {}
+
+
+def test_instructions_offer_the_next_step_as_a_choice():
+    text = server.mcp.instructions or ""
+    assert "offer the user its next step as a choice" in text
+    assert "`publishUrl` and `scheduleUrl`" in text
+
+
 def test_workspace_page_url(public_url):
     assert server._workspace_page_url("ws1", "calendar") == "https://antwork.io/workspace/ws1/calendar"
 
