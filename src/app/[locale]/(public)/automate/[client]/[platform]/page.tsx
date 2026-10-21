@@ -53,7 +53,7 @@ import {
   type AutomationLocale,
   type LeafAngle,
 } from '@/lib/automation-pages'
-import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL, CHATGPT_APP_URL, type McpClientId } from '@/lib/mcp-install'
 import { automateHeroHref, claudeAiSetupHref, phoneBarFor } from '@/lib/automate-setup'
 import { PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
 import {
@@ -303,6 +303,20 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           <div className="flex-1 min-w-0 flex flex-col gap-3">
             <p className="font-ibm-plex text-[22px] font-bold text-ink">{t.yesLine(client)}</p>
             <p className="font-sans text-[15.5px] leading-[26px] text-ink-soft">{answerBody}</p>
+            {/* The official listing, as a plain link in the extractable answer:
+                for "schedule Instagram posts with ChatGPT" the top AI citation
+                was a competitor's own ChatGPT directory page, and a crawler
+                only finds ours by following a link to it. */}
+            {client === 'chatgpt' ? (
+              <a
+                href={CHATGPT_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+              >
+                {t.chatgptListing}
+              </a>
+            ) : null}
             {platformAngle.compareLink ? (
               <Link
                 href={platformAngle.compareLink.href}
@@ -843,6 +857,7 @@ const LABELS = {
         : `Updated ${date}`,
     fine: 'Free for 2 social accounts. No card, no API key.',
     yesLine: (client: string) => (client === 'chatgpt' ? 'Yes, through an app.' : 'Yes, through a connector.'),
+    chatgptListing: 'Antwork in the ChatGPT plugin directory',
     setupEyebrow: 'Set it up',
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
@@ -1026,6 +1041,7 @@ const LABELS = {
         : `Actualizado el ${date}`,
     fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
     yesLine: (client: string) => (client === 'chatgpt' ? 'Sí, mediante una app.' : 'Sí, mediante un conector.'),
+    chatgptListing: 'Antwork en el directorio de plugins de ChatGPT',
     setupEyebrow: 'Configúralo',
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [

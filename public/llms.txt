@@ -19,7 +19,8 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 - [Agent Skills](https://antwork.io/docs/skills): Open-source Claude Code skills that drive Antwork
 - [Automate](https://antwork.io/automate): Every AI client Antwork connects to, and what changes once it is connected
 - [Automate with Claude](https://antwork.io/automate/claude): Custom connector setup, and what drafting from Claude looks like
-- [Automate with ChatGPT](https://antwork.io/automate/chatgpt): Developer-mode custom app, the longest setup of any client
+- [Automate with ChatGPT](https://antwork.io/automate/chatgpt): Antwork is an official ChatGPT plugin: open its listing, click Connect, sign in. No server URL, no API key
+- [Antwork in the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80): The official listing, with the Connect button
 - [Automate with Claude Code](https://antwork.io/automate/claude-code): One command and /mcp, without leaving the terminal
 - [Automate with OpenClaw](https://antwork.io/automate/openclaw): One command and browser OAuth, no API key
 - [Automate with Cursor](https://antwork.io/automate/cursor): One-click install, the shortest setup here

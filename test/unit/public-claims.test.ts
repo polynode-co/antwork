@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import retired from '../../content/blog/retired.json';
-import { AUTOMATION_LEAF_PAGES, automationSlug } from '@/lib/automation-pages';
+import { AUTOMATION_LEAF_PAGES, LEAF_ANGLE, automationSlug } from '@/lib/automation-pages';
+import { CHATGPT_APP_URL } from '@/lib/mcp-install';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 
 /**
@@ -70,8 +71,33 @@ describe('llms files', () => {
     }
   });
 
+  // The official listing is the canonical page for posting from ChatGPT; a
+  // crawler reading these files should be able to follow it.
+  it('link the official ChatGPT plugin listing', () => {
+    expect(llms).toContain(CHATGPT_APP_URL);
+    expect(full).toContain(CHATGPT_APP_URL);
+    expect(llms).not.toMatch(/Developer-mode custom app/);
+  });
+
   it('do not deny that API keys exist', () => {
     expect(full).not.toMatch(/There are no API keys and no way to obtain one/);
     expect(full).toContain('https://antwork.io/docs/api');
+  });
+});
+
+describe('automate leaf snippets', () => {
+  // These pages' descriptions state the free allowance. It must be the one the
+  // billing code applies.
+  it('quote the free allowance the code enforces', () => {
+    let quoted = 0;
+    for (const entry of Object.values(LEAF_ANGLE)) {
+      for (const l of ['en', 'es'] as const) {
+        for (const m of entry[l].description.matchAll(/free for (\d+)|gratis para (\d+)/gi)) {
+          quoted++;
+          expect(Number(m[1] ?? m[2])).toBe(FREE_ACCOUNT_ALLOWANCE);
+        }
+      }
+    }
+    expect(quoted).toBeGreaterThan(0);
   });
 });

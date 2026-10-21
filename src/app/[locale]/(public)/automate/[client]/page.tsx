@@ -44,7 +44,7 @@ import {
   hasAutomationLeafPage,
   type AutomationLocale,
 } from '@/lib/automation-pages'
-import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL, CHATGPT_APP_URL, type McpClientId } from '@/lib/mcp-install'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
 import { FaqAccordion } from '@/components/marketing/faq-section'
@@ -250,6 +250,20 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             <p className="font-sans text-[15.5px] leading-[26px] text-ink-soft">
               {t.answer(client, c.name, c.installKind, platformList, chatApp)}
             </p>
+            {/* The official listing, as a plain link in the extractable answer:
+                for "schedule Instagram posts with ChatGPT" the top AI citation
+                was a competitor's own ChatGPT directory page, and a crawler
+                only finds ours by following a link to it. */}
+            {client === 'chatgpt' ? (
+              <a
+                href={CHATGPT_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+              >
+                {t.chatgptListing}
+              </a>
+            ) : null}
           </div>
           <ul className="lg:w-[380px] shrink-0 flex flex-col gap-4 lg:pl-8 lg:border-l border-rule">
             {t.facts(platformCount).map((fact, i) => {
@@ -711,6 +725,7 @@ const LABELS = {
     shortQuestion: (c: string) => `Can ${c} manage your social media?`,
     yesLine: (client: string) =>
       client === 'chatgpt' ? 'Yes, through an app.' : client === 'claude-desktop' || client === 'grok' ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
+    chatgptListing: 'Antwork in the ChatGPT plugin directory',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} does not post to social media on its own. Antwork is a Model Context Protocol (MCP) ${
         client === 'chatgpt' ? 'app' : client === 'claude-desktop' || client === 'grok' ? 'connector' : 'server'
@@ -898,6 +913,7 @@ const LABELS = {
     shortQuestion: (c: string) => `¿Puede ${c} gestionar tus redes sociales?`,
     yesLine: (client: string) =>
       client === 'chatgpt' ? 'Sí, mediante una app.' : client === 'claude-desktop' || client === 'grok' ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
+    chatgptListing: 'Antwork en el directorio de plugins de ChatGPT',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} no publica en redes sociales por sí solo. Antwork es ${
         client === 'chatgpt' ? 'una app' : client === 'claude-desktop' || client === 'grok' ? 'un conector' : 'un servidor'

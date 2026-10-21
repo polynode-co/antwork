@@ -10,6 +10,7 @@ import { DocsPageLayout, P, Pre, Callout, renderInlineCode, type DocsSection } f
 import { CodeTabs } from '@/components/docs/code-tabs'
 import { createPostSamples, simpleSamples } from '@/components/docs/api-docs'
 import { raisedButtonClass } from '@/components/ui/raised-button'
+import { CHATGPT_APP_URL } from '@/lib/mcp-install'
 
 /**
  * Quickstart: four REST calls, from a new key to a saved draft.
@@ -93,6 +94,9 @@ export default async function QuickstartPage({ params }: { params: Promise<{ loc
           <CodeTabs samples={simpleSamples('GET', '/posts/pQ7x...', 'post')} />
           <Callout>
             {renderInlineCode(t('mcpCallout'))}{' '}
+            <a href={CHATGPT_APP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2 hover:text-flame">
+              {t('chatgptListing')}
+            </a>{' '}
             <Link href="/docs/mcp" className="font-semibold underline underline-offset-2 hover:text-flame">
               MCP →
             </Link>

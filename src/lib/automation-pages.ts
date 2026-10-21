@@ -2355,9 +2355,18 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
   },
   'claude-desktop/youtube': {
     en: {
-      title: 'YouTube MCP for Claude: Upload Videos to YouTube From Claude | Antwork',
+      // Retitled 2026-10-21 so the snippet answers the price ("which one is
+      // free?") before anything else.
+      // And 2026-10-22: the title carries both phrasings of the connector
+      // ("claude youtube connector", "connect youtube to claude"), in the
+      // LinkedIn leaf's shape.
+      // And 2026-11-05: the title now opens with that phrase, the leaf's own
+      // query, as the ChatGPT leaves do.
+      // 2026-11-20 (#3146): the query is asked as a question, so the
+      // description now opens with the answer.
+      title: 'YouTube MCP for Claude: Upload Videos, Free to Start | Antwork',
       description:
-        'Yes, Claude can upload to YouTube. Antwork is a hosted YouTube connector for Claude: sign in with Google once, no Google Cloud project or API key, and you choose public, unlisted or private for each video.',
+        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: Claude uploads and schedules videos to your YouTube channel. No Google Cloud project, no API key.`,
       h1: ['Post to YouTube from', 'Claude', ''],
       subhead:
         'Claude writes the title and description for your video, you pick public, unlisted or private, and it uploads to your channel now or on schedule once you approve.',
@@ -2397,9 +2406,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_OCT10_UPDATED,
     },
     es: {
-      title: 'MCP de YouTube para Claude: sube vídeos a YouTube desde Claude | Antwork',
+      title: 'MCP de YouTube para Claude: sube vídeos, gratis | Antwork',
       description:
-        'Sí, Claude puede subir vídeos a YouTube. Antwork es un conector de YouTube alojado para Claude: inicias sesión con Google una vez, sin proyecto de Google Cloud ni clave de API, y eliges público, oculto o privado en cada vídeo.',
+        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: Claude sube y programa vídeos en tu canal de YouTube. Sin proyecto de Google Cloud ni clave de API.`,
       h1: ['Publica en YouTube desde', 'Claude', ''],
       subhead:
         'Claude escribe el título y la descripción de tu vídeo, tú eliges si es público, oculto o privado, y se sube a tu canal ahora o programado cuando lo apruebas.',
@@ -2585,9 +2594,12 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     en: {
       // Retitled 2026-10-15: Google's AI Overview answers this query with analytics
       // connectors, so the snippet has to say this one publishes.
-      title: 'Connect ChatGPT to Instagram: Post, Schedule and Reels | Antwork',
+      // Retitled again 2026-10-21 for the price follow-up ("which one is
+      // free?"): the title says free and the description opens with the free
+      // allowance.
+      title: 'Connect ChatGPT to Instagram: Post & Schedule Free | Antwork',
       description:
-        'ChatGPT can post to Instagram for you: captions in your voice, photos, carousels and Reels, published or scheduled when you approve. Free to start, no API key.',
+        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: ChatGPT drafts, posts and schedules your Instagram photos, carousels and Reels once you approve. No API key.`,
       h1: ['Post to Instagram from', 'ChatGPT', ''],
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
@@ -2627,9 +2639,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_OCT12_UPDATED,
     },
     es: {
-      title: 'Conecta ChatGPT con Instagram: publica, programa y sube Reels | Antwork',
+      title: 'Conecta ChatGPT con Instagram: publica gratis | Antwork',
       description:
-        'ChatGPT puede publicar en Instagram por ti: pies de foto con tu voz, fotos, carruseles y Reels, publicados o programados cuando lo apruebas. Gratis para empezar, sin clave de API.',
+        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: ChatGPT redacta, publica y programa tus fotos, carruseles y Reels de Instagram cuando lo apruebas.`,
       h1: ['Publica en Instagram desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
@@ -2675,9 +2687,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // 2026-10-21: the title and description lead with the price, the usual
       // follow-up question.
       // And 2026-10-22: the title is the connect query ("connect chatgpt to x").
-      title: 'ChatGPT X (Twitter) Integration: Post and Schedule From ChatGPT | Antwork',
+      title: 'Post to X (Twitter) From ChatGPT, Free to Start | Antwork',
       description:
-        'ChatGPT can post to X for you: drafts in your voice, fitted to X\'s character limit, published or scheduled when you approve. Free to start, no API key.',
+        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: ChatGPT drafts X posts in your voice, fits them to the limit, and posts or schedules them once you approve.`,
       h1: ['Post to X (Twitter) from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts posts in the voice of your recent ones, fits them to X\'s limit, and schedules or publishes them to your account once you approve, then shows you how they did.',
@@ -2707,9 +2719,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_UPDATED,
     },
     es: {
-      title: 'ChatGPT y X (Twitter): publica y programa desde ChatGPT | Antwork',
+      title: 'Publica en X (Twitter) desde ChatGPT, gratis | Antwork',
       description:
-        'ChatGPT puede publicar en X por ti: borradores con tu voz, ajustados al límite de caracteres de X, publicados o programados cuando lo apruebas. Gratis para empezar, sin clave de API.',
+        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: ChatGPT redacta posts de X con tu voz, los ajusta al límite y los publica o programa cuando lo apruebas.`,
       h1: ['Publica en X (Twitter) desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT redacta posts con la voz de los recientes, los ajusta al límite de X y los programa o publica en tu cuenta cuando los apruebas, y luego te enseña cómo han ido.',

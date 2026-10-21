@@ -97,7 +97,7 @@ For server-to-server use there is a separate REST API (https://antwork.io/docs/a
 
 - **All clients**: https://antwork.io/automate
 - Claude: https://antwork.io/automate/claude
-- ChatGPT: https://antwork.io/automate/chatgpt
+- ChatGPT: https://antwork.io/automate/chatgpt (Antwork in the ChatGPT plugin directory: https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80, an official plugin, so connecting is one Connect click with no server URL to paste)
 - Claude Code: https://antwork.io/automate/claude-code
 - OpenClaw: https://antwork.io/automate/openclaw
 - Cursor: https://antwork.io/automate/cursor

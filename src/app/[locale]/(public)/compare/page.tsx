@@ -1,3 +1,4 @@
+import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import Image from 'next/image';
@@ -145,8 +146,12 @@ export default async function ComparePage({
         switchingTitle: 'Elige la herramienta que usas hoy',
         sourced: 'Precios de la página de precios de cada proveedor',
         bills: 'Cobra',
-        alternatives: 'Alternativas',
-        vs: 'vs Antwork',
+        alternatives: 'Alternativas a {tool}',
+        vs: '{tool} vs Antwork',
+        leaving: '¿Dejas Hootsuite o Buffer? Lee',
+        or: 'o',
+        leavingTail: ', con cada precio verificado en la web del proveedor.',
+        best: (n: number | null, tool: string) => (n ? `las ${n} mejores alternativas a ${tool}` : `las mejores alternativas a ${tool}`),
         mcpEyebrow: 'Conecta tu IA',
         mcpTitle: 'Servidores MCP, comparados',
         mcpLead: 'Qué servidores existen para publicar desde Claude, ChatGPT o Cursor, contrastados con la documentación de cada uno.',
@@ -169,8 +174,12 @@ export default async function ComparePage({
         switchingTitle: 'Pick the tool you use today',
         sourced: 'Prices from each vendor’s own pricing page',
         bills: 'Bills',
-        alternatives: 'Alternatives',
-        vs: 'vs Antwork',
+        alternatives: '{tool} alternatives',
+        vs: '{tool} vs Antwork',
+        leaving: 'Leaving Hootsuite or Buffer? Read',
+        or: 'or',
+        leavingTail: ', each price checked against the vendor’s own page.',
+        best: (n: number | null, tool: string) => (n ? `the ${n} best ${tool} alternatives` : `the best ${tool} alternatives`),
         mcpEyebrow: 'Connecting your AI',
         mcpTitle: 'MCP servers, compared',
         mcpLead: 'Which servers exist for posting from Claude, ChatGPT or Cursor, checked against each one’s own docs.',
@@ -206,6 +215,10 @@ export default async function ComparePage({
   ];
 
   const jump = JUMP.filter((j) => has(j.slug));
+  const leavingLinks = (['Hootsuite', 'Buffer'] as const)
+    .map((tool) => ({ slug: `${tool.toLowerCase()}-alternatives`, tool }))
+    .filter((l) => has(l.slug))
+    .map((l) => ({ slug: l.slug, label: copy.best(countInTitle(bySlug.get(l.slug)), l.tool) }));
   const mcpPosts = MCP_SLUGS.map((s) => bySlug.get(s)).filter((p): p is ComparePost => Boolean(p));
   const gutter = 'mx-auto w-full max-w-[calc(1200px+2.25rem)] md:max-w-[calc(1200px+5rem)] px-[18px] md:px-10';
 
@@ -222,6 +235,25 @@ export default async function ComparePage({
               {copy.title}
             </h1>
             <p className="font-sans text-ink-soft text-[15px] md:text-[17px] leading-[1.55] max-w-[620px]">{copy.lead}</p>
+            {/* A search for "alternatives to Hootsuite or Buffer" can land on
+                this hub rather than on the two roundups that answer it. A
+                sentence with the query's own words as anchors, visible at every
+                width, tells Google which URL answers it; the jump list alone is desktop-only and says
+                "Buffer alternatives" without the context around it. */}
+            {leavingLinks.length > 0 && (
+              <p className="font-sans text-ink text-[15px] md:text-[17px] leading-[1.55] max-w-[620px]">
+                {copy.leaving}{' '}
+                {leavingLinks.map((l, i) => (
+                  <React.Fragment key={l.slug}>
+                    {i > 0 && ` ${copy.or} `}
+                    <Link href={`/compare/${l.slug}` as never} className="font-semibold underline decoration-flame underline-offset-4 hover:text-flame">
+                      {l.label}
+                    </Link>
+                  </React.Fragment>
+                ))}
+                {copy.leavingTail}
+              </p>
+            )}
           </div>
           {jump.length > 0 && (
             <nav aria-label={copy.jump} className={raisedCardClass('hidden lg:flex flex-col overflow-hidden')}>
@@ -398,6 +430,9 @@ export default async function ComparePage({
 }
 
 type Copy = { bills: string; alternatives: string; vs: string };
+
+/** Anchor text that names the tool ("Buffer alternatives"), not a bare "Alternatives". */
+const withTool = (template: string, tool: Tool) => template.replace('{tool}', tool.name);
 type Tool = (typeof TOOLS)[number];
 
 function billingFor(tool: Tool, lc: Locale): [string, string] {
@@ -409,8 +444,8 @@ function billingFor(tool: Tool, lc: Locale): [string, string] {
 function ToolLinks({ tool, has, copy }: { tool: Tool; has: (s?: string) => boolean; copy: Copy }) {
   return (
     <>
-      {has(tool.alternatives) && <ArrowLink href={`/compare/${tool.alternatives}`}>{copy.alternatives}</ArrowLink>}
-      {has(tool.vs) && <ArrowLink href={`/compare/${tool.vs}`} accent>{copy.vs}</ArrowLink>}
+      {has(tool.alternatives) && <ArrowLink href={`/compare/${tool.alternatives}`}>{withTool(copy.alternatives, tool)}</ArrowLink>}
+      {has(tool.vs) && <ArrowLink href={`/compare/${tool.vs}`} accent>{withTool(copy.vs, tool)}</ArrowLink>}
     </>
   );
 }

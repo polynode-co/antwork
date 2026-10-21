@@ -797,7 +797,10 @@
     "quickStart": {
       "title": "Inicio rápido",
       "intro": "Cada cliente MCP soportado sigue el mismo patrón: registra la URL del servidor y aprueba OAuth en tu navegador cuando se te pida. La forma exacta de instalar varía según el cliente.",
-      "perClientIntro": "Elige tu cliente para ver la configuración paso a paso:"
+      "perClientIntro": "Elige tu cliente para ver la configuración paso a paso:",
+      "chatgptListingLead": "ChatGPT no necesita URL del servidor: abre",
+      "chatgptListingLink": "Antwork en el directorio de plugins de ChatGPT",
+      "chatgptListingTail": "y pulsa Connect."
     },
     "headless": {
       "title": "Conectar desde scripts, CI y el Agent SDK",
@@ -1178,7 +1181,8 @@
       ],
       "commandLabel": "Ejecuta en tu terminal",
       "copy": "Copiar",
-      "copied": "Copiado"
+      "copied": "Copiado",
+      "chatgptListing": "Antwork en el directorio de plugins de ChatGPT"
     },
     "links": {
       "title": "Enlaces a Antwork",
@@ -9502,7 +9506,8 @@
       "title": "4. Comprueba la publicación",
       "body": "Usa el `id` de la respuesta. Un borrador se queda en `draft`. Una publicación que sale pasa a `published`, con `publishedUrl` indicando dónde quedó, o a `failed`, con `error` explicando por qué."
     },
-    "mcpCallout": "¿Prefieres manejar Antwork desde Claude o ChatGPT? Eso no necesita clave: añade `https://api.antwork.io/mcp` como conector en Claude, o conecta Antwork desde el directorio de apps de ChatGPT. La página del servidor MCP tiene los pasos para cada cliente."
+    "mcpCallout": "¿Prefieres manejar Antwork desde Claude o ChatGPT? Eso no necesita clave: añade `https://api.antwork.io/mcp` como conector en Claude, o conecta Antwork desde el directorio de apps de ChatGPT. La página del servidor MCP tiene los pasos para cada cliente.",
+    "chatgptListing": "Antwork en el directorio de plugins de ChatGPT"
   },
   "solutionLinks": {
     "siblingsTitle": "Explora otras soluciones",
