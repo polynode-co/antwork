@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   BookOpen,
   Braces,
   Gauge,
@@ -47,6 +48,7 @@ export const DOCS_ICON = {
   cli: Terminal,
   skills: Sparkles,
   platforms: Globe,
+  instagramProfessional: BadgeCheck,
   limits: Gauge,
 } satisfies Record<string, LucideIcon>
 

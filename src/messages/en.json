@@ -4745,7 +4745,8 @@
     "instagramCheck": {
       "title": "Is your Instagram a Professional account?",
       "continue": "Yes, continue to Instagram",
-      "notYet": "Not yet"
+      "notYet": "Not yet",
+      "guide": "Step-by-step guide"
     }
   },
   "calendarPage": {
@@ -8888,6 +8889,11 @@
         "name": "Errors",
         "lede": "One error shape across every endpoint, the codes it carries, and why an account was rejected.",
         "meta": "type · code · param"
+      },
+      "instagramProfessional": {
+        "name": "Instagram Professional account",
+        "lede": "Why Instagram needs a Professional account to connect, and how to switch a personal one for free in about two minutes.",
+        "meta": "Free · about 2 minutes"
       }
     },
     "groups": {
@@ -8996,6 +9002,64 @@
       "queueBody": "One account can hold up to {free} scheduled posts at a time on the free plan, and {paid} on a paid one. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
       "spacingTitle": "X and Threads",
       "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 30 minutes of another post on that account is refused with `posting_too_close`."
+    }
+  },
+  "docsInstagramProfessional": {
+    "meta": {
+      "title": "Switch Instagram to a Professional account — Antwork docs",
+      "description": "Instagram only lets apps like Antwork post to Professional accounts. How to switch a personal Instagram account to Creator or Business for free, step by step."
+    },
+    "header": {
+      "title": "Switch Instagram to a Professional account",
+      "subtitle": "Instagram only lets apps post to Professional accounts. Switching is free, takes about two minutes, and keeps your followers and posts.",
+      "breadcrumbRoot": "Docs",
+      "breadcrumbCurrent": "Instagram Professional account",
+      "chips": {
+        "costLabel": "Cost",
+        "costValue": "Free",
+        "timeLabel": "Time",
+        "timeValue": "About 2 minutes"
+      }
+    },
+    "why": {
+      "title": "Why Instagram asks for it",
+      "intro": "Instagram's publishing API works only with Professional accounts, Creator or Business. When a personal account signs in to connect, Instagram refuses it on its own sign-in screen, so you never come back to Antwork to see why.",
+      "callout": "No Facebook Page is needed. Antwork connects through Instagram's own login, so a Professional account on its own is enough."
+    },
+    "steps": {
+      "title": "Switch in the Instagram app",
+      "intro": "On your phone, in the Instagram app:",
+      "step1": "Open your profile and tap the menu (☰) at the top right.",
+      "step2": "Tap Settings and activity.",
+      "step3": "Under For professionals, tap Account type and tools.",
+      "step4": "Tap Switch to professional account and follow the prompts.",
+      "step5": "Pick a category that describes you. You can change it later and it does not affect Antwork.",
+      "step6": "Choose Creator or Business. Creator fits a person, Business fits a brand or shop. Either works with Antwork."
+    },
+    "connect": {
+      "title": "Then connect it",
+      "body": "Go back to the connect link your AI gave you, or to Connections in Antwork, and choose Instagram. A link from your AI works for 15 minutes; if it has expired, ask your AI for a new one.",
+      "cta": "Open Connections"
+    },
+    "faq": {
+      "title": "Common questions",
+      "costTitle": "Does it cost anything?",
+      "costBody": "No. Professional accounts are free.",
+      "followersTitle": "Do I lose followers or posts?",
+      "followersBody": "No. Your username, followers and posts stay as they are.",
+      "privateTitle": "Will my account become public?",
+      "privateBody": "Yes. Professional accounts are public, so a private account becomes public when it switches.",
+      "backTitle": "Can I switch back?",
+      "backBody": "Yes, from the same Account type and tools menu. Antwork can no longer post to it after that."
+    },
+    "contact": {
+      "formCta": "Send a message",
+      "title": "Contact",
+      "subtitle": "Switched and Instagram still refuses the connection? Tell us what you see.",
+      "location": "Antwork · Spain · EU"
+    },
+    "crossLinks": {
+      "platforms": "Platform specs"
     }
   },
   "testimonialForm": {
@@ -9899,6 +9963,16 @@
     "copied": "Link copied. Paste it in your browser.",
     "expiry": "The link works for 15 minutes. After that, ask your AI for a new one.",
     "opening": "Opening {platform}…",
-    "unknown": "This connect link isn't valid. Ask your AI for a new one."
+    "unknown": "This connect link isn't valid. Ask your AI for a new one.",
+    "instagram": {
+      "title": "Switch Instagram to a Professional account first",
+      "body": "Instagram only lets apps post to Professional accounts, and turns a personal account away on its own sign-in screen. Switching takes about two minutes in the Instagram app and keeps your followers and posts.",
+      "step1": "In the Instagram app, open your profile and tap the menu (☰) at the top right.",
+      "step2": "Tap Settings and activity, then Account type and tools, then Switch to professional account.",
+      "step3": "Pick Creator or Business. Either works with Antwork, and switching is free.",
+      "noPage": "No Facebook Page is needed.",
+      "switched": "I've switched, continue to Instagram",
+      "guide": "Open the full guide"
+    }
   }
 }
