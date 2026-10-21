@@ -18,12 +18,14 @@ export const siteConfig = {
     twitter: "https://twitter.com/antwork_io",
   },
   en: {
-    // "AI social media manager": 720 Google + 104 AI searches a month and what
-    // Antwork is (DataForSEO US, 2026-10-07). The old pair claimed a stored
-    // brand voice and generated content, neither of which the product has.
-    title: "AI Social Media Manager for ChatGPT & Claude | Antwork",
-    description: "An AI social media manager inside ChatGPT and Claude. Drafts start from each account's recent posts, you approve each one, and they publish to 8 platforms.",
+    // The category the way searchers and AI answers name it.
+    title: "AI Social Media Manager for Claude & ChatGPT | Antwork",
+    description: "Your AI runs your social media: Claude, Claude Code or ChatGPT drafts in your voice and publishes to Instagram, TikTok, YouTube and 5 more. You approve every post.",
     keywords: [
+      "ai social media manager",
+      "claude connector for social media",
+      "social media mcp server",
+      "social media manager for small business",
       "ai social media post generator",
       "social media automation tools",
       "ai content creation tool",
@@ -42,9 +44,14 @@ export const siteConfig = {
     ],
   },
   es: {
-    title: "Gestor de redes sociales con IA para ChatGPT y Claude | Antwork",
-    description: "Un gestor de redes sociales con IA dentro de ChatGPT y Claude. Los borradores parten de los últimos posts de cada cuenta, apruebas cada uno y se publican en 8 redes.",
+    // Spanish demand is for scheduling, not "IA":
+    // "gestor de redes sociales", "programar publicaciones".
+    title: "Gestor de redes sociales con IA para Claude y ChatGPT | Antwork",
+    description: "Tu IA lleva tus redes sociales: Claude, Claude Code o ChatGPT prepara publicaciones con tu voz, las programa y las publica en Instagram, TikTok, YouTube y 5 redes más. Tú apruebas cada post.",
     keywords: [
+      "gestor de redes sociales",
+      "programar publicaciones instagram",
+      "programar publicaciones en redes sociales",
       "community manager",
       "gestión de redes sociales",
       "identidad de marca",

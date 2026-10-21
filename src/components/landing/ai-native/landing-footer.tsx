@@ -1,10 +1,11 @@
 'use client'
 
 import type React from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { Link, usePathname } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
@@ -89,13 +90,20 @@ const SECTION_HEAD =
  */
 export function LandingFooter({
   cta,
+  variant = 'default',
 }: {
+  /**
+   * `grid` is the landing's footer ("Landing — agentic scheduler" in
+   * antwork.pen, after ColdIQ's): dark, on a faint grid, the closing ask beside
+   * a picture of the product, and the same links as a table.
+   */
+  variant?: 'default' | 'grid'
   /**
    * `action` replaces the two generic buttons. The /automate pages pass the
    * page's own connect button: "Go to app" would send a signed-in reader to
    * Connections and drop the "connect Claude to Instagram" they came for.
    */
-  cta?: { title: string; description?: string; action?: React.ReactNode }
+  cta?: { title: string; description?: string; action?: React.ReactNode; visual?: React.ReactNode }
 } = {}) {
   const t = useTranslations('aiNative.footer')
   const tHeader = useTranslations('aiNative.header')
@@ -228,7 +236,7 @@ export function LandingFooter({
   // out of every page's bundle for eight links; automation-linking.test.ts
   // catches the drift that trade allows.
   const agents: Chip[] = [
-    { label: 'Claude', href: '/automate/claude', logo: '/mcp-clients/claude-logo.svg', tone: 'gray' },
+    { label: 'Claude', href: '/automate/claude', logo: '/claude-logo.png', tone: 'gray' },
     { label: 'ChatGPT', href: '/automate/chatgpt', logo: '/mcp-clients/chatgpt-logo.png', tone: 'gray' },
     { label: 'Claude Code', href: '/automate/claude-code', logo: '/claude-code-bot-icon.png', tone: 'gray' },
     { label: 'Codex', href: '/automate/codex', logo: '/mcp-clients/codex-logo.png', tone: 'gray' },
@@ -250,6 +258,19 @@ export function LandingFooter({
     { label: 'YouTube', href: '/socials/youtube', logo: '/youtube-logo.svg', tone: 'gray' },
     { label: 'Pinterest', href: '/socials/pinterest', logo: '/pinterest-logo.svg', tone: 'gray' },
   ]
+
+  if (variant === 'grid') {
+    return (
+      <GridFooter
+        cta={cta}
+        navCols={navCols}
+        copyright={t('copyright')}
+        builtBy={t('builtBy')}
+        signIn={{ href: isAuthed ? '/home' : loginHref, label: isAuthed ? tHeader('goToApp') : t('signIn') }}
+        fallback={{ eyebrow: t('ctaEyebrow'), title: t('ctaTitle'), body: t('ctaBody') }}
+      />
+    )
+  }
 
   return (
     <footer className="bg-band border-t border-[#D8D3C9]">
@@ -436,5 +457,202 @@ export function LandingFooter({
         </div>
       </div>
     </footer>
+  )
+}
+
+/** The table's own border colour (`border-white/10`), so grid and table read as one ruling. */
+const GRID_LINE = 'rgba(255,255,255,0.1)'
+/** The table's header and row heights (header measured when it can be): the grid's rows carry the table's rows out to the edges. */
+const HEAD_H = 52
+const ROW_H = 44
+const FALLBACK_COL = 200
+
+/**
+ * The faint grid behind the whole footer, edge to edge. Its columns are the
+ * link table's own borders, carried outward at the nearest column's width;
+ * its rows are the table's rows, carried up through the closing ask and down
+ * past the table, so every line meets one of the table's.
+ */
+function FooterGrid({ table }: { table: React.RefObject<HTMLElement | null> }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [grid, setGrid] = useState<{ xs: number[]; ys: number[] } | null>(null)
+
+  useEffect(() => {
+    const box = ref.current
+    const nav = table.current
+    if (!box || !nav) return
+    const measure = () => {
+      const b = box.getBoundingClientRect()
+      const n = nav.getBoundingClientRect()
+      // A border is the cell's last pixel, so a line one pixel wide sits at right - 1.
+      const inner = new Set<number>([Math.round(n.left - b.left), Math.round(n.right - b.left) - 1])
+      for (const col of Array.from(nav.children)) {
+        const r = col.getBoundingClientRect()
+        if (Math.abs(r.top - n.top) < 2) inner.add(Math.round(r.right - b.left) - 1)
+      }
+      // The table's right edge and its last column's border are a pixel apart: one line, not two.
+      const sorted = [...inner].sort((x, y) => x - y).filter((x, i, all) => i === 0 || x - all[i - 1] > 2)
+      const step = (d: number) => (d >= 40 ? d : FALLBACK_COL)
+      const first = step(sorted[1] - sorted[0])
+      const last = step(sorted[sorted.length - 1] - sorted[sorted.length - 2])
+      const xs = [...sorted]
+      for (let x = sorted[0] - first; x > 0; x -= first) xs.unshift(x)
+      for (let x = sorted[sorted.length - 1] + last; x < b.width; x += last) xs.push(x)
+
+      const top = Math.round(n.top - b.top)
+      const head = nav.firstElementChild?.firstElementChild?.getBoundingClientRect()
+      const headBorder = head ? Math.round(head.bottom - b.top) - 1 : top + HEAD_H
+      const ys: number[] = []
+      for (let y = top; y > 0; y -= ROW_H) ys.unshift(y)
+      for (let y = headBorder; y < b.height; y += ROW_H) ys.push(y)
+      setGrid({ xs, ys })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [table])
+
+  return (
+    <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      {grid?.xs.map((x) => (
+        <span key={`x${x}`} className="absolute inset-y-0 w-px" style={{ left: x, background: GRID_LINE }} />
+      ))}
+      {grid?.ys.map((y) => (
+        <span key={`y${y}`} className="absolute inset-x-0 h-px" style={{ top: y, background: GRID_LINE }} />
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The landing's footer: dark ground ruled into cells like a spreadsheet, the
+ * closing ask on the left with the product beside it, then every footer link
+ * as a column of rows. Same links as the default footer, so the internal
+ * linking it carries for the guides and comparisons is unchanged.
+ */
+function GridFooter({
+  cta,
+  navCols,
+  copyright,
+  builtBy,
+  signIn,
+  fallback,
+}: {
+  cta?: { title: string; description?: string; action?: React.ReactNode; visual?: React.ReactNode }
+  navCols: { title: string; links: FooterLink[] }[]
+  copyright: string
+  builtBy: string
+  signIn: { href: string; label: string }
+  fallback: { eyebrow: string; title: string; body: string }
+}) {
+  const longest = Math.max(...navCols.map((c) => c.links.length))
+  const table = useRef<HTMLElement>(null)
+  return (
+    // Clipped sideways: where the table meets the viewport edge (md, no side
+    // padding) its cells' hover corner marks would add a sliver of scroll.
+    <footer className="relative overflow-x-clip bg-[#292824] text-[#EDEAE4]">
+      <FooterGrid table={table} />
+      <div className="relative">
+        <div className="relative mx-auto grid w-full max-w-[1200px] items-center gap-10 px-4 py-16 md:grid-cols-2 md:px-0 md:py-20">
+          <div className="flex flex-col gap-4">
+            <h2 className="font-ibm-plex text-[32px] font-light leading-[1.12] tracking-[-0.02em] text-white md:text-[42px]">
+              {cta?.title ?? fallback.title}
+            </h2>
+            <p className="max-w-[420px] text-[14.5px] leading-[1.55] text-[#B8B2AA]">{cta?.description ?? fallback.body}</p>
+            <div className="pt-3">{cta?.action}</div>
+          </div>
+          {cta?.visual}
+        </div>
+      </div>
+
+      <div className="relative mx-auto w-full max-w-[1200px] px-4 md:px-0">
+        {/* Every link in a cell of its own, the columns padded with empty
+            cells to the longest one, so the footer reads as one table. */}
+        <nav ref={table} className="grid grid-cols-2 bg-[#292824] border-l border-t border-white/10 md:grid-cols-3 lg:grid-cols-[1fr_1fr_1.55fr_1.15fr_1.3fr_0.75fr]">
+          {navCols.map((col) => (
+            <div key={col.title} className="flex min-w-0 flex-col border-r border-white/10">
+              <span className="flex h-[52px] items-center border-b border-white/10 bg-white/[0.05] px-4 font-mono text-[10.5px] font-semibold uppercase tracking-[1.6px] text-[#A8A29A]">
+                {col.title}
+              </span>
+              {col.links.map((link) => (
+                <GridLink key={link.href} link={link} />
+              ))}
+              {Array.from({ length: longest - col.links.length }, (_, i) => (
+                <span key={i} className="hidden h-[44px] border-b border-white/10 lg:block" aria-hidden />
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 py-[18px]">
+          <span className="w-full text-[12px] text-[#8C857D] sm:w-auto">{copyright}</span>
+          <Link
+            href={'/about' as never}
+            className="group flex items-center gap-2 text-[12.5px] text-[#B8B2AA] transition-colors hover:text-white"
+          >
+            <Image src="/profile-croped.jpg" alt="" width={20} height={20} className="h-5 w-5 rounded-full object-cover object-top" />
+            {builtBy}
+          </Link>
+          <div className="ml-auto flex items-center gap-3">
+            <LanguageSwitcher />
+            <Link
+              href={signIn.href as never}
+              className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/20 px-3 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:border-white"
+            >
+              {signIn.label}
+              <ArrowRight className="h-3 w-3" aria-hidden />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+/**
+ * The hover from the reference: the cell lifts, takes a light outline and a
+ * small square at its bottom-right corner.
+ */
+const CELL_HOVER =
+  'group relative transition-colors hover:bg-white/[0.06] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.55)] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8)]'
+
+function CornerMark() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute -bottom-[3px] -right-[3px] z-10 h-[6px] w-[6px] bg-white/70 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+    />
+  )
+}
+
+function GridLink({ link }: { link: FooterLink }) {
+  const cls = cn(
+    CELL_HOVER,
+    'flex h-[44px] items-center gap-2 border-b border-white/10 px-4 text-[13.5px]',
+    link.more ? 'font-semibold text-flame' : 'text-[#EDEAE4]'
+  )
+  const inner = (
+    <>
+      <span className="min-w-0 flex-1 truncate">{link.label}</span>
+      <ArrowUpRight
+        aria-hidden
+        className="h-3.5 w-3.5 shrink-0 text-white/70 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+      />
+      <CornerMark />
+    </>
+  )
+  if (link.external) {
+    return (
+      <a href={link.href} target="_blank" rel="noopener noreferrer" className={cls} title={link.label}>
+        {inner}
+      </a>
+    )
+  }
+  return (
+    <Link href={link.href as never} className={cls} title={link.label}>
+      {inner}
+    </Link>
   )
 }
