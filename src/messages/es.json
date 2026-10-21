@@ -1036,12 +1036,12 @@
             {
               "id": "chatgpt-setup-prompt",
               "title": "ChatGPT: pegué el prompt de configuración y no se conectó",
-              "body": "El prompt de configuración es para agentes que pueden cambiar su propia configuración, como Claude Code, Codex o Cursor. ChatGPT no puede: se conecta desde su propio directorio de apps. Abre Antwork en el directorio de apps de ChatGPT en https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80, pulsa Connect, inicia sesión en Antwork y aprueba los permisos. No hay ninguna URL que pegar ni clave de API que copiar. La guía de configuración de ChatGPT tiene cada paso."
+              "body": "El prompt de configuración es para agentes que pueden cambiar su propia configuración, como Claude Code, Codex o Cursor. ChatGPT no puede: se conecta desde su propio directorio de apps. Busca Antwork en el directorio de apps de ChatGPT, pulsa Connect, inicia sesión en Antwork y aprueba los permisos. No hay ninguna URL que pegar ni clave de API que copiar. La guía de configuración de ChatGPT tiene cada paso."
             },
             {
               "id": "chatgpt-no-plus-button",
               "title": "ChatGPT: no encuentro dónde añadir Antwork",
-              "body": "Antwork es una app oficial del directorio de apps de ChatGPT, así que ya no necesitas el Modo Desarrollador, el botón + ni Create app. Abre https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80 y pulsa Connect, o usa el botón Conectar con ChatGPT de Antwork, que abre la misma ficha. Después inicia sesión en Antwork y aprueba los permisos."
+              "body": "Antwork es una app oficial del directorio de apps de ChatGPT, así que ya no necesitas el Modo Desarrollador, el botón + ni Create app. Busca Antwork en el directorio de apps y pulsa Connect, o usa el botón Conectar con ChatGPT de Antwork, que abre la misma ficha. Después inicia sesión en Antwork y aprueba los permisos."
             },
             {
               "id": "mcp-url-in-browser",
@@ -8199,7 +8199,7 @@
         "step4": "Dile a Claude qué quieres publicar. Primero lee tus posts recientes, redacta con tu voz y te enseña exactamente lo que va a guardar antes de hacerlo. Los borradores llegan a Antwork; no se programa ni publica nada hasta que lo pidas."
       },
       "chatgpt": {
-        "step1": "Pulsa Conectar y abriremos la ficha de Antwork en el directorio de apps de ChatGPT. También puedes abrirla tú: https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80.",
+        "step1": "Pulsa Conectar y abriremos la ficha de Antwork en el directorio de apps de ChatGPT. O búscala tú: escribe Antwork en el directorio de apps.",
         "step2": "En la ficha de Antwork, pulsa Connect. Es la app oficial de Antwork para ChatGPT, así que no hay nada que crear, nombrar ni pegar.",
         "step3": "Inicia sesión en Antwork y aprueba los permisos. No hay ninguna clave de API que copiar. Luego pide a ChatGPT que conecte tu LinkedIn.",
         "step1Title": "Abre Antwork en ChatGPT",

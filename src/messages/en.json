@@ -1036,12 +1036,12 @@
             {
               "id": "chatgpt-setup-prompt",
               "title": "ChatGPT: I pasted the setup prompt and nothing connected",
-              "body": "The setup prompt is for agents that can change their own setup, like Claude Code, Codex or Cursor. ChatGPT can't: it connects through its own app directory instead. Open Antwork in ChatGPT's app directory at https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80, click Connect, then sign in to Antwork and approve the permissions. There is no URL to paste and no API key to copy. The ChatGPT setup guide has each step."
+              "body": "The setup prompt is for agents that can change their own setup, like Claude Code, Codex or Cursor. ChatGPT can't: it connects through its own app directory instead. Search for Antwork in ChatGPT's app directory, click Connect, then sign in to Antwork and approve the permissions. There is no URL to paste and no API key to copy. The ChatGPT setup guide has each step."
             },
             {
               "id": "chatgpt-no-plus-button",
               "title": "ChatGPT: I can't find where to add Antwork",
-              "body": "Antwork is an official app in ChatGPT's app directory, so you don't need Developer mode, the + button or Create app any more. Open https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80 and click Connect, or use the Connect to ChatGPT button in Antwork, which opens the same listing. Then sign in to Antwork and approve the permissions."
+              "body": "Antwork is an official app in ChatGPT's app directory, so you don't need Developer mode, the + button or Create app any more. Search for Antwork in the app directory and click Connect, or use the Connect to ChatGPT button in Antwork, which opens the same listing. Then sign in to Antwork and approve the permissions."
             },
             {
               "id": "mcp-url-in-browser",
@@ -8199,7 +8199,7 @@
         "step4": "Tell Claude what you want to post. It reads your recent posts first, drafts in your voice, and shows you exactly what it will save before it does. Drafts land in Antwork; nothing is scheduled or published until you say so."
       },
       "chatgpt": {
-        "step1": "Click Connect and we'll open Antwork's listing in ChatGPT's app directory. You can also open it yourself: https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80.",
+        "step1": "Click Connect and we'll open Antwork's listing in ChatGPT's app directory. Or find it yourself: search for Antwork in the app directory.",
         "step2": "On Antwork's listing, click Connect. It's Antwork's official ChatGPT app, so there is nothing to create, name or paste.",
         "step3": "Sign in to Antwork and approve the permissions. There is no API key to copy. Then ask ChatGPT to connect your LinkedIn.",
         "step1Title": "Open Antwork in ChatGPT",

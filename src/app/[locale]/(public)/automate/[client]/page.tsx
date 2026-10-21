@@ -305,7 +305,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{step.title}</span>
               {/* The shared setup copy is written around the walkthrough,
                   which demos LinkedIn; the hub covers every platform. */}
-              <span className="font-sans text-[14px] leading-[22px] text-ink-soft">
+              {/* `overflow-wrap:anywhere`: a long unbroken token (a URL) in the
+                  copy would otherwise run out of the card. */}
+              <span className="font-sans text-[14px] leading-[22px] text-ink-soft [overflow-wrap:anywhere]">
                 {step.body.replace(/\byour LinkedIn\b/g, t.yourAccounts).replace(/\btu LinkedIn\b/g, t.yourAccounts)}
               </span>
               {'copyUrl' in step && step.copyUrl ? (

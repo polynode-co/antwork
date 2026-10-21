@@ -322,7 +322,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               {/* The shared setup copy is written around the walkthrough,
                   which demos LinkedIn; on another platform's page it names
                   that platform instead. */}
-              <span className="font-sans text-[14px] leading-[22px] text-ink-soft">
+              {/* `overflow-wrap:anywhere`: a long unbroken token (a URL) in the
+                  copy would otherwise run out of the card. */}
+              <span className="font-sans text-[14px] leading-[22px] text-ink-soft [overflow-wrap:anywhere]">
                 {platform === 'linkedin' ? step.body : step.body.replace(/\bLinkedIn\b/g, p.displayName)}
               </span>
               {'copyUrl' in step && step.copyUrl ? (
