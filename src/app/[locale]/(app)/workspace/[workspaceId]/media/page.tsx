@@ -1,5 +1,6 @@
 'use client'
 
+import { reportClientFailure } from '@/lib/client-failure'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
@@ -16,7 +17,6 @@ import {
   Upload,
 } from 'lucide-react'
 
-import { reportHandledError } from '@/lib/error-reporting'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -242,7 +242,9 @@ export default function MediaPage() {
       toast.success(tToasts('uploadSuccess'))
       await loadMediaFiles()
     } catch (error) {
-      reportHandledError(error, 'media_page.file_select')
+      // Through the classifier: a dropped connection or a server refusal is a
+      // counted outcome, not an issue (both filed as `$exception` before).
+      reportClientFailure(error, 'media_page.file_select')
       toast.error(tToasts('uploadError'))
     } finally {
       setUploading(false)
@@ -276,7 +278,7 @@ export default function MediaPage() {
       setSelected(new Set())
       await loadMediaFiles()
     } catch (error) {
-      reportHandledError(error, 'media_page.delete')
+      reportClientFailure(error, 'media_page.delete')
       toast.error(tToasts('deleteError'))
     }
   }
@@ -311,7 +313,7 @@ export default function MediaPage() {
       }
       toast.success(tToasts('downloadSuccess'))
     } catch (error) {
-      reportHandledError(error, 'media_page.download')
+      reportClientFailure(error, 'media_page.download')
       toast.error(tToasts('downloadError'))
     }
   }
@@ -369,7 +371,7 @@ export default function MediaPage() {
       setSelected(new Set())
       await Promise.all([refreshPosts(), loadMediaFiles()])
     } catch (error) {
-      reportHandledError(error, 'media_page.attach_to_post')
+      reportClientFailure(error, 'media_page.attach_to_post')
       toast.error(tToasts('attachError'))
     } finally {
       setAttaching(false)

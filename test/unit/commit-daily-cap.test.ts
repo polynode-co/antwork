@@ -121,6 +121,10 @@ describe('assertDailyCapRoom', () => {
     const r = await refusal()
     expect(r).not.toBeNull()
     expect(dailyCapRefusalPayload(r!)).toMatchObject({ error: 'schedule_queue_full', dailyCap: 100, capTier: 'free' })
+    // The AI must hear that retrying is pointless, and what a paid plan allows.
+    expect(dailyCapRefusalPayload(r!)).toMatchObject({ retryable: false })
+    expect(dailyCapRefusalPayload(r!).message).toMatch(/do not retry/)
+    expect(dailyCapRefusalPayload(r!).message).toMatch(/1000 scheduled|1,000 scheduled/)
   })
 
   it('lets a paid account queue far more', async () => {

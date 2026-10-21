@@ -137,7 +137,11 @@ const NETWORK_FIREBASE_CODES = new Set(['network-request-failed', 'timeout'])
 
 /** True for the browser's "the request never happened" shapes. */
 function isNetworkFailure(error: unknown): boolean {
-  if (error instanceof TypeError && /fetch|network/i.test(error.message)) return true
+  // The engines word a dropped connection differently: "Failed to fetch"
+  // (Chromium), "NetworkError when attempting to fetch resource." (Firefox),
+  // "Load failed" (WebKit, so every Safari and iOS browser). Missing the last
+  // files an `$exception` whenever a Safari connection blips mid-upload.
+  if (error instanceof TypeError && /fetch|network|^load failed/i.test(error.message)) return true
   const name = (error as { name?: unknown } | null)?.name
   return name === 'AbortError' || name === 'NetworkError' || name === 'TimeoutError'
 }

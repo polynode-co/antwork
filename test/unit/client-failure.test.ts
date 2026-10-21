@@ -44,6 +44,17 @@ describe('classifyClientFailure', () => {
       expect(failure).toEqual({ reason: 'network', report: false })
     })
 
+    it.each(['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed'])(
+      'treats "%s" as a dropped connection, in every engine\'s wording',
+      (message) => {
+        expect(classifyClientFailure(new TypeError(message))).toEqual({ reason: 'network', report: false })
+      }
+    )
+
+    it('still reports a TypeError that is a bug in our code', () => {
+      expect(classifyClientFailure(new TypeError("Cannot read properties of undefined (reading 'load')")).report).toBe(true)
+    })
+
     it('does not report an aborted request', () => {
       const abort = new Error('aborted')
       abort.name = 'AbortError'

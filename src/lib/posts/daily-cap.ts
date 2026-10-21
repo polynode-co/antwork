@@ -91,16 +91,22 @@ export function isDailyCapRefusal(error: unknown): error is DailyCapRefusal {
 
 /** One sentence a person can act on. Compose shows it as-is. */
 export function dailyCapMessage(refusal: DailyCapRefusal): string {
-  if (refusal.kind === 'queue') {
-    return (
-      `This ${refusal.platform} account already has ${refusal.cap} posts scheduled, the most Antwork queues for one account. ` +
-      'The draft is saved; schedule more once some of these have published.'
-    )
-  }
   const upgrade =
     refusal.tier === 'free' && refusal.paidCap > refusal.cap
-      ? ` Accounts on a paid plan can post up to ${refusal.paidCap} a day.`
+      ? refusal.kind === 'queue'
+        ? ` Accounts on a paid plan can have up to ${refusal.paidCap} scheduled.`
+        : ` Accounts on a paid plan can post up to ${refusal.paidCap} a day.`
       : ''
+  if (refusal.kind === 'queue') {
+    // "Do not retry" is for the AI as much as the person: one prd user's
+    // assistant sent schedule_post nine more times after the first refusal
+    // (2026-10-20), each refused the same way.
+    return (
+      `This ${refusal.platform} account already has ${refusal.cap} posts scheduled, the most Antwork queues for one account. ` +
+      'The draft is saved. Scheduling more for this account is refused the same way until some of these publish, ' +
+      `so do not retry now.${upgrade}`
+    )
+  }
   return (
     `This ${refusal.platform} account already has ${refusal.cap} posts in the 24 hours before this one, ` +
     `the most Antwork sends to one account in a day. The draft is saved; schedule it at least a few hours later.${upgrade}`
@@ -115,6 +121,9 @@ export function dailyCapRefusalPayload(refusal: DailyCapRefusal) {
     platform: refusal.platform,
     dailyCap: refusal.cap,
     capTier: refusal.tier,
+    // A machine-readable stop: nothing about this account changes until a
+    // queued post publishes (queue) or the 24-hour window moves on (day).
+    retryable: false,
   }
 }
 
