@@ -225,7 +225,7 @@ async function capturePublishFailure(
 function captureUnattributableFailure(
   platform: string,
   postId: string | undefined,
-  reason: Extract<PublishFailureReason, 'post_not_found' | 'unauthorized' | 'unexpected'>,
+  reason: Extract<PublishFailureReason, 'unauthorized' | 'unexpected'>,
   extra?: Record<string, unknown>,
 ): void {
   log.warn('publish completed', {
@@ -333,16 +333,22 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     const postRef = adminDb.collection('posts').doc(postId);
     const postSnap = await postRef.get();
     if (!postSnap.exists) {
-      // Usually a deleted post whose task outlived `cancelScheduledPost`
-      // (src/lib/posts/delete-post.ts), which swallows NOT_FOUND. Benign, but
-      // it retries until the attempts run out and there is nothing left to write the failure
-      // on, so the log line is the only possible record.
-      captureUnattributableFailure(platform, postId, 'post_not_found', {
-        retryable: false,
+      // A deleted post whose task outlived it. Nothing failed: the user removed
+      // the post, or the composer replaced it with a fresh document, and the
+      // replacement carries its own task. Answered 200 so Cloud Tasks stops
+      // here; a 404 is retried, and each retry would count as a publish
+      // failure, enough for the publish-failure metric to alert on one deleted
+      // post. Logged as `skipped`, which that metric ignores,
+      // because this line is the only record there can be.
+      log.info('publish completed', {
+        event: 'publish_completed',
+        outcome: 'skipped',
+        platform,
+        reason: 'post_not_found',
+        postId,
         attempt: taskRetryCount(request) + 1,
-        max_attempts: MAX_TASK_ATTEMPTS,
       });
-      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+      return NextResponse.json({ skipped: true, reason: 'post_not_found' });
     }
     const stored = postSnap.data() as ScheduledPost;
     // Hashtags a draft stored apart from its copy (`content.hashtags`, MCP
