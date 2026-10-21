@@ -86,6 +86,14 @@ export interface InstallPanelProps {
    * on one screen ask the reader to choose between them.
    */
   hideFirstPrompt?: boolean
+  /**
+   * No client grid and no setup-prompt card: the caller lists the clients
+   * itself (Connections' AI table) and only needs the install modal for the
+   * one picked, plus the "I won't use an AI" line and its undo.
+   */
+  compact?: boolean
+  /** Called when the install modal closes, so a caller that opened it can reset. */
+  onInstallClose?: () => void
 }
 
 export function InstallPanel({
@@ -96,6 +104,8 @@ export function InstallPanel({
   hideHeader = false,
   hideIdleStatus = false,
   hideFirstPrompt = false,
+  compact = false,
+  onInstallClose,
 }: InstallPanelProps) {
   const t = useTranslations('aiNative.installPanel')
   const [selectedId, setSelectedId] = useState<string | null>(() => {
@@ -111,44 +121,9 @@ export function InstallPanel({
     }
   }, [])
 
-  const { user, userProfile, refreshUserProfile } = useAuth()
 
-  // "I won't use an AI." Optimistic so the section responds to the click rather
-  // than to a profile round-trip; the durable value is the field on the user.
-  const [optOutPending, setOptOutPending] = useState<boolean | null>(null)
-
-  // Authenticated only, and not because the public hero lacks the data — it has
-  // it, which is the bug. `aiOptOutAt` is an account preference set on the
-  // connections page, and the marketing hero was reading it back: one signed-in
-  // visitor saw "You've chosen not to connect an AI" where the grid of eight
-  // clients should be, on a page whose whole job is to show what you could
-  // install. The hero does not offer the opt-out either (the action below is
-  // already gated), so it was rendering a state with no way to reach it from
-  // here and no way out of it.
-  const optedOut =
-    mode === 'authenticated' && (optOutPending ?? Boolean(userProfile?.aiOptOutAt))
-
-  // Nothing to listen for once the user has said they aren't connecting one.
-  const connected = useConnectedClientsPolling(mode, !optedOut)
+  const connected = useConnectedClientsPolling(mode, true)
   const [attempt, setAttempt] = useState<InstallAttempt | null>(null)
-
-  const setAiOptOut = async (next: boolean) => {
-    setOptOutPending(next)
-    if (!user) return
-    try {
-      const token = await user.getIdToken()
-      await fetch('/api/user/ai-preference', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ optOut: next }),
-      })
-      await refreshUserProfile()
-    } catch {
-      // error-reporting: log-only — a preference that fails to save leaves the
-      // section in its default waiting state on the next load, which is the
-      // safe direction to fail.
-    }
-  }
 
   // Single place the handoff is recorded, so the instructions component stays
   // presentational and the event cannot be double-fired from two call sites.
@@ -203,7 +178,7 @@ export function InstallPanel({
     <div className={`flex flex-col gap-6 w-full${hideHeader ? '' : ' max-w-[1100px] mx-auto'}`}>
       {/* Live status only in authenticated mode — public landing skips the pill
           since the hero subhead already says "No signup needed." */}
-      {mode === 'authenticated' && !optedOut && (
+      {mode === 'authenticated' && (
         <ConnectionStatus
           fresh={fresh}
           attempt={attempt}
@@ -223,23 +198,8 @@ export function InstallPanel({
         </div>
       )}
 
-      {/* Said they won't connect one: collapse the grid rather than leave eight
-          cards and a spinner waiting for something that isn't coming. One line,
-          and a way back. */}
-      {optedOut ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 border border-rule bg-band">
-          <p className="font-sans text-[13px] text-ink-soft">{t('optOut.state')}</p>
-          <button
-            type="button"
-            onClick={() => void setAiOptOut(false)}
-            className="font-sans text-[13px] font-semibold text-flame hover:text-ink transition-colors"
-          >
-            {t('optOut.undo')}
-          </button>
-        </div>
-      ) : (
-      <>
       {/* Client grid */}
+      {!compact && (
       <div className={`grid gap-3 ${gridClassName}`}>
         {sortedClients.map((client) => {
           const matched = connected?.find(
@@ -279,6 +239,7 @@ export function InstallPanel({
           )
         })}
       </div>
+      )}
 
       {/* Everything the grid does not cover, which is most AI clients.
 
@@ -288,38 +249,21 @@ export function InstallPanel({
           anyway; it tells them to go and sign up, which is the button they
           were already looking at. `/docs/mcp` renders the same card for the
           reader who is actually wiring something up. */}
-      {mode === 'authenticated' && <SetupPromptCard />}
+      {mode === 'authenticated' && !compact && <SetupPromptCard />}
 
       {/* Selected install — modal so the side-by-side hero layout doesn't shift. */}
       {selectedClient && (
         <InstallModal
           client={selectedClient}
-          onClose={() => setSelectedId(null)}
+          onClose={() => {
+            setSelectedId(null)
+            onInstallClose?.()
+          }}
           onAttempt={handleAttempt(selectedClient)}
           live={mode === 'authenticated'}
         />
       )}
 
-      {/* The way out, if you aren't going to connect an AI at all.
-          Authenticated only; the public landing says it in its hero.
-
-          It used to share this row with a `footerHelp` line — "don't see your
-          tool? any MCP client works, paste this URL". `SetupPromptCard` above
-          now answers that question with something the reader can act on, so
-          the line was repeating the card a few pixels lower with less in it. */}
-      {mode === 'authenticated' && (
-        <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
-          <button
-            type="button"
-            onClick={() => void setAiOptOut(true)}
-            className="shrink-0 font-sans text-[13px] font-semibold text-ink-soft underline underline-offset-2 hover:text-flame transition-colors"
-          >
-            {t('optOut.action')}
-          </button>
-        </div>
-      )}
-      </>
-      )}
     </div>
   )
 }

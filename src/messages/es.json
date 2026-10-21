@@ -8274,11 +8274,6 @@
       "stalledBodyChatgpt": "ChatGPT todavía no ha contactado con Antwork, así que la conexión no ha terminado. Comprueba que pulsaste Connect en la ficha de Antwork del directorio de apps de ChatGPT, y que después iniciaste sesión en Antwork y aprobaste los permisos. Si sigue sin conectarse, Claude se conecta con un clic.",
       "stalledHelpLink": "Resolver problemas de conexión",
       "closeLabel": "Cerrar",
-      "optOut": {
-        "action": "No voy a usar una IA",
-        "state": "Has elegido no conectar una IA. Puedes seguir escribiendo, programando y publicando posts desde Antwork.",
-        "undo": "Conectar una de todos modos"
-      },
       "transport": "Streamable HTTP · OAuth 2.1 · Sin API key",
       "listeningFor": "Esperando a que {name} se conecte…",
       "troubleshoot": "Solucionar problemas",
@@ -8670,7 +8665,6 @@
       "notConnected": "Sin conectar",
       "lastUsed": "usado {ago}",
       "connect": "Conectar",
-      "hide": "Ocultar pasos",
       "hints": {
         "claude-desktop": "añádelo como conector en Claude",
         "chatgpt": "añade la app de Antwork en ChatGPT",
@@ -9449,13 +9443,11 @@
     "steps": {
       "ai": "Antwork se usa desde tu asistente de IA. Conecta primero Claude, ChatGPT u otro asistente y pídele que redacte una publicación.",
       "accounts": "Conecta la cuenta social en la que quieres publicar. Tu asistente de IA necesita un sitio donde publicar.",
-      "prompt": "Ya está todo listo. Abre tu asistente de IA y pídele una publicación. El borrador aparecerá aquí para que lo revises.",
-      "write": "Ya está todo listo. Escribe tu primera publicación y prográmala."
+      "prompt": "Ya está todo listo. Abre tu asistente de IA y pídele una publicación. El borrador aparecerá aquí para que lo revises."
     },
     "actions": {
       "ai": "Conectar tu IA",
-      "accounts": "Conectar una cuenta",
-      "write": "Escribir una publicación"
+      "accounts": "Conectar una cuenta"
     }
   },
   "docsChrome": {
@@ -9712,8 +9704,6 @@
       "notUsedYet": "Conectado, aún sin usar",
       "aiMissing": "No hay IA conectada",
       "aiMissingDetail": "Conecta Claude, ChatGPT u otro asistente para redactar y programar desde un chat.",
-      "aiOptedOut": "Solo usas la app web",
-      "aiOptedOutDetail": "Elegiste no conectar una IA. Puedes conectarla desde Conexiones.",
       "connect": "Conectar",
       "noAccounts": "No hay cuentas sociales conectadas",
       "noAccountsDetail": "Las publicaciones necesitan una cuenta de destino.",

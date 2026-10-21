@@ -155,21 +155,9 @@ export default function ConnectionsPage() {
     [router, pathname, closePicker]
   )
 
-  // "I won't be using an AI", read straight off the profile rather than lifted
-  // out of `InstallPanel`. The panel keeps its own optimistic copy so the click
-  // feels instant, but the durable answer is `aiOptOutAt` on the user document,
-  // which is what makes the choice survive a reload and a second device. The
-  // panel awaits `refreshUserProfile()` after saving, so this catches up a beat
-  // later without any state plumbed between the two.
-  const aiOptedOut = Boolean(userProfile?.aiOptOutAt)
-
   // The same refcounted loop `InstallPanel` runs — the hook shares one poller
   // across every consumer, so reading it here costs no extra requests.
-  //
-  // Disabled once the user has opted out, matching the panel: there is nothing
-  // to listen for, and leaving it running was the page polling forever for a
-  // client the user has said is never coming.
-  const connectedClients = useConnectedClientsPolling('authenticated', !aiOptedOut)
+  const connectedClients = useConnectedClientsPolling('authenticated', true)
   // claude.ai and Claude Desktop register as exactly "Claude"; Claude Code is
   // "Claude Code (<server>)" and gets its skills from the plugin instead.
   const claudeConnected = connectedClients?.some((c) => c.clientName === 'Claude') ?? false
@@ -396,7 +384,6 @@ export default function ConnectionsPage() {
             <SectionHead n={1} title={t('aiSection.title')} sub={t('aiSection.sub')} />
             <AiClientsTable
               clients={connectedClients}
-              optedOut={aiOptedOut}
               hideFirstPrompt={socialAccounts.length > 0 && scheduledPosts.length === 0}
               footer={claudeConnected ? <ClaudeSkillStrip /> : undefined}
             />

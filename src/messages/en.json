@@ -8274,11 +8274,6 @@
       "stalledBodyChatgpt": "ChatGPT hasn't reached Antwork yet, so the connection isn't finished. Check that you clicked Connect on Antwork's listing in ChatGPT's app directory, and that you then signed in to Antwork and approved the permissions. If it still doesn't connect, Claude connects in one click.",
       "stalledHelpLink": "Connection troubleshooting",
       "closeLabel": "Close",
-      "optOut": {
-        "action": "I won't use an AI",
-        "state": "You've chosen not to connect an AI. You can still write, schedule and publish posts from Antwork.",
-        "undo": "Connect one after all"
-      },
       "transport": "Streamable HTTP · OAuth 2.1 · No API key",
       "listeningFor": "Listening for {name} to connect…",
       "troubleshoot": "Troubleshoot",
@@ -8670,7 +8665,6 @@
       "notConnected": "Not connected",
       "lastUsed": "last used {ago}",
       "connect": "Connect",
-      "hide": "Hide setup",
       "hints": {
         "claude-desktop": "add it as a connector in Claude",
         "chatgpt": "add the Antwork app in ChatGPT",
@@ -9449,13 +9443,11 @@
     "steps": {
       "ai": "Antwork is run from your AI assistant. Connect Claude, ChatGPT or another assistant first, then ask it to draft a post.",
       "accounts": "Connect the social account you want to post to. Your AI assistant needs somewhere to publish.",
-      "prompt": "You're set up. Open your AI assistant and ask it for a post. The draft lands here for you to review.",
-      "write": "You're set up. Write your first post and schedule it."
+      "prompt": "You're set up. Open your AI assistant and ask it for a post. The draft lands here for you to review."
     },
     "actions": {
       "ai": "Connect your AI",
-      "accounts": "Connect an account",
-      "write": "Write a post"
+      "accounts": "Connect an account"
     }
   },
   "docsChrome": {
@@ -9712,8 +9704,6 @@
       "notUsedYet": "Connected, not used yet",
       "aiMissing": "No AI connected",
       "aiMissingDetail": "Connect Claude, ChatGPT or another assistant to draft and schedule from a chat.",
-      "aiOptedOut": "Using the web app only",
-      "aiOptedOutDetail": "You chose not to connect an AI. You can still connect one from Connections.",
       "connect": "Connect",
       "noAccounts": "No social accounts connected",
       "noAccountsDetail": "Posts need an account to go to.",

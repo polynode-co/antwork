@@ -4,7 +4,6 @@ import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { Bot } from 'lucide-react'
 import { Link } from '@/i18n/routing'
-import { useAuth } from '@/components/auth/auth-context'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { resolveMcpClient } from '@/lib/mcp-install'
 
@@ -28,9 +27,7 @@ import { resolveMcpClient } from '@/lib/mcp-install'
  */
 export function AiDraftingHint({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations('compose.editor.aiHint')
-  const { userProfile } = useAuth()
-  const optedOut = Boolean(userProfile?.aiOptOutAt)
-  const clients = useConnectedClientsPolling('authenticated', !optedOut)
+  const clients = useConnectedClientsPolling('authenticated', true)
 
   // The client to name: the one used most recently. `clientName` is whatever
   // the client registered as, so it goes through the same matcher the install
@@ -44,7 +41,7 @@ export function AiDraftingHint({ workspaceId }: { workspaceId: string }) {
     return resolveMcpClient(latest)?.name ?? latest.clientName
   }, [clients])
 
-  if (optedOut || clients === null) return null
+  if (clients === null) return null
 
   const connected = clientName !== null
 

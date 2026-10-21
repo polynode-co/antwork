@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight, Check, ClipboardCopy } from 'lucide-react'
-import { useAuth } from '@/components/auth/auth-context'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { raisedButtonClass } from '@/components/ui/raised-button'
@@ -44,7 +43,6 @@ export function SetupCompletePrompt({
   className?: string
 }) {
   const t = useTranslations('connections.setupComplete')
-  const { userProfile } = useAuth()
   const { currentWorkspace, scheduledPosts, loading, postsLoading } = useWorkspace()
   const [copied, setCopied] = useState(false)
 
@@ -54,7 +52,7 @@ export function SetupCompletePrompt({
   const couldShow = postsKnown && scheduledPosts.length === 0 && accounts.length > 0
   const clients = useConnectedClientsPolling(
     'authenticated',
-    couldShow && !userProfile?.aiOptOutAt,
+    couldShow,
   )
 
   const account = firstPromptAccount({
