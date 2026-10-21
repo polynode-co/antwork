@@ -3,7 +3,6 @@ import {
   doc,
   addDoc,
   updateDoc,
-  deleteDoc,
   deleteField,
   getDoc as firestoreGetDoc,
   getDocs,
@@ -258,9 +257,27 @@ export class DatabaseService {
     return typeof code === 'string' ? code : undefined;
   }
 
+  /**
+   * Through the server's cascade, never a bare `deleteDoc`: a scheduled post
+   * owns a Cloud Task that only `deletePostWithCascade` cancels. The composer
+   * replaces a post it re-schedules with a fresh document and deletes the old
+   * one; deleted from the client, the old task still fires and retries a
+   * post that no longer exists.
+   */
   static async deleteScheduledPost(postId: string): Promise<void> {
-    const docRef = doc(db, 'posts', postId);
-    await deleteDoc(docRef);
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not signed in');
+    const token = await user.getIdToken();
+
+    const res = await fetch('/api/posts/delete', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ postId }),
+    });
+    // Already gone is what the caller wanted.
+    if (!res.ok && res.status !== 404) {
+      throw new Error(`Failed to delete post (${res.status})`);
+    }
   }
 
   // Draft post operations (using posts collection with status='draft')
