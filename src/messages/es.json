@@ -4289,6 +4289,7 @@
   },
   "media": {
     "title": "Medios",
+    "description": "Todo lo que tú y tu agente habéis subido. Adjúntalo desde aquí, o dile a tu agente cuál usar.",
     "subtitle": "Gestiona archivos multimedia para {workspace}",
     "uploadMedia": "Subir",
     "searchPlaceholder": "Buscar por nombre",
@@ -9393,6 +9394,7 @@
   },
   "apiKeys": {
     "title": "Claves de API",
+    "eyebrow": "Claves API · API REST",
     "subtitle": "Claves para llamar a la API REST de Antwork desde tu propio servidor, o para conectar un cliente MCP que no puede abrir un navegador. Pertenecen a tu cuenta, no a un espacio de trabajo, y alcanzan todo lo que alcanza tu cuenta.",
     "docs": "Referencia de la API",
     "countChip": "{active, plural, one {# ACTIVA} other {# ACTIVAS}}",
@@ -9544,6 +9546,7 @@
   },
   "home": {
     "title": "Inicio",
+    "kicker": "Inicio · {date}",
     "newPost": "Nuevo post",
     "morning": "Buenos días{hasName, select, yes {, {name}} other {}}.",
     "afternoon": "Buenas tardes{hasName, select, yes {, {name}} other {}}.",
@@ -9790,6 +9793,7 @@
   },
   "workspaceSupport": {
     "title": "Soporte",
+    "eyebrow": "Soporte · responde una persona",
     "heading": "¿Cómo te ayudamos?",
     "intro": "La mayoría de los problemas aparecen aquí primero. Si las comprobaciones están en verde, escríbenos y nos encargamos.",
     "checks": {

@@ -22,7 +22,7 @@ import { Link } from '@/i18n/routing'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { PageShell } from '@/components/ui/app-page'
+import { PageHeader, PageShell } from '@/components/ui/app-page'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { raisedClass } from '@/components/ui/raised-button'
 import { buildNeeds, type Need } from '@/lib/home/overview'
@@ -36,7 +36,6 @@ import { resolveMcpClient, type McpClientId } from '@/lib/mcp-install'
 import { aiChatUrl } from '@/lib/ai-chat-url'
 import { activation } from '@/lib/analytics'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
-import { Anty } from '@/components/brand/anty'
 import { cn } from '@/lib/utils'
 import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 
@@ -132,30 +131,27 @@ export default function WorkspaceHomePage() {
   })
   const today = week[0].posts.filter(p => p.status === 'scheduled').length
   const base = `/workspace/${workspaceId}`
+  const date = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(now)
 
   return (
     <PageShell bleed>
-      <header className="shrink-0 flex items-center justify-between gap-4 px-4 sm:px-8 py-[18px] border-b border-[#D8D3C9]">
-        <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
-          {t('title')}
-        </h1>
-        <Link href={`${base}/compose` as never} className={raisedClass('neutral', 'gap-1.5 px-4 py-2 text-[13px] font-semibold')}>
-          <PenSquare className="w-[14px] h-[14px]" aria-hidden />
-          {t('newPost')}
-        </Link>
-      </header>
+      <div className="shrink-0 px-4 sm:px-6 md:px-10 pt-6 md:pt-8">
+        <PageHeader
+          look="landing"
+          eyebrow={t('kicker', { date })}
+          title={greeting}
+          description={t('summary', { needs: needs.length, today })}
+          actions={
+            <Link href={`${base}/compose` as never} className={raisedClass('primary', 'gap-2 px-4 py-2.5 text-[13px] font-semibold')}>
+              <PenSquare className="w-[14px] h-[14px]" aria-hidden />
+              {t('newPost')}
+            </Link>
+          }
+        />
+      </div>
 
       <div className="flex-1 min-h-0 overflow-auto">
         <div className="mx-auto w-full max-w-[1180px] px-4 sm:px-8 py-7 flex flex-col gap-7">
-          <div className="flex items-center gap-4">
-            <Anty pose="hello" height={64} />
-            <div className="flex flex-col gap-1.5">
-              <h2 className="font-sans text-[24px] font-bold tracking-[-0.01em] text-ink">{greeting}</h2>
-              <p className="font-sans text-[14px] text-ink-soft">
-                {t('summary', { needs: needs.length, today })}
-              </p>
-            </div>
-          </div>
 
           {needs.length > 0 && <NeedsPanel needs={needs} base={base} firstPost={firstPost} />}
 

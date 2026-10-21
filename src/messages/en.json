@@ -4289,6 +4289,7 @@
   },
   "media": {
     "title": "Media",
+    "description": "Everything you and your agent uploaded. Attach from here, or tell your agent which one.",
     "subtitle": "Manage media files for {workspace}",
     "uploadMedia": "Upload",
     "searchPlaceholder": "Search by name",
@@ -9393,6 +9394,7 @@
   },
   "apiKeys": {
     "title": "API keys",
+    "eyebrow": "API keys · REST API",
     "subtitle": "Keys for calling the Antwork REST API from your own server, or for connecting an MCP client that cannot open a browser. They belong to your account, not to one workspace, and reach everything your account reaches.",
     "docs": "API reference",
     "countChip": "{active} ACTIVE",
@@ -9544,6 +9546,7 @@
   },
   "home": {
     "title": "Home",
+    "kicker": "Home · {date}",
     "newPost": "New post",
     "morning": "Good morning{hasName, select, yes {, {name}} other {}}.",
     "afternoon": "Good afternoon{hasName, select, yes {, {name}} other {}}.",
@@ -9790,6 +9793,7 @@
   },
   "workspaceSupport": {
     "title": "Support",
+    "eyebrow": "Support · a person replies",
     "heading": "How can we help?",
     "intro": "Most problems show up here first. If the checks below are green, write to us and we'll take it from there.",
     "checks": {
