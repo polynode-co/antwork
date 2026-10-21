@@ -47,9 +47,11 @@ export function automateHeroHref(client: string, page: AutomatePage): string {
  *
  * - `connect`: Claude and ChatGPT, a `ConnectCta` (claude.ai's dialog with the
  *   URL copied, ChatGPT's official app listing).
- * - `link`: everyone else, `automateHeroHref`. That is the install deeplink on
- *   a Cursor or VS Code hub, mirrored as the hero shows it on a phone today
- *   (`cursor://` and `vscode:` do nothing there), and `#connect` otherwise.
+ * - `link`: everyone else, always `#connect`, the setup band. Deliberately NOT
+ *   `automateHeroHref`: on a Cursor or VS Code hub that is the `cursor://` /
+ *   `vscode:` install link, which does nothing on a phone, and the bar only
+ *   ever shows on a phone. Nobody runs these clients there, so the useful move
+ *   is the steps to take back to their computer.
  * - null: a Claude leaf, whose setup card owns its bar (`ClaudeLeafSetup`,
  *   with the "Back to the Claude app" return state), or an unknown client.
  */
@@ -59,7 +61,7 @@ export function phoneBarFor(client: string, page: AutomatePage): PhoneBar | null
   if (!MCP_CLIENTS.some((c) => c.id === client)) return null
   if (page === 'leaf' && claudeAiSetupHref(client) !== null) return null
   if (client === 'claude-desktop' || client === 'chatgpt') return { kind: 'connect', client }
-  return { kind: 'link', href: automateHeroHref(client, page) }
+  return { kind: 'link', href: '#connect' }
 }
 
 /** The four steps the return-state tracker walks, in order. */

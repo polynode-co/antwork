@@ -79,12 +79,14 @@ describe('phoneBarFor', () => {
     expect(phoneBarFor('chatgpt', 'leaf')).toEqual({ kind: 'connect', client: 'chatgpt' })
   })
 
-  it("mirrors the hero's link for every other client", () => {
+  it('sends every other client to the setup band, never a desktop-only install link', () => {
     for (const client of MCP_CLIENTS.map((c) => c.id).filter((id) => id !== 'claude-desktop' && id !== 'chatgpt')) {
       for (const page of ['hub', 'leaf'] as const) {
-        expect(phoneBarFor(client, page)).toEqual({ kind: 'link', href: automateHeroHref(client, page) })
+        expect(phoneBarFor(client, page)).toEqual({ kind: 'link', href: '#connect' })
       }
     }
+    // The hero still opens the app on a desktop hub.
+    expect(automateHeroHref('cursor', 'hub')).toMatch(/^cursor:/)
   })
 
   it('gives every client with an automate hub a bar', () => {
