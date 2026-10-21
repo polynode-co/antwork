@@ -4,13 +4,12 @@ import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { Link, usePathname } from '@/i18n/routing'
+import { AsciiColony } from '@/components/landing/v5/ascii-colony'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
-import { raisedButtonClass } from '@/components/ui/raised-button'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
-import { AntyRunner } from '@/components/landing/ai-native/anty-runner'
 import { loginHrefFor } from '@/lib/connections/automate-intent'
 
 type FooterLink = { label: string; href: string; external?: boolean; more?: boolean }
@@ -28,59 +27,8 @@ type Chip = {
   tone?: 'gray' | 'ink-strong'
 }
 
-function NavLink({ link }: { link: FooterLink }) {
-  // Wraps rather than `whitespace-nowrap`: the guide labels ("Post to
-  // Instagram from ChatGPT") are wider than half a phone, and unwrapped they ran
-  // under the neighbouring column.
-  const cls = link.more
-    ? 'inline-flex items-center gap-1 font-sans text-[14px] leading-[20px] font-semibold text-flame hover:text-ink transition-colors'
-    : 'font-sans text-[14px] leading-[20px] text-ink-soft hover:text-ink transition-colors text-pretty'
-  if (link.external) {
-    return (
-      <a href={link.href} target="_blank" rel="noopener noreferrer" className={cls}>
-        {link.label} <span aria-hidden="true">↗</span>
-      </a>
-    )
-  }
-  return (
-    <Link href={link.href as never} className={cls}>
-      {link.label}
-      {link.more && <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />}
-    </Link>
-  )
-}
 
-/**
- * One cell of the "works with" rows.
- *
- * The canvas draws these as plain labels, with the agents carrying text
- * initials because the frame had no logo assets. They are links here, and they
- * carry the real marks: these rows replaced the platform and agent link
- * columns, and those were the site's route into /socials/* and /automate/*.
- * Rendering them as inert chips would have quietly deleted that.
- */
-function WorksWithChip({ chip }: { chip: Chip }) {
-  return (
-    <Link
-      href={chip.href as never}
-      className="min-w-0 flex items-center justify-center gap-[7px] px-[6px] py-[10px] rounded-[4px] border border-[#D8D3C9] bg-paper hover:border-ink transition-colors"
-    >
-      <Image
-        src={chip.logo}
-        alt=""
-        width={15}
-        height={15}
-        className={`w-[15px] h-[15px] shrink-0 object-contain ${
-          chip.tone === 'ink-strong' ? 'brightness-0' : ''
-        }`}
-      />
-      <span className="font-sans text-[12px] text-ink-soft truncate">{chip.label}</span>
-    </Link>
-  )
-}
 
-const SECTION_HEAD =
-  'font-mono text-[10px] font-semibold tracking-[1.4px] uppercase text-[#8C857D]'
 
 /**
  * The page's closing call to action now opens the footer (2026-10-09, "CTA ×
@@ -90,14 +38,7 @@ const SECTION_HEAD =
  */
 export function LandingFooter({
   cta,
-  variant = 'default',
 }: {
-  /**
-   * `grid` is the landing's footer ("Landing — agentic scheduler" in
-   * antwork.pen, after ColdIQ's): dark, on a faint grid, the closing ask beside
-   * a picture of the product, and the same links as a table.
-   */
-  variant?: 'default' | 'grid'
   /**
    * `action` replaces the two generic buttons. The /automate pages pass the
    * page's own connect button: "Go to app" would send a signed-in reader to
@@ -266,204 +207,47 @@ export function LandingFooter({
     { label: 'Pinterest', href: '/socials/pinterest', logo: '/pinterest-logo.svg', tone: 'gray' },
   ]
 
-  if (variant === 'grid') {
-    return (
-      <GridFooter
-        cta={cta}
-        navCols={navCols}
-        copyright={t('copyright')}
-        builtBy={t('builtBy')}
-        signIn={{ href: isAuthed ? '/home' : loginHref, label: isAuthed ? tHeader('goToApp') : t('signIn') }}
-        fallback={{ eyebrow: t('ctaEyebrow'), title: t('ctaTitle'), body: t('ctaBody') }}
-      />
-    )
-  }
-
+  // Every public page ends on the same dark grid footer. A page that passes
+  // no button or picture gets the landing's: start, connect your AI, and the
+  // ASCII colony beside the ask.
   return (
-    <footer className="bg-band border-t border-[#D8D3C9]">
-      <div className="px-4 md:px-10">
-        <div className="mx-auto w-full max-w-[1280px] pt-12 md:pt-20 pb-8 md:pb-10 flex flex-col gap-8 md:gap-10">
-          {/* The closing CTA, straight on the footer's own ground: no card, so
-              nothing marks where the ask ends and the footer begins. */}
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 md:gap-12">
-            <div className="flex flex-col gap-3 max-w-[760px]">
-              <span className="font-mono text-[11px] font-semibold tracking-[1.4px] uppercase text-[#8C857D]">
-                {t('ctaEyebrow')}
-              </span>
-              <h2 className="font-ibm-plex font-bold text-ink text-[30px] md:text-[44px] leading-[1.1] tracking-[-0.015em]">
-                {cta?.title ?? t('ctaTitle')}
-              </h2>
-              <p className="font-sans text-[15px] md:text-[16px] leading-[1.55] text-ink-soft">
-                {cta?.description ?? t('ctaBody')}
-              </p>
-            </div>
-            <div className="flex flex-col gap-2.5 md:items-end shrink-0">
-              {cta?.action ?? (
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <Link
-                    href={isAuthed ? '/home' : loginHref}
-                    className={raisedButtonClass('primary', 'lg', 'justify-center')}
-                  >
-                    {isAuthed ? tHeader('goToApp') : t('startFree')}
-                    <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
-                  </Link>
-                  <Link href="/automate" className={raisedButtonClass('neutral', 'lg', 'justify-center')}>
-                    {t('connectAi')}
-                  </Link>
-                </div>
-              )}
-              <span className="font-sans text-[12.5px] text-[#8C857D] text-center md:text-right">{t('ctaFine')}</span>
-            </div>
+    <GridFooter
+      cta={{
+        title: cta?.title ?? t('ctaTitle'),
+        description: cta?.description ?? t('ctaBody'),
+        action: cta?.action ?? (
+          <div className="flex flex-wrap items-center gap-5">
+            <Link
+              href={isAuthed ? '/home' : loginHref}
+              className="inline-flex items-center gap-2 text-[14px] font-semibold text-white hover:text-flame"
+            >
+              {isAuthed ? tHeader('goToApp') : t('startFree')}
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/automate"
+              className="inline-flex items-center gap-2 border border-white/20 px-3.5 py-2 text-[13.5px] font-semibold text-white hover:border-white"
+            >
+              {t('connectAi')}
+            </Link>
           </div>
-
-          {/* Anty walks the rule between the ask and the rest of the footer,
-              carrying a post. Click it, tap it or tab to it: it is a game. */}
-          <AntyRunner />
-
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 md:gap-10">
-            {/* Brand */}
-            <div className="flex flex-col gap-3.5 md:max-w-[460px]">
-              <Link href="/" className="flex items-center gap-2.5 w-fit">
-                <Image src="/logo.svg" alt="" width={26} height={26} className="w-[26px] h-[26px]" />
-                <span className="font-ibm-plex text-[22px] font-bold text-ink tracking-[-0.5px]">
-                  Antwork
-                </span>
-              </Link>
-              <p className="font-sans text-[14px] leading-[22px] text-ink-soft">{t('description')}</p>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="w-fit flex items-center gap-[7px] px-[11px] py-[7px] rounded-[3px] border border-[#D8D3C9] bg-paper">
-                  <span className="w-1.5 h-1.5 rounded-full bg-flame shrink-0" />
-                  <span className="font-mono text-[10px] font-semibold tracking-[0.9px] uppercase text-ink-muted">
-                    {t('mcpBadge')}
-                  </span>
-                </span>
-                <a
-                  href="https://tools.launchllama.co/products/ai-social-media-manager-for-chatgpt-and-claude?utm_source=badge&utm_medium=referral"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-fit"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="https://tools.launchllama.co/featured-badge.png?v=2"
-                    alt="Featured on Launch Llama Tools"
-                    width={154}
-                    height={40}
-                    loading="lazy"
-                  />
-                </a>
-              </div>
-            </div>
-
+        ),
+        visual: cta?.visual ?? (
+          <div className="flex h-[180px] items-center justify-center overflow-hidden sm:h-[300px]" aria-hidden>
+            <AsciiColony className="select-none whitespace-pre text-[7px] text-flame sm:text-[10px] md:text-[11px]" />
           </div>
-
-          <div className="w-full h-px bg-rule" />
-
-          <nav className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-[1fr_1fr_1.45fr_1fr_1.1fr_0.8fr] gap-x-4 md:gap-x-8 gap-y-8">
-            {navCols.map((col) => (
-              <div
-                key={col.title}
-                className={cn('min-w-0 flex flex-col gap-3 items-start', col.wide && 'col-span-2 md:col-span-1')}
-              >
-                <span className={SECTION_HEAD}>{col.title}</span>
-                {col.links.map((link) => (
-                  <NavLink key={link.href} link={link} />
-                ))}
-              </div>
-            ))}
-          </nav>
-
-          <div className="w-full h-px bg-rule" />
-
-          <div className="flex flex-col gap-5">
-            {[
-              { head: t('worksWithAi'), more: { label: t('links.allApps'), href: '/automate' }, chips: agents },
-              { head: t('postsTo'), more: { label: t('links.allPlatforms'), href: '/socials' }, chips: platforms },
-            ].map((row) => (
-              <div key={row.head} className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className={SECTION_HEAD}>{row.head}</span>
-                  <Link
-                    href={row.more.href as never}
-                    className="inline-flex items-center gap-1 font-sans text-[12.5px] font-semibold text-flame hover:text-ink transition-colors"
-                  >
-                    {row.more.label}
-                    <ArrowRight aria-hidden="true" className="w-3 h-3" strokeWidth={2.5} />
-                  </Link>
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-                  {row.chips.map((chip) => (
-                    <WorksWithChip key={chip.href} chip={chip} />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-paper border-t border-[#D8D3C9] px-4 md:px-10">
-        {/* One flat row of three items, not a left group and a right one.
-            Grouping the copyright with the chip meant the two shared a
-            non-wrapping row on a phone: the sentence was squeezed onto two
-            cramped lines beside the chip while "Sign in" was pushed onto a line
-            of its own, left-aligned under nothing.
-
-            Flat, the copyright takes `w-full` below `sm` and so gets its own
-            line and wraps at the real width; the chip and the button then share
-            the next line, the button pushed right by `ml-auto`. Above `sm` the
-            copyright returns to `w-auto`, all three sit on one line, and the
-            same `ml-auto` does the job `justify-between` used to. */}
-        <div className="mx-auto w-full max-w-[1280px] py-[18px] flex flex-wrap items-center gap-x-4 gap-y-3">
-          <span className="w-full sm:w-auto font-sans text-[12.5px] text-ink-muted">{t('copyright')}</span>
-          <span className="hidden sm:block w-px h-3.5 bg-[#D8D3C9]" />
-          {/* A bordered chip rather than a bare photo-and-label pair. The
-              outline is what lets the founder's actual photo sit here: an
-              18px unframed headshot on the paper bar was busy enough that it
-              had to be replaced by a three-tone stencil to keep quiet. Given a
-              well of its own, the photo reads as a portrait instead of noise,
-              and the stencil is no longer needed.
-
-              Points at /about rather than ikergonzalez.dev: this was the one
-              piece of founder presence on the site and it sent the reader off
-              the domain, which loses both the visit and the internal link that
-              tells a crawler the Person and the Organization are the same
-              entity. /about carries the outbound link instead. */}
-          <Link
-            href={'/about' as never}
-            className="group flex items-center gap-[9px] py-[7px] pl-[7px] pr-3 rounded-[10px] border border-rule bg-white hover:border-ink transition-colors"
-          >
-            {/* `object-top`, not the default centre: the source is a 2344x2776
-                portrait, and centring it crops the face off the top. Same
-                framing the blog byline uses. */}
-            <Image
-              src="/profile-croped.jpg"
-              alt=""
-              width={24}
-              height={24}
-              className="w-6 h-6 shrink-0 rounded-full object-cover object-top"
-            />
-            <span className="font-sans text-[14px] font-medium text-ink whitespace-nowrap group-hover:text-flame transition-colors">
-              {t('builtBy')}
-            </span>
-            <ArrowRight className="w-3.5 h-3.5 shrink-0 text-ink-faint group-hover:text-flame transition-colors" />
-          </Link>
-
-        {/* The canvas also carries an "All systems normal" line here. Nothing in
-            the app knows whether that is true — there is no status endpoint or
-            health surface for the page to read — so it would be a hardcoded
-            claim that stays reassuring through an outage. Left out until
-            something can answer the question. */}
-        <div className="ml-auto flex items-center gap-2.5">
-          <LanguageSwitcher />
-          <Link href={isAuthed ? '/home' : loginHref} className={raisedButtonClass('neutral', 'sm')}>
-            {isAuthed ? tHeader('goToApp') : t('signIn')}
-            <ArrowRight className="w-[13px] h-[13px]" />
-          </Link>
-        </div>
-        </div>
-      </div>
-    </footer>
+        ),
+      }}
+      navCols={navCols}
+      linkRows={[
+        { head: t('worksWithAi'), links: [...agents, { label: t('links.allApps'), href: '/automate', more: true }] },
+        { head: t('postsTo'), links: [...platforms, { label: t('links.allPlatforms'), href: '/socials', more: true }] },
+      ]}
+      copyright={t('copyright')}
+      builtBy={t('builtBy')}
+      signIn={{ href: isAuthed ? '/home' : loginHref, label: isAuthed ? tHeader('goToApp') : t('signIn') }}
+      fallback={{ eyebrow: t('ctaEyebrow'), title: t('ctaTitle'), body: t('ctaBody') }}
+    />
   )
 }
 
@@ -542,6 +326,7 @@ function FooterGrid({ table }: { table: React.RefObject<HTMLElement | null> }) {
 function GridFooter({
   cta,
   navCols,
+  linkRows,
   copyright,
   builtBy,
   signIn,
@@ -549,6 +334,8 @@ function GridFooter({
 }: {
   cta?: { title: string; description?: string; action?: React.ReactNode; visual?: React.ReactNode }
   navCols: { title: string; links: FooterLink[] }[]
+  /** Text rows under the table: every agent hub and every network page, linked from every page. */
+  linkRows: { head: string; links: FooterLink[] }[]
   copyright: string
   builtBy: string
   signIn: { href: string; label: string }
@@ -592,6 +379,22 @@ function GridFooter({
             </div>
           ))}
         </nav>
+        {linkRows.map((row) => (
+          <div key={row.head} className="grid grid-cols-2 border-l border-white/10 sm:grid-cols-4 lg:grid-cols-6">
+            <span className="col-span-2 flex h-[44px] items-center border-b border-r border-white/10 bg-white/[0.05] px-4 font-mono text-[10.5px] font-semibold uppercase tracking-[1.6px] text-[#A8A29A] sm:col-span-1">
+              {row.head}
+            </span>
+            {row.links.map((link) => (
+              <div key={link.href} className="border-r border-white/10">
+                <GridLink link={link} />
+              </div>
+            ))}
+            {/* Close the last row of the widest layout with empty cells. */}
+            {Array.from({ length: (6 - ((row.links.length + 1) % 6)) % 6 }, (_, i) => (
+              <span key={i} className="hidden h-[44px] border-b border-r border-white/10 lg:block" aria-hidden />
+            ))}
+          </div>
+        ))}
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 py-[18px]">
           <span className="w-full text-[12px] text-[#8C857D] sm:w-auto">{copyright}</span>
