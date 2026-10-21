@@ -89,7 +89,14 @@ describe('/automate link graph', () => {
         (m) => m[1]
       )
       expect(hrefs.length).toBeGreaterThan(0)
-      expect([...hrefs].sort()).toEqual(automationClients().map(automationSlug).sort())
+      // Hubs left out of the footer on purpose; /automate still links them.
+      const NOT_IN_FOOTER = ['codex']
+      expect([...hrefs].sort()).toEqual(
+        automationClients()
+          .map(automationSlug)
+          .filter((s) => !NOT_IN_FOOTER.includes(s))
+          .sort()
+      )
     })
 
     // Found by crawling the built site: the index had no contextual inbound
