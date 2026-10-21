@@ -54,7 +54,7 @@ export default async function LandingPage({
         <main>
           <LandingV5 locale={locale} />
         </main>
-        <LandingFooter variant="grid" cta={landingFooterCta(locale)} />
+        <LandingFooter cta={landingFooterCta(locale)} />
 
         <StructuredData data={[
           organizationStructuredData(locale),
