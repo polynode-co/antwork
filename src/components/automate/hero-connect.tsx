@@ -2,6 +2,8 @@ import React from 'react'
 import { Smartphone } from 'lucide-react'
 import { CopyButton } from '@/components/docs/copy-button'
 import { ConnectCta } from '@/components/automate/connect-cta'
+import { ClaudeLeafSetup, SetupStepRow } from '@/components/automate/claude-leaf-setup'
+import { claudeAiSetupHref } from '@/lib/automate-setup'
 import { ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import type { AutomationLocale } from '@/lib/automation-pages'
 
@@ -14,6 +16,10 @@ import type { AutomationLocale } from '@/lib/automation-pages'
  * it has nothing to paste. Same facts as the `aiNative.mcpInstall.<client>`
  * steps the install panel shows; the long versions stay in the setup band
  * below for anyone who gets stuck.
+ *
+ * On a leaf page (`leaf` set) Claude's card is the v3 one in
+ * `claude-leaf-setup.tsx`: phone steps first on a phone, and a step tracker
+ * once the reader comes back from Claude. This card stays the desktop one.
  */
 
 type HeroConnectClient = 'claude-desktop' | 'chatgpt'
@@ -91,10 +97,13 @@ export function HeroConnect({
   client,
   locale,
   surface,
+  leaf,
 }: {
   client: HeroConnectClient
   locale: AutomationLocale
   surface: string
+  /** Set on /automate/<client>/<platform>: the platform, and the hero's Connect label for the phone's sticky bar. */
+  leaf?: { platform: string; platformName: string; prerequisite?: string; ctaLabel: string; copiedLabel: string }
 }) {
   const t = L[locale]
   const isClaude = client === 'claude-desktop'
@@ -104,7 +113,7 @@ export function HeroConnect({
     { label: t.claude.url, value: ANTWORK_MCP_URL },
   ]
 
-  return (
+  const card = (
     <div className="flex flex-col bg-paper border-[1.5px] border-ink rounded-[8px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-band border-b border-[#D8D3C9]">
         <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-ink">{t.head(3)}</span>
@@ -112,10 +121,10 @@ export function HeroConnect({
       </div>
 
       <ol className="flex flex-col">
-        <Step n={1} title={c.step1} note={c.step1Note}>
+        <SetupStepRow n={1} title={c.step1} note={c.step1Note}>
           <ConnectCta client={client} label={c.open} copiedLabel={isClaude ? t.claude.urlCopied : c.open} surface={surface} size="sm" />
-        </Step>
-        <Step n={2} title={c.step2} note={c.step2Note}>
+        </SetupStepRow>
+        <SetupStepRow n={2} title={c.step2} note={c.step2Note}>
           {isClaude && (
             <dl className="flex flex-col gap-1.5">
               {fields.map((f) => (
@@ -132,8 +141,8 @@ export function HeroConnect({
               ))}
             </dl>
           )}
-        </Step>
-        <Step n={3} title={c.step3} note={c.step3Note} />
+        </SetupStepRow>
+        <SetupStepRow n={3} title={c.step3} note={c.step3Note} />
       </ol>
 
       {isClaude && (
@@ -147,21 +156,9 @@ export function HeroConnect({
       )}
     </div>
   )
-}
 
-function Step({ n, title, note, children }: { n: number; title: string; note?: string; children?: React.ReactNode }) {
-  return (
-    <li className="flex gap-3 px-4 py-3.5 border-t border-rule first:border-t-0">
-      <span className="w-6 h-6 shrink-0 flex items-center justify-center rounded-full bg-ink font-mono text-[11px] font-bold text-white">
-        {n}
-      </span>
-      <div className="flex-1 min-w-0 flex flex-col gap-2">
-        <div className="flex flex-col gap-0.5">
-          <span className="font-sans text-[14.5px] font-semibold leading-[20px] text-ink">{title}</span>
-          {note && <span className="font-sans text-[12.5px] leading-[18px] text-ink-muted">{note}</span>}
-        </div>
-        {children}
-      </div>
-    </li>
-  )
+  if (leaf && client === 'claude-desktop' && claudeAiSetupHref(client)) {
+    return <ClaudeLeafSetup client={client} locale={locale} desktopCard={card} {...leaf} />
+  }
+  return card
 }

@@ -109,7 +109,7 @@ const vscodeDeeplink = `vscode:mcp/install?${encodeURIComponent(vscodeConfig)}`
 // now bounces a link carrying them to /settings/connectors, which since the
 // Customize move is a dead end that reads "Connectors have moved". So the link
 // stays bare and we copy the URL to the clipboard on click instead.
-const claudeAiDeeplink = 'https://claude.ai/customize/connectors?modal=add-custom-connector'
+export const CLAUDE_AI_ADD_CONNECTOR_URL = 'https://claude.ai/customize/connectors?modal=add-custom-connector'
 
 // Antwork's official app in ChatGPT's app directory. Its Connect button replaces the Developer-mode "Create app" form,
 // so there is no URL to paste and no prerequisite.
@@ -137,7 +137,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     ],
     install: {
       kind: 'deeplink-copy',
-      deeplinkUrl: claudeAiDeeplink,
+      deeplinkUrl: CLAUDE_AI_ADD_CONNECTOR_URL,
       labelKey: 'aiNative.mcpInstall.claudeDesktop.buttonLabel',
       // URL is what's pre-loaded into the clipboard since it's the long/painful
       // value to retype; the name is short ("antwork") and just shown below.

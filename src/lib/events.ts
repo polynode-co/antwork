@@ -100,6 +100,13 @@ export const EVENTS = {
   // the actual drop-off this funnel was missing.
   AI_CONNECT_ATTEMPTED: 'ai_connect_attempted',
   AI_CONNECT_STALLED: 'ai_connect_stalled',
+  // The /automate leaf's Claude setup card after the handoff: the tab became
+  // visible again after Connect and the card turned into the step tracker
+  // (once per session), and which "Stuck?" answer the reader opened (`item`:
+  // connectors | limit | platform). Both carry client_id, platform,
+  // device_type and surface. Together they show where the handoff stalls.
+  SETUP_RETURN_VIEWED: 'setup_return_viewed',
+  SETUP_STUCK_OPENED: 'setup_stuck_opened',
   // The two aids in the install modal: the recorded walkthrough (started, not
   // finished — the start is the decision) and the first prompt offered once a
   // client connects.

@@ -1,0 +1,108 @@
+import { CLAUDE_AI_ADD_CONNECTOR_URL, MCP_CLIENTS } from '@/lib/mcp-install'
+
+/**
+ * The setup card on an /automate leaf, before and after the handoff to Claude
+ * (design: "Automate leaf v3" frames in antwork.pen, 2026-10-21).
+ *
+ * A visitor may click
+ * Connect first, on a phone, so the handoff has to work there.
+ */
+
+/**
+ * The link the setup card opens, or null when the client is not set up through
+ * claude.ai's add-connector dialog (ChatGPT has its own card; Grok's dialog is
+ * a different site with different stalls).
+ *
+ * On a phone this is the same link as on desktop. claude.ai's iOS
+ * apple-app-site-association (fetched 2026-10-21) claims
+ * `/customize/connectors?modal=add-custom-connector` for the Claude iOS app,
+ * so a tap opens the app on the add-connector screen when it is installed and
+ * claude.ai in the browser when it is not.
+ */
+export function claudeAiSetupHref(client: string): string | null {
+  const install = MCP_CLIENTS.find((c) => c.id === client)?.install
+  return install?.kind === 'deeplink-copy' && install.deeplinkUrl === CLAUDE_AI_ADD_CONNECTOR_URL
+    ? install.deeplinkUrl
+    : null
+}
+
+/** The four steps the return-state tracker walks, in order. */
+export const SETUP_STEPS = ['copy', 'add', 'signin', 'connect'] as const
+export type SetupStep = (typeof SETUP_STEPS)[number]
+
+/** Where a returning reader most likely is: the URL is copied, the connector is not added yet. */
+export const RETURN_STEP: SetupStep = 'add'
+
+export type StuckItem = 'connectors' | 'limit' | 'platform'
+
+/**
+ * The "Stuck?" answers. The first two are true of every claude.ai setup. The
+ * third is the platform's own gate (Instagram's Business or Creator rule), and
+ * only exists where the platform has a `prerequisite`: a platform without one
+ * has no known stall to answer, so nothing is made up for it.
+ */
+export function stuckItems(platformPrerequisite?: string): StuckItem[] {
+  return platformPrerequisite?.trim() ? ['connectors', 'limit', 'platform'] : ['connectors', 'limit']
+}
+
+/** Same breakpoint the hero card switches at (Tailwind `md`), plus touch-first devices. */
+export const PHONE_MEDIA_QUERY = '(max-width: 767px), (pointer: coarse)'
+
+export const SETUP_STARTED_KEY = 'antwork:automate-setup-started'
+export const SETUP_RETURN_VIEWED_KEY = 'antwork:setup-return-viewed'
+
+export type SetupStart = { client: string; copied: boolean }
+
+/** Reads the session flag written when the reader clicked Connect. Anything malformed reads as no flag. */
+export function parseSetupStart(raw: string | null | undefined): SetupStart | null {
+  if (!raw) return null
+  try {
+    const v = JSON.parse(raw) as Partial<SetupStart>
+    return typeof v?.client === 'string' && v.client ? { client: v.client, copied: v.copied === true } : null
+  } catch {
+    // error-reporting: log-only — a hand-edited or stale sessionStorage value is not a defect.
+    return null
+  }
+}
+
+/**
+ * Records the handoff for this tab. sessionStorage can be missing or throw
+ * (private mode, blocked storage); the handoff itself never depends on it.
+ */
+export function markSetupStarted(client: string, copied: boolean): void {
+  try {
+    window.sessionStorage.setItem(SETUP_STARTED_KEY, JSON.stringify({ client, copied } satisfies SetupStart))
+  } catch {
+    // error-reporting: log-only — without storage the card simply stays in its first state.
+  }
+}
+
+export function readSetupStarted(client: string): SetupStart | null {
+  try {
+    const start = parseSetupStart(window.sessionStorage.getItem(SETUP_STARTED_KEY))
+    return start && start.client === client ? start : null
+  } catch {
+    // error-reporting: log-only — blocked storage means no return state, nothing more.
+    return null
+  }
+}
+
+export function clearSetupStarted(): void {
+  try {
+    window.sessionStorage.removeItem(SETUP_STARTED_KEY)
+  } catch {
+    // error-reporting: log-only — blocked storage, nothing to clear.
+  }
+}
+
+/** True the first time in this session; the return view is counted once per session. */
+export function claimReturnViewed(): boolean {
+  try {
+    if (window.sessionStorage.getItem(SETUP_RETURN_VIEWED_KEY)) return false
+    window.sessionStorage.setItem(SETUP_RETURN_VIEWED_KEY, '1')
+    return true
+  } catch {
+    // error-reporting: log-only — without storage, count it; a duplicate beats a blind spot.
+    return true
+  }
+}

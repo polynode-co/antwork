@@ -177,6 +177,8 @@ export function AutomateHero({
     action?: React.ReactNode
     /** No primary button: the `install` card above already holds the action. */
     hidePrimary?: boolean
+    /** Below `md` the page carries the action elsewhere (the Claude leaf's sticky bar). */
+    hideOnPhone?: boolean
   }
   /**
    * The install itself (a command, a value or a one-click button), in the
@@ -221,7 +223,7 @@ export function AutomateHero({
           )}
           {install && <div className="w-full max-w-[560px]">{install}</div>}
           {cta && (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className={cn('flex-wrap items-center gap-3', cta.hideOnPhone ? 'hidden md:flex' : 'flex')}>
               {cta.hidePrimary ? null : cta.action ?? (
                 <CtaLink href={cta.href} className={raisedButtonClass('primary', 'md')}>
                   {cta.label}

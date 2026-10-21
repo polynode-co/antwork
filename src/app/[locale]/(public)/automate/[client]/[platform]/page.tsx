@@ -54,6 +54,7 @@ import {
   type LeafAngle,
 } from '@/lib/automation-pages'
 import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
+import { claudeAiSetupHref } from '@/lib/automate-setup'
 import {
   walkthroughVideoSrc,
   walkthroughVideoStructuredData,
@@ -174,6 +175,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const answerBody = leaf.answer.replace(/^(Yes|Sí)\.\s*/, '')
 
   const videoOnly = isHeroConnectClient(client) && !!guide
+  // Claude's v3 setup card (phone steps, sticky bar, return tracker).
+  const claudeSetup = claudeAiSetupHref(client) !== null
   const proof = (
     <ChatProof
       t={t}
@@ -225,6 +228,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           href: '#connect',
           label: t.ctaButton(c.name, p.displayName),
           secondary: { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
+          // On a phone the setup card and its sticky bar carry the action.
+          hideOnPhone: claudeSetup,
           action: isHeroConnectClient(client) ? (
             <ConnectCta
               client={client}
@@ -240,7 +245,18 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         // gets you once it is made.
         aside={
           isHeroConnectClient(client) ? (
-            <HeroConnect client={client} locale={l} surface="automate_leaf" />
+            <HeroConnect
+              client={client}
+              locale={l}
+              surface="automate_leaf"
+              leaf={{
+                platform,
+                platformName: p.displayName,
+                prerequisite: platformAngle.prerequisite,
+                ctaLabel: t.ctaButton(c.name, p.displayName),
+                copiedLabel: t.urlCopied(c.name),
+              }}
+            />
           ) : (
             proof
           )
@@ -595,6 +611,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           ),
         }}
       />
+
+      {/* Room for the phone's sticky Connect bar, so it never covers the footer. */}
+      {claudeSetup ? <div aria-hidden="true" className="h-[84px] md:hidden" /> : null}
 
       <StructuredData
         data={[
