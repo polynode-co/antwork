@@ -5683,17 +5683,93 @@ def _normalize_tool_arguments(arguments: Any, known: frozenset[str]) -> Any:
 #: Cut tools a client with a stale tool list still calls, and what replaced
 #: each. The SDK's bare "Unknown tool" gave a model nothing to retry with, so an
 #: agent could call a cut tool again and again before finding its replacement.
+#: A name that is also in `LEGACY_TOOL_ALIASES` is served, not refused; the
+#: message stays for the day its alias is dropped.
 REMOVED_TOOLS: dict[str, str] = {
     "upload_media": "Use `add_media`.",
     "attach_chatgpt_file": "Use `add_media(file=...)`.",
     "request_upload_url": "Use `add_media(upload={})`, which returns the upload address.",
-    "register_uploaded_media": "Use `add_media(upload={})`: the upload itself attaches the file.",
+    "register_uploaded_media": (
+        "Nothing to register: an `add_media(upload={})` upload attaches the file itself. "
+        "If the post still has no media, its `mediaUrl` is where to add it."
+    ),
     "whoami": "Use `list_workspaces`.",
     "get_workspace_settings": "Use `get_post_context` to read them, `update_workspace` to change them.",
     "get_calendar": "Use `list_posts(group_by_day=True)`.",
     "schedule_campaign": "Use `schedule_post(campaign_id=...)`.",
     "publish_campaign": "Use `publish_post(campaign_id=...)`.",
     "retry_failed_post": "Use `publish_post(post_id=...)` on the failed post.",
+    "disconnect_social_account": (
+        "Disconnecting an account happens in the Antwork web app, on the Connections page, "
+        "because it can change the bill."
+    ),
+}
+
+
+def _present(args: dict[str, Any], *keys: str) -> dict[str, Any]:
+    """The named arguments the caller actually sent, minus nulls."""
+    return {k: args[k] for k in keys if args.get(k) is not None}
+
+
+def _legacy_attach_chatgpt_file(args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    out = _present(args, "file", "workspace_id")
+    if args.get("attach_to_post_id"):
+        out["attach_to_post_ids"] = [args["attach_to_post_id"]]
+    return "add_media", out
+
+
+def _legacy_upload_media(args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    out = _present(args, "workspace_id")
+    if args.get("image_url"):
+        out["url"] = args["image_url"]
+    return "add_media", out
+
+
+def _legacy_request_upload_url(args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    return "add_media", {"upload": _present(args, "mime_type", "byte_size"), **_present(args, "workspace_id")}
+
+
+def _legacy_get_calendar(args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    return "list_posts", {"group_by_day": True, **_present(args, "date_from", "date_to", "workspace_id")}
+
+
+def _legacy_schedule_campaign(args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    return "schedule_post", _present(args, "scheduled_for", "campaign_id", "post_ids", "workspace_id")
+
+
+def _legacy_publish_campaign(args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    return "publish_post", _present(args, "campaign_id", "post_ids", "workspace_id")
+
+
+def _legacy_retry_failed_post(args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    return "publish_post", _present(args, "post_id", "workspace_id")
+
+
+#: Cut tools still served, under their old names and argument shapes, by the
+#: tool that replaced each.
+#:
+#: A published ChatGPT app keeps the tool list it was published with, which can
+#: predate a cut: one advertising `attach_chatgpt_file` and not `add_media`
+#: would leave an image attached in ChatGPT with no tool that could take it.
+#: These names are never listed, so every other client still sees the current
+#: surface. Drop an alias once the name stops arriving: the `[MCP] legacy tool`
+#: log line counts it.
+#:
+#: Each entry: the old tool's parameter names (so camelCase keys normalize the
+#: same way a live tool's do), and the translation to the new call.
+LEGACY_TOOL_ALIASES: dict[str, tuple[frozenset[str], Any]] = {
+    "attach_chatgpt_file": (frozenset({"file", "attach_to_post_id", "workspace_id"}), _legacy_attach_chatgpt_file),
+    "upload_media": (frozenset({"image_url", "mime_type", "workspace_id"}), _legacy_upload_media),
+    "request_upload_url": (frozenset({"mime_type", "byte_size", "workspace_id"}), _legacy_request_upload_url),
+    "whoami": (frozenset(), lambda args: ("list_workspaces", {})),
+    "get_workspace_settings": (frozenset({"workspace_id"}), lambda args: ("list_workspaces", {})),
+    "get_calendar": (frozenset({"date_from", "date_to", "workspace_id"}), _legacy_get_calendar),
+    "schedule_campaign": (
+        frozenset({"scheduled_for", "campaign_id", "post_ids", "workspace_id"}),
+        _legacy_schedule_campaign,
+    ),
+    "publish_campaign": (frozenset({"campaign_id", "post_ids", "workspace_id"}), _legacy_publish_campaign),
+    "retry_failed_post": (frozenset({"post_id", "workspace_id"}), _legacy_retry_failed_post),
 }
 
 
@@ -5715,6 +5791,12 @@ def _normalize_registered_tool_arguments(server) -> int:
 
     @functools.wraps(original_call_tool)
     async def call_tool(name, arguments=None, *args, **kwargs):
+        if name not in known_by_tool and name in LEGACY_TOOL_ALIASES:
+            old_keys, translate = LEGACY_TOOL_ALIASES[name]
+            old_args = _normalize_tool_arguments(arguments or {}, old_keys) if old_keys else {}
+            new_name, arguments = translate(old_args if isinstance(old_args, dict) else {})
+            logger.info("[MCP] legacy tool %s served by %s", name, new_name)
+            name = new_name
         if name not in known_by_tool and name in REMOVED_TOOLS:
             raise ToolError(
                 f"`{name}` no longer exists. {REMOVED_TOOLS[name]} "

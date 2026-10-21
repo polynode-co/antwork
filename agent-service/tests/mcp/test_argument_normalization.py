@@ -205,7 +205,7 @@ class TestRemovedToolNames:
         from mcp.server.mcpserver.exceptions import ToolError
 
         with pytest.raises(ToolError, match="add_media"):
-            await mcp._tool_manager.call_tool("request_upload_url", {}, None)
+            await mcp._tool_manager.call_tool("register_uploaded_media", {}, None)
 
     def test_no_removed_name_is_registered(self):
         registered = {t.name for t in mcp._tool_manager.list_tools()}
