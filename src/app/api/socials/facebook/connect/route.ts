@@ -91,7 +91,7 @@ export async function GET(request: NextRequest) {
   // connect attempts, no returns. So: ask for the plain page scopes
   // first, and let `no_facebook_pages` escalate to business access for the
   // users who actually need it (see the callback).
-  const scope = facebookConnectScopes({ userId, businessAccess }).join(',');
+  const scope = facebookConnectScopes({ businessAccess }).join(',');
 
   // No `auth_type`. It used to be pinned to `reauthenticate`, which forces a
   // password re-entry on every attempt even for a user already logged into

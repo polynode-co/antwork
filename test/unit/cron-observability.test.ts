@@ -95,11 +95,12 @@ describe('cron observability', () => {
 });
 
 describe('known refusals stay out of the alert inputs', () => {
-  it('rates metrics refresh only over attempts that could have succeeded', () => {
+  it('rates metrics refresh over every attempt with insights granted', () => {
+    // Threads 403s / Instagram 400s count as faults here, not as permission
+    // refusals to leave out.
     const src = read(REFRESH_METRICS);
-    expect(src).toMatch(/PERMISSION_PENDING_BUCKETS = new Set\(\['threads:403', 'instagram:400'\]\)/);
-    expect(src).toMatch(/failure_rate_pct: Math\.round\(\(Math\.max\(ratedFailures, 0\) \/ ratedAttempts\)/);
-    expect(src).toContain('permission_pending: permissionPending');
+    expect(src).not.toContain('PERMISSION_PENDING_BUCKETS');
+    expect(src).toMatch(/failure_rate_pct: Math\.round\(\(result\.failed \/ attempted\)/);
   });
 
   it('keeps the publish worker and cron routes out of the latency alert', () => {
