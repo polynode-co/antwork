@@ -250,7 +250,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Browse the media library',
     web: ok('GET /api/workspace/[workspaceId]/media', MEDIA_PAGE),
     mcp: ok('list_media'),
-    api: missing('No media read.'),
+    api: okNote('Paged, newest first, `type` filter; src/lib/media/library.ts.', 'GET /api/v1/media'),
   },
   {
     id: 'media_delete',
@@ -258,7 +258,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Delete from the media library',
     web: ok('DELETE /api/workspace/[workspaceId]/media', MEDIA_PAGE),
     mcp: ok('delete_media'),
-    api: missing('No media delete.'),
+    api: okNote('Refused with `media_in_use` while a post uses the file, as on MCP.', 'DELETE /api/v1/media/[mediaId]'),
   },
 
   // ── Sending ─────────────────────────────────────────────────────────────
@@ -377,7 +377,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Per-post performance metrics',
     web: ok('GET /api/workspace/[workspaceId]/analytics/performance', 'GET /api/posts/[postId]/performance', ANALYTICS_PAGE),
     mcp: ok('get_performance', 'get_post'),
-    api: missing('serializePost carries no metrics.'),
+    api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
   },
   {
     id: 'engagement_history',

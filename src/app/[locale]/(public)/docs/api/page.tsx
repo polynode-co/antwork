@@ -39,6 +39,9 @@ const ENDPOINTS = [
   { key: 'account', method: 'GET', path: '/v1/accounts/{id}', href: '/docs/api/get-account' },
   { key: 'workspaces', method: 'GET', path: '/v1/workspaces', href: '/docs/api/list-workspaces' },
   { key: 'platforms', method: 'GET', path: '/v1/platforms', href: '/docs/api/platforms' },
+  { key: 'performance', method: 'GET', path: '/v1/analytics/performance', href: '/docs/api/performance' },
+  { key: 'media', method: 'GET', path: '/v1/media', href: '/docs/api/list-media' },
+  { key: 'mediaDelete', method: 'DELETE', path: '/v1/media/{id}', href: '/docs/api/delete-media' },
 ] as const
 
 export default async function ApiIntroPage({ params }: { params: Promise<{ locale: string }> }) {

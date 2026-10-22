@@ -1,0 +1,264 @@
+/**
+ * A2: `GET /api/v1/analytics/performance`, `GET /api/v1/media`,
+ * `DELETE /api/v1/media/{id}`, and the shared library under them.
+ *
+ * What matters most: another owner's workspace, account or file is a 404,
+ * a file still attached to a post is never deleted through the API (MCP's
+ * `delete_media` rule), and the web route's own delete keeps its old answers.
+ */
+import { GET as performanceRoute } from '@/app/api/v1/analytics/performance/route'
+import { GET as listMediaRoute } from '@/app/api/v1/media/route'
+import { DELETE as deleteMediaRoute } from '@/app/api/v1/media/[mediaId]/route'
+import { authenticateApiV1 } from '@/lib/api-v1/authenticate'
+import { buildWorkspacePerformance } from '@/lib/metrics/performance'
+import { deleteMedia } from '@/lib/media/library'
+import { encodeListCursor } from '@/lib/posts/list-posts'
+
+jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
+jest.mock('@/lib/metrics/performance', () => ({
+  ...jest.requireActual('@/lib/metrics/performance'),
+  buildWorkspacePerformance: jest.fn(),
+}))
+
+type Row = { id: string; data: Record<string, unknown> }
+let docs: Record<string, Record<string, Record<string, unknown>>>
+let queryRows: Record<string, Row[] | Error>
+let deleted: string[]
+let queries: Array<{ collection: string; wheres: unknown[][]; orders: unknown[][]; startAfter?: unknown[]; limit?: number }>
+
+jest.mock('firebase-admin/firestore', () => ({
+  FieldPath: { documentId: () => '__name__' },
+  Timestamp: { fromMillis: (m: number) => ({ __millis: m }), fromDate: (d: Date) => ({ __millis: d.getTime() }) },
+}))
+jest.mock('@/lib/firebase-admin', () => {
+  const makeQuery = (collection: string) => {
+    const rec = { collection, wheres: [] as unknown[][], orders: [] as unknown[][] } as (typeof queries)[number]
+    queries.push(rec)
+    const q: Record<string, unknown> = {}
+    q.where = (...a: unknown[]) => (rec.wheres.push(a), q)
+    q.orderBy = (...a: unknown[]) => (rec.orders.push(a), q)
+    q.startAfter = (...a: unknown[]) => ((rec.startAfter = a), q)
+    q.limit = (n: number) => ((rec.limit = n), q)
+    q.get = async () => {
+      const rows = queryRows[collection] ?? []
+      if (rows instanceof Error) throw rows
+      return {
+        docs: rows.slice(0, rec.limit ?? Infinity).map((r) => ({ id: r.id, data: () => r.data, get: (f: string) => r.data[f] })),
+      }
+    }
+    return q
+  }
+  const adminDb = {
+    collection: (name: string) => ({
+      ...(makeQuery(name) as Record<string, unknown>),
+      doc: (id: string) => ({
+        get: async () => ({ exists: !!docs[name]?.[id], data: () => docs[name]?.[id] }),
+        delete: async () => {
+          deleted.push(`${name}/${id}`)
+          delete docs[name]?.[id]
+        },
+      }),
+    }),
+  }
+  return { getAdminDb: () => adminDb, adminDb }
+})
+
+const auth = authenticateApiV1 as jest.Mock
+const perf = buildWorkspacePerformance as jest.Mock
+const RATE = {
+  allowed: true, limit: 10000, remaining: 9999,
+  resetAt: new Date('2026-10-23T00:00:00Z'), retryAfterSeconds: 0, scope: 'ok' as const,
+}
+const ts = (iso: string) => ({ toDate: () => new Date(iso), toMillis: () => new Date(iso).getTime() })
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const req = (url: string) => ({ url: `https://antwork.io/api/v1${url}`, headers: new Headers() }) as any
+const json = async (res: Response) => ({ status: res.status, body: await res.json() })
+const del = (id: string) => deleteMediaRoute(req(`/media/${id}`), { params: Promise.resolve({ mediaId: id }) })
+
+const MEDIA_URL = 'https://firebasestorage.googleapis.com/v0/b/x/o/ws-1%2Fa.mp4?alt=media'
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  docs = {
+    workspaces: {
+      'ws-1': { ownerId: 'user-1', name: 'Mine' },
+      'ws-other': { ownerId: 'user-2', name: 'Theirs' },
+    },
+    social_accounts: {
+      'acc-li': { ownerId: 'user-1', workspaceId: 'ws-1', platform: 'linkedin' },
+      'acc-other': { ownerId: 'user-2', workspaceId: 'ws-other', platform: 'x' },
+    },
+    media: {
+      m1: { workspaceId: 'ws-1', url: MEDIA_URL, name: 'a.mp4', type: 'video' },
+      mOther: { workspaceId: 'ws-other', url: 'x', name: 'theirs.png', type: 'image' },
+    },
+  }
+  queryRows = { workspaces: [{ id: 'ws-1', data: docs.workspaces['ws-1'] }] }
+  deleted = []
+  queries = []
+  auth.mockResolvedValue({ ok: true, principal: { keyId: 'k1', ownerId: 'user-1', scopes: ['read', 'media'] }, rateLimit: RATE })
+  perf.mockResolvedValue({ window: { from: 'a', to: 'b' }, accounts: [], platforms: [], rows: [], rowCount: 0, degradedRows: 0 })
+})
+
+describe('authentication and scopes', () => {
+  const routes: Array<[string, () => Promise<Response>, string]> = [
+    ['performance', () => performanceRoute(req('/analytics/performance')), 'read'],
+    ['list media', () => listMediaRoute(req('/media')), 'read'],
+    ['delete media', () => del('m1'), 'media'],
+  ]
+  it.each(routes)('%s answers what authentication refused (401)', async (_, call) => {
+    auth.mockResolvedValue({ ok: false, response: new Response('{}', { status: 401 }) })
+    expect((await call()).status).toBe(401)
+  })
+  it.each(routes)('%s asks for the documented scope (403 comes from authenticateApiV1)', async (_, call, scope) => {
+    await call()
+    expect(auth.mock.calls[0][1]).toEqual({ scope })
+  })
+  it.each(routes)('%s carries the rate-limit headers', async (_, call) => {
+    expect((await call()).headers.get('X-RateLimit-Remaining')).toBe('9999')
+  })
+})
+
+describe('GET /api/v1/analytics/performance', () => {
+  it('builds the report for the only workspace, with the window and filters', async () => {
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?days=7&platform=linkedin&compare=true')))
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ object: 'performance', workspaceId: 'ws-1', rowCount: 0 })
+    const [workspaceId, query] = perf.mock.calls[0]
+    expect(workspaceId).toBe('ws-1')
+    expect(query).toMatchObject({ platform: 'linkedin', compare: true, limit: 200 })
+    expect((query.to.getTime() - query.from.getTime()) / 864e5).toBeLessThan(7)
+  })
+
+  it('answers 404 for someone else\'s workspace', async () => {
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?workspaceId=ws-other')))
+    expect(status).toBe(404)
+    expect(body.error.code).toBe('workspace_not_found')
+    expect(perf).not.toHaveBeenCalled()
+  })
+
+  it('asks for workspaceId when there are several', async () => {
+    queryRows.workspaces = [{ id: 'ws-1', data: { ownerId: 'user-1' } }, { id: 'ws-2', data: { ownerId: 'user-1' } }]
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance')))
+    expect(status).toBe(400)
+    expect(body.error.code).toBe('workspace_required')
+  })
+
+  it('answers 404 for an account filter that is not the owner\'s', async () => {
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?accountId=acc-other')))
+    expect(status).toBe(404)
+    expect(body.error.code).toBe('account_not_found')
+  })
+
+  it.each([
+    ['?days=0', 'days'],
+    ['?days=9999', 'days'],
+    ['?from=2026-10-10&to=2026-10-01', 'from'],
+    ['?from=2020-01-01&to=2026-01-01', 'from'],
+  ])('refuses %s with invalid_filter', async (qs, param) => {
+    const { status, body } = await json(await performanceRoute(req(`/analytics/performance${qs}`)))
+    expect(status).toBe(400)
+    expect(body.error).toMatchObject({ code: 'invalid_filter', param })
+  })
+
+  it('refuses a limit out of range', async () => {
+    expect((await json(await performanceRoute(req('/analytics/performance?limit=501')))).body.error.code).toBe('invalid_limit')
+  })
+})
+
+describe('GET /api/v1/media', () => {
+  const row = (id: string, at: string, over: Record<string, unknown> = {}): Row => ({
+    id,
+    data: { workspaceId: 'ws-1', url: `u/${id}`, name: id, type: 'image', size: 10, uploadedAt: ts(at), uploadedBy: 'user-1', ...over },
+  })
+
+  it('pages the library newest first, in the public shape', async () => {
+    queryRows.media = [row('a', '2026-10-03T00:00:00Z', { durationSeconds: 12 }), row('b', '2026-10-02T00:00:00Z'), row('c', '2026-10-01T00:00:00Z')]
+    const { status, body } = await json(await listMediaRoute(req('/media?limit=2')))
+    expect(status).toBe(200)
+    expect(body.media).toHaveLength(2)
+    expect(body.media[0]).toEqual({
+      object: 'media', id: 'a', workspaceId: 'ws-1', url: 'u/a', name: 'a', type: 'image', size: 10,
+      durationSec: 12, uploadedAt: '2026-10-03T00:00:00.000Z',
+    })
+    expect(JSON.stringify(body)).not.toContain('uploadedBy')
+    expect(body.nextCursor).toBe(encodeListCursor(Date.parse('2026-10-02T00:00:00Z'), 'b'))
+    const q = queries.filter((x) => x.collection === 'media' && x.wheres.length).at(-1)!
+    expect(q.wheres).toEqual([['workspaceId', '==', 'ws-1']])
+    expect(q.orders[0]).toEqual(['uploadedAt', 'desc'])
+
+    await listMediaRoute(req(`/media?limit=2&cursor=${body.nextCursor}`))
+    expect(queries.filter((x) => x.collection === 'media' && x.wheres.length).at(-1)!.startAfter).toEqual([
+      { __millis: Date.parse('2026-10-02T00:00:00Z') },
+      'b',
+    ])
+  })
+
+  it('filters by type through the (workspaceId, type, uploadedAt) index, pdf meaning document', async () => {
+    await listMediaRoute(req('/media?type=pdf'))
+    expect(queries.filter((x) => x.collection === 'media' && x.wheres.length).at(-1)!.wheres).toContainEqual(['type', '==', 'document'])
+  })
+
+  it.each([
+    ['?type=gif', 'invalid_filter'],
+    ['?limit=0', 'invalid_limit'],
+    ['?cursor=bm9wZQ', 'invalid_cursor'],
+  ])('refuses %s', async (qs, code) => {
+    const { status, body } = await json(await listMediaRoute(req(`/media${qs}`)))
+    expect(status).toBe(400)
+    expect(body.error.code).toBe(code)
+  })
+
+  it('answers 404 for someone else\'s workspace', async () => {
+    const { status } = await json(await listMediaRoute(req('/media?workspaceId=ws-other')))
+    expect(status).toBe(404)
+  })
+})
+
+describe('DELETE /api/v1/media/{id}', () => {
+  it('deletes an unused file', async () => {
+    queryRows.posts = []
+    const { status, body } = await json(await del('m1'))
+    expect(status).toBe(200)
+    expect(body).toEqual({ object: 'media_deleted', id: 'm1', deleted: true })
+    expect(deleted).toEqual(['media/m1'])
+  })
+
+  it('refuses a file a post still uses, matched on the storage path, and lists the posts', async () => {
+    queryRows.posts = [
+      { id: 'p1', data: { workspaceId: 'ws-1', status: 'scheduled', scheduledFor: ts('2026-11-01T09:00:00Z'), content: { mediaUrls: [`${MEDIA_URL}&token=abc`] } } },
+      { id: 'p2', data: { workspaceId: 'ws-1', status: 'draft', content: { mediaUrls: ['other'] } } },
+    ]
+    const { status, body } = await json(await del('m1'))
+    expect(status).toBe(409)
+    expect(body.error.code).toBe('media_in_use')
+    expect(body.usedInPosts).toEqual([{ id: 'p1', status: 'scheduled', scheduledFor: '2026-11-01T09:00:00.000Z' }])
+    expect(deleted).toEqual([])
+  })
+
+  it('deletes when the in-use lookup fails, as the Python original does', async () => {
+    queryRows.posts = new Error('firestore down')
+    expect((await del('m1')).status).toBe(200)
+    expect(deleted).toEqual(['media/m1'])
+  })
+
+  it('answers 404, not 403, for a file in someone else\'s workspace', async () => {
+    const { status, body } = await json(await del('mOther'))
+    expect(status).toBe(404)
+    expect(body.error.code).toBe('media_not_found')
+    expect(deleted).toEqual([])
+  })
+
+  it('answers 404 for a file that does not exist', async () => {
+    expect((await del('nope')).status).toBe(404)
+  })
+})
+
+describe('the library behind the web route', () => {
+  it('keeps the web answers: another workspace is told apart, and no in-use check runs', async () => {
+    queryRows.posts = [{ id: 'p1', data: { workspaceId: 'ws-1', content: { mediaUrls: [MEDIA_URL] } } }]
+    expect(await deleteMedia('ws-1', 'mOther', { refuseInUse: false })).toEqual({ status: 'other_workspace' })
+    expect(await deleteMedia('ws-1', 'nope', { refuseInUse: false })).toEqual({ status: 'not_found' })
+    expect(await deleteMedia('ws-1', 'm1', { refuseInUse: false })).toEqual({ status: 'deleted', mediaId: 'm1' })
+  })
+})

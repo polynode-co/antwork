@@ -9328,6 +9328,21 @@
         "name": "Obtener una cuenta",
         "lede": "Una cuenta, los ajustes que admite una publicación en ella y sus tableros de Pinterest.",
         "meta": "GET /v1/accounts/{id}"
+      },
+      "apiPerformance": {
+        "name": "Rendimiento",
+        "lede": "Métricas acumuladas por publicación y totales por plataforma, en un periodo.",
+        "meta": "GET /v1/analytics/performance"
+      },
+      "apiMedia": {
+        "name": "Listar medios",
+        "lede": "Tu biblioteca de medios, de lo más reciente a lo más antiguo, con las URL que admite el `media` de una publicación.",
+        "meta": "GET /v1/media"
+      },
+      "apiMediaDelete": {
+        "name": "Eliminar medios",
+        "lede": "Quita un archivo de la biblioteca, salvo que una publicación lo siga usando.",
+        "meta": "DELETE /v1/media/{id}"
       }
     },
     "groups": {
@@ -9727,7 +9742,9 @@
         "account_not_found": "`404` — no existe esa cuenta social en tu cuenta.",
         "invalid_hashtags": "`400` — los `hashtags` de una publicación no son un array de textos.",
         "invalid_user_tags": "`400` — los `userTags` de una publicación no son un array de objetos.",
-        "media_not_in_library": "`400` — una URL de `posts[].media` no es un archivo de la biblioteca de medios de este espacio de trabajo."
+        "media_not_in_library": "`400` — una URL de `posts[].media` no es un archivo de la biblioteca de medios de este espacio de trabajo.",
+        "media_not_found": "`404` — no existe ese archivo en una biblioteca de medios tuya.",
+        "media_in_use": "`409` — el archivo sigue adjunto a una publicación; `usedInPosts` las enumera."
       },
       "reasonsTitle": "Por qué se rechazó una cuenta",
       "reasonsBody": "El `reason` de una entrada `rejected` o `failed` en la respuesta de creación.",
@@ -9807,7 +9824,10 @@
         "accounts": "Tus cuentas conectadas y sus ids.",
         "workspaces": "Tus espacios de trabajo y sus ids.",
         "platforms": "Qué acepta cada plataforma: límites, medios, topes y ajustes.",
-        "account": "Una cuenta, sus ajustes de publicación y sus tableros de Pinterest."
+        "account": "Una cuenta, sus ajustes de publicación y sus tableros de Pinterest.",
+        "performance": "Métricas por publicación y por plataforma.",
+        "media": "Tu biblioteca de medios.",
+        "mediaDelete": "Quita un archivo de la biblioteca."
       },
       "openapiBody": "Toda la API está descrita también en OpenAPI 3.1 en `https://antwork.io/openapi.json`, generada a partir de las mismas especificaciones de endpoint contra las que se prueban las rutas. Impórtala en Postman o Insomnia, o genera un cliente a partir de ella."
     },
@@ -9869,6 +9889,25 @@
         "body": "La cuenta tal como la lista `GET /api/v1/accounts`, más `settings`, los campos por publicación que admite su plataforma. Requiere el permiso `read`.",
         "boardsBody": "En Pinterest, `boards` es la lista de tableros de la cuenta en este momento. Un pin va a un tablero, y de aquí sale su id. Si Pinterest rechaza la consulta, `boards` es null y `boardsError` dice por qué; `reconnect: true` significa que hay que volver a conectar la cuenta en Antwork.",
         "notFoundBody": "Una cuenta que no existe o no es tuya responde `404` con `account_not_found`."
+      },
+      "performance": {
+        "subtitle": "Cómo les fue a tus publicaciones: métricas acumuladas por publicación y totales por plataforma.",
+        "description": "GET /api/v1/analytics/performance: me gusta, comentarios, compartidos, impresiones y tasa de interacción acumulados por publicación y por plataforma, en un periodo de fechas.",
+        "body": "Las mismas cifras que la página de analítica de Antwork y la herramienta MCP `get_performance`. Elige el periodo con `days` (de 1 a {max}, 30 por defecto) o con `from` y `to` en formato `YYYY-MM-DD`. Acota con `platform` o `accountId`; `compare=true` añade `previous`, los totales del periodo anterior. Como mucho 500 filas, según `limit`. Requiere el permiso `read`.",
+        "cellsBody": "Cada métrica es una celda, no un número suelto. `state: \"measured\"` lleva un `value`. `unsupported` significa que la plataforma no puede dar ese contador (Pinterest no tiene me gusta). `unreadable` es un valor arrastrado de una lectura anterior, con `asOf` indicando su antigüedad. Un dato desconocido nunca se da como 0.",
+        "freshnessBody": "Las métricas se actualizan cada seis horas. `syncedAt` en una plataforma indica cuándo se leyeron sus cifras por última vez."
+      },
+      "media": {
+        "subtitle": "La biblioteca de medios de tu espacio, de lo más reciente a lo más antiguo, página a página.",
+        "description": "GET /api/v1/media: lista las imágenes, vídeos y PDF de tu biblioteca de medios de Antwork, con las URL que puede adjuntar una publicación.",
+        "body": "Los archivos que puede nombrar el `media` de una publicación. Acota con `type` (`image`, `video` o `document`; también vale `pdf`) y pagina con `limit` (de 1 a {max}, {default} por defecto) y `cursor`. Con más de un espacio, envía `workspaceId`. Requiere el permiso `read`."
+      },
+      "mediaDelete": {
+        "subtitle": "Quita un archivo de la biblioteca. Un archivo que usa una publicación se queda.",
+        "description": "DELETE /api/v1/media/{id}: quita un archivo de tu biblioteca de medios de Antwork; se rechaza mientras una publicación lo use.",
+        "body": "Elimina el registro de la biblioteca; el archivo guardado se conserva, como en la web. Requiere el permiso `media`.",
+        "inUseBody": "Un archivo que sigue adjunto a una publicación responde `409` con `media_in_use` y enumera las publicaciones en `usedInPosts`. Quítalo de ellas primero, para que un script de limpieza no rompa una publicación programada.",
+        "notFoundBody": "Un archivo que no existe o está en un espacio que no es tuyo responde `404` con `media_not_found`."
       }
     }
   },

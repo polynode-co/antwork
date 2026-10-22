@@ -189,3 +189,31 @@ export function serializeWorkspace(id: string, data: Record<string, unknown>): P
     updatedAt: toIso(data.updatedAt),
   };
 }
+
+export interface PublicMedia {
+  object: 'media';
+  id: string;
+  workspaceId: string;
+  /** What `media` on a post takes. */
+  url: string;
+  name: string;
+  type: string;
+  size: number;
+  /** Measured at upload for videos; null when unknown. */
+  durationSec: number | null;
+  uploadedAt: string | null;
+}
+
+export function serializeMedia(id: string, data: Record<string, unknown>): PublicMedia {
+  return {
+    object: 'media',
+    id,
+    workspaceId: String(data.workspaceId ?? ''),
+    url: String(data.url ?? ''),
+    name: String(data.name ?? ''),
+    type: String(data.type ?? ''),
+    size: typeof data.size === 'number' ? data.size : 0,
+    durationSec: typeof data.durationSeconds === 'number' ? data.durationSeconds : null,
+    uploadedAt: toIso(data.uploadedAt),
+  };
+}

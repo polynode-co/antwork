@@ -9328,6 +9328,21 @@
         "name": "Getting an account",
         "lede": "One account, the settings a post to it takes, and its Pinterest boards.",
         "meta": "GET /v1/accounts/{id}"
+      },
+      "apiPerformance": {
+        "name": "Performance",
+        "lede": "Lifetime metrics per published post and totals per platform, over a window.",
+        "meta": "GET /v1/analytics/performance"
+      },
+      "apiMedia": {
+        "name": "Listing media",
+        "lede": "Your media library, newest first, with the URLs a post's `media` takes.",
+        "meta": "GET /v1/media"
+      },
+      "apiMediaDelete": {
+        "name": "Deleting media",
+        "lede": "Remove a file from the library, unless a post still uses it.",
+        "meta": "DELETE /v1/media/{id}"
       }
     },
     "groups": {
@@ -9727,7 +9742,9 @@
         "account_not_found": "`404` — no such social account on your account.",
         "invalid_hashtags": "`400` — a post's `hashtags` is not an array of strings.",
         "invalid_user_tags": "`400` — a post's `userTags` is not an array of objects.",
-        "media_not_in_library": "`400` — a `posts[].media` URL is not a file in this workspace's media library."
+        "media_not_in_library": "`400` — a `posts[].media` URL is not a file in this workspace's media library.",
+        "media_not_found": "`404` — no such file in a media library you own.",
+        "media_in_use": "`409` — the file is still attached to a post; `usedInPosts` lists them."
       },
       "reasonsTitle": "Why an account was rejected",
       "reasonsBody": "The `reason` on a `rejected` or `failed` entry in a create response.",
@@ -9807,7 +9824,10 @@
         "accounts": "Your connected accounts and their ids.",
         "workspaces": "Your workspaces and their ids.",
         "platforms": "What each platform accepts: limits, media, caps, settings.",
-        "account": "One account, its post settings and its Pinterest boards."
+        "account": "One account, its post settings and its Pinterest boards.",
+        "performance": "Metrics per published post and per platform.",
+        "media": "Your media library.",
+        "mediaDelete": "Remove a file from the library."
       },
       "openapiBody": "The whole API is also described as OpenAPI 3.1 at `https://antwork.io/openapi.json`, generated from the same endpoint specs the routes are tested against. Import it into Postman or Insomnia, or generate a client from it."
     },
@@ -9869,6 +9889,25 @@
         "body": "The account as `GET /api/v1/accounts` lists it, plus `settings`, the per-post fields its platform takes. Needs the `read` scope.",
         "boardsBody": "On Pinterest, `boards` is the account's live board list. A pin goes to a board, and this is where its id comes from. If Pinterest refuses the lookup, `boards` is null and `boardsError` says why; `reconnect: true` means the account needs reconnecting in Antwork.",
         "notFoundBody": "An account that does not exist or is not yours answers `404` with `account_not_found`."
+      },
+      "performance": {
+        "subtitle": "How your published posts did: lifetime metrics per post and totals per platform.",
+        "description": "GET /api/v1/analytics/performance: lifetime likes, comments, shares, impressions and engagement rate per published post and per platform, over a date window.",
+        "body": "The same numbers as the Antwork analytics page and the MCP `get_performance` tool. Choose the window with `days` (1 to {max}, default 30) or `from` and `to` as `YYYY-MM-DD`. Narrow with `platform` or `accountId`; `compare=true` adds `previous`, the totals over the window before. At most 500 rows, set with `limit`. Needs the `read` scope.",
+        "cellsBody": "Each metric is a cell, not a bare number. `state: \"measured\"` carries a `value`. `unsupported` means the platform cannot supply that counter at all (Pinterest has no likes). `unreadable` is a value carried forward from an earlier read, with `asOf` saying how old it is. An unknown is never reported as 0.",
+        "freshnessBody": "Metrics refresh every six hours. `syncedAt` on a platform is when its numbers were last read."
+      },
+      "media": {
+        "subtitle": "Your workspace's media library, newest first, one page at a time.",
+        "description": "GET /api/v1/media: list the images, videos and PDFs in your Antwork media library, with the URLs a post can attach.",
+        "body": "The files a post's `media` can name. Narrow with `type` (`image`, `video` or `document`; `pdf` works too), page with `limit` (1 to {max}, default {default}) and `cursor`. With more than one workspace, send `workspaceId`. Needs the `read` scope."
+      },
+      "mediaDelete": {
+        "subtitle": "Remove a file from the library. A file a post still uses stays.",
+        "description": "DELETE /api/v1/media/{id}: remove a file from your Antwork media library, refused while a post still uses it.",
+        "body": "Removes the library record; the stored file is kept, as in the web app. Needs the `media` scope.",
+        "inUseBody": "A file still attached to a post answers `409` with `media_in_use` and lists the posts in `usedInPosts`. Remove it from them first, so a cleanup script cannot break a scheduled post.",
+        "notFoundBody": "A file that does not exist or is in a workspace you do not own answers `404` with `media_not_found`."
       }
     }
   },

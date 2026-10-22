@@ -37,6 +37,8 @@ export const DOCUMENTED_ERROR_CODES = [
   'invalid_filter',
   'post_not_found',
   'account_not_found',
+  'media_not_found',
+  'media_in_use',
   'idempotency_in_flight',
   'idempotency_key_reused',
   'rate_limit_burst',
