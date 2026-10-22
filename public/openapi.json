@@ -883,6 +883,169 @@
             }
           }
         }
+      },
+      "post": {
+        "operationId": "createMedia",
+        "summary": "Add a file to the media library from a public link.",
+        "description": "The server fetches `url` (public http(s) hosts on the default port only; every redirect re-checked), reads the type from the bytes and stores it. PNG, JPEG, GIF, WebP, AVIF up to 10 MB; MP4, MOV, WebM and PDF up to 100 MB. `attachToPostIds` appends it to those posts. Each failure carries the code MCP `add_media(url=…)` gives it. At most 20 links per key per 10 minutes.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/upload-media",
+        "x-antwork-scope": "media",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/upload-media"
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A retry with the same key and body replays the first answer instead of acting twice. See /docs/api/idempotency.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored, and attached where asked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `workspace_required`, `workspace_not_found`, `remote_http_error`, `not_a_file`, `unsupported_type`, `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`.",
+            "x-error-codes": [
+              "invalid_body",
+              "workspace_required",
+              "workspace_not_found",
+              "remote_http_error",
+              "not_a_file",
+              "unsupported_type",
+              "too_large",
+              "empty_file",
+              "blocked_url",
+              "fetch_timeout",
+              "fetch_failed"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`.",
+            "x-error-codes": [
+              "post_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `idempotency_in_flight`.",
+            "x-error-codes": [
+              "idempotency_in_flight"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable. Codes: `idempotency_key_reused`.",
+            "x-error-codes": [
+              "idempotency_key_reused"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `url_ingest_rate_limited`, `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "url_ingest_rate_limited",
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `storage_failed`, `internal_error`.",
+            "x-error-codes": [
+              "storage_failed",
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/media/{mediaId}": {
@@ -3258,6 +3421,67 @@
             "format": "date-time"
           }
         }
+      },
+      "MediaCreate": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "A public link to the image, video or PDF itself."
+          },
+          "workspaceId": {
+            "type": "string",
+            "description": "Required when the account has more than one workspace."
+          },
+          "attachToPostIds": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string"
+            },
+            "description": "Posts to append the file to."
+          }
+        }
+      },
+      "MediaCreated": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Media"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "attached": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "With `attachToPostIds`: the posts it was added to."
+              },
+              "notAttached": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "postId": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "With `attachToPostIds`: the posts it was not added to, and why (a published post)."
+              }
+            }
+          }
+        ]
       },
       "MediaDeleted": {
         "type": "object",

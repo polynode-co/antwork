@@ -355,6 +355,34 @@ export const schemas: { [name: string]: JsonSchema } = {
       uploadedAt: isoDate,
     },
   },
+  MediaCreate: {
+    type: 'object',
+    required: ['url'],
+    properties: {
+      url: { type: 'string', description: 'A public link to the image, video or PDF itself.' },
+      workspaceId: { type: 'string', description: 'Required when the account has more than one workspace.' },
+      attachToPostIds: { type: 'array', maxItems: 20, items: { type: 'string' }, description: 'Posts to append the file to.' },
+    },
+  },
+  MediaCreated: {
+    allOf: [
+      { $ref: 'Media' },
+      {
+        type: 'object',
+        properties: {
+          attached: { type: 'array', items: { type: 'string' }, description: 'With `attachToPostIds`: the posts it was added to.' },
+          notAttached: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { postId: { type: 'string' }, reason: { type: 'string' }, message: { type: 'string' } },
+            },
+            description: 'With `attachToPostIds`: the posts it was not added to, and why (a published post).',
+          },
+        },
+      },
+    ],
+  },
   MediaList: {
     type: 'object',
     required: ['object', 'media', 'nextCursor'],

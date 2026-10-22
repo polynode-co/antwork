@@ -368,3 +368,15 @@ def create_workspace(
     if provision:
         payload["provision"] = True
     return _call(url, payload)
+
+
+def ingest_media(workspace_id: str, source_url: str, *, actor_id: str) -> dict[str, Any]:
+    """Fetch a public URL into the workspace's media library through Next.js.
+
+    `ingestUrl` (`src/lib/media/ingest-url.ts`), the store behind
+    `POST /api/v1/media` too. Returns ``{mediaId, url, type, mimeType, size,
+    durationSeconds}``, or ``{failure: {code, status?, size?, maxSize?}}`` for a
+    link that did not become a file. 75s: the route's own fetch gives up at 60.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/media-ingest"
+    return _call(url, {"actorId": actor_id, "url": source_url}, timeout=75)

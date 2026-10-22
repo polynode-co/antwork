@@ -107,6 +107,12 @@ export interface SsrfFetchOptions {
   maxRedirects?: number;
   /** Request headers. */
   headers?: Record<string, string>;
+  /**
+   * Refuse a URL (or redirect) that names a port, as the agent's `safe_get`
+   * does: a media link is on 80 or 443, and an explicit port is how a probe
+   * reaches a service that is not a web server.
+   */
+  defaultPortOnly?: boolean;
 }
 
 export interface SsrfFetchResult {
@@ -164,6 +170,9 @@ export async function ssrfSafeFetch(
       const parsed = new URL(currentUrl);
       if (!allowedProtocols.includes(parsed.protocol)) {
         throw new SsrfError(`Disallowed protocol: ${parsed.protocol}`);
+      }
+      if (opts.defaultPortOnly && parsed.port) {
+        throw new SsrfError(`Port ${parsed.port} is not allowed`);
       }
       await assertPublicHost(parsed.hostname);
 

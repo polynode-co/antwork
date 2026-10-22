@@ -9350,6 +9350,11 @@
         "lede": "Tu biblioteca de medios, de lo más reciente a lo más antiguo, con las URL que admite el `media` de una publicación.",
         "meta": "GET /v1/media"
       },
+      "apiMediaUpload": {
+        "name": "Subir medios",
+        "lede": "Añade un archivo a la biblioteca de medios desde un enlace público y adjúntalo a publicaciones en la misma llamada.",
+        "meta": "POST /v1/media"
+      },
       "apiMediaDelete": {
         "name": "Eliminar medios",
         "lede": "Quita un archivo de la biblioteca, salvo que una publicación lo siga usando.",
@@ -9775,6 +9780,16 @@
         "media_not_in_library": "`400` — una URL de `posts[].media` no es un archivo de la biblioteca de medios de este espacio de trabajo.",
         "media_not_found": "`404` — no existe ese archivo en una biblioteca de medios tuya.",
         "media_in_use": "`409` — el archivo sigue adjunto a una publicación; `usedInPosts` las enumera.",
+        "remote_http_error": "`400` — el servidor del enlace respondió con un error HTTP en vez del archivo.",
+        "not_a_file": "`400` — el enlace es una página web, no un archivo.",
+        "unsupported_type": "`400` — el archivo no es una imagen, un vídeo o un PDF admitido.",
+        "too_large": "`400` — el archivo supera el límite de tamaño de su tipo.",
+        "empty_file": "`400` — el enlace devolvió un archivo vacío o cortado.",
+        "blocked_url": "`400` — la URL no es una dirección pública de internet en el puerto por defecto.",
+        "fetch_timeout": "`400` — el servidor tardó demasiado en enviar el archivo.",
+        "fetch_failed": "`400` — no se pudo conectar con el servidor (error de DNS, TLS o conexión).",
+        "url_ingest_rate_limited": "`429` — esta clave descargó demasiados enlaces en 10 minutos. Espera lo que indique `Retry-After`.",
+        "storage_failed": "`500` — el archivo se descargó pero no se pudo guardar. Reinténtalo.",
         "invalid_name": "`400` — el `name` del espacio falta, está vacío o pasa de 60 caracteres.",
         "invalid_website": "`400` — `website` no es una URL https.",
         "invalid_logo_url": "`400` — `logoUrl` no es una URL https.",
@@ -9869,6 +9884,7 @@
         "account": "Una cuenta, sus ajustes de publicación y sus tableros de Pinterest.",
         "performance": "Métricas por publicación y por plataforma.",
         "media": "Tu biblioteca de medios.",
+        "mediaUpload": "Añade un archivo a la biblioteca de medios desde un enlace.",
         "mediaDelete": "Quita un archivo de la biblioteca.",
         "workspaceCreate": "Crea un espacio de trabajo.",
         "workspaceUpdate": "Cambia el nombre, la web o el logo de un espacio.",
@@ -10009,6 +10025,14 @@
         "campaignsTitle": "Campañas",
         "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` envía todas las publicaciones de una campaña (el `campaignId` que devuelve una creación), cada una por su cuenta: una rechazada no frena a las demás, y una fallida se reintenta. Como mucho {max} publicaciones por campaña. La respuesta es el lote de la creación: un `post_result` por publicación, `202` si se aceptó alguna y un `400` con el primer motivo si no se aceptó ninguna. Consulta cada publicación.",
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` con `{\"scheduledFor\": \"...\"}` las programa todas a la misma hora. Una campaña que no es tuya responde `404` `campaign_not_found`."
+      },
+      "mediaUpload": {
+        "subtitle": "Añade una imagen, un vídeo o un PDF a la biblioteca de medios desde un enlace público y ponlo en publicaciones en la misma llamada.",
+        "description": "POST /api/v1/media: añade una imagen, un vídeo o un PDF a tu biblioteca de medios de Antwork desde una URL pública y adjúntalo a publicaciones.",
+        "urlBody": "`POST /api/v1/media` con `{\"url\": \"https://...\"}` descarga el archivo y lo guarda en la biblioteca de medios del espacio de trabajo. El enlace debe ser una dirección http(s) pública en el puerto por defecto; cada redirección se vuelve a comprobar. El tipo se lee de los bytes del archivo, nunca de su nombre ni de las cabeceras del servidor: imágenes PNG, JPEG, GIF, WebP y AVIF de hasta {image} MB, y vídeo MP4, MOV y WebM y PDF de hasta {link} MB. Con más de un espacio de trabajo, envía `workspaceId`. Necesita el permiso `media`. Envía una `Idempotency-Key`: una petición repetida no guarda nada dos veces.",
+        "attachBody": "`attachToPostIds` (como mucho 20 de tus publicaciones en ese espacio de trabajo) añade el archivo al final de los medios de cada publicación, como hace la herramienta MCP `add_media`. Una publicación ya publicada aparece en `notAttached` y no se toca; una que no es tuya responde `404` antes de descargar nada. `PUT /api/v1/posts/{id}/media` fija después la lista exacta de una publicación.",
+        "responseBody": "`201` con el elemento de la biblioteca. Su `url` es lo que acepta `media` en una publicación. El `durationSec` de un vídeo se rellena cuando su duración se puede leer del archivo, y es null si no; una duración desconocida nunca bloquea una publicación.",
+        "failuresBody": "Un enlace que no se convierte en archivo es un `400` con el motivo en `code`, los mismos códigos que da la herramienta MCP `add_media`: `remote_http_error` (el servidor respondió algo distinto del archivo), `not_a_file` (una página web, como un enlace para compartir un chat), `unsupported_type`, `too_large`, `empty_file`, `blocked_url` (no es una dirección pública), `fetch_timeout` y `fetch_failed`. Cada clave puede descargar 20 enlaces cada 10 minutos; a partir de ahí la respuesta es `429` `url_ingest_rate_limited` con `Retry-After`."
       }
     }
   },

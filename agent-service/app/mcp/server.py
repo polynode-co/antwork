@@ -21,6 +21,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
 from urllib.parse import unquote, urlparse
 
+import httpx
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import Icon, ToolAnnotations
@@ -5690,6 +5691,15 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
         return {"error": "Failed to store the file from ChatGPT."}
 
 
+# `add_media(url=...)` fetches and stores the link through the Next.js
+# `media-ingest` route (`ingestUrl`, `src/lib/media/ingest-url.ts`), the same
+# store `POST /api/v1/media` uses, instead of `fetch_and_upload_from_url` here.
+# The rate limit and the attach stay here either way. OFF until that route is
+# live on prd: the app and the agent deploy independently. The flip is its own
+# one-line PR.
+MEDIA_INGEST_VIA_NEXT = False
+
+
 async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[str, Any]:
     """`add_media(url=...)`: fetch a public link server-side (SSRF-safe)."""
     wait = url_fetch_limiter.retry_after(get_user_id())
@@ -5701,6 +5711,8 @@ async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[
                 "minute(s), or use `add_media(upload={})` for local files."
             )
         }
+    if MEDIA_INGEST_VIA_NEXT:
+        return await _add_from_url_via_next(wid, source_url, post_ids)
     try:
         logger.info("[MCP add_media url] workspace=%s host=%s", wid, _url_host(source_url))
         try:
@@ -5721,6 +5733,53 @@ async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[
         # The type was read from the bytes when the file was stored; the
         # library record and the duration probe take it from the stored URL.
         return await _stored_response(wid, stored, post_ids, _mime_from_stored_url(stored), source_url)
+    except Exception as e:
+        logger.error("[MCP add_media url] Error: %s", e, exc_info=True)
+        return {"error": "Failed to upload media."}
+
+
+async def _add_from_url_via_next(wid: str, source_url: str, post_ids: list[str]) -> dict[str, Any]:
+    """`_add_from_url` with the fetch, store and library record in Next.js.
+
+    Answers exactly as the Python path does: the route's failure is the same
+    `UrlUploadFailure`, worded by `_url_upload_failure_response`, and a stored
+    file is registered there with the type the Python derives, then attached
+    here by `_attach_to_posts`.
+    """
+    try:
+        logger.info("[MCP add_media url] workspace=%s host=%s (via Next.js)", wid, _url_host(source_url))
+        try:
+            answer = await asyncio.to_thread(
+                nextjs_client.ingest_media, wid, source_url, actor_id=get_user_id()
+            )
+        except httpx.TimeoutException:
+            # error-reporting: log-only — the route's own fetch gives up at 60s;
+            # past that the remote host is slow, not a line of ours.
+            logger.error("[MCP add_media url] upload timed out after 60s")
+            return {"error": "Upload timed out after 60 seconds."}
+        failure = answer.get("failure")
+        if isinstance(failure, dict):
+            return _url_upload_failure_response(
+                UrlUploadFailure(
+                    str(failure.get("code") or "storage_failed"),
+                    status=failure.get("status"),
+                    size=failure.get("size"),
+                    max_size=failure.get("maxSize"),
+                )
+            )
+        response: dict[str, Any] = {
+            "success": True,
+            "url": answer["url"],
+            "mediaId": answer["mediaId"],
+            "type": answer["type"],
+        }
+        if post_ids:
+            response.update(await _attach_to_posts(wid, answer["url"], post_ids, updated_by=get_user_id()))
+        return response
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own `$exception`.
+        logger.error("[MCP add_media url] Next.js failed: %s", e)
+        return {"error": "Failed to upload media."}
     except Exception as e:
         logger.error("[MCP add_media url] Error: %s", e, exc_info=True)
         return {"error": "Failed to upload media."}

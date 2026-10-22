@@ -1,4 +1,5 @@
 import {
+  ImageUp,
   Rocket,
   PencilLine,
   BadgeCheck,
@@ -64,6 +65,7 @@ export const DOCS_ICON = {
   apiPlatforms: Ruler,
   apiPerformance: ChartColumn,
   apiMedia: Image,
+  apiMediaUpload: ImageUp,
   apiMediaDelete: ImageOff,
   apiIdempotency: Repeat,
   apiErrors: TriangleAlert,

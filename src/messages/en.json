@@ -9350,6 +9350,11 @@
         "lede": "Your media library, newest first, with the URLs a post's `media` takes.",
         "meta": "GET /v1/media"
       },
+      "apiMediaUpload": {
+        "name": "Uploading media",
+        "lede": "Add a file to the media library from a public link, and attach it to posts in the same call.",
+        "meta": "POST /v1/media"
+      },
       "apiMediaDelete": {
         "name": "Deleting media",
         "lede": "Remove a file from the library, unless a post still uses it.",
@@ -9775,6 +9780,16 @@
         "media_not_in_library": "`400` — a `posts[].media` URL is not a file in this workspace's media library.",
         "media_not_found": "`404` — no such file in a media library you own.",
         "media_in_use": "`409` — the file is still attached to a post; `usedInPosts` lists them.",
+        "remote_http_error": "`400` — the link's host answered with an HTTP error instead of the file.",
+        "not_a_file": "`400` — the link is a web page, not a file.",
+        "unsupported_type": "`400` — the file is not a supported image, video or PDF.",
+        "too_large": "`400` — the file is over the size limit for its type.",
+        "empty_file": "`400` — the link returned an empty or truncated file.",
+        "blocked_url": "`400` — the URL is not a public internet address on the default port.",
+        "fetch_timeout": "`400` — the host took too long to send the file.",
+        "fetch_failed": "`400` — the host could not be reached (DNS, TLS or connection error).",
+        "url_ingest_rate_limited": "`429` — this key fetched too many links in 10 minutes. Wait for `Retry-After`.",
+        "storage_failed": "`500` — the file downloaded but could not be stored. Retry.",
         "invalid_name": "`400` — a workspace `name` is missing, empty or longer than 60 characters.",
         "invalid_website": "`400` — `website` is not an https URL.",
         "invalid_logo_url": "`400` — `logoUrl` is not an https URL.",
@@ -9869,6 +9884,7 @@
         "account": "One account, its post settings and its Pinterest boards.",
         "performance": "Metrics per published post and per platform.",
         "media": "Your media library.",
+        "mediaUpload": "Add a file to the media library from a link.",
         "mediaDelete": "Remove a file from the library.",
         "workspaceCreate": "Create a workspace.",
         "workspaceUpdate": "Change a workspace's name, website or logo.",
@@ -10009,6 +10025,14 @@
         "campaignsTitle": "Campaigns",
         "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` sends every post of a campaign (the `campaignId` a create returns), each on its own: one refused post does not hold the others back, and a failed one is retried. At most {max} posts per campaign. The answer is the create's batch: a `post_result` per post, `202` when any was accepted, and a `400` with the first reason when none was. Poll each post.",
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` with `{\"scheduledFor\": \"...\"}` schedules them all at one time. A campaign that is not yours answers `404` `campaign_not_found`."
+      },
+      "mediaUpload": {
+        "subtitle": "Add an image, video or PDF to the media library from a public link, and put it on posts in the same call.",
+        "description": "POST /api/v1/media: add an image, video or PDF to your Antwork media library from a public URL and attach it to posts.",
+        "urlBody": "`POST /api/v1/media` with `{\"url\": \"https://...\"}` fetches the file and stores it in the workspace's media library. The link must be a public http(s) address on the default port; every redirect is checked again. The type is read from the file's bytes, never from its name or the host's headers: PNG, JPEG, GIF, WebP and AVIF images up to {image} MB, MP4, MOV and WebM video and PDF up to {link} MB. With more than one workspace, send `workspaceId`. Needs the `media` scope. Send an `Idempotency-Key`: a retried request stores nothing twice.",
+        "attachBody": "`attachToPostIds` (at most 20 of your posts in that workspace) adds the file to the end of each post's media, as the MCP `add_media` tool does. A published post is listed in `notAttached` and left alone; one that is not yours answers `404` before anything is fetched. `PUT /api/v1/posts/{id}/media` sets a post's exact list afterwards.",
+        "responseBody": "`201` with the library item. Its `url` is what a post's `media` takes. A video's `durationSec` is filled when its length can be read from the file, and is null otherwise; an unknown length never blocks a publish.",
+        "failuresBody": "A link that does not become a file is a `400` with the reason in `code`, the same codes the MCP `add_media` tool gives: `remote_http_error` (the host answered something other than the file), `not_a_file` (a web page, such as a chat share link), `unsupported_type`, `too_large`, `empty_file`, `blocked_url` (not a public address), `fetch_timeout` and `fetch_failed`. Each key can fetch 20 links every 10 minutes; past that the answer is `429` `url_ingest_rate_limited` with `Retry-After`."
       }
     }
   },

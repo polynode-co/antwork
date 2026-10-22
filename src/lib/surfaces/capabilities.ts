@@ -226,7 +226,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Upload media to the library',
     web: ok('POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
     mcp: okNote('One source per call: ChatGPT `file`, `url`, `upload` ticket.', 'add_media'),
-    api: missing('No upload endpoint, and POST /api/v1/posts refuses non-Antwork URLs (media_not_hosted), so an API-only user cannot attach media at all.'),
+    api: okNote('From a public link (`{url}`, the same `ingestUrl` as MCP `add_media(url=…)` once its switch is on); a local file upload follows (plan A6b).', 'POST /api/v1/media'),
   },
   {
     id: 'media_attach_on_create',

@@ -220,3 +220,30 @@ export async function getMedia(mediaId: string): Promise<Record<string, unknown>
   const snap = await getAdminDb().collection(MEDIA_COLLECTION).doc(mediaId).get();
   return snap.exists ? ((snap.data() ?? {}) as Record<string, unknown>) : null;
 }
+
+// ---------------------------------------------------------------------------
+// A file stored by the server (a URL ingest, plan A6): its library type and
+// name, as the agent's `register_media_record` derives them.
+// ---------------------------------------------------------------------------
+
+/**
+ * `document`, `video` or `image`, from the source URL's extension, then the
+ * sniffed MIME type. Port of `_derive_media_type` (`agent-service/app/firestore/posts.py`).
+ */
+export function mediaKindFromSource(urlHint: string | null | undefined, mimeType: string): MediaKind {
+  const lowered = (urlHint || '').toLowerCase().split('?')[0];
+  if (lowered.endsWith('.pdf') || mimeType === 'application/pdf') return 'document';
+  if (mimeType.startsWith('video/') || ['.mp4', '.mov', '.webm', '.avi', '.m4v'].some((e) => lowered.endsWith(e))) {
+    return 'video';
+  }
+  return 'image';
+}
+
+/** The source URL's file name, else `upload.<subtype>`. Port of `_derive_media_name`. */
+export function mediaNameFromSource(urlHint: string | null | undefined, mimeType: string): string {
+  if (urlHint) {
+    const base = urlHint.split('/').pop()?.split('?')[0];
+    if (base) return base;
+  }
+  return `upload.${mimeType.includes('/') ? mimeType.split('/').pop() : 'bin'}`;
+}
