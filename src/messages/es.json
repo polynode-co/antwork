@@ -3966,7 +3966,20 @@
       "tiktokPostingAs": "Publicando en TikTok como {nickname}",
       "linkOptional": "Enlace de destino (opcional)",
       "pinLinkPlaceholder": "https://tusitio.com/pagina",
-      "pinLinkInvalid": "Escribe una dirección web completa que empiece por https://"
+      "pinLinkInvalid": "Escribe una dirección web completa que empiece por https://",
+      "instagramTags": {
+        "label": "Etiquetar personas",
+        "placeholder": "usuario_de_instagram",
+        "add": "Etiquetar",
+        "clickToTag": "Haz clic en la foto donde está la persona para etiquetarla.",
+        "hintPhoto": "Las etiquetas van sobre la foto. Las cuentas etiquetadas deben ser públicas.",
+        "hintReel": "Un reel lleva nombres, no posiciones. Las cuentas etiquetadas deben ser públicas.",
+        "hintStoryVideo": "Una historia de vídeo lleva nombres, no posiciones. Las cuentas etiquetadas deben ser públicas.",
+        "needsMedia": "Añade una foto o un vídeo para etiquetar personas.",
+        "photoN": "Foto {n}",
+        "invalid": "No es un nombre de usuario de Instagram.",
+        "remove": "Quitar a @{username}"
+      }
     },
     "sidebar": {
       "preview": "Vista Previa",

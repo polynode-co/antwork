@@ -1,4 +1,4 @@
-"""LinkedIn company tags for MCP drafting.
+"""LinkedIn company tags (and Instagram people tags) for MCP drafting.
 
 LinkedIn links a mention only when the post carries the Page's organization
 URN and the linked text is the Page's exact registered name ("Acme Inc.", not
@@ -43,6 +43,28 @@ def _company_ref(tag: dict) -> str | None:
     return None
 
 
+_IG_USERNAME = re.compile(r"^[a-z0-9._]{1,30}$")
+
+
+def _instagram_tag(tag: dict) -> dict | None:
+    """An Instagram people tag with its username normalized, or None when invalid.
+
+    Same rule as src/lib/platforms/instagram/user-tags.ts.
+    """
+    username = str(tag.get("username") or "").strip().lstrip("@").lower()
+    if not _IG_USERNAME.match(username):
+        return None
+    out: dict[str, Any] = {"username": username, "platform": "instagram", "type": "photo_tag"}
+    for key in ("x", "y"):
+        value = tag.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            out[key] = min(1.0, max(0.0, float(value)))
+    index = tag.get("mediaIndex", tag.get("media_index"))
+    if isinstance(index, int) and not isinstance(index, bool) and index > 0:
+        out["mediaIndex"] = index
+    return out
+
+
 def _mentioned(text: str, *aliases: str | None) -> bool:
     for alias in aliases:
         if alias and re.search(rf"(?<![\w])@{re.escape(alias)}(?![\w-])", text, flags=re.IGNORECASE):
@@ -68,6 +90,16 @@ async def resolve_user_tags(
     resolved: list[dict] = []
     for tag in user_tags:
         if not isinstance(tag, dict):
+            continue
+        if tag.get("type") == "photo_tag":
+            ig = _instagram_tag(tag)
+            if ig is None:
+                return {
+                    "error": "invalid_instagram_tag",
+                    "message": f"{tag.get('username')!r} is not an Instagram username "
+                    "(letters, numbers, . and _, up to 30).",
+                }
+            resolved.append(ig)
             continue
         ref = _company_ref(tag)
         if ref is None:

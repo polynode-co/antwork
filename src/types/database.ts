@@ -177,6 +177,8 @@ export interface UserTag {
   /** Position coordinates for Instagram photo tags (0.0 to 1.0) */
   x?: number;
   y?: number;
+  /** Instagram: which carousel image the tag sits on (0-based); absent = the first. */
+  mediaIndex?: number;
 }
 
 

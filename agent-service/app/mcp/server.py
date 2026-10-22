@@ -3229,7 +3229,7 @@ async def create_post(
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
         scheduled_for: ISO 8601. Proposes a time on the draft; only schedule_post schedules.
         campaign_id: Add this draft to an existing campaign.
-        user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram photo tag: [{username, platform: "instagram", type: "photo_tag", x, y (0-1)}].
+        user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram people on the media: [{username, platform: "instagram", type: "photo_tag", x, y (0-1 from left/top), mediaIndex (carousel photo, 0-based)}]; a photo needs x/y (centre if omitted), a reel takes the username only, a story either. Tagged accounts must be public.
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
         platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.

@@ -137,3 +137,24 @@ def test_other_tags_pass_through_without_a_lookup(drafts):
         _create("Hi @Iker", user_tags=[person])
     lookup.assert_not_called()
     assert drafts[0]["user_tags"] == [person]
+
+
+def test_instagram_people_tags_are_normalized(drafts):
+    ACCOUNTS["acc-ig"] = {**ACCOUNTS["acc-x"], "id": "acc-ig", "platform": "instagram"}
+    try:
+        _create(
+            "Shot with friends",
+            account_id="acc-ig",
+            user_tags=[{"username": "@Ana.S", "type": "photo_tag", "x": 1.4, "y": 0.2, "mediaIndex": 2}],
+        )
+    finally:
+        ACCOUNTS.pop("acc-ig")
+    assert drafts[0]["user_tags"] == [
+        {"username": "ana.s", "platform": "instagram", "type": "photo_tag", "x": 1.0, "y": 0.2, "mediaIndex": 2}
+    ]
+
+
+def test_invalid_instagram_username_is_refused(drafts):
+    result = _create("Hi", account_id="acc-x", user_tags=[{"username": "ana smith", "type": "photo_tag"}])
+    assert result["error"] == "invalid_instagram_tag"
+    assert drafts == []

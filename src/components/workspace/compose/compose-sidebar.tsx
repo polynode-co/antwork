@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import Image from 'next/image'
 import { ComposeActions } from './compose-actions'
-import { ScheduledPost, SocialAccount } from '@/types/database'
+import { ScheduledPost, SocialAccount, UserTag } from '@/types/database'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
@@ -95,6 +95,8 @@ interface ComposeSidebarProps {
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
   onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
+  userTags?: UserTag[]
+  onUserTagsChange?: (tags: UserTag[]) => void
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig>
   onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
@@ -179,6 +181,8 @@ export function ComposeSidebar({
   onInstagramReelConfigChange,
   instagramFacebookPostConfigs,
   onInstagramFacebookPostConfigChange,
+  userTags,
+  onUserTagsChange,
   youtubeConfigs,
   onYoutubeConfigChange,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -553,6 +557,9 @@ export function ComposeSidebar({
               onInstagramReelConfigChange={onInstagramReelConfigChange}
               instagramFacebookPostConfigs={instagramFacebookPostConfigs}
               onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
+              userTags={userTags}
+              onUserTagsChange={onUserTagsChange}
+              mediaUrls={currentMediaUrls}
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={onYoutubeConfigChange}
               isReadOnly={isReadOnly}
