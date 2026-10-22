@@ -16,6 +16,7 @@ const TOOL_PATHS: Array<[string, ToolName]> = [
   ['/post-ideas', 'post-ideas'],
   ['/instagram-grid-planner', 'instagram-grid-planner'],
   ['/thread-maker', 'thread-maker'],
+  ['/hashtag-generator', 'hashtag-generator'],
 ];
 
 /**

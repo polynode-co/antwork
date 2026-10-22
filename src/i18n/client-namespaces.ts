@@ -69,6 +69,7 @@ export const INTL_SCOPES = {
     'tools.resultCta',
   ],
   toolsFontGenerator: ['tools.fontGenerator.component', 'tools.resultCta'],
+  toolsHashtagGenerator: ['tools.hashtagGenerator.component', 'tools.resultCta'],
   toolsImageSizeGuide: ['tools.imageSizeGuide.component', 'tools.resultCta'],
   toolsInstagramGridPlanner: ['tools.instagramGridPlanner.component', 'tools.resultCta'],
   toolsLinkedinFormatter: ['tools.linkedinFormatter.component', 'tools.resultCta'],

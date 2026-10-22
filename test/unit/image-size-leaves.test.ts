@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import {
   GUIDE_PLATFORMS,
+  hubParams,
   SIZE_GUIDE_SLUG,
   sizeGuideHref,
   sizeParams,
@@ -59,6 +60,17 @@ describe('image-size leaves', () => {
           expect.objectContaining({ typed: false }),
         )
       }
+    }
+  })
+
+  it.each([['en', en], ['es', es]] as const)('%s hub copy reads its dimensions from the data too', (_, messages) => {
+    const params = hubParams()
+    const guide = messages.tools.imageSizeGuide
+    for (const text of [guide.meta.description, guide.hero.description]) {
+      for (const [, key] of text.matchAll(/\{(\w+)\}/g)) {
+        expect({ key, value: params[key] ?? '' }).toEqual(expect.objectContaining({ value: expect.stringMatching(/\S/) }))
+      }
+      expect({ text, typed: /\d+\s*[x×]\s*\d+/.test(text) }).toEqual(expect.objectContaining({ typed: false }))
     }
   })
 

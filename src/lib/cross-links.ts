@@ -27,6 +27,7 @@ import {
   type Platform as SizeGuidePlatform,
 } from '@/components/tools/image-size-guide/size-data';
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
+import { counterLeafFor, counterLeafPath } from '@/components/tools/character-counter/leaves';
 
 // ------------------------------------------------------------ socials <-> tools
 
@@ -76,6 +77,10 @@ function hrefFor(tool: PlatformTool, slug: SocialSlug): string {
     return `/tools/best-time-to-post/${BEST_TIME_SLUG[toDataKey(slug) as BestTimePlatform]}`;
   }
   if (tool === 'image-size-guide') return sizeGuideHref(slug as SizeGuidePlatform);
+  if (tool === 'character-counter') {
+    const leaf = counterLeafFor(slug);
+    if (leaf) return counterLeafPath(leaf);
+  }
   if (tool === 'engagement-calculator') {
     const leaf = leafFor(toDataKey(slug));
     if (leaf) return leafPath(leaf);
@@ -84,8 +89,8 @@ function hrefFor(tool: PlatformTool, slug: SocialSlug): string {
 }
 
 /** The tool pages to link from `/socials/<slug>`, most specific first. The
- *  best-time, image-size and engagement tools have a leaf per platform, so they
- *  link that. */
+ *  best-time, image-size, engagement and character-counter tools have a leaf
+ *  per platform (some or all), so they link that. */
 export function toolsForPlatform(slug: SocialSlug): ToolLink[] {
   return PLATFORM_TOOLS.filter((tool) => covers(tool, slug)).map((tool) => ({
     tool,

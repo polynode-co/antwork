@@ -5,7 +5,7 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { Link } from '@/i18n/routing';
 import {
-  ArrowUpRight, Bold, Calculator, Clock, Gauge, Grid3x3, Hash, Image as ImageIcon, Lightbulb, ListOrdered, Target, Type, Zap,
+  ArrowUpRight, Bold, Calculator, Clock, Gauge, Grid3x3, Hash, Image as ImageIcon, Lightbulb, ListOrdered, Tags, Target, Type, Zap,
 } from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
 import { ToolFooterAction } from '@/components/tools/tool-cta';
@@ -56,6 +56,7 @@ const toolConfigs: ToolConfig[] = [
   { slug: 'engagement-calculator', translationKey: 'engagementCalculator', icon: Calculator, badgeKey: 'mostUsed' },
   { slug: 'linkedin-text-formatter', translationKey: 'linkedinFormatter', icon: Bold, badgeKey: 'new' },
   { slug: 'post-ideas', translationKey: 'postIdeas', icon: Lightbulb, badgeKey: 'new' },
+  { slug: 'hashtag-generator', translationKey: 'hashtagGenerator', icon: Tags, badgeKey: 'new' },
   { slug: 'instagram-grid-planner', translationKey: 'instagramGridPlanner', icon: Grid3x3, badgeKey: 'new' },
   { slug: 'thread-maker', translationKey: 'threadMaker', icon: ListOrdered, badgeKey: 'new' },
   { slug: 'font-generator', translationKey: 'fontGenerator', icon: Type },

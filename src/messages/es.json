@@ -5585,7 +5585,8 @@
     "breadcrumb": {
       "root": "Herramientas gratis",
       "bestTime": "Mejor hora para publicar",
-      "imageSize": "Guía de tamaños de imagen"
+      "imageSize": "Guía de tamaños de imagen",
+      "characterCounter": "Contador de caracteres"
     },
     "index": {
       "eyebrow": "Herramientas gratis",
@@ -5950,17 +5951,17 @@
       }
     },
     "characterCounter": {
-      "title": "Contador de Caracteres para Twitter/X",
-      "description": "Cuenta caracteres y divide hilos para X, LinkedIn e Instagram. Conteo de caracteres en tiempo real.",
+      "title": "Contador de Caracteres",
+      "description": "Comprueba un texto contra el límite de cada red a la vez, con X contado como lo cuenta X.",
       "meta": {
-        "title": "Contador de Caracteres y Divisor de Hilos | Antwork",
-        "description": "Cuenta caracteres en tiempo real para X (Twitter), LinkedIn e Instagram. Divide posts largos en hilos automáticamente. Herramienta gratis, sin registro."
+        "title": "Contador de Caracteres para X, Instagram, LinkedIn y Todas las Redes | Antwork",
+        "description": "Pega un texto y mira dónde cabe: X ({x}), Instagram ({instagram}), LinkedIn ({linkedin}) y el resto de redes, contado como cuenta cada una. Divide hilos. Gratis, sin registro."
       },
       "hero": {
         "badge": "Herramienta gratis",
         "noSignup": "Sin registro",
-        "title": "Una caja. Todas las plataformas te responden a la vez.",
-        "description": "Pega un texto y mira en qué red se rompe primero. Los límites salen de las mismas reglas con las que publica Antwork, y X se cuenta como lo cuenta X: la mayoría de caracteres no latinos pesan dos, y cualquier enlace cuesta 23 mida lo que mida.",
+        "title": "Contador de caracteres para todas las redes sociales",
+        "description": "Pega un texto y mira en qué red se rompe primero. Los límites salen de las mismas reglas con las que publica Antwork, y X se cuenta como lo cuenta X: los caracteres chinos, japoneses y coreanos y cada emoji pesan {heavy}, y cualquier enlace cuesta {url} mida lo que mida.",
         "stats": {
           "platformsKey": "Plataformas",
           "signupKey": "Registro",
@@ -5977,44 +5978,6 @@
         }
       },
       "about": {
-        "characterLimits": {
-          "title": "Límites de Caracteres en Redes Sociales",
-          "unitCharacters": "caracteres",
-          "unitHashtags": "hashtags",
-          "platforms": {
-            "x": {
-              "name": "X (Twitter)",
-              "postRegular": "Post (Regular)",
-              "postPremium": "Post (Premium)",
-              "username": "Nombre de Usuario",
-              "displayName": "Nombre para Mostrar",
-              "bio": "Bio"
-            },
-            "instagram": {
-              "name": "Instagram",
-              "caption": "Caption",
-              "username": "Nombre de Usuario",
-              "bio": "Bio",
-              "hashtagsPerPost": "Hashtags por post",
-              "comment": "Comentario"
-            },
-            "linkedin": {
-              "name": "LinkedIn",
-              "post": "Post",
-              "article": "Artículo",
-              "headline": "Titular",
-              "summary": "Resumen",
-              "comment": "Comentario"
-            },
-            "facebook": {
-              "name": "Facebook",
-              "post": "Post",
-              "username": "Nombre de Usuario",
-              "bio": "Bio",
-              "comment": "Comentario"
-            }
-          }
-        },
         "threadTips": {
           "title": "Cómo Escribir Hilos Efectivos en Twitter/X",
           "items": [
@@ -6022,7 +5985,7 @@
             "Mantén cada tweet enfocado en un punto principal",
             "Usa tweets numerados (1/10, 2/10) para mostrar la longitud del hilo",
             "Termina con una llamada a la acción (seguir, retuitear, visitar enlace)",
-            "Agrega hashtags relevantes al último tweet para mejor alcance",
+            "Usa pocos hashtags: la propia ayuda de X recomienda no más de {xHashtags} por publicación.",
             "Usa saltos de línea para mejorar la legibilidad",
             "Previsualiza tu hilo antes de publicar para verificar el flujo"
           ]
@@ -6030,12 +5993,12 @@
         "characterCountTips": {
           "title": "Consejos sobre Conteo de Caracteres",
           "items": [
-            "Los enlaces cuentan como 23 caracteres en X, sin importar su longitud real",
-            "Las menciones (@nombreusuario) cuentan hacia el límite de caracteres",
-            "Los hashtags (#) cuentan como caracteres, úsalos sabiamente",
-            "Los emojis típicamente cuentan como 1-2 caracteres dependiendo del tipo",
-            "Ahorra espacio usando abreviaciones cuando sea apropiado",
-            "Divide contenido largo en múltiples posts o hilos"
+            "Los enlaces cuentan como {url} caracteres en X, midan lo que midan.",
+            "Las menciones (@usuario) cuentan para el límite como cualquier otro texto.",
+            "Los hashtags cuentan como caracteres, # incluida.",
+            "En X un emoji pesa {heavy}, tenga los puntos de código que tenga.",
+            "Ahorra espacio con abreviaturas cuando se lean con naturalidad.",
+            "Divide el contenido largo en varias publicaciones o en un hilo."
           ]
         },
         "whyItMatters": {
@@ -6047,12 +6010,12 @@
       "component": {
         "label": "Tu texto",
         "placeholder": "Pega o escribe un texto…",
-        "sampleHint": "",
         "stats": {
           "characters": "Caracteres",
           "weighted": "Ponderado (X)",
           "words": "Palabras",
-          "lines": "Líneas"
+          "lines": "Líneas",
+          "hashtags": "Hashtags"
         },
         "fitsIn": "Dónde cabe",
         "over": "{n} de más",
@@ -6068,17 +6031,15 @@
           "copied": "Copiado",
           "openMaker": "Abrir el creador de hilos"
         },
-        "platforms": {
-          "x": "X (Twitter)",
-          "instagram": "Instagram",
-          "linkedin": "LinkedIn",
-          "facebook": "Facebook"
-        },
         "resultCta": {
           "title": "Cabe. Publícalo desde tu IA.",
           "prompt": "Programa esta publicación en mis cuentas conectadas para mañana a las 9:00:",
           "button": "Empieza gratis y publícalo"
         }
+      },
+      "hubLinks": {
+        "eyebrow": "Una página por plataforma",
+        "title": "Contadores para una sola red"
       }
     },
     "fontGenerator": {
@@ -6225,13 +6186,13 @@
       "description": "Referencia completa y redimensionador para todas las dimensiones de imágenes de plataformas. Incluye Instagram, LinkedIn, X, Facebook, TikTok.",
       "meta": {
         "title": "Tamaños de Imagen para Redes Sociales 2026: Instagram, YouTube, Facebook, LinkedIn | Antwork",
-        "description": "Todos los tamaños de imagen para redes sociales en 2026 en una tabla. Post de Instagram 1080x1350, miniatura de YouTube 1280x720, portada de Facebook 820x312, banner de LinkedIn 1584x396, cabecera de X 1500x500. Gratis, sin registro."
+        "description": "Todos los tamaños de imagen para redes sociales en 2026 en una tabla. Post de Instagram {instagram}, miniatura de YouTube {youtube}, portada de Facebook {facebook}, banner de LinkedIn {linkedin}, cabecera de X {x}. Gratis, sin registro."
       },
       "hero": {
         "badge": "Herramienta gratis",
         "noSignup": "Sin registro",
         "title": "Cada tamaño, dibujado con la forma que tiene de verdad.",
-        "description": "Una lista de números hace que 1080×1350 y 1080×1920 parezcan lo mismo. Uno es una publicación vertical y el otro ocupa la pantalla entera. Aquí cada tamaño se dibuja a escala, para que veas la diferencia antes de leerla.",
+        "description": "Una lista de números hace que {instagram} y {instagramStory} parezcan lo mismo. Uno es una publicación vertical y el otro ocupa la pantalla entera. Aquí cada tamaño se dibuja a escala, para que veas la diferencia antes de leerla.",
         "stats": {
           "platformsKey": "Plataformas",
           "signupKey": "Registro",
@@ -6366,7 +6327,6 @@
           "feedPostPortrait": "Post del Feed (Vertical)",
           "stories": "Historias",
           "reels": "Reels",
-          "igtvCover": "Portada IGTV",
           "carousel": "Carrusel",
           "companyLogo": "Logo de Empresa",
           "companyCover": "Portada de Empresa",
@@ -6433,17 +6393,26 @@
           "eyebrow": "Una página por plataforma",
           "title": "Todos los tamaños de una red, en su propia página"
         },
-        "ctaButton": "Empieza gratis y prográmala"
+        "ctaButton": "Empieza gratis y prográmala",
+        "compare": {
+          "eyebrow": "Lado a lado",
+          "columns": {
+            "format": "Formato",
+            "pixels": "Píxeles",
+            "ratio": "Proporción",
+            "use": "Para qué"
+          }
+        }
       },
       "leaves": {
         "instagram": {
           "meta": {
-            "title": "Tamaño de publicación de Instagram 2026: todas las medidas | Antwork",
-            "description": "Tamaño de publicación de Instagram en 2026: {feedPostPortrait} vertical, {feedPostSquare} cuadrada, {stories} para historias y Reels. Todas las medidas de Instagram, a escala. Gratis, sin registro."
+            "title": "Tamaño de publicación de Instagram 2026: {feedPostPortrait} ({feedPostPortraitRatio}), historias y Reels | Antwork",
+            "description": "El tamaño de publicación de Instagram es {feedPostPortrait} píxeles, vertical {feedPostPortraitRatio}. Cuadrada {feedPostSquare}, horizontal {feedPostLandscape}, historias y Reels {stories}. Todas las medidas a escala. Gratis, sin registro."
           },
           "hero": {
-            "title": "Tamaño de publicación de Instagram 2026: todas las medidas",
-            "description": "{feedPostPortrait} para una publicación vertical, {stories} para historias y Reels, y el resto de tamaños de Instagram dibujados con la forma que tienen de verdad. Copia cualquiera con un clic."
+            "title": "Tamaño de publicación de Instagram: {feedPostPortrait} píxeles ({feedPostPortraitRatio})",
+            "description": "Usa {feedPostPortrait} para una publicación vertical, {feedPostSquare} para la cuadrada y {feedPostLandscape} para la horizontal. Las historias y los Reels son {stories}. El resto de tamaños de Instagram está abajo, dibujado con la forma que tiene de verdad, a un clic de copiarlo."
           },
           "which": {
             "title": "Cómo elegir un tamaño de Instagram",
@@ -6473,11 +6442,43 @@
             {
               "question": "¿Qué tamaño tiene un carrusel de Instagram?",
               "answer": "{carousel} por diapositiva, en {carouselRatio}. Usa la misma proporción en todas para que el conjunto se lea como una pieza."
+            },
+            {
+              "question": "¿Qué tamaño tiene un Reel de Instagram?",
+              "answer": "{reels} píxeles, un formato vertical {reelsRatio}, igual que una historia. Antwork sube vídeos a Instagram en {videoFormats}, de hasta {maxVideoMinutes} minutos y {maxVideo} por archivo."
+            },
+            {
+              "question": "¿En qué se diferencia el tamaño de una publicación del de una historia de Instagram?",
+              "answer": "Una publicación del feed llega como mucho a {feedPostPortraitRatio} ({feedPostPortrait}). Una historia o un Reel ocupa la pantalla entera en {storiesRatio} ({stories}). Una imagen pensada para uno no llena el otro, así que exporta cada una a su tamaño."
+            },
+            {
+              "question": "¿Qué proporciones usa Instagram en las publicaciones del feed?",
+              "answer": "Tres: {imageRatios}, que son vertical, cuadrada y horizontal. Son las proporciones de las reglas de Instagram de Antwork, y los tres tamaños del feed de esta página coinciden con ellas."
+            },
+            {
+              "question": "¿Cuántas diapositivas puede tener un carrusel de Instagram?",
+              "answer": "Hasta {maxItems} imágenes o vídeos en una publicación, que es el límite con el que publica Antwork. Cada diapositiva mide {carousel} en {carouselRatio}, o el mismo tamaño vertical que una publicación suelta."
+            },
+            {
+              "question": "¿Qué formato y peso debe tener una imagen de Instagram?",
+              "answer": "{imageFormats}, de hasta {maxImage} por imagen. Son los límites que comprueba el publicador de Instagram de Antwork antes de subirla."
             }
           ],
           "cta": {
             "title": "Tamaño correcto. Ahora prográmala para Instagram.",
             "prompt": "Programa esta imagen en Instagram para mañana a las 9:00 como publicación vertical, con un texto en mi estilo."
+          },
+          "compare": {
+            "title": "Publicación, carrusel, historia y Reel",
+            "intro": "Cuatro formatos, dos marcos. Las publicaciones y las diapositivas de un carrusel van en el feed, entre {feedPostLandscapeRatio} y {feedPostPortraitRatio}. Las historias y los Reels ocupan la pantalla entera en {storiesRatio}.",
+            "use": {
+              "feedPostPortrait": "La publicación por defecto. Es la forma más alta del feed, así que ocupa más pantalla mientras alguien hace scroll.",
+              "feedPostSquare": "Una imagen que solo funciona cuadrada, o una cuadrícula donde todas las piezas encajan.",
+              "feedPostLandscape": "Una foto ancha que perdería el motivo si la recortaras más alta.",
+              "carousel": "Hasta {maxItems} diapositivas en una publicación. Exporta todas con la misma proporción.",
+              "stories": "Un marco vertical a pantalla completa, fuera del feed.",
+              "reels": "Vídeo vertical en el mismo marco que una historia. Antwork sube vídeos a Instagram de hasta {maxVideoMinutes} minutos y {maxVideo}."
+            }
           }
         },
         "linkedin": {
@@ -8081,6 +8082,295 @@
           "title": "Elige la idea. Tu IA la redacta.",
           "description": "Antwork conecta ChatGPT, Claude y otras apps de IA con tus redes sociales, así que una idea se convierte en un borrador con tu voz y luego en un post programado. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empieza gratis"
+        }
+      }
+    },
+    "hashtagGenerator": {
+      "title": "Generador de Hashtags",
+      "description": "Convierte un tema en hashtags ajustados a la regla de cada plataforma. Funciona en tu navegador, sin IA y sin registro.",
+      "meta": {
+        "title": "Generador de Hashtags Gratis para Instagram, TikTok, X y YouTube | Antwork",
+        "description": "Generador de hashtags gratis: escribe un tema y obtén hashtags para Instagram (hasta {igMax}), TikTok, X, YouTube y LinkedIn, ajustados a la regla de cada plataforma. Sin IA, sin registro."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "noSignup": "Sin registro",
+        "title": "Generador de hashtags, ajustado a las reglas de cada red",
+        "description": "Escribe de qué va la publicación y obtén hashtags hechos con tus palabras y una selección a mano para tu nicho. Instagram recibe hasta {igMax}, X los {xRecommended} que recomienda su ayuda, YouTube los {ytShown} que muestra junto al título. Nada sale de tu navegador.",
+        "stats": {
+          "platformsKey": "Plataformas",
+          "aiKey": "IA",
+          "aiValue": "Ninguna",
+          "signupKey": "Registro",
+          "signupValue": "Ninguno"
+        }
+      },
+      "cta": {
+        "bottom": {
+          "title": "Los hashtags son lo fácil. Deja que tu IA escriba la publicación.",
+          "description": "Conecta Antwork a ChatGPT, Claude o cualquier cliente MCP y redactará el texto y los hashtags con tu voz a partir de tus publicaciones recientes, y luego los programará en las nueve redes. Dos cuentas gratis, sin tarjeta.",
+          "ctaText": "Empezar gratis"
+        }
+      },
+      "component": {
+        "topicLabel": "¿De qué va la publicación?",
+        "topicPlaceholder": "cafetería, arte en latte",
+        "topicHint": "Separa las ideas con comas. Cada una se convierte en un hashtag, y si nombra un nicho, se añade su selección.",
+        "placeLabel": "Lugar (opcional)",
+        "placePlaceholder": "Madrid",
+        "brandLabel": "Marca (opcional)",
+        "brandPlaceholder": "Tu marca",
+        "platformLabel": "Plataforma",
+        "nicheLabel": "Nicho (opcional)",
+        "niches": {
+          "coffee": "Café",
+          "food": "Comida",
+          "fitness": "Fitness",
+          "travel": "Viajes",
+          "fashion": "Moda",
+          "beauty": "Belleza",
+          "realEstate": "Inmobiliaria",
+          "photography": "Fotografía",
+          "smallBusiness": "Pequeño negocio",
+          "ecommerce": "Ecommerce",
+          "startup": "Startup",
+          "marketing": "Marketing",
+          "wellness": "Bienestar",
+          "pets": "Mascotas",
+          "handmade": "Arte y artesanía",
+          "education": "Educación"
+        },
+        "resultLabel": "Hashtags para {platform}",
+        "capitalise": "Mayúscula en cada palabra (#CafeDeEspecialidad)",
+        "empty": "Escribe un tema para ver hashtags.",
+        "candidatesLabel": "Hashtags sugeridos, toca para añadir o quitar",
+        "noneSelected": "Toca un hashtag de arriba para añadirlo.",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "usage": "{count, plural, one {# hashtag} other {# hashtags}} · {used} de los {limit} caracteres de {platform}",
+        "rule": {
+          "max": "{platform} admite hasta {max} hashtags por publicación, así que el generador se para en {max}.",
+          "recommended": "La ayuda de {platform} recomienda no más de {recommended} hashtags por publicación. No pone un tope.",
+          "youtube": "YouTube muestra {shown} hashtags junto al título e ignora todos los hashtags de un vídeo que tenga más de {ignored}.",
+          "none": "{platform} no publica un tope de hashtags que hayamos encontrado. Los hashtags cuentan para su límite de {limit} caracteres."
+        },
+        "source": "Fuente: {publisher}",
+        "resultCta": {
+          "title": "Ahora escribe el texto para {platform} alrededor de ellos.",
+          "prompt": "Escribe un texto para {platform} para mi próxima publicación con mi voz y termínalo con estos hashtags: {tags}",
+          "button": "Empieza gratis y escríbelo"
+        }
+      },
+      "rules": {
+        "eyebrow": "Reglas de cada plataforma",
+        "title": "Cuántos hashtags admite cada plataforma",
+        "intro": "Solo lo que cada plataforma dice en sus propias páginas. Cuando una plataforma no publica un número, la tabla lo dice en vez de repetir uno sacado de un blog.",
+        "columns": {
+          "platform": "Plataforma",
+          "hashtags": "Hashtags",
+          "caption": "Límite del texto",
+          "source": "Fuente"
+        },
+        "max": "Hasta {max} por publicación (tope)",
+        "recommended": "No más de {recommended} recomendados, sin tope",
+        "youtube": "{shown} junto al título; con más de {ignored}, se ignoran todos",
+        "none": "Sin tope publicado",
+        "captionLimit": "{limit} caracteres",
+        "noSource": "Ninguna publicada",
+        "footnote": "Los límites de texto salen del archivo de reglas contra el que validan los publicadores de Antwork. Los hashtags cuentan para ellos como cualquier otro texto."
+      },
+      "about": {
+        "how": {
+          "title": "Cómo funciona este generador",
+          "paragraph1": "No usa IA. Cada idea que escribes se convierte en un hashtag sin espacios ni puntuación, porque las ayudas de X y de YouTube dicen que un espacio corta un hashtag. Si tu tema nombra uno de los {niches} nichos, se añaden los hashtags elegidos a mano para él, y el lugar o la marca que indiques se combinan con el tema.",
+          "paragraph2": "Los hashtags de cada nicho están elegidos a mano, no ordenados por volumen de búsqueda, y nada aquí promete que un hashtag aumente tu alcance. Para hashtags sacados de lo que ya usan tus publicaciones, pídeselo a tu IA a través de Antwork: lee tus publicaciones recientes antes de redactar."
+        },
+        "tips": {
+          "title": "Cómo elegir cuáles dejar",
+          "items": [
+            "Quédate con los hashtags que describen la publicación. Uno que solo nombra el formato, como #reels, no dice nada de ti.",
+            "En Instagram tienes {igMax}, así que úsalos para el tema, el nicho y el lugar antes que para algo genérico.",
+            "En X, la ayuda recomienda no más de {xRecommended}. Los hashtags pesan en el límite de {xLimit} caracteres como cualquier otro texto.",
+            "En YouTube, los hashtags que aparecen junto al título salen de los que añades. Pon primero el que nombra el vídeo.",
+            "Poner en mayúscula cada palabra (#CafeDeEspecialidad) hace que un hashtag largo se lea mejor."
+          ]
+        }
+      },
+      "faq": {
+        "eyebrow": "Preguntas frecuentes",
+        "title": "Hashtags, respondidos",
+        "items": [
+          {
+            "question": "¿Cuántos hashtags puedo usar en Instagram?",
+            "answer": "Hasta {igMax} por publicación o Reel. Instagram anunció el tope en su cuenta @creators en diciembre de 2025, y el generador se para en {igMax} cuando eliges Instagram."
+          },
+          {
+            "question": "¿Cuántos hashtags debo usar en X (Twitter)?",
+            "answer": "La ayuda de X recomienda no más de {xRecommended} por publicación. Es una recomendación, no un tope, y cada hashtag cuenta para el límite de {xLimit} caracteres."
+          },
+          {
+            "question": "¿Cuántos hashtags muestra YouTube?",
+            "answer": "La ayuda de YouTube dice que los {ytShown} que considera más atractivos aparecen junto al título del vídeo, y que si un vídeo tiene más de {ytIgnored} hashtags se ignoran todos."
+          },
+          {
+            "question": "¿Cuántos hashtags puedo usar en TikTok?",
+            "answer": "TikTok no publica un tope de hashtags que hayamos encontrado. Los hashtags son parte del texto, así que cuentan para el límite de {tiktokLimit} caracteres."
+          },
+          {
+            "question": "¿Es un generador de hashtags con IA?",
+            "answer": "No. Es determinista: el mismo tema da siempre los mismos hashtags, hechos con tus palabras y una selección a mano por nicho, todo en tu navegador. Para hashtags y un texto escritos por IA con tu voz, conecta Antwork a tu propio asistente de IA y pídeselo allí."
+          },
+          {
+            "question": "¿Puede escribir el texto de mi publicación de Instagram?",
+            "answer": "Aquí no, a propósito. Un texto necesita un modelo, y el de Antwork es tu propia IA: conéctalo a ChatGPT, Claude u otro cliente MCP y redactará el texto y los hashtags a partir de tus publicaciones recientes, y luego los programará."
+          },
+          {
+            "question": "¿Son los hashtags más populares?",
+            "answer": "No, y la página no dice que lo sean. Las selecciones por nicho están hechas a mano con hashtags que la gente de ese nicho suele usar. Ninguno está ordenado por volumen de búsqueda."
+          },
+          {
+            "question": "¿Por qué un hashtag pierde los espacios y la puntuación?",
+            "answer": "Porque un espacio corta un hashtag, como dicen las ayudas de X y de YouTube. El generador une las palabras y quita la puntuación para que cada hashtag funcione tal cual."
+          }
+        ]
+      }
+    },
+    "characterCounterLeaf": {
+      "common": {
+        "badge": "Herramienta gratis",
+        "rulesEyebrow": "Las reglas",
+        "faqEyebrow": "Preguntas frecuentes",
+        "others": {
+          "eyebrow": "Otros contadores",
+          "title": "Cuenta para otra red",
+          "hub": "Todas las redes a la vez"
+        }
+      },
+      "twitter": {
+        "name": "X (Twitter)",
+        "linkLabel": "Contador de caracteres de Twitter (X)",
+        "meta": {
+          "title": "Contador de Caracteres de Twitter: Cuenta Como X ({limit}) | Antwork",
+          "description": "Contador de caracteres gratis para Twitter y X. Cuenta como X: un enlace cuesta {url}, un emoji pesa {heavy}, el límite es {limit}. Divide textos largos en un hilo. Sin registro."
+        },
+        "hero": {
+          "title": "Contador de caracteres de Twitter, contado como cuenta X",
+          "description": "Pega un tuit y mira cuánto pesa frente al límite de {limit} de X. Un enlace cuesta {url} mida lo que mida, y un emoji o un carácter chino, japonés o coreano pesa {heavy}. ¿Demasiado largo? Se divide en un hilo listo para copiar.",
+          "stats": [
+            {
+              "key": "Límite",
+              "value": "{limit}"
+            },
+            {
+              "key": "Un enlace cuesta",
+              "value": "{url}"
+            },
+            {
+              "key": "Un emoji pesa",
+              "value": "{heavy}"
+            }
+          ]
+        },
+        "rules": {
+          "title": "Cómo cuenta X una publicación",
+          "intro": "X cuenta peso, no caracteres. El contador de arriba aplica las mismas reglas que el publicador de X de Antwork, leídas de un único archivo de reglas, así que lo que cabe aquí cabe cuando Antwork lo envía.",
+          "items": [
+            "La mayoría de alfabetos pesan {light} por carácter: el latino, el griego, el cirílico, el árabe y el hebreo, entre otros, con los dígitos y la puntuación común.",
+            "Los caracteres chinos, japoneses y coreanos pesan {heavy} cada uno, así que en una publicación escrita solo con ellos caben {heavyChars}.",
+            "Cada emoji pesa {heavy}, lo formen los puntos de código que lo formen. Una bandera, un tono de piel o una familia siguen costando {heavy}.",
+            "X convierte cada enlace a su acortador t.co y lo cobra a {url}, sea largo o corto el original.",
+            "Por encima de {limit}, el contador divide la publicación en un hilo sin cortar palabras, con cada parte dentro del límite."
+          ]
+        },
+        "faq": {
+          "title": "Límites de caracteres de Twitter, respondidos",
+          "items": [
+            {
+              "question": "¿Cuál es el límite de caracteres de Twitter?",
+              "answer": "{limit} para una publicación estándar en X. Las cuentas con X Premium pueden publicar textos más largos, pero este contador comprueba el límite de {limit}, que es con el que publica Antwork."
+            },
+            {
+              "question": "¿Los enlaces cuentan para el límite de Twitter?",
+              "answer": "Sí, a {url} fijos cada uno. X convierte cada enlace a su acortador t.co, así que una URL larga con parámetros cuesta {url} y un dominio corto también."
+            },
+            {
+              "question": "¿Cómo cuentan los emojis en X?",
+              "answer": "Cada emoji pesa {heavy}, también los que se forman con varios puntos de código, como banderas, tonos de piel y familias. Un contador que cuenta puntos de código se equivoca con ellos."
+            },
+            {
+              "question": "¿Por qué un texto en japonés o chino se acaba antes?",
+              "answer": "Los caracteres chinos, japoneses y coreanos pesan {heavy} cada uno, así que en una publicación escrita solo con ellos caben {heavyChars}, no {limit}."
+            },
+            {
+              "question": "¿Cuentan los espacios y los saltos de línea?",
+              "answer": "Sí. Cada espacio y cada salto de línea pesa {light}."
+            },
+            {
+              "question": "¿Cómo publico algo más largo que el límite?",
+              "answer": "Divídelo en un hilo. Pega el texto arriba y el contador lo parte en trozos que caben, o abre el creador de hilos para tener más control."
+            }
+          ]
+        }
+      },
+      "instagram": {
+        "name": "Instagram",
+        "linkLabel": "Contador de caracteres de Instagram",
+        "meta": {
+          "title": "Contador de Caracteres de Instagram: Límite de {limit} | Antwork",
+          "description": "Contador de caracteres gratis para Instagram. Comprueba un texto contra el límite de {limit} caracteres y el tope de {hashtagMax} hashtags, y mira si cabe también en X, TikTok y LinkedIn. Sin registro."
+        },
+        "hero": {
+          "title": "Contador de caracteres de Instagram: {limit} caracteres por texto",
+          "description": "Pega un texto para contarlo contra el límite de {limit} caracteres de Instagram y su tope de {hashtagMax} hashtags. Debajo tienes el veredicto del resto de redes, así que un texto que reutilizas se comprueba una sola vez.",
+          "stats": [
+            {
+              "key": "Límite del texto",
+              "value": "{limit}"
+            },
+            {
+              "key": "Hashtags por publicación",
+              "value": "{hashtagMax}"
+            },
+            {
+              "key": "Registro",
+              "value": "Ninguno"
+            }
+          ]
+        },
+        "rules": {
+          "title": "Cómo cuenta Instagram un texto",
+          "intro": "Instagram limita la longitud del texto y, aparte, sus hashtags. El límite de longitud de aquí es el que comprueba el publicador de Instagram de Antwork antes de publicar.",
+          "items": [
+            "Un texto admite hasta {limit} caracteres, contando espacios, saltos de línea, emojis y hashtags.",
+            "Una publicación o un Reel lleva hasta {hashtagMax} hashtags. Instagram anunció el tope en su cuenta @creators en diciembre de 2025.",
+            "El contador cuenta puntos de código, como Antwork, así que un emoji formado por varias piezas (una bandera, un tono de piel) cuenta más de una vez. Así se queda del lado seguro.",
+            "La lista junto a la caja comprueba el mismo texto contra el resto de redes, con X contado a su manera."
+          ]
+        },
+        "faq": {
+          "title": "Límites de caracteres de Instagram, respondidos",
+          "items": [
+            {
+              "question": "¿Cuál es el límite de caracteres de un texto de Instagram?",
+              "answer": "{limit} caracteres, contando espacios, saltos de línea, emojis y hashtags. Antwork comprueba el mismo límite antes de publicar."
+            },
+            {
+              "question": "¿Cuántos hashtags puedo usar en Instagram?",
+              "answer": "Hasta {hashtagMax} por publicación o Reel. Instagram anunció el tope en su cuenta @creators en diciembre de 2025. El contador de arriba te dice cuántos lleva tu texto."
+            },
+            {
+              "question": "¿Los hashtags cuentan para el límite de Instagram?",
+              "answer": "Sí. Un hashtag es texto, así que la # y cada letra cuentan para los {limit}."
+            },
+            {
+              "question": "¿El límite es el mismo para los Reels?",
+              "answer": "Antwork aplica el mismo límite de {limit} caracteres a todos los textos de Instagram, Reels incluidos."
+            },
+            {
+              "question": "¿El mismo texto cabe en otras redes?",
+              "answer": "La lista junto a la caja te lo dice. Comprueba el texto contra todas las redes en las que publica Antwork, con X contado como cuenta X."
+            }
+          ]
         }
       }
     }

@@ -132,6 +132,10 @@ One person running one brand's or one page's social media with the AI assistant 
 - **Best time to post**: https://antwork.io/tools/best-time-to-post
 - **Font generator**: https://antwork.io/tools/font-generator
 - **Image size guide**: https://antwork.io/tools/image-size-guide
+- **Instagram post size**: https://antwork.io/tools/image-size-guide/instagram
+- **Twitter character counter**: https://antwork.io/tools/character-counter/twitter
+- **Instagram character counter**: https://antwork.io/tools/character-counter/instagram
+- **Hashtag generator**: https://antwork.io/tools/hashtag-generator
 
 All free tools: https://antwork.io/tools
 

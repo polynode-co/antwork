@@ -74,10 +74,14 @@ One person running one brand's or one page's social media with the AI assistant 
 
 - [All Free Tools](https://antwork.io/tools): Free social media utilities
 - [Engagement Calculator](https://antwork.io/tools/engagement-calculator): Free engagement rate calculator for Instagram, TikTok, LinkedIn, X
-- [Character Counter](https://antwork.io/tools/character-counter): Free Twitter/X character counter and thread splitter
+- [Character Counter](https://antwork.io/tools/character-counter): Free character counter for every network, with X counted the way X counts it (flat-rate links, double-weight emoji and CJK) and a thread splitter
+- [Twitter Character Counter](https://antwork.io/tools/character-counter/twitter): X's weighted count against its post limit, read from the same rules file Antwork's publisher enforces
+- [Instagram Character Counter](https://antwork.io/tools/character-counter/instagram): Instagram's caption limit and its hashtag cap, with the source
 - [Best Time to Post](https://antwork.io/tools/best-time-to-post): Free posting-time guide per platform
 - [Font Generator](https://antwork.io/tools/font-generator): Free fancy text font generator for Instagram bios and posts
 - [Image Size Guide](https://antwork.io/tools/image-size-guide): Social media image sizes 2026 — complete guide and resizer
+- [Instagram Post Size](https://antwork.io/tools/image-size-guide/instagram): Instagram post, carousel, Story and Reel sizes side by side
+- [Hashtag Generator](https://antwork.io/tools/hashtag-generator): Free, non-AI hashtag generator sized to each platform's own published hashtag rule, each rule linked to the platform's page
 
 ## For developers
 

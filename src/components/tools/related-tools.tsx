@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
-import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight, Bold, Grid3x3, Lightbulb, ListOrdered } from 'lucide-react';
+import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight, Bold, Grid3x3, Lightbulb, ListOrdered, Tags } from 'lucide-react';
 import { RelatedToolLink } from '@/components/tools/related-tool-link';
 
 // A server component on purpose. It reads the title and description of every
@@ -42,6 +42,11 @@ const toolConfigs: ToolConfig[] = [
     slug: 'post-ideas',
     translationKey: 'postIdeas',
     icon: Lightbulb,
+  },
+  {
+    slug: 'hashtag-generator',
+    translationKey: 'hashtagGenerator',
+    icon: Tags,
   },
   {
     slug: 'instagram-grid-planner',
@@ -86,6 +91,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
   const tIdeas = useTranslations('tools.postIdeas');
   const tGrid = useTranslations('tools.instagramGridPlanner');
   const tThread = useTranslations('tools.threadMaker');
+  const tHashtag = useTranslations('tools.hashtagGenerator');
 
   const getToolTranslations = (translationKey: string) => {
     const translations: Record<string, typeof tEngagement> = {
@@ -98,6 +104,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
       postIdeas: tIdeas,
       instagramGridPlanner: tGrid,
       threadMaker: tThread,
+      hashtagGenerator: tHashtag,
     };
     return translations[translationKey];
   };

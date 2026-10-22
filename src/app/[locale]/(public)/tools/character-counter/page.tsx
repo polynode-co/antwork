@@ -11,7 +11,27 @@ import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import ToolProse, { type ProseBlock } from '@/components/tools/tool-prose';
 import RelatedTools from '@/components/tools/related-tools';
 import CharacterCounter from '@/components/tools/character-counter/counter';
+import Image from 'next/image';
+import { ArrowUpRight } from 'lucide-react';
+import { Link } from '@/i18n/routing';
+import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
+import { COUNTER_LEAVES, counterLeafPath } from '@/components/tools/character-counter/leaves';
+import { HASHTAG_RULES } from '@/components/tools/hashtag-generator/hashtag-rules';
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
+import { countingRules } from '@/lib/platforms/common/weighted-count';
+
+/** Every number the hub's copy interpolates, read from the rules file. */
+function hubParams(locale: string): Record<string, string | number> {
+  const x = countingRules('x');
+  return {
+    x: PLATFORM_TEXT_LIMITS.x.toLocaleString(locale),
+    instagram: PLATFORM_TEXT_LIMITS.instagram.toLocaleString(locale),
+    linkedin: PLATFORM_TEXT_LIMITS.linkedin.toLocaleString(locale),
+    url: x?.transformedUrlLength ?? '',
+    heavy: x?.defaultWeight ?? '',
+    xHashtags: HASHTAG_RULES.x.recommended ?? '',
+  };
+}
 
 export const revalidate = 3600;
 
@@ -31,7 +51,7 @@ export async function generateMetadata({
   return generatePageMetadata({
     locale,
     title: t('title'),
-    description: t('description'),
+    description: t('description', hubParams(locale)),
     type: 'tool',
     path: '/tools/character-counter',
     noIndex: isDev,
@@ -51,11 +71,13 @@ export default async function CharacterCounterPage({
   const tHero = createTranslator(messages, 'tools.characterCounter.hero');
   const tAbout = createTranslator(messages, 'tools.characterCounter.about');
   const tCrumb = createTranslator(messages, 'tools.breadcrumb');
+  const p = hubParams(locale);
+  const withParams = (key: string) => (tAbout.raw(key) as unknown[]).map((_, i) => tAbout(`${key}.${i}`, p));
 
   const blocks: ProseBlock[] = [
     { title: tAbout('whyItMatters.title'), paragraphs: [tAbout('whyItMatters.paragraph1'), tAbout('whyItMatters.paragraph2')] },
-    { title: tAbout('threadTips.title'), items: tAbout.raw('threadTips.items') as string[] },
-    { title: tAbout('characterCountTips.title'), items: tAbout.raw('characterCountTips.items') as string[] },
+    { title: tAbout('threadTips.title'), items: withParams('threadTips.items') },
+    { title: tAbout('characterCountTips.title'), items: withParams('characterCountTips.items') },
   ];
 
   return (
@@ -92,7 +114,7 @@ export default async function CharacterCounterPage({
                 {tHero('title')}
               </h1>
               <p className="text-base leading-[26px] text-[#555555] max-w-2xl">
-                {tHero('description')}
+                {tHero('description', p)}
               </p>
             </div>
 
@@ -115,6 +137,40 @@ export default async function CharacterCounterPage({
       </section>
 
       <CharacterCounter />
+
+      {/* The per-platform counters, so the hub and its leaves link both ways. */}
+      <section className="px-4 pb-14">
+        <div className="container mx-auto">
+          <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+            {t('hubLinks.eyebrow')}
+          </p>
+          <h2 className="font-ibm-plex text-[24px] font-semibold tracking-[-0.5px] text-[#1A1A1A] mb-5">
+            {t('hubLinks.title')}
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {COUNTER_LEAVES.map((leaf) => (
+              <Link
+                key={leaf.slug}
+                href={counterLeafPath(leaf)}
+                className="group flex items-center gap-3 bg-[#FDFCF9] border border-[#D8D3C9] rounded px-4 py-3 hover:border-[#FF6D1F] transition-colors"
+              >
+                <Image
+                  src={PLATFORM_BRAND[leaf.platform].logo}
+                  alt=""
+                  width={20}
+                  height={20}
+                  unoptimized
+                  className="w-5 h-5 object-contain shrink-0"
+                />
+                <span className="flex-1 min-w-0 font-ibm-plex text-[14.5px] font-semibold tracking-[-0.15px] text-[#1A1A1A]">
+                  {createTranslator(messages, `tools.characterCounterLeaf.${leaf.slug}`)('linkLabel')}
+                </span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#8C857D] group-hover:text-[#FF6D1F] transition-colors shrink-0" aria-hidden />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <ToolProse blocks={blocks} />
 

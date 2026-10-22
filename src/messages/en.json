@@ -5585,7 +5585,8 @@
     "breadcrumb": {
       "root": "Free tools",
       "bestTime": "Best time to post",
-      "imageSize": "Image size guide"
+      "imageSize": "Image size guide",
+      "characterCounter": "Character counter"
     },
     "index": {
       "eyebrow": "Free tools",
@@ -5950,17 +5951,17 @@
       }
     },
     "characterCounter": {
-      "title": "Twitter/X Character Counter",
-      "description": "Count characters and split threads for X, LinkedIn, and Instagram. Real-time character counting.",
+      "title": "Character Counter",
+      "description": "Check a caption against every network's limit at once, with X counted the way X counts it.",
       "meta": {
-        "title": "Free Twitter/X Character Counter & Thread Splitter | Antwork",
-        "description": "Count characters in real-time for X (Twitter), LinkedIn, and Instagram. Split long posts into threads automatically. Free tool, no signup required."
+        "title": "Character Counter for X, Instagram, LinkedIn and Every Network | Antwork",
+        "description": "Paste a caption and see where it fits: X ({x}), Instagram ({instagram}), LinkedIn ({linkedin}) and every other network, counted the way each one counts. Splits threads. Free, no signup."
       },
       "hero": {
         "badge": "Free tool",
         "noSignup": "No signup",
-        "title": "One box. Every platform tells you at once.",
-        "description": "Paste a caption and see which network it breaks first. Limits come from the same rules Antwork publishes with, and X is counted the way X counts it — most non-Latin characters weigh two, and any link costs 23 whatever its length.",
+        "title": "Character counter for every social network",
+        "description": "Paste a caption and see which network it breaks first. Limits come from the same rules Antwork publishes with, and X is counted the way X counts it: Chinese, Japanese and Korean characters and every emoji weigh {heavy}, and any link costs {url} whatever its length.",
         "stats": {
           "platformsKey": "Platforms",
           "signupKey": "Signup",
@@ -5977,44 +5978,6 @@
         }
       },
       "about": {
-        "characterLimits": {
-          "title": "Social Media Character Limits",
-          "unitCharacters": "characters",
-          "unitHashtags": "hashtags",
-          "platforms": {
-            "x": {
-              "name": "X (Twitter)",
-              "postRegular": "Post (Regular)",
-              "postPremium": "Post (Premium)",
-              "username": "Username",
-              "displayName": "Display Name",
-              "bio": "Bio"
-            },
-            "instagram": {
-              "name": "Instagram",
-              "caption": "Caption",
-              "username": "Username",
-              "bio": "Bio",
-              "hashtagsPerPost": "Hashtags per post",
-              "comment": "Comment"
-            },
-            "linkedin": {
-              "name": "LinkedIn",
-              "post": "Post",
-              "article": "Article",
-              "headline": "Headline",
-              "summary": "Summary",
-              "comment": "Comment"
-            },
-            "facebook": {
-              "name": "Facebook",
-              "post": "Post",
-              "username": "Username",
-              "bio": "Bio",
-              "comment": "Comment"
-            }
-          }
-        },
         "threadTips": {
           "title": "How to Write Effective Twitter/X Threads",
           "items": [
@@ -6022,7 +5985,7 @@
             "Keep each tweet focused on one main point",
             "Use numbered tweets (1/10, 2/10) to show thread length",
             "End with a call-to-action (follow, retweet, visit link)",
-            "Add relevant hashtags to the last tweet for better reach",
+            "Keep hashtags few: X's own help page recommends no more than {xHashtags} per post.",
             "Use line breaks to improve readability",
             "Preview your thread before posting to check flow"
           ]
@@ -6030,12 +5993,12 @@
         "characterCountTips": {
           "title": "Character Count Tips",
           "items": [
-            "Links count as 23 characters on X, regardless of actual length",
-            "Mentions (@username) count toward character limit",
-            "Hashtags (#) count as characters, use them wisely",
-            "Emojis typically count as 1-2 characters depending on type",
-            "Save space by using abbreviations where appropriate",
-            "Break long content into multiple posts or threads"
+            "Links count as {url} characters on X, whatever their real length.",
+            "Mentions (@username) count toward the limit like any other text.",
+            "Hashtags count as characters, the # included.",
+            "On X an emoji weighs {heavy}, however many code points it is built from.",
+            "Save space by using abbreviations where they read naturally.",
+            "Break long content into several posts or a thread."
           ]
         },
         "whyItMatters": {
@@ -6047,12 +6010,12 @@
       "component": {
         "label": "Your caption",
         "placeholder": "Paste or type a caption…",
-        "sampleHint": "",
         "stats": {
           "characters": "Characters",
           "weighted": "Weighted (X)",
           "words": "Words",
-          "lines": "Lines"
+          "lines": "Lines",
+          "hashtags": "Hashtags"
         },
         "fitsIn": "Where it fits",
         "over": "{n} over",
@@ -6068,17 +6031,15 @@
           "copied": "Copied",
           "openMaker": "Open the thread maker"
         },
-        "platforms": {
-          "x": "X (Twitter)",
-          "instagram": "Instagram",
-          "linkedin": "LinkedIn",
-          "facebook": "Facebook"
-        },
         "resultCta": {
           "title": "It fits. Post it from your AI.",
           "prompt": "Schedule this post on my connected accounts for tomorrow at 9:00:",
           "button": "Start free and post it"
         }
+      },
+      "hubLinks": {
+        "eyebrow": "One page per platform",
+        "title": "Counters for one network"
       }
     },
     "fontGenerator": {
@@ -6225,13 +6186,13 @@
       "description": "Complete reference and resizer for all platform image dimensions. Includes Instagram, LinkedIn, X, Facebook, TikTok.",
       "meta": {
         "title": "Social Media Image Sizes 2026: Instagram, YouTube, Facebook, LinkedIn | Antwork",
-        "description": "Every social media image size for 2026 in one table. Instagram post 1080x1350, YouTube thumbnail 1280x720, Facebook cover 820x312, LinkedIn banner 1584x396, X header 1500x500. Free, no signup."
+        "description": "Every social media image size for 2026 in one table. Instagram post {instagram}, YouTube thumbnail {youtube}, Facebook cover {facebook}, LinkedIn banner {linkedin}, X header {x}. Free, no signup."
       },
       "hero": {
         "badge": "Free tool",
         "noSignup": "No signup",
         "title": "Every size, drawn at the shape it actually is.",
-        "description": "A list of numbers makes 1080×1350 and 1080×1920 look alike. One is a portrait post, the other fills a phone screen. Each size here is rendered to scale, so you can see the difference before you read it.",
+        "description": "A list of numbers makes {instagram} and {instagramStory} look alike. One is a portrait post, the other fills a phone screen. Each size here is rendered to scale, so you can see the difference before you read it.",
         "stats": {
           "platformsKey": "Platforms",
           "signupKey": "Signup",
@@ -6366,7 +6327,6 @@
           "feedPostPortrait": "Feed Post (Portrait)",
           "stories": "Stories",
           "reels": "Reels",
-          "igtvCover": "IGTV Cover",
           "carousel": "Carousel",
           "companyLogo": "Company Logo",
           "companyCover": "Company Cover",
@@ -6433,17 +6393,26 @@
           "eyebrow": "One page per platform",
           "title": "Every size for one network, on its own page"
         },
-        "ctaButton": "Start free and schedule it"
+        "ctaButton": "Start free and schedule it",
+        "compare": {
+          "eyebrow": "Side by side",
+          "columns": {
+            "format": "Format",
+            "pixels": "Pixels",
+            "ratio": "Ratio",
+            "use": "Use it for"
+          }
+        }
       },
       "leaves": {
         "instagram": {
           "meta": {
-            "title": "Instagram Post Size 2026: Every Dimension, Drawn to Scale | Antwork",
-            "description": "Instagram post size for 2026: {feedPostPortrait} portrait, {feedPostSquare} square, {stories} for Stories and Reels. Every Instagram dimension, drawn to scale. Free, no signup."
+            "title": "Instagram Post Size 2026: {feedPostPortrait} ({feedPostPortraitRatio}), Stories, Reels | Antwork",
+            "description": "The Instagram post size is {feedPostPortrait} pixels, a {feedPostPortraitRatio} portrait. Square is {feedPostSquare}, landscape {feedPostLandscape}, Stories and Reels {stories}. Every size drawn to scale. Free, no signup."
           },
           "hero": {
-            "title": "Instagram post size 2026: every dimension",
-            "description": "{feedPostPortrait} for a portrait feed post, {stories} for Stories and Reels, and every other Instagram size drawn at the shape it actually is. Copy any of them in one click."
+            "title": "Instagram post size: {feedPostPortrait} pixels ({feedPostPortraitRatio})",
+            "description": "Use {feedPostPortrait} for a portrait feed post, {feedPostSquare} for square and {feedPostLandscape} for landscape. Stories and Reels are {stories}. Every other Instagram size is below, drawn at the shape it actually is, one click to copy."
           },
           "which": {
             "title": "Picking an Instagram size",
@@ -6473,11 +6442,43 @@
             {
               "question": "What size is an Instagram carousel?",
               "answer": "{carousel} per slide at {carouselRatio}. Keep every slide at the same ratio so the set reads as one piece."
+            },
+            {
+              "question": "What size is an Instagram Reel?",
+              "answer": "{reels} pixels, a {reelsRatio} vertical frame, the same as a Story. Antwork uploads Instagram videos as {videoFormats}, up to {maxVideoMinutes} minutes long and {maxVideo} per file."
+            },
+            {
+              "question": "What is the difference between the Instagram post size and the Story size?",
+              "answer": "A feed post is at most {feedPostPortraitRatio} ({feedPostPortrait}). A Story or a Reel is a full {storiesRatio} screen ({stories}). An image made for one does not fill the other, so export each at its own size."
+            },
+            {
+              "question": "What aspect ratios does Instagram use for feed posts?",
+              "answer": "Three: {imageRatios}, which are portrait, square and landscape. They are the ratios in Antwork's Instagram rules, and the three feed sizes on this page match them."
+            },
+            {
+              "question": "How many slides can an Instagram carousel have?",
+              "answer": "Up to {maxItems} images or videos in one post, which is the limit Antwork publishes to. Each slide is {carousel} at {carouselRatio}, or the same portrait size as a single post."
+            },
+            {
+              "question": "What file format and size should an Instagram image be?",
+              "answer": "{imageFormats}, up to {maxImage} per image. Those are the limits Antwork's Instagram publisher checks before it uploads."
             }
           ],
           "cta": {
             "title": "Right size. Now schedule it for Instagram.",
             "prompt": "Schedule this image to Instagram tomorrow at 9:00 as a portrait post, with a caption in my voice."
+          },
+          "compare": {
+            "title": "Post vs carousel vs Story vs Reel",
+            "intro": "Four formats, two frames. Feed posts and carousel slides sit in the feed between {feedPostLandscapeRatio} and {feedPostPortraitRatio}. Stories and Reels fill the whole screen at {storiesRatio}.",
+            "use": {
+              "feedPostPortrait": "The default feed post. It is the tallest feed shape, so it takes the most screen while someone scrolls.",
+              "feedPostSquare": "An image that only works square, or a grid where every tile matches.",
+              "feedPostLandscape": "A wide photo that would lose its subject if you cropped it taller.",
+              "carousel": "Up to {maxItems} slides in one post. Export every slide at the same ratio.",
+              "stories": "A full-screen vertical frame, shown outside the feed.",
+              "reels": "Vertical video in the same frame as a Story. Antwork uploads Instagram videos up to {maxVideoMinutes} minutes and {maxVideo}."
+            }
           }
         },
         "linkedin": {
@@ -8081,6 +8082,295 @@
           "title": "Pick the idea. Your AI drafts it.",
           "description": "Antwork connects ChatGPT, Claude and other AI apps to your social accounts, so an idea becomes a draft in your voice and then a scheduled post. Two accounts free, no card.",
           "ctaText": "Start free"
+        }
+      }
+    },
+    "hashtagGenerator": {
+      "title": "Hashtag Generator",
+      "description": "Turn a topic into hashtags sized to each platform's own rule. Runs in your browser, no AI, no signup.",
+      "meta": {
+        "title": "Free Hashtag Generator for Instagram, TikTok, X and YouTube | Antwork",
+        "description": "Free hashtag generator: type a topic and get hashtags for Instagram (up to {igMax}), TikTok, X, YouTube and LinkedIn, sized to each platform's own rule. No AI, no signup."
+      },
+      "hero": {
+        "badge": "Free tool",
+        "noSignup": "No signup",
+        "title": "Hashtag generator, sized to each platform's rules",
+        "description": "Type what the post is about and get hashtags built from your words and a hand-picked set for your niche. Instagram gets up to {igMax}, X the {xRecommended} its help page recommends, YouTube the {ytShown} it shows by the title. Nothing leaves your browser.",
+        "stats": {
+          "platformsKey": "Platforms",
+          "aiKey": "AI",
+          "aiValue": "None",
+          "signupKey": "Signup",
+          "signupValue": "None"
+        }
+      },
+      "cta": {
+        "bottom": {
+          "title": "Hashtags are the easy part. Let your AI write the post.",
+          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all nine networks. Two accounts free, no card.",
+          "ctaText": "Start free"
+        }
+      },
+      "component": {
+        "topicLabel": "What is the post about?",
+        "topicPlaceholder": "coffee shop, latte art",
+        "topicHint": "Separate ideas with commas. Each one becomes a tag, and a niche it names adds its set.",
+        "placeLabel": "Place (optional)",
+        "placePlaceholder": "Madrid",
+        "brandLabel": "Brand (optional)",
+        "brandPlaceholder": "Your brand",
+        "platformLabel": "Platform",
+        "nicheLabel": "Niche (optional)",
+        "niches": {
+          "coffee": "Coffee",
+          "food": "Food",
+          "fitness": "Fitness",
+          "travel": "Travel",
+          "fashion": "Fashion",
+          "beauty": "Beauty",
+          "realEstate": "Real estate",
+          "photography": "Photography",
+          "smallBusiness": "Small business",
+          "ecommerce": "Ecommerce",
+          "startup": "Startup",
+          "marketing": "Marketing",
+          "wellness": "Wellness",
+          "pets": "Pets",
+          "handmade": "Art and handmade",
+          "education": "Education"
+        },
+        "resultLabel": "Hashtags for {platform}",
+        "capitalise": "Capitalise words (#CoffeeShop)",
+        "empty": "Type a topic to see hashtags.",
+        "candidatesLabel": "Suggested hashtags, tap to add or remove",
+        "noneSelected": "Tap a hashtag above to add it.",
+        "copy": "Copy",
+        "copied": "Copied",
+        "usage": "{count, plural, one {# hashtag} other {# hashtags}} · {used} of {platform}'s {limit} characters",
+        "rule": {
+          "max": "{platform} allows up to {max} hashtags per post, so the generator stops at {max}.",
+          "recommended": "{platform}'s help page recommends no more than {recommended} hashtags per post. It does not cap them.",
+          "youtube": "YouTube shows {shown} hashtags next to the title, and ignores every hashtag on a video that has more than {ignored}.",
+          "none": "{platform} publishes no hashtag cap that we could find. Hashtags count toward its {limit}-character limit."
+        },
+        "source": "Source: {publisher}",
+        "resultCta": {
+          "title": "Now write the {platform} caption around them.",
+          "prompt": "Write a {platform} caption for my next post in my voice and end it with these hashtags: {tags}",
+          "button": "Start free and write it"
+        }
+      },
+      "rules": {
+        "eyebrow": "Platform rules",
+        "title": "How many hashtags each platform allows",
+        "intro": "Only what each platform says on its own pages. Where a platform publishes no number, the table says so instead of repeating one from a blog.",
+        "columns": {
+          "platform": "Platform",
+          "hashtags": "Hashtags",
+          "caption": "Caption limit",
+          "source": "Source"
+        },
+        "max": "Up to {max} per post (a cap)",
+        "recommended": "No more than {recommended} recommended, no cap",
+        "youtube": "{shown} shown by the title; over {ignored}, all are ignored",
+        "none": "No published cap",
+        "captionLimit": "{limit} characters",
+        "noSource": "None published",
+        "footnote": "Caption limits come from the rules file Antwork's publishers validate against. Hashtags count toward them like any other text."
+      },
+      "about": {
+        "how": {
+          "title": "How this generator works",
+          "paragraph1": "It does not use AI. Each idea you type becomes a tag with its spaces and punctuation removed, because both X's and YouTube's help pages say a space ends a hashtag. If your topic names one of the {niches} niches, the hand-picked tags for it are added, and a place or brand you give is combined with the topic.",
+          "paragraph2": "The niche tags are chosen by hand, not ranked by search volume, and nothing here claims a tag will raise your reach. For hashtags drawn from what your own posts already use, ask your AI through Antwork: it reads your recent posts before it drafts."
+        },
+        "tips": {
+          "title": "Picking which to keep",
+          "items": [
+            "Keep the tags that describe the post. A tag that only names the format, like #reels, says nothing about you.",
+            "On Instagram you get {igMax}, so spend them on the topic, the niche and the place before anything broad.",
+            "On X, the help page recommends no more than {xRecommended}. Hashtags weigh against the {xLimit}-character limit like any other text.",
+            "On YouTube, the hashtags shown by the title come from the ones you add. Put the one that names the video first.",
+            "Capitalising each word (#CoffeeShop) makes a long tag easier to read."
+          ]
+        }
+      },
+      "faq": {
+        "eyebrow": "FAQ",
+        "title": "Hashtags, answered",
+        "items": [
+          {
+            "question": "How many hashtags can I use on Instagram?",
+            "answer": "Up to {igMax} per post or Reel. Instagram announced the cap on its @creators account in December 2025, and the generator stops at {igMax} when Instagram is selected."
+          },
+          {
+            "question": "How many hashtags should I use on X (Twitter)?",
+            "answer": "X's help page recommends no more than {xRecommended} per post. It is a recommendation, not a cap, and every hashtag counts toward the {xLimit}-character limit."
+          },
+          {
+            "question": "How many hashtags does YouTube show?",
+            "answer": "YouTube's help page says the {ytShown} it considers most engaging appear by the video title, and that a video with more than {ytIgnored} hashtags has all of them ignored."
+          },
+          {
+            "question": "How many hashtags can I use on TikTok?",
+            "answer": "TikTok publishes no hashtag cap that we could find. Hashtags are caption text, so they count toward the {tiktokLimit}-character caption limit."
+          },
+          {
+            "question": "Is this an AI hashtag generator?",
+            "answer": "No. It is deterministic: the same topic always gives the same tags, built from your words and a hand-picked niche set, all in your browser. For tags and a caption written by AI in your voice, connect Antwork to your own AI assistant and ask it there."
+          },
+          {
+            "question": "Can it write my Instagram caption?",
+            "answer": "Not here, on purpose. A caption needs a model, and Antwork's runs in your own AI: connect it to ChatGPT, Claude or another MCP client and it drafts the caption and hashtags from your recent posts, then schedules them."
+          },
+          {
+            "question": "Are these the most popular hashtags?",
+            "answer": "No, and the page does not claim they are. The niche sets are picked by hand as tags people in that niche commonly write. No tag here is ranked by search volume."
+          },
+          {
+            "question": "Why does a hashtag lose its spaces and punctuation?",
+            "answer": "Because a space ends a hashtag, as both X's and YouTube's help pages say. The generator joins the words and strips punctuation so every tag works as written."
+          }
+        ]
+      }
+    },
+    "characterCounterLeaf": {
+      "common": {
+        "badge": "Free tool",
+        "rulesEyebrow": "The rules",
+        "faqEyebrow": "FAQ",
+        "others": {
+          "eyebrow": "Other counters",
+          "title": "Count for another network",
+          "hub": "Every network at once"
+        }
+      },
+      "twitter": {
+        "name": "X (Twitter)",
+        "linkLabel": "Twitter (X) character counter",
+        "meta": {
+          "title": "Twitter Character Counter: Count Tweets the Way X Does ({limit}) | Antwork",
+          "description": "Free Twitter and X character counter. Counts the way X does: a link costs {url}, an emoji weighs {heavy}, the limit is {limit}. Splits long posts into a thread. No signup."
+        },
+        "hero": {
+          "title": "Twitter character counter, counted the way X counts",
+          "description": "Paste a tweet to see its weight against X's {limit} limit. A link costs {url} whatever its length, and an emoji or a Chinese, Japanese or Korean character weighs {heavy}. Too long? It splits into a thread you can copy.",
+          "stats": [
+            {
+              "key": "Limit",
+              "value": "{limit}"
+            },
+            {
+              "key": "A link costs",
+              "value": "{url}"
+            },
+            {
+              "key": "An emoji weighs",
+              "value": "{heavy}"
+            }
+          ]
+        },
+        "rules": {
+          "title": "How X counts a post",
+          "intro": "X counts weight, not characters. The counter above runs the same rules Antwork's X publisher enforces, read from one rules file, so a post that fits here fits when Antwork sends it.",
+          "items": [
+            "Most alphabets weigh {light} per character: Latin, Greek, Cyrillic, Arabic and Hebrew among them, with digits and common punctuation.",
+            "Chinese, Japanese and Korean characters weigh {heavy} each, so a post written only in them fits {heavyChars} characters.",
+            "Every emoji weighs {heavy}, however many code points build it. A flag, a skin tone or a family still costs {heavy}.",
+            "X rewrites every link to its t.co shortener and charges {url} for it, however long or short the original is.",
+            "Over {limit}, the counter splits the post into a thread on word boundaries, every part within the limit."
+          ]
+        },
+        "faq": {
+          "title": "Twitter character limits, answered",
+          "items": [
+            {
+              "question": "What is the Twitter character limit?",
+              "answer": "{limit} for a standard post on X. Accounts with X Premium can post longer, but this counter checks the {limit} limit, which is the one Antwork publishes to."
+            },
+            {
+              "question": "Do links count toward the Twitter character limit?",
+              "answer": "Yes, at a flat {url} each. X rewrites every link to its t.co shortener, so a long tracking URL costs {url} and so does a short domain."
+            },
+            {
+              "question": "How do emoji count on X?",
+              "answer": "Every emoji weighs {heavy}, including the ones built from several code points, like flags, skin tones and families. A counter that counts code points gets those wrong."
+            },
+            {
+              "question": "Why does Japanese or Chinese text run out sooner?",
+              "answer": "Chinese, Japanese and Korean characters weigh {heavy} each, so a post written only in them fits {heavyChars} characters, not {limit}."
+            },
+            {
+              "question": "Do spaces and line breaks count?",
+              "answer": "Yes. Each space and each line break weighs {light}."
+            },
+            {
+              "question": "How do I post something longer than the limit?",
+              "answer": "Split it into a thread. Paste the text above and the counter breaks it into parts that each fit, or open the thread maker for more control."
+            }
+          ]
+        }
+      },
+      "instagram": {
+        "name": "Instagram",
+        "linkLabel": "Instagram character counter",
+        "meta": {
+          "title": "Instagram Character Counter: Caption Limit {limit} | Antwork",
+          "description": "Free Instagram character counter. Check a caption against the {limit}-character limit and the {hashtagMax}-hashtag cap, and see how it fits on X, TikTok and LinkedIn too. No signup."
+        },
+        "hero": {
+          "title": "Instagram character counter: {limit} characters per caption",
+          "description": "Paste a caption to count it against Instagram's {limit}-character limit and its {hashtagMax}-hashtag cap. Every other network's verdict is underneath, so a caption you reuse elsewhere is checked once.",
+          "stats": [
+            {
+              "key": "Caption limit",
+              "value": "{limit}"
+            },
+            {
+              "key": "Hashtags per post",
+              "value": "{hashtagMax}"
+            },
+            {
+              "key": "Signup",
+              "value": "None"
+            }
+          ]
+        },
+        "rules": {
+          "title": "How Instagram counts a caption",
+          "intro": "Instagram caps a caption's length and, separately, its hashtags. The length limit here is the one Antwork's Instagram publisher checks before it posts.",
+          "items": [
+            "A caption holds up to {limit} characters, counting spaces, line breaks, emoji and hashtags.",
+            "A post or Reel carries up to {hashtagMax} hashtags. Instagram announced the cap on its @creators account in December 2025.",
+            "The counter counts code points, as Antwork does, so an emoji built from several pieces (a flag, a skin tone) counts more than once. That errs on the safe side.",
+            "The list beside the box checks the same caption against every other network, X counted its own way."
+          ]
+        },
+        "faq": {
+          "title": "Instagram character limits, answered",
+          "items": [
+            {
+              "question": "What is the Instagram caption character limit?",
+              "answer": "{limit} characters, counting spaces, line breaks, emoji and hashtags. Antwork checks the same limit before it publishes."
+            },
+            {
+              "question": "How many hashtags can I use on Instagram?",
+              "answer": "Up to {hashtagMax} per post or Reel. Instagram announced the cap on its @creators account in December 2025. The counter above shows how many your caption has."
+            },
+            {
+              "question": "Do hashtags count toward the Instagram character limit?",
+              "answer": "Yes. A hashtag is caption text, so its # and every letter count toward the {limit}."
+            },
+            {
+              "question": "Is the limit the same for Reels?",
+              "answer": "Antwork applies the same {limit}-character limit to every Instagram caption, Reels included."
+            },
+            {
+              "question": "Will the same caption fit on other networks?",
+              "answer": "The list beside the box answers that. It checks the caption against every network Antwork publishes to, with X counted the way X counts."
+            }
+          ]
         }
       }
     }

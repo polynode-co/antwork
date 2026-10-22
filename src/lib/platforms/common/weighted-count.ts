@@ -4,9 +4,10 @@
  * X does not count characters; it counts *weight*. Three rules, each of which
  * `text.length` gets wrong in a different direction:
  *
- *  1. Latin text and common punctuation cost 1. Everything else — CJK, Arabic,
- *     Cyrillic, emoji — costs 2. Counting naively lets a 280-character Japanese
- *     post through that X rejects at 560.
+ *  1. Code points up to U+10FF (Latin, Greek, Cyrillic, Arabic, Hebrew and
+ *     the other alphabets in that block) and common punctuation cost 1.
+ *     Everything else (CJK, emoji) costs 2. Counting naively lets a
+ *     280-character Japanese post through that X rejects at 560.
  *  2. Every link is rewritten to t.co and billed at a flat 23, whatever its
  *     real length. A 120-character tracking URL costs 23, so counting it
  *     literally refuses a post X would have accepted; a 10-character bare
@@ -264,4 +265,18 @@ function weighSegment(
   }
 
   return weight;
+}
+
+/**
+ * X's counting constants, as the rules file carries them, for copy that has
+ * to state them (the character counter's Twitter page). `undefined` for a
+ * platform that counts plain code points or graphemes.
+ */
+export function countingRules(platform: string):
+  | { defaultWeight: number; lightWeight: number; transformedUrlLength: number }
+  | undefined {
+  const config = CONFIG[platform];
+  if (!config) return undefined;
+  const { defaultWeight, lightWeight, transformedUrlLength } = config;
+  return { defaultWeight, lightWeight, transformedUrlLength };
 }
