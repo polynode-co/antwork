@@ -74,3 +74,40 @@ async def test_clearing_still_works(stored):
 
     assert result["success"] is True
     assert stored == [[]]
+
+
+@pytest.fixture
+def campaign(monkeypatch):
+    drafted: list[list[str] | None] = []
+
+    async def _draft(_wid, **kwargs):
+        drafted.append(kwargs.get("media_urls"))
+        return {"postId": "p1", "status": "created"}
+
+    monkeypatch.setattr(server, "resolve_workspace_id", _async("ws1"))
+    monkeypatch.setattr(server, "get_user_id", lambda: "u1")
+    monkeypatch.setattr(
+        server, "get_media_types_by_url", lambda _wid, urls: {u: "image" for u in urls if u == LIBRARY}
+    )
+    monkeypatch.setattr(server, "_draft_one_post", _draft)
+    monkeypatch.setattr(server, "_stamp_connections", lambda result, _wid: _async(result)())
+    return drafted
+
+
+async def test_create_campaign_refuses_outside_media_before_drafting(campaign):
+    result = await server.create_campaign(
+        variants=[{"account_id": "a1", "text": "hi"}], media_urls=[STORED, OUTSIDE]
+    )
+
+    assert result["error"] == "media_not_in_library"
+    assert result["notInLibrary"] == [OUTSIDE]
+    assert campaign == []
+
+
+async def test_create_campaign_takes_storage_and_library_media(campaign):
+    result = await server.create_campaign(
+        variants=[{"account_id": "a1", "text": "hi"}], media_urls=[LIBRARY, STORED]
+    )
+
+    assert result["success"] is True
+    assert campaign == [[LIBRARY, STORED]]

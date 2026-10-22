@@ -99,6 +99,12 @@ async def _create(variants, **kwargs):
     return await server.create_campaign(variants=variants, **kwargs)
 
 
+# A file in this workspace's storage: create_campaign refuses outside URLs.
+STORED_IMG = (
+    f"https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2F{WID}%2Fmedia%2Fimg.png?alt=media"
+)
+
+
 class TestCreateCampaign:
     def test_writes_one_independent_post_per_account(self, drafts):
         result = asyncio.run(
@@ -134,10 +140,10 @@ class TestCreateCampaign:
         asyncio.run(
             _create(
                 [{"account_id": "acc-li", "text": "a"}, {"account_id": "acc-x", "text": "b"}],
-                media_urls=["https://cdn/img.png"],
+                media_urls=[STORED_IMG],
             )
         )
-        assert all(d["media_urls"] == ["https://cdn/img.png"] for d in drafts)
+        assert all(d["media_urls"] == [STORED_IMG] for d in drafts)
 
     def test_reuses_an_existing_campaign_when_given_one(self, drafts):
         result = asyncio.run(

@@ -48,6 +48,16 @@ export const MEDIA_DELETED_MESSAGE =
   "This post's media is no longer in your library. Attach it again, then publish.";
 
 /**
+ * A post's media is a URL Antwork does not hold (a CDN link, another host).
+ * The publishers read media from the workspace's storage, so a retry cannot
+ * change the answer: it is a refusal. As a plain Error it was retried as a
+ * transient 500 and filed `publish:instagram:unclassified` (2026-10-16, a
+ * CloudFront JPEG attached over MCP).
+ */
+export const MEDIA_NOT_IN_LIBRARY_MESSAGE =
+  "This post's media is a link Antwork does not store. Add the file to your media library, attach it, then publish.";
+
+/**
  * Is this our own pre-flight refusal?
  *
  * Deliberately NOT `instanceof`. The publisher that throws and the code that

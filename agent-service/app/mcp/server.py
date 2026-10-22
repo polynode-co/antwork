@@ -4390,6 +4390,22 @@ async def create_campaign(
             # malformed date; the returned message is how it learns to retry.
             return {"error": "Invalid scheduled_for format. Use ISO 8601."}
 
+    # Same rule as attach_media: only files Antwork holds. An outside URL
+    # saved on a draft only fails at publish ("Expected Firebase Storage URL"
+    # on Instagram, 2026-10-16), so it is refused before any draft is written.
+    if media_urls:
+        foreign = await asyncio.to_thread(_media_outside_workspace, wid, media_urls, set())
+        if foreign:
+            return {
+                "error": "media_not_in_library",
+                "message": (
+                    "media_urls takes files already in this workspace's media library. "
+                    "Import an outside URL with add_media(url=...) first; list_media "
+                    "lists what is there."
+                ),
+                "notInLibrary": foreign,
+            }
+
     effective_campaign = campaign_id or f"camp-{uuid.uuid4().hex[:12]}"
 
     rows: list[dict[str, Any]] = []

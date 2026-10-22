@@ -2,7 +2,7 @@ import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
-import { isPreflightRejection, MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { isPreflightRejection, MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
@@ -94,8 +94,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
         if (!firebaseStorageUrl) {
           console.error(`❌ Invalid Firebase Storage URL format for Instagram: ${mediaUrl}`);
-          // Don't silently skip - throw error so user knows what went wrong
-          throw new Error(`Invalid media URL format: ${mediaUrl}. Expected Firebase Storage URL.`);
+          // Not a file we hold: deterministic, so a refusal. As a plain Error it
+          // would be retried as transient.
+          throw new PreflightRejectionError(MEDIA_NOT_IN_LIBRARY_MESSAGE);
         }
 
         console.log(`Extracted Firebase Storage URL: ${firebaseStorageUrl}`);
