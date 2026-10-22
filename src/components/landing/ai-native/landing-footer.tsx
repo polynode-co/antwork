@@ -204,29 +204,17 @@ export function LandingFooter({
       cta={{
         title: cta?.title ?? t('ctaTitle'),
         description: cta?.description ?? t('ctaBody'),
-        action: cta?.action ?? (
-          <div className="flex flex-wrap items-center gap-5">
-            <Link
-              href={isAuthed ? '/home' : loginHref}
-              className="inline-flex items-center gap-2 text-[14px] font-semibold text-white hover:text-flame"
-            >
-              {isAuthed ? tHeader('goToApp') : t('startFree')}
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/automate"
-              className="inline-flex items-center gap-2 border border-white/20 px-3.5 py-2 text-[13.5px] font-semibold text-white hover:border-white"
-            >
-              {t('connectAi')}
-            </Link>
-          </div>
-        ),
+        action: cta?.action,
         visual: cta?.visual ?? (
           <div className="flex h-[180px] items-center justify-center overflow-hidden sm:h-[300px]" aria-hidden>
             <AsciiColony className="select-none whitespace-pre text-[7px] text-flame sm:text-[10px] md:text-[11px]" />
           </div>
         ),
       }}
+      actions={[
+        { href: isAuthed ? '/home' : loginHref, label: isAuthed ? tHeader('goToApp') : t('startFree'), primary: true },
+        { href: '/automate', label: t('connectAi') },
+      ]}
       navCols={navCols}
       copyright={t('copyright')}
       builtBy={t('builtBy')}
@@ -310,6 +298,7 @@ function FooterGrid({ table }: { table: React.RefObject<HTMLElement | null> }) {
  */
 function GridFooter({
   cta,
+  actions,
   navCols,
   copyright,
   builtBy,
@@ -317,6 +306,7 @@ function GridFooter({
   fallback,
 }: {
   cta?: { title: string; description?: string; action?: React.ReactNode; visual?: React.ReactNode }
+  actions: { href: string; label: string; primary?: boolean }[]
   navCols: { title: string; links: FooterLink[] }[]
   copyright: string
   builtBy: string
@@ -325,6 +315,9 @@ function GridFooter({
 }) {
   const longest = Math.max(...navCols.map((c) => c.links.length))
   const table = useRef<HTMLElement>(null)
+  const ask = useRef<HTMLDivElement>(null)
+  const buttons = useRef<HTMLDivElement>(null)
+  const snap = useGridSnap(table, ask, buttons)
   return (
     // Clipped sideways: where the table meets the viewport edge (md, no side
     // padding) its cells' hover corner marks would add a sliver of scroll.
@@ -332,15 +325,40 @@ function GridFooter({
       <FooterGrid table={table} />
       <div className="relative">
         <div className="relative mx-auto grid w-full max-w-[1200px] items-center gap-10 px-4 py-16 md:grid-cols-2 md:px-0 md:py-20">
-          <div className="flex flex-col gap-4">
+          <div ref={ask} className="flex flex-col gap-4">
             <h2 className="font-ibm-plex text-[32px] font-light leading-[1.12] tracking-[-0.02em] text-white md:text-[42px]">
               {cta?.title ?? fallback.title}
             </h2>
             <p className="max-w-[420px] text-[14.5px] leading-[1.55] text-[#B8B2AA]">{cta?.description ?? fallback.body}</p>
-            <div className="pt-3">{cta?.action}</div>
+            <div ref={buttons} className="mt-3 flex h-[44px] items-stretch">
+              {cta?.action ? (
+                <div className="flex items-center">{cta.action}</div>
+              ) : (
+                actions.map((action, i) => (
+                  <Link
+                    key={action.href}
+                    href={action.href as never}
+                    style={snap.widths ? { width: snap.widths[i] } : undefined}
+                    className={cn(
+                      CELL_HOVER,
+                      'flex items-center gap-2 border-b border-r border-t border-white/10 px-4 text-[14px] font-semibold',
+                      i === 0 && 'border-l',
+                      action.primary ? 'text-white hover:text-flame' : 'text-white'
+                    )}
+                  >
+                    <span className="truncate">{action.label}</span>
+                    {action.primary && <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />}
+                    <CornerMark />
+                  </Link>
+                ))
+              )}
+            </div>
           </div>
           {cta?.visual}
         </div>
+        {/* Moves the table down until the grid's rows, carried up from it,
+            land on the buttons' top and bottom edges. */}
+        <div aria-hidden style={{ height: snap.pad }} />
       </div>
 
       <div className="relative mx-auto w-full max-w-[1200px] px-4 md:px-0">
@@ -388,6 +406,51 @@ function GridFooter({
       </div>
     </footer>
   )
+}
+
+/**
+ * Seats the closing ask's buttons in the grid. The grid's rows above the table
+ * are the table's own, carried up in ROW_H steps, so they used to cut through
+ * the buttons wherever the ask's height left them. This measures where the
+ * buttons fall, adds the space under the ask that puts a row line on their top
+ * edge (the row is ROW_H tall, so the next line is their bottom), and sizes
+ * each button to the table column beneath it, when the columns fit the ask.
+ */
+function useGridSnap(
+  table: React.RefObject<HTMLElement | null>,
+  ask: React.RefObject<HTMLElement | null>,
+  buttons: React.RefObject<HTMLElement | null>
+) {
+  const [snap, setSnap] = useState<{ pad: number; widths: number[] | null }>({ pad: 0, widths: null })
+  const padRef = useRef(0)
+
+  useEffect(() => {
+    const nav = table.current
+    const box = ask.current
+    const row = buttons.current
+    if (!nav || !box || !row) return
+    const measure = () => {
+      const n = nav.getBoundingClientRect()
+      const r = row.getBoundingClientRect()
+      // The distance as it would be without the spacer this hook added.
+      const gap = n.top - padRef.current - r.top
+      const pad = Math.round(((ROW_H - (gap % ROW_H)) % ROW_H + ROW_H) % ROW_H)
+      const cols = Array.from(nav.children).slice(0, 2).map((c) => Math.round(c.getBoundingClientRect().width))
+      const fits = cols.length === 2 && cols[0] + cols[1] <= box.getBoundingClientRect().width
+      const widths = fits ? cols : null
+      padRef.current = pad
+      setSnap((prev) =>
+        prev.pad === pad && String(prev.widths) === String(widths) ? prev : { pad, widths }
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(nav)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [table, ask, buttons])
+
+  return snap
 }
 
 /**
