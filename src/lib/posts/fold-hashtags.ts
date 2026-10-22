@@ -44,3 +44,21 @@ function textHasHashtag(text: string, tag: string): boolean {
   const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return new RegExp(`(^|[^\\p{L}\\p{N}_])#${escaped}(?![\\p{L}\\p{N}_])`, 'iu').test(text)
 }
+
+/**
+ * The text and hashtag list to store for a post on `platform`: folded into the
+ * text everywhere but the `HASHTAG_FIELD_PLATFORMS` (YouTube keeps them as
+ * video tags). A folded list comes back empty, so the stored array is cleared.
+ * `null` hashtags means "not given" and leaves both alone.
+ *
+ * Port of `fold_for_platform` (agent-service `hashtags.py`), for the MCP draft
+ * and update writes moving to Next.js.
+ */
+export function foldHashtagsForPlatform(
+  platform: string,
+  text: string,
+  hashtags: string[] | null | undefined
+): { text: string; hashtags: string[] | null | undefined } {
+  if (hashtags == null || HASHTAG_FIELD_PLATFORMS.has(platform)) return { text, hashtags }
+  return { text: foldHashtags(text || '', hashtags), hashtags: [] }
+}

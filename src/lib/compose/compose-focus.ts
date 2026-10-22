@@ -91,3 +91,25 @@ export function composeFocusAction(
       return 'select-post-now'
   }
 }
+
+/**
+ * The post open in the web composer, optionally with one panel open: the
+ * `editUrl` / `mediaUrl` / `settingsUrl` / `publishUrl` / `scheduleUrl` links
+ * every MCP post result carries. Null without both ids. A `focus` that is not
+ * a target is left off, as the composer would ignore it anyway.
+ *
+ * Port of `_post_edit_url` (agent-service `server.py`);
+ * `post-readiness-contract.test.ts` holds the two to the same URLs. The ids
+ * are not encoded, matching it: both are Firestore ids.
+ */
+export function composeUrl(
+  workspaceId: string | null | undefined,
+  postId: string | null | undefined,
+  focus?: string | null,
+  baseUrl: string = process.env.APP_URL || 'https://antwork.io'
+): string | null {
+  if (!workspaceId || !postId) return null
+  let url = `${baseUrl.replace(/\/+$/, '')}/workspace/${workspaceId}/compose?postId=${postId}`
+  if (focus && (COMPOSE_FOCUS_TARGETS as readonly string[]).includes(focus)) url += `&focus=${focus}`
+  return url
+}

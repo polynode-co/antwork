@@ -31,9 +31,13 @@ export function mentionLinking(platform: string): MentionLinking {
   return MENTION_RULES[platform as Platform]?.links ?? 'none';
 }
 
-/** `@handle`s in the text, not counting email addresses. */
+/** The `@handle`s in the text, in order, not counting email addresses. */
+export function findMentions(text: string | null | undefined): string[] {
+  return (text ?? '').match(/(?<![\p{L}\p{N}_.])@[\p{L}\p{N}_][\p{L}\p{N}_.]*/gu) ?? [];
+}
+
 export function countMentions(text: string | null | undefined): number {
-  return (text ?? '').match(/(?<![\p{L}\p{N}_.])@[\p{L}\p{N}_][\p{L}\p{N}_.]*/gu)?.length ?? 0;
+  return findMentions(text).length;
 }
 
 export interface MentionLimitProblem {

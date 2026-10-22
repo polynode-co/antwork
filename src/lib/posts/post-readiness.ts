@@ -1,0 +1,603 @@
+/**
+ * Can this post go out as it stands, and if not, what does the model need to
+ * hear? One server-side answer for every write path.
+ *
+ * `assessPost(post, { phase: 'draft' })` is what a fresh draft's result says
+ * about itself: the character count, the media it still needs, the TikTok
+ * audience still to choose, the YouTube title it will get, what its @mentions
+ * will do. Nothing there refuses; it tells the model in the turn it drafts.
+ *
+ * `assessPost(post, { phase: 'dispatch' })` is the refusal a publish, schedule
+ * or retry returns before anything is committed: over the limit, no text, the
+ * required media missing or the wrong kind, a video over the platform's
+ * length, no TikTok audience. Null means it can go.
+ *
+ * A port of the Python the MCP tools run today (`_char_limit_info`,
+ * `_publish_blockers`, `_campaign_dispatch_guards` and the hint block of
+ * `_draft_one_post` in agent-service `server.py`, and the `check_*` / `draft_*`
+ * helpers of `platform_rules.py`). It is stricter than the web routes in
+ * places — the media requirement is the composer's three-way branch, an
+ * extension-less URL is classified from the library — and that strictness is
+ * the point: MCP refusals must not weaken when the writes move here.
+ * `test/fixtures/mcp-write-contract.json` is the Python's output over every
+ * platform; `post-readiness-contract.test.ts` requires this to match it.
+ *
+ * PR 0 of the MCP-writes-via-Next plan: nothing calls this yet. PR 1-4 wire it
+ * into the internal routes; PR 5 deletes the Python.
+ */
+
+import rules from '@/lib/platforms/common/platform-rules.json';
+import {
+  findMediaMixProblem,
+  getPlatformSpecs,
+  mediaMixMessage,
+  type MediaType,
+} from '@/lib/platforms/common/media-specs';
+import { findMentions, mentionLimitProblem as mentionLimit, mentionLinking } from '@/lib/platforms/common/mention-rules';
+import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
+import { formatDuration } from '@/lib/platforms/common/video-metadata';
+import { weightedLength } from '@/lib/platforms/common/weighted-count';
+import { DERIVED_TITLE_LIMITS, PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations';
+import { composeUrl } from '@/lib/compose/compose-focus';
+import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
+import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
+import { HASHTAG_FIELD_PLATFORMS, foldHashtags } from './fold-hashtags';
+import {
+  MEDIA_FIX_HINT,
+  MEDIA_MIX_FIX_HINT,
+  TIKTOK_PRIVACY_DRAFT_FIX_HINT,
+  TIKTOK_PRIVACY_FIX_HINT,
+  TIKTOK_PRIVACY_MESSAGE,
+  VIDEO_TOO_LONG_FIX_HINT,
+  characterLimitWarning,
+  derivedTitleMessage,
+  mediaNextStepMessage,
+  mediaRequirementMessage,
+  plainTextMentionsMessage,
+  postLinks,
+  textRequiredMessage,
+  tooManyMentionsMessage,
+  unsupportedMediaMessage,
+  untaggedLinkedInMentionsMessage,
+} from './mcp-hints';
+
+type Json = Record<string, unknown>;
+
+/** A post in either shape: hoisted (`text`, `mediaUrls`) or as stored (`content.*`). */
+export interface ReadinessPost {
+  id?: string | null;
+  workspaceId?: string | null;
+  platform?: string | null;
+  accountId?: string | null;
+  text?: string | null;
+  hashtags?: unknown;
+  mediaUrls?: unknown;
+  userTags?: unknown;
+  content?: { text?: string | null; hashtags?: unknown; mediaUrls?: unknown } | null;
+  platformMetadata?: unknown;
+}
+
+/** The two library reads the checks may make. Injected by tests; Firestore otherwise. */
+export interface MediaLookups {
+  mediaTypes(workspaceId: string, urls: string[]): Promise<Map<string, string>>;
+  mediaDurations(workspaceId: string, urls: string[]): Promise<Map<string, number>>;
+}
+
+const FIRESTORE_LOOKUPS: MediaLookups = {
+  mediaTypes: getMediaTypesByUrl,
+  mediaDurations: getMediaDurationsByUrl,
+};
+
+// ---------------------------------------------------------------------------
+// Platform rules, in the shape the guards need
+// ---------------------------------------------------------------------------
+
+type Requirement = 'video' | 'media';
+
+interface MediaRule {
+  displayName: string;
+  requires: Requirement | null;
+  supports: string[];
+  maxVideoSeconds: number | null;
+}
+
+/**
+ * The composer's three-way branch: an image requirement means any image or
+ * video satisfies it (Instagram, Pinterest); a video requirement alone means
+ * only a video does (TikTok, YouTube).
+ */
+function mediaRule(platform: string | null | undefined): MediaRule | null {
+  const specs = getPlatformSpecs(platform || '');
+  if (!specs) return null;
+  const types = specs.mediaTypes;
+  const requires: Requirement | null = types.image?.required ? 'media' : types.video?.required ? 'video' : null;
+  return {
+    displayName: specs.displayName,
+    requires,
+    supports: Object.keys(types),
+    maxVideoSeconds: maxDurationSecondsFor((platform || '').toLowerCase()),
+  };
+}
+
+function displayName(platform: string | null | undefined, fallback?: string): string {
+  return mediaRule(platform)?.displayName ?? (platform || fallback || '');
+}
+
+const isObject = (value: unknown): value is Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Python's `str.strip()`. Not `trim()`: the two whitespace sets differ (Python
+ * strips U+001C-U+001F and U+0085, JavaScript strips U+FEFF), and an empty-text
+ * refusal must agree with the one the MCP tools give today.
+ */
+const PY_SPACE = '\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
+const PY_STRIP = new RegExp(`^[${PY_SPACE}]+|[${PY_SPACE}]+$`, 'g');
+const pyStrip = (text: string) => text.replace(PY_STRIP, '');
+
+/** Python's `round()`: halves go to the even neighbour. Durations are phrased with it. */
+function roundHalfEven(value: number): number {
+  const floor = Math.floor(value);
+  const diff = value - floor;
+  if (diff > 0.5) return floor + 1;
+  if (diff < 0.5) return floor;
+  return floor % 2 === 0 ? floor : floor + 1;
+}
+
+// ---------------------------------------------------------------------------
+// Text
+// ---------------------------------------------------------------------------
+
+export interface CharLimitInfo {
+  characterCount: number;
+  characterLimit?: number;
+  charactersRemaining?: number;
+  overLimit?: true;
+  characterLimitWarning?: string;
+}
+
+/** Weighted count against the platform's limit; just the count for an unknown platform. */
+export function charLimitInfo(platform: string, text: string | null | undefined): CharLimitInfo {
+  const limit = (PLATFORM_TEXT_LIMITS as Record<string, number | undefined>)[platform];
+  // Weighted for X (links 23, emoji and CJK 2), graphemes for Bluesky, code points elsewhere.
+  const count = weightedLength((platform || '').toLowerCase(), text);
+  if (!limit) return { characterCount: count };
+  const info: CharLimitInfo = { characterCount: count, characterLimit: limit, charactersRemaining: limit - count };
+  if (count > limit) {
+    info.overLimit = true;
+    info.characterLimitWarning = characterLimitWarning(platform, count, limit);
+  }
+  return info;
+}
+
+/** More @mentions than the platform takes (Instagram: 20). Null when within it. */
+export function mentionLimitProblem(platform: string, text: string | null | undefined): Json | null {
+  const problem = mentionLimit((platform || '').toLowerCase(), text);
+  if (!problem) return null;
+  return {
+    error: 'too_many_mentions',
+    message: tooManyMentionsMessage(displayName(platform, 'The platform'), problem.limit, problem.count),
+    platform,
+  };
+}
+
+/** No copy on a platform that needs it, or too many @mentions. Null means OK. */
+export function checkTextForPublish(platform: string, text: string | null | undefined): Json | null {
+  if (pyStrip(text || '')) return mentionLimitProblem(platform, text);
+  if ((rules.captionOptional as string[]).includes((platform || '').toLowerCase())) return null;
+  return {
+    error: 'text_required',
+    message: textRequiredMessage(displayName(platform, 'The platform')),
+    platform,
+  };
+}
+
+/** What a draft's @mentions will do on its platform, when it is not obvious. */
+export function draftMentionNotice(
+  platform: string,
+  text: string | null | undefined,
+  userTags?: unknown
+): Json | null {
+  const found = findMentions(text);
+  if (found.length === 0) return null;
+  const over = mentionLimitProblem(platform, text);
+  if (over) return { message: over.message, blocksPublish: true };
+  const linking = mentionLinking((platform || '').toLowerCase());
+  if (linking === 'none') {
+    return { message: plainTextMentionsMessage(displayName(platform, 'The platform')) };
+  }
+  if (linking === 'tagged') {
+    const aliases: string[] = [];
+    for (const tag of Array.isArray(userTags) ? userTags : []) {
+      if (!isObject(tag)) continue;
+      for (const alias of [tag.username, tag.handle]) {
+        if (alias) aliases.push(String(alias).toLowerCase());
+      }
+    }
+    const untagged = found.filter((m) => !aliases.some((a) => a.startsWith(m.slice(1).toLowerCase())));
+    if (untagged.length) return { message: untaggedLinkedInMentionsMessage(untagged) };
+  }
+  return null;
+}
+
+/** YouTube's title cut from the body, unless the post carries its own. */
+export function derivedTitleNotice(
+  platform: string,
+  text: string | null | undefined,
+  hasExplicitTitle = false
+): Json | null {
+  if (hasExplicitTitle) return null;
+  const key = (platform || '').toLowerCase() as Platform;
+  const limit = DERIVED_TITLE_LIMITS[key];
+  if (!limit) return null;
+  // Code points, as the MCP tools count. `getDerivedTitleWarning` (the
+  // composer's) counts UTF-16 units, so an emoji-heavy title differs there.
+  const trimmed = Array.from(pyStrip(text || ''));
+  if (trimmed.length <= limit) return null;
+  const title = trimmed.slice(0, limit).join('');
+  return {
+    titleLimit: limit,
+    derivedTitle: title,
+    message: derivedTitleMessage(displayName(platform), limit, title),
+  };
+}
+
+/** Does the post carry a non-blank `platformMetadata[accountId].title`? */
+export function hasExplicitYoutubeTitle(post: ReadinessPost): boolean {
+  const accountId = post.accountId;
+  const metadata = post.platformMetadata;
+  if (!accountId || !isObject(metadata)) return false;
+  const entry = metadata[accountId];
+  if (!isObject(entry)) return false;
+  const title = entry.title;
+  return typeof title === 'string' && Boolean(pyStrip(title));
+}
+
+/** The text a stored post publishes with: leftover `hashtags` folded in, except on YouTube. */
+export function dispatchText(post: ReadinessPost): string {
+  const text = post.text || post.content?.text || '';
+  if (HASHTAG_FIELD_PLATFORMS.has(post.platform || '')) return text;
+  return foldHashtags(text, post.hashtags ?? post.content?.hashtags);
+}
+
+// ---------------------------------------------------------------------------
+// Media
+// ---------------------------------------------------------------------------
+
+function videoTooLongMessage(platform: string, seconds: number | undefined): string | null {
+  if (!checkDurationSeconds(platform, seconds)) return null;
+  const rule = mediaRule(platform);
+  // `checkDurationSeconds` decides; the sentence is rebuilt only to round the
+  // way the MCP tools always have (half to even: 650.5s reads "10:50").
+  return (
+    `This video is ${formatDuration(roundHalfEven(seconds as number))} long and ${rule?.displayName} ` +
+    `accepts up to ${formatDuration(rule?.maxVideoSeconds as number)}. Trim it before publishing.`
+  );
+}
+
+/**
+ * The post's media against its platform. Null means OK. In order: required
+ * media missing, a kind the platform cannot take, a combination it cannot
+ * take (Facebook photos with a video, a LinkedIn PDF with photos), a video
+ * longer than it takes. Counts, sizes and dimensions are not checked: the web
+ * app does not enforce them either.
+ */
+export function checkMediaForPublish(
+  platform: string,
+  mediaUrls: unknown,
+  knownTypes?: ReadonlyMap<string, string> | null,
+  durations?: ReadonlyMap<string, number> | null
+): Json | null {
+  const rule = mediaRule(platform);
+  if (!rule) return null;
+
+  const urls = (Array.isArray(mediaUrls) ? mediaUrls : []).filter(
+    (u): u is string => typeof u === 'string' && u.length > 0
+  );
+  const types = urls.map((u) => classifyMedia(u, knownTypes));
+
+  if (rule.requires) {
+    const hasVideo = types.includes('video');
+    // A GIF satisfies an image requirement, as the composer's hasImageMedia does.
+    const hasImage = types.includes('image') || types.includes('gif');
+    const satisfied = rule.requires === 'video' ? hasVideo : hasVideo || hasImage;
+    if (!satisfied) {
+      return {
+        error: 'media_required',
+        message: mediaRequirementMessage(rule.displayName, rule.requires),
+        platform,
+        requiredMedia: rule.requires,
+        attachedMedia: urls.length,
+        howToFix: MEDIA_FIX_HINT,
+      };
+    }
+  }
+
+  const unsupported = Array.from(
+    new Set(types.filter((t): t is MediaType => Boolean(t) && !rule.supports.includes(t as string)))
+  ).sort();
+  if (unsupported.length) {
+    return {
+      error: 'unsupported_media',
+      message: unsupportedMediaMessage(rule.displayName, unsupported),
+      platform,
+      unsupportedTypes: unsupported,
+      supportedMedia: [...rule.supports].sort(),
+    };
+  }
+
+  const mix = findMediaMixProblem(platform, types);
+  if (mix) {
+    return {
+      error: 'unsupported_media',
+      message: mediaMixMessage(platform, mix),
+      platform,
+      mediaMix: mix.kind,
+      videoCount: mix.videoCount,
+      photoCount: mix.photoCount,
+      howToFix: MEDIA_MIX_FIX_HINT,
+    };
+  }
+
+  for (let i = 0; i < urls.length; i += 1) {
+    if (types[i] !== 'video') continue;
+    const seconds = durations?.get(urls[i]);
+    const tooLong = videoTooLongMessage(platform, seconds);
+    if (tooLong) {
+      return {
+        error: 'video_too_long',
+        message: tooLong,
+        platform,
+        mediaUrl: urls[i],
+        durationSeconds: seconds,
+        maxDurationSeconds: rule.maxVideoSeconds,
+        howToFix: VIDEO_TOO_LONG_FIX_HINT,
+      };
+    }
+  }
+
+  return null;
+}
+
+/** Draft-time form of `checkMediaForPublish`: the draft is saved, this rides along. */
+export function draftMediaNotice(platform: string, mediaUrls: unknown): Json | null {
+  const problem = checkMediaForPublish(platform, mediaUrls);
+  if (!problem) return null;
+  return {
+    mediaRequirement: problem.requiredMedia || problem.error,
+    message: problem.message,
+    howToFix: problem.howToFix ?? MEDIA_FIX_HINT,
+    blocksPublish: true,
+  };
+}
+
+/** The one line for the user when a platform cannot publish without media. */
+export function mediaNextStep(platform: string, mediaUrl: string | null | undefined): string | null {
+  const rule = mediaRule(platform);
+  if (!rule || !rule.requires) return null;
+  return mediaNextStepMessage(rule.displayName, rule.requires, mediaUrl);
+}
+
+interface MediaTypeLimits {
+  maxSize: string;
+  maxSizeBytes: number;
+  formats: string[];
+  maxDurationSeconds?: number;
+}
+
+/** The platform's media table (formats, sizes, counts), safe to put on a tool result. */
+export function mediaRulesFor(platform: string): Json | null {
+  const key = (platform || '').toLowerCase();
+  const rule = mediaRule(key);
+  const raw = (rules.platforms as unknown as Record<string, { maxTotalItems: number; mediaTypes: Record<string, Json> }>)[key];
+  if (!rule || !raw) return null;
+  const limits: Record<string, MediaTypeLimits> = {};
+  for (const [type, spec] of Object.entries(raw.mediaTypes)) {
+    const entry: MediaTypeLimits = {
+      maxSize: spec.maxSizeHuman as string,
+      maxSizeBytes: spec.maxSizeBytes as number,
+      formats: spec.extensions as string[],
+    };
+    if (spec.maxDurationSeconds) entry.maxDurationSeconds = spec.maxDurationSeconds as number;
+    limits[type] = entry;
+  }
+  return {
+    platform,
+    displayName: rule.displayName,
+    mediaRequired: rule.requires !== null,
+    requiredMedia: rule.requires,
+    supportedMedia: [...rule.supports].sort(),
+    maxMediaItems: raw.maxTotalItems,
+    limits,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Platform settings
+// ---------------------------------------------------------------------------
+
+/**
+ * Settings a post cannot publish without. TikTok only: `privacyLevel` must be
+ * chosen by the account owner, per post, from the options TikTok offers that
+ * creator, so no value can be assumed for them.
+ */
+export function checkPlatformSettingsForPublish(
+  platform: string,
+  post: ReadinessPost,
+  settingsUrl?: string | null
+): Json | null {
+  if ((platform || '').toLowerCase() !== 'tiktok') return null;
+  const metadata = post.platformMetadata || {};
+  const accountId = post.accountId || '';
+  const settings = isObject(metadata) ? (metadata[accountId] || {}) : {};
+  if (isObject(settings) && settings.privacyLevel) return null;
+  const problem: Json = {
+    error: 'tiktok_privacy_required',
+    message: TIKTOK_PRIVACY_MESSAGE,
+    platform,
+    postId: post.id ?? null,
+    howToFix: TIKTOK_PRIVACY_FIX_HINT,
+  };
+  if (settingsUrl) problem.settingsUrl = settingsUrl;
+  return problem;
+}
+
+/** Draft-time form of `checkPlatformSettingsForPublish`: a notice, the choice stays the owner's. */
+export function draftSettingsNotice(
+  platform: string,
+  post: ReadinessPost,
+  settingsUrl?: string | null
+): Json | null {
+  const problem = checkPlatformSettingsForPublish(platform, post, settingsUrl);
+  if (!problem) return null;
+  const notice: Json = {
+    setting: 'privacyLevel',
+    message: problem.message,
+    howToFix: TIKTOK_PRIVACY_DRAFT_FIX_HINT,
+    blocksPublish: true,
+  };
+  if (settingsUrl) notice.settingsUrl = settingsUrl;
+  return notice;
+}
+
+// ---------------------------------------------------------------------------
+// The whole post
+// ---------------------------------------------------------------------------
+
+function postMediaUrls(post: ReadinessPost): string[] {
+  const urls = Array.isArray(post.mediaUrls) ? post.mediaUrls : post.content?.mediaUrls || [];
+  return (Array.isArray(urls) ? urls : []).filter((u): u is string => typeof u === 'string' && u.length > 0);
+}
+
+/**
+ * The first platform rule the post breaks, as a ready-to-return refusal with
+ * the composer link that fixes it. Null means it can be dispatched.
+ *
+ * Two library reads, each only when it can change the answer: the recorded
+ * type for URLs whose extension says nothing, and recorded video lengths when
+ * the platform has a cap and the post has a video.
+ */
+export async function publishBlockers(
+  post: ReadinessPost,
+  lookups: MediaLookups = FIRESTORE_LOOKUPS,
+  baseUrl?: string
+): Promise<Json | null> {
+  const platform = post.platform || '';
+  const workspaceId = post.workspaceId || '';
+  const text = post.text || post.content?.text;
+  const textProblem = checkTextForPublish(platform, text);
+  if (textProblem) {
+    const editUrl = composeUrl(post.workspaceId, post.id, null, baseUrl);
+    if (editUrl) textProblem.editUrl = editUrl;
+    return textProblem;
+  }
+
+  const urls = postMediaUrls(post);
+  let knownTypes = new Map<string, string>();
+  const unclassifiable = urls.filter((u) => detectMediaTypeFromUrl(u) === null);
+  if (unclassifiable.length) knownTypes = await lookups.mediaTypes(workspaceId, unclassifiable);
+
+  let durations = new Map<string, number>();
+  if (urls.length && mediaRule(platform)?.maxVideoSeconds) {
+    const videoUrls = urls.filter((u) => classifyMedia(u, knownTypes) === 'video');
+    if (videoUrls.length) durations = await lookups.mediaDurations(workspaceId, videoUrls);
+  }
+
+  const mediaProblem = checkMediaForPublish(platform, urls, knownTypes, durations);
+  if (mediaProblem) {
+    // The composer with the panel that fixes it open; a too-long video is
+    // fixed by replacing the file, so it gets the plain edit link.
+    const focus = mediaProblem.error !== 'video_too_long' ? 'media' : null;
+    const link = composeUrl(post.workspaceId, post.id, focus, baseUrl);
+    if (link) mediaProblem[focus ? 'mediaUrl' : 'editUrl'] = link;
+    return mediaProblem;
+  }
+
+  return checkPlatformSettingsForPublish(
+    platform,
+    post,
+    composeUrl(post.workspaceId, post.id, 'settings', baseUrl)
+  );
+}
+
+export interface DraftAssessment {
+  chars: CharLimitInfo;
+  mediaRequired: Json | null;
+  settingsRequired: Json | null;
+  platformMediaRules: Json | null;
+  derivedTitle: Json | null;
+  mentions: Json | null;
+  /**
+   * Something here blocks a publish. The caller ORs in what it knows and this
+   * does not (a Pinterest board question, an account to reconnect) before
+   * deciding whether the draft gets the "ready to send" next step.
+   */
+  blocked: boolean;
+}
+
+export interface DispatchAssessment {
+  refusal: Json | null;
+}
+
+interface AssessOptions {
+  /** Defaults to the post's own `workspaceId`. */
+  workspaceId?: string | null;
+  baseUrl?: string;
+  lookups?: MediaLookups;
+  /**
+   * Draft phase: the post carries a title of its own, which silences the
+   * derived-title notice. Defaults to a truthy `platformMetadata[accountId].title`.
+   */
+  hasExplicitTitle?: boolean;
+}
+
+export function assessPost(post: ReadinessPost, options: AssessOptions & { phase: 'draft' }): Promise<DraftAssessment>;
+export function assessPost(post: ReadinessPost, options: AssessOptions & { phase: 'dispatch' }): Promise<DispatchAssessment>;
+export async function assessPost(
+  post: ReadinessPost,
+  options: AssessOptions & { phase: 'draft' | 'dispatch' }
+): Promise<DraftAssessment | DispatchAssessment> {
+  const workspaceId = options.workspaceId ?? post.workspaceId ?? null;
+  const platform = post.platform || '';
+
+  if (options.phase === 'dispatch') {
+    // Character limit first (cheapest, most likely), then the platform rules.
+    // Account health stays with the caller: it is a read that mints links.
+    const chars = charLimitInfo(platform, dispatchText(post));
+    if (chars.overLimit) {
+      return { refusal: { error: 'over_character_limit', message: chars.characterLimitWarning, ...chars } };
+    }
+    return { refusal: await publishBlockers({ ...post, workspaceId }, options.lookups, options.baseUrl) };
+  }
+
+  const text = post.text ?? post.content?.text ?? null;
+  const mediaUrls = postMediaUrls(post);
+  const links = postLinks(workspaceId, post.id, options.baseUrl);
+
+  const mediaRequired = draftMediaNotice(platform, mediaUrls);
+  if (mediaRequired) {
+    mediaRequired.mediaUrl = links.mediaUrl ?? null;
+    mediaRequired.nextStep = mediaNextStep(platform, links.mediaUrl);
+  }
+  const settingsRequired = draftSettingsNotice(
+    platform,
+    { accountId: post.accountId, platformMetadata: post.platformMetadata },
+    links.settingsUrl
+  );
+  const metadata = isObject(post.platformMetadata) ? post.platformMetadata : {};
+  const entry = post.accountId && isObject(metadata[post.accountId]) ? (metadata[post.accountId] as Json) : {};
+  const hasExplicitTitle = options.hasExplicitTitle ?? Boolean(entry.title);
+  const mediaTable = mediaRulesFor(platform);
+  const mentions = draftMentionNotice(platform, text, post.userTags);
+
+  return {
+    chars: charLimitInfo(platform, text),
+    mediaRequired,
+    settingsRequired,
+    // Only where it decides something now: media is required, or attached.
+    platformMediaRules: mediaTable && (mediaRequired || mediaUrls.length) ? mediaTable : null,
+    derivedTitle: derivedTitleNotice(platform, text, hasExplicitTitle),
+    mentions,
+    blocked: Boolean(mediaRequired || settingsRequired || mentions?.blocksPublish),
+  };
+}
