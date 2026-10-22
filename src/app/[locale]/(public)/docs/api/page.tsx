@@ -35,6 +35,7 @@ const ENDPOINTS = [
   { key: 'get', method: 'GET', path: '/v1/posts/{id}', href: '/docs/api/get-post' },
   { key: 'list', method: 'GET', path: '/v1/posts', href: '/docs/api/list-posts' },
   { key: 'update', method: 'PATCH', path: '/v1/posts/{id}', href: '/docs/api/update-post' },
+  { key: 'postMedia', method: 'PUT', path: '/v1/posts/{id}/media', href: '/docs/api/update-post' },
   { key: 'delete', method: 'DELETE', path: '/v1/posts/{id}', href: '/docs/api/delete-post' },
   { key: 'accounts', method: 'GET', path: '/v1/accounts', href: '/docs/api/list-accounts' },
   { key: 'account', method: 'GET', path: '/v1/accounts/{id}', href: '/docs/api/get-account' },

@@ -6,7 +6,7 @@ import { CodeTabs } from '@/components/docs/code-tabs'
 import { ApiDocsFrame, docsPageMetadata, bodySamples } from '@/components/docs/api-docs'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts'
 
-/** `PATCH /api/v1/posts/{id}`. */
+/** `PATCH /api/v1/posts/{id}` and `PUT /api/v1/posts/{id}/media`. */
 export const revalidate = 3600
 
 const HREF = '/docs/api/update-post'
@@ -79,6 +79,24 @@ export default async function UpdatePostPage({ params }: { params: Promise<{ loc
   "post": { "object": "post", "id": "pQ7x...", "status": "scheduled", ... }
 }`}</Pre>
           <Callout>{renderInlineCode(t('pages.update.refusalsBody'))}</Callout>
+        </>
+      ),
+    },
+    {
+      id: 'media',
+      title: t('pages.update.mediaTitle'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('pages.update.mediaBody'))}</P>
+          <CodeTabs
+            samples={bodySamples(
+              'PUT',
+              '/posts/pQ7x.../media',
+              { media: ['https://firebasestorage.googleapis.com/v0/b/.../o/workspaces%2Fws_...%2Fmedia%2Fcover.jpg?alt=media'] },
+              'post',
+            )}
+          />
+          <P>{renderInlineCode(t('pages.update.mediaResponseBody'))}</P>
         </>
       ),
     },

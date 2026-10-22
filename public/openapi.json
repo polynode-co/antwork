@@ -1573,6 +1573,149 @@
         }
       }
     },
+    "/posts/{postId}/media": {
+      "put": {
+        "operationId": "setPostMedia",
+        "summary": "Set a post's media, in order.",
+        "description": "The post's media becomes exactly `media`: reorder, trim, or `[]` to clear it. Each file must be in this workspace's media library; one already on the post is always accepted. Sending the same list twice changes nothing, so no Idempotency-Key is read.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/update-post",
+        "x-antwork-scope": "media",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/update-post"
+        },
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "description": "A post id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostMedia"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The post with its new media.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_media`, `media_not_in_library`.",
+            "x-error-codes": [
+              "invalid_body",
+              "invalid_media",
+              "media_not_in_library"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`.",
+            "x-error-codes": [
+              "post_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`.",
+            "x-error-codes": [
+              "post_already_published",
+              "post_not_editable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces": {
       "get": {
         "operationId": "listWorkspaces",
@@ -2993,6 +3136,22 @@
               "null"
             ],
             "description": "Pass as `cursor` for the next page; null on the last."
+          }
+        }
+      },
+      "PostMedia": {
+        "type": "object",
+        "required": [
+          "media"
+        ],
+        "properties": {
+          "media": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string"
+            },
+            "description": "Media URLs from this workspace's library, in order. `[]` clears them."
           }
         }
       },

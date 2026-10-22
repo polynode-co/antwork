@@ -154,6 +154,13 @@ export const schemas: { [name: string]: JsonSchema } = {
       status: { const: 'draft', description: 'Move a scheduled post back to draft (its queued publish is cancelled).' },
     },
   },
+  PostMedia: {
+    type: 'object',
+    required: ['media'],
+    properties: {
+      media: { type: 'array', maxItems: 20, items: { type: 'string' }, description: "Media URLs from this workspace's library, in order. `[]` clears them." },
+    },
+  },
   PostDeleted: {
     type: 'object',
     required: ['object', 'id', 'softDeleted'],

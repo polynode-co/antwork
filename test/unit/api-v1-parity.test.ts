@@ -171,6 +171,8 @@ import { findLinkedInCompany } from '@/lib/platforms/linkedin/companies'
 import { ENGINE_TO_PUBLIC, publicRefusalCode } from '@/lib/api-v1/refusal-codes'
 import { POST as updateRoute } from '@/app/api/internal/workspace/[workspaceId]/update-post/route'
 import { PATCH as v1Patch } from '@/app/api/v1/posts/[postId]/route'
+import { POST as postMediaRoute } from '@/app/api/internal/workspace/[workspaceId]/post-media/route'
+import { PUT as v1PutMedia } from '@/app/api/v1/posts/[postId]/media/route'
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 import { PostingGuardRefusal } from '@/lib/posts/posting-guards'
@@ -670,5 +672,56 @@ describe('MCP edits and PATCH /api/v1/posts/{id} agree', () => {
     expect(readiness.characterCount).toBe(mcp.characterCount)
     expect(readiness.characterLimit).toBe(mcp.characterLimit ?? null)
     expect(readiness.overLimit).toBe(mcp.overLimit === true)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Media: MCP `attach_media` (the internal `post-media` route, replace mode) and
+// PUT /api/v1/posts/{id}/media
+// ---------------------------------------------------------------------------
+
+describe('MCP attach_media and PUT /api/v1/posts/{id}/media agree', () => {
+  const OUTSIDE = 'https://cdn.example.com/elsewhere.jpg'
+  const LIBRARY_VIDEO = 'https://cdn.example.com/media/clip1'
+
+  const MEDIA_CASES: Array<{ name: string; post: Doc; media: string[]; expect: string | null }> = [
+    { name: 'a library photo on Instagram', post: { accountId: 'acc_ig' }, media: [PHOTO], expect: null },
+    { name: 'a library video without an extension', post: { accountId: 'acc_tt' }, media: [LIBRARY_VIDEO], expect: null },
+    { name: 'reordered and trimmed', post: { accountId: 'acc_x', content: { text: 't', mediaUrls: [LIBRARY_VIDEO, PHOTO] } }, media: [PHOTO], expect: null },
+    { name: 'cleared', post: { accountId: 'acc_x', content: { text: 't', mediaUrls: [PHOTO] } }, media: [], expect: null },
+    { name: 'a file outside the library', post: { accountId: 'acc_ig' }, media: [OUTSIDE], expect: 'media_not_in_library' },
+  ]
+
+  it.each(MEDIA_CASES.map((c) => [c.name, c] as const))('%s', async (_name, c) => {
+    const template = clone(seedPost('p1', JSON.parse(JSON.stringify(c.post))))
+    const mcpRes = await postMediaRoute(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { json: async () => ({ actorId: OWNER, postIds: ['p1'], mediaUrls: c.media, mode: 'replace' }) } as any,
+      { params: Promise.resolve({ workspaceId: WID }) },
+    )
+    const mcp = (await mcpRes.json()) as Doc
+    const mcpPost = shape(clone(posts.get('p1')))
+
+    posts.clear()
+    posts.set('p1', clone(template))
+    const apiRes = await v1PutMedia(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { json: async () => ({ media: c.media }), headers: new Headers() } as any,
+      { params: Promise.resolve({ postId: 'p1' }) },
+    )
+    const api = (await apiRes.json()) as Doc
+    const apiPost = shape(clone(posts.get('p1')))
+
+    if (c.expect === null) {
+      expect(mcp.attached).toEqual(['p1'])
+      expect(apiRes.status).toBe(200)
+      expect(api.mediaUrls).toEqual(c.media)
+      // The platform's media rule on the resulting list: a blocker on one side is one on the other.
+      expect(Boolean((mcp.publishBlockers as Doc)?.p1)).toBe((api.readiness as Doc).mediaRequired === true)
+    } else {
+      expect(mcp.error).toBe(c.expect)
+      expect((api.error as Doc).code).toBe(c.expect)
+    }
+    expect(apiPost).toEqual(mcpPost)
   })
 })

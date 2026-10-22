@@ -242,7 +242,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "Replace or reorder an existing post's media",
     web: ok('PUT /api/posts/update', 'src/components/workspace/compose/sortable-media-item.tsx'),
     mcp: ok('attach_media', 'add_media'),
-    api: missing('No media edit on an existing post yet: PUT /api/v1/posts/{id}/media is next (plan A4b).'),
+    api: okNote('`{media: [...]}` sets the exact list (`attachMedia` replace, as MCP `attach_media`); library files only.', 'PUT /api/v1/posts/[postId]/media'),
   },
   {
     id: 'media_list',

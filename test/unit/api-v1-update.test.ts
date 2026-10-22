@@ -1,6 +1,7 @@
 /**
- * `PATCH /api/v1/posts/{id}`: the route's own decisions. The engine behind it
- * (`prepareEdit`, `updatePost`) is mocked here; `api-v1-parity.test.ts` runs it for real and
+ * `PATCH /api/v1/posts/{id}` and `PUT /api/v1/posts/{id}/media`: the route's
+ * own decisions. The engine behind them (`prepareEdit`, `updatePost`,
+ * `attachMedia`) is mocked here; `api-v1-parity.test.ts` runs it for real and
  * holds it equal to MCP `update_post`.
  *
  * What is the route's: the key and its scopes (`publish` only when a scheduled
@@ -11,9 +12,11 @@
  */
 
 import { PATCH } from '@/app/api/v1/posts/[postId]/route'
+import { PUT } from '@/app/api/v1/posts/[postId]/media/route'
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate'
 import { prepareEdit, createEditBoard } from '@/lib/posts/edit-input'
 import { updatePost } from '@/lib/posts/update-post'
+import { attachMedia } from '@/lib/posts/attach-media'
 import { withIdempotency } from '@/lib/api-v1/idempotency'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 import { reportServerError } from '@/lib/server-error-reporting'
@@ -25,6 +28,7 @@ jest.mock('@/lib/posts/update-post', () => ({
   ...jest.requireActual('@/lib/posts/update-post'),
   updatePost: jest.fn(),
 }))
+jest.mock('@/lib/posts/attach-media', () => ({ attachMedia: jest.fn() }))
 jest.mock('@/lib/api-v1/post-result', () => ({
   postDetail: jest.fn(async (id: string, data: Record<string, unknown>) => ({ object: 'post', id, status: data.status, readiness: null })),
 }))
@@ -52,6 +56,7 @@ const auth = authenticateApiV1 as jest.Mock
 const prepare = prepareEdit as jest.Mock
 const board = createEditBoard as jest.Mock
 const update = updatePost as jest.Mock
+const attach = attachMedia as jest.Mock
 
 const RATE = {
   allowed: true, limit: 10000, remaining: 9999,
@@ -76,6 +81,7 @@ function request(body: unknown, headers: Record<string, string> = {}) {
 }
 const patch = (body: unknown, id = 'p1', headers?: Record<string, string>) =>
   PATCH(request(body, headers), { params: Promise.resolve({ postId: id }) })
+const put = (body: unknown, id = 'p1') => PUT(request(body), { params: Promise.resolve({ postId: id }) })
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -84,6 +90,7 @@ beforeEach(() => {
   prepare.mockResolvedValue(PREPARED)
   board.mockImplementation(async (_ctx: unknown, edit: unknown) => ({ ok: true, edit }))
   update.mockResolvedValue({ ok: true, postId: 'p1', committed: false })
+  attach.mockResolvedValue({ ok: true, attached: ['p1'], notAttached: [], publishBlockers: {} })
 })
 
 describe('PATCH /api/v1/posts/{id}', () => {
@@ -266,5 +273,61 @@ describe('PATCH /api/v1/posts/{id}', () => {
     prepare.mockResolvedValueOnce({ ok: false, kind: 'account', refusal: { error: 'account_unresolved', message: 'x' } })
     await patch({ accountId: 'acc-off' })
     expect(withIdempotency).not.toHaveBeenCalled()
+  })
+})
+
+describe('PUT /api/v1/posts/{id}/media', () => {
+  const URL_A = 'https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws-1%2Fmedia%2Fa.jpg?alt=media'
+
+  it('asks for the `media` scope', async () => {
+    await put({ media: [] })
+    expect(auth).toHaveBeenCalledWith(expect.anything(), { scope: 'media' })
+  })
+
+  it("sets the post's exact list through attachMedia in replace mode", async () => {
+    const res = await put({ media: [URL_A] })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('X-RateLimit-Remaining')).toBe('9999')
+    expect(attach).toHaveBeenCalledWith({ postIds: ['p1'], urls: [URL_A], mode: 'replace', actorId: 'user-1', workspaceId: 'ws-1' })
+    expect(await res.json()).toMatchObject({ object: 'post', id: 'p1' })
+  })
+
+  it('relays the Instagram originality warning', async () => {
+    attach.mockResolvedValueOnce({ ok: true, attached: ['p1'], notAttached: [], publishBlockers: {}, originalityWarning: { message: 'reposted', reusedIn: [] } })
+    expect(await (await put({ media: [URL_A] })).json()).toMatchObject({ originalityWarning: { message: 'reposted' } })
+  })
+
+  it.each([
+    ['no body', null, 'invalid_body'],
+    ['media missing', {}, 'invalid_media'],
+    ['media not strings', { media: [1] }, 'invalid_media'],
+    ['too many files', { media: Array.from({ length: 21 }, (_, i) => `${URL_A}&i=${i}`) }, 'invalid_media'],
+  ])('refuses %s', async (_label, body, code) => {
+    const res = await put(body)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error.code).toBe(code)
+    expect(attach).not.toHaveBeenCalled()
+  })
+
+  it("is 404 for another owner's post and 409 once published", async () => {
+    docs = { p1: post({ ownerId: 'someone-else' }), live: post({ status: 'published' }) }
+    expect((await put({ media: [] })).status).toBe(404)
+    const res = await put({ media: [] }, 'live')
+    expect(res.status).toBe(409)
+    expect((await res.json()).error.code).toBe('post_already_published')
+  })
+
+  it('refuses a file outside the library', async () => {
+    attach.mockResolvedValueOnce({ ok: false, refusal: { error: 'media_not_in_library', message: 'm', notInLibrary: ['https://x.example/a.jpg'] } })
+    const res = await put({ media: ['https://x.example/a.jpg'] })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatchObject({ code: 'media_not_in_library', param: 'media' })
+  })
+
+  it('maps a target attachMedia did not write', async () => {
+    attach.mockResolvedValueOnce({ ok: true, attached: [], notAttached: [{ postId: 'p1', reason: 'post_already_published', message: 'live' }], publishBlockers: {} })
+    expect((await put({ media: [] })).status).toBe(409)
+    attach.mockResolvedValueOnce({ ok: true, attached: [], notAttached: [{ postId: 'p1', reason: 'attach_failed', message: 'x' }], publishBlockers: {} })
+    expect((await put({ media: [] })).status).toBe(500)
   })
 })

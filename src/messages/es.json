@@ -9292,7 +9292,7 @@
       },
       "apiUpdate": {
         "name": "Editar una publicación",
-        "lede": "Cambia un borrador, una publicación programada o una fallida: texto, hashtags, cuenta, ajustes y hora.",
+        "lede": "Cambia un borrador, una publicación programada o una fallida: texto, hashtags, cuenta, ajustes, hora y medios.",
         "meta": "PATCH /v1/posts/{id}"
       },
       "apiDelete": {
@@ -9849,6 +9849,7 @@
         "get": "Una publicación y qué fue de ella.",
         "list": "Todas tus publicaciones, de la más reciente a la más antigua.",
         "update": "Cambia el texto, los hashtags, la cuenta, los ajustes o la hora de una publicación.",
+        "postMedia": "Fija los medios de una publicación, en orden.",
         "delete": "Cancela o elimina una publicación y, si quieres, también la publicada.",
         "accounts": "Tus cuentas conectadas y sus ids.",
         "workspaces": "Tus espacios de trabajo y sus ids.",
@@ -9963,7 +9964,7 @@
       },
       "update": {
         "subtitle": "Cambia un borrador, una publicación programada o una fallida igual que lo hacen el editor y las herramientas MCP.",
-        "description": "PATCH /api/v1/posts/{id}: edita el texto, los hashtags, la cuenta, los ajustes de plataforma y la programación de una publicación de Antwork.",
+        "description": "PATCH /api/v1/posts/{id} y PUT /api/v1/posts/{id}/media: edita el texto, los hashtags, la cuenta, los ajustes de plataforma, la programación y los medios de una publicación de Antwork.",
         "intro": "`PATCH /api/v1/posts/{id}` cambia solo los campos que envías. El texto y los hashtags se sustituyen y los medios y etiquetas de la publicación se mantienen; `options` se combina ajuste a ajuste. Una publicación ya publicada no se puede editar (`409 post_already_published`): el cambio no llegaría a la publicación en vivo.",
         "fields": {
           "text": "El texto nuevo. Los hashtags que ya incluya se mantienen.",
@@ -9976,7 +9977,10 @@
         },
         "scopeBody": "Necesita el permiso `write`, y también `publish` cuando la edición mueve una publicación programada a otra hora, porque eso la vuelve a comprometer contra tu plan, el tope diario y las protecciones de publicación. La misma regla que la herramienta MCP `update_post`. Envía una `Idempotency-Key`: una petición repetida con `newBoardName` no debe crear un segundo tablero.",
         "responseBody": "`200` con la publicación tal como quedó guardada: la misma forma que `GET /api/v1/posts/{id}`, con `readiness` y los enlaces al editor, más `pinterestBoardCreated` si se creó un tablero. Un argumento rechazado o una regla de la plataforma (`text_too_long`, `media_required`…) es un `400` y no se escribe nada. Cuando el plan o la cuenta no tiene hueco a la nueva hora (`quota_exceeded`, `daily_cap_reached`, `duplicate_post`…), la respuesta es un `409`, la edición SÍ se guarda y la publicación mantiene su hora anterior; `post` la trae tal como está.",
-        "refusalsBody": "Los motivos son los mismos que `POST /api/v1/posts` da por destino, así que un mismo manejador sirve para ambos. Consulta Errores para la lista completa."
+        "refusalsBody": "Los motivos son los mismos que `POST /api/v1/posts` da por destino, así que un mismo manejador sirve para ambos. Consulta Errores para la lista completa.",
+        "mediaTitle": "Fijar los medios",
+        "mediaBody": "`PUT /api/v1/posts/{id}/media` con `{\"media\": [...]}` deja los medios de la publicación exactamente en esa lista y en ese orden: reordénalos, quita alguno o envía `[]` para vaciarlos. Cada archivo debe estar en la biblioteca de medios del espacio de trabajo (si no, `media_not_in_library`); un archivo que ya está en la publicación siempre se acepta. Necesita el permiso `media`. Enviar la misma lista dos veces no cambia nada, así que no hace falta Idempotency-Key.",
+        "mediaResponseBody": "`200` con la publicación; su `readiness` dice si ya se cumple la regla de medios de la plataforma. En Instagram, `originalityWarning` lista las otras publicaciones de la cuenta que ya llevaban el mismo archivo: Instagram muestra a menos gente los medios repetidos."
       }
     }
   },
