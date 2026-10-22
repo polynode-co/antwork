@@ -8,7 +8,8 @@ import { raisedClass } from '@/components/ui/raised-button'
 import { ComposePreviewCard } from '@/components/workspace/compose/compose-preview-card'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs'
-import { suggestedTimes } from '@/lib/compose/suggested-times'
+import type { SuggestedTime } from '@/lib/compose/suggested-times'
+import { suggestionReason } from './suggested-time-chips'
 import { cn } from '@/lib/utils'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 
@@ -167,7 +168,7 @@ const toISODate = (d: Date) =>
 export function MobileScheduleSheet({
   open,
   onOpenChange,
-  posts,
+  suggestions,
   scheduledDate,
   scheduledTime,
   onDateChange,
@@ -176,7 +177,8 @@ export function MobileScheduleSheet({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  posts: ScheduledPost[]
+  /** The suggested times, computed by the canvas (best times when the account is known). */
+  suggestions: SuggestedTime[]
   scheduledDate: string
   scheduledTime: string
   onDateChange: (date: string) => void
@@ -191,7 +193,7 @@ export function MobileScheduleSheet({
     () => Array.from({ length: 4 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)),
     [now]
   )
-  const times = React.useMemo(() => suggestedTimes(posts), [posts])
+  const times = suggestions
   const [customTime, setCustomTime] = React.useState(false)
   // The sheet stays open until the schedule request returns, so without this
   // its button kept taking taps: three on 2026-10-16 scheduled one reel three
@@ -293,7 +295,7 @@ export function MobileScheduleSheet({
                 >
                   <span className="font-ibm-plex text-[18px] font-bold text-ink tabular-nums">{s.time}</span>
                   <span className="flex-1 font-sans text-[12.5px] text-ink-soft">
-                    {s.basis === 'yours' ? t('yourBest', { lift: (s.lift ?? 1).toFixed(1) }) : t('commonTime')}
+                    {suggestionReason(s, t)}
                   </span>
                   {on && <CheckCircle2 className="w-[18px] h-[18px] text-flame" aria-hidden />}
                 </button>

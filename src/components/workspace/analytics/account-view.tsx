@@ -15,6 +15,7 @@ import { AccountPostsTable } from './account-posts-table'
 import { AllMetrics, HistoryChart, MetricStrip, useSourceLine, type AccountMetric } from './account-history'
 import { AnalyticsPanel, formatChange, formatSigned, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
 import { SlotHeatmapPanel } from './slot-heatmap'
+import { BestTimePanel } from './best-time-panel'
 
 /**
  * One account on its own: every metric its platform reports, each one's
@@ -145,6 +146,7 @@ export function AccountView({
           className="w-full lg:w-[420px] lg:shrink-0"
         />
       </div>
+      <BestTimePanel workspaceId={workspaceId} accountId={account.id} />
       <AccountPostsTable
         rows={rows}
         fields={fields}

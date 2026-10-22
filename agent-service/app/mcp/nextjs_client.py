@@ -194,6 +194,12 @@ def find_linkedin_company(workspace_id: str, account_id: str, company: str) -> d
     return _call(url, {"accountId": account_id, "company": company})
 
 
+def best_times(workspace_id: str, account_ids: list[str]) -> dict[str, Any]:
+    """Best times to post per account, from the Next.js engine (src/lib/best-times)."""
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/best-times"
+    return _call(url, {"accountIds": account_ids})
+
+
 def create_pinterest_board(workspace_id: str, account_id: str, name: str) -> dict[str, Any]:
     """Create a board on a Pinterest account through Next.js.
 

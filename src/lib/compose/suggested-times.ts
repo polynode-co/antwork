@@ -1,5 +1,6 @@
 import type { ScheduledPost } from '@/types/database'
 import { postPerformance } from '@/lib/home/insights'
+import { rankValue, type BestTimes } from '@/lib/best-times/engine'
 
 /**
  * Times to offer in the phone schedule sheet, best first.
@@ -16,7 +17,8 @@ import { postPerformance } from '@/lib/home/insights'
 export interface SuggestedTime {
   /** "HH:mm", the format the compose page's `scheduledTime` uses. */
   time: string
-  basis: 'yours' | 'common'
+  /** Your own posts; the pooled Antwork benchmark; or the published study / a plain common time. */
+  basis: 'yours' | 'antwork' | 'common'
   /** How many times the usual rate, for `yours`. */
   lift?: number
 }
@@ -48,6 +50,34 @@ export function suggestedTimes(posts: ScheduledPost[], limit = 3): SuggestedTime
     if (!out.some((s) => s.time.slice(0, 2) === time.slice(0, 2))) out.push({ time, basis: 'common' })
   }
   return out
+}
+
+/**
+ * The suggestions for one account from its best times (lib/best-times): the
+ * best hours on the chosen date's weekday (tomorrow when none is chosen),
+ * best first. Supersedes `suggestedTimes` wherever the account is known.
+ */
+export function suggestedTimesFromBest(best: BestTimes, date?: string, limit = 3): SuggestedTime[] {
+  const day = weekdayOf(date || tomorrowISODate())
+  const dayScore = best.days[day]?.score ?? 1
+  return [...best.hours]
+    .sort((a, b) => rankValue(b, best.basedOnPosts) - rankValue(a, best.basedOnPosts))
+    .slice(0, limit)
+    .map((h) => {
+      const lift = h.score * dayScore
+      return {
+        time: `${String(h.index).padStart(2, '0')}:00`,
+        basis: h.basis,
+        ...(h.basis !== 'common' && lift >= MIN_LIFT ? { lift } : {}),
+      }
+    })
+    .sort((a, b) => a.time.localeCompare(b.time))
+}
+
+/** 0 = Monday, for a "YYYY-MM-DD" date. */
+function weekdayOf(date: string): number {
+  const [y, m, d] = date.split('-').map(Number)
+  return (new Date(y, (m ?? 1) - 1, d ?? 1).getDay() + 6) % 7
 }
 
 /** "YYYY-MM-DD" for tomorrow, in the viewer's timezone (the format `scheduledDate` uses). */

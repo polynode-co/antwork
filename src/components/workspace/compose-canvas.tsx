@@ -26,7 +26,8 @@ import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { composeFocusAction, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
-import { suggestedTimes as suggestTimes } from '@/lib/compose/suggested-times'
+import { suggestedTimes as suggestTimes, suggestedTimesFromBest } from '@/lib/compose/suggested-times'
+import { useBestTimes } from '@/hooks/use-best-times'
 import {
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -1106,8 +1107,14 @@ export function ComposeCanvas({
     onFocusHandled?.(focusRequest.target, action !== null)
   }, [focusRequest, mode, isMobileDevice, isReadOnly, draftPost?.accountId, onPublishModeChange, onSchedule, onFocusHandled])
 
-  // The phone sheet's suggested times, for the desktop date picker too.
-  const suggestedTimes = React.useMemo(() => suggestTimes(scheduledPosts), [scheduledPosts])
+  // The phone sheet's suggested times, for the desktop date picker too: the
+  // first chosen account's best times (lib/best-times) on the chosen day,
+  // else the workspace-wide reading.
+  const bestTimes = useBestTimes(workspaceId, mode === 'compose' ? editPlatforms[0] : undefined)
+  const suggestedTimes = React.useMemo(
+    () => (bestTimes ? suggestedTimesFromBest(bestTimes, scheduledDate) : suggestTimes(scheduledPosts)),
+    [bestTimes, scheduledDate, scheduledPosts],
+  )
 
   const uploadPhoneFiles = React.useCallback(
     async (files: File[]) => {
@@ -1728,7 +1735,7 @@ export function ComposeCanvas({
             <MobileScheduleSheet
               open={scheduleSheetOpen}
               onOpenChange={setScheduleSheetOpen}
-              posts={scheduledPosts}
+              suggestions={suggestedTimes}
               scheduledDate={scheduledDate ?? ''}
               scheduledTime={scheduledTime ?? ''}
               onDateChange={onScheduledDateChange}
