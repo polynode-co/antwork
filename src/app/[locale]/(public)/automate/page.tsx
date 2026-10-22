@@ -5,14 +5,10 @@ import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/li
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { ArrowRight, ArrowUpRight, Plug } from 'lucide-react'
-import { Link } from '@/i18n/routing'
-import { cn } from '@/lib/utils'
 import {
   AutomateHero,
   ContextBar,
   GUTTER,
-  Mark,
   OnwardLinks,
   Section,
 } from '@/components/automate/automate-chrome'
@@ -118,12 +114,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       href: `/automate/${automationSlug(id)}`,
     }
   })
-  // Claude and ChatGPT are the best-known clients, so they
-  // lead; the rest keep the matrix order.
-  const FEATURED = ['claude-desktop', 'chatgpt']
-  const featured = FEATURED.flatMap((id) => clients.filter((c) => c.id === id))
-  const rest = clients.filter((c) => !FEATURED.includes(c.id))
-
   return (
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
@@ -165,69 +155,24 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         }
       />
 
-      {/* Client grid, "C — Featured cells" in antwork.pen (2026-10-22). The
-          two clients that bring the traffic lead with a sentence each; the
-          rest share one ruled grid, and its last cell points any other MCP
-          client at the docs instead of leaving the slot empty. */}
-      <Section id="clients" title={t.clientsTitle} meta={t.counts(clients.length, platformCount)}>
-        <div className="flex flex-col gap-px border border-rule bg-rule">
-          <div className="grid grid-cols-1 gap-px md:grid-cols-2">
-            {featured.map((c) => (
-              <Link
-                key={c.id}
-                href={c.href as never}
-                className="group flex flex-col gap-4 bg-paper p-6 transition-colors hover:bg-flame-tint md:p-7"
-              >
-                <span className="flex items-center gap-4">
-                  <Mark mark={c.mark} label={c.name} size="lg" />
-                  <span className="flex flex-col gap-1">
-                    <span className="font-sans text-[22px] font-bold leading-tight tracking-[-0.01em] text-ink">{c.name}</span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8C857D]">
-                      {t.chatApp} · {t.installKind[c.installKind]}
-                    </span>
-                  </span>
-                </span>
-                <span className="max-w-[440px] font-sans text-[14.5px] leading-[1.55] text-ink-soft">{t.featured[c.id]}</span>
-                <span className="mt-auto inline-flex items-center gap-2 font-sans text-[14px] font-semibold text-flame">
-                  {t.connect(c.name)}
-                  <ArrowRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </Link>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-px lg:grid-cols-5">
-            {[...rest, { id: 'any', name: t.anyClient, mark: null, installKind: 'url', href: '/docs/mcp' }].map((c) => (
-              <Link
-                key={c.id}
-                href={c.href as never}
-                className={cn(
-                  'group flex min-h-[132px] flex-col justify-between gap-4 p-5 transition-colors hover:bg-white',
-                  c.id === 'any' ? 'bg-band' : 'bg-paper'
-                )}
-              >
-                <span className="flex items-start justify-between">
-                  {c.id !== 'any' ? (
-                    <Mark mark={c.mark} label={c.name} size="md" />
-                  ) : (
-                    <span className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[3px] border border-[#D8D3C9]">
-                      <Plug aria-hidden className="h-4 w-4 text-ink-soft" />
-                    </span>
-                  )}
-                  <ArrowUpRight aria-hidden className="h-4 w-4 text-[#B8B2AA] transition-colors group-hover:text-ink" />
-                </span>
-                <span className="flex flex-col gap-1">
-                  <span className="font-sans text-[15.5px] font-semibold text-ink">{c.name}</span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8C857D]">
-                    {c.id === 'any' ? t.anyClientLine : t.installKind[c.installKind]}
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
+      {/* Agents × networks through Antwork ("A — Switchboard" on desktop,
+          "C — Sentence builder" on phones, antwork.pen 2026-10-22). It replaced
+          the per-platform limits grid: limits matter while drafting, and
+          Antwork enforces them then; a reader of this hub is still choosing a
+          pair. Every pick lands on that pair's guide or the agent's page. It
+          also replaced the agents grid that opened the page, which listed the
+          same eleven clients a second time. */}
+      <Section id="clients" title={t.routesTitle} meta={t.counts(clients.length, platformCount)}>
+        <AgentNetworkSwitchboard
+          locale={l}
+          agents={clients.map((c) => ({ id: c.id, name: c.name, mark: c.mark, installKind: c.installKind, href: c.href }))}
+          networks={platforms.map((p) => ({ slug: p.slug, name: p.name, mark: p.mark, href: p.href, detail: p.detail }))}
+          guides={AUTOMATION_LEAF_PAGES.map((g) => `${g.client}:${g.platform}`)}
+          initial={{ agent: 'claude-desktop', network: 'instagram' }}
+        />
       </Section>
 
-      {/* What you can ask for. The client grid above says which assistants
+      {/* What you can ask for. The switchboard above says which assistants
           work; this says what the job actually looks like once one is
           connected, which is the question the grid cannot answer. */}
       <Section title={t.asksTitle} intro={t.asksIntro}>
@@ -244,21 +189,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
             </article>
           ))}
         </div>
-      </Section>
-
-      {/* Agents × networks through Antwork ("A — Switchboard" on desktop,
-          "C — Sentence builder" on phones, antwork.pen 2026-10-22). It replaced
-          the per-platform limits grid: limits matter while drafting, and
-          Antwork enforces them then; a reader of this hub is still choosing a
-          pair. Every pick lands on that pair's guide or the agent's page. */}
-      <Section title={t.routesTitle} meta={t.counts(clients.length, platformCount)}>
-        <AgentNetworkSwitchboard
-          locale={l}
-          agents={clients.map((c) => ({ id: c.id, name: c.name, mark: c.mark, installKind: c.installKind, href: c.href }))}
-          networks={platforms.map((p) => ({ slug: p.slug, name: p.name, mark: p.mark, href: p.href, detail: p.detail }))}
-          guides={AUTOMATION_LEAF_PAGES.map((g) => `${g.client}:${g.platform}`)}
-          initial={{ agent: 'claude-desktop', network: 'instagram' }}
-        />
       </Section>
 
       <OnwardLinks
@@ -299,13 +229,12 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
 const LABELS = {
   en: {
     eyebrow: 'Automate',
-    clientsTitle: 'Every assistant that can drive it.',
     chipClients: 'Clients',
     chipPlatforms: 'Platforms',
     chipKeys: 'API keys',
     chipStart: 'To start',
     chipStartValue: 'free',
-    heroSecondary: 'See the clients',
+    heroSecondary: 'Pick your AI',
     h1a: 'Automate your socials from',
     h1b: 'the AI you already use',
     lede: 'Antwork connects over MCP, so drafting, scheduling and publishing happen in the assistant you already work in. One consent screen, no API key, and the same nine platforms whichever one you pick.',
@@ -315,14 +244,6 @@ const LABELS = {
       paste: 'One value to paste',
       deeplink: 'One click',
     } as Record<string, string>,
-    chatApp: 'Chat app',
-    featured: {
-      'claude-desktop': 'Add Antwork as a connector, then ask Claude to plan, draft and schedule your week.',
-      chatgpt: 'Turn on the Antwork app and ChatGPT drafts and posts for you, once you approve each post.',
-    } as Record<string, string>,
-    connect: (name: string) => `Connect ${name}`,
-    anyClient: 'Any MCP client',
-    anyClientLine: 'One URL · docs',
     asksTitle: 'What the job looks like once it is connected.',
     asksIntro:
       'Antwork does not add a chat box, a calendar view or a second inbox to your day. It adds tools your assistant can call, so the work happens in the conversation you were already having. These are the asks that carry most of it.',
@@ -360,13 +281,12 @@ const LABELS = {
   },
   es: {
     eyebrow: 'Automatiza',
-    clientsTitle: 'Los asistentes que pueden manejarlo.',
     chipClients: 'Clientes',
     chipPlatforms: 'Plataformas',
     chipKeys: 'Claves API',
     chipStart: 'Empezar',
     chipStartValue: 'gratis',
-    heroSecondary: 'Ver los clientes',
+    heroSecondary: 'Elige tu IA',
     h1a: 'Automatiza tus redes desde',
     h1b: 'la IA que ya usas',
     lede: 'Antwork se conecta por MCP, así que redactar, programar y publicar ocurre en el asistente en el que ya trabajas. Una pantalla de consentimiento, sin claves de API, y las mismas nueve plataformas elijas el que elijas.',
@@ -376,14 +296,6 @@ const LABELS = {
       paste: 'Un valor que pegar',
       deeplink: 'Un clic',
     } as Record<string, string>,
-    chatApp: 'App de chat',
-    featured: {
-      'claude-desktop': 'A\u00f1ade Antwork como conector y pide a Claude que planifique, redacte y programe tu semana.',
-      chatgpt: 'Activa la app de Antwork y ChatGPT redacta y publica por ti, cuando apruebas cada publicaci\u00f3n.',
-    } as Record<string, string>,
-    connect: (name: string) => `Conecta ${name}`,
-    anyClient: 'Cualquier cliente MCP',
-    anyClientLine: 'Una URL · docs',
     asksTitle: 'C\u00f3mo es el trabajo una vez conectado.',
     asksIntro:
       'Antwork no a\u00f1ade un chat, un calendario ni una segunda bandeja a tu d\u00eda. A\u00f1ade herramientas que tu asistente puede llamar, as\u00ed que el trabajo ocurre en la conversaci\u00f3n que ya ten\u00edas. Estos son los encargos que se llevan la mayor parte.',

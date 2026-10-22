@@ -44,6 +44,7 @@ interface SwitchboardLabels {
     ask: (agent: string) => { title: string; body: string }
   }
   everyNetwork: string
+  everyAgent: string
 }
 
 const INSTALL = {
@@ -72,6 +73,7 @@ const LABELS: Record<'en' | 'es', SwitchboardLabels> = {
       ask: (a) => ({ title: 'Ask in the chat', body: `Ask ${a} to draft and schedule. You approve each post, Antwork publishes it.` }),
     },
     everyNetwork: 'Every network:',
+    everyAgent: 'Every AI:',
   },
   es: {
     agents: 'Tu IA',
@@ -93,6 +95,7 @@ const LABELS: Record<'en' | 'es', SwitchboardLabels> = {
       ask: (a) => ({ title: 'Pídelo en el chat', body: `Pide a ${a} que redacte y programe. Tú apruebas cada post, Antwork lo publica.` }),
     },
     everyNetwork: 'Todas las redes:',
+    everyAgent: 'Todas las IA:',
   },
 }
 
@@ -179,17 +182,25 @@ export function AgentNetworkSwitchboard({
         </div>
       </div>
 
-      {/* The picker only links the pair on screen; this keeps every network's
-          page one crawlable link from the hub, as the old grid did. */}
-      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#8C857D]">
-        <span>{labels.everyNetwork}</span>
-        {networks.map((n) => (
-          <Link key={n.slug} href={n.href as never} className="text-ink-soft underline-offset-4 hover:text-ink hover:underline">
-            {n.name}
-          </Link>
-        ))}
-      </p>
+      {/* The picker only links the pair on screen; these keep every agent's
+          and every network's page one crawlable link from the hub, as the
+          grids they replaced did. */}
+      <LinkLine label={labels.everyAgent} links={agents.map((a) => ({ key: a.id, href: a.href, name: a.name }))} />
+      <LinkLine label={labels.everyNetwork} links={networks.map((n) => ({ key: n.slug, href: n.href, name: n.name }))} />
     </div>
+  )
+}
+
+function LinkLine({ label, links }: { label: string; links: { key: string; href: string; name: string }[] }) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#8C857D]">
+      <span>{label}</span>
+      {links.map((l) => (
+        <Link key={l.key} href={l.href as never} className="text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+          {l.name}
+        </Link>
+      ))}
+    </p>
   )
 }
 
