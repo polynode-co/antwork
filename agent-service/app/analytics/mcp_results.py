@@ -128,6 +128,23 @@ _EXPECTED_CODES = frozenset(
         # `attach_media` given a URL outside the workspace's library (#1864).
         # The refusal names add_media(url=...), which imports it.
         "media_not_in_library",
+        # Draft input the model fixes and resends (create_post / create_campaign,
+        # through the Next.js drafts route or `_draft_one_post`): more than
+        # four versions, an Instagram tag that is not a username, a LinkedIn
+        # company tag on the wrong platform, missing from the text or unknown
+        # to LinkedIn, and TikTok settings, which only the account owner sets.
+        "too_many_variants",
+        "invalid_instagram_tag",
+        "linkedin_company_wrong_platform",
+        "linkedin_company_not_in_text",
+        "linkedin_company_invalid",
+        "linkedin_company_not_found",
+        # LinkedIn failing the Page lookup (its outage, a refused token); a
+        # failure of ours files its own $exception where it happens.
+        "linkedin_company_lookup_failed",
+        "tiktok_settings_need_the_creator",
+        # A Pinterest post scheduled with no board to pin to (createPosts).
+        "pinterest_board_required",
     }
 )
 

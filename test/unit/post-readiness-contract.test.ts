@@ -13,6 +13,10 @@
  * hand. If the Python changed on purpose, regenerate the fixture with
  * `MCP_WRITE_CONTRACT_CAPTURE=1 pytest tests/mcp/test_write_contract_capture.py`
  * (agent-service), then make this pass.
+ *
+ * The one exception is `EXPECTED_DIFFERENCES`: the five Python bugs PR 0
+ * found, fixed in the TS when the writes moved to Next.js. Each names its bug
+ * and its cases and states the new answer; the fixture keeps the Python's.
  */
 
 import { readFileSync } from 'fs';
@@ -26,7 +30,8 @@ jest.mock('@/lib/firebase-admin', () => ({
 
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { foldHashtagsForPlatform } from '@/lib/posts/fold-hashtags';
-import { draftLinks, postLinks } from '@/lib/posts/mcp-hints';
+import { derivedTitleMessage, draftLinks, postLinks, untaggedLinkedInMentionsMessage } from '@/lib/posts/mcp-hints';
+import { formatDuration } from '@/lib/platforms/common/video-metadata';
 import {
   assessPost,
   charLimitInfo,
@@ -156,10 +161,112 @@ const RUNNERS: Record<string, (a: Args) => unknown> = {
         phase: 'draft',
         workspaceId: contract.workspaceId,
         baseUrl: BASE,
+        lookups: recordingLookups({}).lookups,
         hasExplicitTitle: Boolean(a.hasExplicitTitle),
       }
     ),
 };
+
+/**
+ * Bug 3: a `video_too_long` sentence states the length the composer's way
+ * (`formatDuration`, half up: 190.5s reads "3:11", the Python said "3:10").
+ */
+function roundedLikeTheComposer(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(roundedLikeTheComposer);
+  if (!value || typeof value !== 'object') return value;
+  const out: Args = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, roundedLikeTheComposer(v)]));
+  if (out.error === 'video_too_long' && typeof out.durationSeconds === 'number') {
+    out.message = String(out.message).replace(/^This video is \S+ long/, `This video is ${formatDuration(out.durationSeconds)} long`);
+  }
+  return out;
+}
+
+const CLAPPER = '\u{1F3AC}';
+
+interface ExpectedDifference {
+  bug: string;
+  ids: string[];
+  expected: (python: unknown) => unknown;
+}
+
+const EXPECTED_DIFFERENCES: ExpectedDifference[] = [
+  {
+    bug: 'Bug 1: a draft classifies an extension-less URL from the library, as dispatch does, so a library video satisfies TikTok/YouTube',
+    ids: [
+      'draft_assessment/instagram/no_ext_video_in_library',
+      'draft_assessment/pinterest/no_ext_video_in_library',
+      'draft_assessment/tiktok/no_ext_video_in_library',
+      'draft_assessment/youtube/no_ext_video_in_library',
+    ],
+    expected: (python) => {
+      const p = python as Args;
+      return { ...p, mediaRequired: null, blocked: Boolean(p.settingsRequired || p.mentions?.blocksPublish) };
+    },
+  },
+  {
+    bug: 'Bug 3: video lengths round like the composer (formatDuration), not half to even',
+    ids: [
+      'check_media_for_publish/bluesky/video/over_cap_half_second',
+      'check_media_for_publish/facebook/video/over_cap_half_second',
+      'check_media_for_publish/instagram/video/over_cap_half_second',
+      'check_media_for_publish/linkedin/video/over_cap_half_second',
+      'check_media_for_publish/pinterest/video/over_cap_half_second',
+      'check_media_for_publish/threads/video/over_cap_half_second',
+      'check_media_for_publish/tiktok/video/over_cap_half_second',
+      'check_media_for_publish/x/video/over_cap_half_second',
+      'check_media_for_publish/youtube/video/over_cap_half_second',
+      'check_media_for_publish/instagram/image_and_video/over_cap_half_second',
+      'check_media_for_publish/linkedin/image_and_video/over_cap_half_second',
+      'check_media_for_publish/pinterest/image_and_video/over_cap_half_second',
+      'check_media_for_publish/threads/image_and_video/over_cap_half_second',
+      'check_media_for_publish/x/image_and_video/over_cap_half_second',
+      'publish_blockers/bluesky/video_over_cap_half_second',
+      'publish_blockers/facebook/video_over_cap_half_second',
+      'publish_blockers/instagram/video_over_cap_half_second',
+      'publish_blockers/linkedin/video_over_cap_half_second',
+      'publish_blockers/pinterest/video_over_cap_half_second',
+      'publish_blockers/threads/video_over_cap_half_second',
+      'publish_blockers/tiktok/video_over_cap_half_second',
+      'publish_blockers/x/video_over_cap_half_second',
+      'publish_blockers/youtube/video_over_cap_half_second',
+      'dispatch_guards/bluesky/video_over_cap_half_second',
+      'dispatch_guards/facebook/video_over_cap_half_second',
+      'dispatch_guards/instagram/video_over_cap_half_second',
+      'dispatch_guards/linkedin/video_over_cap_half_second',
+      'dispatch_guards/pinterest/video_over_cap_half_second',
+      'dispatch_guards/threads/video_over_cap_half_second',
+      'dispatch_guards/tiktok/video_over_cap_half_second',
+      'dispatch_guards/x/video_over_cap_half_second',
+      'dispatch_guards/youtube/video_over_cap_half_second',
+    ],
+    expected: roundedLikeTheComposer,
+  },
+  {
+    bug: "Bug 4: YouTube's derived title follows the composer (getDerivedTitleWarning: UTF-16 units, trim())",
+    ids: [
+      'derived_title_notice/youtube/emoji_100_code_points/derived',
+      'derived_title_notice/youtube/emoji_over_100/derived',
+    ],
+    expected: () => ({
+      titleLimit: 100,
+      derivedTitle: CLAPPER.repeat(50),
+      message: derivedTitleMessage('YouTube', 100, CLAPPER.repeat(50)),
+    }),
+  },
+  {
+    bug: 'Bug 5: a LinkedIn mention is tagged only by a whole alias, not a prefix (@alice is not AliceSmith)',
+    ids: [
+      'draft_mention_notice/linkedin/one_handle/matching_handle_prefix',
+      'draft_mention_notice/linkedin/two_handles/matching_handle_prefix',
+    ],
+    expected: (python) =>
+      python === null
+        ? { message: untaggedLinkedInMentionsMessage(['@alice']) }
+        : { message: untaggedLinkedInMentionsMessage(['@alice', '@bob.smith']) },
+  },
+];
+
+const differenceFor = (id: string) => EXPECTED_DIFFERENCES.find((d) => d.ids.includes(id));
 
 /** Through JSON, as a tool result travels: `undefined` drops, Maps never leak. */
 const asJson = (value: unknown) => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
@@ -186,7 +293,32 @@ describe('MCP write contract (Python → TypeScript)', () => {
   describe.each([...byFn.keys()])('%s', (fn) => {
     it.each(byFn.get(fn)!.map((c) => [c.id, c] as const))('%s', async (_id, c) => {
       const got = await RUNNERS[c.fn](expand(c.args) as Args);
-      expect(asJson(got)).toStrictEqual(c.expected);
+      const difference = differenceFor(c.id);
+      if (!difference) {
+        expect(asJson(got)).toStrictEqual(c.expected);
+        return;
+      }
+      const fixed = asJson(difference.expected(c.expected));
+      // The case really shows the bug: the Python answered otherwise.
+      expect(fixed).not.toStrictEqual(c.expected);
+      expect(asJson(got)).toStrictEqual(fixed);
     });
+  });
+
+  // No fixture case has empty text with stored hashtags, so it is stated here.
+  it('Bug 2: the empty-text check reads the text with its hashtags folded in, as it publishes', async () => {
+    const { lookups } = recordingLookups({});
+    const post = { id: 'p1', workspaceId: contract.workspaceId, platform: 'linkedin', text: '', hashtags: ['launch'] };
+    await expect(publishBlockers(post, lookups, BASE)).resolves.toBeNull();
+    // What the Python checked, the unfolded text, is still refused alone.
+    expect(checkTextForPublish('linkedin', '')).toMatchObject({ error: 'text_required' });
+    await expect(publishBlockers({ ...post, hashtags: [] }, lookups, BASE)).resolves.toMatchObject({
+      error: 'text_required',
+    });
+  });
+
+  it.each(EXPECTED_DIFFERENCES.map((d) => [d.bug, d] as const))('%s: every listed case is in the fixture', (_bug, d) => {
+    const ids = new Set(contract.cases.map((c) => c.id));
+    expect(d.ids.filter((id) => !ids.has(id))).toEqual([]);
   });
 });

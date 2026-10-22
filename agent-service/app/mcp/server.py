@@ -2942,6 +2942,14 @@ DRAFT_SAVED_NEXT_STEP = (
     "time) or publish it now (publish_post). Call either only after they say yes."
 )
 
+ACCOUNT_HEALTH_DRAFT_MESSAGE = (
+    "The target account needs to be reconnected before this draft "
+    "can be published. Share the reauthUrl from the warning with "
+    "the user, then wait for confirmation before calling "
+    "publish_post / schedule_post — both will refuse until the "
+    "account is healthy."
+)
+
 
 async def _draft_one_post(
     wid: str,
@@ -3186,18 +3194,191 @@ async def _draft_one_post(
 
         if needs_reconnect:
             result["accountHealthWarnings"] = needs_reconnect
-            result["accountHealthMessage"] = (
-                "The target account needs to be reconnected before this draft "
-                "can be published. Share the reauthUrl from the warning with "
-                "the user, then wait for confirmation before calling "
-                "publish_post / schedule_post — both will refuse until the "
-                "account is healthy."
-            )
+            result["accountHealthMessage"] = ACCOUNT_HEALTH_DRAFT_MESSAGE
 
         return result
     except Exception as e:
         logger.error("[MCP draft] Error: %s", e, exc_info=True)
         return {"error": "Failed to create post."}
+
+
+# Draft writes — `create_post`, its `variants` and `create_campaign` — go
+# through the Next.js `drafts` route (`createPosts`, with the checks of
+# `src/lib/posts/draft-input.ts` and the hints of `assessPost`) instead of
+# `_draft_one_post` above. OFF until that route is live on prd: the app and the
+# agent deploy independently, so an agent that switched first would get 404s.
+# The flip is its own one-line PR.
+DRAFT_WRITES_VIA_NEXT = False
+
+_DRAFT_FAILED = "Failed to create post."
+
+
+def _draft_spec(
+    *,
+    text: str,
+    account_id: str,
+    hashtags: list[str] | None,
+    goal: str | None,
+    user_tags: list[dict] | None,
+    pinterest_board_id: str | None = None,
+    platform_options: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """One draft as the `drafts` route takes it: the tool's arguments, parsed, not checked."""
+    spec: dict[str, Any] = {"accountId": account_id, "text": text or ""}
+    if hashtags is not None:
+        spec["hashtags"] = hashtags
+    if goal:
+        spec["goal"] = goal
+    if user_tags is not None:
+        spec["userTags"] = user_tags
+    if pinterest_board_id is not None:
+        spec["pinterestBoardId"] = pinterest_board_id
+    if platform_options is not None:
+        spec["platformOptions"] = platform_options
+    return spec
+
+
+def _iso_for_next(when: datetime) -> str:
+    """`scheduled_for` as the route parses it. A naive time is UTC, as Firestore stored it."""
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return when.isoformat()
+
+
+#: Route row fields copied onto the draft result as they come.
+_DRAFT_ROW_KEYS = (
+    "characterCount", "characterLimit", "charactersRemaining", "overLimit",
+    "characterLimitWarning", "userTags", "platformMetadata", "prefilledSettings",
+    "platformOptions", "mediaRequired", "settingsRequired", "pinterestBoardId",
+    "pinterestBoard", "platformMediaRules", "derivedTitle", "mentions",
+)
+
+
+def _draft_result_from_row(
+    wid: str,
+    row: dict[str, Any],
+    *,
+    spec: dict[str, Any],
+    scheduled_for: str | None,
+    campaign_id: str | None,
+    media_urls: list[str] | None,
+    needs_reconnect: list[dict],
+) -> dict[str, Any]:
+    """The `drafts` route's row for one created draft, as `_draft_one_post` returned it.
+
+    The route owns what was stored and what the post still needs; the links,
+    the next step and the account-health warning stay here, with the reads
+    and the instructions they come from.
+    """
+    post_id = row["postId"]
+    result: dict[str, Any] = {
+        "success": True,
+        "postId": post_id,
+        "workspaceId": wid,
+        "text": row["text"],
+        "accountId": row["accountId"],
+        "platform": row["platform"],
+        "accountName": row.get("accountName", ""),
+        "accountHandle": row.get("accountHandle", ""),
+        "hashtags": row.get("hashtags") or [],
+        "status": "draft",
+        "scheduled": False,
+        **_post_links(wid, post_id),
+        **_draft_links(wid, post_id),
+    }
+    result.update({k: row[k] for k in _DRAFT_ROW_KEYS if k in row})
+    if campaign_id:
+        result["campaignId"] = campaign_id
+    if spec.get("goal"):
+        result["goal"] = spec["goal"]
+    if scheduled_for:
+        result["scheduledFor"] = scheduled_for
+        result["nextStep"] = DRAFT_NOT_SCHEDULED_NEXT_STEP
+    if media_urls:
+        result["mediaUrls"] = media_urls
+    # Only when the draft could go out as it stands. `blocked` is what the
+    # route's readiness checks found; a board question and an account to
+    # reconnect are the two blockers it does not judge.
+    blocked = row.get("blocked") or row.get("pinterestBoard") or needs_reconnect
+    if "nextStep" not in result and not blocked:
+        result["nextStep"] = DRAFT_SAVED_NEXT_STEP
+    if needs_reconnect:
+        result["accountHealthWarnings"] = needs_reconnect
+        result["accountHealthMessage"] = ACCOUNT_HEALTH_DRAFT_MESSAGE
+    return result
+
+
+async def _draft_posts_via_next(
+    wid: str,
+    specs: list[dict[str, Any]],
+    *,
+    parsed_schedule: datetime | None,
+    scheduled_for: str | None,
+    campaign_id: str | None,
+    media_urls: list[str] | None = None,
+    first_must_succeed: bool = False,
+) -> list[dict[str, Any]] | dict[str, Any]:
+    """Several `_draft_one_post`s in one call to the Next.js `drafts` route.
+
+    Returns one entry per spec in order, each a draft result or its
+    `{"error": ...}` payload, or a whole-request refusal (a dict). With
+    `first_must_succeed` a refused first draft comes back alone, and nothing
+    was written. One `requestId` per tool call, so a retry after a timeout
+    returns the drafts already written instead of writing them twice.
+    """
+    failed = [{"error": _DRAFT_FAILED} for _ in specs]
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.create_drafts,
+            wid,
+            specs,
+            owner_id=get_user_id(),
+            request_id=str(uuid.uuid4()),
+            campaign_id=campaign_id,
+            media_urls=media_urls,
+            scheduled_for=_iso_for_next(parsed_schedule) if parsed_schedule else None,
+            first_must_succeed=first_must_succeed,
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier. `media_not_in_library` and
+        # `too_many_posts` are the product refusing the request; the payload
+        # is the answer.
+        return refusal.payload
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route already filed the $exception
+        # (`api.internal.create_drafts`); exc_info here would file a second one.
+        logger.error("[MCP draft] drafts route failed (%s): %s", e.status_code, e)
+        return failed
+    except Exception as e:
+        logger.error("[MCP draft] Error: %s", e, exc_info=True)
+        return failed
+
+    health: dict[str, list[dict]] = {}
+    out: list[dict[str, Any]] = []
+    for spec, row in zip(specs, answer.get("posts") or []):
+        if row.get("status") != "created":
+            out.append({k: v for k, v in row.items() if k not in ("status", "accountId")})
+            continue
+        account_id = row["accountId"]
+        if account_id not in health:
+            # Soft-warn (don't block) when the account is unhealthy, as
+            # `_draft_one_post` does: the model surfaces the reconnect prompt now.
+            issues = await _check_account_health(wid, account_id)
+            health[account_id] = [
+                i for i in issues if i.get("issue") in ("needs_reconnect", "pending_payment")
+            ]
+        out.append(
+            _draft_result_from_row(
+                wid,
+                row,
+                spec=spec,
+                scheduled_for=scheduled_for,
+                campaign_id=campaign_id,
+                media_urls=media_urls,
+                needs_reconnect=health[account_id],
+            )
+        )
+    return out
 
 
 @mcp.tool(annotations=_annot("Create draft post"))
@@ -3264,19 +3445,38 @@ async def create_post(
             # malformed date; the returned message is how it learns to retry.
             return {"error": "Invalid scheduled_for format. Use ISO 8601."}
 
-    result = await _draft_one_post(
-        wid,
-        text=text,
-        account_id=account_id,
-        hashtags=hashtags,
-        goal=goal,
-        parsed_schedule=parsed_schedule,
-        scheduled_for=scheduled_for,
-        campaign_id=campaign_id,
-        user_tags=user_tags,
-        pinterest_board_id=pinterest_board_id,
-        platform_options=platform_options,
-    )
+    draft_input = {
+        "account_id": account_id,
+        "hashtags": hashtags,
+        "goal": goal,
+        "user_tags": user_tags,
+        "pinterest_board_id": pinterest_board_id,
+        "platform_options": platform_options,
+    }
+    alternatives: list[dict[str, Any]] | None = None
+    if DRAFT_WRITES_VIA_NEXT:
+        # Every version in one call. The first must be saved for the others
+        # to be: variants of a post that could not be drafted are not drafted.
+        drafted = await _draft_posts_via_next(
+            wid,
+            [_draft_spec(text=t, **draft_input) for t in [text, *alt_texts]],
+            parsed_schedule=parsed_schedule,
+            scheduled_for=scheduled_for,
+            campaign_id=campaign_id,
+            first_must_succeed=True,
+        )
+        if isinstance(drafted, dict):
+            return drafted
+        result, alternatives = drafted[0], drafted[1:]
+    else:
+        result = await _draft_one_post(
+            wid,
+            text=text,
+            parsed_schedule=parsed_schedule,
+            scheduled_for=scheduled_for,
+            campaign_id=campaign_id,
+            **draft_input,
+        )
     if result.get("error"):
         return result
 
@@ -3294,20 +3494,19 @@ async def create_post(
         "deleted (delete_post) and redrafted."
     )
     if alt_texts:
-        result["variants"] = await _draft_variants(
-            wid,
-            primary=result,
-            alt_texts=alt_texts,
-            account_id=account_id,
-            hashtags=hashtags,
-            goal=goal,
-            parsed_schedule=parsed_schedule,
-            scheduled_for=scheduled_for,
-            campaign_id=campaign_id,
-            user_tags=user_tags,
-            pinterest_board_id=pinterest_board_id,
-            platform_options=platform_options,
-        )
+        if alternatives is None:
+            alternatives = [
+                await _draft_one_post(
+                    wid,
+                    text=alt,
+                    parsed_schedule=parsed_schedule,
+                    scheduled_for=scheduled_for,
+                    campaign_id=campaign_id,
+                    **draft_input,
+                )
+                for alt in alt_texts
+            ]
+        result["variants"] = _variant_entries(result, alt_texts, alternatives)
     return await _stamp_connections(result, wid)
 
 
@@ -3350,27 +3549,24 @@ def _normalize_variant_texts(text: str, variants: Any) -> list[str] | dict[str, 
     return out
 
 
-async def _draft_variants(
-    wid: str,
-    *,
+def _variant_entries(
     primary: dict[str, Any],
     alt_texts: list[str],
-    **draft_kwargs: Any,
+    drafted: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Draft the alternative versions of a post, and list every version.
+    """Every version of a post, A first, from the alternatives' draft results.
 
-    Each alternative is its own draft through `_draft_one_post`, the same path
-    as version A. One failing does not unwind the others: A already exists, and
-    a version that could not be saved is reported in its own slot.
+    Each alternative is its own draft, the same path as version A. One failing
+    does not unwind the others: A already exists, and a version that could not
+    be saved is reported in its own slot.
     """
     entries: list[dict[str, Any]] = [{**_variant_entry(primary), "label": "A"}]
-    for i, alt in enumerate(alt_texts, start=1):
+    for i, (alt, result) in enumerate(zip(alt_texts, drafted), start=1):
         label = _VARIANT_LABELS[i]
-        drafted = await _draft_one_post(wid, text=alt, **draft_kwargs)
-        if drafted.get("error"):
-            entries.append({"label": label, "text": alt, "error": drafted["error"]})
+        if result.get("error"):
+            entries.append({"label": label, "text": alt, "error": result["error"]})
             continue
-        entries.append({**_variant_entry(drafted), "label": label})
+        entries.append({**_variant_entry(result), "label": label})
     return entries
 
 
@@ -4426,7 +4622,8 @@ async def create_campaign(
     # Same rule as attach_media: only files Antwork holds. An outside URL
     # saved on a draft only fails at publish ("Expected Firebase Storage URL"
     # on Instagram, 2026-10-16), so it is refused before any draft is written.
-    if media_urls:
+    # With the switch on, the route refuses it the same way.
+    if media_urls and not DRAFT_WRITES_VIA_NEXT:
         foreign = await asyncio.to_thread(_media_outside_workspace, wid, media_urls, set())
         if foreign:
             return {
@@ -4441,37 +4638,69 @@ async def create_campaign(
 
     effective_campaign = campaign_id or f"camp-{uuid.uuid4().hex[:12]}"
 
-    rows: list[dict[str, Any]] = []
-    created = 0
-
-    # Sequential, not gathered. Each draft is one small Firestore write, and
-    # running them in order keeps the campaign's createdAt ordering equal to
-    # the order the model asked for — which is what the list uses to pick the
-    # entry that stands for the set.
+    # Each slot is a refusal row for a variant the tool could not parse, or the
+    # draft input of one it can.
+    slots: list[dict[str, Any]] = []
+    inputs: list[dict[str, Any]] = []
     for variant in variants:
         if not isinstance(variant, dict):
-            rows.append({"status": "rejected", "error": "Each variant must be an object."})
+            slots.append({"status": "rejected", "error": "Each variant must be an object."})
             continue
         account_id = variant.get("account_id") or variant.get("accountId")
-        text = variant.get("text") or ""
         if not account_id or not isinstance(account_id, str):
-            rows.append({"status": "rejected", "error": "variant.account_id is required."})
+            slots.append({"status": "rejected", "error": "variant.account_id is required."})
             continue
+        slots.append({"input": len(inputs)})
+        inputs.append({
+            "text": variant.get("text") or "",
+            "account_id": account_id,
+            "hashtags": _normalize_hashtags(variant.get("hashtags")),
+            "goal": variant.get("goal"),
+            "user_tags": variant.get("user_tags") or variant.get("userTags"),
+            "pinterest_board_id": variant.get("pinterest_board_id") or variant.get("pinterestBoardId"),
+            "platform_options": variant.get("platform_options") or variant.get("platformOptions"),
+        })
 
-        drafted = await _draft_one_post(
-            wid,
-            text=text,
-            account_id=account_id,
-            hashtags=_normalize_hashtags(variant.get("hashtags")),
-            goal=variant.get("goal"),
-            parsed_schedule=parsed_schedule,
-            scheduled_for=scheduled_for,
-            campaign_id=effective_campaign,
-            user_tags=variant.get("user_tags") or variant.get("userTags"),
-            media_urls=media_urls,
-            pinterest_board_id=variant.get("pinterest_board_id") or variant.get("pinterestBoardId"),
-            platform_options=variant.get("platform_options") or variant.get("platformOptions"),
+    if DRAFT_WRITES_VIA_NEXT:
+        drafted_all = (
+            await _draft_posts_via_next(
+                wid,
+                [_draft_spec(**i) for i in inputs],
+                parsed_schedule=parsed_schedule,
+                scheduled_for=scheduled_for,
+                campaign_id=effective_campaign,
+                media_urls=media_urls,
+            )
+            if inputs
+            else []
         )
+        if isinstance(drafted_all, dict):
+            return drafted_all
+    else:
+        # Sequential, not gathered. Each draft is one small Firestore write,
+        # and running them in order keeps the campaign's createdAt ordering
+        # equal to the order the model asked for — which is what the list uses
+        # to pick the entry that stands for the set.
+        drafted_all = [
+            await _draft_one_post(
+                wid,
+                parsed_schedule=parsed_schedule,
+                scheduled_for=scheduled_for,
+                campaign_id=effective_campaign,
+                media_urls=media_urls,
+                **i,
+            )
+            for i in inputs
+        ]
+
+    rows: list[dict[str, Any]] = []
+    created = 0
+    for slot in slots:
+        if "input" not in slot:
+            rows.append(slot)
+            continue
+        account_id = inputs[slot["input"]]["account_id"]
+        drafted = drafted_all[slot["input"]]
         if drafted.get("error"):
             rejected = {"accountId": account_id, "status": "rejected", "error": drafted["error"]}
             if drafted.get("boards") is not None:

@@ -235,6 +235,40 @@ def attach_media(
     )
 
 
+def create_drafts(
+    workspace_id: str,
+    drafts: list[dict[str, Any]],
+    *,
+    owner_id: str,
+    request_id: str,
+    campaign_id: str | None = None,
+    media_urls: list[str] | None = None,
+    scheduled_for: str | None = None,
+    first_must_succeed: bool = False,
+) -> dict[str, Any]:
+    """Write MCP drafts through Next.js (`createPosts`, the `drafts` route).
+
+    Each draft is `{accountId, text, hashtags?, goal?, userTags?,
+    pinterestBoardId?, platformOptions?}`. Returns `{campaignId?,
+    createdCount, posts: [...]}` with one row per draft, `status` `created`
+    or `rejected`. *request_id* makes a retry return the drafts already
+    written; *first_must_succeed* writes nothing when the first is refused.
+    Raises `InternalRefusal` for `media_not_in_library`, `too_many_posts`
+    and `invalid_arguments`. 20s, under the hosts' 25s tool timeout.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/drafts"
+    payload: dict[str, Any] = {"ownerId": owner_id, "requestId": request_id, "drafts": drafts}
+    if campaign_id:
+        payload["campaignId"] = campaign_id
+    if media_urls:
+        payload["mediaUrls"] = media_urls
+    if scheduled_for:
+        payload["scheduledFor"] = scheduled_for
+    if first_must_succeed:
+        payload["firstMustSucceed"] = True
+    return _call(url, payload, timeout=20)
+
+
 def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     """Call Next.js to retry a failed post via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/retry-post"

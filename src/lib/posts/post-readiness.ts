@@ -35,9 +35,8 @@ import {
 } from '@/lib/platforms/common/media-specs';
 import { findMentions, mentionLimitProblem as mentionLimit, mentionLinking } from '@/lib/platforms/common/mention-rules';
 import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
-import { formatDuration } from '@/lib/platforms/common/video-metadata';
 import { weightedLength } from '@/lib/platforms/common/weighted-count';
-import { DERIVED_TITLE_LIMITS, PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations';
+import { PLATFORM_TEXT_LIMITS, getDerivedTitleWarning, type Platform } from '@/lib/platforms/common/text-validations';
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
@@ -135,15 +134,6 @@ const PY_SPACE = '\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u
 const PY_STRIP = new RegExp(`^[${PY_SPACE}]+|[${PY_SPACE}]+$`, 'g');
 export const pyStrip = (text: string) => text.replace(PY_STRIP, '');
 
-/** Python's `round()`: halves go to the even neighbour. Durations are phrased with it. */
-function roundHalfEven(value: number): number {
-  const floor = Math.floor(value);
-  const diff = value - floor;
-  if (diff > 0.5) return floor + 1;
-  if (diff < 0.5) return floor;
-  return floor % 2 === 0 ? floor : floor + 1;
-}
-
 // ---------------------------------------------------------------------------
 // Text
 // ---------------------------------------------------------------------------
@@ -211,13 +201,36 @@ export function draftMentionNotice(
     for (const tag of Array.isArray(userTags) ? userTags : []) {
       if (!isObject(tag)) continue;
       for (const alias of [tag.username, tag.handle]) {
-        if (alias) aliases.push(String(alias).toLowerCase());
+        if (alias) aliases.push(String(alias));
       }
     }
-    const untagged = found.filter((m) => !aliases.some((a) => a.startsWith(m.slice(1).toLowerCase())));
+    // A mention is tagged when the text there reads `@<a whole alias>`, the
+    // way the publisher links it (`resolveLinkedInMentions`): `@Acme Corp`
+    // for "Acme Corp", but not `@alice` for "AliceSmith".
+    const source = text || '';
+    const untagged = findMentionSpans(source)
+      .filter(({ index }) => !aliases.some((alias) => wholeAliasAt(source, index, alias)))
+      .map(({ mention }) => mention);
     if (untagged.length) return { message: untaggedLinkedInMentionsMessage(untagged) };
   }
   return null;
+}
+
+/** Each `@handle` and where it starts, as `findMentions` finds them. */
+function findMentionSpans(text: string): Array<{ mention: string; index: number }> {
+  return Array.from(text.matchAll(/(?<![\p{L}\p{N}_.])@[\p{L}\p{N}_][\p{L}\p{N}_.]*/gu), (m) => ({
+    mention: m[0],
+    index: m.index ?? 0,
+  }));
+}
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Does `@alias`, whole, start at `index` (case-insensitive, not cut short)? */
+function wholeAliasAt(text: string, index: number, alias: string): boolean {
+  const name = alias.trim();
+  if (!name) return false;
+  return new RegExp(`^@${escapeRegExp(name)}(?![\\p{L}\\p{N}_-])`, 'iu').test(text.slice(index));
 }
 
 /** YouTube's title cut from the body, unless the post carries its own. */
@@ -227,18 +240,14 @@ export function derivedTitleNotice(
   hasExplicitTitle = false
 ): Json | null {
   if (hasExplicitTitle) return null;
-  const key = (platform || '').toLowerCase() as Platform;
-  const limit = DERIVED_TITLE_LIMITS[key];
-  if (!limit) return null;
-  // Code points, as the MCP tools count. `getDerivedTitleWarning` (the
-  // composer's) counts UTF-16 units, so an emoji-heavy title differs there.
-  const trimmed = Array.from(pyStrip(text || ''));
-  if (trimmed.length <= limit) return null;
-  const title = trimmed.slice(0, limit).join('');
+  // The composer's rule (`getDerivedTitleWarning`: UTF-16 units, `trim()`),
+  // so the composer and the MCP tools flag the same titles.
+  const warning = getDerivedTitleWarning((platform || '').toLowerCase() as Platform, text);
+  if (!warning) return null;
   return {
-    titleLimit: limit,
-    derivedTitle: title,
-    message: derivedTitleMessage(displayName(platform), limit, title),
+    titleLimit: warning.limit,
+    derivedTitle: warning.title,
+    message: derivedTitleMessage(displayName(platform), warning.limit, warning.title),
   };
 }
 
@@ -264,16 +273,6 @@ export function dispatchText(post: ReadinessPost): string {
 // Media
 // ---------------------------------------------------------------------------
 
-function videoTooLongMessage(platform: string, seconds: number | undefined): string | null {
-  if (!checkDurationSeconds(platform, seconds)) return null;
-  const rule = mediaRule(platform);
-  // `checkDurationSeconds` decides; the sentence is rebuilt only to round the
-  // way the MCP tools always have (half to even: 650.5s reads "10:50").
-  return (
-    `This video is ${formatDuration(roundHalfEven(seconds as number))} long and ${rule?.displayName} ` +
-    `accepts up to ${formatDuration(rule?.maxVideoSeconds as number)}. Trim it before publishing.`
-  );
-}
 
 /**
  * The post's media against its platform. Null means OK. In order: required
@@ -342,7 +341,8 @@ export function checkMediaForPublish(
   for (let i = 0; i < urls.length; i += 1) {
     if (types[i] !== 'video') continue;
     const seconds = durations?.get(urls[i]);
-    const tooLong = videoTooLongMessage(platform, seconds);
+    // The composer's sentence, rounded as it rounds (650.5s reads "10:51").
+    const tooLong = checkDurationSeconds(platform, seconds);
     if (tooLong) {
       return {
         error: 'video_too_long',
@@ -359,9 +359,18 @@ export function checkMediaForPublish(
   return null;
 }
 
-/** Draft-time form of `checkMediaForPublish`: the draft is saved, this rides along. */
-export function draftMediaNotice(platform: string, mediaUrls: unknown): Json | null {
-  const problem = checkMediaForPublish(platform, mediaUrls);
+/**
+ * Draft-time form of `checkMediaForPublish`: the draft is saved, this rides
+ * along. `knownTypes` is the library's record for URLs with no usable
+ * extension, as dispatch reads it, so a draft is not told it lacks a video
+ * that dispatch would accept.
+ */
+export function draftMediaNotice(
+  platform: string,
+  mediaUrls: unknown,
+  knownTypes?: ReadonlyMap<string, string> | null
+): Json | null {
+  const problem = checkMediaForPublish(platform, mediaUrls, knownTypes);
   if (!problem) return null;
   return {
     mediaRequirement: problem.requiredMedia || problem.error,
@@ -484,8 +493,9 @@ export async function publishBlockers(
 ): Promise<Json | null> {
   const platform = post.platform || '';
   const workspaceId = post.workspaceId || '';
-  const text = post.text || post.content?.text;
-  const textProblem = checkTextForPublish(platform, text);
+  // The text as it publishes: leftover hashtags folded in, so a post that is
+  // only hashtags is not refused as empty.
+  const textProblem = checkTextForPublish(platform, dispatchText(post));
   if (textProblem) {
     const editUrl = composeUrl(post.workspaceId, post.id, null, baseUrl);
     if (editUrl) textProblem.editUrl = editUrl;
@@ -574,7 +584,13 @@ export async function assessPost(
   const mediaUrls = postMediaUrls(post);
   const links = postLinks(workspaceId, post.id, options.baseUrl);
 
-  const mediaRequired = draftMediaNotice(platform, mediaUrls);
+  // The library's recorded type for URLs whose extension says nothing, the
+  // read dispatch makes too.
+  const unclassifiable = mediaUrls.filter((u) => detectMediaTypeFromUrl(u) === null);
+  const knownTypes = unclassifiable.length
+    ? await (options.lookups ?? FIRESTORE_LOOKUPS).mediaTypes(workspaceId || '', unclassifiable)
+    : null;
+  const mediaRequired = draftMediaNotice(platform, mediaUrls, knownTypes);
   if (mediaRequired) {
     mediaRequired.mediaUrl = links.mediaUrl ?? null;
     mediaRequired.nextStep = mediaNextStep(platform, links.mediaUrl);
