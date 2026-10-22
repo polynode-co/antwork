@@ -1,0 +1,522 @@
+/**
+ * What an MCP draft is made of, checked and filled in before it is written.
+ *
+ * The agent's `create_post` / `create_campaign` hand Next.js the model's
+ * arguments as given; this turns them into what a post document stores and
+ * refuses what it cannot store. Each step is a port of the Python the tools
+ * run today (agent-service `server.py::_draft_one_post` and the modules it
+ * calls), so the drafts route answers as the tools did:
+ *
+ * - hashtags fold into the text: `foldHashtagsForPlatform` (`fold-hashtags.ts`);
+ * - `platform_options`: `normalizeMcpPlatformOptions` / `describePlatformOptions`
+ *   (`platform_options.py`, its field table now `postSettings` in `platform-rules.json`);
+ * - `user_tags`: `resolveUserTags` (`linkedin_mentions.py`), LinkedIn company
+ *   tags through the composer's `findLinkedInCompany`, Instagram tags checked;
+ * - remembered settings: `applyPostDefaults` (`post_defaults.py`), the
+ *   composer's `pickPostDefaults` plus a live check of a remembered board;
+ * - Pinterest boards: `validateBoardChoice` / `draftBoardNotice`
+ *   (`pinterest_boards.py`), one boards lookup per account per request;
+ * - library-only media: `assertLibraryMedia` (`_media_outside_workspace`).
+ *
+ * Refusals keep the Python's payloads, codes and sentences: they reach the
+ * model as tool results.
+ */
+
+import rules from '@/lib/platforms/common/platform-rules.json';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { pickPostDefaults } from '@/lib/platforms/post-defaults';
+import { findLinkedInCompany } from '@/lib/platforms/linkedin/companies';
+import { ensureValidToken } from '@/lib/platforms/common/token-utils';
+import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
+import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards';
+import type { SocialAccount, UserTag } from '@/types/database';
+import { mediaOutsideWorkspace } from './attach-media';
+import { boardInstruction } from './mcp-hints';
+import { pyStrip } from './post-readiness';
+
+type Json = Record<string, unknown>;
+
+/** A refusal for one draft, as the tool returns it: `error` is a code or a sentence. */
+export type DraftRefusal = { error: string; message?: string } & Json;
+
+const isObject = (value: unknown): value is Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Python's `repr()` of a str / None / number, for the sentences that quote one. */
+function pyRepr(value: unknown): string {
+  if (value === null || value === undefined) return 'None';
+  if (typeof value === 'boolean') return value ? 'True' : 'False';
+  if (typeof value !== 'string') return String(value);
+  const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
+  const body = value
+    .replace(/\\/g, '\\\\')
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r')
+    .replace(/\t/g, '\\t')
+    .split(quote)
+    .join(`\\${quote}`);
+  return `${quote}${body}${quote}`;
+}
+
+/** Length in code points, as Python's `len()`. */
+const codePoints = (text: string) => Array.from(text).length;
+
+// ---------------------------------------------------------------------------
+// The account a draft goes to
+// ---------------------------------------------------------------------------
+
+/** A `social_accounts` doc as read, with its id. */
+export type DraftAccount = Json & { id: string };
+
+/** The account doc as the platform helpers take it: `expiresAt` a Date. */
+function asSocialAccount(account: DraftAccount): SocialAccount {
+  const expiresAt = account.expiresAt as { toDate?: () => Date } | undefined;
+  return { ...account, expiresAt: expiresAt?.toDate?.() ?? account.expiresAt } as unknown as SocialAccount;
+}
+
+/**
+ * State one drafts request shares across its drafts: the boards of each
+ * Pinterest account, looked up once. Ten Pinterest variants on one account
+ * are one Pinterest call, not twenty.
+ */
+export interface DraftContext {
+  workspaceId: string;
+  boards: Map<string, Promise<BoardsInfo>>;
+}
+
+export function createDraftContext(workspaceId: string): DraftContext {
+  return { workspaceId, boards: new Map() };
+}
+
+// ---------------------------------------------------------------------------
+// platform_options
+// ---------------------------------------------------------------------------
+
+interface SettingField {
+  key: string;
+  label: string;
+  type: 'enum' | 'bool' | 'text' | 'url';
+  options?: Array<{ value: string; label: string }>;
+  default?: unknown;
+  maxLength?: number;
+  placeholder?: string;
+}
+
+const POST_SETTINGS = rules.postSettings as unknown as {
+  fields: Record<string, SettingField[]>;
+  actionKeys: Record<string, string[]>;
+};
+
+/** `newBoardName`: an action (create a board), not a stored setting. */
+export const NEW_BOARD_KEY = 'newBoardName';
+
+/** The settings a platform offers, for the `platformOptions` block. Empty when there are none. */
+export function platformSettingFields(platform: string | null | undefined): SettingField[] {
+  return POST_SETTINGS.fields[(platform || '').toLowerCase()] ?? [];
+}
+
+/** The `platformOptions` block on post results. Null when the platform has no settings (TikTok always has one). */
+export function describePlatformOptions(post: {
+  platform?: string | null;
+  accountId?: string | null;
+  platformMetadata?: unknown;
+}): { platform: string; fields: SettingField[]; values: Json } | null {
+  const platform = (post.platform || '').toLowerCase();
+  const fields = platformSettingFields(platform);
+  if (!fields.length && platform !== 'tiktok') return null;
+  const metadata = isObject(post.platformMetadata) ? post.platformMetadata : {};
+  const values = metadata[post.accountId || ''];
+  return { platform, fields, values: isObject(values) ? { ...values } : {} };
+}
+
+/** `urlparse(text)` as far as the link check reads it: scheme and hostname. */
+function parseSchemeAndHost(text: string): { scheme: string; hostname: string } {
+  const match = /^([A-Za-z][A-Za-z0-9+.-]*):([\s\S]*)$/.exec(text);
+  if (!match) return { scheme: '', hostname: '' };
+  const rest = match[2];
+  if (!rest.startsWith('//')) return { scheme: match[1].toLowerCase(), hostname: '' };
+  const netloc = rest.slice(2).split(/[/?#]/, 1)[0];
+  const hostPort = netloc.slice(netloc.lastIndexOf('@') + 1);
+  const hostname = hostPort.startsWith('[')
+    ? hostPort.slice(1, hostPort.indexOf(']') === -1 ? undefined : hostPort.indexOf(']'))
+    : hostPort.split(':', 1)[0];
+  return { scheme: match[1].toLowerCase(), hostname: hostname.toLowerCase() };
+}
+
+function checkSetting(field: SettingField, value: unknown): string | null {
+  const { key } = field;
+  switch (field.type) {
+    case 'bool':
+      return typeof value === 'boolean' ? null : `${key} must be true or false.`;
+    case 'enum': {
+      const allowed = (field.options ?? []).map((o) => o.value);
+      return allowed.includes(value as string) ? null : `${key} must be one of: ${allowed.join(', ')}.`;
+    }
+    case 'url': {
+      if (typeof value !== 'string') return `${key} must be a web address.`;
+      const text = pyStrip(value);
+      if (!text) return null;
+      if (field.maxLength && codePoints(text) > field.maxLength) {
+        return `${key} is ${codePoints(text)} characters; the limit is ${field.maxLength}.`;
+      }
+      const { scheme, hostname } = parseSchemeAndHost(text);
+      if ((scheme !== 'http' && scheme !== 'https') || !hostname.includes('.')) {
+        return `${key} must be a full web address starting with https://.`;
+      }
+      return null;
+    }
+    case 'text': {
+      if (typeof value !== 'string') return `${key} must be text.`;
+      const length = codePoints(pyStrip(value));
+      if (field.maxLength && length > field.maxLength) {
+        return `${key} is ${length} characters; the limit is ${field.maxLength}.`;
+      }
+      return null;
+    }
+    default:
+      return `${key} cannot be set.`;
+  }
+}
+
+export type NormalizedOptions = { patch: Json; newBoardName?: string } | DraftRefusal;
+
+/**
+ * Model-supplied settings as a `platformMetadata` patch, or a refusal. Unknown
+ * keys are refused, not dropped: a model told nothing would say it set them.
+ * TikTok settings are the account owner's to choose, never the model's.
+ *
+ * `allowActions` (update only) lets a Pinterest `newBoardName` through beside
+ * the patch; create_post touches no platform, so it is refused there.
+ */
+export function normalizeMcpPlatformOptions(
+  platformName: string | null | undefined,
+  options: unknown,
+  { allowActions = false }: { allowActions?: boolean } = {}
+): NormalizedOptions {
+  const platform = (platformName || '').toLowerCase();
+  if (options === null || options === undefined) return { patch: {} };
+  if (!isObject(options)) return { error: 'platform_options must be an object of setting → value.' };
+  if (Object.keys(options).length === 0) return { patch: {} };
+
+  if (platform === 'tiktok') {
+    return {
+      error: 'tiktok_settings_need_the_creator',
+      message:
+        'TikTok settings cannot be set from here: TikTok requires the account ' +
+        'owner to choose them per post. The user chooses them in the Antwork ' +
+        "composer: the post's `settingsUrl` opens it with its settings open.",
+    };
+  }
+
+  const fields = new Map(platformSettingFields(platform).map((f) => [f.key, f]));
+  if (fields.size === 0) {
+    return { error: `platform_options does not apply to ${platform || 'this'} posts: it has no settings.` };
+  }
+  const actions = POST_SETTINGS.actionKeys[platform] ?? [];
+
+  const patch: Json = {};
+  let newBoard: string | null = null;
+  for (const [key, raw] of Object.entries(options)) {
+    if (actions.includes(key)) {
+      if (!allowActions) {
+        return {
+          error:
+            `${key} is accepted by update_post, once the draft exists: ` +
+            'creating a board is a change on Pinterest, which create_post ' +
+            'does not make.',
+        };
+      }
+      if (raw === null || raw === undefined) continue;
+      if (typeof raw !== 'string' || !pyStrip(raw)) return { error: `${key} must be the name of the board to create.` };
+      newBoard = pyStrip(raw);
+      continue;
+    }
+    const field = fields.get(key);
+    if (!field) {
+      const valid = [...fields.keys(), ...actions].sort().join(', ');
+      return { error: `Unknown ${platform} setting ${pyRepr(key)}. Valid settings: ${valid}.` };
+    }
+    const problem = raw === null || raw === undefined ? null : checkSetting(field, raw);
+    if (problem) return { error: problem };
+    // An emptied text field clears the setting rather than storing "".
+    patch[key] = typeof raw === 'string' ? pyStrip(raw) || null : raw ?? null;
+  }
+  return newBoard ? { patch, [NEW_BOARD_KEY]: newBoard } : { patch };
+}
+
+// ---------------------------------------------------------------------------
+// user_tags
+// ---------------------------------------------------------------------------
+
+const ORG_URN = /^urn:li:organization:\d+$/;
+const IG_USERNAME = /^[a-z0-9._]{1,30}$/;
+
+/** What to look up for this tag, or null when it is not a company tag. */
+function companyRef(tag: Json): string | null {
+  if (typeof tag.company === 'string' && pyStrip(tag.company)) return pyStrip(tag.company);
+  const platformId = tag.platformId || tag.platform_id;
+  if (typeof platformId === 'string' && ORG_URN.test(pyStrip(platformId))) return pyStrip(platformId);
+  return null;
+}
+
+/**
+ * An Instagram people tag with its username normalized, or null when invalid.
+ * Same username rule as `normalizeInstagramUsername`; position clamped to 0-1.
+ */
+function instagramTag(tag: Json): UserTag | null {
+  const username = pyStrip(tag.username ? String(tag.username) : '').replace(/^@+/, '').toLowerCase();
+  if (!IG_USERNAME.test(username)) return null;
+  const out: Json = { username, platform: 'instagram', type: 'photo_tag' };
+  for (const key of ['x', 'y'] as const) {
+    const value = tag[key];
+    if (typeof value === 'number') out[key] = Math.min(1, Math.max(0, value));
+  }
+  const index = 'mediaIndex' in tag ? tag.mediaIndex : tag.media_index;
+  if (typeof index === 'number' && Number.isInteger(index) && index > 0) out.mediaIndex = index;
+  return out as unknown as UserTag;
+}
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Does the text say `@alias` for one of the aliases, as a whole word? */
+function mentioned(text: string, ...aliases: Array<unknown>): boolean {
+  return aliases.some(
+    (alias) =>
+      typeof alias === 'string' &&
+      alias.length > 0 &&
+      new RegExp(`(?<![\\p{L}\\p{N}_])@${escapeRegExp(alias)}(?![\\p{L}\\p{N}_-])`, 'iu').test(text)
+  );
+}
+
+const LOOKUP_FAILED: DraftRefusal = {
+  error: 'linkedin_company_lookup_failed',
+  message: 'The LinkedIn Page could not be looked up right now.',
+};
+
+/**
+ * The tags to store, or a refusal. A LinkedIn company tag given the way a
+ * person names a Page (its URL) becomes the Page's URN and exact name, which is
+ * what LinkedIn needs to link it, and the text must mention it. Instagram
+ * people tags are checked and normalized. Everything else is kept as given.
+ */
+export async function resolveUserTags(input: {
+  account: DraftAccount;
+  platform: string;
+  text: string;
+  userTags: unknown;
+}): Promise<{ userTags: UserTag[] | null } | DraftRefusal> {
+  const { account, platform, text, userTags } = input;
+  if (!Array.isArray(userTags) || userTags.length === 0) {
+    return { userTags: Array.isArray(userTags) ? [] : null };
+  }
+
+  const resolved: UserTag[] = [];
+  for (const tag of userTags) {
+    if (!isObject(tag)) continue;
+    if (tag.type === 'photo_tag') {
+      const ig = instagramTag(tag);
+      if (!ig) {
+        return {
+          error: 'invalid_instagram_tag',
+          message: `${pyRepr(tag.username)} is not an Instagram username (letters, numbers, . and _, up to 30).`,
+        };
+      }
+      resolved.push(ig);
+      continue;
+    }
+    const ref = companyRef(tag);
+    if (ref === null || ![undefined, null, '', 'linkedin'].includes(tag.platform as string)) {
+      resolved.push(tag as unknown as UserTag);
+      continue;
+    }
+    if (platform !== 'linkedin') {
+      return {
+        error: 'linkedin_company_wrong_platform',
+        message:
+          'Company tags only apply to a LinkedIn account; this draft is for ' +
+          `${platform}. Use an @handle in the text instead.`,
+      };
+    }
+
+    let answer: Awaited<ReturnType<typeof findLinkedInCompany>>;
+    try {
+      answer = await findLinkedInCompany(asSocialAccount(account), ref);
+    } catch (error) {
+      // The LinkedIn lookup is ours end to end; a throw is a defect, not
+      // LinkedIn saying no (that comes back as `ok: false`).
+      await reportServerError(error, 'posts.drafts.linkedin_company');
+      return { ...LOOKUP_FAILED };
+    }
+    if (!answer.ok) {
+      // error-reporting: log-only — LinkedIn not knowing the Page, or refusing
+      // the token, is the answer relayed to the model.
+      return {
+        error: answer.error || 'linkedin_company_lookup_failed',
+        message: `${ref}: ${answer.message || 'the LinkedIn Page could not be found.'}`,
+        ...(answer.reconnect ? { reconnect: true } : {}),
+      };
+    }
+    const { urn, name, vanityName } = answer.company;
+    if (!urn || !name) {
+      console.error('[draft-input] LinkedIn lookup returned no company', { ref });
+      return { ...LOOKUP_FAILED };
+    }
+    if (!mentioned(text, name, vanityName, tag.username)) {
+      return {
+        error: 'linkedin_company_not_in_text',
+        message:
+          `Tagging "${name}" needs "@${name}" in the text where the link ` +
+          'should go. Add it and call again with the same user_tags.',
+      };
+    }
+    // The model's own spelling ("@Acme") still links when it is the one in the
+    // text: kept as the handle the publisher also matches.
+    const typed = tag.username;
+    let handle: unknown = vanityName;
+    if (typeof typed === 'string' && pyStrip(typed) && !mentioned(text, name, vanityName)) handle = pyStrip(typed);
+    resolved.push({
+      username: name,
+      ...(handle ? { handle: handle as string } : {}),
+      platformId: urn,
+      platform: 'linkedin',
+      type: 'mention',
+    });
+  }
+  return { userTags: resolved };
+}
+
+// ---------------------------------------------------------------------------
+// Pinterest boards
+// ---------------------------------------------------------------------------
+
+export interface BoardsInfo {
+  boards: Array<{ id: string; name: string }> | null;
+  boardsError?: string;
+  reconnect?: boolean;
+}
+
+/** The account's boards, looked up once per request. Never throws: a draft never fails on a lookup. */
+export function fetchBoards(ctx: DraftContext, account: DraftAccount): Promise<BoardsInfo> {
+  let pending = ctx.boards.get(account.id);
+  if (!pending) {
+    pending = lookUpBoards(account);
+    ctx.boards.set(account.id, pending);
+  }
+  return pending;
+}
+
+async function lookUpBoards(account: DraftAccount): Promise<BoardsInfo> {
+  try {
+    const token = await ensureValidToken(asSocialAccount(account), 'pinterest', refreshPinterestToken);
+    const boards = await listPinterestBoards(token);
+    return {
+      boards: boards.filter((b) => b && b.id).map((b) => ({ id: b.id, name: b.name ?? '' })),
+    };
+  } catch (error) {
+    // error-reporting: log-only — Pinterest refusing the lookup (expired
+    // token, rate limit) is relayed to the model, not a defect.
+    console.warn('[draft-input] Pinterest boards lookup failed:', error instanceof Error ? error.message : error);
+    const reconnect = error instanceof PinterestBoardsLookupError ? error.isAuthFailure : true;
+    return {
+      boards: null,
+      boardsError: reconnect
+        ? 'Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.'
+        : 'Pinterest boards could not be loaded right now.',
+      reconnect,
+    };
+  }
+}
+
+/**
+ * Null when `boardId` may be stored for this account, else a refusal carrying
+ * the real list so the model can retry in one hop. When Pinterest cannot be
+ * asked the id is accepted: the publisher reports a genuinely wrong one, and
+ * blocking a draft on an outage is worse.
+ */
+export async function validateBoardChoice(
+  ctx: DraftContext,
+  account: DraftAccount,
+  boardId: string
+): Promise<DraftRefusal | null> {
+  const { boards } = await fetchBoards(ctx, account);
+  if (boards === null || boards.some((b) => b.id === boardId)) return null;
+  return {
+    error: 'unknown_pinterest_board',
+    message: `'${boardId}' is not a board on this Pinterest account. Use one of the ids in \`boards\`.`,
+    boards,
+  };
+}
+
+/**
+ * The `pinterestBoard` block for a Pinterest draft with no board chosen: the
+ * boards and what to do, so the host asks the user rather than pinning to an
+ * arbitrary board or handing over a pin that cannot publish. Null when chosen.
+ */
+export async function draftBoardNotice(
+  ctx: DraftContext,
+  account: DraftAccount,
+  chosen: string | null | undefined
+): Promise<Json | null> {
+  if (chosen) return null;
+  const info = await fetchBoards(ctx, account);
+  const notice: Json = { boardChosen: false, boards: info.boards, message: boardInstruction(info.boards) };
+  if (info.boards !== null && info.boards.length === 0) notice.cannotPublish = true;
+  if (info.reconnect) notice.reconnect = true;
+  return notice;
+}
+
+// ---------------------------------------------------------------------------
+// Remembered settings
+// ---------------------------------------------------------------------------
+
+/**
+ * The account's remembered settings (`postDefaults`, its last published post)
+ * for the keys this draft left unset. The composer starts a post from the same
+ * values (`pickPostDefaults`). A remembered board that is gone on Pinterest is
+ * dropped, so the usual board question happens instead of a pin to a dead id.
+ */
+export async function applyPostDefaults(
+  ctx: DraftContext,
+  account: DraftAccount,
+  alreadySet: Json | null | undefined
+): Promise<Json> {
+  const platform = String(account.platform || '');
+  const remembered = isObject(account.postDefaults) ? account.postDefaults : null;
+  const picked = pickPostDefaults(platform, remembered) ?? {};
+  const out: Json = {};
+  for (const [key, value] of Object.entries(picked)) {
+    if (alreadySet && key in alreadySet) continue;
+    out[key] = value;
+  }
+  if (typeof out.boardId === 'string' && (await validateBoardChoice(ctx, account, out.boardId))) {
+    delete out.boardId;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Media
+// ---------------------------------------------------------------------------
+
+/**
+ * Null when every URL is a file this workspace holds (its library, or its
+ * storage), else the `media_not_in_library` refusal for the whole request. An
+ * outside URL saved on a draft would only fail at publish ("Expected Firebase
+ * Storage URL" on Instagram, 2026-10-16).
+ */
+export async function assertLibraryMedia(
+  workspaceId: string,
+  mediaUrls: string[] | null | undefined
+): Promise<DraftRefusal | null> {
+  if (!mediaUrls?.length) return null;
+  const foreign = await mediaOutsideWorkspace(workspaceId, mediaUrls, new Set());
+  if (!foreign.length) return null;
+  return {
+    error: 'media_not_in_library',
+    message:
+      "media_urls takes files already in this workspace's media library. " +
+      'Import an outside URL with add_media(url=...) first; list_media ' +
+      'lists what is there.',
+    notInLibrary: foreign,
+  };
+}

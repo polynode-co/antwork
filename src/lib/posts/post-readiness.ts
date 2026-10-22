@@ -133,7 +133,7 @@ const isObject = (value: unknown): value is Json =>
  */
 const PY_SPACE = '\\t\\n\\v\\f\\r \\x1c-\\x1f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
 const PY_STRIP = new RegExp(`^[${PY_SPACE}]+|[${PY_SPACE}]+$`, 'g');
-const pyStrip = (text: string) => text.replace(PY_STRIP, '');
+export const pyStrip = (text: string) => text.replace(PY_STRIP, '');
 
 /** Python's `round()`: halves go to the even neighbour. Durations are phrased with it. */
 function roundHalfEven(value: number): number {

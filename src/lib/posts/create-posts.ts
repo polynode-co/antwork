@@ -89,6 +89,35 @@ export interface ResolvedTarget {
   platform: Platform | null;
   /** Display name for error copy: the account's name, else the platform. */
   label: string | null;
+  /**
+   * The account doc's `isActive`, when the caller resolved it. Only
+   * `requireResolvedAccount` reads it: a disconnected account takes no post.
+   */
+  active?: boolean;
+}
+
+/**
+ * One post to write: the account it goes to and what is its own. Entries are
+ * positional, so one account can appear several times (MCP `create_post`
+ * variants: alternative versions for the same account, each its own draft).
+ *
+ * Absent fields fall back to the request's shared `content` /
+ * `platformMetadata`, which is how the web and API bodies are expressed.
+ */
+export interface CreatePostEntry {
+  ref: string;
+  text?: string;
+  /** This post's own `platformMetadata`, keyed by its account id. Replaces the shared map. */
+  platformMetadata?: Record<string, unknown>;
+  /** Stored as given (already resolved by the caller). Replaces the shared `content.userTags`. */
+  userTags?: UserTag[];
+  hashtags?: string[];
+  goal?: string;
+}
+
+/** The web and API bodies (`targets` + `texts` keyed by ref) as entries. */
+export function entriesFromTargets(targets: string[], texts: Record<string, string> = {}): CreatePostEntry[] {
+  return targets.map(ref => (typeof texts[ref] === 'string' ? { ref, text: texts[ref] } : { ref }));
 }
 
 export interface TargetResult {
@@ -99,6 +128,8 @@ export interface TargetResult {
   status: 'queued' | 'rejected' | 'failed';
   reason?: RejectionReason;
   error?: string;
+  /** A `docIdFor` draft that already existed: a retried request, nothing was written. */
+  existing?: true;
 }
 
 /**
@@ -139,8 +170,13 @@ export interface CreatePostsInput {
   /** The authenticated principal. Owns the posts and carries the quota. */
   ownerId: string;
   workspaceId: string;
-  /** Account doc IDs, or bare platform names on the legacy path. Caller order is preserved. */
-  targets: string[];
+  /**
+   * Account doc IDs, or bare platform names on the legacy path. Caller order is
+   * preserved. Ignored when `entries` is given.
+   */
+  targets?: string[];
+  /** One per post to write, in order. Defaults to `entriesFromTargets(targets, texts)`. */
+  entries?: CreatePostEntry[];
   content: Record<string, unknown> | undefined;
   /** Per-account copy, keyed by the same ref as `targets`. Absent entries use the shared body. */
   texts?: Record<string, string>;
@@ -162,6 +198,21 @@ export interface CreatePostsInput {
    * batch on every request for data that cannot change in between.
    */
   resolved?: Map<string, ResolvedTarget>;
+  /**
+   * Refuse a target that is not a real, active account in this workspace,
+   * drafts included. Off for the web and API bodies, whose drafts may still
+   * name a bare platform (the publish worker refuses those later). On for MCP:
+   * a draft bound to no account is a post the model cannot send.
+   */
+  requireResolvedAccount?: boolean;
+  /**
+   * A deterministic document id per entry, drafts only. The write becomes
+   * `doc(id).create()`, so a retried request (an agent that timed out after
+   * Next committed) finds its posts instead of writing them twice.
+   */
+  docIdFor?: (index: number) => string;
+  /** MCP: the draft carries a time the model proposed (`post_created.has_proposed_time`). */
+  hasProposedTime?: boolean;
 }
 
 export interface CreatePostsResult {
@@ -240,11 +291,68 @@ export async function resolveTargets(refs: string[], workspaceId: string): Promi
   return resolved;
 }
 
+/** A resolved target at its position in the request, with what is its own. */
+type Target = ResolvedTarget & { index: number; entry: CreatePostEntry };
+
+/** Firestore's ALREADY_EXISTS, the answer `create()` gives for an id that is taken. */
+const ALREADY_EXISTS = 6;
+
+/**
+ * Write a draft under a fixed id. False when that id already holds a post of
+ * this workspace's: the same request, retried, so the earlier write stands.
+ */
+async function createDraftOnce(postId: string, postData: Record<string, unknown>): Promise<boolean> {
+  const ref = adminDb.collection('posts').doc(postId);
+  try {
+    await ref.create(postData);
+    return true;
+  } catch (error) {
+    if ((error as { code?: unknown })?.code !== ALREADY_EXISTS) throw error;
+    // error-reporting: log-only — a retried request finding its own draft.
+    const existing = await ref.get();
+    if (existing.data()?.workspaceId === postData.workspaceId) return false;
+    throw error;
+  }
+}
+
+/**
+ * `post_created` for a draft the user's AI wrote. The composer fires it from
+ * the browser for its own drafts, so only the MCP surface sends it from here,
+ * with the properties the agent sent before the write moved to Next.js.
+ */
+async function capturePostCreated(
+  ownerId: string,
+  workspaceId: string,
+  postId: string,
+  postData: Record<string, unknown>,
+  text: string,
+  hasProposedTime: boolean,
+): Promise<void> {
+  await captureServer(
+    ownerId,
+    EVENTS.POST_CREATED,
+    {
+      via: 'mcp',
+      platform: postData.platform ?? null,
+      workspace_id: workspaceId,
+      post_id: postId,
+      // Always a draft: a time on it only proposes one.
+      status: 'draft',
+      scheduled: false,
+      has_proposed_time: hasProposedTime,
+      // Code points, as the agent counted.
+      char_count: Array.from(text).length,
+      has_campaign: Boolean(postData.campaignId),
+    },
+    { setOnce: { first_post_at: new Date().toISOString() } },
+    { surface: 'mcp' },
+  );
+}
+
 export async function createPosts(input: CreatePostsInput): Promise<CreatePostsResult> {
   const {
     ownerId,
     workspaceId,
-    targets,
     content,
     scheduledDate,
     isDraft,
@@ -255,10 +363,18 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     surface,
   } = input;
 
-  const texts: Record<string, string> = input.texts ?? {};
-  const textFor = (ref: string): string => {
-    const override = texts[ref];
+  const entries: CreatePostEntry[] = input.entries ?? entriesFromTargets(input.targets ?? [], input.texts);
+  const targets = entries.map(e => e.ref);
+  const textFor = (target: Target): string => {
+    const override = target.entry.text;
     return typeof override === 'string' ? override : ((content?.text as string | undefined) ?? '');
+  };
+  /** This target's `platformMetadata`: its entry's own, else the shared map (own entry when keyed by ref). */
+  const metadataFor = (target: Target): unknown => {
+    if (target.entry.platformMetadata !== undefined) return target.entry.platformMetadata;
+    if (!platformMetadata || typeof platformMetadata !== 'object') return undefined;
+    const own = (platformMetadata as Record<string, unknown>)[target.ref];
+    return own !== undefined ? { [target.ref]: own } : platformMetadata;
   };
 
   const diagnostics: CreatePostsDiagnostics = {
@@ -276,14 +392,18 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
 
   const resolved = input.resolved ?? (await resolveTargets(targets, workspaceId));
 
-  // Targets still in the running, in the order the caller sent them.
-  let viable: ResolvedTarget[] = targets
-    .map(ref => resolved.get(ref))
-    .filter((t): t is ResolvedTarget => !!t);
+  // Targets still in the running, in the order the caller sent them. Keyed by
+  // position, not ref: one account can take several entries.
+  let viable: Target[] = entries
+    .map((entry, index): Target | null => {
+      const target = resolved.get(entry.ref);
+      return target ? { ...target, index, entry } : null;
+    })
+    .filter((t): t is Target => !!t);
 
-  const rejections = new Map<string, TargetResult>();
-  const reject = (target: ResolvedTarget, reason: RejectionReason, error: string) => {
-    rejections.set(target.ref, {
+  const rejections = new Map<number, TargetResult>();
+  const reject = (target: Target, reason: RejectionReason, error: string) => {
+    rejections.set(target.index, {
       ref: target.ref,
       accountId: target.accountId,
       platform: target.platform,
@@ -291,7 +411,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       reason,
       error,
     });
-    viable = viable.filter(t => t.ref !== target.ref);
+    viable = viable.filter(t => t.index !== target.index);
 
     // Recorded at the point of refusal, because nothing downstream can.
     // A rejected target never becomes a post document, so it leaves no trace
@@ -313,6 +433,14 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       created_via: createdVia,
     });
   };
+
+  if (input.requireResolvedAccount) {
+    for (const target of [...viable]) {
+      if (!target.accountId || !target.platform || target.active === false) {
+        reject(target, 'account_unresolved', 'This account is not connected to this workspace');
+      }
+    }
+  }
 
   // CRITICAL: Validate media and text requirements BEFORE creating anything in
   // Firestore. A target that fails here is dropped from the batch and never
@@ -423,7 +551,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     for (const target of [...viable]) {
       const platform = target.platform!;
       const displayName = target.label || platform;
-      const postText = textFor(target.ref).trim();
+      const postText = textFor(target).trim();
 
       // A caption-optional platform (TikTok) takes an empty body as-is; there
       // is no length to check either.
@@ -473,8 +601,9 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       diagnostics.failedAccounts = failedAccounts;
 
       for (const failure of failedAccounts) {
-        const target = viable.find(t => t.accountId === failure.accountId);
-        if (target) reject(target, 'token_invalid', failure.error);
+        for (const target of viable.filter(t => t.accountId === failure.accountId)) {
+          reject(target, 'token_invalid', failure.error);
+        }
       }
 
       if (viable.length === 0 && !emptiedAt) emptiedAt = 'token';
@@ -493,8 +622,9 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
           console.error(`❌ Failed to refresh ${refreshResult.failed} token(s):`, refreshFailed);
 
           for (const accountId of refreshFailed) {
-            const target = viable.find(t => t.accountId === accountId);
-            if (target) reject(target, 'token_refresh_failed', 'Unable to refresh this account. Please reconnect it.');
+            for (const target of viable.filter(t => t.accountId === accountId)) {
+              reject(target, 'token_refresh_failed', 'Unable to refresh this account. Please reconnect it.');
+            }
           }
 
           if (viable.length === 0 && !emptiedAt) emptiedAt = 'token_refresh';
@@ -517,11 +647,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       if (target.platform !== 'pinterest' || !target.accountId) continue;
       // Same keying the write below uses: this target's own entry when the
       // caller keyed by ref, else the metadata as sent.
-      const ownEntry = platformMetadata && typeof platformMetadata === 'object'
-        ? (platformMetadata as Record<string, unknown>)[target.ref]
-        : undefined;
-      const metadataForTarget = ownEntry !== undefined ? { [target.accountId]: ownEntry } : platformMetadata;
-      const blocker = await pinterestBoardBlocker(target.accountId, metadataForTarget);
+      const blocker = await pinterestBoardBlocker(target.accountId, metadataFor(target));
       if (blocker) {
         diagnostics.pinterestBoardErrors.push(blocker);
         reject(target, 'pinterest_board_required', blocker);
@@ -537,7 +663,9 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     ? input.campaignId
     : (viable.length > 1 ? randomUUID() : undefined);
 
-  const results = new Map<string, TargetResult>(rejections);
+  const results = new Map<number, TargetResult>(rejections);
+  const resultFor = (target: Target, rest: Omit<TargetResult, 'ref' | 'accountId' | 'platform'>) =>
+    results.set(target.index, { ref: target.ref, accountId: target.accountId, platform: target.platform, ...rest });
 
   // The write loop is deliberately sequential. On a capped plan every
   // `commitPost` transaction shares one read set — the same owner and cycle
@@ -549,7 +677,8 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
   // ones already committed are live and about to publish.
   for (const target of viable) {
     const now = Timestamp.now();
-    const targetText = textFor(target.ref);
+    const targetText = textFor(target);
+    const { entry } = target;
 
     // Built fresh per target. This was one shared mutable object that got
     // `accountId` / `platform` / `campaignId` assigned onto it, which in a
@@ -559,11 +688,16 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     // X), and this document is bound to one account. Keep only its own
     // platform's tags; when the platform is unknown (legacy bare-name refs
     // that did not resolve), leave them as sent rather than guess.
-    if (target.platform && Array.isArray(content?.userTags)) {
+    if (entry.userTags !== undefined) {
+      // The caller resolved this entry's tags for its account: kept as given.
+      if (entry.userTags.length > 0) targetContent.userTags = entry.userTags;
+      else delete targetContent.userTags;
+    } else if (target.platform && Array.isArray(content?.userTags)) {
       const own = userTagsForPlatform(content.userTags as UserTag[], target.platform);
       if (own.length > 0) targetContent.userTags = own;
       else delete targetContent.userTags;
     }
+    if (entry.hashtags !== undefined) targetContent.hashtags = entry.hashtags;
 
     const postData: Record<string, unknown> = {
       workspaceId,
@@ -586,12 +720,12 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       publishTrigger: publishNow ? 'now' : 'scheduled',
     };
 
-    if (platformMetadata && typeof platformMetadata === 'object') {
-      // Keyed by account ID, so give each post only its own entry rather than
-      // every sibling's. Anything not account-keyed is passed through whole.
-      const own = (platformMetadata as Record<string, unknown>)[target.ref];
-      postData.platformMetadata = own !== undefined ? { [target.ref]: own } : platformMetadata;
-    }
+    // Keyed by account ID, so give each post only its own entry rather than
+    // every sibling's. Anything not account-keyed is passed through whole.
+    const ownMetadata = metadataFor(target);
+    if (ownMetadata && typeof ownMetadata === 'object') postData.platformMetadata = ownMetadata;
+
+    if (entry.goal) postData.goal = entry.goal;
 
     if (target.accountId && target.platform) {
       postData.accountId = target.accountId;
@@ -605,14 +739,17 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     let postId: string;
     if (isDraft) {
       // Drafts are free and never touch the quota, so they keep the plain write.
-      postId = (await adminDb.collection('posts').add(postData)).id;
-      results.set(target.ref, {
-        ref: target.ref,
-        accountId: target.accountId,
-        platform: target.platform,
-        postId,
-        status: 'queued',
-      });
+      let created = true;
+      if (input.docIdFor) {
+        postId = input.docIdFor(target.index);
+        created = await createDraftOnce(postId, postData);
+      } else {
+        postId = (await adminDb.collection('posts').add(postData)).id;
+      }
+      resultFor(target, { postId, status: 'queued', ...(created ? {} : { existing: true as const }) });
+      if (created && createdVia === 'mcp') {
+        await capturePostCreated(ownerId, workspaceId, postId, postData, targetText, !!input.hasProposedTime);
+      }
       continue;
     }
 
@@ -631,7 +768,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         // error-reporting: log-only — a plan limit refusal, answered with a 429 —
         // a product outcome, not a defect
         if (!diagnostics.quota) diagnostics.quota = error.quota;
-        results.set(target.ref, {
+        results.set(target.index, {
           ref: target.ref,
           accountId: target.accountId,
           platform: target.platform,
@@ -647,7 +784,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         // error-reporting: log-only — the account's daily cap, a product
         // outcome. This target fails alone; the rest of a campaign proceeds.
         if (!diagnostics.dailyCap) diagnostics.dailyCap = error;
-        results.set(target.ref, {
+        results.set(target.index, {
           ref: target.ref,
           accountId: target.accountId,
           platform: target.platform,
@@ -660,7 +797,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       if (isPostingGuardRefusal(error)) {
         // error-reporting: log-only — a platform-standing refusal: a product
         // outcome. The target fails alone; the others still go.
-        results.set(target.ref, {
+        results.set(target.index, {
           ref: target.ref,
           accountId: target.accountId,
           platform: target.platform,
@@ -680,7 +817,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     const platform = (postData.platform as string | undefined) ?? '';
     if (!platform) {
       if (!diagnostics.notBound) diagnostics.notBound = { postId };
-      results.set(target.ref, {
+      results.set(target.index, {
         ref: target.ref,
         accountId: target.accountId,
         platform: target.platform,
@@ -729,7 +866,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
 
       const message = taskError instanceof Error ? taskError.message : 'Unknown error';
       if (!diagnostics.scheduleFailure) diagnostics.scheduleFailure = { postId, message };
-      results.set(target.ref, {
+      results.set(target.index, {
         ref: target.ref,
         accountId: target.accountId,
         platform: target.platform,
@@ -756,7 +893,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       scheduled_for: scheduledDate.toISOString(),
     });
 
-    results.set(target.ref, {
+    results.set(target.index, {
       ref: target.ref,
       accountId: target.accountId,
       platform: target.platform,
@@ -767,7 +904,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
 
   // Caller order, so the client can line results up against the accounts it
   // sent without matching on IDs.
-  const posts = targets.map(ref => results.get(ref)).filter((r): r is TargetResult => !!r);
+  const posts = entries.map((_, index) => results.get(index)).filter((r): r is TargetResult => !!r);
 
   return {
     posts,

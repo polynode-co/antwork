@@ -664,5 +664,177 @@
     "bluesky": {
       "links": "handle"
     }
+  },
+  "postSettings": {
+    "titleMaxLength": 100,
+    "pinterestLinkMaxLength": 2048,
+    "actionKeys": {
+      "pinterest": [
+        "newBoardName"
+      ]
+    },
+    "fields": {
+      "instagram": [
+        {
+          "key": "publishType",
+          "label": "Publish as",
+          "type": "enum",
+          "options": [
+            {
+              "value": "timeline",
+              "label": "Feed post"
+            },
+            {
+              "value": "story",
+              "label": "Story"
+            }
+          ],
+          "default": "timeline"
+        },
+        {
+          "key": "postToGrid",
+          "label": "Also show Reels on the profile grid",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "facebook": [
+        {
+          "key": "publishType",
+          "label": "Publish as",
+          "type": "enum",
+          "options": [
+            {
+              "value": "timeline",
+              "label": "Feed post"
+            },
+            {
+              "value": "story",
+              "label": "Story"
+            }
+          ],
+          "default": "timeline"
+        }
+      ],
+      "pinterest": [
+        {
+          "key": "pinTitle",
+          "label": "Pin title",
+          "type": "text",
+          "maxLength": 100,
+          "placeholder": "Optional"
+        },
+        {
+          "key": "link",
+          "label": "Destination link",
+          "type": "url",
+          "maxLength": 2048,
+          "placeholder": "https://…"
+        }
+      ],
+      "youtube": [
+        {
+          "key": "privacyStatus",
+          "label": "Visibility",
+          "type": "enum",
+          "options": [
+            {
+              "value": "public",
+              "label": "Public"
+            },
+            {
+              "value": "unlisted",
+              "label": "Unlisted"
+            },
+            {
+              "value": "private",
+              "label": "Private"
+            }
+          ],
+          "default": "public"
+        },
+        {
+          "key": "title",
+          "label": "Video title",
+          "type": "text",
+          "maxLength": 100,
+          "placeholder": "Defaults to the first 100 characters of the post"
+        },
+        {
+          "key": "categoryId",
+          "label": "Category",
+          "type": "enum",
+          "options": [
+            {
+              "value": "1",
+              "label": "Film & Animation"
+            },
+            {
+              "value": "2",
+              "label": "Autos & Vehicles"
+            },
+            {
+              "value": "10",
+              "label": "Music"
+            },
+            {
+              "value": "15",
+              "label": "Pets & Animals"
+            },
+            {
+              "value": "17",
+              "label": "Sports"
+            },
+            {
+              "value": "19",
+              "label": "Travel & Events"
+            },
+            {
+              "value": "20",
+              "label": "Gaming"
+            },
+            {
+              "value": "22",
+              "label": "People & Blogs"
+            },
+            {
+              "value": "23",
+              "label": "Comedy"
+            },
+            {
+              "value": "24",
+              "label": "Entertainment"
+            },
+            {
+              "value": "25",
+              "label": "News & Politics"
+            },
+            {
+              "value": "26",
+              "label": "Howto & Style"
+            },
+            {
+              "value": "27",
+              "label": "Education"
+            },
+            {
+              "value": "28",
+              "label": "Science & Technology"
+            },
+            {
+              "value": "29",
+              "label": "Nonprofits & Activism"
+            }
+          ],
+          "default": "22"
+        },
+        {
+          "key": "madeForKids",
+          "label": "Made for kids",
+          "type": "bool",
+          "default": null
+        }
+      ]
+    }
   }
 }

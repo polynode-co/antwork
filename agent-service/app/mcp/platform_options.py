@@ -18,125 +18,36 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urlparse
 
+from app.mcp.platform_rules import _RULES
+
+# The field table lives in the web app's `platform-rules.json` (`postSettings`),
+# read here from its generated copy, so `describe` and the Next.js drafts route
+# (`describePlatformOptions` in src/lib/posts/draft-input.ts) show the same
+# settings. One entry per field: `type` is enum | bool | text | url. `default`
+# is what the publisher does when the key is absent, shown so the model never
+# implies a choice was made that was not.
+_SETTINGS: dict[str, Any] = _RULES["postSettings"]
+_FIELDS: dict[str, list[dict[str, Any]]] = _SETTINGS["fields"]
+
+TITLE_MAX: int = _SETTINGS["titleMaxLength"]
+# Pinterest's cap on a pin's `link`.
+PINTEREST_LINK_MAX: int = _SETTINGS["pinterestLinkMaxLength"]
+
 # Mirrors src/lib/platforms/youtube/categories.ts. `test_platform_options.py`
 # fails when the ids drift.
-YOUTUBE_CATEGORIES: list[dict[str, str]] = [
-    {"value": "1", "label": "Film & Animation"},
-    {"value": "2", "label": "Autos & Vehicles"},
-    {"value": "10", "label": "Music"},
-    {"value": "15", "label": "Pets & Animals"},
-    {"value": "17", "label": "Sports"},
-    {"value": "19", "label": "Travel & Events"},
-    {"value": "20", "label": "Gaming"},
-    {"value": "22", "label": "People & Blogs"},
-    {"value": "23", "label": "Comedy"},
-    {"value": "24", "label": "Entertainment"},
-    {"value": "25", "label": "News & Politics"},
-    {"value": "26", "label": "Howto & Style"},
-    {"value": "27", "label": "Education"},
-    {"value": "28", "label": "Science & Technology"},
-    {"value": "29", "label": "Nonprofits & Activism"},
-]
-
-TITLE_MAX = 100
-# Pinterest's cap on a pin's `link`.
-PINTEREST_LINK_MAX = 2048
-
-# One entry per field: `type` is enum | bool | text. `default` is what the
-# publisher does when the key is absent, shown so the model never implies a
-# choice was made that was not.
-_FIELDS: dict[str, list[dict[str, Any]]] = {
-    "instagram": [
-        {
-            "key": "publishType",
-            "label": "Publish as",
-            "type": "enum",
-            "options": [
-                {"value": "timeline", "label": "Feed post"},
-                {"value": "story", "label": "Story"},
-            ],
-            "default": "timeline",
-        },
-        {
-            "key": "postToGrid",
-            "label": "Also show Reels on the profile grid",
-            "type": "bool",
-            "default": False,
-        },
-    ],
-    # Facebook Pages: a story is one photo or one video, published through the
-    # Page Stories API (src/lib/platforms/facebook/story.ts). Its text is not shown.
-    "facebook": [
-        {
-            "key": "publishType",
-            "label": "Publish as",
-            "type": "enum",
-            "options": [
-                {"value": "timeline", "label": "Feed post"},
-                {"value": "story", "label": "Story"},
-            ],
-            "default": "timeline",
-        },
-    ],
-    "pinterest": [
-        {
-            "key": "pinTitle",
-            "label": "Pin title",
-            "type": "text",
-            "maxLength": TITLE_MAX,
-            "placeholder": "Optional",
-        },
-        {
-            # Where a click on the pin goes. Same rule as `isPinterestLink` in
-            # src/lib/platforms/pinterest/link.ts: http(s), at most 2048.
-            "key": "link",
-            "label": "Destination link",
-            "type": "url",
-            "maxLength": PINTEREST_LINK_MAX,
-            "placeholder": "https://…",
-        },
-    ],
-    "youtube": [
-        {
-            "key": "privacyStatus",
-            "label": "Visibility",
-            "type": "enum",
-            "options": [
-                {"value": "public", "label": "Public"},
-                {"value": "unlisted", "label": "Unlisted"},
-                {"value": "private", "label": "Private"},
-            ],
-            "default": "public",
-        },
-        {
-            "key": "title",
-            "label": "Video title",
-            "type": "text",
-            "maxLength": TITLE_MAX,
-            "placeholder": "Defaults to the first 100 characters of the post",
-        },
-        {
-            "key": "categoryId",
-            "label": "Category",
-            "type": "enum",
-            "options": YOUTUBE_CATEGORIES,
-            "default": "22",
-        },
-        {
-            "key": "madeForKids",
-            "label": "Made for kids",
-            "type": "bool",
-            "default": None,
-        },
-    ],
-}
+YOUTUBE_CATEGORIES: list[dict[str, str]] = next(
+    f["options"] for f in _FIELDS["youtube"] if f["key"] == "categoryId"
+)
 
 # Keys that are actions rather than stored settings. `newBoardName` creates a
 # board on the Pinterest account and binds the post to it: the composer's
 # "Create board" dialog, over MCP. The name is not written to
 # `platformMetadata`; the new board's id is, as `boardId`.
 NEW_BOARD_KEY = "newBoardName"
-_ACTION_KEYS: dict[str, tuple[str, ...]] = {"pinterest": (NEW_BOARD_KEY,)}
+_ACTION_KEYS: dict[str, tuple[str, ...]] = {
+    platform: tuple(keys) for platform, keys in _SETTINGS["actionKeys"].items()
+}
+
 
 def fields_for(platform: str) -> list[dict[str, Any]]:
     """The settings a platform offers. Empty when there are none."""

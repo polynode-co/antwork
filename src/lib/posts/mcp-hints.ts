@@ -144,6 +144,46 @@ export function mediaNextStepMessage(
   );
 }
 
+/**
+ * What the model should do about a Pinterest board, given the account's
+ * boards (null when they could not be loaded). Port of `board_instruction`
+ * (agent-service `pinterest_boards.py`).
+ */
+export function boardInstruction(boards: ReadonlyArray<{ name: string }> | null): string {
+  if (boards === null) {
+    return (
+      'Pinterest publishes every pin to a board, and the boards could not be ' +
+      'loaded right now. If the user names a board, pass its id as ' +
+      "`pinterest_board_id`; otherwise Antwork uses the account's first board."
+    );
+  }
+  if (boards.length === 0) {
+    return (
+      'This Pinterest account has NO boards, and Pinterest cannot publish a pin ' +
+      'without one. Tell the user before drafting. A board can be made by ' +
+      'update_post with `platform_options: {"newBoardName": "<name>"}` ' +
+      "on the draft (the pin is then set to it), in the draft's Pinterest " +
+      'settings in the Antwork composer (`settingsUrl`), or on pinterest.com. ' +
+      'Scheduling and publishing will refuse until one exists.'
+    );
+  }
+  if (boards.length === 1) {
+    return `Pins go to the account's only board, "${boards[0].name}". No need to ask.`;
+  }
+  return (
+    'Pinterest publishes every pin to a board and this account has several. ' +
+    'Ask the user which one (or infer it from the topic and say so), then pass ' +
+    'its id as `pinterest_board_id` to create_post / update_post, or on the ' +
+    'variant in create_campaign. Without one, the first board is used.'
+  );
+}
+
+/** The `prefilledSettings.message` on a draft that started from the account's last post. */
+export const PREFILLED_SETTINGS_MESSAGE =
+  'These settings were carried over from this account\'s last ' +
+  'published post. Mention them; the user can change them at ' +
+  '`settingsUrl` or ask you to.';
+
 /** `editUrl`, `mediaUrl` and `settingsUrl` for one post: every post result carries them. */
 export function postLinks(
   workspaceId: string | null | undefined,

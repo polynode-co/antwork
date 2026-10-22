@@ -1,0 +1,335 @@
+/**
+ * `draft-input.ts`: the model's draft arguments turned into what a post stores.
+ *
+ * Each function is a port of the agent's Python (`platform_options.py`,
+ * `linkedin_mentions.py`, `pinterest_boards.py`, `post_defaults.py`,
+ * `_media_outside_workspace`), and the refusals keep its codes and sentences:
+ * they reach the model as tool results, and `mcp_results._EXPECTED_CODES`
+ * classifies them by code.
+ */
+
+import { readFileSync } from 'fs'
+import { join } from 'path'
+
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => {
+    throw new Error('draft-input reads no Firestore of its own here')
+  },
+}))
+jest.mock('@/lib/platforms/linkedin/companies', () => ({ findLinkedInCompany: jest.fn() }))
+jest.mock('@/lib/platforms/common/token-utils', () => ({ ensureValidToken: jest.fn(async () => 'token') }))
+jest.mock('@/lib/platforms/pinterest/token', () => ({ refreshPinterestToken: jest.fn() }))
+jest.mock('@/lib/platforms/pinterest/boards', () => ({
+  ...jest.requireActual('@/lib/platforms/pinterest/boards'),
+  listPinterestBoards: jest.fn(),
+}))
+jest.mock('@/lib/media/media-types', () => ({
+  ...jest.requireActual('@/lib/media/media-types'),
+  getMediaTypesByUrl: jest.fn(async () => new Map([['https://cdn.example/in-library', 'image']])),
+}))
+jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
+
+import { findLinkedInCompany } from '@/lib/platforms/linkedin/companies'
+import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards'
+import { reportServerError } from '@/lib/server-error-reporting'
+import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
+import {
+  applyPostDefaults,
+  assertLibraryMedia,
+  createDraftContext,
+  describePlatformOptions,
+  draftBoardNotice,
+  normalizeMcpPlatformOptions,
+  resolveUserTags,
+  validateBoardChoice,
+  type DraftAccount,
+} from '@/lib/posts/draft-input'
+
+const findCompany = findLinkedInCompany as jest.Mock
+const listBoards = listPinterestBoards as jest.Mock
+
+const LINKEDIN: DraftAccount = { id: 'acc-li', platform: 'linkedin', workspaceId: 'ws-1', isActive: true }
+const PINTEREST: DraftAccount = { id: 'acc-pin', platform: 'pinterest', workspaceId: 'ws-1', isActive: true }
+const BOARDS = [
+  { id: 'b1', name: 'Recipes', description: '' },
+  { id: 'b2', name: 'Travel', description: '' },
+]
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  listBoards.mockResolvedValue(BOARDS)
+})
+
+describe('normalizeMcpPlatformOptions', () => {
+  it('stores what the composer stores, stripped, and an emptied text clears', () => {
+    expect(
+      normalizeMcpPlatformOptions('YouTube', { privacyStatus: 'unlisted', title: '  Launch  ', madeForKids: false })
+    ).toEqual({ patch: { privacyStatus: 'unlisted', title: 'Launch', madeForKids: false } })
+    expect(normalizeMcpPlatformOptions('pinterest', { pinTitle: '   ' })).toEqual({ patch: { pinTitle: null } })
+    expect(normalizeMcpPlatformOptions('youtube', { title: null })).toEqual({ patch: { title: null } })
+  })
+
+  it.each([
+    ['youtube', { resolution: '4k' }, "Unknown youtube setting 'resolution'. Valid settings: categoryId, madeForKids, privacyStatus, title."],
+    ['pinterest', { boardId: 'x' }, "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle."],
+    ['youtube', { privacyStatus: 'friends' }, 'privacyStatus must be one of: public, unlisted, private.'],
+    ['youtube', { madeForKids: 'no' }, 'madeForKids must be true or false.'],
+    ['youtube', { title: 'x'.repeat(101) }, 'title is 101 characters; the limit is 100.'],
+    ['youtube', { title: 7 }, 'title must be text.'],
+    ['pinterest', { link: 'ftp://example.com' }, 'link must be a full web address starting with https://.'],
+    ['pinterest', { link: 'https://localhost' }, 'link must be a full web address starting with https://.'],
+    ['pinterest', { link: 42 }, 'link must be a web address.'],
+    ['linkedin', { title: 'x' }, 'platform_options does not apply to linkedin posts: it has no settings.'],
+    ['', { title: 'x' }, 'platform_options does not apply to this posts: it has no settings.'],
+  ])('%s %j is refused: %s', (platform, options, error) => {
+    expect(normalizeMcpPlatformOptions(platform, options)).toEqual({ error })
+  })
+
+  it('counts a title in code points, as the agent did', () => {
+    expect(normalizeMcpPlatformOptions('youtube', { title: '😀'.repeat(100) })).toEqual({
+      patch: { title: '😀'.repeat(100) },
+    })
+  })
+
+  it('accepts a real pin link', () => {
+    expect(normalizeMcpPlatformOptions('pinterest', { link: ' https://user@shop.example.com:8443/p?x=1 ' })).toEqual({
+      patch: { link: 'https://user@shop.example.com:8443/p?x=1' },
+    })
+  })
+
+  it('never lets the model set TikTok settings', () => {
+    expect(normalizeMcpPlatformOptions('tiktok', { privacyLevel: 'PUBLIC_TO_EVERYONE' })).toMatchObject({
+      error: 'tiktok_settings_need_the_creator',
+    })
+  })
+
+  it('takes newBoardName only where actions are allowed (update_post)', () => {
+    expect(normalizeMcpPlatformOptions('pinterest', { newBoardName: 'Ideas' })).toEqual({
+      error:
+        'newBoardName is accepted by update_post, once the draft exists: creating a board is a change on ' +
+        'Pinterest, which create_post does not make.',
+    })
+    expect(normalizeMcpPlatformOptions('pinterest', { newBoardName: ' Ideas ' }, { allowActions: true })).toEqual({
+      patch: {},
+      newBoardName: 'Ideas',
+    })
+    expect(normalizeMcpPlatformOptions('pinterest', { newBoardName: ' ' }, { allowActions: true })).toEqual({
+      error: 'newBoardName must be the name of the board to create.',
+    })
+  })
+
+  it('changes nothing for no options', () => {
+    expect(normalizeMcpPlatformOptions('youtube', undefined)).toEqual({ patch: {} })
+    expect(normalizeMcpPlatformOptions('youtube', {})).toEqual({ patch: {} })
+    expect(normalizeMcpPlatformOptions('youtube', ['title'])).toEqual({
+      error: 'platform_options must be an object of setting → value.',
+    })
+  })
+})
+
+describe('describePlatformOptions', () => {
+  it('shows the fields and this account’s own values', () => {
+    const block = describePlatformOptions({
+      platform: 'youtube',
+      accountId: 'acc-yt',
+      platformMetadata: { 'acc-yt': { privacyStatus: 'private' }, other: { title: 'not mine' } },
+    })
+    expect(block?.values).toEqual({ privacyStatus: 'private' })
+    expect(block?.fields.map((f) => f.key)).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids'])
+  })
+
+  it('TikTok has a block with no fields; LinkedIn none', () => {
+    expect(describePlatformOptions({ platform: 'tiktok', accountId: 'a' })).toEqual({
+      platform: 'tiktok',
+      fields: [],
+      values: {},
+    })
+    expect(describePlatformOptions({ platform: 'linkedin', accountId: 'a' })).toBeNull()
+  })
+
+  it('offers the composer’s YouTube categories', () => {
+    const field = describePlatformOptions({ platform: 'youtube' })!.fields.find((f) => f.key === 'categoryId')!
+    expect(field.options!.map((o) => o.value)).toEqual(YOUTUBE_CATEGORIES.map((c) => c.id))
+  })
+
+  it('reads the table the agent reads (the generated copy is current)', () => {
+    const mirror = JSON.parse(readFileSync(join(process.cwd(), 'agent-service/app/mcp/platform_rules.json'), 'utf8'))
+    const canonical = JSON.parse(
+      readFileSync(join(process.cwd(), 'src/lib/platforms/common/platform-rules.json'), 'utf8')
+    )
+    expect(mirror.postSettings).toEqual(canonical.postSettings)
+  })
+})
+
+describe('resolveUserTags', () => {
+  it('normalizes Instagram tags and refuses a bad username', async () => {
+    await expect(
+      resolveUserTags({
+        account: LINKEDIN,
+        platform: 'instagram',
+        text: 'hi',
+        userTags: [{ username: ' @@Some.User ', type: 'photo_tag', x: 1.5, y: -2, mediaIndex: 2 }, 'not a tag'],
+      })
+    ).resolves.toEqual({
+      userTags: [{ username: 'some.user', platform: 'instagram', type: 'photo_tag', x: 1, y: 0, mediaIndex: 2 }],
+    })
+    await expect(
+      resolveUserTags({ account: LINKEDIN, platform: 'instagram', text: 'hi', userTags: [{ username: 'no way!', type: 'photo_tag' }] })
+    ).resolves.toEqual({
+      error: 'invalid_instagram_tag',
+      message: "'no way!' is not an Instagram username (letters, numbers, . and _, up to 30).",
+    })
+  })
+
+  it('turns a LinkedIn Page URL into its URN and exact name', async () => {
+    findCompany.mockResolvedValueOnce({
+      ok: true,
+      company: { urn: 'urn:li:organization:1', name: 'Acme Inc.', vanityName: 'acme' },
+    })
+    await expect(
+      resolveUserTags({
+        account: LINKEDIN,
+        platform: 'linkedin',
+        text: 'Thanks @Acme Inc. for the help',
+        userTags: [{ company: 'https://www.linkedin.com/company/acme' }],
+      })
+    ).resolves.toEqual({
+      userTags: [{ username: 'Acme Inc.', handle: 'acme', platformId: 'urn:li:organization:1', platform: 'linkedin', type: 'mention' }],
+    })
+    expect(findCompany.mock.calls[0][1]).toBe('https://www.linkedin.com/company/acme')
+  })
+
+  it('keeps the model’s own spelling as the handle when that is what the text says', async () => {
+    findCompany.mockResolvedValueOnce({ ok: true, company: { urn: 'urn:li:organization:1', name: 'Acme Inc.', vanityName: 'acme-inc' } })
+    const out = await resolveUserTags({
+      account: LINKEDIN,
+      platform: 'linkedin',
+      text: 'Thanks @Acme!',
+      userTags: [{ company: 'acme-inc', username: 'Acme' }],
+    })
+    expect(out).toMatchObject({ userTags: [{ handle: 'Acme', username: 'Acme Inc.' }] })
+  })
+
+  it('refuses a company the text never mentions, or on another platform', async () => {
+    findCompany.mockResolvedValueOnce({ ok: true, company: { urn: 'urn:li:organization:1', name: 'Acme Inc.' } })
+    await expect(
+      resolveUserTags({ account: LINKEDIN, platform: 'linkedin', text: 'no tag here', userTags: [{ company: 'acme' }] })
+    ).resolves.toMatchObject({ error: 'linkedin_company_not_in_text' })
+    await expect(
+      resolveUserTags({ account: LINKEDIN, platform: 'x', text: '@acme', userTags: [{ platformId: 'urn:li:organization:9' }] })
+    ).resolves.toMatchObject({ error: 'linkedin_company_wrong_platform' })
+  })
+
+  it('relays LinkedIn’s refusal with the ref, and files an $exception only for a throw', async () => {
+    findCompany.mockResolvedValueOnce({ ok: false, status: 404, error: 'linkedin_company_not_found', message: 'No such Page.' })
+    await expect(
+      resolveUserTags({ account: LINKEDIN, platform: 'linkedin', text: '@x', userTags: [{ company: 'nope' }] })
+    ).resolves.toEqual({ error: 'linkedin_company_not_found', message: 'nope: No such Page.' })
+    expect(reportServerError).not.toHaveBeenCalled()
+
+    findCompany.mockRejectedValueOnce(new Error('boom'))
+    await expect(
+      resolveUserTags({ account: LINKEDIN, platform: 'linkedin', text: '@x', userTags: [{ company: 'nope' }] })
+    ).resolves.toEqual({
+      error: 'linkedin_company_lookup_failed',
+      message: 'The LinkedIn Page could not be looked up right now.',
+    })
+    expect(reportServerError).toHaveBeenCalledTimes(1)
+  })
+
+  it('passes other tags through, and no tags as given', async () => {
+    const person = { username: 'Jane', platformId: 'urn:li:person:1', platform: 'linkedin', type: 'mention' }
+    await expect(resolveUserTags({ account: LINKEDIN, platform: 'linkedin', text: '', userTags: [person] })).resolves.toEqual({
+      userTags: [person],
+    })
+    await expect(resolveUserTags({ account: LINKEDIN, platform: 'linkedin', text: '', userTags: undefined })).resolves.toEqual({
+      userTags: null,
+    })
+    expect(findCompany).not.toHaveBeenCalled()
+  })
+})
+
+describe('Pinterest boards', () => {
+  it('looks the boards up once per account per request', async () => {
+    const ctx = createDraftContext('ws-1')
+    await validateBoardChoice(ctx, PINTEREST, 'b1')
+    await validateBoardChoice(ctx, PINTEREST, 'b2')
+    await draftBoardNotice(ctx, PINTEREST, null)
+    expect(listBoards).toHaveBeenCalledTimes(1)
+    await validateBoardChoice(createDraftContext('ws-1'), PINTEREST, 'b1')
+    expect(listBoards).toHaveBeenCalledTimes(2)
+  })
+
+  it('refuses an unknown board with the real list, and accepts any when Pinterest cannot be asked', async () => {
+    await expect(validateBoardChoice(createDraftContext('ws-1'), PINTEREST, 'b9')).resolves.toEqual({
+      error: 'unknown_pinterest_board',
+      message: "'b9' is not a board on this Pinterest account. Use one of the ids in `boards`.",
+      boards: [
+        { id: 'b1', name: 'Recipes' },
+        { id: 'b2', name: 'Travel' },
+      ],
+    })
+    listBoards.mockRejectedValueOnce(new PinterestBoardsLookupError(500, 'down'))
+    await expect(validateBoardChoice(createDraftContext('ws-1'), PINTEREST, 'b9')).resolves.toBeNull()
+  })
+
+  it('asks for a board only when none was chosen', async () => {
+    const ctx = createDraftContext('ws-1')
+    await expect(draftBoardNotice(ctx, PINTEREST, 'b1')).resolves.toBeNull()
+    await expect(draftBoardNotice(ctx, PINTEREST, null)).resolves.toMatchObject({
+      boardChosen: false,
+      boards: [{ id: 'b1' }, { id: 'b2' }],
+    })
+
+    listBoards.mockResolvedValueOnce([])
+    await expect(draftBoardNotice(createDraftContext('ws-1'), PINTEREST, null)).resolves.toMatchObject({
+      boards: [],
+      cannotPublish: true,
+    })
+
+    listBoards.mockRejectedValueOnce(new PinterestBoardsLookupError(401, '{}'))
+    await expect(draftBoardNotice(createDraftContext('ws-1'), PINTEREST, null)).resolves.toMatchObject({
+      boards: null,
+      reconnect: true,
+    })
+  })
+})
+
+describe('applyPostDefaults', () => {
+  const ctx = () => createDraftContext('ws-1')
+
+  it('fills only the gaps from the account’s last post', async () => {
+    const account = { id: 'acc-yt', platform: 'youtube', postDefaults: { privacyStatus: 'unlisted', categoryId: '28', madeForKids: false } }
+    await expect(applyPostDefaults(ctx(), account, { privacyStatus: 'public' })).resolves.toEqual({
+      categoryId: '28',
+      madeForKids: false,
+    })
+  })
+
+  it('keeps a remembered board that still exists and drops a deleted one', async () => {
+    await expect(applyPostDefaults(ctx(), { ...PINTEREST, postDefaults: { boardId: 'b1' } }, null)).resolves.toEqual({ boardId: 'b1' })
+    await expect(applyPostDefaults(ctx(), { ...PINTEREST, postDefaults: { boardId: 'gone' } }, null)).resolves.toEqual({})
+  })
+
+  it('never prefills TikTok', async () => {
+    await expect(
+      applyPostDefaults(ctx(), { id: 'acc-tt', platform: 'tiktok', postDefaults: { privacyLevel: 'PUBLIC_TO_EVERYONE' } }, null)
+    ).resolves.toEqual({})
+  })
+})
+
+describe('assertLibraryMedia', () => {
+  const STORAGE = 'https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-1%2Fa.jpg?alt=media'
+
+  it('lets the workspace’s own files through and refuses the rest', async () => {
+    await expect(assertLibraryMedia('ws-1', [STORAGE, 'https://cdn.example/in-library'])).resolves.toBeNull()
+    await expect(assertLibraryMedia('ws-1', [STORAGE, 'https://elsewhere.example/a.jpg'])).resolves.toEqual({
+      error: 'media_not_in_library',
+      message:
+        "media_urls takes files already in this workspace's media library. Import an outside URL with " +
+        'add_media(url=...) first; list_media lists what is there.',
+      notInLibrary: ['https://elsewhere.example/a.jpg'],
+    })
+    await expect(assertLibraryMedia('ws-1', [])).resolves.toBeNull()
+  })
+})
