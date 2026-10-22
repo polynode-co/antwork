@@ -9262,7 +9262,7 @@
       },
       "api": {
         "name": "Introduction",
-        "lede": "The base URL, how requests are authenticated, the five endpoints and the rate limits.",
+        "lede": "The base URL, how requests are authenticated, every endpoint and the rate limits.",
         "meta": "v1 · API key"
       },
       "quickstart": {
@@ -9362,12 +9362,12 @@
       },
       "apiMedia": {
         "name": "Listing media",
-        "lede": "Your media library, newest first, with the URLs a post's `media` takes.",
+        "lede": "Your media library, newest first, with the ids and URLs a post's `media` takes.",
         "meta": "GET /v1/media"
       },
       "apiMediaUpload": {
         "name": "Uploading media",
-        "lede": "Add a file to the media library from a public link, and attach it to posts in the same call.",
+        "lede": "Add a file to the media library from a public link or a one-time upload, and attach it to posts in the same call.",
         "meta": "POST /v1/media"
       },
       "apiMediaDelete": {
@@ -9609,11 +9609,11 @@
   "docsApi": {
     "meta": {
       "title": "REST API",
-      "description": "Post to your accounts on all nine networks Antwork supports from your own server with an API key. Create, schedule, check, list and delete posts, and list connected accounts."
+      "description": "Post to your accounts on all nine networks Antwork supports from your own server with an API key: create, edit, publish and schedule posts and campaigns, upload media, manage workspaces, and read accounts and analytics."
     },
     "hero": {
       "title": "REST API",
-      "subtitle": "Create, schedule and track posts on your connected accounts, on all nine networks Antwork supports, from a server, with an API key. Five endpoints: create, check, list and delete posts, and list accounts.",
+      "subtitle": "Create, edit, send and track posts on your connected accounts, on all nine networks Antwork supports, from a server, with an API key. The same engine as the Antwork MCP tools: posts and campaigns, media, workspaces, accounts and analytics.",
       "docsCrumb": "Docs",
       "copy": "Copy",
       "copied": "Copied"
@@ -10004,7 +10004,7 @@
       },
       "media": {
         "subtitle": "Your workspace's media library, newest first, one page at a time.",
-        "description": "GET /api/v1/media: list the images, videos and PDFs in your Antwork media library, with the URLs a post can attach.",
+        "description": "GET /api/v1/media: list the images, videos and PDFs in your Antwork media library, with the ids and URLs a post can attach.",
         "body": "The files a post's `media` can name. Narrow with `type` (`image`, `video` or `document`; `pdf` works too), page with `limit` (1 to {max}, default {default}) and `cursor`. With more than one workspace, send `workspaceId`. Needs the `read` scope."
       },
       "mediaDelete": {
@@ -10073,7 +10073,7 @@
       },
       "mediaUpload": {
         "subtitle": "Add an image, video or PDF to the media library from a public link, and put it on posts in the same call.",
-        "description": "POST /api/v1/media: add an image, video or PDF to your Antwork media library from a public URL and attach it to posts.",
+        "description": "POST /api/v1/media: add an image, video or PDF to your Antwork media library from a public URL or as a one-time upload of a file you hold, and attach it to posts.",
         "urlBody": "`POST /api/v1/media` with `{\"url\": \"https://...\"}` fetches the file and stores it in the workspace's media library. The link must be a public http(s) address on the default port; every redirect is checked again. The type is read from the file's bytes, never from its name or the host's headers: PNG, JPEG, GIF, WebP and AVIF images up to {image} MB, MP4, MOV and WebM video and PDF up to {link} MB. With more than one workspace, send `workspaceId`. Needs the `media` scope. Send an `Idempotency-Key`: a retried request stores nothing twice.",
         "attachBody": "`attachToPostIds` (at most 20 of your posts in that workspace) adds the file to the end of each post's media, as the MCP `add_media` tool does. A published post is listed in `notAttached` and left alone; one that is not yours answers `404` before anything is fetched. `PUT /api/v1/posts/{id}/media` sets a post's exact list afterwards.",
         "responseBody": "`201` with the library item. Its `url` is what a post's `media` takes. A video's `durationSec` is filled when its length can be read from the file, and is null otherwise; an unknown length never blocks a publish.",

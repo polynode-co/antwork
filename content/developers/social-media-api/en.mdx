@@ -3,7 +3,7 @@ title: "Social media API: one key to post to {{platformCount}} networks"
 seoTitle: "Social Media API for Posting and Scheduling, vs Ayrshare, Blotato, Buffer | Antwork"
 description: "One Antwork API key posts to {{platformList}}, from the REST API or Antwork's MCP endpoint. On TikTok the account owner picks each post's audience in Antwork before it publishes. First {{freeAccounts}} accounts free, then {{accountPrice}} per account a month."
 date: "2026-10-22"
-updated: "2026-10-22"
+updated: "2026-10-23"
 author: "Iker G."
 tags: ["Social media API", "Social media posting API", "Social media scheduler API", "Instagram posting API", "Ayrshare alternative", "Blotato API", "Buffer API"]
 shortTitle: "Social media API"
@@ -25,7 +25,7 @@ disclosure: "Antwork's own figures are read from the code that enforces them. Ev
 methodology:
   - "Antwork: the REST routes, key scopes, rate limiter and billing constants in the codebase"
   - "Ayrshare, Blotato and Buffer: each vendor's own pricing page and API docs, linked in every cell"
-  - "Checked on 22 October 2026"
+  - "Checked on 22 October 2026; the endpoint list on 23 October 2026"
 tldr:
   - "One key, two surfaces. An Antwork API key works on the REST API and on the MCP endpoint, and both reach all {{platformCount}} networks. A TikTok post publishes once its owner picks the audience in Antwork, as TikTok requires."
   - "No platform app of yours. Antwork runs the Meta, LinkedIn, X, Pinterest, TikTok, Google and Bluesky integrations. You connect each social account once in Antwork, then post to it by account id."
@@ -34,11 +34,15 @@ faqs:
   - question: "Is there one API that posts to every social network?"
     answer: "With Antwork, one key covers {{platformList}}, on the REST API and on Antwork's MCP endpoint at https://api.antwork.io/mcp. On TikTok the account owner picks each post's audience in Antwork before it publishes, which TikTok requires of every app."
   - question: "Can I post to Instagram through an API without a Meta app?"
-    answer: "Yes. Antwork runs the Meta app: you connect your Instagram professional account once, then send POST /api/v1/posts with your Antwork key as a Bearer token. Instagram needs an image or video, attached as a file from your Antwork media library."
+    answer: "Yes. Antwork runs the Meta app: you connect your Instagram professional account once, then send POST /api/v1/posts with your Antwork key as a Bearer token. Instagram needs an image or video: upload it with POST /api/v1/media, from a public link or as a one-time upload of a file you hold, and pass its media id in the post."
   - question: "How do I schedule a post through the API?"
     answer: "Send scheduledFor as an ISO 8601 time in POST /api/v1/posts, up to {{scheduleDays}} days ahead. Leave it out to publish now, or send draft: true to save a draft for review."
   - question: "How does authentication work?"
-    answer: "Create a key in Settings, Developer, and send it as Authorization: Bearer ak_…. Each key carries its own scopes: write creates drafts, publish sends posts, read lists them, media uploads files. The key is shown once."
+    answer: "Create a key in Settings, Developer, and send it as Authorization: Bearer ak_…. Each key carries its own scopes: read lists and reads, write creates and edits drafts and workspaces, publish sends and schedules posts, media uploads and attaches files. Write, publish and media each include read. The key is shown once."
+  - question: "Can I edit, publish or schedule a post after creating it?"
+    answer: "Yes. PATCH /api/v1/posts/{id} changes its text, hashtags, account, settings or time, PUT /api/v1/posts/{id}/media sets its media in order, and POST /api/v1/posts/{id}/publish or /schedule sends a stored draft. POST /api/v1/campaigns/{id}/publish or /schedule sends every post of a campaign, up to {{maxCampaignPosts}} at a time. Sending answers 202: poll GET /api/v1/posts/{id} to see it go out."
+  - question: "Is there an OpenAPI spec?"
+    answer: "Yes, OpenAPI 3.1 at https://antwork.io/openapi.json, generated from the same endpoint specs the routes are tested against. Import it into Postman or Insomnia, or generate a client from it."
   - question: "How much does the Antwork API cost?"
     answer: "The same as the app: the first {{freeAccounts}} connected accounts are free, then {{accountPrice}} per account a month. Calls are not metered; a key has a ceiling of {{dailyCalls}} calls a day to stop runaway loops."
   - question: "How is this different from Ayrshare, Blotato or Buffer's API?"
@@ -61,15 +65,33 @@ Competitor figures were read on each vendor's own pricing page and API docs on 2
 
 ## Endpoints
 
-Five endpoints, all under `https://antwork.io/api/v1`, all authenticated with the same key:
+Everything lives under `https://antwork.io/api/v1` and takes the same key. The whole API is described as OpenAPI 3.1 at [`/openapi.json`](/openapi.json), and each endpoint has its own page in the [API reference](/docs/api).
 
-- `POST /posts` creates one post per target account. Up to {{maxTargets}} accounts per request, with per-account copy in `texts`, or one entry per post in `posts`, each with its own hashtags, tags, media and settings. It answers `202` with a result per target, because a target fails alone: X refusing a long body does not cancel the LinkedIn post beside it.
-- `GET /posts/{id}` returns one post and its status. Publishing runs in the background, so this is how you see it go out.
-- `GET /posts` lists your posts, filtered by `status` and paged with a cursor, up to {{maxPageSize}} a page.
+**Posts**
+
+- `POST /posts` creates one post per target account: up to {{maxTargets}} accounts per request, with per-account copy in `texts`, or one entry per post in `posts`, each with its own hashtags, tags, goal, media and settings. Name an account twice for two versions on it; more than one target makes a campaign. It answers `202` with a result per target, because a target fails alone: X refusing a long body does not cancel the LinkedIn post beside it. Each result carries `readiness` (characters, missing media or settings) and an `editUrl` into the Antwork composer.
+- `GET /posts/{id}` returns one post, its status and its `readiness`. Publishing runs in the background, so this is how you see it go out.
+- `GET /posts` lists your posts, filtered by workspace, account, campaign, status or a date range, and paged with a cursor, up to {{maxPageSize}} a page.
+- `PATCH /posts/{id}` edits a draft, scheduled or failed post: text, hashtags, goal, account, settings, or its time. `PUT /posts/{id}/media` sets its media, in order.
+- `POST /posts/{id}/publish` sends a stored post now (a failed one is retried), `POST /posts/{id}/schedule` schedules or moves it, and `POST /posts/{id}/unschedule` takes it back to draft. `POST /campaigns/{id}/publish` and `POST /campaigns/{id}/schedule` send every post of a campaign, up to {{maxCampaignPosts}}, each on its own.
 - `DELETE /posts/{id}` removes a post from Antwork. With `deleteFromPlatform=true` it also queues deletion of the live post, and says which networks do not support that.
-- `GET /accounts` lists the accounts you connected, with their ids and token health.
 
-Send an `Idempotency-Key` header on `POST /posts` and a retried request returns the first answer instead of posting twice. Fields and every error code are in the [API reference](/docs/api).
+**Media**
+
+- `POST /media` adds a file to the workspace's media library, and can attach it to posts in the same call. Two sources: `{url}`, a public link Antwork fetches (images up to {{imageUploadMax}}, other files up to {{urlFetchMax}}; {{urlIngestPerWindow}} links per key per 10 minutes), or `{upload}`, which answers a one-time address you `PUT` the bytes to (images up to {{imageUploadMax}}, video and PDF up to {{videoUploadMax}}). Either way the file gets a media id.
+- A post's `media` takes those media ids, or Antwork library URLs. A link from anywhere else is refused with `media_not_hosted` before anything is created, rather than failing at publish time.
+- `GET /media` lists the library and `DELETE /media/{id}` removes a file, unless a post still uses it.
+
+**Accounts, workspaces and analytics**
+
+- `GET /accounts` lists the accounts you connected, with their ids and token health. `GET /accounts/{id}` adds the settings a post to it takes, Pinterest boards, and its daily cap with what is left; `include=recentPosts` adds the account's recent posts, its voice, and `include=bestTimes` the composer's suggested times.
+- `POST /accounts/{id}/platform-posts:fetch` reads the account's recent posts back from the platform, with metrics and links. Each call spends the account's quota on that platform, so a key may make {{platformReadsPerWindow}} platform reads per 10 minutes.
+- `GET /workspaces`, `POST /workspaces` and `PATCH /workspaces/{id}` list, create and update workspaces (name, website, logo). `GET /workspaces/{id}/connect-urls` returns links that connect a new account; the OAuth itself happens in the browser.
+- `GET /platforms` returns each network's rules: character limit, media, daily caps and post settings.
+- `GET /analytics/performance` reports lifetime metrics per published post and per platform; `GET /analytics/daily` reports engagement per day, per platform, and followers per account, or one post's history.
+- `GET /usage` returns your plan and quota position.
+
+Send an `Idempotency-Key` header on `POST /posts`, the publish and schedule endpoints, `PATCH /posts/{id}`, `POST /media` with a link and `POST /workspaces`, and a retried request returns the first answer instead of acting twice. Fields and every error code are in the [API reference](/docs/api).
 
 ## Your first post in two requests
 
@@ -88,11 +110,11 @@ curl https://antwork.io/api/v1/posts \
   -d '{"accounts":["<accountId>"],"text":"Shipped v2 today.","scheduledFor":"2026-11-03T09:00:00Z"}'
 ```
 
-Leave out `scheduledFor` to publish now, or send `"draft": true` to save it for review. A draft needs the `write` scope; a post that goes out needs `publish`. Media goes in `media` as URLs from your Antwork library: an external URL is refused with `media_not_hosted` before anything is created, rather than failing at publish time.
+Leave out `scheduledFor` to publish now, or send `"draft": true` to save it for review. A draft needs the `write` scope; a post that goes out needs `publish`. To add an image or video, upload it with `POST /media` first (the `media` scope) and pass its id in `media`.
 
 ## TikTok, and the same key for agents
 
-The REST API takes {{restPlatforms}}. TikTok is the one network where a person stays in the loop: TikTok requires the account owner to choose each post's audience, so your code creates the TikTok post as a draft and the owner picks the audience in Antwork, at the draft's `settingsUrl`. Until then a TikTok publish is refused with `tiktok_privacy_required`.
+The REST API takes {{restPlatforms}}. TikTok is the one network where a person stays in the loop: TikTok requires the account owner to choose each post's audience, so your code creates the TikTok post as a draft and the owner picks the audience in Antwork, at the draft's `settingsUrl`. TikTok settings sent in `options` are refused with `tiktok_settings_need_the_creator`, and until the owner has picked, a publish or schedule is refused with `tiktok_privacy_required`. Once they have, `POST /posts/{id}/publish` or `/schedule` sends it like any other post. The MCP tools follow the same rule.
 
 For an agent, send the same key to Antwork's MCP endpoint, which any MCP client or agent SDK can call with a static header:
 

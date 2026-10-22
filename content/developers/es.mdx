@@ -3,7 +3,7 @@ title: "Publica en redes sociales desde tu código o tu agente, sin crear las ap
 seoTitle: "Antwork para desarrolladores: API REST y MCP sin revisiones de apps | Antwork"
 description: "La API REST publica en las nueve redes que admite Antwork, con una clave y un mismo formato de petición, igual que el servidor MCP y las skills de Antwork, incluidas Instagram, Threads y Pinterest, cuyas revisiones de publicación Antwork ya pasó. Sin app de plataforma ni cuenta de desarrollador tuya."
 date: "2026-10-13"
-updated: "2026-10-22"
+updated: "2026-10-23"
 author: "Iker G."
 tags: ["API de redes sociales", "API de LinkedIn", "API de Instagram", "API de X", "MCP", "Claude Code", "Codex"]
 shortTitle: "API REST"
@@ -41,7 +41,9 @@ faqs:
   - question: "¿Pueden ser públicas las publicaciones de TikTok?"
     answer: "Sí. La documentación de TikTok dice que el contenido que publican los clientes sin auditar queda restringido a visualización privada, y TikTok aprobó la auditoría de Direct Post de Antwork el 19 de octubre de 2026. Sigues eligiendo la audiencia de cada publicación entre las opciones que TikTok ofrece a tu cuenta."
   - question: "¿Cómo funciona la autenticación?"
-    answer: "Crea una clave en Ajustes → Desarrollador y envíala como Authorization: Bearer ak_…. Cada clave se muestra una sola vez y tiene sus propios permisos: write basta para borradores y publish hace falta para lo que se publica. Las cuentas sociales en las que puede publicar son las que conectaste en Antwork."
+    answer: "Crea una clave en Ajustes → Desarrollador y envíala como Authorization: Bearer ak_…. Cada clave se muestra una sola vez y tiene sus propios permisos: read lista y lee, write basta para borradores y ediciones, publish hace falta para lo que se publica, y media para subir archivos. Las cuentas sociales en las que puede publicar son las que conectaste en Antwork."
+  - question: "¿Qué más puede hacer la API además de crear publicaciones?"
+    answer: "Editar una publicación, fijar sus medios, publicarla, programarla o desprogramarla, enviar una campaña entera, subir imágenes y vídeos a tu biblioteca de medios, listar y actualizar espacios de trabajo, obtener enlaces para conectar una cuenta nueva, leer el límite diario y las publicaciones recientes de cada cuenta, leer las reglas de una plataforma, y leer el rendimiento por publicación y la interacción por día. La lista completa está en la página de la API de redes sociales, y la API entera está descrita en OpenAPI 3.1 en https://antwork.io/openapi.json."
   - question: "¿Cuánto cuesta?"
     answer: "Lo mismo que la app: tus 2 primeras cuentas sociales son gratis y después 5 $ por cuenta al mes. La API no tiene un coste aparte."
   - question: "¿Puede usar esto mi agente de IA en lugar de la API?"
@@ -69,7 +71,7 @@ Cada fila enlaza con la documentación oficial para desarrolladores de la plataf
 
 ## Tu primera publicación en dos peticiones
 
-Crea una clave en **Ajustes → Desarrollador**, lista las cuentas que conectaste y publica en una cuenta de LinkedIn o X:
+Crea una clave en **Ajustes → Desarrollador**, lista las cuentas que conectaste y publica en cualquiera de ellas:
 
 ```bash
 # 1 · lista las cuentas que conectaste
@@ -83,7 +85,11 @@ curl https://antwork.io/api/v1/posts \
   -d '{"accounts":["<accountId>"],"text":"Hoy hemos lanzado la v2.","scheduledFor":"2026-10-20T09:00:00Z"}'
 ```
 
-Quita `scheduledFor` para publicar al momento, o envía `"draft": true` para guardarla como borrador. Los campos, errores e idempotencia están en la [referencia de la API](/es/docs/api).
+Quita `scheduledFor` para publicar al momento, o envía `"draft": true` para guardarla como borrador. Los campos, errores e idempotencia están en la [referencia de la API](/es/docs/api), y la API entera está descrita en OpenAPI 3.1 en [`/openapi.json`](/openapi.json).
+
+## Más allá de la primera publicación
+
+La misma clave edita y envía lo que creó, así que puede haber un paso de revisión en medio: crea borradores, cámbialos con `PATCH /api/v1/posts/{id}` y envíalos con `/publish` o `/schedule`, una publicación o una campaña entera. Los medios se suben antes con `POST /api/v1/media`, desde un enlace público o con una subida de un solo uso de un archivo que tengas, y la publicación recibe su id de medio. En TikTok, el dueño de la cuenta elige la audiencia en Antwork antes de que se pueda enviar, el único paso que TikTok deja en manos de una persona. Cuentas, espacios de trabajo, enlaces de conexión, límites diarios, rendimiento e interacción diaria son lecturas con la misma clave. Todos los endpoints están en la [página de la API de redes sociales](/es/developers/social-media-api#endpoints).
 
 ¿Comparas APIs de redes sociales? Mira [Antwork, Ayrshare, Blotato y la API de Buffer lado a lado](/es/developers/social-media-api), con Instagram por la misma clave.
 

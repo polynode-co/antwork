@@ -7,6 +7,10 @@ import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { isPublicApiPlatform } from '@/lib/platforms/common/platform-options';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
+import { URL_INGEST_PER_WINDOW } from '@/lib/api-v1/constants';
+import { MAX_CAMPAIGN_POSTS } from '@/lib/api-v1/send';
+import { PLATFORM_READS_PER_WINDOW } from '@/lib/api-v1/platform-read-limit';
+import { MAX_IMAGE_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits';
 
 /**
  * `/developers/social-media-api` must never promise a REST endpoint the API
@@ -65,6 +69,27 @@ describe('/developers/social-media-api', () => {
     const raw = fs.readFileSync(path.join(process.cwd(), 'content/developers/social-media-api', `${l}.mdx`), 'utf8');
     expect(raw).not.toContain('—');
     expect(raw).not.toMatch(/\$5 per account|first 2 accounts|primeras 2 cuentas/i);
+  });
+
+  it('quotes the API limits the routes enforce', () => {
+    const tokens = developersApiTokens('en');
+    expect(tokens.maxCampaignPosts).toBe(String(MAX_CAMPAIGN_POSTS));
+    expect(tokens.urlIngestPerWindow).toBe(String(URL_INGEST_PER_WINDOW));
+    expect(tokens.platformReadsPerWindow).toBe(String(PLATFORM_READS_PER_WINDOW));
+    expect(tokens.imageUploadMax).toBe(formatUploadCap(MAX_IMAGE_UPLOAD_BYTES));
+    expect(tokens.videoUploadMax).toBe(formatUploadCap(MAX_VIDEO_PDF_UPLOAD_BYTES));
+  });
+
+  it.each(LOCALES)('%s lists every endpoint the API serves', (l) => {
+    const raw = fs.readFileSync(path.join(process.cwd(), 'content/developers/social-media-api', `${l}.mdx`), 'utf8');
+    const specDir = path.join(process.cwd(), 'src/lib/api-v1/spec');
+    const paths = new Set<string>();
+    for (const f of fs.readdirSync(specDir)) {
+      for (const m of fs.readFileSync(path.join(specDir, f), 'utf8').matchAll(/path: '([^']+)'/g)) paths.add(m[1]);
+    }
+    expect(paths.size).toBeGreaterThan(10);
+    // `{postId}` in a spec is `{id}` in prose.
+    for (const p of paths) expect(raw).toContain(p.replace(/\{\w+Id\}/g, '{id}'));
   });
 
   it('refuses a hole with no value', () => {

@@ -3,7 +3,10 @@ import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations';
 import { getPlatformSpecs, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs';
 import { isPublicApiPlatform } from '@/lib/platforms/common/platform-options';
-import { MAX_TARGETS_PER_REQUEST, MAX_PAGE_SIZE } from '@/lib/api-v1/constants';
+import { MAX_TARGETS_PER_REQUEST, MAX_PAGE_SIZE, URL_INGEST_PER_WINDOW } from '@/lib/api-v1/constants';
+import { MAX_CAMPAIGN_POSTS } from '@/lib/api-v1/send';
+import { PLATFORM_READS_PER_WINDOW } from '@/lib/api-v1/platform-read-limit';
+import { MAX_IMAGE_UPLOAD_BYTES, MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits';
 import { BURST_PER_MINUTE, DAILY_CALL_LIMIT } from '@/lib/api-v1/rate-limit';
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
 
@@ -98,6 +101,12 @@ export function developersApiTokens(locale: Locale): Record<string, string> {
     dailyCalls: DAILY_CALL_LIMIT.toLocaleString(nf),
     burstPerMinute: String(BURST_PER_MINUTE),
     scheduleDays: String(MAX_SCHEDULE_DAYS),
+    maxCampaignPosts: String(MAX_CAMPAIGN_POSTS),
+    urlIngestPerWindow: String(URL_INGEST_PER_WINDOW),
+    platformReadsPerWindow: String(PLATFORM_READS_PER_WINDOW),
+    imageUploadMax: formatUploadCap(MAX_IMAGE_UPLOAD_BYTES),
+    videoUploadMax: formatUploadCap(MAX_VIDEO_PDF_UPLOAD_BYTES),
+    urlFetchMax: formatUploadCap(MAX_URL_FETCH_UPLOAD_BYTES),
     platformTable: platformTable(locale),
   };
 }

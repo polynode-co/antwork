@@ -12,6 +12,7 @@ import { loadOwnPost } from '@/lib/api-v1/send';
 import { ingestUrl } from '@/lib/media/ingest-url';
 import { attachMedia } from '@/lib/posts/attach-media';
 import { rateLimit } from '@/lib/rate-limit';
+import { URL_INGEST_PER_WINDOW, URL_INGEST_WINDOW_MS } from '@/lib/api-v1/constants';
 import { formatUploadCap } from '@/lib/media/upload-limits';
 import { MAX_TICKET_POSTS, UPLOAD_MIME_TYPES, mintUploadTicket, uploadCapForMime } from '@/lib/media/upload-ticket';
 
@@ -47,9 +48,6 @@ function parseUpload(
   return { ok: true, cap };
 }
 
-/** URL ingests per key per ten minutes, as the agent's `url_fetch_limiter` per user. */
-const URL_INGEST_PER_WINDOW = 20;
-const URL_INGEST_WINDOW_MS = 10 * 60 * 1000;
 
 /**
  * `GET /api/v1/media` — the workspace media library, newest first.

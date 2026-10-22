@@ -9262,7 +9262,7 @@
       },
       "api": {
         "name": "Introducción",
-        "lede": "La URL base, cómo se autentican las peticiones, los cinco endpoints y los límites de uso.",
+        "lede": "La URL base, cómo se autentican las peticiones, todos los endpoints y los límites de uso.",
         "meta": "v1 · clave de API"
       },
       "quickstart": {
@@ -9362,12 +9362,12 @@
       },
       "apiMedia": {
         "name": "Listar medios",
-        "lede": "Tu biblioteca de medios, de lo más reciente a lo más antiguo, con las URL que admite el `media` de una publicación.",
+        "lede": "Tu biblioteca de medios, de lo más reciente a lo más antiguo, con los ids y las URL que admite el `media` de una publicación.",
         "meta": "GET /v1/media"
       },
       "apiMediaUpload": {
         "name": "Subir medios",
-        "lede": "Añade un archivo a la biblioteca de medios desde un enlace público y adjúntalo a publicaciones en la misma llamada.",
+        "lede": "Añade un archivo a la biblioteca de medios desde un enlace público o con una subida de un solo uso, y adjúntalo a publicaciones en la misma llamada.",
         "meta": "POST /v1/media"
       },
       "apiMediaDelete": {
@@ -9609,11 +9609,11 @@
   "docsApi": {
     "meta": {
       "title": "API REST",
-      "description": "Publica en tus cuentas de las nueve redes que admite Antwork desde tu propio servidor con una clave de API. Crea, programa, consulta, lista y elimina publicaciones, y lista las cuentas conectadas."
+      "description": "Publica en tus cuentas de las nueve redes que admite Antwork desde tu propio servidor con una clave de API: crea, edita, publica y programa publicaciones y campañas, sube medios, gestiona espacios de trabajo y lee cuentas y analítica."
     },
     "hero": {
       "title": "API REST",
-      "subtitle": "Crea, programa y sigue publicaciones en tus cuentas conectadas, en las nueve redes que admite Antwork, desde un servidor, con una clave de API. Cinco endpoints: crear, consultar, listar y eliminar publicaciones, y listar cuentas.",
+      "subtitle": "Crea, edita, envía y sigue publicaciones en tus cuentas conectadas, en las nueve redes que admite Antwork, desde un servidor, con una clave de API. El mismo motor que las herramientas MCP de Antwork: publicaciones y campañas, medios, espacios de trabajo, cuentas y analítica.",
       "docsCrumb": "Documentación",
       "copy": "Copiar",
       "copied": "Copiado"
@@ -10004,7 +10004,7 @@
       },
       "media": {
         "subtitle": "La biblioteca de medios de tu espacio, de lo más reciente a lo más antiguo, página a página.",
-        "description": "GET /api/v1/media: lista las imágenes, vídeos y PDF de tu biblioteca de medios de Antwork, con las URL que puede adjuntar una publicación.",
+        "description": "GET /api/v1/media: lista las imágenes, vídeos y PDF de tu biblioteca de medios de Antwork, con los ids y las URL que puede adjuntar una publicación.",
         "body": "Los archivos que puede nombrar el `media` de una publicación. Acota con `type` (`image`, `video` o `document`; también vale `pdf`) y pagina con `limit` (de 1 a {max}, {default} por defecto) y `cursor`. Con más de un espacio, envía `workspaceId`. Requiere el permiso `read`."
       },
       "mediaDelete": {
@@ -10073,7 +10073,7 @@
       },
       "mediaUpload": {
         "subtitle": "Añade una imagen, un vídeo o un PDF a la biblioteca de medios desde un enlace público y ponlo en publicaciones en la misma llamada.",
-        "description": "POST /api/v1/media: añade una imagen, un vídeo o un PDF a tu biblioteca de medios de Antwork desde una URL pública y adjúntalo a publicaciones.",
+        "description": "POST /api/v1/media: añade una imagen, un vídeo o un PDF a tu biblioteca de medios de Antwork desde una URL pública o con una subida de un solo uso de un archivo que tengas, y adjúntalo a publicaciones.",
         "urlBody": "`POST /api/v1/media` con `{\"url\": \"https://...\"}` descarga el archivo y lo guarda en la biblioteca de medios del espacio de trabajo. El enlace debe ser una dirección http(s) pública en el puerto por defecto; cada redirección se vuelve a comprobar. El tipo se lee de los bytes del archivo, nunca de su nombre ni de las cabeceras del servidor: imágenes PNG, JPEG, GIF, WebP y AVIF de hasta {image} MB, y vídeo MP4, MOV y WebM y PDF de hasta {link} MB. Con más de un espacio de trabajo, envía `workspaceId`. Necesita el permiso `media`. Envía una `Idempotency-Key`: una petición repetida no guarda nada dos veces.",
         "attachBody": "`attachToPostIds` (como mucho 20 de tus publicaciones en ese espacio de trabajo) añade el archivo al final de los medios de cada publicación, como hace la herramienta MCP `add_media`. Una publicación ya publicada aparece en `notAttached` y no se toca; una que no es tuya responde `404` antes de descargar nada. `PUT /api/v1/posts/{id}/media` fija después la lista exacta de una publicación.",
         "responseBody": "`201` con el elemento de la biblioteca. Su `url` es lo que acepta `media` en una publicación. El `durationSec` de un vídeo se rellena cuando su duración se puede leer del archivo, y es null si no; una duración desconocida nunca bloquea una publicación.",

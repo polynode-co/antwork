@@ -3,7 +3,7 @@ title: "Post to social networks from your code or your agent, without building t
 seoTitle: "Antwork for Developers: REST API and MCP, No App Reviews to Run | Antwork"
 description: "The REST API posts to all nine networks Antwork supports, with one key and one request shape, and so do Antwork's MCP server and agent skills, including Instagram, Threads and Pinterest, whose publishing reviews Antwork already passed. No platform app or developer account of yours."
 date: "2026-10-13"
-updated: "2026-10-22"
+updated: "2026-10-23"
 author: "Iker G."
 tags: ["Social media API", "LinkedIn API", "Instagram API", "X API", "MCP", "Claude Code", "Codex"]
 shortTitle: "REST API"
@@ -41,7 +41,9 @@ faqs:
   - question: "Can TikTok posts be public?"
     answer: "Yes. TikTok's docs say content posted by unaudited clients is restricted to private viewing mode, and TikTok approved Antwork's Direct Post audit on 19 October 2026. You still choose the audience for each post from the options TikTok offers your account."
   - question: "How does authentication work?"
-    answer: "Create a key in Settings → Developer and send it as Authorization: Bearer ak_…. Each key is shown once and carries its own scopes: write is enough for drafts, publish is needed for posts that go out. The social accounts it can post to are the ones you connected in Antwork."
+    answer: "Create a key in Settings → Developer and send it as Authorization: Bearer ak_…. Each key is shown once and carries its own scopes: read lists and reads, write is enough for drafts and edits, publish is needed for posts that go out, and media for uploading files. The social accounts it can post to are the ones you connected in Antwork."
+  - question: "What else can the API do besides creating posts?"
+    answer: "Edit a post, set its media, publish, schedule or unschedule it, send a whole campaign, upload images and video to your media library, list and update workspaces, get links that connect a new account, read each account's daily cap and recent posts, read a platform's rules, and read performance per post and engagement per day. The full list is on the social media API page, and the whole API is described as OpenAPI 3.1 at https://antwork.io/openapi.json."
   - question: "How much does it cost?"
     answer: "The same as the app: your first 2 social accounts are free, then $5 per account per month. The API itself has no separate fee."
   - question: "Can my AI agent use this instead of the API?"
@@ -69,7 +71,7 @@ Every row links to the platform's own developer documentation, checked on 13 Oct
 
 ## Your first post in two requests
 
-Create a key in **Settings → Developer**, then list the accounts you connected and post to a LinkedIn or X account:
+Create a key in **Settings → Developer**, then list the accounts you connected and post to any of them:
 
 ```bash
 # 1 · list the accounts you connected
@@ -83,7 +85,11 @@ curl https://antwork.io/api/v1/posts \
   -d '{"accounts":["<accountId>"],"text":"Shipped v2 today.","scheduledFor":"2026-10-20T09:00:00Z"}'
 ```
 
-Leave out `scheduledFor` to publish now, or send `"draft": true` to save it for review. Fields, errors and idempotency are in the [API reference](/docs/api).
+Leave out `scheduledFor` to publish now, or send `"draft": true` to save it for review. Fields, errors and idempotency are in the [API reference](/docs/api), and the whole API is described as OpenAPI 3.1 at [`/openapi.json`](/openapi.json).
+
+## Beyond the first post
+
+The same key edits and sends what it created, so a review step can sit in the middle: create drafts, change them with `PATCH /api/v1/posts/{id}`, then send them with `/publish` or `/schedule`, one post or a whole campaign. Media goes up first with `POST /api/v1/media`, from a public link or as a one-time upload of a file you hold, and a post takes its media id. On TikTok the account owner picks the audience in Antwork before a post can be sent, the one step TikTok keeps with a person. Accounts, workspaces, connect links, daily caps, performance and daily engagement are reads on the same key. Every endpoint is listed on the [social media API page](/developers/social-media-api#endpoints).
 
 Comparing social media APIs? See [Antwork, Ayrshare, Blotato and the Buffer API side by side](/developers/social-media-api), with Instagram over the same key.
 
