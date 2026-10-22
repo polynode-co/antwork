@@ -5,11 +5,15 @@ import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/li
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
+import { ArrowRight, ArrowUpRight, Plug } from 'lucide-react'
+import { Link } from '@/i18n/routing'
+import { cn } from '@/lib/utils'
 import {
   AutomateHero,
   CardLink,
   ContextBar,
   GUTTER,
+  Mark,
   OnwardLinks,
   Section,
 } from '@/components/automate/automate-chrome'
@@ -17,7 +21,6 @@ import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   automationSlug,
   automationClients,
-  automationPlatformsForClient,
   getClientFacts,
   getClientMark,
   getPlatformFacts,
@@ -109,10 +112,14 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       name: facts.name,
       mark: getClientMark(id),
       installKind: facts.installKind,
-      platforms: automationPlatformsForClient(id).length,
       href: `/automate/${automationSlug(id)}`,
     }
   })
+  // Claude and ChatGPT are the best-known clients, so they
+  // lead; the rest keep the matrix order.
+  const FEATURED = ['claude-desktop', 'chatgpt']
+  const featured = FEATURED.flatMap((id) => clients.filter((c) => c.id === id))
+  const rest = clients.filter((c) => !FEATURED.includes(c.id))
 
   return (
     <div className="bg-paper text-ink min-h-screen">
@@ -155,19 +162,65 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         }
       />
 
-      {/* Client grid */}
+      {/* Client grid, "C — Featured cells" in antwork.pen (2026-10-22). The
+          two clients that bring the traffic lead with a sentence each; the
+          rest share one ruled grid, and its last cell points any other MCP
+          client at the docs instead of leaving the slot empty. */}
       <Section id="clients" title={t.clientsTitle} meta={t.counts(clients.length, platformCount)}>
-        <div className={GRID_4}>
-          {clients.map((c) => (
-            <CardLink
-              key={c.id}
-              href={c.href}
-              name={c.name}
-              mark={c.mark}
-              lines={[t.installKind[c.installKind], t.platformsCount(c.platforms)]}
-              cta={t.readMore}
-            />
-          ))}
+        <div className="flex flex-col gap-px border border-rule bg-rule">
+          <div className="grid grid-cols-1 gap-px md:grid-cols-2">
+            {featured.map((c) => (
+              <Link
+                key={c.id}
+                href={c.href as never}
+                className="group flex flex-col gap-4 bg-paper p-6 transition-colors hover:bg-flame-tint md:p-7"
+              >
+                <span className="flex items-center gap-4">
+                  <Mark mark={c.mark} label={c.name} size="lg" />
+                  <span className="flex flex-col gap-1">
+                    <span className="font-sans text-[22px] font-bold leading-tight tracking-[-0.01em] text-ink">{c.name}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8C857D]">
+                      {t.chatApp} · {t.installKind[c.installKind]}
+                    </span>
+                  </span>
+                </span>
+                <span className="max-w-[440px] font-sans text-[14.5px] leading-[1.55] text-ink-soft">{t.featured[c.id]}</span>
+                <span className="mt-auto inline-flex items-center gap-2 font-sans text-[14px] font-semibold text-flame">
+                  {t.connect(c.name)}
+                  <ArrowRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-px lg:grid-cols-5">
+            {[...rest, { id: 'any', name: t.anyClient, mark: null, installKind: 'url', href: '/docs/mcp' }].map((c) => (
+              <Link
+                key={c.id}
+                href={c.href as never}
+                className={cn(
+                  'group flex min-h-[132px] flex-col justify-between gap-4 p-5 transition-colors hover:bg-white',
+                  c.id === 'any' ? 'bg-band' : 'bg-paper'
+                )}
+              >
+                <span className="flex items-start justify-between">
+                  {c.id !== 'any' ? (
+                    <Mark mark={c.mark} label={c.name} size="md" />
+                  ) : (
+                    <span className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[3px] border border-[#D8D3C9]">
+                      <Plug aria-hidden className="h-4 w-4 text-ink-soft" />
+                    </span>
+                  )}
+                  <ArrowUpRight aria-hidden className="h-4 w-4 text-[#B8B2AA] transition-colors group-hover:text-ink" />
+                </span>
+                <span className="flex flex-col gap-1">
+                  <span className="font-sans text-[15.5px] font-semibold text-ink">{c.name}</span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8C857D]">
+                    {c.id === 'any' ? t.anyClientLine : t.installKind[c.installKind]}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
       </Section>
 
@@ -236,8 +289,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   )
 }
 
-/** The client grid, four to a row. */
-const GRID_4 = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5'
 /** The platform grid: nine since Bluesky, so three to a row leaves no orphan. */
 const GRID_3 = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5'
 
@@ -264,7 +315,14 @@ const LABELS = {
       paste: 'One value to paste',
       deeplink: 'One click',
     } as Record<string, string>,
-    platformsCount: (n: number) => `${n} platforms`,
+    chatApp: 'Chat app',
+    featured: {
+      'claude-desktop': 'Add Antwork as a connector, then ask Claude to plan, draft and schedule your week.',
+      chatgpt: 'Turn on the Antwork app and ChatGPT drafts and posts for you, once you approve each post.',
+    } as Record<string, string>,
+    connect: (name: string) => `Connect ${name}`,
+    anyClient: 'Any MCP client',
+    anyClientLine: 'One URL · docs',
     asksTitle: 'What the job looks like once it is connected.',
     asksIntro:
       'Antwork does not add a chat box, a calendar view or a second inbox to your day. It adds tools your assistant can call, so the work happens in the conversation you were already having. These are the asks that carry most of it.',
@@ -295,7 +353,6 @@ const LABELS = {
       'Every client above reaches the same nine networks. What changes between them is not the connection but the rules: how long the text can be, how many files fit, whether an image and a video can share a post. Antwork checks a draft against these before publishing, so a rejection happens in the chat rather than on the network.',
     charsLine: (n: string) => `${n} chars`,
     mediaLine: (n: number) => `${n} media`,
-    readMore: 'Read more',
     keepGoing: 'Keep going',
     linkDocs: 'Connection reference',
     linkSocials: 'All platforms',
@@ -323,7 +380,14 @@ const LABELS = {
       paste: 'Un valor que pegar',
       deeplink: 'Un clic',
     } as Record<string, string>,
-    platformsCount: (n: number) => `${n} plataformas`,
+    chatApp: 'App de chat',
+    featured: {
+      'claude-desktop': 'A\u00f1ade Antwork como conector y pide a Claude que planifique, redacte y programe tu semana.',
+      chatgpt: 'Activa la app de Antwork y ChatGPT redacta y publica por ti, cuando apruebas cada publicaci\u00f3n.',
+    } as Record<string, string>,
+    connect: (name: string) => `Conecta ${name}`,
+    anyClient: 'Cualquier cliente MCP',
+    anyClientLine: 'Una URL · docs',
     asksTitle: 'C\u00f3mo es el trabajo una vez conectado.',
     asksIntro:
       'Antwork no a\u00f1ade un chat, un calendario ni una segunda bandeja a tu d\u00eda. A\u00f1ade herramientas que tu asistente puede llamar, as\u00ed que el trabajo ocurre en la conversaci\u00f3n que ya ten\u00edas. Estos son los encargos que se llevan la mayor parte.',
@@ -354,7 +418,6 @@ const LABELS = {
       'Todos los clientes de arriba llegan a las mismas nueve redes. Lo que cambia entre ellas no es la conexi\u00f3n sino las reglas: cu\u00e1nto puede ocupar el texto, cu\u00e1ntos archivos caben, si una imagen y un v\u00eddeo pueden ir en la misma publicaci\u00f3n. Antwork comprueba el borrador contra ellas antes de publicar, as\u00ed que un rechazo ocurre en el chat y no en la red.',
     charsLine: (n: string) => `${n} caracteres`,
     mediaLine: (n: number) => `${n} archivos`,
-    readMore: 'Leer más',
     keepGoing: 'Sigue',
     linkDocs: 'Referencia de conexión',
     linkSocials: 'Todas las plataformas',
