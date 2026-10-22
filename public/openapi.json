@@ -1464,6 +1464,419 @@
             }
           }
         }
+      },
+      "post": {
+        "operationId": "createWorkspace",
+        "summary": "Create a workspace.",
+        "description": "Scope: `write`.\n\nDocs: https://antwork.io/docs/api/create-workspace",
+        "x-antwork-scope": "write",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/create-workspace"
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A retry with the same key and body replays the first answer instead of acting twice. See /docs/api/idempotency.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "website": {
+                    "type": "string",
+                    "description": "https URL; a bare host gets https://."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_name`, `invalid_website`.",
+            "x-error-codes": [
+              "invalid_body",
+              "invalid_name",
+              "invalid_website"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `account_under_review`, `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "account_under_review",
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `idempotency_in_flight`.",
+            "x-error-codes": [
+              "idempotency_in_flight"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable. Codes: `idempotency_key_reused`.",
+            "x-error-codes": [
+              "idempotency_key_reused"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspaceId}": {
+      "patch": {
+        "operationId": "updateWorkspace",
+        "summary": "Change a workspace's name, website or logo.",
+        "description": "Only the fields sent change; \"\" or null clears website or logoUrl. Bumps brandVersion.\n\nScope: `write`.\n\nDocs: https://antwork.io/docs/api/update-workspace",
+        "x-antwork-scope": "write",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/update-workspace"
+        },
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "A workspace id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "website": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "https URL, or \"\" / null to clear."
+                  },
+                  "logoUrl": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "https URL, or \"\" / null to clear."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The workspace as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_name`, `invalid_website`, `invalid_logo_url`.",
+            "x-error-codes": [
+              "invalid_body",
+              "invalid_name",
+              "invalid_website",
+              "invalid_logo_url"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `workspace_not_found`.",
+            "x-error-codes": [
+              "workspace_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspaceId}/connect-urls": {
+      "get": {
+        "operationId": "getConnectUrls",
+        "summary": "A link per platform that connects or reconnects an account to this workspace.",
+        "description": "OAuth happens in the browser of whoever opens the link. Links work for 15 minutes (`expiresAt`).\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/connect-urls",
+        "x-antwork-scope": "read",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/connect-urls"
+        },
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "description": "A workspace id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The links.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectUrls"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `workspace_not_found`.",
+            "x-error-codes": [
+              "workspace_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1590,6 +2003,55 @@
             "items": {
               "$ref": "#/components/schemas/Account"
             }
+          }
+        }
+      },
+      "ConnectUrls": {
+        "type": "object",
+        "required": [
+          "object",
+          "workspaceId",
+          "urls",
+          "alreadyConnected",
+          "notConnected",
+          "expiresAt"
+        ],
+        "properties": {
+          "object": {
+            "const": "connect_urls"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "urls": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Keyed by platform."
+          },
+          "alreadyConnected": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notConnected": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requirements": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "What an account must be for its connect to succeed."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

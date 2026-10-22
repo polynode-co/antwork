@@ -371,4 +371,17 @@ export const schemas: { [name: string]: JsonSchema } = {
       previous: { type: 'array', description: 'With `compare`: the platform totals over the preceding window.' },
     },
   },
+  ConnectUrls: {
+    type: 'object',
+    required: ['object', 'workspaceId', 'urls', 'alreadyConnected', 'notConnected', 'expiresAt'],
+    properties: {
+      object: { const: 'connect_urls' },
+      workspaceId: { type: 'string' },
+      urls: { type: 'object', additionalProperties: { type: 'string' }, description: 'Keyed by platform.' },
+      alreadyConnected: { type: 'array', items: { type: 'string' } },
+      notConnected: { type: 'array', items: { type: 'string' } },
+      requirements: { type: 'object', additionalProperties: { type: 'string' }, description: 'What an account must be for its connect to succeed.' },
+      expiresAt: { type: 'string', format: 'date-time' },
+    },
+  },
 }

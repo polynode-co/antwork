@@ -9343,6 +9343,21 @@
         "name": "Deleting media",
         "lede": "Remove a file from the library, unless a post still uses it.",
         "meta": "DELETE /v1/media/{id}"
+      },
+      "apiWorkspaceCreate": {
+        "name": "Creating a workspace",
+        "lede": "A new workspace for another brand, with its own accounts, posts and media.",
+        "meta": "POST /v1/workspaces"
+      },
+      "apiWorkspaceUpdate": {
+        "name": "Updating a workspace",
+        "lede": "Change a workspace's name, website or logo.",
+        "meta": "PATCH /v1/workspaces/{id}"
+      },
+      "apiConnectUrls": {
+        "name": "Connect links",
+        "lede": "A link per platform that connects or reconnects an account.",
+        "meta": "GET /v1/workspaces/{id}/connect-urls"
       }
     },
     "groups": {
@@ -9744,7 +9759,11 @@
         "invalid_user_tags": "`400` — a post's `userTags` is not an array of objects.",
         "media_not_in_library": "`400` — a `posts[].media` URL is not a file in this workspace's media library.",
         "media_not_found": "`404` — no such file in a media library you own.",
-        "media_in_use": "`409` — the file is still attached to a post; `usedInPosts` lists them."
+        "media_in_use": "`409` — the file is still attached to a post; `usedInPosts` lists them.",
+        "invalid_name": "`400` — a workspace `name` is missing, empty or longer than 60 characters.",
+        "invalid_website": "`400` — `website` is not an https URL.",
+        "invalid_logo_url": "`400` — `logoUrl` is not an https URL.",
+        "account_under_review": "`403` — the account is under review and cannot create a workspace yet."
       },
       "reasonsTitle": "Why an account was rejected",
       "reasonsBody": "The `reason` on a `rejected` or `failed` entry in a create response.",
@@ -9827,7 +9846,10 @@
         "account": "One account, its post settings and its Pinterest boards.",
         "performance": "Metrics per published post and per platform.",
         "media": "Your media library.",
-        "mediaDelete": "Remove a file from the library."
+        "mediaDelete": "Remove a file from the library.",
+        "workspaceCreate": "Create a workspace.",
+        "workspaceUpdate": "Change a workspace's name, website or logo.",
+        "connectUrls": "Links that connect an account to a workspace."
       },
       "openapiBody": "The whole API is also described as OpenAPI 3.1 at `https://antwork.io/openapi.json`, generated from the same endpoint specs the routes are tested against. Import it into Postman or Insomnia, or generate a client from it."
     },
@@ -9908,6 +9930,26 @@
         "body": "Removes the library record; the stored file is kept, as in the web app. Needs the `media` scope.",
         "inUseBody": "A file still attached to a post answers `409` with `media_in_use` and lists the posts in `usedInPosts`. Remove it from them first, so a cleanup script cannot break a scheduled post.",
         "notFoundBody": "A file that does not exist or is in a workspace you do not own answers `404` with `media_not_found`."
+      },
+      "workspaceCreate": {
+        "subtitle": "A new workspace: its own connected accounts, posts and media library.",
+        "description": "POST /api/v1/workspaces: create an Antwork workspace for another brand or client, with a name and an optional website.",
+        "body": "`name` is required, 1 to {max} characters. `website` is optional; a bare host like `example.com` becomes `https://example.com`. No plan limits how many workspaces you have. Send an `Idempotency-Key` so a retry cannot create a second one. Needs the `write` scope.",
+        "nextBody": "A new workspace has no accounts. `GET /api/v1/workspaces/{id}/connect-urls` returns the links that connect them.",
+        "reviewBody": "An account under review answers `403` with `account_under_review` until the review is done."
+      },
+      "workspaceUpdate": {
+        "subtitle": "Change a workspace's name, website or logo. Only the fields you send change.",
+        "description": "PATCH /api/v1/workspaces/{id}: rename an Antwork workspace or change its website or logo URL.",
+        "body": "Send any of `name` (1 to {max} characters), `website` and `logoUrl`. Both URLs must be `https://`; a bare host gets `https://` added, and `\"\"` or `null` clears the field. Any other field is refused with `invalid_body`. Every change raises `brandVersion`. Needs the `write` scope.",
+        "deleteBody": "There is no API call that deletes a workspace: it cancels every post scheduled in it, so it stays a deliberate step in the web app. A workspace that is not yours answers `404`."
+      },
+      "connectUrls": {
+        "subtitle": "A link per platform that connects, or reconnects, an account to this workspace.",
+        "description": "GET /api/v1/workspaces/{id}/connect-urls: links that connect LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, Pinterest and Bluesky accounts to an Antwork workspace.",
+        "body": "Open a link in the browser of the person who owns the social account: they sign in to the platform there, and the account appears in `GET /api/v1/accounts`. The same link reconnects an account whose `tokenHealth` says it needs it. Needs the `read` scope.",
+        "expiryBody": "Links work until `expiresAt`, 15 minutes after the call. Ask for them when someone is about to click, rather than storing them. `requirements` says what an account must be for its connect to work, such as an Instagram Professional account.",
+        "disconnectBody": "Disconnecting an account is not on the API: it can change what the account is billed, so it happens in the web app."
       }
     }
   },

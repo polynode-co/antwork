@@ -419,7 +419,10 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Connect a new account',
     web: ok(CONNECTIONS_PAGE),
     mcp: okNote('Returns per-platform connect links; OAuth finishes in the browser.', 'get_connection_urls'),
-    api: missing('No connect links; an API-only user must open the web app.'),
+    api: okNote(
+      'Per-platform links signed by the TS mintConnectToken (same token as MCP); OAuth finishes in the browser.',
+      'GET /api/v1/workspaces/[workspaceId]/connect-urls',
+    ),
   },
   {
     id: 'reconnect_account',
@@ -427,7 +430,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Reconnect an account whose token expired',
     web: ok('POST /api/socials/[accountId]/reauthenticate', 'src/components/workspace/socials-tab.tsx'),
     mcp: okNote('`reauthUrl` per unhealthy account.', 'list_social_accounts', 'get_connection_urls'),
-    api: missing('`tokenHealth` says it is broken but no reauth link is returned.'),
+    api: okNote('`tokenHealth` says which; the connect link for that platform reconnects it. No per-account `reauthUrl`.', 'GET /api/v1/workspaces/[workspaceId]/connect-urls'),
   },
   {
     id: 'disconnect_account',
@@ -461,7 +464,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Create a workspace',
     web: ok('POST /api/workspaces', 'src/components/workspace/create-workspace-modal.tsx'),
     mcp: ok('create_workspace'),
-    api: missing('No workspace create.'),
+    api: okNote('createWorkspaceForUser; `Idempotency-Key` honoured.', 'POST /api/v1/workspaces'),
   },
   {
     id: 'update_identity',
@@ -469,7 +472,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Update workspace identity (name, website, logo)',
     web: ok(IDENTITY_MODAL),
     mcp: okNote('`logo_url` rather than an upload.', 'update_workspace'),
-    api: missing('No workspace write.'),
+    api: okNote('`name`, `website`, `logoUrl` (URL, not an upload); MCP rules, bumps brandVersion (src/lib/workspaces/update-workspace.ts).', 'PATCH /api/v1/workspaces/[workspaceId]'),
   },
   {
     id: 'update_workspace_settings',
@@ -477,7 +480,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Workspace settings (timezone, preferred times, tag outbound links)',
     web: ok(IDENTITY_MODAL),
     mcp: ok('update_workspace'),
-    api: missing('No workspace write.'),
+    api: missing('PATCH /api/v1/workspaces/{id} takes the identity only; timezone, preferred times and link tagging are not on it yet.'),
   },
   {
     id: 'delete_workspace',
@@ -485,7 +488,10 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Delete a workspace',
     web: ok('DELETE /api/workspace/[workspaceId]', IDENTITY_MODAL),
     mcp: missing('No tool; no decision recorded either way.'),
-    api: missing('No workspace delete.'),
+    api: absent(
+      'Deleting a workspace cancels every post scheduled in it; it stays a deliberate step in the web app.',
+      'REST API parity plan (A7), approved by Iker 2026-10-22; PATCH /api/v1/workspaces/{id} docstring',
+    ),
   },
 
   // ── Per-platform ────────────────────────────────────────────────────────

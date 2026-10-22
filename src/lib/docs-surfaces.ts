@@ -22,8 +22,8 @@ import { DOCS_ICON } from '@/components/docs/docs-icons'
  */
 export type DocsSectionKey = 'start' | 'connect' | 'rest' | 'tools' | 'reference'
 
-/** `DEL` rather than `DELETE`: the badge is four characters wide at most. */
-export type DocsMethod = 'GET' | 'POST' | 'DEL'
+/** `DEL` / `PAT` rather than `DELETE` / `PATCH`: the sidebar badge is four characters wide at most. */
+export type DocsMethod = 'GET' | 'POST' | 'DEL' | 'PAT'
 
 export interface DocsPage {
   href: string
@@ -67,6 +67,9 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/api/list-accounts', key: 'apiAccounts', icon: DOCS_ICON.apiAccounts, method: 'GET' },
       { href: '/docs/api/get-account', key: 'apiAccount', icon: DOCS_ICON.apiAccount, method: 'GET' },
       { href: '/docs/api/list-workspaces', key: 'apiWorkspaces', icon: DOCS_ICON.apiWorkspaces, method: 'GET' },
+      { href: '/docs/api/create-workspace', key: 'apiWorkspaceCreate', icon: DOCS_ICON.apiWorkspaceCreate, method: 'POST' },
+      { href: '/docs/api/update-workspace', key: 'apiWorkspaceUpdate', icon: DOCS_ICON.apiWorkspaceUpdate, method: 'PAT' },
+      { href: '/docs/api/connect-urls', key: 'apiConnectUrls', icon: DOCS_ICON.apiConnectUrls, method: 'GET' },
       { href: '/docs/api/platforms', key: 'apiPlatforms', icon: DOCS_ICON.apiPlatforms, method: 'GET' },
       { href: '/docs/api/performance', key: 'apiPerformance', icon: DOCS_ICON.apiPerformance, method: 'GET' },
       { href: '/docs/api/list-media', key: 'apiMedia', icon: DOCS_ICON.apiMedia, method: 'GET' },

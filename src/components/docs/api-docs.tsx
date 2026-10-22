@@ -202,3 +202,52 @@ ${resultName} = res.json()`,
     },
   ]
 }
+
+/** A request with a JSON body, for endpoints other than create-post. */
+export function bodySamples(
+  method: 'POST' | 'PATCH',
+  path: string,
+  body: Record<string, unknown>,
+  resultName: string,
+  options: { idempotent?: boolean } = {},
+): CodeSample[] {
+  const url = `${B}${path}`
+  const json = JSON.stringify(body, null, 2)
+  const indent = (s: string, n: number) => s.split('\n').map((l, i) => (i === 0 ? l : ' '.repeat(n) + l)).join('\n')
+  const pyBody = json.replace(/: true/g, ': True').replace(/: false/g, ': False').replace(/: null/g, ': None')
+  const idem = options.idempotent
+  return [
+    {
+      label: 'cURL',
+      code: `curl -X ${method} ${url} \\
+  -H "Authorization: Bearer $ANTWORK_API_KEY" \\
+  -H "Content-Type: application/json" \\${idem ? `\n  -H "Idempotency-Key: $(uuidgen)" \\` : ''}
+  -d '${indent(json, 2)}'`,
+    },
+    {
+      label: 'Node.js',
+      code: `const res = await fetch("${url}", {
+  method: "${method}",
+  headers: {
+    Authorization: \`Bearer \${process.env.ANTWORK_API_KEY}\`,
+    "Content-Type": "application/json",${idem ? '\n    "Idempotency-Key": crypto.randomUUID(),' : ''}
+  },
+  body: JSON.stringify(${indent(json, 2)}),
+});
+const ${resultName} = await res.json();`,
+    },
+    {
+      label: 'Python',
+      code: `import os${idem ? ', uuid' : ''}, requests
+
+res = requests.${method.toLowerCase()}(
+    "${url}",
+    headers={
+        "Authorization": f"Bearer {os.environ['ANTWORK_API_KEY']}",${idem ? '\n        "Idempotency-Key": str(uuid.uuid4()),' : ''}
+    },
+    json=${indent(pyBody, 4)},
+)
+${resultName} = res.json()`,
+    },
+  ]
+}

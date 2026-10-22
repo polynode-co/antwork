@@ -42,6 +42,8 @@ const API_SOURCE = [
   sources('src/app/api/v1', 'src/lib/api-v1'),
   // The engine behind `GET /api/v1/posts`; its refusals reach the caller as codes.
   fs.readFileSync(path.join(ROOT, 'src/lib/posts/list-posts.ts'), 'utf8'),
+  // The identity rules behind POST and PATCH /api/v1/workspaces.
+  fs.readFileSync(path.join(ROOT, 'src/lib/workspaces/update-workspace.ts'), 'utf8'),
 ].join('\n')
 const CREATE_POSTS = fs.readFileSync(path.join(ROOT, 'src/lib/posts/create-posts.ts'), 'utf8')
 const VERIFY = fs.readFileSync(path.join(ROOT, 'src/lib/api-keys/verify.ts'), 'utf8')

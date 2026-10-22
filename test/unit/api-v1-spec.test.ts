@@ -107,7 +107,8 @@ describe('API v1 endpoint specs', () => {
         emitted.add('idempotency_key_reused')
         if (!e.idempotent) problems.push(`${name}: honours Idempotency-Key but the spec does not say so`)
       }
-      if (/resolveWorkspace\(/.test(src)) {
+      // A workspace named in the path is the resource, so it can only be not found.
+      if (/resolveWorkspace\(/.test(src) && !e.path.includes('{workspaceId}')) {
         emitted.add('workspace_required')
         emitted.add('workspace_not_found')
       }

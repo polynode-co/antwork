@@ -9343,6 +9343,21 @@
         "name": "Eliminar medios",
         "lede": "Quita un archivo de la biblioteca, salvo que una publicación lo siga usando.",
         "meta": "DELETE /v1/media/{id}"
+      },
+      "apiWorkspaceCreate": {
+        "name": "Crear un espacio de trabajo",
+        "lede": "Un espacio nuevo para otra marca, con sus propias cuentas, publicaciones y medios.",
+        "meta": "POST /v1/workspaces"
+      },
+      "apiWorkspaceUpdate": {
+        "name": "Actualizar un espacio de trabajo",
+        "lede": "Cambia el nombre, la web o el logo de un espacio.",
+        "meta": "PATCH /v1/workspaces/{id}"
+      },
+      "apiConnectUrls": {
+        "name": "Enlaces de conexión",
+        "lede": "Un enlace por plataforma que conecta o vuelve a conectar una cuenta.",
+        "meta": "GET /v1/workspaces/{id}/connect-urls"
       }
     },
     "groups": {
@@ -9744,7 +9759,11 @@
         "invalid_user_tags": "`400` — los `userTags` de una publicación no son un array de objetos.",
         "media_not_in_library": "`400` — una URL de `posts[].media` no es un archivo de la biblioteca de medios de este espacio de trabajo.",
         "media_not_found": "`404` — no existe ese archivo en una biblioteca de medios tuya.",
-        "media_in_use": "`409` — el archivo sigue adjunto a una publicación; `usedInPosts` las enumera."
+        "media_in_use": "`409` — el archivo sigue adjunto a una publicación; `usedInPosts` las enumera.",
+        "invalid_name": "`400` — el `name` del espacio falta, está vacío o pasa de 60 caracteres.",
+        "invalid_website": "`400` — `website` no es una URL https.",
+        "invalid_logo_url": "`400` — `logoUrl` no es una URL https.",
+        "account_under_review": "`403` — la cuenta está en revisión y todavía no puede crear un espacio."
       },
       "reasonsTitle": "Por qué se rechazó una cuenta",
       "reasonsBody": "El `reason` de una entrada `rejected` o `failed` en la respuesta de creación.",
@@ -9827,7 +9846,10 @@
         "account": "Una cuenta, sus ajustes de publicación y sus tableros de Pinterest.",
         "performance": "Métricas por publicación y por plataforma.",
         "media": "Tu biblioteca de medios.",
-        "mediaDelete": "Quita un archivo de la biblioteca."
+        "mediaDelete": "Quita un archivo de la biblioteca.",
+        "workspaceCreate": "Crea un espacio de trabajo.",
+        "workspaceUpdate": "Cambia el nombre, la web o el logo de un espacio.",
+        "connectUrls": "Enlaces que conectan una cuenta a un espacio."
       },
       "openapiBody": "Toda la API está descrita también en OpenAPI 3.1 en `https://antwork.io/openapi.json`, generada a partir de las mismas especificaciones de endpoint contra las que se prueban las rutas. Impórtala en Postman o Insomnia, o genera un cliente a partir de ella."
     },
@@ -9908,6 +9930,26 @@
         "body": "Elimina el registro de la biblioteca; el archivo guardado se conserva, como en la web. Requiere el permiso `media`.",
         "inUseBody": "Un archivo que sigue adjunto a una publicación responde `409` con `media_in_use` y enumera las publicaciones en `usedInPosts`. Quítalo de ellas primero, para que un script de limpieza no rompa una publicación programada.",
         "notFoundBody": "Un archivo que no existe o está en un espacio que no es tuyo responde `404` con `media_not_found`."
+      },
+      "workspaceCreate": {
+        "subtitle": "Un espacio de trabajo nuevo: sus propias cuentas conectadas, publicaciones y biblioteca de medios.",
+        "description": "POST /api/v1/workspaces: crea un espacio de trabajo de Antwork para otra marca o cliente, con un nombre y una web opcional.",
+        "body": "`name` es obligatorio, de 1 a {max} caracteres. `website` es opcional; un dominio suelto como `example.com` pasa a `https://example.com`. Ningún plan limita cuántos espacios tienes. Envía una `Idempotency-Key` para que un reintento no cree un segundo. Requiere el permiso `write`.",
+        "nextBody": "Un espacio nuevo no tiene cuentas. `GET /api/v1/workspaces/{id}/connect-urls` devuelve los enlaces que las conectan.",
+        "reviewBody": "Una cuenta en revisión responde `403` con `account_under_review` hasta que termine la revisión."
+      },
+      "workspaceUpdate": {
+        "subtitle": "Cambia el nombre, la web o el logo de un espacio. Solo cambia lo que envías.",
+        "description": "PATCH /api/v1/workspaces/{id}: cambia el nombre de un espacio de trabajo de Antwork o la URL de su web o de su logo.",
+        "body": "Envía `name` (de 1 a {max} caracteres), `website` o `logoUrl`, en cualquier combinación. Las dos URL deben ser `https://`; a un dominio suelto se le añade `https://`, y `\"\"` o `null` vacían el campo. Cualquier otro campo se rechaza con `invalid_body`. Cada cambio sube `brandVersion`. Requiere el permiso `write`.",
+        "deleteBody": "Ninguna llamada de la API elimina un espacio: cancela todas sus publicaciones programadas, así que sigue siendo un paso deliberado en la web. Un espacio que no es tuyo responde `404`."
+      },
+      "connectUrls": {
+        "subtitle": "Un enlace por plataforma que conecta, o vuelve a conectar, una cuenta a este espacio.",
+        "description": "GET /api/v1/workspaces/{id}/connect-urls: enlaces que conectan cuentas de LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, Pinterest y Bluesky a un espacio de trabajo de Antwork.",
+        "body": "Abre el enlace en el navegador de la persona dueña de la cuenta social: inicia sesión en la plataforma ahí, y la cuenta aparece en `GET /api/v1/accounts`. El mismo enlace vuelve a conectar una cuenta cuyo `tokenHealth` lo pida. Requiere el permiso `read`.",
+        "expiryBody": "Los enlaces funcionan hasta `expiresAt`, 15 minutos después de la llamada. Pídelos cuando alguien vaya a hacer clic, en lugar de guardarlos. `requirements` dice qué tiene que ser una cuenta para que su conexión funcione, como una cuenta profesional de Instagram.",
+        "disconnectBody": "Desconectar una cuenta no está en la API: puede cambiar lo que se factura a la cuenta, así que se hace en la web."
       }
     }
   },
