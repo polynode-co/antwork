@@ -39,6 +39,8 @@ export function NotMeasuredPanel({
         return { title: t('metaReview.title', { platform, fields }), body: t('metaReview.body') }
       case 'tiktokScope':
         return { title: t('tiktokScope.title'), body: t('tiktokScope.body') }
+      case 'facebookInsights':
+        return { title: handle, body: t('facebookInsights.body') }
       case 'youtubeScope':
         return { title: t('youtubeScope.title', { fields }), body: t('youtubeScope.body') }
       case 'followersUnsupported':

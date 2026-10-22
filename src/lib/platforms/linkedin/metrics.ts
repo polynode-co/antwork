@@ -207,6 +207,11 @@ async function fetchOrgMetrics(
 
   if (!statsResponse.ok) {
     const errorText = await statsResponse.text();
+    // The share is gone, or this organization did not post it: no later tick
+    // can read it, so it is an unreadable post rather than a failed run.
+    if (statsResponse.status === 400 && errorText.includes('Unable to get activityIds')) {
+      return unreadablePost('not_found');
+    }
     throw new Error(`LinkedIn org stats API error (${statsResponse.status}): ${errorText}`);
   }
 

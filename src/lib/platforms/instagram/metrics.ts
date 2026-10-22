@@ -1,5 +1,5 @@
 import type { SocialAccount } from '@/types/database';
-import type { CumulativeMetricField, MetricsFetchResult } from '../common/metrics-fetch';
+import { unreadablePost, type CumulativeMetricField, type MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshInstagramToken } from './token';
 import { isInstagramTokenExpired } from './token';
 
@@ -87,6 +87,30 @@ const toStoredValue = (metric: string, value: number): number =>
   metric === 'ig_reels_video_view_total_time' ? Math.round(value / MS_PER_SECOND) : value;
 
 /**
+ * A media read that cannot succeed on any later tick, as an unreadable post.
+ *
+ * - code 100 / subcode 33, "Object with ID … does not exist": the post was
+ *   deleted on Instagram, the story expired, or the account is gone.
+ * - code 190, OAuthException: the token is dead (e.g. an Instagram checkpoint).
+ *   The health cron flags the account for reconnection; the post is not at fault.
+ *
+ * Anything else stays a thrown failure, so a new kind of refusal is still seen.
+ */
+export function unreadableInstagramMedia(status: number, body: string): MetricsFetchResult | null {
+  if (status !== 400) return null;
+  let error: { code?: number; error_subcode?: number } | undefined;
+  try {
+    error = (JSON.parse(body) as { error?: { code?: number; error_subcode?: number } }).error;
+  } catch {
+    // error-reporting: log-only — a non-JSON body is not one of the known refusals
+    return null;
+  }
+  if (error?.code === 100 && error.error_subcode === 33) return unreadablePost('not_found');
+  if (error?.code === 190) return unreadablePost('token_expired');
+  return null;
+}
+
+/**
  * Fetch engagement metrics for a published Instagram post.
  * Uses Instagram Graph API - media fields + insights endpoint.
  */
@@ -122,6 +146,8 @@ export async function fetchInstagramMetrics(
 
   if (!mediaResponse.ok) {
     const errorText = await mediaResponse.text();
+    const gone = unreadableInstagramMedia(mediaResponse.status, errorText);
+    if (gone) return gone;
     throw new Error(`Instagram API error (${mediaResponse.status}): ${errorText}`);
   }
 

@@ -2415,7 +2415,7 @@
         "none": "Everything your accounts can report is being measured.",
         "metaReview": {
           "title": "{platform} {fields}",
-          "body": "Meta is reviewing our access. They'll appear here on their own."
+          "body": "They fill in at the next stats refresh."
         },
         "tiktokScope": {
           "title": "TikTok stats",
@@ -2424,6 +2424,9 @@
         "youtubeScope": {
           "title": "YouTube {fields}",
           "body": "Reconnect the channel and allow YouTube Analytics to see these."
+        },
+        "facebookInsights": {
+          "body": "Reconnect this Page to see its post reach, clicks and reactions."
         },
         "followersUnsupported": {
           "title": "Followers on {handle}",

@@ -230,3 +230,36 @@ describe('fetchInstagramMetrics', () => {
     expect(result.comments).toBe(0)
   })
 })
+
+/**
+ * Instagram failures in a refresh can be "Object … does
+ * failed run.
+ */
+describe('fetchInstagramMetrics on media that cannot be read again', () => {
+  afterEach(() => jest.resetAllMocks())
+
+  const failMedia = (body: unknown) => {
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      text: async () => JSON.stringify(body),
+    }) as unknown as typeof fetch
+  }
+
+  it('reads a deleted post as not_found', async () => {
+    failMedia({ error: { message: 'Unsupported get request. Object with ID 1 does not exist', type: 'IGApiException', code: 100, error_subcode: 33 } })
+    const result = await fetchInstagramMetrics(account, 'media_1')
+    expect(result.unavailableReason).toBe('not_found')
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads a dead token as token_expired', async () => {
+    failMedia({ error: { message: 'Error validating access token', type: 'OAuthException', code: 190 } })
+    expect((await fetchInstagramMetrics(account, 'media_1')).unavailableReason).toBe('token_expired')
+  })
+
+  it('still throws on any other 400', async () => {
+    failMedia({ error: { message: 'Invalid parameter', code: 100 } })
+    await expect(fetchInstagramMetrics(account, 'media_1')).rejects.toThrow('Instagram API error (400)')
+  })
+})

@@ -5,7 +5,7 @@ import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
 import { tiktokAnalyticsRequestedFor } from '@/lib/socials/tiktok-scopes';
-import { isFacebookStoryPost } from '@/lib/platforms/facebook/story';
+import { facebookPublishType, isFacebookStoryPost } from '@/lib/platforms/facebook/story';
 import { isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
 import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
@@ -64,7 +64,7 @@ interface RefreshOnePostOutcome {
   status: 'updated' | 'skipped' | 'failed';
   platformMetrics: Record<string, PostMetrics>;
   errors: Array<{ postId: string; platform: string; error: string }>;
-  skipReason?: 'not_published' | 'no_active_bound_account' | 'facebook_story' | 'tiktok_awaiting_video_id' | 'tiktok_requires_scope';
+  skipReason?: 'not_published' | 'no_active_bound_account' | 'facebook_story' | 'instagram_story_expired' | 'tiktok_awaiting_video_id' | 'tiktok_requires_scope';
   /** `platform:reason` for each read that left fields unavailable. */
   unreadable?: string[];
 }
@@ -470,6 +470,11 @@ async function refreshOnePost(
   if (isFacebookStoryPost(post)) {
     return { status: 'skipped', platformMetrics, errors, skipReason: 'facebook_story' };
   }
+  // An Instagram story's media object is deleted 24 hours after it goes up,
+  // and its insights with it: every later read is "does not exist".
+  if (isExpiredInstagramStory(post)) {
+    return { status: 'skipped', platformMetrics, errors, skipReason: 'instagram_story_expired' };
+  }
   const unreadable: string[] = [];
 
   let anyUpdated = false;
@@ -699,6 +704,16 @@ async function resolveTikTokVideo(
     });
     return null;
   }
+}
+
+const INSTAGRAM_STORY_LIFETIME_MS = 24 * 60 * 60 * 1000;
+
+/** Instagram's publish type is stored per account in `platformMetadata`, as Facebook's is. */
+function isExpiredInstagramStory(post: ScheduledPost, now = new Date()): boolean {
+  if ((post.platform || '').toLowerCase() !== 'instagram') return false;
+  if (facebookPublishType(post.platformMetadata, post.accountId) !== 'story') return false;
+  const publishedAt = toDate(post.publishedAt);
+  return !!publishedAt && now.getTime() - publishedAt.getTime() > INSTAGRAM_STORY_LIFETIME_MS;
 }
 
 async function loadWorkspaceAccounts(workspaceId: string): Promise<SocialAccount[]> {
