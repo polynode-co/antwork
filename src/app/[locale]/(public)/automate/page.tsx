@@ -10,7 +10,6 @@ import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import {
   AutomateHero,
-  CardLink,
   ContextBar,
   GUTTER,
   Mark,
@@ -25,9 +24,12 @@ import {
   getClientMark,
   getPlatformFacts,
   getPlatformMark,
+  AUTOMATION_LEAF_PAGES,
+  PLATFORM_ANGLE,
   type AutomationLocale,
 } from '@/lib/automation-pages'
 import { StartLink } from '@/components/marketing/start-link'
+import { AgentNetworkSwitchboard } from '@/components/automate/agent-network-switchboard'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
 import { networkHref, orbitAgents, orbitCopy, orbitNetworks } from '@/components/landing/v5/constellation-marks'
@@ -90,20 +92,21 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const platforms = (Object.keys(PLATFORM_TEXT_LIMITS) as (keyof typeof PLATFORM_TEXT_LIMITS)[]).map(
     (slug) => {
       const facts = getPlatformFacts(slug, l)
+      // What Antwork posts there: the platform's key facts, or its one-line
+      // lede where it has none.
+      const angle = PLATFORM_ANGLE[slug]?.[l]
+      const keyFacts = angle?.keyFacts?.map((k) => k.title) ?? []
       return {
         slug,
         name: facts.displayName,
         mark: getPlatformMark(slug),
-        textLimit: facts.textLimit,
-        maxTotalItems: facts.maxTotalItems,
         href: networkHref(slug),
+        detail: keyFacts.length ? keyFacts.join(' · ') : (angle?.lede ?? ''),
       }
     }
   )
 
   const orbit = orbitCopy(locale)
-
-  const num = (n: number) => n.toLocaleString(isEs ? 'es-ES' : 'en-US')
 
   const clients = automationClients().map((id) => {
     const facts = getClientFacts(id)
@@ -243,20 +246,19 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         </div>
       </Section>
 
-      {/* Platforms. The leaves link down to a single platform page; the index
-          never reached them, so /socials/<platform> had one contextual way in. */}
-      <Section title={t.platformsTitle} intro={t.platformsIntro}>
-        <div className={GRID_3}>
-          {platforms.map((p) => (
-            <CardLink
-              key={p.slug}
-              href={p.href}
-              name={p.name}
-              mark={p.mark}
-              lines={[t.charsLine(num(p.textLimit)), t.mediaLine(p.maxTotalItems)]}
-            />
-          ))}
-        </div>
+      {/* Agents × networks through Antwork ("A — Switchboard" on desktop,
+          "C — Sentence builder" on phones, antwork.pen 2026-10-22). It replaced
+          the per-platform limits grid: limits matter while drafting, and
+          Antwork enforces them then; a reader of this hub is still choosing a
+          pair. Every pick lands on that pair's guide or the agent's page. */}
+      <Section title={t.routesTitle} meta={t.counts(clients.length, platformCount)}>
+        <AgentNetworkSwitchboard
+          locale={l}
+          agents={clients.map((c) => ({ id: c.id, name: c.name, mark: c.mark, installKind: c.installKind, href: c.href }))}
+          networks={platforms.map((p) => ({ slug: p.slug, name: p.name, mark: p.mark, href: p.href, detail: p.detail }))}
+          guides={AUTOMATION_LEAF_PAGES.map((g) => `${g.client}:${g.platform}`)}
+          initial={{ agent: 'claude-desktop', network: 'instagram' }}
+        />
       </Section>
 
       <OnwardLinks
@@ -289,8 +291,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   )
 }
 
-/** The platform grid: nine since Bluesky, so three to a row leaves no orphan. */
-const GRID_3 = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5'
 
 /* -------------------------------------------------------------------------- */
 /* Locale-static chrome                                                        */
@@ -348,11 +348,7 @@ const LABELS = {
         body: 'Published posts carry their metrics back, per account and per post. That matters less as a dashboard than as an input: the next draft can be written against what actually performed rather than what you remember performing.',
       },
     ] as { prompt: string; body: string }[],
-    platformsTitle: 'Nine platforms, and the limits behind each.',
-    platformsIntro:
-      'Every client above reaches the same nine networks. What changes between them is not the connection but the rules: how long the text can be, how many files fit, whether an image and a video can share a post. Antwork checks a draft against these before publishing, so a rejection happens in the chat rather than on the network.',
-    charsLine: (n: string) => `${n} chars`,
-    mediaLine: (n: number) => `${n} media`,
+    routesTitle: 'Your AI, through Antwork, to every network.',
     keepGoing: 'Keep going',
     linkDocs: 'Connection reference',
     linkSocials: 'All platforms',
@@ -413,11 +409,7 @@ const LABELS = {
         body: 'Las publicaciones vuelven con sus m\u00e9tricas, por cuenta y por post. Importa menos como panel que como material de partida: el siguiente borrador se escribe sobre lo que funcion\u00f3 de verdad y no sobre lo que recuerdas.',
       },
     ] as { prompt: string; body: string }[],
-    platformsTitle: 'Nueve plataformas, y los l\u00edmites de cada una.',
-    platformsIntro:
-      'Todos los clientes de arriba llegan a las mismas nueve redes. Lo que cambia entre ellas no es la conexi\u00f3n sino las reglas: cu\u00e1nto puede ocupar el texto, cu\u00e1ntos archivos caben, si una imagen y un v\u00eddeo pueden ir en la misma publicaci\u00f3n. Antwork comprueba el borrador contra ellas antes de publicar, as\u00ed que un rechazo ocurre en el chat y no en la red.',
-    charsLine: (n: string) => `${n} caracteres`,
-    mediaLine: (n: number) => `${n} archivos`,
+    routesTitle: 'Tu IA, a trav\u00e9s de Antwork, a cada red.',
     keepGoing: 'Sigue',
     linkDocs: 'Referencia de conexión',
     linkSocials: 'Todas las plataformas',
