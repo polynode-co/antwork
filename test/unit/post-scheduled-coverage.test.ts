@@ -39,6 +39,10 @@ const MUST_EMIT = [
   'internal/workspace/[workspaceId]/schedule-post/route.ts',
   'internal/workspace/[workspaceId]/update-post/route.ts',
   'internal/workspace/[workspaceId]/publish-post/route.ts',
+  // The public API: an edit that moves a scheduled post, and the send endpoints.
+  'v1/posts/[postId]/route.ts',
+  'v1/posts/[postId]/publish/route.ts',
+  'v1/posts/[postId]/schedule/route.ts',
 ];
 
 /**
@@ -56,6 +60,8 @@ const MUST_NOT_EMIT: Record<string, string> = {
   'posts/retry/route.ts':
     'the web half of retry-post below, for the same reason: a retry re-queues a ' +
     'post that already emitted once.',
+  'v1/posts/[postId]/unschedule/route.ts':
+    'removes a post from the schedule, as the agent\'s unschedule-post does',
   'internal/workspace/[workspaceId]/retry-post/route.ts':
     're-queues a post that already spent its slot and already emitted once. A ' +
     'retry is the tail of post_publish_failed, not a new funnel entry, and ' +
@@ -80,8 +86,17 @@ const DELEGATES_TO: Record<string, string[]> = {
   // `schedulePostById` (the emit) and unschedules with `unschedulePostById`.
   'posts/update/route.ts': ['src/lib/posts/update-post.ts', 'src/lib/posts/schedule-post.ts'],
   'internal/workspace/[workspaceId]/update-post/route.ts': ['src/lib/posts/update-post.ts', 'src/lib/posts/schedule-post.ts'],
-  'internal/workspace/[workspaceId]/schedule-post/route.ts': ['src/lib/posts/schedule-post.ts'],
+  // Both send through `publish-post.ts`: a publish emits there, a schedule
+  // through `schedulePostById`.
+  'internal/workspace/[workspaceId]/schedule-post/route.ts': ['src/lib/posts/publish-post.ts', 'src/lib/posts/schedule-post.ts'],
+  'internal/workspace/[workspaceId]/publish-post/route.ts': ['src/lib/posts/publish-post.ts'],
   'internal/workspace/[workspaceId]/unschedule-post/route.ts': ['src/lib/posts/unschedule-post.ts'],
+  // The API's send endpoints go through `api-v1/send.ts`: a publish (and a
+  // failed post's retry) and a schedule, the same functions as the agent's routes.
+  'v1/posts/[postId]/route.ts': ['src/lib/posts/update-post.ts', 'src/lib/posts/schedule-post.ts'],
+  'v1/posts/[postId]/publish/route.ts': ['src/lib/api-v1/send.ts', 'src/lib/posts/publish-post.ts'],
+  'v1/posts/[postId]/schedule/route.ts': ['src/lib/api-v1/send.ts', 'src/lib/posts/publish-post.ts', 'src/lib/posts/schedule-post.ts'],
+  'v1/posts/[postId]/unschedule/route.ts': ['src/lib/posts/unschedule-post.ts'],
 };
 
 const read = (rel: string) => fs.readFileSync(path.join(API, rel), 'utf8');

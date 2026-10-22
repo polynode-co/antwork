@@ -92,7 +92,8 @@ const db = {
         if (name === 'posts') {
           // A copy, as Firestore hands one back: later writes must not reach it.
           const doc = posts.get(id)
-          return { id, exists: !!doc, data: () => (doc ? clone(doc) : undefined) }
+          const ref = db.collection('posts').doc(id)
+          return { id, ref, exists: !!doc, data: () => (doc ? clone(doc) : undefined) }
         }
         if (name === 'social_accounts') {
           const data = store.accounts[id]
@@ -173,6 +174,11 @@ import { POST as updateRoute } from '@/app/api/internal/workspace/[workspaceId]/
 import { PATCH as v1Patch } from '@/app/api/v1/posts/[postId]/route'
 import { POST as postMediaRoute } from '@/app/api/internal/workspace/[workspaceId]/post-media/route'
 import { PUT as v1PutMedia } from '@/app/api/v1/posts/[postId]/media/route'
+import { POST as publishRoute } from '@/app/api/internal/workspace/[workspaceId]/publish-post/route'
+import { POST as scheduleRoute } from '@/app/api/internal/workspace/[workspaceId]/schedule-post/route'
+import { POST as retryRoute } from '@/app/api/internal/workspace/[workspaceId]/retry-post/route'
+import { POST as v1Publish } from '@/app/api/v1/posts/[postId]/publish/route'
+import { POST as v1Schedule } from '@/app/api/v1/posts/[postId]/schedule/route'
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 import { PostingGuardRefusal } from '@/lib/posts/posting-guards'
@@ -720,6 +726,109 @@ describe('MCP attach_media and PUT /api/v1/posts/{id}/media agree', () => {
       expect(Boolean((mcp.publishBlockers as Doc)?.p1)).toBe((api.readiness as Doc).mediaRequired === true)
     } else {
       expect(mcp.error).toBe(c.expect)
+      expect((api.error as Doc).code).toBe(c.expect)
+    }
+    expect(apiPost).toEqual(mcpPost)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Sending: MCP `publish_post` / `schedule_post` (the internal `publish-post`,
+// `schedule-post` and, for a failed post, `retry-post` routes) and
+// POST /api/v1/posts/{id}/publish and /schedule
+// ---------------------------------------------------------------------------
+
+describe('MCP publish_post / schedule_post and the API send endpoints agree', () => {
+  const VIDEO = 'https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fclip.mp4?alt=media&token=t2'
+  let commit: Commit | undefined
+
+  beforeEach(() => {
+    commit = undefined
+    ;(commitPost as jest.Mock).mockImplementation(async (input: { postId: string; toStatus: string; deliverAt: Date; fields?: Doc }) => {
+      const post = posts.get(input.postId)!
+      if (commit) throw commitRefusalFor(commit, String(post.platform), input.postId)
+      Object.assign(post, { status: input.toStatus, scheduledFor: ts(input.deliverAt) })
+      if (input.fields) applyUpdate(post, input.fields)
+      return { postId: input.postId, quota: {} }
+    })
+  })
+
+  /** The agent route's refusal in the API's words. */
+  const agentCode = (body: Doc) => (typeof body.code === 'string' ? body.code : publicRefusalCode(body as { error: string }))
+
+  interface SendCase {
+    name: string
+    post: Doc
+    mode: 'publish' | 'schedule'
+    commit?: Commit
+    expect: string | null
+  }
+
+  const TIKTOK_VIDEO = { accountId: 'acc_tt', content: { text: 'New clip', hashtags: [], mediaUrls: [VIDEO] } }
+
+  const SEND_CASES: SendCase[] = [
+    { name: 'publish a draft', post: { accountId: 'acc_x' }, mode: 'publish', expect: null },
+    { name: 'publish over the X limit', post: { accountId: 'acc_x', content: { text: 'a'.repeat(300), mediaUrls: [] } }, mode: 'publish', expect: 'text_too_long' },
+    { name: 'publish TikTok without an audience', post: TIKTOK_VIDEO, mode: 'publish', expect: 'tiktok_privacy_required' },
+    {
+      name: 'publish TikTok once the owner picked the audience',
+      post: { ...TIKTOK_VIDEO, platformMetadata: { acc_tt: { privacyLevel: 'PUBLIC_TO_EVERYONE' } } },
+      mode: 'publish',
+      expect: null,
+    },
+    { name: 'publish TikTok without a video', post: { accountId: 'acc_tt', platformMetadata: { acc_tt: { privacyLevel: 'SELF_ONLY' } } }, mode: 'publish', expect: 'media_required' },
+    { name: 'publish a pin with no board', post: { accountId: 'acc_pin_empty', content: { text: 'Pin', mediaUrls: [PHOTO] } }, mode: 'publish', expect: 'pinterest_board_required' },
+    { name: 'publish a published post', post: { accountId: 'acc_x', status: 'published' }, mode: 'publish', expect: 'post_already_published' },
+    { name: 'publish into a full day (daily cap)', post: { accountId: 'acc_li' }, mode: 'publish', commit: 'daily_cap', expect: 'daily_cap_reached' },
+    { name: 'publish past the plan (quota)', post: { accountId: 'acc_li' }, mode: 'publish', commit: 'quota', expect: 'quota_exceeded' },
+    { name: 'publish a duplicate', post: { accountId: 'acc_x' }, mode: 'publish', commit: 'posting_guard', expect: 'duplicate_post' },
+    { name: 'retry a failed post', post: { accountId: 'acc_x', status: 'failed', platformStatus: { x: { status: 'failed', errorMessage: 'boom' } } }, mode: 'publish', expect: null },
+    { name: 'retry a failed post now over the limit', post: { accountId: 'acc_x', status: 'failed', content: { text: 'a'.repeat(300), mediaUrls: [] } }, mode: 'publish', expect: 'text_too_long' },
+    { name: 'schedule a draft', post: { accountId: 'acc_x' }, mode: 'schedule', expect: null },
+    { name: 'reschedule a scheduled post', post: { accountId: 'acc_x', status: 'scheduled', cloudTaskName: 'tasks/old' }, mode: 'schedule', expect: null },
+    { name: 'schedule over the X limit', post: { accountId: 'acc_x', content: { text: 'a'.repeat(300), mediaUrls: [] } }, mode: 'schedule', expect: 'text_too_long' },
+    { name: 'schedule into a full day (daily cap)', post: { accountId: 'acc_li' }, mode: 'schedule', commit: 'daily_cap', expect: 'daily_cap_reached' },
+    { name: 'schedule past the plan (quota)', post: { accountId: 'acc_li' }, mode: 'schedule', commit: 'quota', expect: 'quota_exceeded' },
+    { name: 'schedule TikTok without an audience', post: TIKTOK_VIDEO, mode: 'schedule', expect: 'tiktok_privacy_required' },
+  ]
+
+  /** What a send decides, without the instant a publish picks for itself. */
+  const sent = (p: Doc | undefined, mode: SendCase['mode']) => {
+    const s = shape(p) as Doc
+    return mode === 'publish' ? { ...s, scheduledFor: Boolean(s.scheduledFor) } : s
+  }
+
+  it.each(SEND_CASES.map((c) => [c.name, c] as const))('%s', async (_name, c) => {
+    commit = c.commit
+    const template = clone(seedPost('p1', JSON.parse(JSON.stringify(c.post))))
+    const agentBody = c.mode === 'schedule' ? { postId: 'p1', scheduledFor: IN_4_DAYS } : { postId: 'p1' }
+    const agentRoute = c.mode === 'schedule' ? scheduleRoute : template.status === 'failed' ? retryRoute : publishRoute
+    const mcpRes = await agentRoute(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { json: async () => agentBody } as any,
+      { params: Promise.resolve({ workspaceId: WID }) },
+    )
+    const mcp = (await mcpRes.json()) as Doc
+    const mcpPost = sent(clone(posts.get('p1')), c.mode)
+
+    posts.clear()
+    posts.set('p1', clone(template))
+    const apiRoute = c.mode === 'schedule' ? v1Schedule : v1Publish
+    const apiRes = await apiRoute(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { json: async () => (c.mode === 'schedule' ? { scheduledFor: IN_4_DAYS } : {}), headers: new Headers() } as any,
+      { params: Promise.resolve({ postId: 'p1' }) },
+    )
+    const api = (await apiRes.json()) as Doc
+    const apiPost = sent(clone(posts.get('p1')), c.mode)
+
+    if (c.expect === null) {
+      expect(mcp.success).toBe(true)
+      expect(apiRes.status).toBe(202)
+      expect(api).toMatchObject({ object: 'post', id: 'p1', status: 'scheduled', retried: template.status === 'failed' })
+    } else {
+      expect(mcpRes.status).toBeGreaterThanOrEqual(400)
+      expect(agentCode(mcp)).toBe(c.expect)
       expect((api.error as Doc).code).toBe(c.expect)
     }
     expect(apiPost).toEqual(mcpPost)

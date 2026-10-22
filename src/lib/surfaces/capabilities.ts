@@ -290,7 +290,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Schedule or reschedule an existing post (one, several, a campaign)',
     web: ok('PUT /api/posts/update', 'src/components/posts/dialogs/schedule-post-modal.tsx', CALENDAR_PAGE),
     mcp: okNote('`post_id`, `post_ids` or `campaign_id`.', 'schedule_post'),
-    api: missing('A draft cannot be scheduled through the API yet (plan A5). PATCH /api/v1/posts/{id} `scheduledFor` moves a post that is already scheduled.'),
+    api: okNote('One post; 202, poll GET. PATCH /api/v1/posts/{id} `scheduledFor` also moves a scheduled post. A whole campaign in one call is next (plan A5b).', 'POST /api/v1/posts/[postId]/schedule'),
   },
   {
     id: 'publish_existing',
@@ -298,7 +298,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish an existing draft now (one, several, a campaign)',
     web: ok(COMPOSE),
     mcp: okNote('`post_id`, `post_ids` or `campaign_id`; waits up to 25s.', 'publish_post'),
-    api: missing('A draft created with `draft: true` can never be published through the API.'),
+    api: okNote('One post; 202 and no wait, poll GET (MCP waits up to 25s). A whole campaign in one call is next (plan A5b).', 'POST /api/v1/posts/[postId]/publish'),
   },
   {
     id: 'unschedule',
@@ -306,7 +306,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Move a scheduled post back to draft (cancels its task)',
     web: ok('POST /api/posts/disapprove', COMPOSE),
     mcp: okNote('`status="draft"`.', 'update_post'),
-    api: okNote('`status: "draft"`; cancels the queued task as MCP does.', 'PATCH /api/v1/posts/[postId]'),
+    api: okNote('`/unschedule`, or PATCH `status: "draft"`; cancels the queued task as MCP does.', 'POST /api/v1/posts/[postId]/unschedule', 'PATCH /api/v1/posts/[postId]'),
   },
   {
     id: 'retry_failed',
@@ -314,7 +314,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Retry a failed post',
     web: ok('POST /api/posts/retry', POSTS_PAGE),
     mcp: okNote('publish_post on a failed post is the retry.', 'publish_post'),
-    api: missing('A failed post can only be deleted and recreated.'),
+    api: okNote('Publish on a failed post is the retry (`retried: true`), as on MCP.', 'POST /api/v1/posts/[postId]/publish'),
   },
   {
     id: 'delete_post',
@@ -518,8 +518,9 @@ export const CAPABILITIES: readonly Capability[] = [
     web: ok('POST /api/posts/create'),
     mcp: okNote('Drafts over MCP; the privacy level is set by the user at `settingsUrl` before it can send.', 'create_post'),
     api: okNote(
-      'As on MCP: a draft, which the owner sends once they pick the audience at `settingsUrl`. A publish or schedule without one is refused (`tiktok_privacy_required`).',
+      'As on MCP: a draft; once the owner picks the audience at `settingsUrl`, /publish or /schedule sends it. Without one it is refused (`tiktok_privacy_required`).',
       'POST /api/v1/posts',
+      'POST /api/v1/posts/[postId]/publish',
     ),
   },
   {

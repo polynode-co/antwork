@@ -161,6 +161,37 @@ export const schemas: { [name: string]: JsonSchema } = {
       media: { type: 'array', maxItems: 20, items: { type: 'string' }, description: "Media URLs from this workspace's library, in order. `[]` clears them." },
     },
   },
+  PostSent: {
+    allOf: [
+      { $ref: 'PostDetail' },
+      {
+        type: 'object',
+        required: ['retried'],
+        properties: {
+          retried: { type: 'boolean', description: 'The post had failed and was requeued (a retry) rather than sent fresh.' },
+        },
+      },
+    ],
+  },
+  PostUnscheduled: {
+    allOf: [
+      { $ref: 'PostDetail' },
+      {
+        type: 'object',
+        required: ['unscheduled'],
+        properties: {
+          unscheduled: { type: 'boolean', description: 'False when the post was not scheduled: nothing changed.' },
+        },
+      },
+    ],
+  },
+  ScheduleBody: {
+    type: 'object',
+    required: ['scheduledFor'],
+    properties: {
+      scheduledFor: { type: 'string', format: 'date-time', description: 'When to publish: in the future, at most 30 days ahead.' },
+    },
+  },
   PostDeleted: {
     type: 'object',
     required: ['object', 'id', 'softDeleted'],

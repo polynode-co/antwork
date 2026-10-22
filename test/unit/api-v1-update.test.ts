@@ -262,7 +262,13 @@ describe('PATCH /api/v1/posts/{id}', () => {
     ;(withIdempotency as jest.Mock).mockImplementationOnce(async () => Response.json({ object: 'post', id: 'p1' }, { status: 200 }))
     const res = await patch({ newBoardName: 'Launch' })
     expect(res.status).toBe(200)
-    expect(withIdempotency).toHaveBeenCalledWith(expect.anything(), 'user-1', { newBoardName: 'Launch' }, expect.any(Object), expect.any(Function))
+    expect(withIdempotency).toHaveBeenCalledWith(
+      expect.anything(),
+      'user-1',
+      { postId: 'p1', action: 'update', newBoardName: 'Launch' },
+      expect.any(Object),
+      expect.any(Function),
+    )
     // A replay: the stored answer, and neither the board nor the edit again.
     expect(prepare).toHaveBeenCalled()
     expect(board).not.toHaveBeenCalled()

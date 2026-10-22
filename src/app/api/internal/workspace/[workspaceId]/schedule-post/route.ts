@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { pinterestBoardBlocker, PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
-import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
-import { PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
-import { schedulePostById } from '@/lib/posts/schedule-post';
-import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap';
-import { isPostingGuardRefusal, postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
+import { scheduleStoredPost } from '@/lib/posts/publish-post';
+import { agentSendRefusal } from '@/lib/posts/send-refusal-payload';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 
 const adminDb = getAdminDb();
+
+const PUBLISHED_MESSAGE =
+  'This post is already published, so it cannot be scheduled. To publish this content again, create a new post.';
 
 /**
  * POST /api/internal/workspace/[workspaceId]/schedule-post
@@ -98,70 +97,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
     }
 
-    if (postData.status === 'published') {
-      // A machine code, not prose: `nextjs_client` only treats a coded 4xx as a
-      // refusal. As prose it became "Failed to publish post <id>" and an
-      // `$exception`, and ChatGPT retried an edited, already-live post three
-      // times (prd, 2026-10-12).
-      return NextResponse.json(
-        { error: 'post_already_published', message: 'This post is already published, so it cannot be scheduled. To publish this content again, create a new post.' },
-        { status: 409 },
-      );
-    }
-
-    const platform = postData.platform as string | undefined;
-    if (!platform) {
-      return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
-    }
-
-    // The dispatch guards (`dispatchRefusal`): refuse what the platform would
-    // reject, before quota or Cloud Tasks, with the composer link that fixes it.
-    const guardRefusal = await dispatchRefusal(postId, postData, params.workspaceId);
-    if (guardRefusal) {
-      // error-reporting: log-only — the post breaks a platform rule (over the
-      // limit, media missing or wrong): a product refusal the model relays.
-      return NextResponse.json({ ...guardRefusal, postId }, { status: 400 });
-    }
-
-    // Refused here, before quota or Cloud Tasks, for the same reason as
-    // /api/posts/update: an MCP draft never passed the composer's board picker.
-    if (platform === 'pinterest' && typeof postData.accountId === 'string') {
-      const boardBlocker = await pinterestBoardBlocker(postData.accountId, postData.platformMetadata);
-      if (boardBlocker) {
-        return NextResponse.json({ error: boardBlocker, code: PINTEREST_BOARD_REQUIRED, postId }, { status: 400 });
-      }
-    }
-
-    // Commit, mint the task, replace the old one and emit `post_scheduled`:
-    // the sequence every schedule shares (`schedulePostById`).
-    try {
-      await schedulePostById({
-        postId,
-        workspaceId: params.workspaceId,
-        ownerId: postData.ownerId as string,
-        at: scheduleDate,
-        platform,
-        surface: 'internal_schedule',
-        previous: postData,
-      });
-    } catch (error) {
-      if (isDailyCapRefusal(error)) {
-        // error-reporting: log-only — the account's daily cap, a product outcome
-        return NextResponse.json({ ...dailyCapRefusalPayload(error), postId }, { status: 429 });
-      }
-      if (error instanceof PostQuotaExceededError) {
-        // error-reporting: log-only — a plan limit refusal, answered with a 429 —
-        // a product outcome, not a defect
-        return NextResponse.json({ ...quotaRefusalPayload(error), postId }, { status: 429 });
-      }
-      if (isPostingGuardRefusal(error)) {
-        // error-reporting: log-only — a platform-standing refusal (duplicate or
-        // burst on one account): a product outcome. Coded, so the agent's
-        // nextjs_client raises InternalRefusal and the tool re-emits it.
-        return NextResponse.json({ ...postingGuardRefusalPayload(error), postId }, { status: 409 });
-      }
-      throw error;
-    }
+    // The checks every dispatch shares, then commit, mint the task, replace
+    // the old one and emit `post_scheduled` (`scheduleStoredPost`).
+    const outcome = await scheduleStoredPost({
+      postId,
+      post: postData,
+      workspaceId: params.workspaceId,
+      surface: 'internal_schedule',
+      at: scheduleDate,
+    });
+    if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
+    const { platform } = outcome;
 
     return NextResponse.json({
       success: true,

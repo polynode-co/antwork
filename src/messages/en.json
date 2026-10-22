@@ -9295,6 +9295,11 @@
         "lede": "Change a draft, scheduled or failed post: text, hashtags, account, settings, time and media.",
         "meta": "PATCH /v1/posts/{id}"
       },
+      "apiSend": {
+        "name": "Sending a post",
+        "lede": "Publish or schedule a stored post, retry a failed one, or move it back to draft.",
+        "meta": "POST /v1/posts/{id}/publish"
+      },
       "apiDelete": {
         "name": "Deleting a post",
         "lede": "Cancel a scheduled post or remove a draft, and delete the live post only if you ask.",
@@ -9850,6 +9855,9 @@
         "list": "Every post you own, newest first.",
         "update": "Change a post's text, hashtags, account, settings or time.",
         "postMedia": "Set a post's media, in order.",
+        "publish": "Send a stored post now; a failed one is retried.",
+        "schedule": "Schedule a stored post, or move a scheduled one.",
+        "unschedule": "Move a scheduled post back to draft.",
         "delete": "Cancel or remove a post, and optionally the live one.",
         "accounts": "Your connected accounts and their ids.",
         "workspaces": "Your workspaces and their ids.",
@@ -9981,6 +9989,19 @@
         "mediaTitle": "Setting the media",
         "mediaBody": "`PUT /api/v1/posts/{id}/media` with `{\"media\": [...]}` makes the post's media exactly that list, in that order: reorder it, trim it, or send `[]` to clear it. Each file must be in the workspace's media library (`media_not_in_library` otherwise); a file already on the post is always accepted. Needs the `media` scope. Sending the same list twice changes nothing, so no Idempotency-Key is needed.",
         "mediaResponseBody": "`200` with the post, its `readiness` saying whether the platform's media rule is now met. On Instagram, `originalityWarning` lists the account's other posts that already carried the same file: Instagram shows reposted media to fewer people."
+      },
+      "send": {
+        "subtitle": "Publish or schedule a post you already created, without waiting for the platform.",
+        "description": "POST /api/v1/posts/{id}/publish, /schedule and /unschedule: send stored Antwork posts, retry failed ones, or move them back to draft.",
+        "publishTitle": "Publishing now",
+        "publishBody": "`POST /api/v1/posts/{id}/publish` sends a stored post, typically a draft made with `draft: true` or `posts[]`. It is committed with a delivery time of now and queued; the answer is a `202` with the post, and nothing waits for the platform. Poll `GET /api/v1/posts/{id}` until `status` is `published` or `failed`. Needs the `publish` scope. Send an `Idempotency-Key`: a retried request must not send the post twice.",
+        "retryBody": "A post whose publish failed is retried instead: the platform's error is cleared and it is queued a minute out, with `retried: true`. The same thing the MCP `publish_post` tool does with a failed post.",
+        "scheduleTitle": "Scheduling",
+        "scheduleBody": "`POST /api/v1/posts/{id}/schedule` with `{\"scheduledFor\": \"...\"}` (ISO 8601, in the future, at most {days} days ahead) schedules a stored post through the same checks; a scheduled post moves to the new time. `202`, and the post as it now stands. Needs `publish`.",
+        "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` moves a scheduled post back to draft and cancels its queued publish, the same as `PATCH /api/v1/posts/{id}` with `status: \"draft\"`. It answers `200` with the post at once, and `unscheduled: false` when it was not scheduled. Only `write` is needed, since it takes work out of the queue.",
+        "refusalsTitle": "When a post is not sent",
+        "refusalsBody": "The reasons are the ones `POST /api/v1/posts` gives per target. A post that breaks a platform rule is a `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); fix it with `PATCH /api/v1/posts/{id}` or at its `editUrl`. When your plan or the account has no room, it is a `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). A published post is a `409` `post_already_published`. Nothing is queued in any of these cases.",
+        "tiktokBody": "TikTok requires the account owner to choose each post's audience. A TikTok post is refused with `tiktok_privacy_required` until the owner picks it at the post's `settingsUrl`; after that, these endpoints send it."
       }
     }
   },

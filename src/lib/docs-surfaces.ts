@@ -64,6 +64,7 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/api/get-post', key: 'apiGet', icon: DOCS_ICON.apiGet, method: 'GET' },
       { href: '/docs/api/list-posts', key: 'apiList', icon: DOCS_ICON.apiList, method: 'GET' },
       { href: '/docs/api/update-post', key: 'apiUpdate', icon: DOCS_ICON.apiUpdate, method: 'PAT' },
+      { href: '/docs/api/send-post', key: 'apiSend', icon: DOCS_ICON.apiSend, method: 'POST' },
       { href: '/docs/api/delete-post', key: 'apiDelete', icon: DOCS_ICON.apiDelete, method: 'DEL' },
       { href: '/docs/api/list-accounts', key: 'apiAccounts', icon: DOCS_ICON.apiAccounts, method: 'GET' },
       { href: '/docs/api/get-account', key: 'apiAccount', icon: DOCS_ICON.apiAccount, method: 'GET' },

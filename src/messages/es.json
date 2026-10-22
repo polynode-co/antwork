@@ -9295,6 +9295,11 @@
         "lede": "Cambia un borrador, una publicación programada o una fallida: texto, hashtags, cuenta, ajustes, hora y medios.",
         "meta": "PATCH /v1/posts/{id}"
       },
+      "apiSend": {
+        "name": "Enviar una publicación",
+        "lede": "Publica o programa una publicación guardada, reintenta una fallida o devuélvela a borrador.",
+        "meta": "POST /v1/posts/{id}/publish"
+      },
       "apiDelete": {
         "name": "Eliminar una publicación",
         "lede": "Cancela una publicación programada o elimina un borrador, y borra la publicada solo si lo pides.",
@@ -9850,6 +9855,9 @@
         "list": "Todas tus publicaciones, de la más reciente a la más antigua.",
         "update": "Cambia el texto, los hashtags, la cuenta, los ajustes o la hora de una publicación.",
         "postMedia": "Fija los medios de una publicación, en orden.",
+        "publish": "Envía ya una publicación guardada; una fallida se reintenta.",
+        "schedule": "Programa una publicación guardada o mueve una programada.",
+        "unschedule": "Devuelve una publicación programada a borrador.",
         "delete": "Cancela o elimina una publicación y, si quieres, también la publicada.",
         "accounts": "Tus cuentas conectadas y sus ids.",
         "workspaces": "Tus espacios de trabajo y sus ids.",
@@ -9981,6 +9989,19 @@
         "mediaTitle": "Fijar los medios",
         "mediaBody": "`PUT /api/v1/posts/{id}/media` con `{\"media\": [...]}` deja los medios de la publicación exactamente en esa lista y en ese orden: reordénalos, quita alguno o envía `[]` para vaciarlos. Cada archivo debe estar en la biblioteca de medios del espacio de trabajo (si no, `media_not_in_library`); un archivo que ya está en la publicación siempre se acepta. Necesita el permiso `media`. Enviar la misma lista dos veces no cambia nada, así que no hace falta Idempotency-Key.",
         "mediaResponseBody": "`200` con la publicación; su `readiness` dice si ya se cumple la regla de medios de la plataforma. En Instagram, `originalityWarning` lista las otras publicaciones de la cuenta que ya llevaban el mismo archivo: Instagram muestra a menos gente los medios repetidos."
+      },
+      "send": {
+        "subtitle": "Publica o programa una publicación que ya creaste, sin esperar a la plataforma.",
+        "description": "POST /api/v1/posts/{id}/publish, /schedule y /unschedule: envía publicaciones guardadas en Antwork, reintenta las fallidas o devuélvelas a borrador.",
+        "publishTitle": "Publicar ahora",
+        "publishBody": "`POST /api/v1/posts/{id}/publish` envía una publicación guardada, normalmente un borrador creado con `draft: true` o `posts[]`. Se compromete con hora de entrega ahora y se pone en cola; la respuesta es un `202` con la publicación, y nada espera a la plataforma. Consulta `GET /api/v1/posts/{id}` hasta que `status` sea `published` o `failed`. Necesita el permiso `publish`. Envía una `Idempotency-Key`: una petición repetida no debe enviar la publicación dos veces.",
+        "retryBody": "Una publicación cuyo envío falló se reintenta: se borra el error de la plataforma y se pone en cola para dentro de un minuto, con `retried: true`. Lo mismo que hace la herramienta MCP `publish_post` con una publicación fallida.",
+        "scheduleTitle": "Programar",
+        "scheduleBody": "`POST /api/v1/posts/{id}/schedule` con `{\"scheduledFor\": \"...\"}` (ISO 8601, en el futuro, como mucho {days} días después) programa una publicación guardada con las mismas comprobaciones; una publicación programada se mueve a la nueva hora. `202`, y la publicación tal como queda. Necesita `publish`.",
+        "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` devuelve una publicación programada a borrador y cancela su publicación en cola, igual que `PATCH /api/v1/posts/{id}` con `status: \"draft\"`. Responde `200` con la publicación al momento, y `unscheduled: false` si no estaba programada. Basta con `write`, porque solo saca trabajo de la cola.",
+        "refusalsTitle": "Cuando una publicación no se envía",
+        "refusalsBody": "Los motivos son los mismos que `POST /api/v1/posts` da por destino. Una publicación que incumple una regla de la plataforma es un `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); corrígela con `PATCH /api/v1/posts/{id}` o en su `editUrl`. Cuando tu plan o la cuenta no tiene hueco, es un `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). Una publicación ya publicada es un `409` `post_already_published`. En ninguno de estos casos se pone nada en cola.",
+        "tiktokBody": "TikTok exige que el propietario de la cuenta elija la audiencia de cada publicación. Una publicación de TikTok se rechaza con `tiktok_privacy_required` hasta que el propietario la elige en el `settingsUrl` de la publicación; después, estos endpoints la envían."
       }
     }
   },

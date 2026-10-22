@@ -1,6 +1,7 @@
 import { PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { dailyCapCode, dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
+import type { SendRefusalKind } from '@/lib/posts/publish-post';
 import { publicRefusalCode } from './refusal-codes';
 
 /**
@@ -47,4 +48,24 @@ export function commitRefusal(error: unknown): SendRefusal | null {
   if (isDailyCapRefusal(error)) return { status: 409, code: dailyCapCode(error), message: dailyCapMessage(error) };
   if (isPostingGuardRefusal(error)) return { status: 409, code: error.code, message: postingGuardMessage(error) };
   return null;
+}
+
+/** A `publishPostById` / `scheduleStoredPost` refusal, as the API answers it. */
+export function sendRefusal(refusal: SendRefusalKind): SendRefusal {
+  switch (refusal.kind) {
+    case 'published':
+      return {
+        status: 409,
+        code: 'post_already_published',
+        message: 'This post is already published. To publish this content again, create a new post.',
+      };
+    case 'not_bound':
+      return { status: 400, code: 'account_unresolved', message: 'This post is not bound to an account; set one with PATCH /api/v1/posts/{id}.' };
+    case 'dispatch':
+      return guardRefusal(refusal.refusal);
+    case 'pinterest_board':
+      return { status: 400, code: 'pinterest_board_required', message: refusal.message };
+    case 'commit':
+      return commitRefusal(refusal.error)!;
+  }
 }

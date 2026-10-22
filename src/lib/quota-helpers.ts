@@ -40,7 +40,12 @@ export type QuotaSurface =
   // `update-post` route). `schedule_post` itself still reads `internal_schedule`.
   | 'mcp_update'
   // `PATCH /api/v1/posts/{id}` rescheduling a post.
-  | 'api_update';
+  | 'api_update'
+  // `POST /api/v1/posts/{id}/publish` and `/schedule` (and the campaign
+  // twins), and the publish of a failed post, which is its retry.
+  | 'api_publish'
+  | 'api_schedule'
+  | 'api_retry';
 
 export interface QuotaSnapshot {
   plan: PlanType;

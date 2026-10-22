@@ -332,7 +332,9 @@ export async function PATCH(
       if (Object.keys(own).length) edit = { ...edit, platformMetadata: { merge: { ...merge, [edit.targetAccountId]: own } } };
     }
 
-    return await withIdempotency(request, ownerId, body, headers, async () => {
+    // The path is part of the request: one key reused on another post is a
+    // different request, not a replay.
+    return await withIdempotency(request, ownerId, { postId, action: 'update', ...body }, headers, async () => {
       const withBoard = await createEditBoard(ctx, edit, loadAccount);
       if (!withBoard.ok) {
         // error-reporting: log-only — Pinterest refused the board (a duplicate

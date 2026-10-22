@@ -1,4 +1,5 @@
 import {
+  Rocket,
   PencilLine,
   BadgeCheck,
   BookOpen,
@@ -53,6 +54,7 @@ export const DOCS_ICON = {
   apiList: List,
   apiDelete: Trash2,
   apiUpdate: PencilLine,
+  apiSend: Rocket,
   apiAccounts: Users,
   apiAccount: UserRound,
   apiWorkspaces: Building2,
