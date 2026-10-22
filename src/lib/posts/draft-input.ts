@@ -28,7 +28,12 @@ import { pickPostDefaults } from '@/lib/platforms/post-defaults';
 import { findLinkedInCompany } from '@/lib/platforms/linkedin/companies';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
-import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards';
+import {
+  createPinterestBoard,
+  listPinterestBoards,
+  PinterestBoardCreateError,
+  PinterestBoardsLookupError,
+} from '@/lib/platforms/pinterest/boards';
 import type { SocialAccount, UserTag } from '@/types/database';
 import { mediaOutsideWorkspace } from './attach-media';
 import { boardInstruction } from './mcp-hints';
@@ -463,6 +468,60 @@ export async function draftBoardNotice(
   if (info.boards !== null && info.boards.length === 0) notice.cannotPublish = true;
   if (info.reconnect) notice.reconnect = true;
   return notice;
+}
+
+const BOARD_CREATE_FAILED: DraftRefusal = {
+  error: 'pinterest_board_create_failed',
+  message: 'The Pinterest board could not be created right now.',
+};
+const PINTEREST_TOKEN_REFUSED = 'Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.';
+
+/**
+ * Create a board on the account, as the composer's "Create board" does, for an
+ * update's `platformOptions.newBoardName`. `{board}` once Pinterest made it,
+ * else the refusal to relay (a duplicate name, an expired token). Port of
+ * `pinterest_boards.create_board` and the internal route it called.
+ */
+export async function createBoardForAccount(
+  ctx: DraftContext,
+  account: DraftAccount | undefined,
+  name: string
+): Promise<{ board: { id: string; name: string } } | DraftRefusal> {
+  if (!account || account.workspaceId !== ctx.workspaceId || account.platform !== 'pinterest') {
+    return BOARD_CREATE_FAILED;
+  }
+  let token: string | undefined;
+  try {
+    token = await ensureValidToken(asSocialAccount(account), 'pinterest', refreshPinterestToken);
+  } catch (error) {
+    // error-reporting: log-only — an expired or revoked Pinterest grant is
+    // relayed to the model as a reconnect, not a defect.
+    console.warn('[draft-input] Pinterest token refresh failed:', error instanceof Error ? error.message : error);
+  }
+  if (!token) return { error: 'pinterest_board_create_failed', message: PINTEREST_TOKEN_REFUSED, reconnect: true };
+
+  try {
+    const board = await createPinterestBoard(token, { name });
+    if (!board?.id) return BOARD_CREATE_FAILED;
+    ctx.boards.delete(account.id);
+    return { board: { id: board.id, name: board.name ?? '' } };
+  } catch (error) {
+    if (!(error instanceof PinterestBoardCreateError)) {
+      // The Pinterest helper failing in a way it does not classify is ours.
+      await reportServerError(error, 'posts.create_pinterest_board');
+      return BOARD_CREATE_FAILED;
+    }
+    // error-reporting: log-only — Pinterest refusing the board (duplicate
+    // name, expired token) is relayed to the model, not a defect.
+    console.warn('[draft-input] Pinterest refused the board:', error.status, error.message);
+    return {
+      error: 'pinterest_board_create_failed',
+      message: error.isAuthFailure
+        ? PINTEREST_TOKEN_REFUSED
+        : `Pinterest did not create the board${error.reason ? `: ${error.reason}` : '.'}`,
+      ...(error.isAuthFailure ? { reconnect: true } : {}),
+    };
+  }
 }
 
 // ---------------------------------------------------------------------------

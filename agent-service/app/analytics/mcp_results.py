@@ -145,6 +145,12 @@ _EXPECTED_CODES = frozenset(
         "tiktok_settings_need_the_creator",
         # A Pinterest post scheduled with no board to pin to (createPosts).
         "pinterest_board_required",
+        # update_post's `newBoardName` refused by Pinterest (a duplicate name,
+        # an expired token): relayed with Pinterest's reason.
+        "pinterest_board_create_failed",
+        # update_post on a post that is neither draft, scheduled nor failed
+        # (the composer's rule, shared since the update-post route).
+        "post_not_editable",
     }
 )
 

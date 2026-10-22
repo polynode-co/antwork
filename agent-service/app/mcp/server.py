@@ -3602,6 +3602,125 @@ def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any
 
 
 
+# `update_post` writes through the Next.js `update-post` route (`updatePost`,
+# the composer's edit) instead of `firestore.posts.update_post` plus the
+# schedule / unschedule calls. OFF until that route is live on prd: the app and
+# the agent deploy independently, so an agent that switched first would get
+# 404s. The flip is its own one-line PR.
+UPDATE_WRITES_VIA_NEXT = False
+
+#: The character block the route measures on the saved text.
+_CHAR_KEYS = ("characterCount", "characterLimit", "charactersRemaining", "overLimit", "characterLimitWarning")
+
+#: The notices the route reads off the saved post, passed through as they come.
+_UPDATE_NOTICE_KEYS = ("publishBlocker", "pinterestBoardCreated", "platformOptions", "derivedTitle", "mentions", "pinterestBoard")
+
+
+def _utc_iso(value: str) -> str:
+    """An ISO 8601 time with its offset; a naive one is UTC, as Cloud Run's clock reads it."""
+    when = datetime.fromisoformat(value)
+    return (when if when.tzinfo else when.replace(tzinfo=timezone.utc)).isoformat()
+
+
+async def _update_post_via_next(
+    post: dict[str, Any],
+    wid: str,
+    post_id: str,
+    *,
+    reschedule: bool,
+    text: str | None,
+    account_id: str | None,
+    hashtags: list[str] | None,
+    goal: str | None,
+    status: str | None,
+    scheduled_for: str | None,
+    campaign_id: str | None,
+    pinterest_board_id: str | None,
+    platform_options: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """`update_post` through the Next.js `update-post` route.
+
+    The tool keeps what is about the call: the post lookup, the scope it
+    already checked, the account rebind's refusal, and the account health a
+    schedule needs (a read that mints reconnect links). The route folds the
+    hashtags, checks the board and the settings, creates a `newBoardName`
+    board, runs the dispatch guards, writes, and schedules or unschedules;
+    this maps its answer onto the result the tool has always returned.
+    """
+    if reschedule:
+        health = await _account_health_refusal(
+            wid, account_id or _post_account_id(post), verb="schedule"
+        )
+        if health:
+            return await _stamp_connections({**health, "postId": post_id}, wid)
+
+    failed = {"error": "Failed to update post."}
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.update_post,
+            wid,
+            post_id,
+            actor_id=get_user_id(),
+            text=text,
+            hashtags=hashtags,
+            accountId=account_id,
+            goal=goal,
+            campaignId=campaign_id,
+            # Scheduling, rescheduling or re-committing is one `scheduled` with
+            # its time; `draft` moves a scheduled post back (its task cancelled).
+            status="scheduled" if reschedule else status,
+            scheduledFor=_utc_iso(scheduled_for) if reschedule and scheduled_for else None,
+            pinterestBoardId=pinterest_board_id,
+            platformOptions=platform_options,
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier: the route declined a
+        # malformed call with a code, and the payload is the answer.
+        return {**refusal.payload, "postId": post_id}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route already filed the $exception
+        # (`api.internal.update_post`); exc_info here would file a second one.
+        logger.error("[MCP update_post] update-post route failed (%s): %s", e.status_code, e)
+        message = str(e)
+        return {"error": message} if message.startswith("Updated other fields") else failed
+    except Exception as e:
+        logger.error("[MCP update_post] Error: %s", e, exc_info=True)
+        return failed
+
+    if "refused" in answer:
+        refused = answer["refused"]
+        return await _stamp_connections(refused, wid) if answer.get("guard") else refused
+
+    try:
+        updated_fields = [
+            k for k, v in {
+                "text": answer.get("text"), "account_id": account_id,
+                "hashtags": answer.get("hashtags"), "goal": goal, "status": status,
+                "scheduled_for": scheduled_for if reschedule else None,
+                "campaign_id": campaign_id,
+                "pinterest_board_id": answer.get("pinterestBoardId"),
+                "platform_options": platform_options or None,
+            }.items() if v is not None
+        ]
+        fresh = await asyncio.to_thread(get_post_by_id, post_id) or {}
+        response = {
+            "success": True,
+            "postId": post_id,
+            "updatedFields": updated_fields,
+            **{
+                k: v for k, v in fresh.items()
+                if k not in ("id", "metrics", "platformMetrics", "metricsUpdatedAt")
+            },
+            **{k: answer[k] for k in _CHAR_KEYS if k in answer},
+            **_post_links(wid, post_id),
+            **{k: answer[k] for k in _UPDATE_NOTICE_KEYS if answer.get(k)},
+        }
+        return await _stamp_connections(response, wid)
+    except Exception as e:
+        logger.error("[MCP update_post] Error: %s", e, exc_info=True)
+        return failed
+
+
 @mcp.tool(name="update_post", annotations=_annot("Update post", destructive=True, open_world=True))
 @requires("write")
 async def update_post_tool(
@@ -3755,6 +3874,23 @@ async def update_post_tool(
     # Same coercion as create_post: a flattened list must not cost the edit.
     # `None` survives as `None`, which is this tool's "leave it alone".
     hashtags = _normalize_hashtags(hashtags)
+
+    if UPDATE_WRITES_VIA_NEXT:
+        return await _update_post_via_next(
+            post,
+            wid,
+            post_id,
+            reschedule=reschedule_needed,
+            text=text,
+            account_id=account_id,
+            hashtags=hashtags,
+            goal=goal,
+            status=status,
+            scheduled_for=scheduled_for,
+            campaign_id=campaign_id,
+            pinterest_board_id=pinterest_board_id,
+            platform_options=platform_options,
+        )
 
     # The board belongs to the account the post will be bound to after this
     # call, so validate against that one. Written as a field-level merge so the
@@ -4145,7 +4281,16 @@ async def _campaign_dispatch_guards(post: dict, wid: str, *, verb: str) -> dict 
     if blocker:
         return blocker
 
-    health_issues = await _check_account_health(wid, _post_account_id(post))
+    return await _account_health_refusal(wid, _post_account_id(post), verb=verb)
+
+
+async def _account_health_refusal(wid: str, account_id: str | None, *, verb: str) -> dict | None:
+    """The dispatch guard that stays in the agent: can the target account post?
+
+    A read that mints reconnect links, so it is the MCP layer's. The checks on
+    the post itself run in Next.js once the switches move them there.
+    """
+    health_issues = await _check_account_health(wid, account_id)
     if pending_refusal := _pending_payment_refusal(health_issues, verb):
         return pending_refusal
     if health_issues:

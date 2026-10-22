@@ -37,6 +37,7 @@ const MUST_EMIT = [
   'posts/create/route.ts',
   'posts/update/route.ts',
   'internal/workspace/[workspaceId]/schedule-post/route.ts',
+  'internal/workspace/[workspaceId]/update-post/route.ts',
   'internal/workspace/[workspaceId]/publish-post/route.ts',
 ];
 
@@ -78,6 +79,7 @@ const DELEGATES_TO: Record<string, string[]> = {
   // An edit that schedules goes through `updatePost`, which schedules with
   // `schedulePostById` (the emit) and unschedules with `unschedulePostById`.
   'posts/update/route.ts': ['src/lib/posts/update-post.ts', 'src/lib/posts/schedule-post.ts'],
+  'internal/workspace/[workspaceId]/update-post/route.ts': ['src/lib/posts/update-post.ts', 'src/lib/posts/schedule-post.ts'],
   'internal/workspace/[workspaceId]/schedule-post/route.ts': ['src/lib/posts/schedule-post.ts'],
   'internal/workspace/[workspaceId]/unschedule-post/route.ts': ['src/lib/posts/unschedule-post.ts'],
 };

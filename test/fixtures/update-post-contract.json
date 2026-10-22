@@ -1,0 +1,2988 @@
+{
+  "workspaceId": "ws1",
+  "actorId": "u1",
+  "now": "2026-11-01T12:00:00+00:00",
+  "store": {
+    "accounts": {
+      "acc_x": {
+        "workspaceId": "ws1",
+        "platform": "x",
+        "isActive": true,
+        "accountName": "Antwork on X",
+        "accountHandle": "@antwork",
+        "accessToken": "acc_x"
+      },
+      "acc_li": {
+        "workspaceId": "ws1",
+        "platform": "linkedin",
+        "isActive": true,
+        "accountName": "Iker González",
+        "accountHandle": "iker",
+        "accessToken": "acc_li"
+      },
+      "acc_ig": {
+        "workspaceId": "ws1",
+        "platform": "instagram",
+        "isActive": true,
+        "accountName": "antwork.io",
+        "accountHandle": "@antwork.io",
+        "accessToken": "acc_ig"
+      },
+      "acc_tt": {
+        "workspaceId": "ws1",
+        "platform": "tiktok",
+        "isActive": true,
+        "accountName": "antwork",
+        "accountHandle": "@antwork",
+        "accessToken": "acc_tt"
+      },
+      "acc_yt": {
+        "workspaceId": "ws1",
+        "platform": "youtube",
+        "isActive": true,
+        "accountName": "Antwork",
+        "accountHandle": "@antwork",
+        "accessToken": "acc_yt"
+      },
+      "acc_pin": {
+        "workspaceId": "ws1",
+        "platform": "pinterest",
+        "isActive": true,
+        "accountName": "Antwork Pins",
+        "accountHandle": "antworkpins",
+        "accessToken": "acc_pin"
+      },
+      "acc_pin_empty": {
+        "workspaceId": "ws1",
+        "platform": "pinterest",
+        "isActive": true,
+        "accountName": "Empty Pins",
+        "accountHandle": "emptypins",
+        "accessToken": "acc_pin_empty"
+      },
+      "acc_stale": {
+        "workspaceId": "ws1",
+        "platform": "linkedin",
+        "isActive": true,
+        "accountName": "Stale LinkedIn",
+        "accountHandle": "stale",
+        "accessToken": "acc_stale"
+      },
+      "acc_off": {
+        "workspaceId": "ws1",
+        "platform": "x",
+        "isActive": false,
+        "accountName": "Old X",
+        "accountHandle": "@old",
+        "accessToken": "acc_off"
+      },
+      "acc_other": {
+        "workspaceId": "ws2",
+        "platform": "x",
+        "isActive": true,
+        "accountName": "Someone else",
+        "accountHandle": "@else",
+        "accessToken": "acc_other"
+      }
+    },
+    "posts": {
+      "p_x_draft": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "x",
+        "accountId": "acc_x",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "p_x_sched": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "x",
+        "accountId": "acc_x",
+        "status": "scheduled",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-11-03T09:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        },
+        "cloudTaskName": "tasks/old"
+      },
+      "p_yt_draft": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "youtube",
+        "accountId": "acc_yt",
+        "status": "draft",
+        "content": {
+          "text": "Our launch demo, start to finish",
+          "hashtags": [
+            "launch"
+          ],
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fclip.mp4?alt=media&token=t2"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        },
+        "platformMetadata": {
+          "acc_yt": {
+            "privacyStatus": "public",
+            "title": "Launch demo"
+          }
+        }
+      },
+      "p_pin_draft": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "pinterest",
+        "accountId": "acc_pin",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        },
+        "platformMetadata": {
+          "acc_pin": {
+            "pinTitle": "Pin"
+          }
+        }
+      },
+      "p_pin_empty": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "pinterest",
+        "accountId": "acc_pin_empty",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "p_tt_draft": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "tiktok",
+        "accountId": "acc_tt",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": [
+            "https://cdn.example.com/media/clip1"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        },
+        "platformMetadata": {
+          "acc_tt": {
+            "privacyLevel": "PUBLIC_TO_EVERYONE"
+          }
+        }
+      },
+      "p_tt_noprivacy": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "tiktok",
+        "accountId": "acc_tt",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fclip.mp4?alt=media&token=t2"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "p_tt_image": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "tiktok",
+        "accountId": "acc_tt",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        },
+        "platformMetadata": {
+          "acc_tt": {
+            "privacyLevel": "PUBLIC_TO_EVERYONE"
+          }
+        }
+      },
+      "p_li_draft": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "linkedin",
+        "accountId": "acc_li",
+        "status": "draft",
+        "content": {
+          "text": "Notes from a week of building",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "p_ig_draft": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "instagram",
+        "accountId": "acc_ig",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "p_stale_draft": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "linkedin",
+        "accountId": "acc_stale",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "p_failed_live": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "x",
+        "accountId": "acc_x",
+        "status": "failed",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        },
+        "platformStatus": {
+          "x": {
+            "status": "success"
+          }
+        }
+      },
+      "p_published": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "createdBy": "u1",
+        "updatedBy": "u1",
+        "createdVia": "mcp",
+        "platform": "x",
+        "accountId": "acc_x",
+        "status": "published",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      }
+    },
+    "media": [
+      {
+        "id": "m1",
+        "workspaceId": "ws1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1",
+        "type": "image"
+      },
+      {
+        "id": "m2",
+        "workspaceId": "ws1",
+        "url": "https://cdn.example.com/media/clip1",
+        "type": "video"
+      },
+      {
+        "id": "m3",
+        "workspaceId": "ws1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fclip.mp4?alt=media&token=t2",
+        "type": "video"
+      }
+    ],
+    "pinterestBoards": {
+      "acc_pin": [
+        {
+          "id": "b1",
+          "name": "Recipes"
+        },
+        {
+          "id": "b2",
+          "name": "Travel"
+        }
+      ],
+      "acc_pin_empty": []
+    },
+    "boardCreate": {
+      "Launch": {
+        "board": {
+          "id": "b_new",
+          "name": "Launch"
+        }
+      },
+      "Recipes": {
+        "status": 409,
+        "message": "Board name already exists"
+      }
+    },
+    "health": {
+      "acc_stale": [
+        {
+          "issue": "needs_reconnect",
+          "accountId": "acc_stale",
+          "platform": "linkedin",
+          "reauthUrl": "https://antwork.io/reauth/acc_stale",
+          "message": "Reconnect LinkedIn."
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "x_text",
+      "args": {
+        "post_id": "p_x_draft",
+        "text": "New text"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "text": "New text"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_draft",
+          "text": "New text",
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 8,
+          "characterLimit": 280,
+          "charactersRemaining": 272
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "draft",
+          "content": {
+            "text": "New text",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "x_text_hashtags",
+      "args": {
+        "post_id": "p_x_draft",
+        "text": "New text",
+        "hashtags": [
+          "ai",
+          "build"
+        ]
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "text": "New text",
+        "hashtags": [
+          "ai",
+          "build"
+        ]
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_draft",
+          "text": "New text\n\n#ai #build",
+          "hashtags": [],
+          "pinterestBoardId": null,
+          "characterCount": 20,
+          "characterLimit": 280,
+          "charactersRemaining": 260
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "draft",
+          "content": {
+            "text": "New text\n\n#ai #build",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "x_hashtags_only_string",
+      "args": {
+        "post_id": "p_x_draft",
+        "hashtags": "ai, #launch"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "hashtags": [
+          "ai",
+          "launch"
+        ]
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_draft",
+          "text": "Shipping today\n\n#ai #launch",
+          "hashtags": [],
+          "pinterestBoardId": null,
+          "characterCount": 27,
+          "characterLimit": 280,
+          "charactersRemaining": 253
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today\n\n#ai #launch",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "yt_hashtags_stay_tags",
+      "args": {
+        "post_id": "p_yt_draft",
+        "hashtags": [
+          "demo"
+        ]
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_yt_draft",
+        "hashtags": [
+          "demo"
+        ]
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_yt_draft",
+          "text": null,
+          "hashtags": [
+            "demo"
+          ],
+          "pinterestBoardId": null,
+          "characterCount": 32,
+          "characterLimit": 5000,
+          "charactersRemaining": 4968,
+          "platformOptions": {
+            "platform": "youtube",
+            "fields": [
+              {
+                "key": "privacyStatus",
+                "label": "Visibility",
+                "type": "enum",
+                "options": [
+                  {
+                    "value": "public",
+                    "label": "Public"
+                  },
+                  {
+                    "value": "unlisted",
+                    "label": "Unlisted"
+                  },
+                  {
+                    "value": "private",
+                    "label": "Private"
+                  }
+                ],
+                "default": "public"
+              },
+              {
+                "key": "title",
+                "label": "Video title",
+                "type": "text",
+                "maxLength": 100,
+                "placeholder": "Defaults to the first 100 characters of the post"
+              },
+              {
+                "key": "categoryId",
+                "label": "Category",
+                "type": "enum",
+                "options": [
+                  {
+                    "value": "1",
+                    "label": "Film & Animation"
+                  },
+                  {
+                    "value": "2",
+                    "label": "Autos & Vehicles"
+                  },
+                  {
+                    "value": "10",
+                    "label": "Music"
+                  },
+                  {
+                    "value": "15",
+                    "label": "Pets & Animals"
+                  },
+                  {
+                    "value": "17",
+                    "label": "Sports"
+                  },
+                  {
+                    "value": "19",
+                    "label": "Travel & Events"
+                  },
+                  {
+                    "value": "20",
+                    "label": "Gaming"
+                  },
+                  {
+                    "value": "22",
+                    "label": "People & Blogs"
+                  },
+                  {
+                    "value": "23",
+                    "label": "Comedy"
+                  },
+                  {
+                    "value": "24",
+                    "label": "Entertainment"
+                  },
+                  {
+                    "value": "25",
+                    "label": "News & Politics"
+                  },
+                  {
+                    "value": "26",
+                    "label": "Howto & Style"
+                  },
+                  {
+                    "value": "27",
+                    "label": "Education"
+                  },
+                  {
+                    "value": "28",
+                    "label": "Science & Technology"
+                  },
+                  {
+                    "value": "29",
+                    "label": "Nonprofits & Activism"
+                  }
+                ],
+                "default": "22"
+              },
+              {
+                "key": "madeForKids",
+                "label": "Made for kids",
+                "type": "bool",
+                "default": null
+              }
+            ],
+            "values": {
+              "privacyStatus": "public",
+              "title": "Launch demo"
+            }
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "youtube",
+          "accountId": "acc_yt",
+          "status": "draft",
+          "content": {
+            "text": "Our launch demo, start to finish",
+            "hashtags": [
+              "demo"
+            ],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fclip.mp4?alt=media&token=t2"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_yt": {
+              "privacyStatus": "public",
+              "title": "Launch demo"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "x_over_limit",
+      "args": {
+        "post_id": "p_x_draft",
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_draft",
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 300,
+          "characterLimit": 280,
+          "charactersRemaining": -20,
+          "overLimit": true,
+          "characterLimitWarning": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is."
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "draft",
+          "content": {
+            "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "move_x_to_linkedin",
+      "args": {
+        "post_id": "p_x_draft",
+        "account_id": "acc_li"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "accountId": "acc_li"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 14,
+          "characterLimit": 3000,
+          "charactersRemaining": 2986
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "linkedin",
+          "accountId": "acc_li",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "move_to_inactive_account",
+      "args": {
+        "post_id": "p_x_draft",
+        "account_id": "acc_off"
+      }
+    },
+    {
+      "name": "move_to_other_workspace_account",
+      "args": {
+        "post_id": "p_x_draft",
+        "account_id": "acc_other"
+      }
+    },
+    {
+      "name": "move_x_to_pinterest",
+      "args": {
+        "post_id": "p_x_draft",
+        "account_id": "acc_pin"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "accountId": "acc_pin"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 14,
+          "characterLimit": 800,
+          "charactersRemaining": 786,
+          "publishBlocker": {
+            "error": "media_required",
+            "message": "Pinterest requires an image or video — this post has no media attached, so Pinterest would reject it.",
+            "platform": "pinterest",
+            "requiredMedia": "media",
+            "attachedMedia": 0,
+            "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+            "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=p_x_draft&focus=media"
+          },
+          "platformOptions": {
+            "platform": "pinterest",
+            "fields": [
+              {
+                "key": "pinTitle",
+                "label": "Pin title",
+                "type": "text",
+                "maxLength": 100,
+                "placeholder": "Optional"
+              },
+              {
+                "key": "link",
+                "label": "Destination link",
+                "type": "url",
+                "maxLength": 2048,
+                "placeholder": "https://…"
+              }
+            ],
+            "values": {}
+          },
+          "pinterestBoard": {
+            "boardChosen": false,
+            "boards": [
+              {
+                "id": "b1",
+                "name": "Recipes"
+              },
+              {
+                "id": "b2",
+                "name": "Travel"
+              }
+            ],
+            "message": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on the variant in create_campaign. Without one, the first board is used."
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "pinterest",
+          "accountId": "acc_pin",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "pin_board_valid",
+      "args": {
+        "post_id": "p_pin_draft",
+        "pinterest_board_id": " b2 "
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_pin_draft",
+        "pinterestBoardId": " b2 "
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_pin_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": "b2",
+          "characterCount": 14,
+          "characterLimit": 800,
+          "charactersRemaining": 786,
+          "platformOptions": {
+            "platform": "pinterest",
+            "fields": [
+              {
+                "key": "pinTitle",
+                "label": "Pin title",
+                "type": "text",
+                "maxLength": 100,
+                "placeholder": "Optional"
+              },
+              {
+                "key": "link",
+                "label": "Destination link",
+                "type": "url",
+                "maxLength": 2048,
+                "placeholder": "https://…"
+              }
+            ],
+            "values": {
+              "pinTitle": "Pin",
+              "boardId": "b2"
+            }
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "pinterest",
+          "accountId": "acc_pin",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_pin": {
+              "pinTitle": "Pin",
+              "boardId": "b2"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "pin_board_unknown",
+      "args": {
+        "post_id": "p_pin_draft",
+        "pinterest_board_id": "b9"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_pin_draft",
+        "pinterestBoardId": "b9"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "unknown_pinterest_board",
+            "message": "'b9' is not a board on this Pinterest account. Use one of the ids in `boards`.",
+            "boards": [
+              {
+                "id": "b1",
+                "name": "Recipes"
+              },
+              {
+                "id": "b2",
+                "name": "Travel"
+              }
+            ],
+            "postId": "p_pin_draft"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "pinterest",
+          "accountId": "acc_pin",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_pin": {
+              "pinTitle": "Pin"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "board_on_x_post",
+      "args": {
+        "post_id": "p_x_draft",
+        "pinterest_board_id": "b1"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "pinterestBoardId": "b1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "pinterest_board_id only applies to a Pinterest post."
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "yt_options_set",
+      "args": {
+        "post_id": "p_yt_draft",
+        "platform_options": {
+          "privacyStatus": "unlisted",
+          "madeForKids": false
+        }
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_yt_draft",
+        "platformOptions": {
+          "privacyStatus": "unlisted",
+          "madeForKids": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_yt_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 32,
+          "characterLimit": 5000,
+          "charactersRemaining": 4968,
+          "platformOptions": {
+            "platform": "youtube",
+            "fields": [
+              {
+                "key": "privacyStatus",
+                "label": "Visibility",
+                "type": "enum",
+                "options": [
+                  {
+                    "value": "public",
+                    "label": "Public"
+                  },
+                  {
+                    "value": "unlisted",
+                    "label": "Unlisted"
+                  },
+                  {
+                    "value": "private",
+                    "label": "Private"
+                  }
+                ],
+                "default": "public"
+              },
+              {
+                "key": "title",
+                "label": "Video title",
+                "type": "text",
+                "maxLength": 100,
+                "placeholder": "Defaults to the first 100 characters of the post"
+              },
+              {
+                "key": "categoryId",
+                "label": "Category",
+                "type": "enum",
+                "options": [
+                  {
+                    "value": "1",
+                    "label": "Film & Animation"
+                  },
+                  {
+                    "value": "2",
+                    "label": "Autos & Vehicles"
+                  },
+                  {
+                    "value": "10",
+                    "label": "Music"
+                  },
+                  {
+                    "value": "15",
+                    "label": "Pets & Animals"
+                  },
+                  {
+                    "value": "17",
+                    "label": "Sports"
+                  },
+                  {
+                    "value": "19",
+                    "label": "Travel & Events"
+                  },
+                  {
+                    "value": "20",
+                    "label": "Gaming"
+                  },
+                  {
+                    "value": "22",
+                    "label": "People & Blogs"
+                  },
+                  {
+                    "value": "23",
+                    "label": "Comedy"
+                  },
+                  {
+                    "value": "24",
+                    "label": "Entertainment"
+                  },
+                  {
+                    "value": "25",
+                    "label": "News & Politics"
+                  },
+                  {
+                    "value": "26",
+                    "label": "Howto & Style"
+                  },
+                  {
+                    "value": "27",
+                    "label": "Education"
+                  },
+                  {
+                    "value": "28",
+                    "label": "Science & Technology"
+                  },
+                  {
+                    "value": "29",
+                    "label": "Nonprofits & Activism"
+                  }
+                ],
+                "default": "22"
+              },
+              {
+                "key": "madeForKids",
+                "label": "Made for kids",
+                "type": "bool",
+                "default": null
+              }
+            ],
+            "values": {
+              "privacyStatus": "unlisted",
+              "title": "Launch demo",
+              "madeForKids": false
+            }
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "youtube",
+          "accountId": "acc_yt",
+          "status": "draft",
+          "content": {
+            "text": "Our launch demo, start to finish",
+            "hashtags": [
+              "launch"
+            ],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fclip.mp4?alt=media&token=t2"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_yt": {
+              "privacyStatus": "unlisted",
+              "title": "Launch demo",
+              "madeForKids": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "yt_options_reset_title",
+      "args": {
+        "post_id": "p_yt_draft",
+        "platform_options": {
+          "title": null
+        }
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_yt_draft",
+        "platformOptions": {
+          "title": null
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_yt_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 32,
+          "characterLimit": 5000,
+          "charactersRemaining": 4968,
+          "platformOptions": {
+            "platform": "youtube",
+            "fields": [
+              {
+                "key": "privacyStatus",
+                "label": "Visibility",
+                "type": "enum",
+                "options": [
+                  {
+                    "value": "public",
+                    "label": "Public"
+                  },
+                  {
+                    "value": "unlisted",
+                    "label": "Unlisted"
+                  },
+                  {
+                    "value": "private",
+                    "label": "Private"
+                  }
+                ],
+                "default": "public"
+              },
+              {
+                "key": "title",
+                "label": "Video title",
+                "type": "text",
+                "maxLength": 100,
+                "placeholder": "Defaults to the first 100 characters of the post"
+              },
+              {
+                "key": "categoryId",
+                "label": "Category",
+                "type": "enum",
+                "options": [
+                  {
+                    "value": "1",
+                    "label": "Film & Animation"
+                  },
+                  {
+                    "value": "2",
+                    "label": "Autos & Vehicles"
+                  },
+                  {
+                    "value": "10",
+                    "label": "Music"
+                  },
+                  {
+                    "value": "15",
+                    "label": "Pets & Animals"
+                  },
+                  {
+                    "value": "17",
+                    "label": "Sports"
+                  },
+                  {
+                    "value": "19",
+                    "label": "Travel & Events"
+                  },
+                  {
+                    "value": "20",
+                    "label": "Gaming"
+                  },
+                  {
+                    "value": "22",
+                    "label": "People & Blogs"
+                  },
+                  {
+                    "value": "23",
+                    "label": "Comedy"
+                  },
+                  {
+                    "value": "24",
+                    "label": "Entertainment"
+                  },
+                  {
+                    "value": "25",
+                    "label": "News & Politics"
+                  },
+                  {
+                    "value": "26",
+                    "label": "Howto & Style"
+                  },
+                  {
+                    "value": "27",
+                    "label": "Education"
+                  },
+                  {
+                    "value": "28",
+                    "label": "Science & Technology"
+                  },
+                  {
+                    "value": "29",
+                    "label": "Nonprofits & Activism"
+                  }
+                ],
+                "default": "22"
+              },
+              {
+                "key": "madeForKids",
+                "label": "Made for kids",
+                "type": "bool",
+                "default": null
+              }
+            ],
+            "values": {
+              "privacyStatus": "public"
+            }
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "youtube",
+          "accountId": "acc_yt",
+          "status": "draft",
+          "content": {
+            "text": "Our launch demo, start to finish",
+            "hashtags": [
+              "launch"
+            ],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fclip.mp4?alt=media&token=t2"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_yt": {
+              "privacyStatus": "public"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "yt_options_unknown_key",
+      "args": {
+        "post_id": "p_yt_draft",
+        "platform_options": {
+          "colour": "red"
+        }
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_yt_draft",
+        "platformOptions": {
+          "colour": "red"
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "Unknown youtube setting 'colour'. Valid settings: categoryId, madeForKids, privacyStatus, title.",
+            "postId": "p_yt_draft",
+            "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=p_yt_draft&focus=settings"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "youtube",
+          "accountId": "acc_yt",
+          "status": "draft",
+          "content": {
+            "text": "Our launch demo, start to finish",
+            "hashtags": [
+              "launch"
+            ],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fclip.mp4?alt=media&token=t2"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_yt": {
+              "privacyStatus": "public",
+              "title": "Launch demo"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "tt_options_refused",
+      "args": {
+        "post_id": "p_tt_draft",
+        "platform_options": {
+          "privacyLevel": "SELF_ONLY"
+        }
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_tt_draft",
+        "platformOptions": {
+          "privacyLevel": "SELF_ONLY"
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "tiktok_settings_need_the_creator",
+            "message": "TikTok settings cannot be set from here: TikTok requires the account owner to choose them per post. The user chooses them in the Antwork composer: the post's `settingsUrl` opens it with its settings open.",
+            "postId": "p_tt_draft",
+            "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=p_tt_draft&focus=settings"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "tiktok",
+          "accountId": "acc_tt",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://cdn.example.com/media/clip1"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_tt": {
+              "privacyLevel": "PUBLIC_TO_EVERYONE"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "pin_new_board",
+      "args": {
+        "post_id": "p_pin_draft",
+        "platform_options": {
+          "newBoardName": "Launch",
+          "pinTitle": "Launch pin"
+        }
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_pin_draft",
+        "platformOptions": {
+          "newBoardName": "Launch",
+          "pinTitle": "Launch pin"
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_pin_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": "b_new",
+          "characterCount": 14,
+          "characterLimit": 800,
+          "charactersRemaining": 786,
+          "pinterestBoardCreated": {
+            "id": "b_new",
+            "name": "Launch"
+          },
+          "platformOptions": {
+            "platform": "pinterest",
+            "fields": [
+              {
+                "key": "pinTitle",
+                "label": "Pin title",
+                "type": "text",
+                "maxLength": 100,
+                "placeholder": "Optional"
+              },
+              {
+                "key": "link",
+                "label": "Destination link",
+                "type": "url",
+                "maxLength": 2048,
+                "placeholder": "https://…"
+              }
+            ],
+            "values": {
+              "pinTitle": "Launch pin",
+              "boardId": "b_new"
+            }
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "pinterest",
+          "accountId": "acc_pin",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_pin": {
+              "pinTitle": "Launch pin",
+              "boardId": "b_new"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "pin_new_board_and_board_id",
+      "args": {
+        "post_id": "p_pin_draft",
+        "pinterest_board_id": "b1",
+        "platform_options": {
+          "newBoardName": "Other"
+        }
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_pin_draft",
+        "pinterestBoardId": "b1",
+        "platformOptions": {
+          "newBoardName": "Other"
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "pinterest_board_id and platform_options.newBoardName both name a board. Pass one of them.",
+            "postId": "p_pin_draft"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "pinterest",
+          "accountId": "acc_pin",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_pin": {
+              "pinTitle": "Pin"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "pin_new_board_refused",
+      "args": {
+        "post_id": "p_pin_draft",
+        "platform_options": {
+          "newBoardName": "Recipes"
+        }
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_pin_draft",
+        "platformOptions": {
+          "newBoardName": "Recipes"
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "pinterest_board_create_failed",
+            "message": "Pinterest did not create the board: Board name already exists",
+            "postId": "p_pin_draft"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "pinterest",
+          "accountId": "acc_pin",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_pin": {
+              "pinTitle": "Pin"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "goal_and_campaign",
+      "args": {
+        "post_id": "p_li_draft",
+        "goal": "Launch week",
+        "campaign_id": "camp-abc123abc123"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_li_draft",
+        "goal": "Launch week",
+        "campaignId": "camp-abc123abc123"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_li_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 29,
+          "characterLimit": 3000,
+          "charactersRemaining": 2971
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "linkedin",
+          "accountId": "acc_li",
+          "status": "draft",
+          "content": {
+            "text": "Notes from a week of building",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "campaignId": "camp-abc123abc123",
+          "goal": "Launch week"
+        }
+      }
+    },
+    {
+      "name": "draft_on_draft",
+      "args": {
+        "post_id": "p_x_draft",
+        "status": "draft"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "status": "draft"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 14,
+          "characterLimit": 280,
+          "charactersRemaining": 266
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "unschedule",
+      "args": {
+        "post_id": "p_x_sched",
+        "status": "draft",
+        "text": "Back to the drawing board"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_sched",
+        "text": "Back to the drawing board",
+        "status": "draft"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_sched",
+          "text": "Back to the drawing board",
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 25,
+          "characterLimit": 280,
+          "charactersRemaining": 255
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "draft",
+          "content": {
+            "text": "Back to the drawing board",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-11-03T09:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "schedule_draft",
+      "args": {
+        "post_id": "p_x_draft",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 14,
+          "characterLimit": 280,
+          "charactersRemaining": 266
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "scheduled",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-11-05T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "cloudTaskName": "tasks/new"
+        }
+      }
+    },
+    {
+      "name": "schedule_draft_by_time_only",
+      "args": {
+        "post_id": "p_li_draft",
+        "scheduled_for": "2026-11-05T10:00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_li_draft",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_li_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 29,
+          "characterLimit": 3000,
+          "charactersRemaining": 2971
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "linkedin",
+          "accountId": "acc_li",
+          "status": "scheduled",
+          "content": {
+            "text": "Notes from a week of building",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-11-05T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "cloudTaskName": "tasks/new"
+        }
+      }
+    },
+    {
+      "name": "reschedule",
+      "args": {
+        "post_id": "p_x_sched",
+        "scheduled_for": "2026-11-06T10:00:00Z"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_sched",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-06T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_sched",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 14,
+          "characterLimit": 280,
+          "charactersRemaining": 266
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "scheduled",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-11-06T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "cloudTaskName": "tasks/new"
+        }
+      }
+    },
+    {
+      "name": "reschedule_same_time_is_an_edit",
+      "args": {
+        "post_id": "p_x_sched",
+        "text": "Edited",
+        "scheduled_for": "2026-11-03T09:00:00+00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_sched",
+        "text": "Edited"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_sched",
+          "text": "Edited",
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 6,
+          "characterLimit": 280,
+          "charactersRemaining": 274
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "scheduled",
+          "content": {
+            "text": "Edited",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-11-03T09:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "cloudTaskName": "tasks/old"
+        }
+      }
+    },
+    {
+      "name": "rescheduled_status_only",
+      "args": {
+        "post_id": "p_x_sched",
+        "status": "scheduled"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_sched",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-03T09:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_sched",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 14,
+          "characterLimit": 280,
+          "charactersRemaining": 266
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "scheduled",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-11-03T09:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "cloudTaskName": "tasks/new"
+        }
+      }
+    },
+    {
+      "name": "move_and_schedule",
+      "args": {
+        "post_id": "p_x_draft",
+        "account_id": "acc_li",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "accountId": "acc_li",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_x_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 14,
+          "characterLimit": 3000,
+          "charactersRemaining": 2986
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "linkedin",
+          "accountId": "acc_li",
+          "status": "scheduled",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-11-05T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "cloudTaskName": "tasks/new"
+        }
+      }
+    },
+    {
+      "name": "schedule_over_limit",
+      "args": {
+        "post_id": "p_x_draft",
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "over_character_limit",
+            "message": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+            "characterCount": 300,
+            "characterLimit": 280,
+            "charactersRemaining": -20,
+            "overLimit": true,
+            "characterLimitWarning": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+            "postId": "p_x_draft"
+          },
+          "guard": true
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "schedule_tiktok_image",
+      "args": {
+        "post_id": "p_tt_image",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_tt_image",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "media_required",
+            "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+            "platform": "tiktok",
+            "requiredMedia": "video",
+            "attachedMedia": 1,
+            "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+            "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=p_tt_image&focus=media",
+            "postId": "p_tt_image"
+          },
+          "guard": true
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "tiktok",
+          "accountId": "acc_tt",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_tt": {
+              "privacyLevel": "PUBLIC_TO_EVERYONE"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "schedule_tiktok_no_privacy",
+      "args": {
+        "post_id": "p_tt_noprivacy",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_tt_noprivacy",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "tiktok_privacy_required",
+            "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+            "platform": "tiktok",
+            "postId": "p_tt_noprivacy",
+            "howToFix": "The user chooses who can see it in the Antwork composer: `settingsUrl` opens this post there with its TikTok settings open. Retrying before they have chosen fails the same way.",
+            "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=p_tt_noprivacy&focus=settings"
+          },
+          "guard": true
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "tiktok",
+          "accountId": "acc_tt",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fclip.mp4?alt=media&token=t2"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "schedule_tiktok_library_video",
+      "args": {
+        "post_id": "p_tt_draft",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_tt_draft",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "p_tt_draft",
+          "text": null,
+          "hashtags": null,
+          "pinterestBoardId": null,
+          "characterCount": 14,
+          "characterLimit": 2200,
+          "charactersRemaining": 2186,
+          "platformOptions": {
+            "platform": "tiktok",
+            "fields": [],
+            "values": {
+              "privacyLevel": "PUBLIC_TO_EVERYONE"
+            }
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "tiktok",
+          "accountId": "acc_tt",
+          "status": "scheduled",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://cdn.example.com/media/clip1"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-11-05T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformMetadata": {
+            "acc_tt": {
+              "privacyLevel": "PUBLIC_TO_EVERYONE"
+            }
+          },
+          "cloudTaskName": "tasks/new"
+        }
+      }
+    },
+    {
+      "name": "schedule_daily_cap",
+      "args": {
+        "post_id": "p_li_draft",
+        "text": "Saved anyway",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "commit": "daily_cap",
+      "request": {
+        "actorId": "u1",
+        "postId": "p_li_draft",
+        "text": "Saved anyway",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "daily_cap_reached",
+            "message": "This linkedin account already has 3 posts in the 24 hours before this time, the most Antwork sends to one account in a day. The draft is saved. The earliest time it fits is 2026-11-06 10:00 UTC; or spread the posts out so no 24 hours holds more than 3. Accounts on a paid plan can post up to 10 a day.",
+            "platform": "linkedin",
+            "dailyCap": 3,
+            "capTier": "free",
+            "nextFreeAt": "2026-11-06T10:00:00.000Z",
+            "retryable": false,
+            "postId": "p_li_draft"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "linkedin",
+          "accountId": "acc_li",
+          "status": "draft",
+          "content": {
+            "text": "Saved anyway",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "schedule_quota",
+      "args": {
+        "post_id": "p_ig_draft",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "commit": "quota",
+      "request": {
+        "actorId": "u1",
+        "postId": "p_ig_draft",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "post_quota_exceeded",
+            "message": "The free plan allows 10 scheduled or published posts per billing cycle. 10 of 10 are used for the cycle ending 2026-11-15T00:00:00.000Z. The draft is saved. Tell the user they can upgrade, delete a scheduled post to free a slot, or schedule this one after the cycle resets.",
+            "plan": "free",
+            "used": 10,
+            "limit": 10,
+            "cycleStart": "2026-10-15T00:00:00.000Z",
+            "cycleEnd": "2026-11-15T00:00:00.000Z",
+            "postId": "p_ig_draft"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "instagram",
+          "accountId": "acc_ig",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "schedule_duplicate",
+      "args": {
+        "post_id": "p_x_draft",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "commit": "posting_guard",
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "duplicate_post",
+            "message": "This repeats a post already on this X account. X treats repeated posts as spam, so change the wording before posting it again.",
+            "platform": "x",
+            "duplicateOf": "p_other",
+            "postId": "p_x_draft"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "schedule_in_past",
+      "args": {
+        "post_id": "p_x_sched",
+        "scheduled_for": "2026-10-31T10:00:00+00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_sched",
+        "status": "scheduled",
+        "scheduledFor": "2026-10-31T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "schedule_in_past",
+            "message": "2026-10-31T10:00:00.000Z has already passed (server time 2026-11-01T12:00:00.000Z). The draft is saved and was not scheduled. Pick a later time, or publish it now if that is what the user wants.",
+            "serverTime": "2026-11-01T12:00:00.000Z",
+            "postId": "p_x_sched"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "scheduled",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-11-03T09:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "cloudTaskName": "tasks/old"
+        }
+      }
+    },
+    {
+      "name": "schedule_too_far",
+      "args": {
+        "post_id": "p_x_draft",
+        "status": "scheduled",
+        "scheduled_for": "2026-12-20T10:00:00+00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_x_draft",
+        "status": "scheduled",
+        "scheduledFor": "2026-12-20T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "schedule_too_far",
+            "message": "Posts can be scheduled at most 30 days ahead. The draft is saved. Tell the user, and offer to schedule it closer or to schedule it once the date is within 30 days.",
+            "maxDays": 30,
+            "postId": "p_x_draft"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "draft",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "schedule_pinterest_no_boards",
+      "args": {
+        "post_id": "p_pin_empty",
+        "text": "Kept",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "request": {
+        "actorId": "u1",
+        "postId": "p_pin_empty",
+        "text": "Kept",
+        "status": "scheduled",
+        "scheduledFor": "2026-11-05T10:00:00+00:00"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "Updated other fields but failed to reschedule: Your Pinterest account has no boards yet, and Pinterest needs one to publish a pin. Open this post in Antwork and use \"Create board\" in the Pinterest settings next to the composer (or create a board on pinterest.com), then schedule it again."
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "pinterest",
+          "accountId": "acc_pin_empty",
+          "status": "draft",
+          "content": {
+            "text": "Kept",
+            "hashtags": [],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+            ]
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "schedule_stale_account",
+      "args": {
+        "post_id": "p_stale_draft",
+        "status": "scheduled",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      }
+    },
+    {
+      "name": "scheduled_time_required",
+      "args": {
+        "post_id": "p_x_draft",
+        "status": "scheduled"
+      }
+    },
+    {
+      "name": "published_post",
+      "args": {
+        "post_id": "p_published",
+        "text": "x"
+      }
+    },
+    {
+      "name": "failed_post_live_on_its_platform",
+      "args": {
+        "post_id": "p_failed_live",
+        "text": "Fixed"
+      },
+      "differences": [
+        "published_rule"
+      ],
+      "request": {
+        "actorId": "u1",
+        "postId": "p_failed_live",
+        "text": "Fixed"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "refused": {
+            "error": "post_already_published",
+            "message": "This post is already published and cannot be edited here. Changes would not reach the live post; to post a revised version, create a new post.",
+            "postId": "p_failed_live"
+          }
+        },
+        "post": {
+          "workspaceId": "ws1",
+          "ownerId": "u1",
+          "createdBy": "u1",
+          "updatedBy": "u1",
+          "createdVia": "mcp",
+          "platform": "x",
+          "accountId": "acc_x",
+          "status": "failed",
+          "content": {
+            "text": "Shipping today",
+            "hashtags": [],
+            "mediaUrls": []
+          },
+          "scheduledFor": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "createdAt": {
+            "__ts": "2026-10-30T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "__ts": "2026-11-01T12:00:00.000Z"
+          },
+          "platformStatus": {
+            "x": {
+              "status": "success"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

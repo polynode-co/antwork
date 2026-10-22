@@ -269,6 +269,22 @@ def create_drafts(
     return _call(url, payload, timeout=20)
 
 
+def update_post(workspace_id: str, post_id: str, *, actor_id: str, **fields: Any) -> dict[str, Any]:
+    """Edit a post through Next.js (`updatePost`, the `update-post` route).
+
+    *fields* are the route's optional body keys (`text`, `hashtags`,
+    `accountId`, `goal`, `campaignId`, `status`, `scheduledFor`,
+    `pinterestBoardId`, `platformOptions`); a ``None`` is left out. Returns the
+    saved post's notices, or ``{"refused": <tool result>, "guard"?: True}`` when
+    the edit was declined. A 5xx carries the sentence the tool returns.
+    20s, under the hosts' 25s tool timeout.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/update-post"
+    payload: dict[str, Any] = {"actorId": actor_id, "postId": post_id}
+    payload.update({k: v for k, v in fields.items() if v is not None})
+    return _call(url, payload, timeout=20)
+
+
 def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     """Call Next.js to retry a failed post via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/retry-post"
