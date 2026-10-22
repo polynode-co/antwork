@@ -56,6 +56,21 @@ class InternalRefusal(RuntimeError):
         self.payload = payload
 
 
+class InternalServerError(RuntimeError):
+    """A Next.js internal endpoint answered with an uncoded error status.
+
+    A `RuntimeError`, so every caller written before it keeps working. A 5xx
+    from a route that reports through `serverErrorResponse` has already filed
+    its `$exception` on the Next.js side; a caller that tells this apart from a
+    transport failure logs it without `exc_info`, so the agent's logging bridge
+    does not file a second one for the same failure.
+    """
+
+    def __init__(self, message: str, status_code: int):
+        super().__init__(message)
+        self.status_code = status_code
+
+
 def _call(url: str, payload: dict[str, Any], *, timeout: float = 30) -> dict[str, Any]:
     """POST to a Next.js internal endpoint and return the JSON response."""
     resp = httpx.post(url, json=payload, headers=_get_headers(), timeout=timeout)
@@ -76,7 +91,7 @@ def _call(url: str, payload: dict[str, Any], *, timeout: float = 30) -> dict[str
         if isinstance(error_value, str) and _MACHINE_CODE.match(error_value):
             raise InternalRefusal(data)
         error_msg = error_value or f"Status {resp.status_code}"
-        raise RuntimeError(error_msg)
+        raise InternalServerError(str(error_msg), resp.status_code)
     return data
 
 
@@ -188,6 +203,30 @@ def create_pinterest_board(workspace_id: str, account_id: str, name: str) -> dic
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/pinterest-boards/create"
     return _call(url, {"accountId": account_id, "name": name})
+
+
+def attach_media(
+    workspace_id: str,
+    post_ids: list[str],
+    media_urls: list[str],
+    *,
+    mode: str,
+    actor_id: str,
+) -> dict[str, Any]:
+    """Put media on posts through Next.js (`attachMedia`, `src/lib/posts/attach-media.ts`).
+
+    *mode* ``"append"`` adds the files to every post (each target fails
+    alone); ``"replace"`` sets one post's exact list. Returns
+    ``{attached, notAttached, publishBlockers, originalityWarning?}``; raises
+    `InternalRefusal` for `media_not_in_library`, `too_many_posts` and
+    `invalid_arguments`. 20s, under the hosts' 25s tool timeout.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-media"
+    return _call(
+        url,
+        {"postIds": post_ids, "mediaUrls": media_urls, "mode": mode, "actorId": actor_id},
+        timeout=20,
+    )
 
 
 def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:

@@ -1,0 +1,315 @@
+/**
+ * Put media on posts: append files to several, or set one post's exact list.
+ *
+ * One server-side writer for `content.mediaUrls`, behind the internal
+ * `post-media` route the agent service calls for `attach_media`, the attach
+ * step of `add_media`, and the upload ticket. A port of the Python it
+ * replaces, kept to its exact output so the MCP results do not move:
+ *
+ * - `append` is `_attach_to_posts` + `append_media_to_post` (agent-service
+ *   `server.py`, `firestore/posts.py`): an `arrayUnion`, so nothing already on
+ *   a post is dropped and two uploads landing together cannot overwrite each
+ *   other. Each target fails alone.
+ * - `replace` is `attach_media` + `attach_media_to_post`: the post's list
+ *   becomes exactly `urls`, in that order, and `[]` clears it. One post, the
+ *   files must be ones Antwork holds (`_media_outside_workspace`), and an
+ *   Instagram post hears when the account already sent the same file
+ *   (`find_media_reuse_on_account`).
+ *
+ * `publishBlockers` is the platform's media rule on the post's resulting list,
+ * read from the URLs alone, as the Python does: no library-type fallback and
+ * no recorded durations. That is the draft-time reading PR 0 recorded as bug 1
+ * (`draftMediaNotice` ignores library types); it stays until the dispatch
+ * guards move in PR 4, so the attach result says what it says today.
+ *
+ * The web composer does not call this: `/api/posts/update` replaces the whole
+ * `content` object (text, hashtags, tags and media together) under its own
+ * published-platform rule, which is a different write.
+ */
+
+import { FieldValue, type DocumentData } from 'firebase-admin/firestore';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { getMediaTypesByUrl, unquote } from '@/lib/media/media-types';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { checkMediaForPublish } from './post-readiness';
+
+type Json = Record<string, unknown>;
+
+export type AttachMode = 'append' | 'replace';
+
+export interface AttachMediaInput {
+  postIds: string[];
+  urls: string[];
+  mode: AttachMode;
+  /** The verified user the write is made for; stored as `updatedBy`. */
+  actorId: string;
+  workspaceId: string;
+}
+
+export interface NotAttached {
+  postId: string;
+  reason: 'post_not_found' | 'post_already_published' | 'attach_failed';
+  message: string;
+}
+
+export interface OriginalityWarning {
+  message: string;
+  reusedIn: Array<{ id: string; status: string; scheduledFor: string | null }>;
+}
+
+export interface AttachMediaResult {
+  attached: string[];
+  notAttached: NotAttached[];
+  publishBlockers: Record<string, Json>;
+  originalityWarning?: OriginalityWarning;
+}
+
+export interface MediaNotInLibrary {
+  error: 'media_not_in_library';
+  message: string;
+  notInLibrary: string[];
+}
+
+/** A whole-request refusal, or what happened to each target. */
+export type AttachMediaOutcome =
+  | ({ ok: true } & AttachMediaResult)
+  | { ok: false; refusal: MediaNotInLibrary };
+
+const NOT_IN_LIBRARY_MESSAGE =
+  "attach_media takes files already in this workspace's media library. " +
+  'Import an outside URL with add_media(url=..., attach_to_post_ids=[post_id]) ' +
+  'first; list_media lists what is there.';
+
+const ORIGINALITY_MESSAGE =
+  'This media already went out on this Instagram account. ' +
+  'Instagram shows reposted media to fewer people, so use a ' +
+  'new image or video unless the repeat is intentional.';
+
+const notFound = (postId: string): NotAttached => ({
+  postId,
+  reason: 'post_not_found',
+  message: `Post ${postId} is not in this workspace.`,
+});
+
+const alreadyPublished = (postId: string): NotAttached => ({
+  postId,
+  reason: 'post_already_published',
+  message: 'This post is already published; media cannot be added to it.',
+});
+
+const attachFailed = (postId: string): NotAttached => ({
+  postId,
+  reason: 'attach_failed',
+  message: 'Saving the attachment failed. `add_media(media_urls=[...])` can retry it.',
+});
+
+function storedMediaUrls(data: DocumentData): string[] {
+  const urls = (data.content as { mediaUrls?: unknown } | undefined)?.mediaUrls;
+  return (Array.isArray(urls) ? urls : []).filter((u): u is string => typeof u === 'string' && u.length > 0);
+}
+
+// ---------------------------------------------------------------------------
+// Library-only check
+// ---------------------------------------------------------------------------
+
+/**
+ * A Firebase Storage download URL for an object under this workspace.
+ *
+ * Port of `_is_workspace_storage_url`, parsed by hand the way Python's
+ * `urlparse` reads it rather than with `new URL`: WHATWG parsing resolves
+ * `/../` segments, so `.../o/workspaces/other/../<wid>/x` would pass here and
+ * be refused there.
+ */
+export function isWorkspaceStorageUrl(mediaUrl: string, workspaceId: string): boolean {
+  if (typeof mediaUrl !== 'string' || !workspaceId) return false;
+  // urlsplit: leading C0 controls and spaces go, tabs and newlines anywhere go.
+  const url = mediaUrl.replace(/^[\x00-\x20]+/, '').replace(/[\t\r\n]/g, '');
+  const schemeEnd = url.indexOf(':');
+  if (schemeEnd <= 0 || url.slice(0, schemeEnd).toLowerCase() !== 'https') return false;
+  let rest = url.slice(schemeEnd + 1);
+  if (!rest.startsWith('//')) return false;
+  rest = rest.slice(2);
+
+  const netlocEnd = rest.search(/[/?#]/);
+  const netloc = netlocEnd === -1 ? rest : rest.slice(0, netlocEnd);
+  // Python raises ValueError on an unbalanced bracket; the original answers False.
+  if (netloc.includes('[') !== netloc.includes(']')) return false;
+  const hostPort = netloc.slice(netloc.lastIndexOf('@') + 1);
+  const host = hostPort.startsWith('[') ? hostPort.slice(1, hostPort.indexOf(']')) : hostPort.split(':')[0];
+  if (host.toLowerCase() !== 'firebasestorage.googleapis.com') return false;
+
+  let path = netlocEnd === -1 ? '' : rest.slice(netlocEnd);
+  const pathEnd = path.search(/[?#]/);
+  if (pathEnd !== -1) path = path.slice(0, pathEnd);
+  // urlparse moves `;params` off the last segment.
+  const semi = path.indexOf(';', Math.max(path.lastIndexOf('/'), 0));
+  if (semi !== -1) path = path.slice(0, semi);
+
+  const marker = path.indexOf('/o/');
+  if (marker === -1) return false;
+  return unquote(path.slice(marker + 3)).startsWith(`workspaces/${workspaceId}/`);
+}
+
+/**
+ * The URLs that are neither this workspace's library or storage nor in `allowed`.
+ * Port of `_media_outside_workspace`: one library read, for the URLs left over.
+ */
+export async function mediaOutsideWorkspace(
+  workspaceId: string,
+  urls: string[],
+  allowed: ReadonlySet<string>
+): Promise<string[]> {
+  const candidates = Array.from(new Set(urls)).filter(
+    (u) => typeof u === 'string' && u.length > 0 && !allowed.has(u) && !isWorkspaceStorageUrl(u, workspaceId)
+  );
+  if (!candidates.length) return [];
+  const inLibrary = await getMediaTypesByUrl(workspaceId, candidates);
+  return candidates.filter((u) => !inLibrary.has(u));
+}
+
+// ---------------------------------------------------------------------------
+// Instagram originality
+// ---------------------------------------------------------------------------
+
+/**
+ * Python's `datetime.isoformat()` for a Firestore time, so `reusedIn` reads as
+ * it did: `2026-10-20T10:00:00+00:00`, microseconds only when there are some.
+ */
+function pythonIsoformat(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  let date: Date | null = null;
+  let micros = 0;
+  if (value instanceof Date) {
+    date = value;
+    micros = value.getUTCMilliseconds() * 1000;
+  } else if (typeof value === 'object' && typeof (value as { toDate?: unknown }).toDate === 'function') {
+    const ts = value as { toDate(): Date; nanoseconds?: number };
+    date = ts.toDate();
+    micros = typeof ts.nanoseconds === 'number' ? Math.floor(ts.nanoseconds / 1000) : date.getUTCMilliseconds() * 1000;
+  }
+  if (!date || Number.isNaN(date.getTime())) return String(value);
+  const base = date.toISOString().slice(0, 19);
+  const fraction = micros ? `.${String(micros).padStart(6, '0')}` : '';
+  return `${base}${fraction}+00:00`;
+}
+
+/**
+ * The account's other scheduled or published posts carrying any of these files.
+ *
+ * Port of `find_media_reuse_on_account`. Instagram has demoted reposted media
+ * since 2026-04-30. Matched on the URL without its query (the token differs
+ * between copies of one object), queried by `accountId` alone and filtered in
+ * memory, so it needs no composite index. Best-effort: it feeds a warning.
+ */
+export async function findMediaReuseOnAccount(
+  accountId: string,
+  excludePostId: string,
+  urls: string[]
+): Promise<OriginalityWarning['reusedIn']> {
+  const targets = new Set(urls.filter(Boolean).map((u) => String(u).split('?')[0]));
+  if (!accountId || !targets.size) return [];
+  try {
+    const snap = await getAdminDb().collection('posts').where('accountId', '==', accountId).get();
+    const reused: OriginalityWarning['reusedIn'] = [];
+    for (const doc of snap.docs) {
+      if (doc.id === excludePostId) continue;
+      const data = doc.data() || {};
+      if (data.deletedAt || (data.status !== 'scheduled' && data.status !== 'published')) continue;
+      const media = (data.content?.mediaUrls as unknown[] | undefined) || [];
+      if (media.some((u) => targets.has(String(u).split('?')[0]))) {
+        reused.push({
+          id: doc.id,
+          status: (data.status as string) || '',
+          scheduledFor: pythonIsoformat(data.scheduledFor),
+        });
+      }
+    }
+    return reused;
+  } catch (error) {
+    // error-reporting: log-only — a lookup behind an advisory warning. A
+    // failure means no warning, which is what the post had before.
+    console.warn('[attach-media] media reuse lookup failed:', error);
+    return [];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The write
+// ---------------------------------------------------------------------------
+
+/**
+ * Attach `urls` to each post in `postIds`.
+ *
+ * `append` adds them to every post (each target fails alone: a post in another
+ * workspace, deleted or already published is listed in `notAttached` while the
+ * rest get the files). `replace` takes exactly one post and sets its list; a
+ * file Antwork does not hold refuses the request (`media_not_in_library`),
+ * except URLs already on the post, so reordering an older post never fails on
+ * its own media.
+ */
+export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaOutcome> {
+  const { postIds, urls, mode, actorId, workspaceId } = input;
+  const db = getAdminDb();
+  const result: AttachMediaResult = { attached: [], notAttached: [], publishBlockers: {} };
+
+  for (const postId of postIds) {
+    const ref = db.collection('posts').doc(postId);
+    const snap = await ref.get();
+    const data = snap.exists ? snap.data() : undefined;
+    if (!data || data.deletedAt || data.workspaceId !== workspaceId) {
+      result.notAttached.push(notFound(postId));
+      continue;
+    }
+    if (data.status === 'published') {
+      result.notAttached.push(alreadyPublished(postId));
+      continue;
+    }
+
+    const current = storedMediaUrls(data);
+    if (mode === 'replace') {
+      // An outside URL saved here only fails at publish: on 2026-10-16 five
+      // CloudFront JPEGs went onto an Instagram post and every attempt failed
+      // with "Expected Firebase Storage URL". add_media(url=...) imports one.
+      const foreign = await mediaOutsideWorkspace(workspaceId, urls, new Set(current));
+      if (foreign.length) {
+        return {
+          ok: false,
+          refusal: { error: 'media_not_in_library', message: NOT_IN_LIBRARY_MESSAGE, notInLibrary: foreign },
+        };
+      }
+    }
+
+    try {
+      const fields: Json = { updatedAt: FieldValue.serverTimestamp(), updatedBy: actorId };
+      // `arrayUnion()` with nothing in it throws here, where Python's
+      // `ArrayUnion([])` was a no-op on the list.
+      if (mode === 'replace') fields['content.mediaUrls'] = urls;
+      else if (urls.length) fields['content.mediaUrls'] = FieldValue.arrayUnion(...urls);
+      await ref.update(fields);
+    } catch (error) {
+      await reportServerError(error, 'posts.attach_media', {
+        distinctId: actorId,
+        workspaceId,
+        mode,
+      });
+      result.notAttached.push(attachFailed(postId));
+      continue;
+    }
+    result.attached.push(postId);
+
+    const resulting = mode === 'append' ? [...current, ...urls.filter((u) => !current.includes(u))] : urls;
+    const blocker = checkMediaForPublish((data.platform as string) || '', resulting);
+    if (blocker) result.publishBlockers[postId] = blocker;
+
+    // Non-blocking: reuse is sometimes deliberate, so the model hears it and
+    // tells the user rather than being refused.
+    if (mode === 'replace' && data.platform === 'instagram' && data.accountId && urls.length) {
+      const reused = await findMediaReuseOnAccount(data.accountId as string, postId, urls);
+      if (reused.length) {
+        result.originalityWarning = { message: ORIGINALITY_MESSAGE, reusedIn: reused.slice(0, 5) };
+      }
+    }
+  }
+
+  return { ok: true, ...result };
+}

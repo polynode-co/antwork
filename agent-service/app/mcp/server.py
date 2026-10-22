@@ -4543,6 +4543,14 @@ async def list_media(
     )
 
 
+# Post media writes go through the Next.js `post-media` route (`attachMedia`)
+# instead of the Firestore helpers below: `attach_media`, every `add_media`
+# source and the upload ticket. OFF until that route is live on prd — the app
+# and the agent deploy independently, so an agent that switched first would
+# get 404s. The flip is its own one-line PR.
+MEDIA_WRITES_VIA_NEXT = False
+
+
 @mcp.tool(annotations=_annot("Attach media to post", destructive=True))
 @requires("write")
 async def attach_media(
@@ -4562,6 +4570,8 @@ async def attach_media(
         media_urls: Media URLs from list_media (or this workspace's storage).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    if MEDIA_WRITES_VIA_NEXT:
+        return await _attach_media_via_next(post_id, media_urls, workspace_id)
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
@@ -4637,6 +4647,60 @@ async def attach_media(
         return {"error": f"Failed to attach media to post {post_id}."}
 
 
+async def _attach_media_via_next(
+    post_id: str, media_urls: list[str], workspace_id: str | None
+) -> dict[str, Any]:
+    """`attach_media` through the Next.js `post-media` route (`mode: "replace"`).
+
+    The route owns the lookup, the published refusal, the library-only check,
+    the write, the publish blocker and the Instagram originality warning; this
+    maps its per-target answer back onto the result `attach_media` has always
+    returned. Resolving the workspace first instead of reading the post first
+    gives the same answer: an unresolved workspace was "Post not found." too.
+    """
+    user_wid = await resolve_workspace_id(workspace_id)
+    if not user_wid:
+        return {"error": "Post not found."}
+    failed = {"error": f"Failed to attach media to post {post_id}."}
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.attach_media,
+            user_wid,
+            [post_id],
+            list(media_urls),
+            mode="replace",
+            actor_id=get_user_id(),
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier. `media_not_in_library` is
+        # the product refusing an outside file; the payload is the answer.
+        return refusal.payload
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route already filed the $exception
+        # (`api.internal.post_media`); exc_info here would file a second one.
+        logger.error("[MCP attach_media] post-media route failed (%s): %s", e.status_code, e)
+        return failed
+    except Exception as e:
+        logger.error("[MCP attach_media] Error: %s", e, exc_info=True)
+        return failed
+
+    for miss in answer.get("notAttached") or []:
+        reason = miss.get("reason")
+        if reason == "post_not_found":
+            return {"error": "Post not found."}
+        if reason == "post_already_published":
+            return _published_post_refusal({"status": "published"}, post_id)
+        return failed
+
+    result: dict[str, Any] = {"success": True, "postId": post_id, "mediaCount": len(media_urls)}
+    blocker = (answer.get("publishBlockers") or {}).get(post_id)
+    if blocker:
+        result["publishBlocker"] = blocker
+    if answer.get("originalityWarning"):
+        result["originalityWarning"] = answer["originalityWarning"]
+    return await _stamp_connections(result, user_wid)
+
+
 # Posts one `add_media` call may attach to. The upload ticket stores the ids,
 # so it is the ticket's bound.
 _MAX_ATTACH_POSTS = MAX_TICKET_POSTS
@@ -4677,6 +4741,8 @@ async def _attach_to_posts(
     anything already on a post (`append_media_to_post` is an ArrayUnion).
     """
     new_urls = [url] if isinstance(url, str) else list(url)
+    if MEDIA_WRITES_VIA_NEXT:
+        return await _append_media_via_next(wid, new_urls, post_ids, updated_by=updated_by)
     attached: list[str] = []
     not_attached: list[dict[str, str]] = []
     blockers: dict[str, Any] = {}
@@ -4713,6 +4779,57 @@ async def _attach_to_posts(
         if blocker:
             blockers[pid] = blocker
     return {"attached": attached, "notAttached": not_attached, "publishBlockers": blockers}
+
+
+def _all_attach_failed(post_ids: list[str]) -> dict[str, Any]:
+    return {
+        "attached": [],
+        "notAttached": [
+            {
+                "postId": pid,
+                "reason": "attach_failed",
+                "message": "Saving the attachment failed. `add_media(media_urls=[...])` can retry it.",
+            }
+            for pid in post_ids
+        ],
+        "publishBlockers": {},
+    }
+
+
+async def _append_media_via_next(
+    wid: str, new_urls: list[str], post_ids: list[str], *, updated_by: str
+) -> dict[str, Any]:
+    """`_attach_to_posts` through the Next.js `post-media` route (`mode: "append"`).
+
+    The route answers in this function's shape already. When the call itself
+    fails, every target reads `attach_failed`, the answer one failed write per
+    post gave before.
+    """
+    if not post_ids:
+        return {"attached": [], "notAttached": [], "publishBlockers": {}}
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.attach_media,
+            wid,
+            list(post_ids),
+            new_urls,
+            mode="append",
+            actor_id=updated_by,
+        )
+    except (nextjs_client.InternalRefusal, nextjs_client.InternalServerError) as e:
+        # error-reporting: log-only — a 5xx was filed by the route itself, and a
+        # refusal means a malformed request the route answered with a code.
+        # Neither gets a second $exception from here.
+        logger.error("[MCP attach] post-media route refused or failed: %s", e)
+        return _all_attach_failed(post_ids)
+    except Exception:
+        logger.exception("[MCP attach] appending media through the post-media route failed")
+        return _all_attach_failed(post_ids)
+    return {
+        "attached": answer.get("attached") or [],
+        "notAttached": answer.get("notAttached") or [],
+        "publishBlockers": answer.get("publishBlockers") or {},
+    }
 
 
 # Hosts ChatGPT serves conversation attachments from. `download_url` arrives as

@@ -23,7 +23,7 @@ const RECORDED_TYPES: ReadonlySet<string> = new Set(['image', 'video', 'document
  * Decode `%XX` runs the way Python's `unquote` does: a malformed escape stays
  * verbatim instead of throwing, and the extension test still runs on the rest.
  */
-function unquote(path: string): string {
+export function unquote(path: string): string {
   return path.replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) => {
     try {
       return decodeURIComponent(run);

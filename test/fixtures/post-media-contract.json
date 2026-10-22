@@ -1,0 +1,768 @@
+{
+  "_about": "Inputs: hand-written. `expected`: written by test/unit/internal-post-media.test.ts (POST_MEDIA_CONTRACT_WRITE=1) from attachMedia + the post-media route. agent-service/tests/mcp/test_media_writes_via_next.py runs the same cases through the Python tools with the switch off and on and requires identical results.",
+  "store": {
+    "posts": {
+      "p_ig": {
+        "workspaceId": "ws1",
+        "platform": "instagram",
+        "status": "draft",
+        "accountId": "acc_ig",
+        "ownerId": "u1",
+        "content": {
+          "text": "hi",
+          "mediaUrls": []
+        }
+      },
+      "p_ig_old": {
+        "workspaceId": "ws1",
+        "platform": "instagram",
+        "status": "scheduled",
+        "accountId": "acc_ig",
+        "ownerId": "u1",
+        "content": {
+          "text": "hi",
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t0"
+          ]
+        },
+        "scheduledFor": {
+          "__timestamp": "2026-10-25T09:30:00.250000Z"
+        }
+      },
+      "p_ig_pub": {
+        "workspaceId": "ws1",
+        "platform": "instagram",
+        "status": "published",
+        "accountId": "acc_ig",
+        "ownerId": "u1",
+        "content": {
+          "text": "hi",
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fv.mp4?alt=media&token=t2"
+          ]
+        },
+        "scheduledFor": {
+          "__timestamp": "2026-10-01T08:00:00Z"
+        }
+      },
+      "p_ig_draft_same": {
+        "workspaceId": "ws1",
+        "platform": "instagram",
+        "status": "draft",
+        "accountId": "acc_ig",
+        "ownerId": "u1",
+        "content": {
+          "text": "hi",
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+          ]
+        }
+      },
+      "p_tt": {
+        "workspaceId": "ws1",
+        "platform": "tiktok",
+        "status": "draft",
+        "accountId": "acc_tiktok",
+        "ownerId": "u1",
+        "content": {
+          "text": "hi",
+          "mediaUrls": [
+            "https://example.com/already-on-the-post.jpg"
+          ]
+        }
+      },
+      "p_x": {
+        "workspaceId": "ws1",
+        "platform": "x",
+        "status": "draft",
+        "accountId": "acc_x",
+        "ownerId": "u1",
+        "content": {
+          "text": "hi",
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+          ]
+        }
+      },
+      "p_fb": {
+        "workspaceId": "ws1",
+        "platform": "facebook",
+        "status": "draft",
+        "accountId": "acc_facebook",
+        "ownerId": "u1",
+        "content": {
+          "text": "hi",
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fv.mp4?alt=media&token=t2"
+          ]
+        }
+      },
+      "p_pub": {
+        "workspaceId": "ws1",
+        "platform": "x",
+        "status": "published",
+        "accountId": "acc_x",
+        "ownerId": "u1",
+        "content": {
+          "text": "hi",
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+          ]
+        }
+      },
+      "p_other": {
+        "workspaceId": "ws2",
+        "platform": "x",
+        "status": "draft",
+        "accountId": "acc_x",
+        "ownerId": "u1",
+        "content": {
+          "text": "hi",
+          "mediaUrls": []
+        }
+      },
+      "p_deleted": {
+        "workspaceId": "ws1",
+        "platform": "x",
+        "status": "draft",
+        "accountId": "acc_x",
+        "ownerId": "u1",
+        "content": {
+          "text": "hi",
+          "mediaUrls": []
+        },
+        "deletedAt": {
+          "__timestamp": "2026-10-20T00:00:00Z"
+        }
+      }
+    },
+    "media": [
+      {
+        "id": "m1",
+        "workspaceId": "ws1",
+        "url": "https://cdn.example.com/library-file.jpg",
+        "type": "image"
+      },
+      {
+        "id": "m2",
+        "workspaceId": "ws1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fclip?alt=media&token=t3",
+        "type": "video"
+      },
+      {
+        "id": "m3",
+        "workspaceId": "ws2",
+        "url": "https://cdn.example.com/user_x/photo.jpg",
+        "type": "image"
+      }
+    ],
+    "workspaces": {
+      "ws1": {
+        "ownerId": "u1",
+        "members": [
+          "u1"
+        ]
+      },
+      "ws2": {
+        "ownerId": "u2",
+        "members": [
+          "u2"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "replace_tiktok_image",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_tt"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+        ],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [
+            "p_tt"
+          ],
+          "notAttached": [],
+          "publishBlockers": {
+            "p_tt": {
+              "error": "media_required",
+              "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+              "platform": "tiktok",
+              "requiredMedia": "video",
+              "attachedMedia": 1,
+              "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+            }
+          }
+        },
+        "writes": {
+          "p_tt": {
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+            ],
+            "updatedBy": "u1"
+          }
+        }
+      }
+    },
+    {
+      "name": "replace_tiktok_extensionless_library_video",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_tt"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fclip?alt=media&token=t3"
+        ],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [
+            "p_tt"
+          ],
+          "notAttached": [],
+          "publishBlockers": {
+            "p_tt": {
+              "error": "media_required",
+              "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+              "platform": "tiktok",
+              "requiredMedia": "video",
+              "attachedMedia": 1,
+              "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+            }
+          }
+        },
+        "writes": {
+          "p_tt": {
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fclip?alt=media&token=t3"
+            ],
+            "updatedBy": "u1"
+          }
+        }
+      }
+    },
+    {
+      "name": "replace_clear_instagram",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_ig"
+        ],
+        "mediaUrls": [],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [
+            "p_ig"
+          ],
+          "notAttached": [],
+          "publishBlockers": {
+            "p_ig": {
+              "error": "media_required",
+              "message": "Instagram requires an image or video — this post has no media attached, so Instagram would reject it.",
+              "platform": "instagram",
+              "requiredMedia": "media",
+              "attachedMedia": 0,
+              "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+            }
+          }
+        },
+        "writes": {
+          "p_ig": {
+            "mediaUrls": [],
+            "updatedBy": "u1"
+          }
+        }
+      }
+    },
+    {
+      "name": "replace_instagram_reuse",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_ig"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1",
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fv.mp4?alt=media&token=t2"
+        ],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [
+            "p_ig"
+          ],
+          "notAttached": [],
+          "publishBlockers": {},
+          "originalityWarning": {
+            "message": "This media already went out on this Instagram account. Instagram shows reposted media to fewer people, so use a new image or video unless the repeat is intentional.",
+            "reusedIn": [
+              {
+                "id": "p_ig_old",
+                "status": "scheduled",
+                "scheduledFor": "2026-10-25T09:30:00.250000+00:00"
+              },
+              {
+                "id": "p_ig_pub",
+                "status": "published",
+                "scheduledFor": "2026-10-01T08:00:00+00:00"
+              }
+            ]
+          }
+        },
+        "writes": {
+          "p_ig": {
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1",
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fv.mp4?alt=media&token=t2"
+            ],
+            "updatedBy": "u1"
+          }
+        }
+      }
+    },
+    {
+      "name": "replace_keeps_own_outside_media",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_tt"
+        ],
+        "mediaUrls": [
+          "https://example.com/already-on-the-post.jpg",
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fv.mp4?alt=media&token=t2"
+        ],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [
+            "p_tt"
+          ],
+          "notAttached": [],
+          "publishBlockers": {
+            "p_tt": {
+              "error": "unsupported_media",
+              "message": "TikTok does not support image files. Remove the attachment or target a platform that accepts it.",
+              "platform": "tiktok",
+              "unsupportedTypes": [
+                "image"
+              ],
+              "supportedMedia": [
+                "video"
+              ]
+            }
+          }
+        },
+        "writes": {
+          "p_tt": {
+            "mediaUrls": [
+              "https://example.com/already-on-the-post.jpg",
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fv.mp4?alt=media&token=t2"
+            ],
+            "updatedBy": "u1"
+          }
+        }
+      }
+    },
+    {
+      "name": "replace_library_and_storage",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_x"
+        ],
+        "mediaUrls": [
+          "https://cdn.example.com/library-file.jpg",
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1",
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+        ],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [
+            "p_x"
+          ],
+          "notAttached": [],
+          "publishBlockers": {}
+        },
+        "writes": {
+          "p_x": {
+            "mediaUrls": [
+              "https://cdn.example.com/library-file.jpg",
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1",
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+            ],
+            "updatedBy": "u1"
+          }
+        }
+      }
+    },
+    {
+      "name": "replace_outside_refused",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_ig"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1",
+          "https://cdn.example.com/user_x/photo.jpg",
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws2%2Fmedia%2Fz.jpg?alt=media&token=t4",
+          "https://cdn.example.com/library-file.jpg",
+          "https://cdn.example.com/user_x/photo.jpg",
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces/ws2/../ws1/media/b.jpg?alt=media&token=t5"
+        ],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "error": "media_not_in_library",
+          "message": "attach_media takes files already in this workspace's media library. Import an outside URL with add_media(url=..., attach_to_post_ids=[post_id]) first; list_media lists what is there.",
+          "notInLibrary": [
+            "https://cdn.example.com/user_x/photo.jpg",
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws2%2Fmedia%2Fz.jpg?alt=media&token=t4",
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces/ws2/../ws1/media/b.jpg?alt=media&token=t5"
+          ]
+        },
+        "writes": {}
+      }
+    },
+    {
+      "name": "replace_published",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_pub"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+        ],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [],
+          "notAttached": [
+            {
+              "postId": "p_pub",
+              "reason": "post_already_published",
+              "message": "This post is already published; media cannot be added to it."
+            }
+          ],
+          "publishBlockers": {}
+        },
+        "writes": {}
+      }
+    },
+    {
+      "name": "replace_other_workspace",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_other"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+        ],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [],
+          "notAttached": [
+            {
+              "postId": "p_other",
+              "reason": "post_not_found",
+              "message": "Post p_other is not in this workspace."
+            }
+          ],
+          "publishBlockers": {}
+        },
+        "writes": {}
+      }
+    },
+    {
+      "name": "replace_missing",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_missing"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+        ],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [],
+          "notAttached": [
+            {
+              "postId": "p_missing",
+              "reason": "post_not_found",
+              "message": "Post p_missing is not in this workspace."
+            }
+          ],
+          "publishBlockers": {}
+        },
+        "writes": {}
+      }
+    },
+    {
+      "name": "replace_deleted",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_deleted"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+        ],
+        "mode": "replace",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [],
+          "notAttached": [
+            {
+              "postId": "p_deleted",
+              "reason": "post_not_found",
+              "message": "Post p_deleted is not in this workspace."
+            }
+          ],
+          "publishBlockers": {}
+        },
+        "writes": {}
+      }
+    },
+    {
+      "name": "append_each_target_alone",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_x",
+          "p_tt",
+          "p_other",
+          "p_pub",
+          "p_missing",
+          "p_deleted"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+        ],
+        "mode": "append",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [
+            "p_x",
+            "p_tt"
+          ],
+          "notAttached": [
+            {
+              "postId": "p_other",
+              "reason": "post_not_found",
+              "message": "Post p_other is not in this workspace."
+            },
+            {
+              "postId": "p_pub",
+              "reason": "post_already_published",
+              "message": "This post is already published; media cannot be added to it."
+            },
+            {
+              "postId": "p_missing",
+              "reason": "post_not_found",
+              "message": "Post p_missing is not in this workspace."
+            },
+            {
+              "postId": "p_deleted",
+              "reason": "post_not_found",
+              "message": "Post p_deleted is not in this workspace."
+            }
+          ],
+          "publishBlockers": {
+            "p_tt": {
+              "error": "media_required",
+              "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+              "platform": "tiktok",
+              "requiredMedia": "video",
+              "attachedMedia": 2,
+              "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+            }
+          }
+        },
+        "writes": {
+          "p_tt": {
+            "mediaUrls": [
+              "https://example.com/already-on-the-post.jpg",
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+            ],
+            "updatedBy": "u1"
+          },
+          "p_x": {
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+            ],
+            "updatedBy": "u1"
+          }
+        }
+      }
+    },
+    {
+      "name": "append_facebook_mix",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_fb"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+        ],
+        "mode": "append",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [
+            "p_fb"
+          ],
+          "notAttached": [],
+          "publishBlockers": {
+            "p_fb": {
+              "error": "unsupported_media",
+              "message": "Facebook posts take photos or one video, not both. Remove the video or the photos.",
+              "platform": "facebook",
+              "mediaMix": "photos_and_video",
+              "videoCount": 1,
+              "photoCount": 1,
+              "howToFix": "Remove the extra media with `attach_media` (pass the URLs to keep), or split it into separate posts: one with the photos, one with the video. Do NOT retry publishing as-is."
+            }
+          }
+        },
+        "writes": {
+          "p_fb": {
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fv.mp4?alt=media&token=t2",
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1"
+            ],
+            "updatedBy": "u1"
+          }
+        }
+      }
+    },
+    {
+      "name": "append_carousel",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_ig"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1",
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fv.mp4?alt=media&token=t2"
+        ],
+        "mode": "append",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [
+            "p_ig"
+          ],
+          "notAttached": [],
+          "publishBlockers": {}
+        },
+        "writes": {
+          "p_ig": {
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fa.jpg?alt=media&token=t1",
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fv.mp4?alt=media&token=t2"
+            ],
+            "updatedBy": "u1"
+          }
+        }
+      }
+    },
+    {
+      "name": "append_extensionless_library_video_tiktok",
+      "workspaceId": "ws1",
+      "request": {
+        "postIds": [
+          "p_tt"
+        ],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fclip?alt=media&token=t3"
+        ],
+        "mode": "append",
+        "actorId": "u1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "attached": [
+            "p_tt"
+          ],
+          "notAttached": [],
+          "publishBlockers": {
+            "p_tt": {
+              "error": "media_required",
+              "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+              "platform": "tiktok",
+              "requiredMedia": "video",
+              "attachedMedia": 2,
+              "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+            }
+          }
+        },
+        "writes": {
+          "p_tt": {
+            "mediaUrls": [
+              "https://example.com/already-on-the-post.jpg",
+              "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.appspot.com/o/workspaces%2Fws1%2Fmedia%2Fclip?alt=media&token=t3"
+            ],
+            "updatedBy": "u1"
+          }
+        }
+      }
+    }
+  ]
+}
