@@ -36,10 +36,15 @@ export function LandingHeader() {
   const pathname = usePathname()
   const scrolled = useScrolled()
 
+  // Four links, 2026-10-22, in this order:
+  // Pricing, How it works, Features, Docs, Platforms.
+  // Platforms and Features left: Features is a second hash into the landing
+  // beside How it works, and the networks are listed on /automate and in the
+  // footer. AI agents is new: /automate is the guide to posting from an AI,
+  // and the header never pointed at it. Re-check its clicks after 30 days.
   const navLinks = [
     { href: '/#how-it-works', label: t('nav.howItWorks') },
-    { href: '/socials', label: t('nav.platforms') },
-    { href: '/#features', label: t('nav.features') },
+    { href: '/automate', label: t('nav.aiAgents') },
     { href: '/pricing', label: t('nav.pricing') },
     { href: '/docs', label: t('nav.docs') },
   ]
@@ -47,9 +52,9 @@ export function LandingHeader() {
   /**
    * Only a real route can be current.
    *
-   * Three of the four links are hashes into the landing page, and nothing here
-   * tracks which section is on screen — marking one of those "current" would be
-   * a guess wearing the same highlight as the fact.
+   * How it works is a hash into the landing page, and nothing here tracks which
+   * section is on screen — marking it "current" would be a guess wearing the
+   * same highlight as the fact.
    */
   const isCurrent = (href: string) =>
     !href.includes('#') && (pathname === href || pathname.startsWith(`${href}/`))
@@ -92,7 +97,9 @@ export function LandingHeader() {
       <div className="px-[18px] md:px-10">
         <div
           className={cn(
-            'mx-auto w-full max-w-[1280px] flex items-center justify-between gap-6 md:gap-10',
+            // The landing's 1120px column, so the logo and the button stand on
+            // the hero grid's ruled edges instead of 80px outside them.
+            'mx-auto w-full max-w-[1120px] flex items-center justify-between gap-6 md:gap-10',
             'transition-[padding] duration-200',
             scrolled ? 'py-[13px] md:py-[11px]' : 'py-[13px] md:py-[19px]'
           )}
@@ -134,7 +141,7 @@ export function LandingHeader() {
                   href={link.href}
                   aria-current={current ? 'page' : undefined}
                   className={cn(
-                    'rounded-[4px] font-sans transition-colors',
+                    'font-sans transition-colors',
                     scrolled ? 'px-[11px] py-1.5 text-[13px]' : 'px-[13px] py-2 text-[14px]',
                     current
                       ? 'bg-flame-tint text-ink font-semibold'
@@ -149,15 +156,8 @@ export function LandingHeader() {
 
           {/* Desktop actions */}
           <div className="hidden lg:flex items-center gap-3 shrink-0">
-            {/* Dropped once scrolled: the compact bar is for getting back to
-                what you were reading, and language is a once-per-visit choice. */}
-            {!scrolled && (
-              <>
-                <LanguageSwitcher />
-                <div className="w-px h-[22px] bg-[#D8D3C9]" />
-              </>
-            )}
-
+            {/* No language switch here: the
+                carry it. */}
             {isAuthed ? (
               <>
                 <Link
