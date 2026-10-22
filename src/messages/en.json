@@ -4115,6 +4115,9 @@
       "statusScheduled": "Scheduled",
       "savedJustNow": "saved just now",
       "savedMinutesAgo": "saved {count, plural, =1 {1 min} other {# min}} ago",
+      "savingStatus": "saving…",
+      "saveRetrying": "not saved yet, retrying…",
+      "saveFailed": "not saved, will retry when online",
       "schedule": "Schedule",
       "media": {
         "addMedia": "Add media",
