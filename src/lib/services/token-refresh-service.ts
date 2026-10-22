@@ -9,6 +9,7 @@ import { refreshInstagramToken } from '@/lib/platforms/instagram/token';
 import { refreshTikTokToken } from '@/lib/platforms/tiktok/token';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { refreshThreadsToken } from '@/lib/platforms/threads/token';
+import { refreshBlueskyToken } from '@/lib/platforms/bluesky/token';
 import { isTokenExpired } from '@/lib/platforms/common/token-utils';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { isYouTubeTokenExpired } from '@/lib/platforms/youtube/token';
@@ -28,6 +29,7 @@ const REFRESH_FUNCTIONS: Record<string, (account: SocialAccount) => Promise<stri
   tiktok: refreshTikTokToken,
   pinterest: refreshPinterestToken,
   threads: refreshThreadsToken,
+  bluesky: refreshBlueskyToken,
   // Note: Facebook uses long-lived tokens that are refreshed automatically by Meta
 };
 
@@ -39,7 +41,7 @@ const REFRESH_FUNCTIONS: Record<string, (account: SocialAccount) => Promise<stri
  * requiring a `refreshToken` on them is requiring a field the platform never
  * issues.
  */
-export const PLATFORMS_NEEDING_REFRESH_TOKEN = new Set(['linkedin', 'x', 'youtube', 'tiktok', 'pinterest']);
+export const PLATFORMS_NEEDING_REFRESH_TOKEN = new Set(['linkedin', 'x', 'youtube', 'tiktok', 'pinterest', 'bluesky']);
 
 /**
  * Platform-specific expiration check functions
@@ -52,6 +54,10 @@ const EXPIRATION_CHECK_FUNCTIONS: Record<string, (account: SocialAccount) => boo
   threads: isThreadsTokenExpired,
   tiktok: (account) => isTokenExpired(account, 30 * 24 * 60), // 30 days buffer (refresh token expires in 1 year)
   pinterest: (account) => isTokenExpired(account, 7 * 24 * 60),
+  // `expiresAt` is the REFRESH JWT's expiry (see bluesky/token.ts). Rotating
+  // it a week out keeps an account nobody publishes from alive; the access
+  // JWT is refreshed on demand wherever it is used.
+  bluesky: (account) => isTokenExpired(account, 7 * 24 * 60),
   // Facebook: long-lived tokens, no expiration check needed
 };
 

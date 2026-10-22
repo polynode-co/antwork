@@ -404,6 +404,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         case 'pinterest_connected':
           toast.success(tConnectedToasts('pinterest'), readyToPostOptions);
           break;
+        case 'bluesky_connected':
+          toast.success(tConnectedToasts('bluesky'), readyToPostOptions);
+          break;
         // A card was already on file, so the connection went through without a
         // checkout. Says so explicitly: a silent charge the user was never told
         // about is how a pay-per-use model earns a chargeback.
@@ -789,7 +792,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   };
 
   const handleConnect = async (
-    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest',
+    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky',
     // Facebook only. The default connect asks for the page scopes alone,
     // because adding `business_management` flips Meta into Business Login and
     // puts a portfolio wizard in front of every user. This is the escalation

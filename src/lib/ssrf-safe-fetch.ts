@@ -70,6 +70,32 @@ async function assertPublicHost(hostname: string): Promise<void> {
   }
 }
 
+/**
+ * Refuse a URL whose scheme is not allowed or whose host resolves to a
+ * private address, without fetching it.
+ *
+ * For the callers that must send a request `ssrfSafeFetch` cannot (a POST with
+ * a body): Bluesky's PDS endpoint comes out of a DID document the user
+ * controls, and an app password is posted to it, so it is checked here first.
+ */
+export async function assertPublicUrl(
+  rawUrl: string,
+  allowedProtocols: string[] = ['https:'],
+): Promise<URL> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    // error-reporting: log-only — the SsrfError below is the signal
+    throw new SsrfError(`Invalid URL: ${rawUrl}`);
+  }
+  if (!allowedProtocols.includes(parsed.protocol)) {
+    throw new SsrfError(`Disallowed protocol: ${parsed.protocol}`);
+  }
+  await assertPublicHost(parsed.hostname);
+  return parsed;
+}
+
 export interface SsrfFetchOptions {
   /** Allowed URL schemes. Default: ['https:']. */
   allowedProtocols?: string[];

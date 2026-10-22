@@ -1604,7 +1604,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
         logger.error("[MCP get_connection_urls] %s", e, exc_info=True)
         return {"error": str(e)}
 
-    platforms = ["linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"]
+    platforms = ["linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest", "bluesky"]
     qs = urlencode({"workspaceId": wid, "userId": user_id, "mcpToken": mcp_token})
     urls = {
         # `/connect/<platform>` is a page that forwards to the platform's
@@ -2277,7 +2277,7 @@ async def get_post_context(
 
     Args:
         platform: "linkedin", "x", "facebook", "instagram", "threads",
-            "tiktok", "youtube" or "pinterest". Implied by `account_id`.
+            "tiktok", "youtube", "pinterest" or "bluesky". Implied by `account_id`.
             With neither, the error lists the connected platforms and accounts.
         account_ids: Several accounts at once (a campaign): an `accounts`
             list, each with its own recent posts (fewer per account).
@@ -2400,7 +2400,7 @@ _GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
     # one field and mean five different things by it: true impressions
     # (linkedin, x with elevated scope), views (threads/youtube/tiktok/
     # instagram), reach (facebook pages) and a rolling 30-day window
-    # (pinterest). Without this the model has no way to know that adding two
+    # (pinterest). Bluesky has none at all, so its rows carry null. Without this the model has no way to know that adding two
     # rows together is meaningless.
     ("reachBasis", "STRING"),
     # Distinct people, where the platform reports it beside impressions/views
@@ -3223,7 +3223,7 @@ async def create_post(
     `pinterestBoard`.
 
     Args:
-        text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok and YouTube; on Facebook and Pinterest it stays plain text; on LinkedIn it links only with `user_tags`.
+        text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube and Bluesky (full handle, e.g. @name.bsky.social); on Facebook and Pinterest it stays plain text; on LinkedIn it links only with `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".

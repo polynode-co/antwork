@@ -23,6 +23,8 @@ from pathlib import Path
 
 _RULES = json.loads(Path(__file__).with_name("platform_rules.json").read_text())
 _CONFIG: dict[str, dict] = _RULES["textCounting"]
+# Platforms whose limit counts graphemes, not code points: Bluesky's 300.
+_GRAPHEME_COUNTED: frozenset[str] = frozenset(_RULES.get("graphemeCounted", []))
 
 # Kept identical to COMMON_TLDS in weighted-count.ts. X matches links against
 # the full IANA list; this covers what marketing copy actually contains, and a
@@ -105,6 +107,36 @@ def _emoji_cluster_length(cps: list[int], i: int) -> int:
     return length
 
 
+_TAGS = range(0xE0020, 0xE0080)
+
+
+def _extends_previous(cp: int) -> bool:
+    """Attaches to the grapheme before it (UAX #29 Extend / ZWJ / SpacingMark)."""
+    return cp == _ZWJ or cp in _TAGS or unicodedata.category(chr(cp)).startswith("M")
+
+
+def grapheme_length(text: str | None) -> int:
+    """Graphemes in *text* — a port of `graphemeLength` in weighted-count.ts.
+
+    The same rules on both sides rather than Intl.Segmenter there and a
+    `regex` dependency here, which could disagree: emoji clusters, combining
+    marks, tag flags and CRLF. Hangul jamo and Indic conjuncts count per code
+    point, an over-count that only ever refuses early.
+    """
+    cps = [ord(ch) for ch in (text or "")]
+    count = 0
+    i = 0
+    while i < len(cps):
+        count += 1
+        if cps[i] == 0x0D and _at(cps, i + 1) == 0x0A:
+            i += 2
+            continue
+        i += max(1, _emoji_cluster_length(cps, i))
+        while i < len(cps) and _extends_previous(cps[i]):
+            i += 1
+    return count
+
+
 def _weigh_segment(segment: str, config: dict) -> int:
     """Weigh a stretch of text known to contain no links."""
     cps = [ord(ch) for ch in segment]
@@ -126,11 +158,16 @@ def _weigh_segment(segment: str, config: dict) -> int:
 def weighted_length(platform: str, text: str | None) -> int:
     """Weighted length of *text* for *platform*.
 
-    Platforms with no weighting config count code points, which is what every
-    caller assumed before this existed — so it is safe everywhere, not just X.
+    Bluesky counts graphemes (`grapheme_length`). Platforms with neither config
+    count code points, which is what every caller assumed before this existed —
+    so it is safe everywhere, not just X.
     """
-    config = _CONFIG.get((platform or "").lower())
+    key = (platform or "").lower()
+    config = _CONFIG.get(key)
     source = text or ""
+
+    if key in _GRAPHEME_COUNTED:
+        return grapheme_length(source)
 
     if not config:
         return len(source)

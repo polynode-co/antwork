@@ -1,5 +1,5 @@
 /**
- * The eight platforms, as name and mark.
+ * The nine platforms, as name and mark.
  *
  * Lived inside `social-icon-button.tsx` until the accounts list needed the same
  * logos for its row marks. Deliberately not `getPlatformIconAsset` from
@@ -16,6 +16,7 @@ export type SocialPlatform =
   | 'instagram'
   | 'tiktok'
   | 'pinterest'
+  | 'bluesky'
 
 export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string }> = {
   linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
@@ -26,6 +27,7 @@ export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string
   tiktok: { name: 'TikTok', logo: '/tiktok-logo.svg' },
   youtube: { name: 'YouTube', logo: '/youtube-logo.svg' },
   pinterest: { name: 'Pinterest', logo: '/pinterest-logo.svg' },
+  bluesky: { name: 'Bluesky', logo: '/bluesky-logo.svg' },
 }
 
 /** The order the picker draws them in — the design's row, left to right. */
@@ -38,6 +40,7 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
   'tiktok',
   'youtube',
   'pinterest',
+  'bluesky',
 ]
 
 /**
@@ -67,6 +70,8 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
  *               comes back empty.
  *   tiktok    — the scopes are `video.publish` / `video.upload` only.
  *   pinterest — the publisher requires a numeric `board_id`, chosen in compose.
+ *   bluesky   — signs in with an app password the user creates in Bluesky's
+ *               settings first; the sign-in form refuses the main password.
  *
  * linkedin and x are absent deliberately: an account is the only requirement,
  * and both need nothing more.
@@ -82,6 +87,7 @@ export const PLATFORMS_WITH_REQUIREMENT: SocialPlatform[] = [
   'tiktok',
   'youtube',
   'pinterest',
+  'bluesky',
 ]
 
 export function hasRequirement(platform: SocialPlatform): boolean {

@@ -25,6 +25,8 @@ export const KEY_METRIC_RANKING: Record<string, readonly KeyMetric[]> = {
   x: ['engagement', 'linkClicks', 'impressions'],
   facebook: ['engagement', 'linkClicks', 'reach'],
   threads: ['engagement', 'impressions'],
+  // No views or impressions exist on Bluesky; likes, replies and reposts are all there is.
+  bluesky: ['engagement'],
 }
 
 /** A ranking needs something to compare against, the same floor as the agent's. */

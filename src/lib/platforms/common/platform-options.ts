@@ -174,5 +174,5 @@ export function mapPlatformOptions(
 
 /** Distinguishes "real platform, not shipped here" from "not a platform". */
 function isKnownPlatformName(value: string): boolean {
-  return ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'].includes(value);
+  return ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'bluesky'].includes(value);
 }

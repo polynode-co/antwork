@@ -100,6 +100,8 @@ export const getPlatformLogo = (platform: string): string | null => {
       return '/tiktok-logo.svg'
     case 'pinterest':
       return '/pinterest-logo.svg'
+    case 'bluesky':
+      return '/bluesky-logo.svg'
     default:
       return null
   }
@@ -124,6 +126,8 @@ export const getPlatformDisplayName = (platform: string): string => {
       return 'TikTok'
     case 'pinterest':
       return 'Pinterest'
+    case 'bluesky':
+      return 'Bluesky'
     default:
       return platform
   }

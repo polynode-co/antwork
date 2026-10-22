@@ -8,6 +8,7 @@ import { fetchThreadsMetrics } from './threads/metrics';
 import { fetchYouTubeMetrics } from './youtube/metrics';
 import { fetchTikTokMetrics } from './tiktok/metrics';
 import { fetchPinterestMetrics } from './pinterest/metrics';
+import { fetchBlueskyMetrics } from './bluesky/metrics';
 
 /**
  * A fetcher returns the post's cumulative counters, optionally naming the
@@ -24,7 +25,7 @@ export type MetricsFetcher = (
 /**
  * Platforms that support metrics fetching.
  */
-export const METRICS_SUPPORTED_PLATFORMS = ['x', 'instagram', 'facebook', 'linkedin', 'threads', 'youtube', 'tiktok', 'pinterest'] as const;
+export const METRICS_SUPPORTED_PLATFORMS = ['x', 'instagram', 'facebook', 'linkedin', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky'] as const;
 
 export type MetricsSupportedPlatform = typeof METRICS_SUPPORTED_PLATFORMS[number];
 
@@ -40,6 +41,7 @@ export const METRICS_FETCHERS: Record<MetricsSupportedPlatform, MetricsFetcher> 
   youtube: fetchYouTubeMetrics,
   tiktok: fetchTikTokMetrics,
   pinterest: fetchPinterestMetrics,
+  bluesky: fetchBlueskyMetrics,
 };
 
 /**

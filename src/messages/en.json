@@ -1767,7 +1767,8 @@
         "youtube": "YouTube",
         "instagram": "Instagram",
         "tiktok": "TikTok",
-        "pinterest": "Pinterest"
+        "pinterest": "Pinterest",
+        "bluesky": "Bluesky"
       },
       "statuses": {
         "published": "Published",
@@ -4506,6 +4507,10 @@
         "description": "Connect your Pinterest account to create pins",
         "requirement": "Requires at least one board to pin to."
       },
+      "bluesky": {
+        "description": "Connect your Bluesky account",
+        "requirement": "Signs in with an app password you create in Bluesky settings, not your main password."
+      },
       "accountLimitReached": "Account limit reached. Upgrade your plan to connect more accounts.",
       "accountLimitAction": "See billing",
       "comingSoon": "Coming soon",
@@ -4602,6 +4607,7 @@
         "instagram": "Instagram connected",
         "tiktok": "TikTok connected",
         "pinterest": "Pinterest connected",
+        "bluesky": "Bluesky connected",
         "default": "Account connected",
         "addedToSubscription": "Account connected. It has been added to your subscription — no checkout needed.",
         "billingStarted": "Payment complete. Your accounts are being activated and will be ready in a moment."
@@ -4615,6 +4621,7 @@
         "instagram": "Instagram wasn't connected",
         "tiktok": "TikTok wasn't connected",
         "pinterest": "Pinterest wasn't connected",
+        "bluesky": "Bluesky wasn't connected",
         "default": "The account wasn't connected"
       },
       "configMissing": {
@@ -4850,7 +4857,8 @@
       "youtube": "YouTube",
       "instagram": "Instagram",
       "tiktok": "TikTok",
-      "pinterest": "Pinterest"
+      "pinterest": "Pinterest",
+      "bluesky": "Bluesky"
     },
     "toasts": {
       "cannotReschedulePast": "Cannot reschedule to a past time.",
@@ -6824,7 +6832,8 @@
           "youtube": "YouTube",
           "twitter": "X (Twitter)",
           "pinterest": "Pinterest",
-          "threads": "Threads"
+          "threads": "Threads",
+          "bluesky": "Bluesky"
         }
       },
       "hub": {
@@ -8806,7 +8815,8 @@
         "threads": "Twenty items in one post, more than anywhere else, on a 500 character limit.",
         "youtube": "Antwork uploads video to your channel, long-form or Shorts. There is no Shorts flag in the API: YouTube classifies from duration and aspect ratio, so a vertical video under three minutes is filed as a Short and anything longer is a regular video.",
         "tiktok": "One video per post, and text alone will not publish.",
-        "pinterest": "One image or video per pin, and the only platform with a minimum resolution rather than just a maximum."
+        "pinterest": "One image or video per pin, and the only platform with a minimum resolution rather than just a maximum.",
+        "bluesky": "Counts its 300 characters as graphemes, so an emoji is one, and a post carries up to four images, one video or a link card, never a mix."
       }
     },
     "table": {
@@ -9868,6 +9878,10 @@
       "pinterest": {
         "name": "Pinterest",
         "hint": "Your boards"
+      },
+      "bluesky": {
+        "name": "Bluesky",
+        "hint": "Your posts"
       }
     }
   },
@@ -9928,6 +9942,30 @@
       "noPage": "No Facebook Page is needed.",
       "switched": "I've switched, continue to Instagram",
       "guide": "Open the full guide"
+    },
+    "bluesky": {
+      "title": "Connect Bluesky",
+      "intro": "Bluesky connects with an app password: a separate password you make for Antwork and can revoke at any time. Your main Bluesky password is never used.",
+      "step1": "In Bluesky, open Settings, then Privacy and security, then App passwords.",
+      "step2": "Tap Add App Password and name it Antwork. Leave direct message access off.",
+      "step3": "Copy the password it shows (it looks like xxxx-xxxx-xxxx-xxxx) and paste it below.",
+      "openSettings": "Open App passwords in Bluesky",
+      "identifierLabel": "Handle or email",
+      "identifierPlaceholder": "you.bsky.social",
+      "passwordLabel": "App password",
+      "submit": "Connect Bluesky",
+      "submitting": "Connecting…",
+      "storedNote": "Antwork keeps the session Bluesky issues, never the app password. Revoking the app password in Bluesky disconnects Antwork.",
+      "errors": {
+        "invalid_request": "Enter your handle and app password.",
+        "state_expired": "This connect link has expired. Start connecting Bluesky again from Antwork.",
+        "not_app_password": "That isn't an app password. Create one in Bluesky's settings: it is four groups of four characters, like xxxx-xxxx-xxxx-xxxx.",
+        "invalid_credentials": "Bluesky didn't accept that handle and app password. Check both and try again.",
+        "account_unavailable": "Bluesky says this account is deactivated or suspended.",
+        "pds_not_allowed": "Antwork can't reach the server this account lives on.",
+        "rate_limited": "Bluesky is limiting sign-in attempts. Wait a minute and try again.",
+        "connection_failed": "Couldn't reach Bluesky. Try again in a moment."
+      }
     }
   }
 }

@@ -1767,7 +1767,8 @@
         "youtube": "YouTube",
         "instagram": "Instagram",
         "tiktok": "TikTok",
-        "pinterest": "Pinterest"
+        "pinterest": "Pinterest",
+        "bluesky": "Bluesky"
       },
       "statuses": {
         "published": "Publicados",
@@ -4506,6 +4507,10 @@
         "description": "Conecta tu cuenta de Pinterest para crear pines",
         "requirement": "Necesitas al menos un tablero donde guardar los pines."
       },
+      "bluesky": {
+        "description": "Conecta tu cuenta de Bluesky",
+        "requirement": "Se conecta con una contraseña de aplicación que creas en los ajustes de Bluesky, no con tu contraseña principal."
+      },
       "accountLimitReached": "Límite de cuentas alcanzado. Actualiza tu plan para conectar más cuentas.",
       "accountLimitAction": "Ver facturación",
       "comingSoon": "Próximamente",
@@ -4602,6 +4607,7 @@
         "instagram": "Instagram conectado",
         "tiktok": "TikTok conectado",
         "pinterest": "Pinterest conectado",
+        "bluesky": "Bluesky conectado",
         "default": "Cuenta conectada",
         "addedToSubscription": "Cuenta conectada. Se ha añadido a tu suscripción, sin pasar por el pago.",
         "billingStarted": "Pago completado. Tus cuentas se están activando y estarán listas en un momento."
@@ -4615,6 +4621,7 @@
         "instagram": "Instagram no se conectó",
         "tiktok": "TikTok no se conectó",
         "pinterest": "Pinterest no se conectó",
+        "bluesky": "Bluesky no se conectó",
         "default": "La cuenta no se conectó"
       },
       "configMissing": {
@@ -4850,7 +4857,8 @@
       "youtube": "YouTube",
       "instagram": "Instagram",
       "tiktok": "TikTok",
-      "pinterest": "Pinterest"
+      "pinterest": "Pinterest",
+      "bluesky": "Bluesky"
     },
     "status": {
       "scheduled": "Programado",
@@ -6824,7 +6832,8 @@
           "youtube": "YouTube",
           "twitter": "X (Twitter)",
           "pinterest": "Pinterest",
-          "threads": "Threads"
+          "threads": "Threads",
+          "bluesky": "Bluesky"
         }
       },
       "hub": {
@@ -8806,7 +8815,8 @@
         "threads": "Veinte elementos en una publicación, más que en ningún otro sitio, con un límite de 500 caracteres.",
         "youtube": "Antwork sube vídeo a tu canal, largo o Shorts. No existe una marca de Short en la API: YouTube clasifica según la duración y la relación de aspecto, así que un vídeo vertical de menos de tres minutos se archiva como Short y cualquiera más largo es un vídeo normal.",
         "tiktok": "Un vídeo por publicación, y el texto solo no se publica.",
-        "pinterest": "Una imagen o vídeo por pin, y la única plataforma con una resolución mínima además de una máxima."
+        "pinterest": "Una imagen o vídeo por pin, y la única plataforma con una resolución mínima además de una máxima.",
+        "bluesky": "Cuenta sus 300 caracteres como grafemas, así que un emoji cuenta como uno, y una publicación lleva hasta cuatro imágenes, un vídeo o una tarjeta de enlace, nunca una mezcla."
       }
     },
     "table": {
@@ -9868,6 +9878,10 @@
       "pinterest": {
         "name": "Pinterest",
         "hint": "Tus tableros"
+      },
+      "bluesky": {
+        "name": "Bluesky",
+        "hint": "Tus publicaciones"
       }
     }
   },
@@ -9928,6 +9942,30 @@
       "noPage": "No hace falta una página de Facebook.",
       "switched": "Ya la he cambiado, continuar a Instagram",
       "guide": "Abrir la guía completa"
+    },
+    "bluesky": {
+      "title": "Conectar Bluesky",
+      "intro": "Bluesky se conecta con una contraseña de aplicación: una contraseña aparte que creas para Antwork y puedes revocar cuando quieras. Tu contraseña principal de Bluesky nunca se usa.",
+      "step1": "En Bluesky, abre Ajustes, luego Privacidad y seguridad, luego Contraseñas de aplicación.",
+      "step2": "Toca Añadir contraseña de aplicación y llámala Antwork. Deja desactivado el acceso a mensajes directos.",
+      "step3": "Copia la contraseña que aparece (tiene la forma xxxx-xxxx-xxxx-xxxx) y pégala abajo.",
+      "openSettings": "Abrir Contraseñas de aplicación en Bluesky",
+      "identifierLabel": "Usuario o email",
+      "identifierPlaceholder": "tu.bsky.social",
+      "passwordLabel": "Contraseña de aplicación",
+      "submit": "Conectar Bluesky",
+      "submitting": "Conectando…",
+      "storedNote": "Antwork guarda la sesión que emite Bluesky, nunca la contraseña de aplicación. Si la revocas en Bluesky, Antwork se desconecta.",
+      "errors": {
+        "invalid_request": "Escribe tu usuario y tu contraseña de aplicación.",
+        "state_expired": "Este enlace de conexión ha caducado. Vuelve a conectar Bluesky desde Antwork.",
+        "not_app_password": "Eso no es una contraseña de aplicación. Crea una en los ajustes de Bluesky: son cuatro grupos de cuatro caracteres, como xxxx-xxxx-xxxx-xxxx.",
+        "invalid_credentials": "Bluesky no aceptó ese usuario y contraseña de aplicación. Revisa ambos e inténtalo de nuevo.",
+        "account_unavailable": "Bluesky indica que esta cuenta está desactivada o suspendida.",
+        "pds_not_allowed": "Antwork no puede acceder al servidor donde está esta cuenta.",
+        "rate_limited": "Bluesky está limitando los intentos de inicio de sesión. Espera un minuto e inténtalo de nuevo.",
+        "connection_failed": "No se pudo contactar con Bluesky. Inténtalo de nuevo en un momento."
+      }
     }
   }
 }

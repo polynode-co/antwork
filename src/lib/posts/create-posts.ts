@@ -28,7 +28,7 @@ import type { QuotaSurface } from '@/lib/quota-helpers';
 
 const adminDb = getAdminDb();
 
-export const SUPPORTED_PLATFORMS: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'];
+export const SUPPORTED_PLATFORMS: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'bluesky'];
 
 /**
  * Fan-out, at the action layer only. Lifted out of `/api/posts/create` so more

@@ -58,6 +58,7 @@ export { publishToFacebook } from './facebook/publisher';
 export { publishToInstagram } from './instagram/publisher';
 export { publishToTikTok } from './tiktok/publisher';
 export { publishToPinterest } from './pinterest/publisher';
+export { publishToBluesky } from './bluesky/publisher';
 
 // Platform deleters (server-only - use firebase-admin)
 export { deleteFromLinkedIn } from './linkedin/deleter';
@@ -68,6 +69,7 @@ export { deleteFromFacebook } from './facebook/deleter';
 export { deleteFromInstagram } from './instagram/deleter';
 export { deleteFromTikTok } from './tiktok/deleter';
 export { deleteFromPinterest } from './pinterest/deleter';
+export { deleteFromBluesky } from './bluesky/deleter';
 
 // Platform-specific utilities
 export { getPinterestApiBaseUrl } from './pinterest/token';

@@ -4,6 +4,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { hasRefreshTokenCeiling } from '@/lib/socials/refresh-token-ceiling';
+import { isBlueskyAccessExpired, pdsUrlFor } from '@/lib/platforms/bluesky/token';
 
 const adminDb = getAdminDb();
 
@@ -145,6 +146,20 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         return response.ok;
       }
       
+      case 'bluesky': {
+        // The access JWT lives two hours, so most nights it has lapsed. Not
+        // refreshed here, for X's reason: a refresh rotates the refresh JWT,
+        // and two rotations racing (this, a publish) can retire the token the
+        // other just stored. An unexpired refresh JWT (`expiresAt`, judged
+        // below) is the connection; the next refresh finds out if it was
+        // revoked, and flags it then.
+        if (isBlueskyAccessExpired(account)) return true;
+        const response = await fetch(`${pdsUrlFor(account)}/xrpc/com.atproto.server.getSession`, {
+          headers: { Authorization: `Bearer ${account.accessToken}` },
+        });
+        return response.ok;
+      }
+
       default:
         console.warn(`No health check endpoint defined for platform: ${account.platform} [accountId: ${account.id}]`);
         return true; // Assume healthy if we don't know how to check

@@ -12,12 +12,13 @@ import {
   deleteFromInstagram,
   deleteFromTikTok,
   deleteFromPinterest,
+  deleteFromBluesky,
 } from '@/lib/platforms';
 import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
-const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest'] as const;
+const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky'] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
 
 function isPlatformSuccess(value: unknown): value is PlatformSuccess {
@@ -117,6 +118,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         case 'instagram': await deleteFromInstagram(account, platformPostId); break;
         case 'tiktok':    await deleteFromTikTok(account, platformPostId);    break;
         case 'pinterest': await deleteFromPinterest(account, platformPostId); break;
+        case 'bluesky':   await deleteFromBluesky(account, platformPostId);   break;
       }
       allSucceeded = true;
     } catch (error) {

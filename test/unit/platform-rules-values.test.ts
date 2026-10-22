@@ -124,6 +124,18 @@ describe('audited size limits', () => {
     expect(isFileSizeValid('threads', 'image', 8 * MB)).toBe(true)
     expect(isFileSizeValid('threads', 'video', 1 * GB)).toBe(true)
   })
+
+  // Bluesky's own image cap is 1,000,000 bytes, far under a phone photo, so
+  // the composer takes Antwork's 10 MB and the publisher re-encodes to fit
+  // (bluesky/media.ts). Video is Bluesky's real cap: 100 MB, 3 minutes.
+  it('Bluesky takes 10 MB images (re-encoded at publish), 100 MB video of 3 minutes, mp4 only', () => {
+    expect(isFileSizeValid('bluesky', 'image', 10 * MB)).toBe(true)
+    expect(isFileSizeValid('bluesky', 'video', 100 * MB)).toBe(true)
+    expect(isFileSizeValid('bluesky', 'video', 100 * MB + 1)).toBe(false)
+    expect(PLATFORM_SPECS.bluesky.mediaTypes.video!.maxDurationSeconds).toBe(180)
+    expect(PLATFORM_SPECS.bluesky.mediaTypes.video!.extensions).toEqual(['.mp4'])
+    expect(PLATFORM_SPECS.bluesky.mediaTypes.image!.maxItemsPerPost).toBe(4)
+  })
 })
 
 describe('audited formats', () => {
@@ -175,6 +187,7 @@ describe('text limits', () => {
       youtube: 5000, // the DESCRIPTION cap; the title cap is 100
       tiktok: 2200, // was 4000, which was never a TikTok number
       pinterest: 800, // the pin DESCRIPTION cap; the title cap is 100
+      bluesky: 300, // GRAPHEMES, not characters; see bluesky-grapheme-count.test.ts
     })
   })
 })

@@ -68,8 +68,9 @@ export const ONBOARDING_AI_CLIENT_KEY = 'antwork:onboarding-ai-client'
 /**
  * Social networks the user is active on. Several.
  *
- * Deliberately wider than what Antwork can publish to: `bluesky` and `reddit`
- * are here so demand for a platform we do not support yet shows up somewhere.
+ * Deliberately wider than what Antwork can publish to: `reddit` is here so
+ * demand for a platform we do not support yet shows up somewhere. (`bluesky`
+ * was too, until it became the ninth publishing platform.)
  */
 export const ACTIVE_SOCIALS = [
   'linkedin',

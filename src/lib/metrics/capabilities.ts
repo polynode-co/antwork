@@ -152,6 +152,17 @@ const BASE: Record<string, PlatformCapabilities> = {
     impressions: yes('views'),
   },
 
+  bluesky: {
+    // `app.bsky.feed.getPosts`: likeCount, replyCount, and repostCount +
+    // quoteCount as shares (bluesky/metrics.ts).
+    likes: yes(),
+    comments: yes(),
+    shares: yes(),
+    // Bluesky counts no views or impressions for anyone, in the app or the
+    // API. The one platform with nothing in the reach family.
+    impressions: no('not_exposed_by_api'),
+  },
+
   pinterest: {
     // v5 exposes none of the three. Today all three are written as 0.
     likes: no('not_exposed_by_api'),

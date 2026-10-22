@@ -23,6 +23,8 @@ export function getPlatformLogo(platform: string): string | null {
       return '/tiktok-logo.svg'
     case 'pinterest':
       return '/pinterest-logo.svg'
+    case 'bluesky':
+      return '/bluesky-logo.svg'
     default:
       return null
   }
@@ -56,6 +58,8 @@ export function getPlatformDisplayName(platform: string): string {
       return 'TikTok'
     case 'pinterest':
       return 'Pinterest'
+    case 'bluesky':
+      return 'Bluesky'
     default:
       return platform
   }
@@ -92,6 +96,8 @@ export function getPlatformIconAsset(
       return { src: '/tiktok-logo.svg', invert: true }
     case 'pinterest':
       return { src: '/pinterest-logo.svg' }
+    case 'bluesky':
+      return { src: '/bluesky-logo.svg' }
     default:
       return { src: '' }
   }

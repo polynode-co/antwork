@@ -57,7 +57,20 @@ describe('social connect outcomes', () => {
     expect(PLATFORMS.length).toBeGreaterThanOrEqual(8)
   })
 
-  it.each(PLATFORMS)("%s answers the provider's error branch through respondToProviderError", (platform) => {
+  // Bluesky has no provider screen to come back from: its "callback" is our own
+  // app-password form's submit, which answers JSON codes and counts each one
+  // through `captureSocialConnectFailed` (see the test below it).
+  const OAUTH_PLATFORMS = PLATFORMS.filter((p) => p !== 'bluesky')
+
+  it('bluesky counts every refusal it answers', () => {
+    const source = callback('bluesky')
+    expect(source).toContain("captureSocialConnectFailed({ userId, workspaceId, platform: 'bluesky', reason: code })")
+    // Every refusal after the state is verified goes through `fail`, which counts it.
+    const afterState = source.slice(source.indexOf('const fail = async'))
+    expect(afterState).not.toMatch(/return refuse\('(?!connection_failed)/)
+  })
+
+  it.each(OAUTH_PLATFORMS)("%s answers the provider's error branch through respondToProviderError", (platform) => {
     // So a Cancel is `user_denied` with a gentle message, never a bare
     // redirect and never "Failed to connect".
     expect(callback(platform)).toContain('respondToProviderError({')

@@ -52,9 +52,9 @@ export default function CharacterCounter() {
     () =>
       PLATFORMS.map((platform) => {
         const limit = PLATFORM_TEXT_LIMITS[platform];
-        // X is the only platform with a weighting rule; everywhere else a
-        // character is a character.
-        const count = platform === 'x' ? weightedLength('x', text) : [...text].length;
+        // The publisher's own count: weighted on X, graphemes on Bluesky, code
+        // points everywhere else.
+        const count = weightedLength(platform, text);
         return { platform, limit, count, over: count > limit, pct: Math.min((count / limit) * 100, 100) };
       }),
     [text],

@@ -17,6 +17,7 @@ export const CONNECT_PLATFORMS = [
   'tiktok',
   'youtube',
   'pinterest',
+  'bluesky',
 ] as const
 
 export type ConnectPlatform = (typeof CONNECT_PLATFORMS)[number]

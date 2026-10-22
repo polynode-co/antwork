@@ -132,6 +132,7 @@ export interface Workspace {
       instagram?: boolean;
       tiktok?: boolean;
       pinterest?: boolean;
+      bluesky?: boolean;
     };
     // Selected social accounts for posting (account IDs from social_accounts collection)
     selectedSocialAccounts?: {
@@ -143,6 +144,7 @@ export interface Workspace {
       instagram?: string[];
       tiktok?: string[];
       pinterest?: string[];
+      bluesky?: string[];
     };
     defaultPostingSchedule?: {
       timezone: string;
@@ -171,7 +173,7 @@ export interface UserTag {
   /** Platform-specific identifier. LinkedIn URN (urn:li:person:xxx or urn:li:organization:xxx), Instagram username, etc. */
   platformId?: string;
   /** Which platform this tag applies to. If omitted, applies to all platforms on the post. */
-  platform?: 'linkedin' | 'instagram' | 'x' | 'facebook' | 'threads' | 'tiktok' | 'youtube' | 'pinterest';
+  platform?: 'linkedin' | 'instagram' | 'x' | 'facebook' | 'threads' | 'tiktok' | 'youtube' | 'pinterest' | 'bluesky';
   /** Tag type — mention inserts @name in text, photo_tag tags user in image (Instagram only) */
   type?: 'mention' | 'photo_tag';
   /** Position coordinates for Instagram photo tags (0.0 to 1.0) */
@@ -198,7 +200,7 @@ export interface ScheduledPost {
    * by its Firestore ID. `platform` is derived from the account at write time.
    */
   accountId?: string;
-  platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest';
+  platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky';
   /** Optional opaque grouping ID for related drafts (cross-account variants of one idea). */
   campaignId?: string;
   status: 'draft' | 'scheduled' | 'published' | 'failed';
@@ -255,6 +257,7 @@ export interface ScheduledPost {
     instagram?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     tiktok?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     pinterest?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    bluesky?: 'success' | 'failed' | PlatformError | PlatformSuccess;
   };
   // Per-platform engagement metrics (likes, comments, shares, impressions)
   platformMetrics?: {
@@ -266,6 +269,7 @@ export interface ScheduledPost {
     youtube?: PlatformMetrics;
     tiktok?: PlatformMetrics;
     pinterest?: PlatformMetrics;
+    bluesky?: PlatformMetrics;
   };
   metricsUpdatedAt?: Date;
   // Soft-delete marker for published posts whose analytics we want to preserve.
@@ -283,6 +287,7 @@ export interface ScheduledPost {
     youtube?: Date;
     tiktok?: Date;
     pinterest?: Date;
+    bluesky?: Date;
   };
   // Platform-specific metadata (e.g., Pinterest board IDs per account)
   platformMetadata?: {
@@ -297,7 +302,7 @@ export interface SocialAccount {
   id: string;
   workspaceId: string; // Workspace ID this account belongs to
   ownerId: string; // User ID who owns this account
-  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest';
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky';
   accountId: string; // Platform-specific account ID (Page ID for Facebook, Instagram User ID, etc.)
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle
@@ -372,6 +377,12 @@ export interface SocialAccount {
   facebookPageName?: string; // Facebook Page name (for Instagram accounts connected via Facebook)
   mainAccessToken?: string; // Main access token (for Instagram accounts connected via Facebook Pages)
   appScopedUserId?: string; // App-scoped user ID (for Facebook/Instagram/Threads data deletion matching)
+  /**
+   * Bluesky only: the account's PDS (`https://…`), where every authenticated
+   * AT Protocol call goes. Resolved from the DID document at connect, so a
+   * self-hosted PDS works. `accountId` is the DID, `accountHandle` the handle.
+   */
+  pdsUrl?: string;
   // The voice-profile fields (voiceAnalysis, voiceProfileStatus,
   // voicePostCount, lastVoiceSyncAt, voiceGenerationStartedAt) were dropped
   // from this type when the extraction pipeline was removed. The data is left

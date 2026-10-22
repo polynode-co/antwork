@@ -38,6 +38,10 @@ export async function getRefreshFn(
         const mod = await import('@/lib/platforms/pinterest/token');
         return mod.refreshPinterestToken;
       }
+      case 'bluesky': {
+        const mod = await import('@/lib/platforms/bluesky/token');
+        return mod.refreshBlueskyToken;
+      }
       default:
         return undefined;
     }
@@ -65,6 +69,7 @@ export async function getFetcher(platform: string): Promise<FetcherModule | null
       case 'threads': return await import('@/lib/platforms/threads/fetcher');
       case 'youtube': return await import('@/lib/platforms/youtube/fetcher');
       case 'pinterest': return await import('@/lib/platforms/pinterest/fetcher');
+      case 'bluesky': return await import('@/lib/platforms/bluesky/fetcher');
       default: return null;
     }
   } catch (error) {

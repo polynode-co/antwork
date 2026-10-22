@@ -1,5 +1,6 @@
 import type { SocialAccount } from '@/types/database';
 import { tiktokVideoUrl } from '../tiktok/post-url';
+import { decodePostId, postWebUrl } from '../bluesky/post-uri';
 
 /**
  * Construct platform-specific URLs from post IDs and account information
@@ -68,6 +69,11 @@ export function constructPlatformUrl(
     case 'pinterest':
       // Pinterest URL format: https://www.pinterest.com/pin/{pinId}
       return `https://www.pinterest.com/pin/${postId}`;
+
+    case 'bluesky':
+      // https://bsky.app/profile/{handle}/post/{rkey}. The stored id is
+      // `<at-uri>|<cid>`; the rkey is the uri's last segment.
+      return postWebUrl(account.accountHandle, decodePostId(postId).uri) ?? undefined;
     
     default:
       return undefined;

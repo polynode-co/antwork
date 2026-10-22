@@ -39,6 +39,9 @@ export const MOCK_CONTENT = {
     text: "Creative inspiration for your next project ✨ Save this for later!",
     imageUrl: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=500&h=700&fit=crop"
   },
+  bluesky: {
+    text: "Shipped the thing I said I'd ship. Writing up what broke along the way next 🦋",
+  },
   tiktok: {
     text: "the finale of this trend=me 😊 #foryou #foryoupage",
     videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
@@ -107,6 +110,8 @@ export function getMockContent(platform: string) {
       return MOCK_CONTENT.youtube
     case 'pinterest':
       return MOCK_CONTENT.pinterest
+    case 'bluesky':
+      return MOCK_CONTENT.bluesky
     case 'tiktok':
       return MOCK_CONTENT.tiktok
     default:

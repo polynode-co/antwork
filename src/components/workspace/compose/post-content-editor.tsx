@@ -24,6 +24,7 @@ const getMentionPlatformIcon = (platform: string): { src: string; unoptimized?: 
     case 'instagram': return { src: '/Instagram_logo_2022.svg.webp', unoptimized: true }
     case 'tiktok': return { src: '/tiktok-logo.svg' }
     case 'pinterest': return { src: '/pinterest-logo.svg' }
+    case 'bluesky': return { src: '/bluesky-logo.svg' }
     default: return { src: '' }
   }
 }

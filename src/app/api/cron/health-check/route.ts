@@ -149,6 +149,7 @@ const REFRESHABLE_PLATFORMS = [
   'threads',
   'tiktok',
   'pinterest',
+  'bluesky',
 ];
 
 /**

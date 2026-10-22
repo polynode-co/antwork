@@ -219,6 +219,11 @@ export function parsePlatformError(
   else if (platform === 'youtube' && errorMessage.includes('youtubeSignupRequired')) {
     actionableAdvice = 'This Google login has no YouTube channel. Reconnect YouTube and, in the Google account chooser, pick the account that owns the channel.';
   }
+  // A blob over the PDS's limit. The publisher re-encodes images to fit, so
+  // this is a video or a PDS with a lower cap than bsky.social's.
+  else if (platform === 'bluesky' && (statusCode === 413 || lowerError.includes('blobtoolarge') || lowerError.includes('payloadtoolarge'))) {
+    actionableAdvice = 'Bluesky refused this media file as too large. Use a smaller image, or a video under 100 MB.';
+  }
   // Rate limiting (429) - check before authentication errors
   else if (statusCode === 429 || lowerError.includes('rate limit')) {
     actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;

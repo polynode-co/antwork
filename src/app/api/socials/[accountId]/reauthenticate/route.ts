@@ -95,6 +95,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       case 'pinterest':
         connectUrl = `${baseUrl}/api/socials/pinterest/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
         break;
+      case 'bluesky':
+        // Lands on the app-password form; its submit writes onto this
+        // document through `resolveReauthTargetDoc`, like an OAuth callback.
+        connectUrl = `${baseUrl}/api/socials/bluesky/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
+        break;
       default:
         return NextResponse.json(
           { error: `Reauthentication not supported for ${platform}` },

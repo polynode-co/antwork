@@ -502,6 +502,52 @@
       "canMixImageAndVideo": false,
       "canMixDocumentWithMedia": false,
       "maxTotalItems": 1
+    },
+    "bluesky": {
+      "platform": "bluesky",
+      "displayName": "Bluesky",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "maxSizeBytes": 10485760,
+          "maxSizeHuman": "10 MB",
+          "maxResolution": {
+            "width": 2000,
+            "height": 2000
+          },
+          "maxItemsPerPost": 4,
+          "canMixWith": [],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4"
+          ],
+          "mimeTypes": [
+            "video/mp4"
+          ],
+          "maxSizeBytes": 104857600,
+          "maxSizeHuman": "100 MB",
+          "maxDurationSeconds": 180,
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": false,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 4
     }
   },
   "textLimits": {
@@ -512,7 +558,8 @@
     "instagram": 2200,
     "youtube": 5000,
     "tiktok": 2200,
-    "pinterest": 800
+    "pinterest": 800,
+    "bluesky": 300
   },
   "derivedTitleLimits": {
     "youtube": 100
@@ -545,11 +592,15 @@
       "transformedUrlLength": 23
     }
   },
+  "graphemeCounted": [
+    "bluesky"
+  ],
   "captionOptional": [
     "tiktok"
   ],
   "photosOrOneVideo": [
-    "facebook"
+    "facebook",
+    "bluesky"
   ],
   "uploadLimits": {
     "imageBytes": 10485760,
@@ -565,7 +616,8 @@
       "facebook": 25,
       "tiktok": 15,
       "pinterest": 15,
-      "youtube": 10
+      "youtube": 10,
+      "bluesky": 50
     },
     "paid": {
       "x": 50,
@@ -575,11 +627,13 @@
       "facebook": 35,
       "tiktok": 25,
       "pinterest": 25,
-      "youtube": 25
+      "youtube": 25,
+      "bluesky": 150
     }
   },
   "connectRequirements": {
-    "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional"
+    "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
+    "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
   },
   "mentions": {
     "x": {
@@ -606,6 +660,9 @@
     },
     "pinterest": {
       "links": "none"
+    },
+    "bluesky": {
+      "links": "handle"
     }
   }
 }

@@ -144,26 +144,80 @@ function emojiClusterLength(cps: number[], i: number): number {
 }
 
 /**
- * Whether `platform` counts by weight rather than by characters (today: X).
+ * Platforms whose limit counts GRAPHEMES — what a reader sees as one
+ * character — rather than code points: Bluesky's 300. An emoji built from
+ * seven code points is one grapheme, and so is "é" typed as `e` + U+0301.
+ */
+const GRAPHEME_COUNTED = new Set<string>(rules.graphemeCounted as string[]);
+
+/**
+ * Whether `platform` counts by something other than characters: weight (X)
+ * or graphemes (Bluesky).
  *
- * For these a plain character count is not a bound in either direction — a
- * long URL costs 23 — so nothing should hard-cap their text by `.length`.
+ * For these a plain `.length` is not a bound in either direction — a long URL
+ * costs 23 on X, a family emoji is eleven UTF-16 units and one grapheme on
+ * Bluesky — so nothing should hard-cap their text by `.length`.
  */
 export function hasWeightedCount(platform: string): boolean {
-  return Object.prototype.hasOwnProperty.call(CONFIG, platform);
+  return Object.prototype.hasOwnProperty.call(CONFIG, platform) || GRAPHEME_COUNTED.has(platform);
+}
+
+const COMBINING_MARK = /\p{M}/u;
+const TAG_START = 0xe0020;
+const TAG_END = 0xe007f;
+
+/** Code points that attach to the grapheme before them (UAX #29 Extend/ZWJ/SpacingMark). */
+function extendsPrevious(cp: number): boolean {
+  return (
+    cp === ZWJ ||
+    (cp >= TAG_START && cp <= TAG_END) ||
+    COMBINING_MARK.test(String.fromCodePoint(cp))
+  );
+}
+
+/**
+ * Number of graphemes in `text`.
+ *
+ * Not `Intl.Segmenter`, for the reason the emoji rules above are hand-rolled:
+ * `weighted_count.py` runs these same rules, so the composer and the MCP tool
+ * reach the same number, where Segmenter and Python's `regex` module could
+ * disagree. Covers what post copy contains: emoji clusters (ZWJ sequences,
+ * skin tones, flags, keycaps, tag flags), combining accents, CRLF. Hangul
+ * jamo sequences and Indic conjuncts are counted per code point, an
+ * over-count, so the error only ever refuses early, never lets a post through
+ * that Bluesky rejects.
+ */
+export function graphemeLength(text: string | null | undefined): number {
+  const cps = Array.from(text ?? '').map(ch => ch.codePointAt(0) as number);
+  let count = 0;
+  for (let i = 0; i < cps.length; ) {
+    count += 1;
+    if (cps[i] === 0x0d && cps[i + 1] === 0x0a) {
+      i += 2;
+      continue;
+    }
+    i += Math.max(1, emojiClusterLength(cps, i));
+    while (i < cps.length && extendsPrevious(cps[i])) i += 1;
+  }
+  return count;
 }
 
 /**
  * Weighted length of `text` for `platform`.
  *
- * Platforms without a weighting config count code points, which is what every
- * caller assumed all along — so this is safe to use everywhere, not just for X.
+ * Bluesky counts graphemes (`graphemeLength`). Platforms without either config
+ * count code points, which is what every caller assumed all along — so this is
+ * safe to use everywhere, not just for X.
  * Note it counts CODE POINTS, not UTF-16 units, so an astral character outside
  * an emoji cluster costs 1 unit rather than JavaScript's 2.
  */
 export function weightedLength(platform: string, text: string | null | undefined): number {
   const config = CONFIG[platform];
   const source = text ?? '';
+
+  if (GRAPHEME_COUNTED.has(platform)) {
+    return graphemeLength(source);
+  }
 
   if (!config) {
     return Array.from(source).length;
