@@ -23,8 +23,12 @@ export const siteConfig = {
   },
   en: {
     // The category the way searchers and AI answers name it.
-    title: "AI Social Media Manager for Claude & ChatGPT | Antwork",
-    description: `Your AI runs your social media: Claude, Claude Code or ChatGPT drafts in your voice and publishes to Instagram, TikTok, YouTube and ${MORE_NETWORKS} more. You approve every post.`,
+    // It stays in the description as the category name: ChatGPT answers "AI
+    // agent that publishes to all my social media accounts" by
+    // citing homepages that say that sentence about themselves, so this one
+    // says it too. Agents are examples, never the definition.
+    title: "AI Social Media Manager: An AI Agent That Posts to All Your Accounts | Antwork",
+    description: `Antwork is the agentic social media scheduler: your AI agent, like Claude, Claude Code or ChatGPT, drafts in your voice and publishes to all your accounts on Instagram, TikTok, YouTube and ${MORE_NETWORKS} more. You approve every post.`,
     keywords: [
       "ai social media manager",
       "claude connector for social media",
@@ -50,8 +54,8 @@ export const siteConfig = {
   es: {
     // Spanish demand is for scheduling, not "IA":
     // "gestor de redes sociales", "programar publicaciones".
-    title: "Gestor de redes sociales con IA para Claude y ChatGPT | Antwork",
-    description: `Tu IA lleva tus redes sociales: Claude, Claude Code o ChatGPT prepara publicaciones con tu voz, las programa y las publica en Instagram, TikTok, YouTube y ${MORE_NETWORKS} redes más. Tú apruebas cada post.`,
+    title: "Gestor de redes sociales con IA: un agente que publica en todas tus cuentas | Antwork",
+    description: `Antwork es el programador de redes sociales agéntico: tu agente de IA, como Claude, Claude Code o ChatGPT, prepara publicaciones con tu voz, las programa y las publica en todas tus cuentas de Instagram, TikTok, YouTube y ${MORE_NETWORKS} redes más. Tú apruebas cada post.`,
     keywords: [
       "gestor de redes sociales",
       "programar publicaciones instagram",

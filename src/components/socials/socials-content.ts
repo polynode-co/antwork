@@ -12,7 +12,8 @@
  * - Every claim about Antwork is something the product does today. Numbers
  *   that already live in code are tokens, filled in by `fill()`: {chars} and
  *   {items} from platform-rules.json, {free} and {price} from billing,
- *   {days} from MAX_SCHEDULE_DAYS. Do not type them.
+ *   {days} from MAX_SCHEDULE_DAYS, {capFree} and {capPaid} from
+ *   DAILY_POST_CAPS. Do not type them.
  * - Every claim about another product or platform carries a `source`.
  * - No reach, engagement or time-saved claims, and the AI helps: it never
  *   "writes for you".
@@ -74,8 +75,9 @@ export interface SchedulerCompare {
 
 /**
  * "How to schedule <platform> posts", answered right under the hero for the
- * page whose search is the how-to itself (LinkedIn, "schedule linkedin
- * posts"). The answer is honest that the platform schedules natively; the
+ * pages whose search is the how-to itself (LinkedIn, "schedule linkedin
+ * posts"; Instagram, "how to automate instagram posts"; X, "how to schedule
+ * a tweet"). The answer is honest that the platform schedules natively; the
  * native steps carry their `source`, the Antwork steps are what the product
  * does today.
  */
@@ -425,16 +427,16 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
   instagram: {
     brand: '#DD2A7B',
     meta: {
-      title: { en: 'Instagram Post Scheduler: Posts, Reels & Stories | Antwork', es: 'Programar publicaciones de Instagram desde ChatGPT o Claude | Antwork' },
+      title: { en: 'How to Automate Instagram Posts: Schedule Instagram Posts from AI | Antwork', es: 'Programar publicaciones de Instagram desde ChatGPT o Claude | Antwork' },
       description: {
-        en: 'Schedule Instagram posts, carousels, Reels and Stories from ChatGPT or Claude. Captions sound like your recent posts and you approve each one. Free for {free} accounts.',
+        en: 'How to automate Instagram posts: Instagram can schedule posts and Reels itself. Antwork lets ChatGPT or Claude draft posts, carousels, Reels and Stories from your recent captions, and you approve each one. Free for {free} accounts.',
         es: 'Programar publicaciones de Instagram, carruseles, Reels y Stories desde ChatGPT o Claude: los textos suenan a tus últimos posts y apruebas cada uno. Gratis para {free} cuentas.',
       },
     },
     pill: { en: 'Instagram post scheduler', es: 'Programador de posts de Instagram' },
-    h1: { en: 'Schedule Instagram posts, Reels and Stories from ChatGPT.', es: 'Programar publicaciones de Instagram desde ChatGPT o Claude.' },
+    h1: { en: 'Automate Instagram posts: schedule Instagram posts, Reels and Stories from your AI.', es: 'Programar publicaciones de Instagram desde ChatGPT o Claude.' },
     lede: {
-      en: 'Tell ChatGPT or Claude what you are posting this week. It writes captions that sound like your last ones, you tweak what you want, and your posts, carousels, Reels and Stories go out on time.',
+      en: 'To automate Instagram posts with Antwork, tell ChatGPT or Claude what you are posting this week. It drafts captions that sound like your last ones, you tweak what you want, and you schedule Instagram posts, carousels, Reels and Stories that go out on time.',
       es: 'Programar publicaciones de Instagram ya no es ir post a post: cuéntale a ChatGPT o a Claude qué vas a subir esta semana. Te propone textos que suenan como los últimos tuyos, retocas lo que quieras y tus posts, carruseles, Reels y Stories salen a su hora.',
     },
     chat: {
@@ -496,6 +498,31 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         { en: 'Facebook, TikTok and LinkedIn when you are ready', es: 'Facebook, TikTok y LinkedIn cuando quieras' },
       ],
     },
+    howTo: {
+      kicker: { en: 'How to automate Instagram posts', es: 'Cómo automatizar publicaciones de Instagram' },
+      title: { en: 'Instagram can schedule a post on its own. Here is what automating adds.', es: 'Instagram ya programa posts por sí solo. Esto es lo que añade automatizarlo.' },
+      answer: {
+        en: 'To schedule an Instagram post in Instagram itself, create a post or Reel, turn on Schedule this post under More options and pick a time up to 30 days ahead. A public account can schedule up to 25 posts a day that way, and Meta Business Suite schedules posts and stories too. Both work one post at a time, written by you. To automate Instagram posts, Antwork adds the rest: ChatGPT or Claude drafts the week from your recent captions, Stories and carousels come from the same chat, every Instagram account you connect shares one calendar, and nothing goes out until you approve it.',
+        es: 'Para programar una publicación en el propio Instagram, crea un post o un Reel, activa Programar esta publicación en Más opciones y elige una hora hasta 30 días en adelante. Una cuenta pública puede programar así hasta 25 posts al día, y Meta Business Suite también programa posts e historias. Los dos funcionan post a post, y lo escribes tú. Para automatizar publicaciones de Instagram, Antwork añade lo demás: ChatGPT o Claude redacta la semana a partir de tus últimos textos, las Stories y los carruseles salen del mismo chat, todas las cuentas de Instagram que conectas comparten un calendario y no sale nada hasta que lo apruebas.',
+      },
+      native: {
+        title: { en: 'In Instagram', es: 'En Instagram' },
+        steps: [
+          { en: 'Tap Create, then Post or Reel, pick the photo or video and tap Next.', es: 'Toca Crear, luego Publicación o Reel, elige la foto o el vídeo y toca Siguiente.' },
+          { en: 'Add the caption, tap More options and turn on Schedule this post (or reel). Pick a date and time, up to 30 days ahead.', es: 'Añade el texto, toca Más opciones y activa la programación de la publicación o del Reel. Elige fecha y hora, hasta 30 días en adelante.' },
+          { en: 'Tap Done, Back, then Schedule. Your profile menu lists them under Scheduled content.', es: 'Toca Listo, vuelve atrás y toca Programar. El menú de tu perfil los muestra en Contenido programado.' },
+        ],
+        source: { label: 'Instagram Help', href: 'https://help.instagram.com/439971288310029/' },
+      },
+      antwork: {
+        title: { en: 'From ChatGPT or Claude, with Antwork', es: 'Desde ChatGPT o Claude, con Antwork' },
+        steps: [
+          { en: 'Add Antwork to your AI app and connect each Instagram Business or Creator account once, through Instagram\'s own sign-in. No Facebook Page needed.', es: 'Añade Antwork a tu app de IA y conecta cada cuenta de Empresa o de Creador una vez, con el inicio de sesión de Instagram. No hace falta una página de Facebook.' },
+          { en: 'Share the photos or videos and ask for the week in plain words. Captions start from that account\'s recent Instagram posts.', es: 'Comparte las fotos o los vídeos y pide la semana con tus palabras. Los textos parten de los últimos posts de esa cuenta de Instagram.' },
+          { en: 'Approve each one as a post, carousel, Reel or Story. It goes out at the time you picked, up to {days} days ahead, even with your laptop closed.', es: 'Aprueba cada uno como post, carrusel, Reel o Story. Sale a la hora que elegiste, hasta con {days} días de antelación, aunque cierres el portátil.' },
+        ],
+      },
+    },
     compare: {
       line: { en: 'Using Buffer? Both connect to ChatGPT and Claude. With Antwork, captions start from your own recent posts, and you approve each one in the chat.', es: '¿Usas Buffer? Los dos se conectan a ChatGPT y Claude. Con Antwork, los textos parten de tus propios posts recientes y apruebas cada uno en el chat.' },
       href: '/compare/antwork-vs-buffer',
@@ -510,8 +537,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       {
         q: { en: 'Can you schedule Instagram posts?', es: '¿Se pueden programar publicaciones en Instagram?' },
         a: {
-          en: 'Yes. In the Instagram app you can schedule posts and Reels. Antwork schedules feed posts, carousels, Reels and Stories, drafted from ChatGPT or Claude, next to your other accounts.',
-          es: 'Sí. En la app de Instagram puedes programar publicaciones y Reels. Antwork programa publicaciones, carruseles, Reels y Stories desde ChatGPT, Claude o la web en el ordenador, junto a tus otras cuentas.',
+          en: 'Yes. A public Instagram account can schedule photos, carousels and Reels in the Instagram app, up to 30 days ahead. Antwork schedules feed posts, carousels, Reels and Stories, drafted from ChatGPT or Claude, next to your other accounts.',
+          es: 'Sí. Una cuenta pública de Instagram puede programar fotos, carruseles y Reels en la app de Instagram, hasta 30 días en adelante. Antwork programa publicaciones, carruseles, Reels y Stories desde ChatGPT, Claude o la web en el ordenador, junto a tus otras cuentas.',
         },
         source: { label: 'Instagram Help', href: 'https://help.instagram.com/439971288310029/' },
       },
@@ -521,7 +548,33 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
       {
         q: { en: 'Can I schedule Instagram Stories?', es: '¿Puedo programar Stories de Instagram?' },
-        a: { en: 'Yes. Choose Story instead of a feed post, add the photo or video, and pick a time.', es: 'Sí. Elige Story en lugar de post, añade la foto o el vídeo y elige la hora.' },
+        a: {
+          en: 'Yes. Instagram\'s in-app scheduler covers posts, carousels and Reels; Meta Business Suite and Antwork also schedule stories. In Antwork, choose Story instead of a feed post, add the photo or video, and pick a time.',
+          es: 'Sí. El programador de la app de Instagram cubre posts, carruseles y Reels; Meta Business Suite y Antwork también programan historias. En Antwork, elige Story en lugar de post, añade la foto o el vídeo y elige la hora.',
+        },
+        source: { label: 'Meta Business Help Center', href: 'https://www.facebook.com/business/help/609176706604372' },
+      },
+      {
+        q: { en: 'How many Instagram posts can I schedule?', es: '¿Cuántas publicaciones de Instagram puedo programar?' },
+        a: {
+          en: 'In the Instagram app, up to 25 posts a day, up to 30 days ahead. With Antwork, each Instagram account can publish up to {capFree} posts in any 24 hours, scheduled up to {days} days ahead.',
+          es: 'En la app de Instagram, hasta 25 publicaciones al día y hasta 30 días en adelante. Con Antwork, cada cuenta de Instagram puede publicar hasta {capFree} posts en 24 horas, programados hasta con {days} días de antelación.',
+        },
+        source: { label: 'Instagram Help', href: 'https://help.instagram.com/439971288310029/' },
+      },
+      {
+        q: { en: 'Can I automate posts for more than one Instagram account?', es: '¿Puedo automatizar publicaciones en más de una cuenta de Instagram?' },
+        a: {
+          en: 'Yes. Each Instagram account you connect is its own account on the same calendar, and one request can send an idea to several of them with a different caption for each, drafted from that account\'s own recent posts. The first {free} connected accounts are free.',
+          es: 'Sí. Cada cuenta de Instagram que conectas es una cuenta propia en el mismo calendario, y una sola petición puede llevar una idea a varias con un texto distinto para cada una, a partir de los posts recientes de esa cuenta. Las {free} primeras cuentas conectadas son gratis.',
+        },
+      },
+      {
+        q: { en: 'Is it safe to automate Instagram posts?', es: '¿Es seguro automatizar publicaciones de Instagram?' },
+        a: {
+          en: 'Antwork publishes through Instagram\'s official API, after you approve the access on Instagram\'s own sign-in. It never asks for your Instagram password, does not drive a browser, and publishes nothing you have not approved.',
+          es: 'Antwork publica por la API oficial de Instagram, después de que apruebes el acceso en el inicio de sesión de Instagram. Nunca te pide la contraseña de Instagram, no maneja un navegador y no publica nada que no hayas aprobado.',
+        },
       },
       {
         q: { en: 'Can I use trending audio on a scheduled Reel?', es: '¿Puedo usar audio en tendencia en un Reel programado?' },
@@ -547,16 +600,16 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
   x: {
     brand: '#000000',
     meta: {
-      title: { en: 'Schedule Tweets from ChatGPT or Claude | X Scheduler | Antwork', es: 'Programa tuits desde ChatGPT o Claude | Antwork' },
+      title: { en: 'How to Schedule a Tweet: Schedule Tweets from ChatGPT or Claude | Antwork', es: 'Programa tuits desde ChatGPT o Claude | Antwork' },
       description: {
-        en: 'Schedule tweets from ChatGPT or Claude. Posts sound like your recent ones, are checked against X\'s weighted {chars}-character limit, and you approve each one. Free for {free} accounts.',
+        en: 'How to schedule a tweet: X schedules posts from its own Composer. Antwork lets you schedule tweets from ChatGPT or Claude, drafted from your recent posts and checked against X\'s weighted {chars}-character limit. You approve each one. Free for {free} accounts.',
         es: 'Programa tuits desde ChatGPT o Claude. Los posts suenan como los últimos tuyos, se revisan contra el límite ponderado de {chars} caracteres de X y apruebas cada uno. Gratis para {free} cuentas.',
       },
     },
     pill: { en: 'X (Twitter) scheduler', es: 'Programador de X (Twitter)' },
-    h1: { en: 'Schedule tweets from ChatGPT or Claude, a week at a time.', es: 'Programa tuits desde ChatGPT o Claude, una semana de golpe.' },
+    h1: { en: 'How to schedule a tweet, or a week of them, from ChatGPT or Claude.', es: 'Programa tuits desde ChatGPT o Claude, una semana de golpe.' },
     lede: {
-      en: 'Tell ChatGPT or Claude what you want to say this week. It drafts posts that sound like your last ones, you tweak what you want, and they go out on X on schedule.',
+      en: 'To schedule a tweet with Antwork, tell ChatGPT or Claude what you want to say this week. It drafts posts that sound like your last ones, you tweak what you want, and you schedule tweets that go out on X on time.',
       es: 'Cuéntale a ChatGPT o a Claude qué quieres contar esta semana. Redacta posts que suenan como los últimos tuyos, retocas lo que quieras y salen en X a su hora.',
     },
     chat: {
@@ -618,6 +671,31 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         { en: 'One calendar with your other accounts', es: 'Un calendario con tus otras cuentas' },
       ],
     },
+    howTo: {
+      kicker: { en: 'How to schedule a tweet', es: 'Cómo programar un tuit' },
+      title: { en: 'X can schedule a post on its own. Here is what a scheduler adds.', es: 'X ya programa posts por sí solo. Esto es lo que añade un programador.' },
+      answer: {
+        en: 'X\'s Help Center documents scheduling from its Composer at ads.x.com: write the post, open the arrow next to Post, pick a date and time and click Schedule. That works one post at a time, written by you. Antwork adds the rest: your AI drafts the week from your recent posts on X, each post is counted the way X counts before it is scheduled, and nothing goes out until you approve it.',
+        es: 'El centro de ayuda de X explica cómo programar desde su Composer en ads.x.com: escribe el post, abre la flecha junto a Post, elige fecha y hora y pulsa Schedule. Funciona post a post, y lo escribes tú. Antwork añade lo demás: tu IA redacta la semana a partir de tus últimos posts en X, cada post se cuenta como lo cuenta X antes de programarlo y no sale nada hasta que lo apruebas.',
+      },
+      native: {
+        title: { en: 'In X', es: 'En X' },
+        steps: [
+          { en: 'Log in to ads.x.com and open the Composer tab on the left.', es: 'Entra en ads.x.com y abre la pestaña Composer, a la izquierda.' },
+          { en: 'Write the post, click the arrow next to Post and choose the date and time.', es: 'Escribe el post, pulsa la flecha junto a Post y elige fecha y hora.' },
+          { en: 'Click Schedule. The Posts tab, set to Scheduled, lists what is waiting to go out.', es: 'Pulsa Schedule. La pestaña Posts, en la vista Scheduled, muestra lo que está pendiente.' },
+        ],
+        source: { label: 'X Help', href: 'https://help.x.com/en/business-and-advertising/scheduled-tweets' },
+      },
+      antwork: {
+        title: { en: 'From ChatGPT or Claude, with Antwork', es: 'Desde ChatGPT o Claude, con Antwork' },
+        steps: [
+          { en: 'Add Antwork to your AI app and connect X once, through X\'s own sign-in.', es: 'Añade Antwork a tu app de IA y conecta X una vez, con el inicio de sesión de X.' },
+          { en: 'Ask for the posts and the times in plain words. Drafts start from your recent posts on X and are checked against X\'s weighted {chars} characters.', es: 'Pide los posts y las horas con tus palabras. Los borradores parten de tus últimos posts en X y se revisan contra los {chars} caracteres ponderados de X.' },
+          { en: 'Approve each draft. It goes out at the time you picked, up to {days} days ahead, even with your laptop closed.', es: 'Aprueba cada borrador. Sale a la hora que elegiste, hasta con {days} días de antelación, aunque cierres el portátil.' },
+        ],
+      },
+    },
     compare: {
       line: { en: 'Using Buffer? Both connect to ChatGPT and Claude. With Antwork, posts start from your own recent posts, and you approve each one in the chat.', es: '¿Usas Buffer? Los dos se conectan a ChatGPT y Claude. Con Antwork, los posts parten de tus propios posts recientes y apruebas cada uno en el chat.' },
       href: '/compare/antwork-vs-buffer',
@@ -631,7 +709,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can I schedule tweets on X for free?', es: '¿Puedo programar tuits en X gratis?' },
-        a: { en: 'Yes. X\'s own composer has a schedule option. Antwork is free for {free} accounts and adds drafting from ChatGPT or Claude.', es: 'Sí. El editor de X tiene una opción para programar. Antwork es gratis para {free} cuentas y añade la redacción desde ChatGPT o Claude.' },
+        a: { en: 'X\'s own Composer, at ads.x.com, has a schedule option. Antwork is free for {free} accounts and adds drafting from ChatGPT or Claude.', es: 'El Composer de X, en ads.x.com, tiene una opción para programar. Antwork es gratis para {free} cuentas y añade la redacción desde ChatGPT o Claude.' },
         source: { label: 'X Help', href: 'https://help.x.com/en/business-and-advertising/scheduled-tweets' },
       },
       {
@@ -642,6 +720,20 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       {
         q: { en: 'How far ahead can I schedule a tweet?', es: '¿Con cuánta antelación puedo programar un tuit?' },
         a: { en: 'Up to {days} days ahead with Antwork.', es: 'Hasta {days} días con Antwork.' },
+      },
+      {
+        q: { en: 'How many tweets can I schedule a day?', es: '¿Cuántos tuits puedo programar al día?' },
+        a: {
+          en: 'With Antwork, each X account can publish up to {capFree} posts in any 24 hours on the free plan, and {capPaid} once you pay for an account. Scheduled posts count toward it, so your AI hears the limit before it drafts.',
+          es: 'Con Antwork, cada cuenta de X puede publicar hasta {capFree} posts en 24 horas en el plan gratuito, y {capPaid} cuando pagas por una cuenta. Los posts programados cuentan, así que tu IA conoce el límite antes de redactar.',
+        },
+      },
+      {
+        q: { en: 'Can I schedule a thread?', es: '¿Puedo programar un hilo?' },
+        a: {
+          en: 'Not yet. Antwork publishes each X post on its own, with up to 4 images, a GIF or a video, not as a chain of replies. For a thread, schedule the first post and add the replies on X.',
+          es: 'Todavía no. Antwork publica cada post de X por separado, con hasta 4 imágenes, un GIF o un vídeo, no como una cadena de respuestas. Para un hilo, programa el primer post y añade las respuestas en X.',
+        },
       },
       {
         q: { en: 'Can I add images or video?', es: '¿Puedo añadir imágenes o vídeo?' },
@@ -767,15 +859,15 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     meta: {
       title: { en: 'TikTok Scheduler for ChatGPT and Claude | Antwork', es: 'Programador de TikTok para ChatGPT y Claude | Antwork' },
       description: {
-        en: 'Schedule TikTok videos from ChatGPT or Claude, up to {days} days ahead. Captions sound like your recent TikToks and you choose who sees each video. Free for {free} accounts.',
-        es: 'Programa vídeos de TikTok desde ChatGPT o Claude, hasta con {days} días. Los textos suenan como tus últimos TikToks y tú eliges quién ve cada vídeo. Gratis para {free} cuentas.',
+        en: 'Schedule TikTok videos from ChatGPT or Claude, up to {days} days ahead. Your AI drafts each caption with you, and you choose who sees each video. Free for {free} accounts.',
+        es: 'Programa vídeos de TikTok desde ChatGPT o Claude, hasta con {days} días. Tu IA prepara cada texto contigo y tú eliges quién ve cada vídeo. Gratis para {free} cuentas.',
       },
     },
     pill: { en: 'TikTok scheduler', es: 'Programador de TikTok' },
     h1: { en: 'The TikTok scheduler for ChatGPT and Claude.', es: 'El programador de TikTok para ChatGPT y Claude.' },
     lede: {
-      en: 'Tell ChatGPT or Claude what each video is about. It drafts captions that sound like your recent TikToks, you choose who can see each one, and your videos go out on schedule.',
-      es: 'Cuéntale a ChatGPT o a Claude de qué va cada vídeo. Redacta textos que suenan como tus últimos TikToks, tú eliges quién puede ver cada uno y tus vídeos salen a su hora.',
+      en: 'Tell ChatGPT or Claude what each video is about and how you write. It drafts the captions with you, you choose who can see each one, and your videos go out on schedule.',
+      es: 'Cuéntale a ChatGPT o a Claude de qué va cada vídeo y cómo escribes. Prepara los textos contigo, tú eliges quién puede ver cada uno y tus vídeos salen a su hora.',
     },
     chat: {
       from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
@@ -802,23 +894,23 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       turn: { en: 'Antwork turns one conversation with your AI into a week of videos that go out on their own.', es: 'Antwork convierte una conversación con tu IA en una semana de vídeos que salen solos.' },
     },
     how: {
-      msg: { en: 'Write captions for my three new videos. Keep them like my last ones.', es: 'Escribe los textos de mis tres vídeos nuevos. Como los últimos.' },
+      msg: { en: 'Write captions for my three new videos. Short and dry, like this one: Day 2. The legs are uneven.', es: 'Escribe los textos de mis tres vídeos nuevos. Cortos y secos, como este: Día 2. Las patas están desniveladas.' },
       draft: { en: 'Day 3 of building a desk from scrap wood. Today: the part that went wrong.', es: 'Día 3 construyendo un escritorio con madera reciclada. Hoy: lo que salió mal.' },
       steps: [
         { title: { en: 'Tell your AI what each video is about', es: 'Cuéntale a tu IA de qué va cada vídeo' }, body: { en: 'Attach the videos and a line about each. ChatGPT or Claude takes it from there.', es: 'Adjunta los vídeos y una línea sobre cada uno. ChatGPT o Claude se encarga del resto.' } },
-        { title: { en: 'Choose who sees it, approve the rest', es: 'Elige quién lo ve y aprueba el resto' }, body: { en: 'Captions start from your recent TikToks. You pick each video\'s audience from TikTok\'s own options; nothing goes out until you say so.', es: 'Los textos parten de tus últimos TikToks. Tú eliges la audiencia de cada vídeo entre las opciones de TikTok; no sale nada hasta que tú lo dices.' } },
+        { title: { en: 'Choose who sees it, approve the rest', es: 'Elige quién lo ve y aprueba el resto' }, body: { en: 'Captions start from what you tell your AI about the video and your style. You pick each video\'s audience from TikTok\'s own options; nothing goes out until you say so.', es: 'Los textos parten de lo que le cuentas a tu IA sobre el vídeo y tu estilo. Tú eliges la audiencia de cada vídeo entre las opciones de TikTok; no sale nada hasta que tú lo dices.' } },
         { title: STEP3_DEFAULT.title, body: { en: 'Pick the times, up to {days} days ahead. Videos go out from our servers, even with your laptop closed.', es: 'Elige las horas, hasta con {days} días. Los vídeos salen desde nuestros servidores, aunque cierres el portátil.' } },
       ],
     },
     voice: {
       kicker: { en: 'Sounds like you', es: 'Suena a ti' },
-      title: { en: 'Captions that sound like your recent TikToks, not like a chatbot.', es: 'Textos que suenan como tus últimos TikToks, no como un chatbot.' },
+      title: { en: 'Captions in your words, not a chatbot\'s.', es: 'Textos con tus palabras, no con las de un chatbot.' },
       body: {
-        en: 'Before it writes, your AI reads the captions on your recent TikToks: how short you keep them, how you use hashtags and emoji. You bring the video, keep the edits and have the final word.',
-        es: 'Antes de escribir, tu IA lee los textos de tus últimos TikToks: lo cortos que los dejas, cómo usas hashtags y emojis. Tú pones el vídeo, haces los cambios y tienes la última palabra.',
+        en: 'TikTok does not yet let Antwork read your past videos, so your AI starts from you: paste a few captions you like or describe how you write, how short you keep it, how you use hashtags and emoji. You bring the video, keep the edits and have the final word.',
+        es: 'TikTok todavía no deja a Antwork leer tus vídeos anteriores, así que tu IA parte de ti: pega algunos textos que te gusten o cuenta cómo escribes, lo cortos que los dejas, cómo usas hashtags y emojis. Tú pones el vídeo, haces los cambios y tienes la última palabra.',
       },
       bullet: { en: 'Works for every TikTok account you connect', es: 'Funciona con cada cuenta de TikTok que conectes' },
-      pastLabel: { en: 'Your caption, last week', es: 'Tu texto, la semana pasada' },
+      pastLabel: { en: 'A caption you pasted', es: 'Un texto que pegaste' },
       past: { en: 'Day 2. The legs are uneven. We do not talk about it.', es: 'Día 2. Las patas están desniveladas. No hablamos de ello.' },
       nextLabel: { en: 'New caption', es: 'Nuevo texto' },
       next: { en: 'Day 3. Fixed the legs. Broke the top. Progress?', es: 'Día 3. Arreglé las patas. Rompí el tablero. ¿Progreso?' },
@@ -837,7 +929,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       ],
     },
     compare: {
-      line: { en: 'Using Metricool or Buffer? With Antwork, captions start from your own recent TikToks, and you approve each video in the chat.', es: '¿Usas Metricool o Buffer? Con Antwork, los textos parten de tus propios TikToks recientes y apruebas cada vídeo en el chat.' },
+      line: { en: 'Using Metricool or Buffer? With Antwork, your AI drafts each caption with you in the chat, and you approve each video before it goes out.', es: '¿Usas Metricool o Buffer? Con Antwork, tu IA prepara cada texto contigo en el chat y apruebas cada vídeo antes de que salga.' },
       href: '/compare/antwork-vs-metricool',
       label: { en: 'Antwork vs Metricool', es: 'Antwork vs Metricool' },
     },
@@ -862,7 +954,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
       {
         q: { en: 'Does the AI make my videos?', es: '¿La IA hace mis vídeos?' },
-        a: { en: 'No. It helps with ideas and captions in the voice of your recent TikToks. You bring the video and approve the post.', es: 'No. Te ayuda con ideas y textos con la voz de tus últimos TikToks. Tú pones el vídeo y apruebas el post.' },
+        a: { en: 'No. It helps with ideas and captions, from what you tell it about each video and how you write. You bring the video and approve the post.', es: 'No. Te ayuda con ideas y textos, a partir de lo que le cuentas de cada vídeo y de cómo escribes. Tú pones el vídeo y apruebas el post.' },
       },
       FREE_FAQ({ en: 'What does it cost?', es: '¿Cuánto cuesta?' }),
     ],

@@ -11,7 +11,7 @@ import { SOCIAL_CONTENT, SOCIAL_COMMON, fill, type L } from '@/components/social
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from '@/components/socials/socials-hub-content'
 import { AUTOMATION_URL_SLUGS, hasAutomationLeafPage } from '@/lib/automation-pages'
 
-const VARS = { chars: '3,000', items: 9, images: 9, pdfSize: '100 MB', free: 2, price: 5, days: 30, platform: 'LinkedIn' }
+const VARS = { chars: '3,000', items: 9, images: 9, pdfSize: '100 MB', free: 2, price: 5, days: 30, capFree: 15, capPaid: 50, platform: 'LinkedIn' }
 
 function strings(value: unknown, out: L[] = []): L[] {
   if (value && typeof value === 'object') {
@@ -59,16 +59,41 @@ describe('socials landing copy', () => {
   // The keyword each page is built to rank for, in the three places Google
   // reads first. LinkedIn targets the scheduler search in both locales;
   // Instagram's Spanish page targets "programar publicaciones de Instagram"
-  // (590/mo in Spain, DataForSEO 2026-10).
+  // (590/mo in Spain, DataForSEO 2026-10). The English Instagram page answers
+  // "how to automate instagram posts" (8,100/mo US, KD 17) and X "how to
+  // schedule a tweet" (880/mo US, KD 6).
   it.each([
     ['linkedin', 'en', 'linkedin post scheduler'],
     ['linkedin', 'en', 'schedule linkedin posts'],
     ['linkedin', 'es', 'programar publicaciones en linkedin'],
     ['instagram', 'es', 'programar publicaciones de instagram'],
+    ['instagram', 'en', 'automate instagram posts'],
+    ['instagram', 'en', 'schedule instagram posts'],
+    ['x', 'en', 'schedule a tweet'],
   ] as const)('%s (%s) targets "%s" in title, H1 and lede', (slug, locale, keyword) => {
     const c = SOCIAL_CONTENT[slug]
     for (const l of [c.meta.title, c.h1, c.lede]) {
       expect(fill(l[locale], VARS).toLowerCase()).toContain(keyword)
+    }
+  })
+
+  // A how-to band is honest that the platform schedules natively, so its
+  // native steps always cite the platform's own help page.
+  it.each(['linkedin', 'instagram', 'x'] as const)('%s has a how-to band with sourced native steps', (slug) => {
+    const h = SOCIAL_CONTENT[slug].howTo
+    expect(h).toBeDefined()
+    expect(h!.native.source.href).toMatch(/^https:\/\//)
+    expect(h!.native.steps.length).toBeGreaterThanOrEqual(3)
+    expect(h!.antwork.steps.length).toBeGreaterThanOrEqual(3)
+  })
+
+  // Without TikTok's video.list scope (src/lib/socials/tiktok-scopes.ts)
+  // there is no TikTok post fetcher, so get_post_context returns no recent
+  // TikToks. Until that changes the page must not say the AI reads them.
+  it('tiktok does not claim the AI reads your recent TikToks', () => {
+    const text = strings(SOCIAL_CONTENT.tiktok).map((l) => `${l.en} ${l.es}`).join(' ').toLowerCase()
+    for (const banned of ['recent tiktoks', 'últimos tiktoks', 'tiktoks recientes']) {
+      expect(text).not.toContain(banned)
     }
   })
 

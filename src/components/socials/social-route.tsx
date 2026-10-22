@@ -7,6 +7,7 @@ import type { ToolLink } from '@/lib/cross-links'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
+import { DAILY_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 import { SocialPageTemplate } from './social-page-template'
 import { SocialsHubPage, type HubAgent } from './socials-hub-page'
 import { HUB } from './socials-hub-content'
@@ -20,7 +21,8 @@ import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
  * The numbers come from where they are enforced, never from the copy:
  * character and media limits from platform-rules.json (via getPlatformFacts),
  * including the per-type ones the LinkedIn formats band quotes,
- * the free allowance and price from billing, the window from the scheduler.
+ * the free allowance and price from billing, the window from the scheduler,
+ * the per-account daily caps ({capFree}, {capPaid}) from the publish guard.
  */
 function socialVars(slug: SocialSlug, locale: string) {
   const facts = getPlatformFacts(slug as never, locale === 'es' ? 'es' : 'en')
@@ -36,6 +38,8 @@ function socialVars(slug: SocialSlug, locale: string) {
       free: FREE_ACCOUNT_ALLOWANCE,
       price: ACCOUNT_PRICE_USD,
       days: MAX_SCHEDULE_DAYS,
+      capFree: DAILY_POST_CAPS.free[slug],
+      capPaid: DAILY_POST_CAPS.paid[slug],
       platform: getPlatformConfig(slug)?.name ?? slug,
     },
   }
