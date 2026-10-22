@@ -24,8 +24,9 @@ import { useTiktokCreatorInfo } from './use-tiktok-creator-info'
 import { DateTimePicker } from './date-time-picker'
 import { SuggestedTimeChips } from './suggested-time-chips'
 import { tomorrowISODate, type SuggestedTime } from '@/lib/compose/suggested-times'
-import { SocialAccount } from '@/types/database'
+import { SocialAccount, UserTag } from '@/types/database'
 import { useTranslations } from 'next-intl'
+import { InstagramTagsField } from './instagram-tags-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -126,6 +127,11 @@ interface ComposeActionsProps {
   onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }> // accountId -> config
+  /** The post's tags; Instagram people tags are edited in its options. */
+  userTags?: UserTag[]
+  onUserTagsChange?: (tags: UserTag[]) => void
+  /** The post's media, for placing Instagram tags on it. */
+  mediaUrls?: string[]
   onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig> // accountId -> config
@@ -197,6 +203,9 @@ export function ComposeActions({
   onInstagramReelConfigChange,
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs = {},
+  userTags = [],
+  onUserTagsChange,
+  mediaUrls = [],
   onInstagramFacebookPostConfigChange,
   // YouTube configuration props
   youtubeConfigs = {},
@@ -961,6 +970,16 @@ export function ComposeActions({
                               onInstagramReelConfigChange(account.id, { postToGrid: checked })
                             }
                           }}
+                        />
+                      )}
+
+                      {platform === 'instagram' && onUserTagsChange && (
+                        <InstagramTagsField
+                          userTags={userTags}
+                          onUserTagsChange={onUserTagsChange}
+                          mediaUrls={mediaUrls}
+                          publishType={publishType}
+                          disabled={isReadOnly}
                         />
                       )}
                     </div>

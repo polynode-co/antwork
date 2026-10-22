@@ -132,6 +132,9 @@ export function PostContentEditor({
     return notes.length > 0 ? notes.join(' ') : undefined
   }, [selectedPlatforms, socialAccounts, t])
 
+  // Chips are caption mentions; Instagram people tags live in its options.
+  const captionTags = userTags.filter(tag => tag.type !== 'photo_tag')
+
   /** Replace the `@query` before the cursor with `@name `. */
   const insertMention = (name: string) => {
     const textarea = textareaRef.current
@@ -173,9 +176,9 @@ export function PostContentEditor({
       >
         <div className="pt-3 pl-4 pb-4 pr-0.5 relative flex flex-col">
           {/* Mention chips bar */}
-          {userTags.length > 0 && (
+          {captionTags.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pb-2">
-              {userTags.map((tag, i) => {
+              {captionTags.map((tag, i) => {
                 const account = socialAccounts.find(a =>
                   (a.accountHandle === tag.username || a.accountName === tag.username) && a.platform === tag.platform
                 )
@@ -222,7 +225,7 @@ export function PostContentEditor({
                     @{tag.username}
                     <button
                       type="button"
-                      onClick={() => onUserTagsChange?.(userTags.filter((_, idx) => idx !== i))}
+                      onClick={() => onUserTagsChange?.(userTags.filter(other => other !== tag))}
                       className="ml-0.5 text-ink-faint hover:text-ink transition-colors"
                     >
                       <X className="w-3 h-3" />

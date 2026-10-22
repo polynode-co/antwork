@@ -377,6 +377,14 @@ export function ComposeCanvas({
     if (userTagsControlled) onUserTagsChange?.(tags)
     else setLocalUserTags(tags)
   }, [userTagsControlled, onUserTagsChange])
+  // Tags set from the options panel (Instagram people tags) come with no text
+  // edit to carry them into the saved draft, so they save on their own.
+  const setEditUserTagsAndSave = React.useCallback((tags: UserTag[]) => {
+    setEditUserTags(tags)
+    if (!userTagsControlled && draftPost) {
+      void onDraftUpdateRef.current?.({ content: { ...draftPost.content, userTags: tags } })
+    }
+  }, [setEditUserTags, userTagsControlled, draftPost])
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   // Single-account: the picker holds a 0-or-1-element array. In review mode,
@@ -1658,6 +1666,8 @@ export function ComposeCanvas({
           onInstagramReelConfigChange={onInstagramReelConfigChange}
           instagramFacebookPostConfigs={instagramFacebookPostConfigs}
           onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
+          userTags={editUserTags}
+          onUserTagsChange={setEditUserTagsAndSave}
           youtubeConfigs={youtubeConfigs}
           onYoutubeConfigChange={onYoutubeConfigChange}
           isReadOnly={isReadOnly}
@@ -1817,6 +1827,8 @@ export function ComposeCanvas({
                   onInstagramReelConfigChange={onInstagramReelConfigChange}
                   instagramFacebookPostConfigs={instagramFacebookPostConfigs}
                   onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
+                  userTags={editUserTags}
+                  onUserTagsChange={setEditUserTagsAndSave}
                   youtubeConfigs={youtubeConfigs}
                   onYoutubeConfigChange={onYoutubeConfigChange}
                   isReadOnly={isReadOnly}

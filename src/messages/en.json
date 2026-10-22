@@ -3930,7 +3930,20 @@
       "tiktokPostingAs": "Posting to TikTok as {nickname}",
       "linkOptional": "Destination link (optional)",
       "pinLinkPlaceholder": "https://yoursite.com/page",
-      "pinLinkInvalid": "Enter a full web address starting with https://"
+      "pinLinkInvalid": "Enter a full web address starting with https://",
+      "instagramTags": {
+        "label": "Tag people",
+        "placeholder": "instagram_username",
+        "add": "Tag",
+        "clickToTag": "Click the photo where the person is to tag them.",
+        "hintPhoto": "Tags sit on the photo. Tagged accounts must be public.",
+        "hintReel": "A reel takes names, not positions. Tagged accounts must be public.",
+        "hintStoryVideo": "A video story takes names, not positions. Tagged accounts must be public.",
+        "needsMedia": "Add a photo or video to tag people on it.",
+        "photoN": "Photo {n}",
+        "invalid": "That isn't an Instagram username.",
+        "remove": "Remove @{username}"
+      }
     },
     "sidebar": {
       "preview": "Preview",
