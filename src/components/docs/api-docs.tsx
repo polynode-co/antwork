@@ -6,7 +6,8 @@ import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { DocsPageLayout, type DocsMetaChip, type DocsSection } from '@/components/docs/docs-page-layout'
 import type { CodeSample } from '@/components/docs/code-tabs'
-import { PLATFORM_OPTIONS } from '@/lib/platforms/common/platform-options'
+import { isPublicApiPlatform } from '@/lib/platforms/common/platform-options'
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import type { DocsMethod } from '@/lib/docs-surfaces'
 
@@ -15,8 +16,8 @@ import type { DocsMethod } from '@/lib/docs-surfaces'
  *
  * The API used to be one page; it is one page per topic now, and these are the
  * parts every one of them would otherwise copy: the base URL, the metadata and
- * breadcrumb JSON-LD, the "LinkedIn and X" phrase built from the platforms the
- * create route actually gates on, and the request samples.
+ * breadcrumb JSON-LD, the platform list built from the platforms the create
+ * route accepts, and the request samples.
  *
  * Every number on these pages is still imported from the constant the server
  * enforces, in the page that shows it. Request and response bodies are literal
@@ -51,10 +52,10 @@ export async function docsPageMetadata(
   })
 }
 
-/** "LinkedIn and X", from the platforms the create route accepts. */
+/** "X, LinkedIn, … and Bluesky", from the platforms the create route accepts. */
 export function apiPlatformList(locale: string): string {
   const t = createTranslator(getMessages(locale), 'docsApi')
-  const names = Object.keys(PLATFORM_OPTIONS).map(getPlatformDisplayName)
+  const names = Object.keys(PLATFORM_TEXT_LIMITS).filter(isPublicApiPlatform).map(getPlatformDisplayName)
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t('platformsAnd')} ${names.at(-1)}` : names.join('')
 }
 

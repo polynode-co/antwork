@@ -8,9 +8,10 @@ import {
   isBeyondScheduleHorizon,
   resolveTargets,
   MAX_SCHEDULE_DAYS,
+  type CreatePostsResult,
   type ResolvedTarget,
 } from '@/lib/posts/create-posts';
-import { isPublicApiPlatform, mapPlatformOptions } from '@/lib/platforms/common/platform-options';
+import { mapPlatformOptions } from '@/lib/api-v1/options';
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp, FieldPath } from 'firebase-admin/firestore';
@@ -28,6 +29,10 @@ import {
   hashRequestBody,
   releaseIdempotent,
 } from '@/lib/api-v1/idempotency';
+import { postReadiness, postResultLinks, type PostReadiness } from '@/lib/api-v1/post-result';
+import { createDraftContext, validateBoardChoice } from '@/lib/posts/draft-input';
+import { loadDraftAccounts } from '@/lib/posts/draft-entries';
+import { createCachedLookups } from '@/lib/posts/post-readiness';
 
 /**
  * `POST /api/v1/posts` — create one post per target account.
@@ -53,6 +58,97 @@ import {
  */
 
 type Body = Record<string, unknown>;
+
+/** One target's line in the answer, in caller order. */
+interface PostResultRow {
+  object: 'post_result';
+  id: string | null;
+  accountId: string | null;
+  platform: string | null;
+  status: 'accepted' | 'rejected' | 'failed';
+  reason: string | null;
+  message: string | null;
+  readiness: PostReadiness | null;
+  editUrl: string | null;
+  settingsUrl: string | null;
+}
+
+/** What `postReadiness` needs about a created post, beside its id. */
+type ReadinessSource = { platform: string; accountId: string; text: string; mediaUrls: string[]; platformMetadata: unknown; userTags?: unknown };
+
+const rejectedRow = (accountId: string | null, platform: string | null, reason: string, message: string): PostResultRow => ({
+  object: 'post_result',
+  id: null,
+  accountId,
+  platform,
+  status: 'rejected',
+  reason,
+  message,
+  readiness: null,
+  editUrl: null,
+  settingsUrl: null,
+});
+
+/** A `createPosts` target as a `post_result`, with what it still needs and its composer links. */
+async function resultRow(
+  p: CreatePostsResult['posts'][number],
+  workspaceId: string,
+  source: ReadinessSource | null,
+  lookups: ReturnType<typeof createCachedLookups>,
+): Promise<PostResultRow> {
+  const id = p.postId ?? null;
+  const readiness =
+    id && source ? await postReadiness({ ...source, postId: id, workspaceId, lookups }) : null;
+  return {
+    object: 'post_result',
+    id,
+    accountId: p.accountId,
+    platform: p.platform,
+    // `accepted` — written, and a Cloud Task exists (or it is a draft).
+    // `rejected` — refused before anything was written.
+    // `failed` — written, but could not be dispatched.
+    //
+    // Internally the first is `queued`, but a draft is queued for nothing,
+    // and an integrator reading `queued` on one assumes it will publish.
+    status: p.status === 'queued' ? 'accepted' : p.status,
+    reason: p.reason ?? null,
+    message: p.error ?? null,
+    readiness,
+    ...(id ? postResultLinks(workspaceId, id) : { editUrl: null, settingsUrl: null }),
+  };
+}
+
+/**
+ * The batch answer. Nothing accepted is a 400 that still carries the array,
+ * because the reason is on each target and a bare error would throw it away.
+ * When no account could be bound at all the answer is about the accounts, as
+ * it always was; otherwise it is the first bound target's reason.
+ */
+function batchAnswer(rows: PostResultRow[], campaignId: string | null, param: 'accounts' | 'posts') {
+  const body202 = { object: 'post_batch' as const, campaignId, posts: rows };
+  if (rows.some(r => r.status === 'accepted')) return { status: 202, body: body202 };
+  const unresolvedOnly = rows.every(r => r.status === 'rejected' && r.reason === 'account_unresolved');
+  const first = rows.find(r => r.reason !== 'account_unresolved');
+  return {
+    status: 400,
+    body: {
+      error: unresolvedOnly
+        ? {
+            type: 'invalid_request_error',
+            code: 'account_unresolved',
+            message: 'None of these accounts can be posted to through the API.',
+            param,
+          }
+        : {
+            type: 'invalid_request_error',
+            code: first?.reason ?? 'no_targets_accepted',
+            message: first?.message ?? 'No target account accepted this post.',
+            param,
+          },
+      ...body202,
+    },
+  };
+}
 
 export async function POST(request: NextRequest) {
   let ownerId: string | undefined;
@@ -239,187 +335,118 @@ export async function POST(request: NextRequest) {
     if (!workspace.ok) {
       return apiError(400, 'invalid_request_error', workspace.code, workspace.message, 'workspaceId');
     }
+    const workspaceId = workspace.workspaceId;
+    const requestedCampaign = typeof body.campaignId === 'string' && body.campaignId ? body.campaignId : undefined;
+    // One set of library reads for every readiness check in this request.
+    const lookups = createCachedLookups();
 
     // Resolved here rather than inside `createPosts`, because `options` cannot
     // be validated without knowing each target's platform. The map is handed
     // down so the batch read happens once.
-    const resolved = await resolveTargets(accounts, workspace.workspaceId);
+    const resolved = await resolveTargets(accounts, workspaceId);
     const targetList: ResolvedTarget[] = accounts
       .map(ref => resolved.get(ref))
       .filter((t): t is ResolvedTarget => !!t);
 
-    // A connected account on a platform the API does not publish to yet is
-    // refused per target, before anything else. `PLATFORM_OPTIONS` is the
-    // list: a platform is on the API when it is there, because that is where
-    // its settings are accepted. TikTok cannot publish without a privacy
-    // level, which the API has no way to take, so letting it through meant a
-    // `202` for a post that was certain to fail hours later.
-    const unavailable = accounts.filter(ref => {
-      const platform = resolved.get(ref)?.platform;
-      return !!platform && !isPublicApiPlatform(platform);
-    });
-    const unavailableByRef = new Map(
-      unavailable.map(ref => {
-        const target = resolved.get(ref)!;
-        return [ref, {
-          object: 'post_result' as const,
-          id: null,
-          accountId: target.accountId,
-          platform: target.platform,
-          status: 'rejected' as const,
-          reason: 'platform_not_available' as const,
-          message: `${target.platform} is not available through the API yet`,
-        }] as const;
-      }),
-    );
-    // Everything else goes to `createPosts`, which refuses an id that is not a
-    // connected account in this workspace (`requireResolvedAccount`), drafts
-    // included: an API caller named that account, and a post written with
-    // `accountId: null` could never publish.
-    const candidates = accounts.filter(ref => !unavailableByRef.has(ref));
-
-    if (candidates.length === 0) {
-      return NextResponse.json(
-        {
-          error: {
-            type: 'invalid_request_error',
-            code: 'platform_not_available',
-            message: 'None of these accounts are on a platform the API publishes to yet.',
-            param: 'accounts',
-          },
-          object: 'post_batch',
-          campaignId: null,
-          posts: accounts.map(ref => unavailableByRef.get(ref)),
-        },
-        { status: 400, headers },
-      );
-    }
-
+    // Every platform is on the API. TikTok's settings are the owner's to
+    // choose, so `options.tiktok` is refused (`tiktok_settings_need_the_creator`)
+    // and a TikTok post can only be a draft until they do: `createPosts`
+    // refuses a TikTok publish without an audience (`tiktok_privacy_required`).
     const options = mapPlatformOptions(body.options, targetList);
     if (options.errors.length > 0) {
       return apiError(
         400,
         'invalid_request_error',
-        'invalid_option',
+        options.errors.find(e => e.code)?.code ?? 'invalid_option',
         options.errors.map(e => `${e.param}: ${e.message}`).join('; '),
         options.errors[0].param,
       );
     }
+
+    // A Pinterest board must be one of the account's own, checked against
+    // Pinterest before anything is written. A wrong one fails that target
+    // alone (`unknown_pinterest_board`).
+    const refusedByRef = new Map<string, PostResultRow>();
+    const boardTargets = targetList.filter(
+      t => t.platform === 'pinterest' && t.accountId && options.platformMetadata[t.accountId]?.boardId,
+    );
+    if (boardTargets.length) {
+      const ctx = createDraftContext(workspaceId);
+      const docs = await loadDraftAccounts(boardTargets.map(t => t.accountId!));
+      for (const target of boardTargets) {
+        const account = docs.get(target.accountId!);
+        const boardId = String(options.platformMetadata[target.accountId!].boardId);
+        const problem = account ? await validateBoardChoice(ctx, account, boardId) : null;
+        if (problem) {
+          refusedByRef.set(
+            target.ref,
+            rejectedRow(target.accountId, target.platform, 'unknown_pinterest_board', `'${boardId}' is not a board on this Pinterest account.`),
+          );
+        }
+      }
+    }
+    // Everything else goes to `createPosts`, which refuses an id that is not a
+    // connected account in this workspace (`requireResolvedAccount`), drafts
+    // included: an API caller named that account, and a post written with
+    // `accountId: null` could never publish.
+    const candidates = accounts.filter(ref => !refusedByRef.has(ref));
 
     // Idempotency starts HERE, immediately before the only thing that writes.
     // Everything above is validation: deterministic, side-effect free, and
     // cheap to repeat. Recording those outcomes would mean a caller who fixed
     // their key rotation still could not retry a request that never created
     // anything. What must never happen twice is the create.
-    const idempotencyKey =
-      request.headers.get('idempotency-key') ?? request.headers.get('x-request-id');
+    const idem = await idempotencyGate(request, ownerId, body, headers);
+    if (idem.response) return idem.response;
+    idempotencyDocId = idem.docId;
 
-    if (idempotencyKey) {
-      const outcome = await beginIdempotent(ownerId, idempotencyKey, hashRequestBody(body));
+    const result: CreatePostsResult | null = candidates.length
+      ? await createPosts({
+          ownerId,
+          workspaceId,
+          targets: candidates,
+          requireResolvedAccount: true,
+          content: { text, mediaUrls },
+          texts,
+          scheduledDate,
+          isDraft,
+          publishNow,
+          status: isDraft ? 'draft' : 'scheduled',
+          platformMetadata: Object.keys(options.platformMetadata).length ? options.platformMetadata : undefined,
+          campaignId: requestedCampaign,
+          createdVia: 'api',
+          surface: 'api_create',
+          resolved,
+        })
+      : null;
 
-      if (outcome.kind === 'replay') {
-        return NextResponse.json(outcome.response.body, {
-          status: outcome.response.status,
-          headers,
-        });
-      }
-      if (outcome.kind === 'in_flight') {
-        return apiError(
-          409,
-          'invalid_request_error',
-          'idempotency_in_flight',
-          'A request with this Idempotency-Key is still being processed. Retry shortly.',
-          undefined,
-          headers,
-        );
-      }
-      if (outcome.kind === 'mismatch') {
-        return apiError(
-          422,
-          'invalid_request_error',
-          'idempotency_key_reused',
-          'This Idempotency-Key was already used for a different request body.',
-          'Idempotency-Key',
-          headers,
-        );
-      }
-      idempotencyDocId = outcome.docId;
-    }
-
-    const result = await createPosts({
-      ownerId,
-      workspaceId: workspace.workspaceId,
-      targets: candidates,
-      requireResolvedAccount: true,
-      content: { text, mediaUrls },
-      texts,
-      scheduledDate,
-      isDraft,
-      publishNow,
-      status: isDraft ? 'draft' : 'scheduled',
-      platformMetadata: Object.keys(options.platformMetadata).length ? options.platformMetadata : undefined,
-      campaignId: typeof body.campaignId === 'string' && body.campaignId ? body.campaignId : undefined,
-      createdVia: 'api',
-      surface: 'api_create',
-      resolved,
-    });
-
-    const posts = result.posts.map(p => ({
-      object: 'post_result' as const,
-      id: p.postId ?? null,
-      accountId: p.accountId,
-      platform: p.platform,
-      // `accepted` — written, and a Cloud Task exists (or it is a draft).
-      // `rejected` — refused before anything was written.
-      // `failed` — written, but could not be dispatched.
-      //
-      // Internally the first is `queued`, but a draft is queued for nothing,
-      // and an integrator reading `queued` on one assumes it will publish.
-      status: p.status === 'queued' ? ('accepted' as const) : p.status,
-      reason: p.reason ?? null,
-      message: p.error ?? null,
-    }));
-
+    const created = [...(result?.posts ?? [])];
     // Caller order, refusals included, so the array lines up with `accounts`.
-    const ordered = accounts.map(ref => unavailableByRef.get(ref) ?? posts.shift()).filter(Boolean);
-
-    const body202 = {
-      object: 'post_batch' as const,
-      campaignId: result.campaignId ?? null,
-      posts: ordered,
-    };
-
-    // Nothing was accepted. The array still ships, because the reason is on
-    // each target and a bare error would throw it away.
-    // When no account could be bound at all the answer is about the accounts,
-    // as it always was; otherwise it is the first bound target's reason.
-    const unresolvedOnly = result.posts.every(p => p.status === 'rejected' && p.reason === 'account_unresolved');
-    const first = result.posts.find(p => p.status !== 'queued' && p.reason !== 'account_unresolved');
-    const answer =
-      result.queued.length === 0
-        ? {
-            status: 400,
-            body: {
-              error: unresolvedOnly
-                ? {
-                    type: 'invalid_request_error',
-                    code: 'account_unresolved',
-                    message: 'None of these accounts can be posted to through the API.',
-                    param: 'accounts',
-                  }
-                : {
-                    type: 'invalid_request_error',
-                    code: first?.reason ?? 'no_targets_accepted',
-                    message: first?.error ?? 'No target account accepted this post.',
-                    param: 'accounts',
-                  },
-              ...body202,
-            },
-          }
-        : { status: 202, body: body202 };
+    const rows: PostResultRow[] = [];
+    for (const ref of accounts) {
+      const refused = refusedByRef.get(ref);
+      if (refused) {
+        rows.push(refused);
+        continue;
+      }
+      const p = created.shift();
+      if (!p) continue;
+      const source =
+        p.accountId && p.platform
+          ? {
+              platform: p.platform,
+              accountId: p.accountId,
+              text: texts?.[ref] ?? text,
+              mediaUrls,
+              platformMetadata: options.platformMetadata,
+            }
+          : null;
+      rows.push(await resultRow(p, workspaceId, source, lookups));
+    }
 
     // Recorded even when it is the 400: the posts were created or refused, and
     // a retry must get the same answer rather than trying again.
+    const answer = batchAnswer(rows, result?.campaignId ?? null, 'accounts');
     if (idempotencyDocId) await completeIdempotent(idempotencyDocId, answer);
 
     return NextResponse.json(answer.body, { status: answer.status, headers });
@@ -429,6 +456,53 @@ export async function POST(request: NextRequest) {
     if (idempotencyDocId) await releaseIdempotent(idempotencyDocId);
     return apiServerError(error, 'api.v1.posts.create', ownerId);
   }
+}
+
+/**
+ * The Idempotency-Key check, run immediately before the first write: a replay
+ * or a conflict answers here, otherwise the key's record is opened.
+ */
+async function idempotencyGate(
+  request: NextRequest,
+  ownerId: string,
+  body: Body,
+  headers: Record<string, string>,
+): Promise<{ response?: NextResponse; docId?: string }> {
+  const idempotencyKey =
+    request.headers.get('idempotency-key') ?? request.headers.get('x-request-id');
+  if (!idempotencyKey) return {};
+
+  const outcome = await beginIdempotent(ownerId, idempotencyKey, hashRequestBody(body));
+  if (outcome.kind === 'replay') {
+    return {
+      response: NextResponse.json(outcome.response.body, { status: outcome.response.status, headers }),
+    };
+  }
+  if (outcome.kind === 'in_flight') {
+    return {
+      response: apiError(
+        409,
+        'invalid_request_error',
+        'idempotency_in_flight',
+        'A request with this Idempotency-Key is still being processed. Retry shortly.',
+        undefined,
+        headers,
+      ),
+    };
+  }
+  if (outcome.kind === 'mismatch') {
+    return {
+      response: apiError(
+        422,
+        'invalid_request_error',
+        'idempotency_key_reused',
+        'This Idempotency-Key was already used for a different request body.',
+        'Idempotency-Key',
+        headers,
+      ),
+    };
+  }
+  return { docId: outcome.docId };
 }
 
 /**

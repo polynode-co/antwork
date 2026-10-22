@@ -98,11 +98,8 @@ const absent = (reason: string, decision: string): SurfaceState => ({
   decision,
 })
 
-/** The REST API publishes only where `PLATFORM_OPTIONS` lists the platform. */
-const NOT_AN_API_PLATFORM = (name: string) =>
-  missing(
-    `${name} is not in PLATFORM_OPTIONS, so POST /api/v1/posts refuses it (platform_not_available); /developers lists it as "Not yet".`,
-  )
+/** Settings on the API: the composer's `postSettings` table, through `normalizePlatformOptions`. */
+const API_OPTIONS_NOTE = '`options.<platform>` or `posts[].options`, checked against the `postSettings` table the composer and MCP read.'
 
 const COMMENTING_DECISION = 'CLAUDE.md "Do NOT reintroduce": commenting (/api/posts/comment, first comments)'
 const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
@@ -163,7 +160,10 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Character-limit and required-media feedback before sending',
     web: ok('src/components/workspace/compose/validation-bar.tsx'),
     mcp: okNote('`overLimit`, `mediaRequired` on the draft result.', 'create_post', 'create_campaign'),
-    api: okNote('Refused per target, with a reason.', 'POST /api/v1/posts'),
+    api: okNote(
+      'Refused per target, with a reason; each created post carries `readiness` (characters, `mediaRequired`, `settingsRequired`, `publishBlocker`) from assessPost.',
+      'POST /api/v1/posts',
+    ),
   },
   {
     id: 'drafting_context',
@@ -182,7 +182,10 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Hand off to the web composer (edit, media, settings links)',
     web: okNote('The composer itself; `?focus=` opens a panel.', COMPOSE),
     mcp: okNote('`editUrl` / `mediaUrl` / `settingsUrl` on every post result.', 'create_post', 'get_post'),
-    api: missing('serializePost carries no editUrl; a developer cannot send a user to fix a post.'),
+    api: okNote(
+      '`editUrl` / `settingsUrl` on each created `post_result`. Not yet on GET /api/v1/posts/{id} (serializePost), plan A1.',
+      'POST /api/v1/posts',
+    ),
   },
   {
     id: 'embedded_ui',
@@ -490,9 +493,9 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish to TikTok',
     web: ok('POST /api/posts/create'),
     mcp: okNote('Drafts over MCP; the privacy level is set by the user at `settingsUrl` before it can send.', 'create_post'),
-    api: absent(
-      'TikTok cannot publish without a privacy level the creator picks per post, which the API has no way to take, so it is not an API platform.',
-      'isPublicApiPlatform / PLATFORM_OPTIONS in src/lib/platforms/common/platform-options.ts; comment in src/app/api/v1/posts/route.ts',
+    api: okNote(
+      'As on MCP: a draft, which the owner sends once they pick the audience at `settingsUrl`. A publish or schedule without one is refused (`tiktok_privacy_required`).',
+      'POST /api/v1/posts',
     ),
   },
   {
@@ -501,7 +504,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish to Instagram',
     web: ok('POST /api/posts/create'),
     mcp: ok('create_post'),
-    api: NOT_AN_API_PLATFORM('Instagram'),
+    api: ok('POST /api/v1/posts'),
   },
   {
     id: 'publish_facebook',
@@ -509,7 +512,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish to Facebook',
     web: ok('POST /api/posts/create'),
     mcp: ok('create_post'),
-    api: NOT_AN_API_PLATFORM('Facebook'),
+    api: ok('POST /api/v1/posts'),
   },
   {
     id: 'publish_threads',
@@ -517,7 +520,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish to Threads',
     web: ok('POST /api/posts/create'),
     mcp: ok('create_post'),
-    api: NOT_AN_API_PLATFORM('Threads'),
+    api: ok('POST /api/v1/posts'),
   },
   {
     id: 'publish_youtube',
@@ -525,7 +528,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish to YouTube',
     web: ok('POST /api/posts/create'),
     mcp: ok('create_post'),
-    api: NOT_AN_API_PLATFORM('YouTube'),
+    api: ok('POST /api/v1/posts'),
   },
   {
     id: 'publish_pinterest',
@@ -533,7 +536,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish to Pinterest',
     web: ok('POST /api/posts/create'),
     mcp: ok('create_post'),
-    api: NOT_AN_API_PLATFORM('Pinterest'),
+    api: ok('POST /api/v1/posts'),
   },
   {
     id: 'publish_bluesky',
@@ -541,7 +544,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish to Bluesky',
     web: ok('POST /api/posts/create'),
     mcp: ok('create_post'),
-    api: NOT_AN_API_PLATFORM('Bluesky'),
+    api: ok('POST /api/v1/posts'),
   },
   {
     id: 'pinterest_board_pick',
@@ -549,7 +552,10 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Pick the Pinterest board',
     web: ok('GET /api/socials/pinterest/boards', COMPOSE_ACTIONS),
     mcp: okNote('Boards come in get_post_context; `pinterest_board_id` on the draft.', 'get_post_context', 'create_post'),
-    api: missing('Follows from Pinterest not being an API platform.'),
+    api: okNote(
+      "`boardId` in the Pinterest options, checked against the account's boards (`unknown_pinterest_board`). No boards read on the API yet (plan A1, GET /api/v1/accounts/{id}).",
+      'POST /api/v1/posts',
+    ),
   },
   {
     id: 'pinterest_board_create',
@@ -557,7 +563,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Create a Pinterest board',
     web: ok('POST /api/socials/pinterest/boards/create', COMPOSE_ACTIONS),
     mcp: okNote('`platform_options.newBoardName`.', 'update_post'),
-    api: missing('Follows from Pinterest not being an API platform.'),
+    api: missing('An edit-time action (`newBoardName`, refused on create as on MCP); it comes with PATCH /api/v1/posts/{id} (plan A4).'),
   },
   {
     id: 'linkedin_company_tags',
@@ -565,7 +571,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Tag a LinkedIn company page',
     web: ok('GET /api/socials/linkedin/companies', 'src/components/workspace/compose/mention-autocomplete.tsx'),
     mcp: okNote('`user_tags: [{company}]`, at creation only: update_post cannot change tags.', 'create_post'),
-    api: missing('LinkedIn is an API platform, but POST /api/v1/posts takes no user tags, so an @Company stays plain text.'),
+    api: missing('POST /api/v1/posts takes no user tags yet, so an @Company stays plain text.'),
   },
   {
     id: 'instagram_tags',
@@ -573,7 +579,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Tag people on Instagram media',
     web: ok('src/components/workspace/compose/instagram-tags-field.tsx'),
     mcp: okNote('`user_tags: [{username, platform: "instagram", …}]`, at creation only.', 'create_post'),
-    api: missing('Follows from Instagram not being an API platform.'),
+    api: missing('Instagram is an API platform, but POST /api/v1/posts takes no user tags yet.'),
   },
   {
     id: 'tiktok_settings',
@@ -585,8 +591,8 @@ export const CAPABILITIES: readonly Capability[] = [
       'agent-service/app/mcp/platform_options.py module docstring',
     ),
     api: absent(
-      'The API cannot take a TikTok privacy level, so TikTok is not an API platform.',
-      'isPublicApiPlatform in src/lib/platforms/common/platform-options.ts',
+      "TikTok requires the account owner to choose each post's audience and interaction settings; a server key choosing them breaks that rule as a model would on MCP. `options.tiktok` is refused (`tiktok_settings_need_the_creator`) and the owner sets them at the post's `settingsUrl`. API callers setting the audience (phase B) is not offered.",
+      'API parity plan, TikTok phase A only (Iker, 2026-10-22); normalizePlatformOptions in src/lib/posts/draft-input.ts',
     ),
   },
   {
@@ -595,7 +601,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'YouTube settings (privacy, title, category, made for kids)',
     web: ok(COMPOSE_SIDEBAR),
     mcp: ok('create_post', 'update_post'),
-    api: missing('Follows from YouTube not being an API platform.'),
+    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
   },
   {
     id: 'meta_publish_type',
@@ -603,7 +609,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Instagram / Facebook story vs feed, Instagram post-to-grid',
     web: ok(COMPOSE_SIDEBAR),
     mcp: ok('create_post', 'update_post'),
-    api: missing('Follows from Instagram and Facebook not being API platforms.'),
+    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
   },
   {
     id: 'pinterest_pin_settings',
@@ -611,7 +617,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Pinterest pin title and destination link',
     web: ok(COMPOSE_SIDEBAR),
     mcp: ok('create_post', 'update_post'),
-    api: missing('Follows from Pinterest not being an API platform.'),
+    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
   },
 
   // ── Limits ──────────────────────────────────────────────────────────────

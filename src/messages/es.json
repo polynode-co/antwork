@@ -9532,11 +9532,11 @@
   "docsApi": {
     "meta": {
       "title": "API REST",
-      "description": "Publica en tus cuentas de LinkedIn y X desde tu propio servidor con una clave de API. Crea, programa, consulta, lista y elimina publicaciones, y lista las cuentas conectadas."
+      "description": "Publica en tus cuentas de las nueve redes que admite Antwork desde tu propio servidor con una clave de API. Crea, programa, consulta, lista y elimina publicaciones, y lista las cuentas conectadas."
     },
     "hero": {
       "title": "API REST",
-      "subtitle": "Crea, programa y sigue publicaciones en tus cuentas conectadas de LinkedIn y X desde un servidor, con una clave de API. Cinco endpoints: crear, consultar, listar y eliminar publicaciones, y listar cuentas.",
+      "subtitle": "Crea, programa y sigue publicaciones en tus cuentas conectadas, en las nueve redes que admite Antwork, desde un servidor, con una clave de API. Cinco endpoints: crear, consultar, listar y eliminar publicaciones, y listar cuentas.",
       "docsCrumb": "Documentación",
       "copy": "Copiar",
       "copied": "Copiado"
@@ -9594,11 +9594,13 @@
         "media": "URLs de medios de Antwork, no cualquiera. Un archivo tiene que estar en tu biblioteca antes de adjuntarlo; una URL externa se rechaza con `media_not_hosted` en lugar de aceptarse y fallar al publicar. Todavía no se pueden subir archivos por la API.",
         "scheduledFor": "Hora ISO 8601 de publicación, como máximo a {days} días. Omítela para publicar de inmediato.",
         "draft": "`true` crea un borrador y no envía nada, y solo necesita el permiso `write`. Cualquier otro valor crea una publicación que se enviará, lo que necesita `publish`.",
-        "options": "Ajustes específicos de cada plataforma, indexados por plataforma. Consulta Opciones por plataforma.",
+        "options": "Ajustes específicos de cada plataforma, indexados por plataforma (`options.youtube.title`). Consulta Opciones por plataforma.",
         "workspaceId": "El espacio de trabajo desde el que publicar. Solo es obligatorio si tienes más de un espacio de trabajo: sin él la petición se rechaza con `workspace_required`. Todas las cuentas deben pertenecer a él.",
         "campaignId": "Agrupa las publicaciones bajo un id. Se asigna solo cuando se acepta más de una cuenta; pasa un id existente para añadir estas publicaciones a ese grupo."
       },
-      "platformCallout": "La API publica en cuentas de {platforms}. Una cuenta de cualquier otra plataforma se rechaza por separado con `platform_not_available`, y el resto de la petición sigue adelante. `GET /api/v1/accounts` lista todas las cuentas conectadas, así que comprueba `platform` antes de enviar."
+      "platformCallout": "La API publica en cuentas de {platforms}. TikTok pide que el dueño de la cuenta elija la audiencia de cada publicación, así que una publicación de TikTok se puede crear como borrador (`draft: true`), y publicarla o programarla se rechaza con `tiktok_privacy_required` hasta que el dueño elige la audiencia en Antwork, en el `settingsUrl` del borrador. `platform_not_available` ya no se devuelve.",
+      "readinessTitle": "Qué le falta a una publicación",
+      "readinessBody": "La entrada de cada publicación creada lleva `readiness` y dos enlaces al editor de Antwork. `readiness.publishBlocker` es el motivo por el que se rechazaría publicarla ahora mismo (en un borrador: `media_required`, `tiktok_privacy_required`, `pinterest_board_required`, etc.), o `null`. `mediaRequired`, `settingsRequired`, `overLimit`, `characterCount` y `characterLimit` explican por qué. `editUrl` abre la publicación en el editor y `settingsUrl` abre sus ajustes, para lo que solo puede hacer una persona, como elegir la audiencia de TikTok. Una entrada rechazada tiene los tres a `null`."
     },
     "poll": {
       "title": "Consultar una publicación",
@@ -9620,11 +9622,11 @@
       "intro": "La primera llamada de cualquier integración, porque crear una publicación requiere ids de cuenta y no hay otra forma de conocerlos.",
       "filterBody": "Filtra con `?workspaceId=` o `?platform=`.",
       "healthCallout": "Conviene mirar `tokenHealth` antes de publicar. Una conexión que necesita reautorizarse falla en el momento de publicar, que puede ser días después de la petición que la programó.",
-      "platformNote": "La lista incluye todas las cuentas conectadas, también de plataformas en las que la API aún no puede publicar. Solo las cuentas de {platforms} sirven en `accounts` al crear una publicación."
+      "platformNote": "La lista incluye todas las cuentas conectadas, y cualquiera sirve para crear una publicación: la API publica en {platforms}."
     },
     "options": {
       "title": "Opciones por plataforma",
-      "intro": "Todo lo específico de una plataforma va en `options`, indexado por plataforma y aplicado a todas las cuentas de esa plataforma en la petición. Solo las plataformas de esta tabla aceptan opciones por la API.",
+      "intro": "Todo lo específico de una plataforma va en `options`, indexado por plataforma y aplicado a todas las cuentas de esa plataforma en la petición. Son los ajustes que ofrece el editor de Antwork, con los mismos valores y límites. Los ajustes de TikTok los elige el dueño de la cuenta en Antwork, así que cualquier `options.tiktok` se rechaza con `tiktok_settings_need_the_creator`.",
       "none": "no acepta opciones",
       "headers": {
         "name": "Plataforma",
@@ -9690,7 +9692,6 @@
         "scheduled_for_too_far": "`400` — `scheduledFor` supera el horizonte de programación.",
         "workspace_required": "`400` — tienes varios espacios de trabajo y no enviaste `workspaceId`.",
         "workspace_not_found": "`400` — `workspaceId` no es un espacio de trabajo tuyo.",
-        "invalid_option": "`400` — una clave de `options` es desconocida, tiene un tipo incorrecto o es de una plataforma que no está en la petición.",
         "no_targets_accepted": "`400` — no se aceptó ninguna cuenta y ninguna dio un motivo más concreto.",
         "invalid_status": "`400` — el filtro `status` no es uno de los cuatro estados.",
         "invalid_limit": "`400` — `limit` no es un número entero dentro del rango.",
@@ -9706,7 +9707,7 @@
       "reasonsBody": "El `reason` de una entrada `rejected` o `failed` en la respuesta de creación.",
       "reasons": {
         "account_unresolved": "El id no es una cuenta conectada en este espacio de trabajo.",
-        "platform_not_available": "La cuenta es de una plataforma en la que la API aún no publica.",
+        "platform_not_available": "Obsoleto y ya no se devuelve: todas las plataformas que admite Antwork están en la API. Se mantiene para que las integraciones que lo comprueban sigan funcionando.",
         "text_empty": "No hay texto para esta cuenta y la plataforma lo necesita.",
         "text_too_long": "El texto supera el límite de caracteres de la plataforma.",
         "too_many_mentions": "Más @menciones de las que admite la plataforma (Instagram: 20 por texto).",
@@ -9720,7 +9721,18 @@
         "schedule_queue_full": "Esta cuenta ya tiene el máximo de publicaciones que Antwork pone en cola por cuenta (100 en el plan gratuito, 1.000 en el de pago). Programa más cuando se hayan publicado algunas.",
         "duplicate_post": "El texto repite una publicación reciente de esta cuenta de X o Threads, y ambas lo tratan como spam.",
         "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 30 minutos de diferencia. Sepáralas más.",
-        "schedule_failed": "La publicación se creó pero no se pudo poner en cola (`failed`). Existe y no se enviará."
+        "schedule_failed": "La publicación se creó pero no se pudo poner en cola (`failed`). Existe y no se enviará.",
+        "invalid_option": "Un ajuste de `options` es desconocido, tiene un valor que la plataforma no admite o es de una plataforma que no está en la petición. En la forma `accounts` rechaza toda la petición (`400`, con `param`); en `posts` rechaza esa publicación.",
+        "tiktok_settings_need_the_creator": "Se enviaron ajustes de TikTok. TikTok exige que el dueño de la cuenta los elija en cada publicación, en Antwork, en el `settingsUrl` de la publicación. Envíala sin ellos.",
+        "tiktok_privacy_required": "Una publicación de TikTok iba a publicarse o programarse sin audiencia elegida. Créala como borrador; el dueño elige la audiencia en su `settingsUrl`.",
+        "pinterest_board_required": "Un pin de Pinterest iba a publicarse sin tablero. Indica `boardId` en las opciones de Pinterest.",
+        "unknown_pinterest_board": "`boardId` no es un tablero de esta cuenta de Pinterest.",
+        "invalid_instagram_tag": "El `username` de una etiqueta de Instagram no es un nombre de usuario de Instagram.",
+        "linkedin_company_wrong_platform": "Se envió una etiqueta de empresa para una cuenta que no es de LinkedIn.",
+        "linkedin_company_not_in_text": "La página de LinkedIn etiquetada no se menciona en el texto. Añade `@` y el nombre de la página donde debe ir el enlace.",
+        "linkedin_company_invalid": "La etiqueta de empresa no es una URL de página de LinkedIn ni su nombre personalizado.",
+        "linkedin_company_not_found": "LinkedIn no tiene ninguna página en esa dirección.",
+        "linkedin_company_lookup_failed": "No se ha podido consultar la página en LinkedIn ahora mismo, o hay que volver a conectar la cuenta."
       }
     },
     "toc": {

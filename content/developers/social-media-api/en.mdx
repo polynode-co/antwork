@@ -1,7 +1,7 @@
 ---
 title: "Social media API: one key to post to {{platformCount}} networks"
 seoTitle: "Social Media API for Posting and Scheduling, vs Ayrshare, Blotato, Buffer | Antwork"
-description: "One Antwork API key posts to {{platformList}}. The REST API publishes and schedules on {{restPlatforms}} today; the same key reaches every network, Instagram included, through Antwork's MCP endpoint. First {{freeAccounts}} accounts free, then {{accountPrice}} per account a month."
+description: "One Antwork API key posts to {{platformList}}, from the REST API or Antwork's MCP endpoint. On TikTok the account owner picks each post's audience in Antwork before it publishes. First {{freeAccounts}} accounts free, then {{accountPrice}} per account a month."
 date: "2026-10-22"
 updated: "2026-10-22"
 author: "Iker G."
@@ -15,9 +15,9 @@ shortAnswer:
     pick: "Authorization: Bearer ak_…"
   - job: "Post or schedule"
     pick: "POST /api/v1/posts"
-  - job: "REST networks today"
-    pick: "{{restPlatforms}}"
-  - job: "Instagram and the rest"
+  - job: "REST networks"
+    pick: "All {{platformCount}}: {{restPlatforms}}"
+  - job: "Agents"
     pick: "Same key on the MCP endpoint"
   - job: "Price"
     pick: "{{freeAccounts}} accounts free, then {{accountPrice}}/account/mo"
@@ -27,14 +27,14 @@ methodology:
   - "Ayrshare, Blotato and Buffer: each vendor's own pricing page and API docs, linked in every cell"
   - "Checked on 22 October 2026"
 tldr:
-  - "One key, two surfaces. An Antwork API key works on the REST API and on the MCP endpoint. REST publishes to {{restPlatforms}} today; {{mcpOnlyPlatforms}} go through the MCP endpoint with the same key."
+  - "One key, two surfaces. An Antwork API key works on the REST API and on the MCP endpoint, and both reach all {{platformCount}} networks. A TikTok post publishes once its owner picks the audience in Antwork, as TikTok requires."
   - "No platform app of yours. Antwork runs the Meta, LinkedIn, X, Pinterest, TikTok, Google and Bluesky integrations. You connect each social account once in Antwork, then post to it by account id."
   - "Priced per connected account. The first {{freeAccounts}} accounts are free and each one after that is {{accountPrice}} a month. The API has no separate fee and no per-call meter."
 faqs:
   - question: "Is there one API that posts to every social network?"
-    answer: "With Antwork, one key covers {{platformList}}. The REST API publishes to {{restPlatforms}} today. The others, Instagram included, are reached with the same key through Antwork's MCP endpoint at https://api.antwork.io/mcp."
+    answer: "With Antwork, one key covers {{platformList}}, on the REST API and on Antwork's MCP endpoint at https://api.antwork.io/mcp. On TikTok the account owner picks each post's audience in Antwork before it publishes, which TikTok requires of every app."
   - question: "Can I post to Instagram through an API without a Meta app?"
-    answer: "Yes, through Antwork's MCP endpoint: Antwork runs the Meta app, you connect your Instagram professional account once and send your Antwork key as a Bearer token. Instagram is not on the REST API yet, and a REST request to an Instagram account is refused with platform_not_available rather than accepted and dropped."
+    answer: "Yes. Antwork runs the Meta app: you connect your Instagram professional account once, then send POST /api/v1/posts with your Antwork key as a Bearer token. Instagram needs an image or video, attached as a file from your Antwork media library."
   - question: "How do I schedule a post through the API?"
     answer: "Send scheduledFor as an ISO 8601 time in POST /api/v1/posts, up to {{scheduleDays}} days ahead. Leave it out to publish now, or send draft: true to save a draft for review."
   - question: "How does authentication work?"
@@ -42,17 +42,17 @@ faqs:
   - question: "How much does the Antwork API cost?"
     answer: "The same as the app: the first {{freeAccounts}} connected accounts are free, then {{accountPrice}} per account a month. Calls are not metered; a key has a ceiling of {{dailyCalls}} calls a day to stop runaway loops."
   - question: "How is this different from Ayrshare, Blotato or Buffer's API?"
-    answer: "Ayrshare and Buffer cover more networks. Ayrshare starts at $149 a month and Blotato at $29, and Blotato's trial excludes the API. Buffer bills per channel and caps requests per key. Antwork bills per connected account with the first {{freeAccounts}} free, and its REST API covers fewer networks today. The table above links every figure to the vendor's page."
+    answer: "Ayrshare and Buffer cover more networks. Ayrshare starts at $149 a month and Blotato at $29, and Blotato's trial excludes the API. Buffer bills per channel and caps requests per key. Antwork bills per connected account with the first {{freeAccounts}} free, and its REST API covers the {{platformCount}} networks it publishes to. The table above links every figure to the vendor's page."
 published: true
 ---
 
-**Antwork is a social media API with one key for {{platformList}}.** Your code calls the REST API to publish or schedule on {{restPlatforms}}, and the same key reaches {{mcpOnlyPlatforms}} through Antwork's MCP endpoint. You never build a platform app or pass an app review: you connect each account once in Antwork and post to it by id.
+**Antwork is a social media API with one key for {{platformList}}.** Your code calls the REST API to publish or schedule on any of them, and the same key works for an agent on Antwork's MCP endpoint. You never build a platform app or pass an app review: you connect each account once in Antwork and post to it by id.
 
 ## Antwork, Ayrshare, Blotato and Buffer API compared
 
 | API | Networks | Request | Auth | Entry price | Free option | Rate limit |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/docs/api) | {{platformCount}} with one key; REST today: {{restPlatforms}} | REST, `POST https://antwork.io/api/v1/posts` | `Authorization: Bearer ak_…`, scoped per key | {{accountPrice}} per account a month after the free ones | First {{freeAccounts}} accounts free, API included | {{dailyCalls}} calls a day per key |
+| [Antwork](/docs/api) | {{platformCount}} with one key, on REST and MCP | REST, `POST https://antwork.io/api/v1/posts` | `Authorization: Bearer ak_…`, scoped per key | {{accountPrice}} per account a month after the free ones | First {{freeAccounts}} accounts free, API included | {{dailyCalls}} calls a day per key |
 | [Ayrshare](https://www.ayrshare.com/docs/introduction) | [14](https://www.ayrshare.com/docs/introduction), including Reddit, Snapchat, Telegram and WhatsApp | REST, [`POST https://api.ayrshare.com/api/post`](https://www.ayrshare.com/docs/apis/post/post) | [`Authorization: Bearer API_KEY`, plus `Profile-Key` per user profile](https://www.ayrshare.com/docs/apis/post/post) | [$149 a month, Premium, 1 profile](https://www.ayrshare.com/pricing/) | [No free plan; Launch has a 28-day trial](https://www.ayrshare.com/pricing/) | [Set by plan: Standard, Expanded or Custom](https://www.ayrshare.com/pricing/) |
 | [Blotato](https://help.blotato.com/rest-api-reference/publish-post.md) | [9 target types, plus webhooks](https://help.blotato.com/rest-api-reference/publish-post.md) | REST, [`POST https://backend.blotato.com/v2/posts`](https://help.blotato.com/rest-api-reference/publish-post.md) | [`blotato-api-key` header](https://help.blotato.com/rest-api-reference/api-reference.md) | [$29 a month, Starter, 20 accounts](https://www.blotato.com/pricing) | [No free plan; the 7-day trial excludes the API](https://www.blotato.com/pricing) | [30 post requests a minute](https://help.blotato.com/rest-api-reference/api-reference.md) |
 | [Buffer API](https://developers.buffer.com/) | [12](https://buffer.com/pricing) | [GraphQL at `https://api.buffer.com`](https://developers.buffer.com/llms.txt) | [API key from Settings, API; OAuth 2.0 with PKCE for apps](https://developers.buffer.com/guides/authentication.md) | [$5 per channel a month, Essentials](https://buffer.com/pricing) | [3 channels, 10 scheduled posts each, 1 key](https://buffer.com/pricing) | [100 per 15 minutes; 250 or 500 a day; 3,000 to 15,000 a month](https://developers.buffer.com/guides/api-limits.md) |
@@ -90,9 +90,11 @@ curl https://antwork.io/api/v1/posts \
 
 Leave out `scheduledFor` to publish now, or send `"draft": true` to save it for review. A draft needs the `write` scope; a post that goes out needs `publish`. Media goes in `media` as URLs from your Antwork library: an external URL is refused with `media_not_hosted` before anything is created, rather than failing at publish time.
 
-## Instagram and the other networks
+## TikTok, and the same key for agents
 
-The REST API takes {{restPlatforms}} today. For {{mcpOnlyPlatforms}}, send the same key to Antwork's MCP endpoint, which any MCP client or agent SDK can call with a static header:
+The REST API takes {{restPlatforms}}. TikTok is the one network where a person stays in the loop: TikTok requires the account owner to choose each post's audience, so your code creates the TikTok post as a draft and the owner picks the audience in Antwork, at the draft's `settingsUrl`. Until then a TikTok publish is refused with `tiktok_privacy_required`.
+
+For an agent, send the same key to Antwork's MCP endpoint, which any MCP client or agent SDK can call with a static header:
 
 ```bash
 claude mcp add --transport http antwork https://api.antwork.io/mcp \
@@ -113,4 +115,4 @@ The API is priced like the app. The first {{freeAccounts}} connected accounts ar
 
 ## When another API fits better
 
-If you need Reddit, Snapchat, Telegram, WhatsApp or Google Business Profile, Ayrshare lists them and Antwork does not. If you need every network on plain REST today, Ayrshare and Blotato offer that; Antwork's REST API covers {{restPlatforms}}, with the rest on the MCP endpoint. If you already schedule with Buffer, its GraphQL API reaches the channels you have there. Antwork fits when you post for one brand, want to start free, and want your agent and your code on the same accounts.
+If you need Reddit, Snapchat, Telegram, WhatsApp or Google Business Profile, Ayrshare lists them and Antwork does not. If you already schedule with Buffer, its GraphQL API reaches the channels you have there. Antwork fits when you post for one brand, want to start free, and want your agent and your code on the same accounts.

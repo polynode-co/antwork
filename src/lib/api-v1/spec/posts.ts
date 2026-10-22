@@ -7,7 +7,9 @@ export const createPost: EndpointSpec = {
   path: '/posts',
   summary: 'Create one post per target account, now, scheduled, or as a draft.',
   description:
-    'Answers 202 with a per-target array: a target fails alone. Nothing publishes synchronously; poll GET /posts/{postId}.',
+    'Answers 202 with a per-target array: a target fails alone. Nothing publishes synchronously; poll GET /posts/{postId}. ' +
+    'Every platform is accepted; TikTok settings are the account owner\'s to choose in Antwork, so a TikTok post publishes ' +
+    'only once they do.',
   scope: 'publish',
   scopeNote: '`write` is enough when `draft` is true.',
   docs: '/docs/api/create-post',
@@ -22,7 +24,11 @@ export const createPost: EndpointSpec = {
         text: { type: 'string' },
         texts: { type: 'object', additionalProperties: { type: 'string' }, description: 'Per-account copy, keyed by account id.' },
         media: { type: 'array', items: { type: 'string' }, description: 'Antwork-hosted media URLs.' },
-        options: { type: 'object', description: 'Per-platform settings keyed by platform.' },
+        options: {
+          type: 'object',
+          description:
+            'Per-platform settings keyed by platform, as the composer offers them (`youtube.privacyStatus`, `pinterest.boardId`, ...). Any `tiktok` key is refused.',
+        },
         draft: { type: 'boolean' },
         scheduledFor: { type: 'string', format: 'date-time', description: 'Omit to publish now.' },
         workspaceId: { type: 'string', description: 'Required when the account has more than one workspace.' },
@@ -47,8 +53,8 @@ export const createPost: EndpointSpec = {
     'workspace_required',
     'workspace_not_found',
     'invalid_option',
+    'tiktok_settings_need_the_creator',
     'account_unresolved',
-    'platform_not_available',
     'no_targets_accepted',
     'idempotency_in_flight',
     'idempotency_key_reused',

@@ -14,7 +14,7 @@ import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
  * is compiled. Nothing Antwork-side is typed into the content file: the
  * platform list and the per-platform table come from `platform-rules.json`
  * through the accessors the publishers use, which platforms the REST API
- * takes comes from `PLATFORM_OPTIONS` (the list `POST /api/v1/posts` checks),
+ * takes comes from `isPublicApiPlatform` (the rule `POST /api/v1/posts` checks),
  * and the price from the same constants the pricing page and billing read.
  * When any of them moves, the page moves with it.
  *
@@ -44,6 +44,7 @@ const COPY = {
     none: 'None',
     or: 'or',
     rest: 'Yes',
+    restTiktok: 'Yes; it publishes once the owner picks the audience in Antwork',
     mcpOnly: 'Not yet: MCP server with the same key',
     media: { image: 'image', video: 'video', gif: 'GIF', document: 'document' } as Record<string, string>,
   },
@@ -53,6 +54,7 @@ const COPY = {
     none: 'Ninguno',
     or: 'o',
     rest: 'Sí',
+    restTiktok: 'Sí; se publica cuando el dueño elige la audiencia en Antwork',
     mcpOnly: 'Aún no: servidor MCP con la misma clave',
     media: { image: 'imagen', video: 'vídeo', gif: 'GIF', document: 'documento' } as Record<string, string>,
   },
@@ -72,7 +74,9 @@ function platformTable(locale: Locale): string {
       c.chars(PLATFORM_TEXT_LIMITS[platform].toLocaleString(nf)),
       requiredCap,
       String(specs?.maxTotalItems ?? ''),
-      isPublicApiPlatform(platform) ? c.rest : c.mcpOnly,
+      // TikTok's audience is the owner's choice, made in Antwork (TikTok's
+      // Direct Post rules), so the API creates it and a person sends it.
+      isPublicApiPlatform(platform) ? (platform === 'tiktok' ? c.restTiktok : c.rest) : c.mcpOnly,
     ];
   });
   const line = (cells: string[]) => `| ${cells.join(' | ')} |`;
@@ -82,12 +86,10 @@ function platformTable(locale: Locale): string {
 export function developersApiTokens(locale: Locale): Record<string, string> {
   const nf = locale === 'es' ? 'es-ES' : 'en-US';
   const rest = PLATFORMS.filter((p) => isPublicApiPlatform(p)).map(nameOf);
-  const mcpOnly = PLATFORMS.filter((p) => !isPublicApiPlatform(p)).map(nameOf);
   return {
     platformCount: String(PLATFORMS.length),
     platformList: list(PLATFORMS.map(nameOf), locale),
     restPlatforms: list(rest, locale),
-    mcpOnlyPlatforms: list(mcpOnly, locale),
     freeAccounts: String(FREE_ACCOUNT_ALLOWANCE),
     // Spanish copy across the site writes the symbol after the number: "5 $".
     accountPrice: locale === 'es' ? `${ACCOUNT_PRICE_USD} $` : `$${ACCOUNT_PRICE_USD}`,

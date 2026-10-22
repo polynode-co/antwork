@@ -27,7 +27,6 @@ export const DOCUMENTED_ERROR_CODES = [
   'scheduled_for_too_far',
   'workspace_required',
   'workspace_not_found',
-  'invalid_option',
   'no_targets_accepted',
   'invalid_status',
   'invalid_limit',
@@ -43,12 +42,23 @@ export const DOCUMENTED_ERROR_CODES = [
 export const DOCUMENTED_REJECTION_REASONS = [
   'account_unresolved',
   'platform_not_available',
+  'invalid_option',
+  'tiktok_settings_need_the_creator',
+  'unknown_pinterest_board',
+  'invalid_instagram_tag',
+  'linkedin_company_wrong_platform',
+  'linkedin_company_not_in_text',
+  'linkedin_company_invalid',
+  'linkedin_company_not_found',
+  'linkedin_company_lookup_failed',
   'text_empty',
   'text_too_long',
   'too_many_mentions',
   'media_required',
   'unsupported_media',
   'video_too_long',
+  'tiktok_privacy_required',
+  'pinterest_board_required',
   'token_invalid',
   'token_refresh_failed',
   'quota_exceeded',
@@ -58,3 +68,13 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'posting_too_close',
   'schedule_failed',
 ] as const
+
+/**
+ * Documented, never returned any more. `platform_not_available` refused an
+ * account on a platform the API did not publish to; every platform is on the
+ * API now. It stays in the table, marked deprecated, so an integration that
+ * branches on it still finds it.
+ */
+export const DEPRECATED_REJECTION_REASONS: ReadonlyArray<(typeof DOCUMENTED_REJECTION_REASONS)[number]> = [
+  'platform_not_available',
+]

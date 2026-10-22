@@ -45,9 +45,14 @@ describe('/developers/social-media-api', () => {
     for (const p of platforms) {
       expect(tokens.restPlatforms.includes(name(p))).toBe(rest.includes(p));
     }
-    // Instagram is the query this page targets; if it ever joins the REST API
-    // the copy that says "not yet" must be rewritten, not left standing.
-    expect(isPublicApiPlatform('instagram')).toBe(false);
+    // Every platform is on the REST API since A3, Instagram (the query this
+    // page targets) included; the copy must not say otherwise.
+    expect(isPublicApiPlatform('instagram')).toBe(true);
+    for (const l of LOCALES) {
+      const all = JSON.stringify(load(l));
+      expect(all).not.toContain('platform_not_available');
+      expect(all).not.toMatch(/not on the REST API|no está en la API REST|Not yet: MCP|Aún no: servidor MCP/);
+    }
   });
 
   it.each(LOCALES)('%s quotes the price the billing code charges', (l) => {

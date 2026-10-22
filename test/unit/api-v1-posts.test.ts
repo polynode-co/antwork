@@ -11,6 +11,8 @@ import { POST } from '@/app/api/v1/posts/route'
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate'
 import { resolveWorkspace } from '@/lib/api-v1/workspace'
 import { createPosts, resolveTargets } from '@/lib/posts/create-posts'
+import { loadDraftAccounts } from '@/lib/posts/draft-entries'
+import { validateBoardChoice } from '@/lib/posts/draft-input'
 import {
   beginIdempotent,
   completeIdempotent,
@@ -25,6 +27,14 @@ jest.mock('@/lib/api-v1/idempotency', () => ({
   releaseIdempotent: jest.fn(async () => undefined),
 }))
 jest.mock('@/lib/api-v1/workspace', () => ({ resolveWorkspace: jest.fn() }))
+jest.mock('@/lib/posts/draft-entries', () => ({
+  ...jest.requireActual('@/lib/posts/draft-entries'),
+  loadDraftAccounts: jest.fn(),
+}))
+jest.mock('@/lib/posts/draft-input', () => ({
+  ...jest.requireActual('@/lib/posts/draft-input'),
+  validateBoardChoice: jest.fn(),
+}))
 jest.mock('@/lib/posts/create-posts', () => ({
   // The horizon rule is domain logic, not a collaborator — a mocked version
   // would let the route's 30-day refusal drift from the queue's real limit.
@@ -37,6 +47,8 @@ const auth = authenticateApiV1 as jest.Mock
 const workspace = resolveWorkspace as jest.Mock
 const create = createPosts as jest.Mock
 const resolve = resolveTargets as jest.Mock
+const loadAccounts = loadDraftAccounts as jest.Mock
+const boardCheck = validateBoardChoice as jest.Mock
 const begin = beginIdempotent as jest.Mock
 const complete = completeIdempotent as jest.Mock
 const release = releaseIdempotent as jest.Mock
@@ -87,6 +99,8 @@ describe('the happy path', () => {
 
     expect(res.status).toBe(202)
     expect(json.object).toBe('post_batch')
+    // `readiness`, `editUrl` and `settingsUrl` are new (A3): what the post
+    // still needs, and where a person fixes it.
     expect(json.posts).toEqual([
       {
         object: 'post_result',
@@ -96,6 +110,16 @@ describe('the happy path', () => {
         status: 'accepted',
         reason: null,
         message: null,
+        readiness: {
+          characterCount: 16,
+          characterLimit: 3000,
+          overLimit: false,
+          mediaRequired: false,
+          settingsRequired: false,
+          publishBlocker: null,
+        },
+        editUrl: 'https://app.test/workspace/ws-1/compose?postId=post-1',
+        settingsUrl: 'https://app.test/workspace/ws-1/compose?postId=post-1&focus=settings',
       },
     ])
   })
@@ -471,6 +495,7 @@ describe('unresolved accounts', () => {
       {
         object: 'post_result', id: null, accountId: null, platform: null, status: 'rejected',
         reason: 'account_unresolved', message: 'This account is not connected to this workspace',
+        readiness: null, editUrl: null, settingsUrl: null,
       },
     ])
     expect(create.mock.calls[0][0].targets).toEqual(['made-up'])
@@ -507,32 +532,79 @@ describe('unresolved accounts', () => {
   })
 })
 
-describe('platforms the API does not publish to', () => {
+describe('every platform is on the API (A3)', () => {
   const tiktok = { ref: 'acc-tt', accountId: 'acc-tt', platform: 'tiktok', label: 'Iker' }
-  const linkedin = { ref: 'acc-li', accountId: 'acc-li', platform: 'linkedin', label: 'Iker' }
+  const youtube = { ref: 'acc-yt', accountId: 'acc-yt', platform: 'youtube', label: 'Iker' }
 
-  it('refuses a TikTok account instead of accepting a post that cannot publish', async () => {
-    // TikTok needs a privacy level the API has no field for, so a `202` here
-    // was a promise the publisher was certain to break.
+  it('accepts a TikTok draft, and says it needs the owner to pick an audience', async () => {
+    // Was `platform_not_available`. A TikTok draft is what MCP gives too: the
+    // owner picks the audience in the composer, at `settingsUrl`.
     resolve.mockResolvedValue(new Map([['acc-tt', tiktok]]))
+    create.mockResolvedValue({
+      posts: [queued('acc-tt', 'tiktok', 'post-tt')],
+      queued: [queued('acc-tt', 'tiktok', 'post-tt')],
+      emptiedAt: null,
+      diagnostics: {},
+    })
 
-    const res = await post({ accounts: ['acc-tt'], text: 'hi' })
-    const json = await res.json()
-
-    expect(res.status).toBe(400)
-    expect(json.error.code).toBe('platform_not_available')
-    expect(json.posts[0]).toMatchObject({ accountId: 'acc-tt', platform: 'tiktok', reason: 'platform_not_available' })
-    expect(create).not.toHaveBeenCalled()
-  })
-
-  it('lets the LinkedIn target through beside it', async () => {
-    resolve.mockResolvedValue(new Map([['acc-tt', tiktok], ['acc-li', linkedin]]))
-
-    const res = await post({ accounts: ['acc-tt', 'acc-li'], text: 'hi', draft: true })
+    const res = await post({ accounts: ['acc-tt'], text: 'hi', draft: true })
     const json = await res.json()
 
     expect(res.status).toBe(202)
+    expect(create.mock.calls[0][0].targets).toEqual(['acc-tt'])
+    expect(json.posts[0].readiness).toMatchObject({
+      mediaRequired: true,
+      settingsRequired: true,
+      publishBlocker: 'media_required',
+    })
+    expect(json.posts[0].settingsUrl).toBe('https://app.test/workspace/ws-1/compose?postId=post-tt&focus=settings')
+  })
+
+  it('refuses TikTok settings with the code MCP gives, before writing anything', async () => {
+    resolve.mockResolvedValue(new Map([['acc-tt', tiktok]]))
+
+    const res = await post({ accounts: ['acc-tt'], text: 'hi', draft: true, options: { tiktok: { privacyLevel: 'SELF_ONLY' } } })
+    const json = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(json.error).toMatchObject({ code: 'tiktok_settings_need_the_creator', param: 'options.tiktok' })
+    expect(json.error.message).toContain('settingsUrl')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('passes a TikTok publish to createPosts, whose guard refuses it without an audience', async () => {
+    resolve.mockResolvedValue(new Map([['acc-tt', tiktok]]))
+    create.mockResolvedValue({
+      posts: [{ ref: 'acc-tt', accountId: 'acc-tt', platform: 'tiktok', status: 'rejected', reason: 'tiktok_privacy_required', error: 'Choose who can see it.' }],
+      queued: [],
+      emptiedAt: 'text',
+      diagnostics: {},
+    })
+
+    const json = await (await post({ accounts: ['acc-tt'], text: 'hi' })).json()
+    expect(json.error.code).toBe('tiktok_privacy_required')
+    expect(json.posts[0]).toMatchObject({ status: 'rejected', reason: 'tiktok_privacy_required', readiness: null })
+  })
+
+  it("refuses a Pinterest board the account does not have, alone, before writing it", async () => {
+    const pinterest = { ref: 'acc-pin', accountId: 'acc-pin', platform: 'pinterest', label: 'Pins' }
+    const linkedin = { ref: 'acc-li', accountId: 'acc-li', platform: 'linkedin', label: 'Iker' }
+    resolve.mockResolvedValue(new Map([['acc-pin', pinterest], ['acc-li', linkedin]]))
+    loadAccounts.mockResolvedValue(new Map([['acc-pin', { id: 'acc-pin', platform: 'pinterest', workspaceId: 'ws-1' }]]))
+    boardCheck.mockResolvedValue({ error: 'unknown_pinterest_board', boards: [] })
+
+    const res = await post({ accounts: ['acc-pin', 'acc-li'], text: 'hi', draft: true, options: { pinterest: { boardId: 'zzz' } } })
+    const json = await res.json()
+
+    expect(res.status).toBe(202)
+    expect(boardCheck).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 'acc-pin' }), 'zzz')
     expect(create.mock.calls[0][0].targets).toEqual(['acc-li'])
-    expect(json.posts.map((p: { reason: string | null }) => p.reason)).toEqual(['platform_not_available', null])
+    expect(json.posts[0]).toMatchObject({ accountId: 'acc-pin', status: 'rejected', reason: 'unknown_pinterest_board' })
+  })
+
+  it('maps the composer settings onto the account, keyed by platform', async () => {
+    resolve.mockResolvedValue(new Map([['acc-yt', youtube]]))
+    await post({ accounts: ['acc-yt'], text: 'hi', draft: true, options: { youtube: { privacyStatus: 'unlisted', title: 'T' } } })
+    expect(create.mock.calls[0][0].platformMetadata).toEqual({ 'acc-yt': { privacyStatus: 'unlisted', title: 'T' } })
   })
 })

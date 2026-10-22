@@ -64,9 +64,21 @@ export const schemas: { [name: string]: JsonSchema } = {
       nextCursor: { type: ['string', 'null'], description: 'Pass as `cursor` for the next page; null on the last.' },
     },
   },
+  PostReadiness: {
+    type: 'object',
+    required: ['characterCount', 'characterLimit', 'overLimit', 'mediaRequired', 'settingsRequired', 'publishBlocker'],
+    properties: {
+      characterCount: { type: 'integer' },
+      characterLimit: { type: ['integer', 'null'] },
+      overLimit: { type: 'boolean' },
+      mediaRequired: { type: 'boolean' },
+      settingsRequired: { type: 'boolean', description: 'A setting only the account owner picks (TikTok audience) is unset.' },
+      publishBlocker: { type: ['string', 'null'], description: 'The rejection reason a publish would get now, or null.' },
+    },
+  },
   PostResult: {
     type: 'object',
-    required: ['object', 'id', 'accountId', 'platform', 'status', 'reason', 'message'],
+    required: ['object', 'id', 'accountId', 'platform', 'status', 'reason', 'message', 'readiness', 'editUrl', 'settingsUrl'],
     properties: {
       object: { const: 'post_result' },
       id: { type: ['string', 'null'], description: 'Null when the target was rejected before anything was written.' },
@@ -75,6 +87,12 @@ export const schemas: { [name: string]: JsonSchema } = {
       status: { type: 'string', enum: ['accepted', 'rejected', 'failed'] },
       reason: { type: ['string', 'null'], description: 'A rejection reason from /docs/api/errors.' },
       message: { type: ['string', 'null'] },
+      readiness: {
+        oneOf: [{ $ref: 'PostReadiness' }, { type: 'null' }],
+        description: 'What the post still needs before it can publish. Null when nothing was written.',
+      },
+      editUrl: { type: ['string', 'null'], description: 'The post in the Antwork composer.' },
+      settingsUrl: { type: ['string', 'null'], description: 'The post in the composer with its settings open.' },
     },
   },
   PostBatch: {

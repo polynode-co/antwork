@@ -1,0 +1,89 @@
+import { composeUrl } from '@/lib/compose/compose-focus';
+import { assessPost, checkTextForPublish, type MediaLookups } from '@/lib/posts/post-readiness';
+import { publicRefusalCode } from './refusal-codes';
+
+/**
+ * What a created post still needs before it can publish, on each
+ * `post_result` of `POST /api/v1/posts`.
+ *
+ * It is `assessPost`'s draft phase, the check behind the MCP draft result and
+ * the composer's validation bar, reduced to flags a program branches on. A
+ * scheduled or publish-now post that was accepted has already passed the
+ * dispatch guards, so its blocker is null; a draft says what the publish
+ * would be refused for, in the same public code the refusal would carry.
+ */
+export interface PostReadiness {
+  /** Weighted as the platform counts (X: links 23, emoji 2). */
+  characterCount: number;
+  characterLimit: number | null;
+  overLimit: boolean;
+  /** The platform needs media (or another kind of media) this post does not have. */
+  mediaRequired: boolean;
+  /** A setting only the account owner can choose is unset: TikTok's audience. */
+  settingsRequired: boolean;
+  /** The reason a publish would be refused right now, or null. */
+  publishBlocker: string | null;
+}
+
+export interface ReadinessInput {
+  postId: string;
+  workspaceId: string;
+  platform: string;
+  accountId: string;
+  /** As stored: hashtags already folded in. */
+  text: string;
+  mediaUrls: string[];
+  /** Keyed by account id, as stored. */
+  platformMetadata: unknown;
+  userTags?: unknown;
+  lookups?: MediaLookups;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+export async function postReadiness(input: ReadinessInput): Promise<PostReadiness> {
+  const { platform, accountId, text, platformMetadata } = input;
+  const draft = await assessPost(
+    {
+      id: input.postId,
+      platform,
+      accountId,
+      text,
+      mediaUrls: input.mediaUrls,
+      platformMetadata,
+      userTags: input.userTags,
+    },
+    { phase: 'draft', workspaceId: input.workspaceId, lookups: input.lookups },
+  );
+
+  const own = isObject(platformMetadata) && isObject(platformMetadata[accountId]) ? platformMetadata[accountId] : {};
+  // In the order a publish checks them: text, media, the owner's settings,
+  // then Pinterest's board (`createPosts` checks it last).
+  const engineBlocker = draft.chars.overLimit
+    ? 'over_character_limit'
+    : ((checkTextForPublish(platform, text)?.error as string | undefined) ??
+      (draft.mediaRequired ? 'media_required' : null) ??
+      (draft.settingsRequired ? 'tiktok_privacy_required' : null) ??
+      (platform === 'pinterest' && !own.boardId ? 'pinterest_board_required' : null));
+
+  return {
+    characterCount: draft.chars.characterCount,
+    characterLimit: draft.chars.characterLimit ?? null,
+    overLimit: Boolean(draft.chars.overLimit),
+    mediaRequired: Boolean(draft.mediaRequired),
+    settingsRequired: Boolean(draft.settingsRequired),
+    publishBlocker: engineBlocker ? publicRefusalCode(engineBlocker) : null,
+  };
+}
+
+/** The post in the Antwork composer, and with its settings panel open: where a person fixes what the API cannot. */
+export function postResultLinks(
+  workspaceId: string,
+  postId: string | null,
+): { editUrl: string | null; settingsUrl: string | null } {
+  return {
+    editUrl: composeUrl(workspaceId, postId),
+    settingsUrl: composeUrl(workspaceId, postId, 'settings'),
+  };
+}

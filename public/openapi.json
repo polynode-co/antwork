@@ -251,7 +251,7 @@
       "post": {
         "operationId": "createPost",
         "summary": "Create one post per target account, now, scheduled, or as a draft.",
-        "description": "Answers 202 with a per-target array: a target fails alone. Nothing publishes synchronously; poll GET /posts/{postId}.\n\nScope: `publish`. `write` is enough when `draft` is true.\n\nDocs: https://antwork.io/docs/api/create-post",
+        "description": "Answers 202 with a per-target array: a target fails alone. Nothing publishes synchronously; poll GET /posts/{postId}. Every platform is accepted; TikTok settings are the account owner's to choose in Antwork, so a TikTok post publishes only once they do.\n\nScope: `publish`. `write` is enough when `draft` is true.\n\nDocs: https://antwork.io/docs/api/create-post",
         "x-antwork-scope": "publish",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/create-post"
@@ -305,7 +305,7 @@
                   },
                   "options": {
                     "type": "object",
-                    "description": "Per-platform settings keyed by platform."
+                    "description": "Per-platform settings keyed by platform, as the composer offers them (`youtube.privacyStatus`, `pinterest.boardId`, ...). Any `tiktok` key is refused."
                   },
                   "draft": {
                     "type": "boolean"
@@ -339,7 +339,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `accounts_required`, `too_many_accounts`, `invalid_text`, `invalid_texts`, `invalid_media`, `media_not_hosted`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `workspace_required`, `workspace_not_found`, `invalid_option`, `account_unresolved`, `platform_not_available`, `no_targets_accepted`.",
+            "description": "The request was refused. Codes: `invalid_body`, `accounts_required`, `too_many_accounts`, `invalid_text`, `invalid_texts`, `invalid_media`, `media_not_hosted`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `workspace_required`, `workspace_not_found`, `invalid_option`, `tiktok_settings_need_the_creator`, `account_unresolved`, `no_targets_accepted`.",
             "x-error-codes": [
               "invalid_body",
               "accounts_required",
@@ -354,8 +354,8 @@
               "workspace_required",
               "workspace_not_found",
               "invalid_option",
+              "tiktok_settings_need_the_creator",
               "account_unresolved",
-              "platform_not_available",
               "no_targets_accepted"
             ],
             "content": {
@@ -987,6 +987,45 @@
           }
         }
       },
+      "PostReadiness": {
+        "type": "object",
+        "required": [
+          "characterCount",
+          "characterLimit",
+          "overLimit",
+          "mediaRequired",
+          "settingsRequired",
+          "publishBlocker"
+        ],
+        "properties": {
+          "characterCount": {
+            "type": "integer"
+          },
+          "characterLimit": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "overLimit": {
+            "type": "boolean"
+          },
+          "mediaRequired": {
+            "type": "boolean"
+          },
+          "settingsRequired": {
+            "type": "boolean",
+            "description": "A setting only the account owner picks (TikTok audience) is unset."
+          },
+          "publishBlocker": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The rejection reason a publish would get now, or null."
+          }
+        }
+      },
       "PostResult": {
         "type": "object",
         "required": [
@@ -996,7 +1035,10 @@
           "platform",
           "status",
           "reason",
-          "message"
+          "message",
+          "readiness",
+          "editUrl",
+          "settingsUrl"
         ],
         "properties": {
           "object": {
@@ -1041,6 +1083,31 @@
               "string",
               "null"
             ]
+          },
+          "readiness": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PostReadiness"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the post still needs before it can publish. Null when nothing was written."
+          },
+          "editUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The post in the Antwork composer."
+          },
+          "settingsUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The post in the composer with its settings open."
           }
         }
       }
