@@ -7556,14 +7556,14 @@
       "title": "LinkedIn Text Formatter",
       "description": "Bold, italic and lists for LinkedIn posts, with a live preview of how the post looks in the feed.",
       "meta": {
-        "title": "LinkedIn Text Formatter: Bold, Italic & Lists, with Preview | Antwork",
-        "description": "Format LinkedIn posts with bold, italic, underline and lists, then see a live preview of the post in the feed before you copy it. Free, no signup."
+        "title": "LinkedIn Text Formatter: Bold, Italic & Lists, Free | Antwork",
+        "description": "Free LinkedIn text formatter: put bold, italic, underline and lists in a LinkedIn post, see a live preview of how it looks in the feed, then copy it. No signup."
       },
       "hero": {
         "badge": "Free tool",
         "noSignup": "No signup",
-        "title": "Bold, italic and lists for LinkedIn posts, with a live preview.",
-        "description": "LinkedIn has no formatting buttons. Write here, style any part of it, see how the post will look in the feed, then copy it in one click.",
+        "title": "LinkedIn text formatter: bold, italic and lists, with a live preview.",
+        "description": "A LinkedIn text formatter adds the styling LinkedIn leaves out. LinkedIn posts have no bold or italic button, so this tool swaps your letters for Unicode lookalikes that LinkedIn shows as pasted. Write here, style any part, check the feed preview, then copy it in one click.",
         "stats": {
           "limitKey": "Limit",
           "limitValue": "{limit} chars",
@@ -7652,6 +7652,28 @@
           "description": "Antwork drafts, schedules and publishes LinkedIn posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Two accounts free, no card.",
           "ctaText": "Start free"
         }
+      },
+      "related": {
+        "eyebrow": "Next step",
+        "title": "Formatted. Now schedule it.",
+        "links": [
+          {
+            "label": "How to schedule LinkedIn posts",
+            "href": "/socials/linkedin"
+          },
+          {
+            "label": "Schedule LinkedIn posts from Claude",
+            "href": "/automate/claude/linkedin"
+          },
+          {
+            "label": "Schedule LinkedIn posts from ChatGPT",
+            "href": "/automate/chatgpt/linkedin"
+          },
+          {
+            "label": "LinkedIn MCP servers compared",
+            "href": "/compare/linkedin-mcp-servers"
+          }
+        ]
       }
     },
     "threadMaker": {

@@ -62,6 +62,7 @@ describe('socials landing copy', () => {
   // (590/mo in Spain, DataForSEO 2026-10).
   it.each([
     ['linkedin', 'en', 'linkedin post scheduler'],
+    ['linkedin', 'en', 'schedule linkedin posts'],
     ['linkedin', 'es', 'programar publicaciones en linkedin'],
     ['instagram', 'es', 'programar publicaciones de instagram'],
   ] as const)('%s (%s) targets "%s" in title, H1 and lede', (slug, locale, keyword) => {
@@ -74,6 +75,10 @@ describe('socials landing copy', () => {
   it('links the scheduler comparison to pages that exist', () => {
     for (const [, c] of entries) {
       for (const { href } of c.scheduler?.links ?? []) {
+        if (href.startsWith('/tools/')) {
+          expect(existsSync(`src/app/[locale]/(public)${href}/page.tsx`)).toBe(true)
+          continue
+        }
         const compare = href.match(/^\/compare\/([\w-]+)$/)
         const automate = href.match(/^\/automate\/([\w-]+)\/([\w-]+)$/)
         if (compare) {

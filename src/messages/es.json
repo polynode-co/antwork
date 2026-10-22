@@ -7556,14 +7556,14 @@
       "title": "Formateador de texto para LinkedIn",
       "description": "Negrita, cursiva y listas para publicaciones de LinkedIn, con una vista previa de cómo se verá en el feed.",
       "meta": {
-        "title": "Formateador de texto para LinkedIn: negrita, cursiva y listas | Antwork",
+        "title": "Formateador de texto para LinkedIn: negrita, cursiva y listas, gratis | Antwork",
         "description": "Da formato a tus publicaciones de LinkedIn con negrita, cursiva, subrayado y listas, y mira cómo quedan en el feed antes de copiarlas. Gratis, sin registro."
       },
       "hero": {
         "badge": "Herramienta gratis",
         "noSignup": "Sin registro",
-        "title": "Negrita, cursiva y listas para LinkedIn, con vista previa.",
-        "description": "LinkedIn no tiene botones de formato. Escribe aquí, da estilo a cualquier parte, mira cómo quedará en el feed y cópialo con un clic.",
+        "title": "Formateador de texto para LinkedIn: negrita, cursiva y listas, con vista previa.",
+        "description": "Un formateador de texto para LinkedIn añade el estilo que LinkedIn no trae. Las publicaciones de LinkedIn no tienen botón de negrita ni de cursiva, así que esta herramienta cambia tus letras por equivalentes Unicode que LinkedIn muestra tal cual los pegas. Escribe aquí, da estilo a cualquier parte, mira la vista previa del feed y cópialo con un clic.",
         "stats": {
           "limitKey": "Límite",
           "limitValue": "{limit} caracteres",
@@ -7652,6 +7652,28 @@
           "description": "Antwork escribe, programa y publica en LinkedIn desde Claude, ChatGPT y otros asistentes de IA, con tu propio estilo. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empieza gratis"
         }
+      },
+      "related": {
+        "eyebrow": "Siguiente paso",
+        "title": "Con formato. Ahora prográmalo.",
+        "links": [
+          {
+            "label": "Cómo programar publicaciones en LinkedIn",
+            "href": "/socials/linkedin"
+          },
+          {
+            "label": "Programar LinkedIn desde Claude",
+            "href": "/automate/claude/linkedin"
+          },
+          {
+            "label": "Programar LinkedIn desde ChatGPT",
+            "href": "/automate/chatgpt/linkedin"
+          },
+          {
+            "label": "Servidores MCP de LinkedIn comparados",
+            "href": "/compare/linkedin-mcp-servers"
+          }
+        ]
       }
     },
     "threadMaker": {

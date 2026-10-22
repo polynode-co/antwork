@@ -119,6 +119,8 @@ export function SocialPageTemplate({
         </div>
       </section>
 
+      {c.howTo ? <HowToBandSection h={c.howTo} t={t} /> : null}
+
       {/* The problem */}
       <section className="bg-ink text-white px-[18px] md:px-10 lg:px-20 py-20 md:py-24">
         <div className="mx-auto max-w-[1280px] grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
@@ -364,6 +366,48 @@ function FormatsBandSection({ f, t }: { f: NonNullable<SocialContent['formats']>
               <p className="text-[14px] leading-[1.5] text-ink-soft">{t(f.after.body)}</p>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * "How to schedule <platform> posts", straight under the hero: a direct answer
+ * a search engine can quote, then the platform's own steps (sourced) beside
+ * the same job from an AI app. Plain HTML lists, so the steps read as steps.
+ */
+function HowToBandSection({ h, t }: { h: NonNullable<SocialContent['howTo']>; t: T }) {
+  const colHead = 'font-mono text-[11px] font-semibold tracking-[0.12em] uppercase'
+  const column = (title: string, steps: string[], accent: boolean, source?: { label: string; href: string }) => (
+    <div className={`flex flex-col gap-4 rounded-[16px] border p-6 md:p-7 ${accent ? 'border-ink bg-white' : 'border-rule bg-paper'}`}>
+      <h3 className={`${colHead} ${accent ? 'text-flame' : 'text-ink-muted'}`}>{title}</h3>
+      <ol className="flex flex-col gap-3">
+        {steps.map((step, i) => (
+          <li key={i} className="flex gap-3 text-[15px] leading-[1.5]">
+            <span className="font-ibm-plex font-bold text-[17px] leading-[1.35] text-flame" aria-hidden>{i + 1}</span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+      {source ? (
+        <a href={source.href} target="_blank" rel="noopener noreferrer" className="text-[13px] text-ink-muted underline underline-offset-4 hover:text-ink">
+          {t(SOCIAL_COMMON.source)}: {source.label}
+        </a>
+      ) : null}
+    </div>
+  )
+  return (
+    <section className="border-t border-rule px-[18px] md:px-10 lg:px-20 py-16 md:py-24">
+      <div className="mx-auto max-w-[1280px] grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-10 lg:gap-16">
+        <div className="flex flex-col gap-4">
+          <span className="font-mono text-[12px] font-semibold tracking-[0.14em] uppercase text-flame">{t(h.kicker)}</span>
+          <h2 className="font-ibm-plex font-bold text-[30px] md:text-[40px] leading-[1.12] tracking-[-0.01em]">{t(h.title)}</h2>
+          <p className="text-[17px] md:text-[18px] leading-[1.6] text-ink-soft">{t(h.answer)}</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {column(t(h.native.title), h.native.steps.map(t), false, h.native.source)}
+          {column(t(h.antwork.title), h.antwork.steps.map(t), true)}
         </div>
       </div>
     </section>

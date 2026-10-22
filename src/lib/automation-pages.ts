@@ -505,6 +505,13 @@ export interface PlatformAngle {
    */
   compareLink?: { label: string; href: string }
   /**
+   * A free tool for the job right before scheduling on this platform, linked
+   * beside the roundup (LinkedIn: the text formatter, since LinkedIn has no
+   * bold button and "linkedin text formatter" is searched far more than the
+   * MCP terms).
+   */
+  toolLink?: { label: string; href: string }
+  /**
    * The two facts beside a leaf's short answer: who you can post as, and what
    * a post can carry. The objections a reader brings to "can <client> post to
    * <platform>", answered before they scroll. Present for every platform that
@@ -1246,6 +1253,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         label: 'LinkedIn MCP servers compared: which post through the official API, and which drive your browser',
         href: '/compare/linkedin-mcp-servers',
       },
+      toolLink: {
+        label: 'LinkedIn text formatter: bold, italic and lists for the post, before you schedule it',
+        href: '/tools/linkedin-text-formatter',
+      },
       only: [
         {
           title: 'A PDF is a carousel',
@@ -1300,6 +1311,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       compareLink: {
         label: 'Servidores MCP de LinkedIn comparados: cuáles publican con la API oficial y cuáles controlan tu navegador',
         href: '/compare/linkedin-mcp-servers',
+      },
+      toolLink: {
+        label: 'Formateador de texto para LinkedIn: negrita, cursiva y listas para el post, antes de programarlo',
+        href: '/tools/linkedin-text-formatter',
       },
       only: [
         {

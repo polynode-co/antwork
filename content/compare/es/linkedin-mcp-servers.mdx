@@ -1,9 +1,9 @@
 ---
-title: "Los mejores servidores MCP de LinkedIn en 2026: 13 comparados, publicar o leer"
-seoTitle: "Mejores servidores MCP de LinkedIn en 2026 (13 comparados)"
-description: "No existe un servidor MCP oficial de LinkedIn. Revisamos 13 de terceros con su propia documentación y las reglas de la API de LinkedIn, separados entre los que publican y programan posts y los que solo leen o hacen scraping."
+title: "Servidores MCP de LinkedIn en 2026: qué son y 13 comparados"
+seoTitle: "MCP de LinkedIn: no hay uno oficial, 13 comparados (2026)"
+description: "Un servidor MCP de LinkedIn conecta Claude, ChatGPT o Cursor con LinkedIn. LinkedIn no tiene uno oficial: los de terceros publican con la API de LinkedIn y tu permiso OAuth, o controlan tu navegador y ponen tu cuenta en riesgo."
 date: "2026-09-26"
-updated: "2026-10-21"
+updated: "2026-10-22"
 author: "Iker G."
 tags: ["LinkedIn MCP", "MCP", "LinkedIn", "Claude", "ChatGPT"]
 shortTitle: "Servidores MCP de LinkedIn"
@@ -38,10 +38,12 @@ tldr:
   - "La pregunta que decide el riesgo para tu cuenta: ¿el servidor usa la API oficial de LinkedIn con un permiso que tú concediste, o controla tu sesión iniciada en el navegador?"
   - "La API abierta de LinkedIn permite a cualquier app publicar, comentar y reaccionar en nombre de un miembro. Los mensajes directos y las solicitudes de conexión están reservados a partners aprobados, así que cualquier servidor MCP que los envíe está automatizando un navegador."
   - "Para publicar desde Claude o ChatGPT, elige un servidor OAuth con su propia app aprobada por LinkedIn: no registras una app de desarrollador ni pegas ningún token. Para investigar perfiles, las herramientas capaces automatizan un navegador, y su propia documentación avisa de posibles restricciones."
-  - "Cada dato enlaza a la página del propio proveedor o a la documentación de LinkedIn, revisada el 26 de septiembre de 2026 para los doce originales; Postiv se añadió y revisó el 21 de octubre de 2026."
+  - "Cada dato enlaza a la página del propio proveedor o a la documentación de LinkedIn, revisada el 26 de septiembre de 2026 para los doce originales; Postiv se añadió y revisó el 21 de octubre de 2026, y la comparación entre API oficial y scraping el 22 de octubre de 2026."
 faqs:
+  - question: "¿Qué es un servidor MCP de LinkedIn?"
+    answer: "Un conector que permite a una app de IA como Claude, ChatGPT o Cursor actuar en LinkedIn mediante el Model Context Protocol: publicar y programar posts, o leer perfiles y mensajes, según el servidor. LinkedIn no tiene uno propio, así que todos los servidores MCP de LinkedIn son de terceros. Los de API oficial publican con un permiso que concedes en la pantalla de inicio de sesión de LinkedIn; los de scraping controlan un navegador con tu sesión iniciada, algo que prohíbe el Acuerdo de Usuario de LinkedIn."
   - question: "¿Qué servidor MCP de LinkedIn puede publicar y programar posts?"
-    answer: "Los servidores alojados sobre la API oficial de LinkedIn: Antwork, Postiv, Kalovio, 2pr.io y PostMCP, además de Taplio y ContentIn a través de tu cuenta en ellos, y Composio y Zapier como pasos de una automatización. Antwork es gratis para dos cuentas conectadas y con la misma conexión publica también en X, Instagram, Threads, Facebook, TikTok, YouTube y Pinterest. Postiv se centra en LinkedIn, con imágenes de marca, carruseles y aprobaciones, y forma parte de una suscripción de pago. Los servidores que automatizan el navegador, como stickerdaniel/linkedin-mcp-server, leen y envían mensajes, pero no publican."
+    answer: "Los servidores alojados sobre la API oficial de LinkedIn: Antwork, Postiv, Kalovio, 2pr.io y PostMCP, además de Taplio y ContentIn a través de tu cuenta en ellos, y Composio y Zapier como pasos de una automatización. Antwork es gratis para dos cuentas conectadas y con la misma conexión publica también en X, Instagram, Threads, Facebook, TikTok, YouTube, Pinterest y Bluesky. Postiv se centra en LinkedIn, con imágenes de marca, carruseles y aprobaciones, y forma parte de una suscripción de pago. Los servidores que automatizan el navegador, como stickerdaniel/linkedin-mcp-server, leen y envían mensajes, pero no publican."
   - question: "¿Qué diferencia hay entre un MCP de LinkedIn que lee y uno que publica?"
     answer: "Un servidor de publicación escribe posts a través de la API oficial de LinkedIn con un permiso que tú concedes (w_member_social, o w_organization_social para páginas de empresa). Un servidor de lectura obtiene perfiles, resultados de búsqueda, tu feed o tu bandeja, que la API de LinkedIn no abre a las apps normales, así que lo hace controlando un navegador con tu sesión iniciada o extrayendo páginas públicas. Elige según el trabajo: las herramientas de publicación no envían mensajes directos, y las de lectura cargan con el riesgo para la cuenta."
   - question: "¿Tiene LinkedIn un servidor MCP oficial?"
@@ -72,13 +74,13 @@ video:
 published: true
 ---
 
-**No existe un servidor MCP oficial de LinkedIn.** LinkedIn no ha publicado ninguno, y ni Anthropic ni OpenAI incluyen un conector de LinkedIn. Todo "MCP de LinkedIn" que puedes instalar es de terceros, y hacen cosas muy distintas: unos publican a través de la API de LinkedIn, otros leen perfiles y envían mensajes controlando tu navegador, y otros solo extraen datos.
+**Un servidor MCP de LinkedIn es un conector que permite a una app de IA como Claude, ChatGPT o Cursor actuar en LinkedIn por ti**: publicar y programar posts, o leer perfiles y mensajes, según el servidor. **LinkedIn no tiene un servidor MCP oficial**, y ni Anthropic ni OpenAI incluyen un conector de LinkedIn, así que todos los que puedes instalar son de terceros. Lo que los separa es cómo llegan a LinkedIn: los de API oficial publican con un permiso que concedes en la propia pantalla de inicio de sesión de LinkedIn (OAuth), y los de scraping controlan un navegador con tu sesión iniciada, algo que el [Acuerdo de Usuario de LinkedIn](https://www.linkedin.com/legal/user-agreement) prohíbe y que puede acabar con la cuenta restringida.
 
 Esta página ordena los trece que más aparecen usando solo dos fuentes: **la documentación de cada proveedor** y **la documentación oficial de la API de LinkedIn** en Microsoft Learn. Los doce originales se revisaron el 26 de septiembre de 2026 y Postiv el 21 de octubre de 2026, y cada fila enlaza al lugar de donde sale el dato. Para servidores que publican en todas las redes, no solo en LinkedIn, consulta [servidores MCP para redes sociales comparados](/es/compare/social-media-mcp-servers).
 
 ## Respuesta corta: ¿publicar o leer?
 
-**Para publicar y programar posts de LinkedIn desde Claude, ChatGPT o Cursor**, usa un servidor alojado que te haga iniciar sesión con LinkedIn a través de su propia app aprobada, así no hay app de desarrollador ni token que gestionar. Antwork es gratis para dos cuentas conectadas y con la misma conexión publica en otras siete redes; Postiv es una suite de pago para LinkedIn con imágenes de marca y aprobaciones. Kalovio, 2pr.io, Taplio y PostMCP están en el mismo grupo.
+**Para publicar y programar posts de LinkedIn desde Claude, ChatGPT o Cursor**, usa un servidor alojado que te haga iniciar sesión con LinkedIn a través de su propia app aprobada, así no hay app de desarrollador ni token que gestionar. Antwork es gratis para dos cuentas conectadas y con la misma conexión publica en otras ocho redes; Postiv es una suite de pago para LinkedIn con imágenes de marca y aprobaciones. Kalovio, 2pr.io, Taplio y PostMCP están en el mismo grupo.
 
 **Para leer perfiles, buscar personas, leer tu bandeja o enviar solicitudes de conexión**, los servidores que pueden hacerlo controlan un navegador con tu sesión iniciada (stickerdaniel/linkedin-mcp-server, Linked API) o extraen páginas públicas (Apify), porque la API de LinkedIn reserva esos trabajos a socios aprobados. Ninguno de ellos publica posts.
 
@@ -88,6 +90,20 @@ Esta página ordena los trece que más aparecen usando solo dos fuentes: **la do
 | Publique como un paso de una automatización más amplia | Puente de automatización | Composio, Zapier |
 | Lea perfiles, busque personas, lea o envíe mensajes | Automatización del navegador | stickerdaniel/linkedin-mcp-server, Linked API |
 | Extraiga datos de perfiles en volumen | Scraper | Apify |
+
+## API oficial frente a scraping
+
+La pregunta que hay que hacerle a cualquier servidor MCP de LinkedIn es cómo se conecta. Eso decide qué puede hacer y qué arriesga.
+
+| | API oficial, con OAuth | Scraping o automatización del navegador |
+| :--- | :--- | :--- |
+| Cómo se conecta | Apruebas el acceso en la pantalla de consentimiento de LinkedIn y el servidor llama a su API con ese permiso | El servidor controla un navegador con tu sesión iniciada, o extrae páginas públicas |
+| Qué puede hacer | Publicar, comentar y reaccionar como tú (`w_member_social`), y como página de empresa con aprobación de LinkedIn (`w_organization_social`) | Leer perfiles, buscar personas, leer tu feed y tu bandeja, enviar mensajes y solicitudes de conexión |
+| Qué dice LinkedIn | `w_member_social` es uno de los permisos abiertos que puede usar cualquier desarrollador ([Getting access](https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access)) | El Acuerdo de Usuario, sección 8.2, prohíbe software para "scrape or copy the Services" y "bots or other unauthorized automated methods to access the Services" ([Acuerdo de Usuario](https://www.linkedin.com/legal/user-agreement)) |
+| Riesgo para la cuenta | Puedes revocar el acceso de la app desde los ajustes de LinkedIn | El más popular dice en su README que las cuentas que usan herramientas automatizadas "can be restricted or banned" (pueden ser restringidas o bloqueadas) ([stickerdaniel](https://github.com/stickerdaniel/linkedin-mcp-server)) |
+| Ejemplos | Antwork, Postiv, Kalovio, 2pr.io, PostMCP, Composio | stickerdaniel/linkedin-mcp-server, Linked API, Apify |
+
+Si solo quieres publicar, un servidor de API oficial hace todo el trabajo sin el riesgo del scraping. La automatización del navegador solo tiene sentido para leer y prospectar, que la API abierta no ofrece.
 
 ## Los tres tipos de servidor MCP de LinkedIn
 
@@ -123,6 +139,7 @@ Tres consecuencias prácticas:
 - **Publicar como último paso de una automatización** (un trato cerrado, un post nuevo del blog). Composio o Zapier, donde LinkedIn es un conector entre muchos.
 - **Investigar perfiles, buscar personas, leer tu bandeja de entrada.** stickerdaniel/linkedin-mcp-server (gratis, local) o Linked API (alojado, de pago). Ambos automatizan un navegador. Lee sus avisos antes de usarlos con una cuenta que te importe.
 - **Datos de perfiles en volumen.** Apify ejecuta scrapers y cobra por resultado. No publica nada.
+- **Solo programar posts de LinkedIn, con o sin app de IA.** El editor de LinkedIn también programa; [cómo programar publicaciones en LinkedIn](/es/socials/linkedin) lo compara con programar desde Claude o ChatGPT.
 
 ## Los 13 servidores comparados
 
@@ -149,7 +166,7 @@ Tres consecuencias prácticas:
 
 <Vendor name="Antwork" docs="/es/docs/mcp" ours>
 
-Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA e inicias sesión con LinkedIn una vez. Se conecta con la app de LinkedIn de Antwork, aprobada para páginas de empresa, así que nunca registras una app de desarrollador ni pegas un token, y puedes revocar el acceso desde LinkedIn cuando quieras. Publica en perfiles personales y páginas de empresa, admite imágenes, vídeo y carruseles de documentos PDF, programa publicaciones y recupera impresiones, reacciones, comentarios y compartidos. Antes de redactar, tu IA lee tus publicaciones recientes en esa cuenta para que los borradores partan de cómo ya escribes, y cada post llega como borrador que puedes revisar antes de programarlo o publicarlo. Con la misma conexión cubre también X, Instagram, Threads, Facebook, TikTok, YouTube y Pinterest, y una campaña lleva la misma idea a varias cuentas con un texto distinto para cada una. Funciona en Claude, ChatGPT (como app oficial), Claude Code, Codex y Cursor. Las 2 primeras cuentas conectadas son gratis.
+Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA e inicias sesión con LinkedIn una vez. Se conecta con la app de LinkedIn de Antwork, aprobada para páginas de empresa, así que nunca registras una app de desarrollador ni pegas un token, y puedes revocar el acceso desde LinkedIn cuando quieras. Publica en perfiles personales y páginas de empresa, admite imágenes, vídeo y carruseles de documentos PDF, programa publicaciones y recupera impresiones, reacciones, comentarios y compartidos. Antes de redactar, tu IA lee tus publicaciones recientes en esa cuenta para que los borradores partan de cómo ya escribes, y cada post llega como borrador que puedes revisar antes de programarlo o publicarlo. Con la misma conexión cubre también X, Instagram, Threads, Facebook, TikTok, YouTube, Pinterest y Bluesky, y una campaña lleva la misma idea a varias cuentas con un texto distinto para cada una. Funciona en Claude, ChatGPT (como app oficial), Claude Code, Codex y Cursor. Las 2 primeras cuentas conectadas son gratis.
 
 <Limits>No comenta ni reacciona a publicaciones. No envía mensajes directos, no envía solicitudes de conexión ni lee perfiles de otras personas, porque la API de LinkedIn no lo permite a apps normales.</Limits>
 
@@ -224,7 +241,7 @@ Si tu objetivo es publicar, ninguno de estos tres es la herramienta adecuada, te
 Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cámbiala por la de tu proveedor.
 
 - **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp` e inicia sesión con LinkedIn cuando te lo pida. La guía completa, con lo que Claude te enseña antes de publicar nada, está en [cómo conectar Claude a LinkedIn](/es/automate/claude/linkedin).
-- **ChatGPT:** Antwork es una app oficial del directorio de ChatGPT: abre [su ficha](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), pulsa Connect, inicia sesión y aprueba el acceso. Para un servidor que no está en el directorio, activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí.
+- **ChatGPT:** Antwork es una app oficial del directorio de ChatGPT: abre [su ficha](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), pulsa Connect, inicia sesión y aprueba el acceso. La guía paso a paso está en [cómo conectar ChatGPT a LinkedIn](/es/automate/chatgpt/linkedin). Para un servidor que no está en el directorio, activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí.
 - **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y luego `/mcp` para iniciar sesión.
 - **Cursor:** añade la URL como servidor MCP remoto en los ajustes de MCP de Cursor.
 
@@ -234,5 +251,6 @@ Después pide algo concreto: *"Redacta un post de LinkedIn sobre lo que lanzamos
 
 - **Mejor OAuth que tokens pegados.** Un permiso OAuth se puede revocar desde los ajustes de LinkedIn. Un token pegado en un archivo de configuración vive allá donde vaya ese archivo.
 - **Mantén un paso de revisión.** Un asistente con permiso para publicar y un documento no fiable en su contexto (un email, una página web) puede ser convencido para publicar. Elige un servidor que cree borradores y publique solo cuando se lo pidas explícitamente.
+- **Da formato antes de programar.** LinkedIn no tiene botón de negrita ni de cursiva. El [formateador de texto para LinkedIn](/es/tools/linkedin-text-formatter) da estilo a una línea con caracteres Unicode, que LinkedIn muestra tal cual los pegas, y enseña dónde se corta el post tras "ver más".
 - **Conoce el techo.** Share on LinkedIn permite 150 peticiones por miembro al día. Ninguna herramienta se lo salta, y ninguna debería intentarlo.
 - **Usa la herramienta adecuada para cada tarea.** Usa un servidor que automatiza el navegador solo para trabajos que de verdad lo necesiten, y nunca con una cuenta que no puedas permitirte perder.

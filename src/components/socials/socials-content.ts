@@ -72,6 +72,21 @@ export interface SchedulerCompare {
   links: { label: L; href: string }[]
 }
 
+/**
+ * "How to schedule <platform> posts", answered right under the hero for the
+ * page whose search is the how-to itself (LinkedIn, "schedule linkedin
+ * posts"). The answer is honest that the platform schedules natively; the
+ * native steps carry their `source`, the Antwork steps are what the product
+ * does today.
+ */
+export interface HowToBand {
+  kicker: L
+  title: L
+  answer: L
+  native: { title: L; steps: L[]; source: { label: string; href: string } }
+  antwork: { title: L; steps: L[] }
+}
+
 export interface SocialContent {
   /** Brand colour for the platform's marks in the illustrations. */
   brand: string
@@ -90,6 +105,7 @@ export interface SocialContent {
   voice: { kicker: L; title: L; body: L; bullet: L; pastLabel: L; past: L; nextLabel: L; next: L }
   // `accounts` picks the "Post to" card's account set when kind is 'accounts'.
   spotlight: { kind: SpotlightKind; kicker: L; title: L; body: L; bullets: [L, L]; accounts?: 'facebook' }
+  howTo?: HowToBand
   formats?: FormatsBand
   scheduler?: SchedulerCompare
   compare?: { line: L; href: string; label: L }
@@ -130,16 +146,16 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
   linkedin: {
     brand: '#0A66C2',
     meta: {
-      title: { en: 'LinkedIn Post Scheduler You Run from Claude or ChatGPT | Antwork', es: 'Programar publicaciones en LinkedIn desde Claude o ChatGPT | Antwork' },
+      title: { en: 'LinkedIn Post Scheduler: Schedule LinkedIn Posts from Your AI | Antwork', es: 'Programar publicaciones en LinkedIn desde Claude o ChatGPT | Antwork' },
       description: {
-        en: 'The LinkedIn post scheduler you run from your AI. Ask Claude or ChatGPT to plan the week, approve each draft, and it goes out on your profile or Company Page. Free for {free} accounts.',
+        en: 'Schedule LinkedIn posts from Claude or ChatGPT: ask your AI to plan the week, approve each draft, and it goes out on your profile or Company Page. A LinkedIn post scheduler free for {free} accounts.',
         es: 'Programar publicaciones en LinkedIn desde tu IA: pide a Claude o ChatGPT que planifique la semana, aprueba cada borrador y sale en tu perfil o tu página de empresa. Gratis para {free} cuentas.',
       },
     },
     pill: { en: 'LinkedIn post scheduler', es: 'Programador de LinkedIn' },
-    h1: { en: 'The LinkedIn post scheduler you run from your AI.', es: 'Programar publicaciones en LinkedIn desde tu IA.' },
+    h1: { en: 'LinkedIn post scheduler: schedule LinkedIn posts from your AI.', es: 'Programar publicaciones en LinkedIn desde tu IA.' },
     lede: {
-      en: 'Antwork is a LinkedIn post scheduler that works inside Claude or ChatGPT. Ask it to plan your week: it drafts from your recent posts, you approve each one, and they go out on your profile or Company Page while you get on with work.',
+      en: 'Antwork is a LinkedIn post scheduler that works inside Claude or ChatGPT. To schedule LinkedIn posts, ask it to plan your week: it drafts from your recent posts, you approve each one, and they go out on your profile or Company Page while you get on with work.',
       es: 'Con Antwork, programar publicaciones en LinkedIn se hace desde Claude o ChatGPT. Pídele que planifique tu semana: redacta a partir de tus últimos posts, apruebas cada uno y salen en tu perfil o tu página de empresa mientras sigues con lo tuyo.',
     },
     chat: {
@@ -196,13 +212,38 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       kicker: { en: 'One calendar', es: 'Un solo calendario' },
       title: { en: 'Your profile and your company Page, side by side.', es: 'Tu perfil y tu página de empresa, uno al lado del otro.' },
       body: {
-        en: 'Send one idea to your personal profile and your company Page, each in its own voice. Instagram, X, TikTok, Facebook, Threads, YouTube and Pinterest sit on the same calendar when you are ready.',
-        es: 'Envía una idea a tu perfil personal y a tu página de empresa, cada uno con su voz. Instagram, X, TikTok, Facebook, Threads, YouTube y Pinterest están en el mismo calendario cuando quieras.',
+        en: 'Send one idea to your personal profile and your company Page, each in its own voice. Instagram, X, TikTok, Facebook, Threads, YouTube, Pinterest and Bluesky sit on the same calendar when you are ready.',
+        es: 'Envía una idea a tu perfil personal y a tu página de empresa, cada uno con su voz. Instagram, X, TikTok, Facebook, Threads, YouTube, Pinterest y Bluesky están en el mismo calendario cuando quieras.',
       },
       bullets: [
         { en: 'Each account gets its own version of the post', es: 'Cada cuenta recibe su propia versión del post' },
         { en: 'One calendar for every account', es: 'Un calendario para todas tus cuentas' },
       ],
+    },
+    howTo: {
+      kicker: { en: 'How to schedule LinkedIn posts', es: 'Cómo programar publicaciones en LinkedIn' },
+      title: { en: 'LinkedIn can schedule a post on its own. Here is what a scheduler adds.', es: 'LinkedIn ya programa posts por sí solo. Esto es lo que añade un programador.' },
+      answer: {
+        en: 'To schedule a LinkedIn post in LinkedIn itself, start a post, click the clock icon and pick a time between 10 minutes and 3 months ahead. That works one post at a time, written by you. A LinkedIn post scheduler like Antwork adds the rest: your AI drafts the week from your recent posts, your profile and Company Pages share one calendar, and nothing goes out until you approve it.',
+        es: 'Para programar una publicación en el propio LinkedIn, empieza un post, pulsa el icono del reloj y elige una hora entre 10 minutos y 3 meses en adelante. Funciona post a post, y lo escribes tú. Un programador como Antwork añade lo demás: tu IA redacta la semana a partir de tus últimos posts, tu perfil y tus páginas de empresa comparten un calendario y no sale nada hasta que lo apruebas.',
+      },
+      native: {
+        title: { en: 'In LinkedIn', es: 'En LinkedIn' },
+        steps: [
+          { en: 'Click Start a post (Post on the mobile app) and write it.', es: 'Empieza una publicación, en el ordenador o en la app móvil, y escríbela.' },
+          { en: 'Click the clock icon and choose a date and time, from 10 minutes to 3 months ahead.', es: 'Pulsa el icono del reloj y elige fecha y hora, de 10 minutos a 3 meses en adelante.' },
+          { en: 'Click Next, then Schedule. Your scheduled posts are under the clock icon, in View all.', es: 'Confirma la programación. Tus posts programados aparecen en la lista que abre el icono del reloj.' },
+        ],
+        source: { label: 'LinkedIn Help', href: 'https://www.linkedin.com/help/linkedin/answer/a1347212' },
+      },
+      antwork: {
+        title: { en: 'From Claude or ChatGPT, with Antwork', es: 'Desde Claude o ChatGPT, con Antwork' },
+        steps: [
+          { en: 'Add Antwork to your AI app and connect LinkedIn once, through LinkedIn\'s own sign-in.', es: 'Añade Antwork a tu app de IA y conecta LinkedIn una vez, con el inicio de sesión de LinkedIn.' },
+          { en: 'Ask for the posts and the times in plain words. Drafts start from your recent LinkedIn posts.', es: 'Pide los posts y las horas con tus palabras. Los borradores parten de tus últimos posts de LinkedIn.' },
+          { en: 'Approve each draft. It goes out on your profile or a Company Page you admin, up to {days} days ahead.', es: 'Aprueba cada borrador. Sale en tu perfil o en una página de empresa que administras, hasta con {days} días de antelación.' },
+        ],
+      },
     },
     formats: {
       kicker: { en: 'What you can schedule', es: 'Qué puedes programar' },
@@ -301,6 +342,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         { label: { en: 'Every LinkedIn MCP server, compared', es: 'Todos los servidores MCP de LinkedIn, comparados' }, href: '/compare/linkedin-mcp-servers' },
         { label: { en: 'Schedule LinkedIn posts from Claude', es: 'Programar LinkedIn desde Claude' }, href: '/automate/claude/linkedin' },
         { label: { en: 'Schedule LinkedIn posts from ChatGPT', es: 'Programar LinkedIn desde ChatGPT' }, href: '/automate/chatgpt/linkedin' },
+        { label: { en: 'LinkedIn text formatter', es: 'Formateador de texto para LinkedIn' }, href: '/tools/linkedin-text-formatter' },
       ],
     },
     compare: {
@@ -332,6 +374,13 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       {
         q: { en: 'Does it post to LinkedIn Company Pages?', es: '¿Publica en páginas de empresa de LinkedIn?' },
         a: { en: 'Yes, to any Company Page where you are an admin or content admin. It sits next to your personal profile when you choose where a post goes, and each one keeps its own voice.', es: 'Sí, en cualquier página de empresa donde seas administrador o administrador de contenido. Aparece junto a tu perfil personal cuando eliges dónde va un post, y cada una mantiene su propia voz.' },
+      },
+      {
+        q: { en: 'Can I schedule posts for more than one LinkedIn account?', es: '¿Puedo programar posts en más de una cuenta de LinkedIn?' },
+        a: {
+          en: 'Yes. Each profile or Company Page you connect is its own account on the same calendar, and one request can send an idea to several of them with a different text for each. The first {free} connected accounts are free.',
+          es: 'Sí. Cada perfil o página de empresa que conectas es una cuenta propia en el mismo calendario, y una sola petición puede llevar una idea a varias con un texto distinto para cada una. Las {free} primeras cuentas conectadas son gratis.',
+        },
       },
       {
         q: { en: 'Does it use LinkedIn\'s official API?', es: '¿Usa la API oficial de LinkedIn?' },

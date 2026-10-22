@@ -327,6 +327,14 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 {platformAngle.compareLink.label}
               </Link>
             ) : null}
+            {platformAngle.toolLink ? (
+              <Link
+                href={platformAngle.toolLink.href}
+                className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+              >
+                {platformAngle.toolLink.label}
+              </Link>
+            ) : null}
           </div>
           <ul className="lg:w-[380px] shrink-0 flex flex-col gap-4 lg:pl-8 lg:border-l border-rule">
             {[...(platformAngle.keyFacts ?? []), t.approvalFact].map((fact, i) => {
