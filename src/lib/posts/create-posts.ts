@@ -127,6 +127,8 @@ export interface CreatePostEntry {
   userTags?: UserTag[];
   hashtags?: string[];
   goal?: string;
+  /** This post's own media (API `posts[].media`). Replaces the shared `content.mediaUrls`. */
+  mediaUrls?: string[];
 }
 
 /** The web and API bodies (`targets` + `texts` keyed by ref) as entries. */
@@ -383,6 +385,9 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     const override = target.entry.text;
     return typeof override === 'string' ? override : ((content?.text as string | undefined) ?? '');
   };
+  const sharedMedia = (content?.mediaUrls as string[] | undefined) || [];
+  /** This target's media: its entry's own, else the request's. */
+  const mediaFor = (target: Target): string[] => target.entry.mediaUrls ?? sharedMedia;
   /** This target's `platformMetadata`: its entry's own, else the shared map (own entry when keyed by ref). */
   const metadataFor = (target: Target): unknown => {
     if (target.entry.platformMetadata !== undefined) return target.entry.platformMetadata;
@@ -463,14 +468,13 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
   // Firestore. A target that fails here is dropped from the batch and never
   // written.
   if (!isDraft && viable.length > 0) {
-    const mediaUrls = (content?.mediaUrls as string[] | undefined) || [];
-    const hasMedia = mediaUrls.length > 0;
+    // Every file any target carries, for the one durations read below.
+    const allMedia = Array.from(new Set(viable.flatMap(mediaFor)));
 
     console.log('Validating media requirements:', {
       targetCount: viable.length,
       targets: viable.map(t => t.ref),
-      mediaUrlsCount: mediaUrls.length,
-      hasMedia,
+      mediaUrlsCount: allMedia.length,
     });
 
     // Video lengths, for the platform duration caps. Read once for the whole
@@ -480,13 +484,15 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     let mediaDurations: Map<string, number> | null = null;
     const durationsFor = async (): Promise<Map<string, number>> => {
       if (!mediaDurations) {
-        mediaDurations = await getMediaDurationsByUrl(workspaceId, mediaUrls);
+        mediaDurations = await getMediaDurationsByUrl(workspaceId, allMedia);
       }
       return mediaDurations;
     };
 
     for (const target of [...viable]) {
       const { platform, label, ref } = target;
+      const mediaUrls = mediaFor(target);
+      const hasMedia = mediaUrls.length > 0;
 
       // Couldn't determine the platform — an account ID that doesn't exist,
       // or belongs to another workspace. Previously this was silently skipped
@@ -614,7 +620,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
           content: {
             text: textFor(target),
             hashtags: target.entry.hashtags ?? content?.hashtags,
-            mediaUrls,
+            mediaUrls: mediaFor(target),
           },
           platformMetadata: metadata,
         },
@@ -747,6 +753,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       else delete targetContent.userTags;
     }
     if (entry.hashtags !== undefined) targetContent.hashtags = entry.hashtags;
+    if (entry.mediaUrls !== undefined) targetContent.mediaUrls = entry.mediaUrls;
 
     const postData: Record<string, unknown> = {
       workspaceId,

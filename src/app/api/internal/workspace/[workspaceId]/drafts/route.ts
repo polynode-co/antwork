@@ -1,55 +1,31 @@
-import { createHash, randomBytes } from 'crypto';
+import { createHash } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
-import { SUPPORTED_PLATFORMS, createPosts, type CreatePostEntry, type ResolvedTarget } from '@/lib/posts/create-posts';
-import { foldHashtagsForPlatform } from '@/lib/posts/fold-hashtags';
+import { createPosts } from '@/lib/posts/create-posts';
 import { assessPost } from '@/lib/posts/post-readiness';
 import { PREFILLED_SETTINGS_MESSAGE } from '@/lib/posts/mcp-hints';
 import {
-  applyPostDefaults,
   assertLibraryMedia,
   createDraftContext,
   describePlatformOptions,
   draftBoardNotice,
-  normalizeMcpPlatformOptions,
-  resolveUserTags,
-  validateBoardChoice,
-  type DraftAccount,
   type DraftContext,
-  type DraftRefusal,
 } from '@/lib/posts/draft-input';
-import type { Platform } from '@/lib/platforms/common/text-validations';
-import type { UserTag } from '@/types/database';
+import {
+  loadDraftAccounts,
+  mintCampaignId,
+  prepareDraft,
+  resolvedTargetsFor,
+  type DraftSpec,
+  type PreparedDraft,
+} from '@/lib/posts/draft-entries';
 
 type Json = Record<string, unknown>;
 
 /** Drafts one call may write: a campaign's bound (`_MAX_CAMPAIGN_POSTS`), above create_post's four versions. */
 const MAX_DRAFTS = 10;
-
-interface DraftSpec {
-  accountId: string;
-  text: string;
-  hashtags?: string[] | null;
-  goal?: string | null;
-  userTags?: unknown;
-  pinterestBoardId?: string | null;
-  platformOptions?: unknown;
-}
-
-/** A draft that passed every check, ready to write and describe. */
-interface Prepared {
-  index: number;
-  account: DraftAccount;
-  platform: Platform;
-  entry: CreatePostEntry & { text: string; hashtags: string[] };
-  userTags: UserTag[] | null;
-  platformMetadata: Record<string, Json> | null;
-  prefilled: Json;
-  effectiveBoard: string | null;
-}
 
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -70,83 +46,10 @@ function draftDocId(ownerId: string, requestId: string, index: number): string {
   return createHash('sha256').update(`${ownerId}:${requestId}:${index}`).digest('hex').slice(0, 20);
 }
 
-/**
- * Every check `_draft_one_post` ran before its write, in its order, so a draft
- * is refused with the same answer: the account, its platform, hashtags folded,
- * tags resolved, the board, the settings, then the remembered settings.
- */
-async function prepareDraft(
-  ctx: DraftContext,
-  spec: DraftSpec,
-  index: number,
-  account: DraftAccount | undefined
-): Promise<Prepared | DraftRefusal> {
-  const { accountId } = spec;
-  if (!account || account.workspaceId !== ctx.workspaceId || !account.isActive) {
-    return {
-      error:
-        `Social account '${accountId}' not found in this workspace, ` +
-        'or it has been disconnected. Call list_social_accounts to ' +
-        'find the right account ID.',
-    };
-  }
-  const platform = String(account.platform ?? '') as Platform;
-  if (!SUPPORTED_PLATFORMS.includes(platform)) {
-    return { error: `Account is bound to an unknown platform: '${platform}'` };
-  }
-
-  // Into the text, so they publish and count toward the limit (YouTube keeps
-  // them as video tags).
-  const folded = foldHashtagsForPlatform(platform, spec.text, spec.hashtags);
-  const text = folded.text;
-  const hashtags = folded.hashtags ?? [];
-
-  const tags = await resolveUserTags({ account, platform, text, userTags: spec.userTags });
-  if ('error' in tags) return tags;
-
-  const boardId = typeof spec.pinterestBoardId === 'string' ? spec.pinterestBoardId.trim() || null : null;
-  let metadata: Json | null = null;
-  if (boardId) {
-    if (platform !== 'pinterest') return { error: 'pinterest_board_id only applies to a Pinterest account.' };
-    const problem = await validateBoardChoice(ctx, account, boardId);
-    if (problem) return problem;
-    metadata = { boardId };
-  }
-
-  const settings = normalizeMcpPlatformOptions(platform, spec.platformOptions);
-  if ('error' in settings) return settings;
-  const chosen = Object.fromEntries(Object.entries(settings.patch).filter(([, v]) => v !== null && v !== undefined));
-  if (Object.keys(chosen).length) metadata = { ...(metadata ?? {}), ...chosen };
-
-  // Filled from the account's last published post where the model chose
-  // nothing (board, YouTube visibility / category / kids), and reported back.
-  const prefilled = await applyPostDefaults(ctx, account, metadata);
-  if (Object.keys(prefilled).length) metadata = { ...(metadata ?? {}), ...prefilled };
-
-  const platformMetadata = metadata ? { [accountId]: metadata } : null;
-  return {
-    index,
-    account,
-    platform,
-    entry: {
-      ref: accountId,
-      text,
-      hashtags,
-      ...(tags.userTags ? { userTags: tags.userTags } : {}),
-      ...(platformMetadata ? { platformMetadata } : {}),
-      ...(spec.goal ? { goal: spec.goal } : {}),
-    },
-    userTags: tags.userTags,
-    platformMetadata,
-    prefilled,
-    effectiveBoard: boardId || (typeof prefilled.boardId === 'string' ? prefilled.boardId : null),
-  };
-}
-
 /** The created draft as the agent's result needs it: what was stored and what it still needs. */
 async function describeDraft(
   ctx: DraftContext,
-  draft: Prepared,
+  draft: PreparedDraft,
   postId: string,
   mediaUrls: string[]
 ): Promise<Json> {
@@ -255,20 +158,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
 
     // The agent mints `camp-<12hex>` (it is the `utm_campaign` of every link);
     // the same shape if it ever sends several drafts without one.
-    const campaignId =
-      (body.campaignId as string | undefined) || (drafts.length > 1 ? `camp-${randomBytes(6).toString('hex')}` : undefined);
+    const campaignId = (body.campaignId as string | undefined) || (drafts.length > 1 ? mintCampaignId() : undefined);
 
-    const db = getAdminDb();
-    const ids = Array.from(new Set(drafts.map((d) => d.accountId)));
-    const snaps = await db.getAll(...ids.map((id) => db.collection('social_accounts').doc(id)));
-    const accounts = new Map<string, DraftAccount>();
-    for (const snap of snaps) if (snap.exists) accounts.set(snap.id, { ...snap.data(), id: snap.id });
+    const accounts = await loadDraftAccounts(drafts.map((d) => d.accountId));
 
     const ctx = createDraftContext(workspaceId);
     const rows: Json[] = [];
-    const prepared: Prepared[] = [];
+    const prepared: PreparedDraft[] = [];
     for (const [index, spec] of drafts.entries()) {
-      const outcome = await prepareDraft(ctx, spec, index, accounts.get(spec.accountId));
+      const outcome = await prepareDraft(ctx, spec, index, accounts.get(spec.accountId), 'mcp');
       if ('error' in outcome) {
         rows[index] = { status: 'rejected', accountId: spec.accountId, ...outcome };
         if (index === 0 && body.firstMustSucceed === true) {
@@ -280,12 +178,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
 
     if (prepared.length) {
-      const resolved = new Map<string, ResolvedTarget>(
-        prepared.map((d) => [
-          d.entry.ref,
-          { ref: d.entry.ref, accountId: d.entry.ref, platform: d.platform, label: String(d.account.accountName || d.platform), active: true },
-        ])
-      );
+      const resolved = resolvedTargetsFor(prepared);
       const result = await createPosts({
         ownerId,
         workspaceId,

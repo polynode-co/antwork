@@ -116,6 +116,18 @@ describe('createPosts entries', () => {
     }
   })
 
+  it('stores an entry\'s own media in place of the shared list (API posts[].media)', async () => {
+    const own = 'https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws-1%2Fclip.mp4?alt=media'
+    await createPosts({
+      ...base,
+      content: { mediaUrls: ['shared.png'] },
+      entries: [{ ref: 'acc-li', text: 'mine', mediaUrls: [own] }, { ref: 'acc-li', text: 'shared' }],
+      docIdFor: (i) => `req-${i}`,
+    })
+    expect(docs.get('req-0')!.content).toMatchObject({ text: 'mine', mediaUrls: [own] })
+    expect(docs.get('req-1')!.content).toMatchObject({ text: 'shared', mediaUrls: ['shared.png'] })
+  })
+
   it('refuses an unresolved or disconnected account, drafts included, only when asked to', async () => {
     const entries = [{ ref: 'acc-off', text: 'a' }, { ref: 'x', text: 'b' }, { ref: 'acc-li', text: 'c' }]
     const strict = await createPosts({ ...base, entries, requireResolvedAccount: true })

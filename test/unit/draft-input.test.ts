@@ -39,11 +39,17 @@ import {
   createDraftContext,
   describePlatformOptions,
   draftBoardNotice,
-  normalizeMcpPlatformOptions,
+  normalizePlatformOptions,
   resolveUserTags,
   validateBoardChoice,
   type DraftAccount,
 } from '@/lib/posts/draft-input'
+
+// The MCP caller of `normalizePlatformOptions`: every assertion below is the
+// one `normalizeMcpPlatformOptions` had, unchanged, so the generalisation
+// cannot have moved the MCP answers.
+const normalizeMcpPlatformOptions = (platform: string, options: unknown, opts: { allowActions?: boolean } = {}) =>
+  normalizePlatformOptions(platform, options, { ...opts, caller: 'mcp' })
 
 const findCompany = findLinkedInCompany as jest.Mock
 const listBoards = listPinterestBoards as jest.Mock
@@ -124,6 +130,52 @@ describe('normalizeMcpPlatformOptions', () => {
     expect(normalizeMcpPlatformOptions('youtube', ['title'])).toEqual({
       error: 'platform_options must be an object of setting → value.',
     })
+  })
+})
+
+describe('normalizePlatformOptions for the API', () => {
+  const api = (platform: string, options: unknown, opts: { allowActions?: boolean } = {}) =>
+    normalizePlatformOptions(platform, options, { ...opts, caller: 'api' })
+
+  it('accepts what MCP accepts, with the same stored values', () => {
+    expect(api('YouTube', { privacyStatus: 'unlisted', title: '  Launch  ', madeForKids: false })).toEqual({
+      patch: { privacyStatus: 'unlisted', title: 'Launch', madeForKids: false },
+    })
+    expect(api('instagram', { publishType: 'story', postToGrid: true })).toEqual({
+      patch: { publishType: 'story', postToGrid: true },
+    })
+  })
+
+  it('takes the Pinterest board as boardId, which MCP takes on its own', () => {
+    expect(api('pinterest', { boardId: ' b1 ', pinTitle: 'Pin' })).toEqual({ patch: { pinTitle: 'Pin' }, boardId: 'b1' })
+    expect(normalizeMcpPlatformOptions('pinterest', { boardId: 'b1' })).toEqual({
+      error: "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle.",
+    })
+  })
+
+  it('refuses with a code and every problem, each with its field', () => {
+    expect(api('youtube', { resolution: '4k', privacyStatus: 'friends' })).toEqual({
+      error: 'invalid_option',
+      message:
+        'unknown option. youtube accepts: categoryId, madeForKids, privacyStatus, title; ' +
+        'privacyStatus must be one of: public, unlisted, private.',
+      problems: [
+        { field: 'resolution', message: 'unknown option. youtube accepts: categoryId, madeForKids, privacyStatus, title' },
+        { field: 'privacyStatus', message: 'privacyStatus must be one of: public, unlisted, private.' },
+      ],
+    })
+    expect(api('linkedin', { visibility: 'PUBLIC' })).toMatchObject({
+      error: 'invalid_option',
+      problems: [{ field: 'visibility', message: 'linkedin accepts no options' }],
+    })
+    expect(api('pinterest', { newBoardName: 'Ideas' })).toMatchObject({ error: 'invalid_option' })
+  })
+
+  it('refuses TikTok settings with the code MCP gives, worded for the API', () => {
+    const refusal = api('tiktok', { privacyLevel: 'PUBLIC_TO_EVERYONE' })
+    expect(refusal).toMatchObject({ error: 'tiktok_settings_need_the_creator' })
+    expect(String((refusal as { message: string }).message)).toContain('settingsUrl')
+    expect(String((refusal as { message: string }).message)).not.toContain('platform_options')
   })
 })
 

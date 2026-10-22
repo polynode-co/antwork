@@ -8,7 +8,7 @@
  * calls), so the drafts route answers as the tools did:
  *
  * - hashtags fold into the text: `foldHashtagsForPlatform` (`fold-hashtags.ts`);
- * - `platform_options`: `normalizeMcpPlatformOptions` / `describePlatformOptions`
+ * - `platform_options`: `normalizePlatformOptions` / `describePlatformOptions`
  *   (`platform_options.py`, its field table now `postSettings` in `platform-rules.json`);
  * - `user_tags`: `resolveUserTags` (`linkedin_mentions.py`), LinkedIn company
  *   tags through the composer's `findLinkedInCompany`, Instagram tags checked;
@@ -35,6 +35,7 @@ import {
   PinterestBoardsLookupError,
 } from '@/lib/platforms/pinterest/boards';
 import type { SocialAccount, UserTag } from '@/types/database';
+import { API_BOARD_KEY } from '@/lib/platforms/common/platform-options';
 import { mediaOutsideWorkspace } from './attach-media';
 import { boardInstruction } from './mcp-hints';
 import { pyStrip } from './post-readiness';
@@ -183,47 +184,102 @@ function checkSetting(field: SettingField, value: unknown): string | null {
   }
 }
 
-export type NormalizedOptions = { patch: Json; newBoardName?: string } | DraftRefusal;
+/** Who is setting the options: the agent's tools, or a public API caller. Changes wording, never the rules. */
+export type OptionsCaller = 'mcp' | 'api';
+
+/** One field the API refused, for its `param` (`options.<platform>.<field>`). Null: the whole bag. */
+interface OptionProblem {
+  field: string | null;
+  message: string;
+}
+
+export type NormalizedOptions = { patch: Json; newBoardName?: string; boardId?: string } | DraftRefusal;
+
+/** The TikTok refusal, as each caller is told it. Same code everywhere. */
+const TIKTOK_SETTINGS_MESSAGE: Record<OptionsCaller, string> = {
+  mcp:
+    'TikTok settings cannot be set from here: TikTok requires the account ' +
+    'owner to choose them per post. The user chooses them in the Antwork ' +
+    "composer: the post's `settingsUrl` opens it with its settings open.",
+  api:
+    'TikTok settings cannot be set through the API: TikTok requires the account owner to choose them ' +
+    'per post. Create the post without `options`; the owner chooses them in the Antwork composer at ' +
+    "the post's `settingsUrl`.",
+};
 
 /**
- * Model-supplied settings as a `platformMetadata` patch, or a refusal. Unknown
- * keys are refused, not dropped: a model told nothing would say it set them.
- * TikTok settings are the account owner's to choose, never the model's.
+ * Caller-supplied settings as a `platformMetadata` patch, or a refusal, from
+ * the `postSettings` table in `platform-rules.json` (the composer's settings
+ * panel and the agent's `platform_options.py` read the same table). Unknown
+ * keys are refused, not dropped: a caller told nothing would believe they
+ * were set. TikTok settings are the account owner's to choose, never a
+ * model's or an API caller's (TikTok's Direct Post rules).
+ *
+ * - `caller: 'mcp'` answers exactly as `platform_options.py` did: the first
+ *   problem, in the tool's words. Its payloads reach the model unchanged.
+ * - `caller: 'api'` refuses with a code (`invalid_option`,
+ *   `tiktok_settings_need_the_creator`) and every problem with its field,
+ *   and takes the Pinterest board as `boardId`.
  *
  * `allowActions` (update only) lets a Pinterest `newBoardName` through beside
- * the patch; create_post touches no platform, so it is refused there.
+ * the patch; a create touches no platform, so it is refused there.
  */
-export function normalizeMcpPlatformOptions(
+export function normalizePlatformOptions(
   platformName: string | null | undefined,
   options: unknown,
-  { allowActions = false }: { allowActions?: boolean } = {}
+  { allowActions = false, caller }: { allowActions?: boolean; caller: OptionsCaller }
 ): NormalizedOptions {
   const platform = (platformName || '').toLowerCase();
+  const api = caller === 'api';
+  const refuse = (problems: OptionProblem[], mcpError: string): DraftRefusal =>
+    api
+      ? { error: 'invalid_option', message: problems.map((p) => p.message).join('; '), problems }
+      : { error: mcpError };
+
   if (options === null || options === undefined) return { patch: {} };
-  if (!isObject(options)) return { error: 'platform_options must be an object of setting → value.' };
+  if (!isObject(options)) {
+    return refuse([{ field: null, message: 'must be an object' }], 'platform_options must be an object of setting → value.');
+  }
   if (Object.keys(options).length === 0) return { patch: {} };
 
   if (platform === 'tiktok') {
+    const message = TIKTOK_SETTINGS_MESSAGE[caller];
     return {
       error: 'tiktok_settings_need_the_creator',
-      message:
-        'TikTok settings cannot be set from here: TikTok requires the account ' +
-        'owner to choose them per post. The user chooses them in the Antwork ' +
-        "composer: the post's `settingsUrl` opens it with its settings open.",
+      message,
+      ...(api ? { problems: [{ field: null, message }] } : {}),
     };
   }
 
   const fields = new Map(platformSettingFields(platform).map((f) => [f.key, f]));
-  if (fields.size === 0) {
-    return { error: `platform_options does not apply to ${platform || 'this'} posts: it has no settings.` };
+  const takesBoard = api && platform === 'pinterest';
+  if (fields.size === 0 && !takesBoard) {
+    return refuse(
+      Object.keys(options).map((field) => ({ field, message: `${platform || 'this platform'} accepts no options` })),
+      `platform_options does not apply to ${platform || 'this'} posts: it has no settings.`
+    );
   }
   const actions = POST_SETTINGS.actionKeys[platform] ?? [];
 
   const patch: Json = {};
+  const problems: OptionProblem[] = [];
   let newBoard: string | null = null;
+  let boardId: string | null = null;
   for (const [key, raw] of Object.entries(options)) {
+    if (takesBoard && key === API_BOARD_KEY) {
+      if (typeof raw !== 'string' || !pyStrip(raw)) {
+        problems.push({ field: key, message: 'must be a board id from the account' });
+      } else {
+        boardId = pyStrip(raw);
+      }
+      continue;
+    }
     if (actions.includes(key)) {
       if (!allowActions) {
+        if (api) {
+          problems.push({ field: key, message: 'is accepted only when the post is edited' });
+          continue;
+        }
         return {
           error:
             `${key} is accepted by update_post, once the draft exists: ` +
@@ -232,21 +288,39 @@ export function normalizeMcpPlatformOptions(
         };
       }
       if (raw === null || raw === undefined) continue;
-      if (typeof raw !== 'string' || !pyStrip(raw)) return { error: `${key} must be the name of the board to create.` };
+      if (typeof raw !== 'string' || !pyStrip(raw)) {
+        if (!api) return { error: `${key} must be the name of the board to create.` };
+        problems.push({ field: key, message: 'must be the name of the board to create' });
+        continue;
+      }
       newBoard = pyStrip(raw);
       continue;
     }
     const field = fields.get(key);
     if (!field) {
-      const valid = [...fields.keys(), ...actions].sort().join(', ');
-      return { error: `Unknown ${platform} setting ${pyRepr(key)}. Valid settings: ${valid}.` };
+      if (!api) {
+        const valid = [...fields.keys(), ...actions].sort().join(', ');
+        return { error: `Unknown ${platform} setting ${pyRepr(key)}. Valid settings: ${valid}.` };
+      }
+      const accepted = [...fields.keys(), ...(takesBoard ? [API_BOARD_KEY] : [])].sort().join(', ');
+      problems.push({ field: key, message: `unknown option. ${platform} accepts: ${accepted}` });
+      continue;
     }
     const problem = raw === null || raw === undefined ? null : checkSetting(field, raw);
-    if (problem) return { error: problem };
+    if (problem) {
+      if (!api) return { error: problem };
+      problems.push({ field: key, message: problem });
+      continue;
+    }
     // An emptied text field clears the setting rather than storing "".
     patch[key] = typeof raw === 'string' ? pyStrip(raw) || null : raw ?? null;
   }
-  return newBoard ? { patch, [NEW_BOARD_KEY]: newBoard } : { patch };
+  if (problems.length) return refuse(problems, '');
+  return {
+    patch,
+    ...(newBoard ? { [NEW_BOARD_KEY]: newBoard } : {}),
+    ...(boardId ? { [API_BOARD_KEY]: boardId } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------

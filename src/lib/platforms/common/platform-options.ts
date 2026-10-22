@@ -58,6 +58,14 @@ export const PLATFORM_OPTIONS: PlatformOptionsSpec = {
   x: {},
 };
 
+/**
+ * The Pinterest board, a destination rather than a setting: on the API it
+ * travels in `options.pinterest.boardId`; MCP takes it as its own
+ * `pinterest_board_id` argument. Either way `validateBoardChoice` checks it
+ * against the account's live boards before anything is written.
+ */
+export const API_BOARD_KEY = 'boardId';
+
 export function isPublicApiPlatform(platform: string): platform is Platform {
   return Object.prototype.hasOwnProperty.call(PLATFORM_OPTIONS, platform);
 }

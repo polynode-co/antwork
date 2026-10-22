@@ -23,7 +23,7 @@ import {
   createDraftContext,
   describePlatformOptions,
   draftBoardNotice,
-  normalizeMcpPlatformOptions,
+  normalizePlatformOptions,
   validateBoardChoice,
   type DraftAccount,
 } from '@/lib/posts/draft-input';
@@ -232,7 +232,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       patch = { [targetAccountId]: { boardId } };
     }
 
-    const settings = normalizeMcpPlatformOptions(targetPlatform, body.platformOptions, { allowActions: true });
+    const settings = normalizePlatformOptions(targetPlatform, body.platformOptions, { allowActions: true, caller: 'mcp' });
     if ('error' in settings) {
       return refused({ ...settings, postId, settingsUrl: composeUrl(workspaceId, postId, 'settings') });
     }
