@@ -9,6 +9,7 @@ import { plainTextHardCap } from '@/lib/platforms/common/text-validations'
 import { MentionAutocomplete, type CompanyLookupResult, type MentionCompany } from './mention-autocomplete'
 import { useAuth } from '@/components/auth/auth-context'
 import { mentionLinking } from '@/lib/platforms/common/mention-rules'
+import { findTaggedMentions } from '@/lib/posts/tagged-mentions'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -30,6 +31,14 @@ const getMentionPlatformIcon = (platform: string): { src: string; unoptimized?: 
 }
 
 const DEFAULT_TEXT_LIMIT = 3000
+
+/** The text box both the textarea and its highlight mirror use. */
+const TEXT_BOX =
+  'block w-full m-0 pt-0 pl-0 pr-3 pb-4 whitespace-pre-wrap [overflow-wrap:break-word] text-base leading-relaxed tracking-wide font-normal'
+
+/** Link blue per platform, as the platform shows a tag. */
+const TAG_COLOR: Partial<Record<string, string>> = { linkedin: '#0A66C2', instagram: '#00376B' }
+const DEFAULT_TAG_COLOR = '#1D9BF0'
 
 interface PostContentEditorProps {
   content: string
@@ -133,7 +142,27 @@ export function PostContentEditor({
   }, [selectedPlatforms, socialAccounts, t])
 
   // Chips are caption mentions; Instagram people tags live in its options.
-  const captionTags = userTags.filter(tag => tag.type !== 'photo_tag')
+  const captionTags = React.useMemo(() => userTags.filter(tag => tag.type !== 'photo_tag'), [userTags])
+
+  const highlighted = React.useMemo(() => {
+    if (isReadOnly || !content) return null
+    const spans = findTaggedMentions(content, captionTags)
+    if (spans.length === 0) return null
+    const parts: React.ReactNode[] = []
+    let cursor = 0
+    for (const span of spans) {
+      parts.push(content.slice(cursor, span.start))
+      parts.push(
+        <span key={span.start} style={{ color: TAG_COLOR[span.platform ?? ''] ?? DEFAULT_TAG_COLOR }}>
+          {content.slice(span.start, span.end)}
+        </span>,
+      )
+      cursor = span.end
+    }
+    // A trailing newline only takes up a line when something follows it.
+    parts.push(content.slice(cursor) + (content.endsWith('\n') ? '\u200b' : ''))
+    return parts
+  }, [content, captionTags, isReadOnly])
 
   /** Replace the `@query` before the cursor with `@name `. */
   const insertMention = (name: string) => {
@@ -235,24 +264,41 @@ export function PostContentEditor({
               })}
             </div>
           )}
-          <textarea
-            ref={textareaRef}
-            value={content}
-            onChange={(e) => onChange(e.target.value)}
-            maxLength={maxLength}
-            disabled={isReadOnly}
-            className={cn(
-              "border-0 bg-transparent whitespace-pre-wrap overflow-hidden pt-0 pl-0 pr-3 pb-4 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full ",
-              "text-base leading-relaxed tracking-wide font-normal",
-              "placeholder:text-ink-faint placeholder:font-normal",
-              isReadOnly ? "text-ink-muted" : "text-palette-dark"
+          <div className="relative">
+            {/* Confirmed tags read as links, the way the platform will show
+                them. A textarea cannot colour part of its text, so a mirror of
+                the text sits over it and the textarea's own text goes clear;
+                typing, the caret and selection stay the textarea's. Both share
+                TEXT_BOX so their lines wrap identically. */}
+            {highlighted && (
+              <div
+                aria-hidden
+                className={cn(TEXT_BOX, 'absolute inset-0 pointer-events-none text-palette-dark')}
+              >
+                {highlighted}
+              </div>
             )}
-            placeholder={t('placeholder')}
-            style={{
-              resize: 'none',
-              minHeight: '140px',
-            }}
-          />
+            <textarea
+              ref={textareaRef}
+              value={content}
+              onChange={(e) => onChange(e.target.value)}
+              maxLength={maxLength}
+              disabled={isReadOnly}
+              className={cn(
+                TEXT_BOX,
+                "border-0 bg-transparent overflow-hidden focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed",
+                "placeholder:text-ink-faint placeholder:font-normal",
+                highlighted
+                  ? "text-transparent caret-palette-dark selection:bg-flame/20"
+                  : isReadOnly ? "text-ink-muted" : "text-palette-dark"
+              )}
+              placeholder={t('placeholder')}
+              style={{
+                resize: 'none',
+                minHeight: '140px',
+              }}
+            />
+          </div>
 
           {/* Mention Autocomplete — connected accounts, plus LinkedIn Pages by URL */}
           {!isReadOnly && (
