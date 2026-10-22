@@ -73,54 +73,21 @@ service cloud.firestore {
         request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members
       );
       
-      // Posts can be updated only by the original author, and only in ways that
-      // cannot commit a post or forge its delivery record.
+      // No client writes. Every post write goes through the server (Admin
+      // SDK, which these rules do not govern), so one engine decides it:
+      // `createPosts` / `updatePost` / `attachMedia` / `deletePostWithCascade`.
       //
-      // Committing a post (scheduled / published) consumes plan quota, so it has
-      // to happen server-side through commitPost. Without this clause the browser
-      // could flip status directly and no server check could see it — the quota
-      // would be enforced on every path except the one anybody could reach from
-      // the console. The only live client write is saveDraftPost, which writes
-      // status 'draft' and touches none of the guarded fields.
-      allow update: if isAuthenticated() && isOwner(resource.data.ownerId) &&
-        !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['ownerId', 'workspaceId', 'publishedAt', 'cloudTaskName', 'platformStatus', 'createdVia']) &&
-        (
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) ||
-          request.resource.data.status == 'draft'
-        );
-      
-      // Posts can be deleted by:
-      // 1. The original author (ownerId)
-      // 2. Members of the workspace the post belongs to
-      //
-      // A third clause used to sit between these, granting delete to members of
-      // the post's campaign via get() on a `campaigns` document. That collection
-      // no longer exists — campaigns became a plain `campaignId` grouping field
-      // on the post, with no document of their own.
-      //
-      // Removing it is behaviour-neutral, verified against the emulator: a
-      // workspace member deleting a post that carries a campaignId is allowed
-      // both before and after, and outsiders and unauthenticated callers stay
-      // denied in both. A failed get() on the missing document did not poison
-      // the surrounding `||`. What the clause did cost was a wasted document
-      // read against a collection that cannot exist, on every non-author delete
-      // of a campaign post.
-      //
-      // It is also permissive-neutral by construction: campaigns belonged to
-      // workspaces and shared their members, so anyone that clause could have
-      // covered is already covered by clause 2.
-      allow delete: if isAuthenticated() && (
-        isOwner(resource.data.ownerId) ||
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members
-      );
-
-      // A user must be a member of a workspace to create a post in it, and may
-      // only create it as a draft. Committing goes through the server.
-      allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.ownerId &&
-        request.resource.data.status == 'draft' &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
+      // - Create and update: the composer's drafts go through /api/posts/draft
+      //   since the browser draft write (`saveDraftPost` /
+      //   `updateDraftIfPresent`) was removed. Before that, these rules let the
+      //   author write a draft and guarded the fields that commit a post or
+      //   forge its delivery record (status, cloudTaskName, platformStatus,
+      //   publishedAt, ownerId, workspaceId, createdVia).
+      // - Delete: a scheduled post owns a Cloud Task that only the server's
+      //   cascade (/api/posts/delete) cancels. A bare client delete left the
+      //   task to fire at a missing post; nothing in the app
+      //   deletes from the client any more.
+      allow create, update, delete: if false;
     }
 
     // Social media accounts collection

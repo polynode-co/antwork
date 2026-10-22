@@ -148,18 +148,21 @@ describe('compose page wiring', () => {
     expect(PAGE).not.toMatch(/xCommunityConfigs/)
   })
 
-  it('builds every client draft write with the shared payload builder', () => {
-    // Each `saveDraftPost(` call's argument list must contain the builder. An
-    // inline `{ content: ..., accountId: selectedPlatforms[0] }` is exactly
-    // how the auto-saves lost platformMetadata.
-    const calls = PAGE.split('DatabaseService.saveDraftPost(').slice(1)
-    expect(calls.length).toBeGreaterThan(0)
+  it('builds every draft save with the shared payload builder', () => {
+    // Each `toWireDraft(` call's argument must be the builder. An inline
+    // `{ content: ..., accountId: selectedPlatforms[0] }` is exactly how the
+    // auto-saves lost platformMetadata. (handleClonePost copies an existing
+    // post wholesale, platformMetadata included, and builds no payload.)
+    const calls = PAGE.split('toWireDraft(').slice(1)
+    expect(calls.length).toBeGreaterThanOrEqual(2)
     for (const call of calls) {
-      const args = call.slice(0, 200)
-      // handleClonePost copies an existing post wholesale, platformMetadata included.
-      if (args.includes('cloneData')) continue
-      expect(args).toContain('buildTargetDraftPayload(')
+      expect(call.trimStart().startsWith('buildTargetDraftPayload(')).toBe(true)
     }
+  })
+
+  it('writes no post from the browser', () => {
+    expect(PAGE).not.toMatch(/DatabaseService\.(saveDraftPost|updateDraftIfPresent|updateScheduledPost)/)
+    expect(PAGE).toMatch(/draftSaver\.save\(/)
   })
 
   it('sends mention tags on publish and schedule', () => {

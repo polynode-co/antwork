@@ -10,6 +10,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DatabaseService } from '@/services/database-service'
+import { auth as firebaseAuth } from '@/lib/firebase'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { accountsMissingRequiredText } from '@/lib/posts/text-requirement'
@@ -32,6 +33,13 @@ import {
   buildTargetDraftPayload,
   campaignPlatformMetadata,
 } from '@/components/workspace/compose/draft-payload'
+import {
+  createDraftSaver,
+  newDraftRequestId,
+  toWireDraft,
+  type DraftSaveResult,
+  type DraftSaverStatus,
+} from '@/components/workspace/compose/draft-saver'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
 import { FailedPostNotice, LoadingPostNotice } from '@/components/workspace/compose/post-notices'
@@ -536,6 +544,29 @@ export default function ComposePage() {
   // has to keep moving on its own rather than only after the next save.
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
   const [nowTick, setNowTick] = useState(() => Date.now())
+  /**
+   * Every single-account draft write goes through this queue to
+   * `/api/posts/draft`: one save per post in flight, newest state last,
+   * retried with backoff (`draft-saver.ts`). `saveStatus` is what the header
+   * shows; a save that lands moves the "saved" clock, silent ones included.
+   */
+  const [saveStatus, setSaveStatus] = useState<DraftSaverStatus>('idle')
+  const [draftSaver] = useState(() => createDraftSaver({
+    // The signed-in user at send time, as DatabaseService reads it.
+    getToken: async () => {
+      const current = firebaseAuth.currentUser
+      if (!current) throw new Error('Not signed in')
+      return current.getIdToken()
+    },
+    onStatus: (status) => {
+      setSaveStatus(status)
+      if (status === 'saved') setLastSavedAt(Date.now())
+    },
+  }))
+  // The id a brand-new draft's first save is created under, minted on that
+  // save. Kept until the save succeeds, so a retried or doubled first save
+  // lands on the same document instead of making a second draft.
+  const newDraftRequestIdRef = React.useRef<string | null>(null)
   // Tracks whether the user actively changed the loaded post (not just visited it)
   const isDirtyRef = React.useRef(false)
   // Posts this composer has sent and is deleting (`handleSuccess`). Callbacks
@@ -993,15 +1024,19 @@ export default function ComposePage() {
    * For a campaign that means every target that already has a document — this
    * used to write the shared text and the FIRST selected account onto the one
    * clicked document, rebinding it to someone else's account. A target that is
-   * not a draft is skipped: `saveDraftPost` writes `status: 'draft'`, which on a
-   * scheduled sibling would strand its Cloud Task.
+   * not a draft is skipped: a draft save writes `status: 'draft'`, which on a
+   * scheduled sibling would unschedule it (the route refuses a scheduled post).
+   *
+   * Each target goes through the draft saver, so a burst of edits sends only
+   * the newest state per post, and a network failure is retried in the
+   * background. Callers need not await it.
    */
   const autosaveExisting = useCallback(async ({ text, mediaUrls, scheduledFor }: {
     text: string
     mediaUrls: string[]
     scheduledFor: Date
-  }) => {
-    if (!user?.uid || !workspaceId) return
+  }): Promise<DraftSaveResult[]> => {
+    if (!user?.uid || !workspaceId) return []
     const targets: { accountId: string | undefined; postId: string }[] = campaignEdit
       ? planCampaignSave(campaignEdit, selectedPlatforms).update.filter(target => {
           const status = workspacePosts.find(p => p.id === target.postId)?.status
@@ -1009,18 +1044,17 @@ export default function ComposePage() {
         })
       : (draftId ? [{ accountId: selectedPlatforms[0], postId: draftId }] : [])
     const live = targets.filter(target => !retiredPostIdsRef.current.has(target.postId))
-    if (live.length === 0) return
+    if (live.length === 0) return []
 
     const platformMetadata = buildPlatformMetadata(selectedPlatforms)
-    // `updateDraftIfPresent`: a post deleted under the composer (MCP, another
-    // tab) is skipped, not written. Silent saves have nothing to tell the user
-    // about a draft that no longer exists.
-    await Promise.all(live.map(target =>
-      DatabaseService.updateDraftIfPresent(
-        user.uid,
-        workspaceId,
-        target.postId,
-        buildTargetDraftPayload({
+    // A post deleted under the composer (MCP, another tab) answers `gone` and
+    // is not written. Silent saves have nothing to tell the user about a draft
+    // that no longer exists; a refusal is the route's verdict, not a defect.
+    const results = await Promise.all(live.map(target =>
+      draftSaver.save({
+        kind: 'update',
+        postId: target.postId,
+        draft: toWireDraft(buildTargetDraftPayload({
           accountId: target.accountId,
           text,
           // Forks only exist across several targets; a single draft writes the
@@ -1031,10 +1065,18 @@ export default function ComposePage() {
           platformMetadata,
           userTags: userTagsRef.current,
           socialAccounts,
-        }) as Partial<ScheduledPost>,
-      )
+        })),
+      })
     ))
-  }, [user?.uid, workspaceId, campaignEdit, selectedPlatforms, workspacePosts, draftId, buildPlatformMetadata, forkedTexts, socialAccounts])
+    for (const result of results) {
+      if (!result.ok && result.reason === 'unavailable') {
+        // Kept by the saver and resent when the browser is back online; the
+        // header says "not saved" until then.
+        reportClientFailure(result.error, 'compose.autosave')
+      }
+    }
+    return results
+  }, [user?.uid, workspaceId, campaignEdit, selectedPlatforms, workspacePosts, draftId, buildPlatformMetadata, forkedTexts, socialAccounts, draftSaver])
 
   // Handle post selection from the sidebar — auto-saves current content silently
   const handleSidebarPostSelect = useCallback(async (postId: string) => {
@@ -1050,21 +1092,24 @@ export default function ComposePage() {
           ...mediaFiles.map(f => f.firebaseUrl).filter((url): url is string => !!url)
         ]
 
-        await autosaveExisting({
+        // Not awaited: the payload is built now, from the state being left,
+        // and the saver sends it while the next post loads. The sidebar
+        // refreshes once it lands.
+        void autosaveExisting({
           text: content,
           mediaUrls: currentMediaUrls,
           scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
             ? new Date(`${scheduledDate}T${scheduledTime}:00`)
             : new Date(Date.now() + 60000),
+        }).then((results) => {
+          if (results.some(r => r.ok)) refreshPosts()
         })
         clearPersistedState()
-        // Refresh posts in background so the sidebar updates
-        refreshPosts()
       } catch (error) {
         // Reported, and silent by design — which is exactly why nothing else
         // would surface it. The user switches drafts and the one they left
         // loses its unsaved edits.
-        reportHandledError(error, 'compose.autosave_before_switch')
+        reportClientFailure(error, 'compose.autosave_before_switch')
       }
     }
 
@@ -1079,25 +1124,31 @@ export default function ComposePage() {
     if (!post) return
 
     try {
-      const cloneData: Partial<ScheduledPost> = {
-        content: post.content,
-        accountId: post.accountId,
-        platform: post.platform,
-        scheduledFor: new Date(Date.now() + 60000),
-        postFocus: post.postFocus,
-        platformMetadata: post.platformMetadata,
-      }
-      const newId = await DatabaseService.saveDraftPost(user.uid, workspaceId, cloneData, { createNew: true })
+      // A copy of the post as stored: its whole content (hashtags and tags
+      // included) and every account's options.
+      const result = await draftSaver.save({
+        kind: 'create',
+        workspaceId,
+        requestId: newDraftRequestId(),
+        draft: {
+          content: { mediaUrls: [], ...post.content, text: post.content?.text ?? '' },
+          ...(post.accountId ? { accountId: post.accountId } : {}),
+          scheduledFor: new Date(Date.now() + 60000).toISOString(),
+          ...(post.platformMetadata ? { platformMetadata: post.platformMetadata as Record<string, unknown> } : {}),
+        },
+      }, { interactive: true })
+      if (!result.ok) throw result.error
+      const newId = result.postId
       await refreshPosts()
       toast.success(tToasts('draftSavedSuccessfully'))
       // Load the cloned draft
       const clonedPost = { ...post, id: newId, status: 'draft' as const }
       await performLoadDraft(clonedPost)
     } catch (error) {
-      reportHandledError(error, 'compose.clone_post');
+      reportClientFailure(error, 'compose.clone_post');
       toast.error(tToasts('saveDraftError'))
     }
-  }, [user?.uid, workspaceId, workspacePosts, refreshPosts, tToasts, performLoadDraft])
+  }, [user?.uid, workspaceId, workspacePosts, refreshPosts, tToasts, performLoadDraft, draftSaver])
 
   // Delete a post
   const handleDeletePost = useCallback(async (postId: string) => {
@@ -1364,24 +1415,32 @@ export default function ComposePage() {
     // Single-account: picker holds one account ID, and the draft is one
     // document that can be updated in place. Its body is the shared text, as
     // the editor shows it with no account tabs.
-    const id = await DatabaseService.saveDraftPost(
-      user.uid,
-      workspaceId,
-      buildTargetDraftPayload({
-        accountId: selectedPlatforms[0],
-        text: content,
-        mediaUrls,
-        scheduledFor,
-        platformMetadata,
-        userTags: tags,
-        socialAccounts,
-      }) as Partial<ScheduledPost>,
-      // Update the existing draft if we have one, otherwise create one.
-      draftId ? { updateDraftId: draftId } : { createNew: true },
+    const draft = toWireDraft(buildTargetDraftPayload({
+      accountId: selectedPlatforms[0],
+      text: content,
+      mediaUrls,
+      scheduledFor,
+      platformMetadata,
+      userTags: tags,
+      socialAccounts,
+    }))
+    // Update the existing draft if we have one, otherwise create one under
+    // this new draft's request id, so a retry finds the same document.
+    const requestId = newDraftRequestIdRef.current ?? newDraftRequestId()
+    newDraftRequestIdRef.current = requestId
+    const result = await draftSaver.save(
+      draftId
+        ? { kind: 'update', postId: draftId, draft }
+        : { kind: 'create', workspaceId, requestId, draft },
+      { interactive: true },
     )
-    setDraftId(id)
-    return { savedDraftId: id }
-  }, [user, workspaceId, buildPlatformMetadata, selectedPlatforms, campaignEdit, applyCampaignEdit, content, forkedTexts, draftId, socialAccounts])
+    // A vanished draft (404), a refusal or the network: the route's verdict
+    // or no verdict, so the caller's classifier counts it rather than filing it.
+    if (!result.ok) throw result.error
+    if (!draftId) newDraftRequestIdRef.current = null
+    setDraftId(result.postId)
+    return { savedDraftId: result.postId }
+  }, [user, workspaceId, buildPlatformMetadata, selectedPlatforms, campaignEdit, applyCampaignEdit, content, forkedTexts, draftId, socialAccounts, draftSaver])
 
   // Handle save and load
   const handleSaveAndLoadDraft = useCallback(async () => {
@@ -1569,7 +1628,7 @@ export default function ComposePage() {
         // Stay on the post. Saving used to clear the composer, so someone
         // reviewing a draft their AI wrote was thrown out of it by the act of
         // keeping it, and had to find it again to schedule it.
-        // `saveDraftPost` writes `status: 'draft'`, which is what a saved
+        // A draft save writes `status: 'draft'`, which is what a saved
         // failed post now is.
         isDirtyRef.current = false
         setLoadedPostStatus('draft')
@@ -1608,7 +1667,7 @@ export default function ComposePage() {
       setLastSavedAt(Date.now())
       toast.success(tToasts('draftSavedSuccessfully'))
     } catch (error) {
-      reportHandledError(error, 'compose.save_draft');
+      reportClientFailure(error, 'compose.save_draft');
       toast.error(tToasts('failedToSaveDraft'))
     } finally {
       setIsSaving(false)
@@ -1914,8 +1973,9 @@ export default function ComposePage() {
           }
         }
 
-        // Save to database
-        await autosaveExisting({
+        // Save to database. A burst of canvas pushes coalesces in the saver:
+        // only the newest state per post is sent.
+        const results = await autosaveExisting({
           text: updatedContent,
           mediaUrls: finalMediaUrls,
           scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
@@ -1924,7 +1984,7 @@ export default function ComposePage() {
         })
 
         // Refresh workspace posts to get latest data
-        await refreshPosts()
+        if (results.some(r => r.ok)) await refreshPosts()
       } catch (error) {
         // Reported precisely BECAUSE it is silent: the comment below is right
         // that we do not interrupt the user, which is also why nothing else
@@ -2301,10 +2361,33 @@ export default function ComposePage() {
   }, [lastSavedAt])
 
   const savedLabel = useMemo(() => {
+    // A save in the background, or one that has not reached the server yet,
+    // says so: "saved 2 min ago" would claim the newest edit is safe.
+    if (saveStatus === 'saving') return tCompose('savingStatus')
+    if (saveStatus === 'retrying') return tCompose('saveRetrying')
+    if (saveStatus === 'failed') return tCompose('saveFailed')
     if (lastSavedAt === null) return null
     const mins = Math.floor((nowTick - lastSavedAt) / 60_000)
     return mins < 1 ? tCompose('savedJustNow') : tCompose('savedMinutesAgo', { count: mins })
-  }, [lastSavedAt, nowTick, tCompose])
+  }, [saveStatus, lastSavedAt, nowTick, tCompose])
+
+  // A save that ran out of retries goes again as soon as the browser is back
+  // online, and closing the tab with one pending asks first. The composer's
+  // state and local snapshot hold the text meanwhile.
+  useEffect(() => {
+    const onOnline = () => draftSaver.retryFailed()
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!draftSaver.hasUnsaved()) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('online', onOnline)
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('beforeunload', onBeforeUnload)
+    }
+  }, [draftSaver])
 
   // Wrappers that mark the post as dirty when the user actively changes sidebar settings
   const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => {

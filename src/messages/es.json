@@ -4131,6 +4131,9 @@
       "statusScheduled": "Programado",
       "savedJustNow": "guardado ahora mismo",
       "savedMinutesAgo": "guardado hace {count, plural, =1 {1 min} other {# min}}",
+      "savingStatus": "guardando…",
+      "saveRetrying": "sin guardar, reintentando…",
+      "saveFailed": "sin guardar, se reintentará al volver la conexión",
       "schedule": "Programar",
       "media": {
         "addMedia": "Añadir multimedia",

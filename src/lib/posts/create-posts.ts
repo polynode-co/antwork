@@ -410,7 +410,10 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
   // position, not ref: one account can take several entries.
   let viable: Target[] = entries
     .map((entry, index): Target | null => {
-      const target = resolved.get(entry.ref);
+      // An empty ref on a draft is a draft with no account picked yet: the
+      // composer saves half-written posts, and the account comes later.
+      const target = resolved.get(entry.ref)
+        ?? (isDraft && entry.ref === '' ? { ref: '', accountId: null, platform: null, label: null } : undefined);
       return target ? { ...target, index, entry } : null;
     })
     .filter((t): t is Target => !!t);

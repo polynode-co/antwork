@@ -11,15 +11,13 @@
  */
 
 const docs = new Map<string, Record<string, unknown>>()
-const updateDoc = jest.fn(async (ref: { id: string }, data: Record<string, unknown>) => {
-  docs.set(ref.id, { ...docs.get(ref.id), ...data })
-})
+const updateDoc = jest.fn()
 
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
   doc: jest.fn((_db: unknown, _col: string, id: string) => ({ id })),
   addDoc: jest.fn(),
-  updateDoc: (ref: { id: string }, data: Record<string, unknown>) => updateDoc(ref, data),
+  updateDoc: (...args: unknown[]) => updateDoc(...args),
   deleteField: jest.fn(),
   getDoc: jest.fn(async (ref: { id: string }) => ({
     exists: () => docs.has(ref.id),
@@ -48,29 +46,14 @@ beforeEach(() => {
   updateDoc.mockClear()
 })
 
-describe('updateDraftIfPresent', () => {
-  it('skips a post that no longer exists instead of writing to it', async () => {
-    const updated = await DatabaseService.updateDraftIfPresent('u1', 'ws1', 'gone', {})
-    expect(updated).toBe(false)
-    expect(updateDoc).not.toHaveBeenCalled()
-  })
-
-  it('updates an existing draft, keeping who created it', async () => {
-    docs.set('p1', { status: 'draft', createdBy: 'u0', createdAt: { seconds: 0 } })
-    const updated = await DatabaseService.updateDraftIfPresent('u1', 'ws1', 'p1', {})
-    expect(updated).toBe(true)
-    expect(updateDoc).toHaveBeenCalledWith(
-      { id: 'p1' },
-      expect.objectContaining({ status: 'draft', ownerId: 'u1', workspaceId: 'ws1', createdBy: 'u0' }),
-    )
-  })
-
-  it('an explicit save to a vanished draft says so, without writing', async () => {
-    await expect(
-      DatabaseService.saveDraftPost('u1', 'ws1', {}, { updateDraftId: 'gone' }),
-    ).rejects.toThrow('This draft no longer exists')
-    expect(updateDoc).not.toHaveBeenCalled()
-  })
+// The draft writes (`updateDraftIfPresent`, `saveDraftPost`) moved to
+// /api/posts/draft: a vanished post answers 404 `post_not_found` there
+// (posts-draft-route.test.ts), and the saver turns it into `gone`, which the
+// silent saves skip and the explicit save names (compose-draft-saver.test.ts).
+it('no longer writes drafts from the browser', () => {
+  expect(DatabaseService).not.toHaveProperty('updateDraftIfPresent')
+  expect(DatabaseService).not.toHaveProperty('saveDraftPost')
+  expect(DatabaseService).not.toHaveProperty('updateScheduledPost')
 })
 
 describe('deleteScheduledPost', () => {

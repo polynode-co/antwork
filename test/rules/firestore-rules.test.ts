@@ -302,8 +302,12 @@ describe('posts', () => {
     await assertFails(getDoc(doc(asUser(env, OUTSIDER), 'posts/post_1')));
   });
 
-  it('lets the author update their post', async () => {
-    await assertSucceeds(
+  // Every post write goes through the server (`createPosts`, `updatePost`,
+  // `attachMedia`, `deletePostWithCascade`), whose Admin SDK these rules do
+  // not govern. The composer's draft saves moved to /api/posts/draft; nothing
+  // in the browser writes a post any more, so the rules deny it outright.
+  it('denies the author updating their own draft', async () => {
+    await assertFails(
       updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
         content: { text: 'edited' },
       })
@@ -318,8 +322,8 @@ describe('posts', () => {
     );
   });
 
-  it('lets a workspace member create a post they own', async () => {
-    await assertSucceeds(
+  it('denies a workspace member creating a draft they own', async () => {
+    await assertFails(
       setDoc(doc(asUser(env, MEMBER), 'posts/post_new'), {
         ownerId: MEMBER,
         workspaceId: WS,
@@ -330,17 +334,12 @@ describe('posts', () => {
   });
 
   // Committing a post consumes plan quota, which is enforced server-side in
-  // commitPost. If the browser could write these statuses, the quota would hold
-  // on every path except the one anyone can reach from the console.
-  it('denies the author flipping their own post to scheduled', async () => {
+  // commitPost. These were the field guards before client writes were denied
+  // altogether; they stay as the cases that matter most.
+  it('denies the author flipping their own post to scheduled or published', async () => {
     await assertFails(
-      updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
-        status: 'scheduled',
-      })
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), { status: 'scheduled' })
     );
-  });
-
-  it('denies the author flipping their own post to published', async () => {
     await assertFails(
       updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
         status: 'published',
@@ -349,11 +348,9 @@ describe('posts', () => {
     );
   });
 
-  it('lets the author move a post back to draft', async () => {
-    await assertSucceeds(
-      updateDoc(doc(asUser(env, OWNER), 'posts/post_scheduled'), {
-        status: 'draft',
-      })
+  it('denies the author moving a scheduled post back to draft (its task would stay queued)', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_scheduled'), { status: 'draft' })
     );
   });
 
@@ -361,14 +358,6 @@ describe('posts', () => {
     await assertFails(
       updateDoc(doc(asUser(env, OWNER), 'posts/post_scheduled'), {
         cloudTaskName: 'projects/p/locations/l/queues/q/tasks/forged',
-      })
-    );
-  });
-
-  it('denies the author reassigning a post to someone else', async () => {
-    await assertFails(
-      updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
-        ownerId: MEMBER,
       })
     );
   });
@@ -384,16 +373,6 @@ describe('posts', () => {
     );
   });
 
-  it('denies creating a post with no status at all', async () => {
-    await assertFails(
-      setDoc(doc(asUser(env, MEMBER), 'posts/post_statusless'), {
-        ownerId: MEMBER,
-        workspaceId: WS,
-        content: { text: 'no status' },
-      })
-    );
-  });
-
   it('denies creating a post in a workspace the caller is not in', async () => {
     await assertFails(
       setDoc(doc(asUser(env, OUTSIDER), 'posts/post_bad'), {
@@ -405,32 +384,12 @@ describe('posts', () => {
     );
   });
 
-  it('denies creating a post attributed to another owner', async () => {
-    await assertFails(
-      setDoc(doc(asUser(env, MEMBER), 'posts/post_bad2'), {
-        ownerId: OWNER,
-        workspaceId: WS,
-        content: { text: 'spoofed' },
-      })
-    );
-  });
-
-  it('lets the author delete their post', async () => {
-    await assertSucceeds(deleteDoc(doc(asUser(env, OWNER), 'posts/post_1')));
-  });
-
-  it('lets a workspace member delete a post they did not author', async () => {
-    await assertSucceeds(deleteDoc(doc(asUser(env, MEMBER), 'posts/post_1')));
-  });
-
-  // Guards the campaigns cleanup. `campaignId` is a plain grouping field with
-  // no document behind it; a post carrying one must delete exactly like any
-  // other. This is the case that would break if a lookup against a
-  // non-existent `campaigns` collection were reintroduced.
-  it('deletes a post carrying a campaignId exactly like a plain post', async () => {
-    await assertSucceeds(
-      deleteDoc(doc(asUser(env, MEMBER), 'posts/post_campaign'))
-    );
+  // A scheduled post owns a Cloud Task only /api/posts/delete cancels.
+  it('denies deleting a post from the client, author or member, campaign or not', async () => {
+    await assertFails(deleteDoc(doc(asUser(env, OWNER), 'posts/post_1')));
+    await assertFails(deleteDoc(doc(asUser(env, MEMBER), 'posts/post_1')));
+    await assertFails(deleteDoc(doc(asUser(env, MEMBER), 'posts/post_campaign')));
+    await assertFails(deleteDoc(doc(asUser(env, OWNER), 'posts/post_scheduled')));
   });
 
   it('denies a non-member deleting a post, with or without a campaignId', async () => {
