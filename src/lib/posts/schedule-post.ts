@@ -1,0 +1,89 @@
+import { FieldValue } from 'firebase-admin/firestore';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { CloudTasksService } from '@/services/cloud-tasks-service';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
+import type { QuotaSurface } from '@/lib/quota-helpers';
+import { commitPost } from './commit-post';
+
+export interface SchedulePostInput {
+  postId: string;
+  workspaceId: string;
+  /** Whose quota the commit spends, and who the funnel event is attributed to. */
+  ownerId: string;
+  at: Date;
+  platform: string;
+  surface: QuotaSurface;
+  /** The post as read before this call: restored if the task cannot be minted, its task replaced. */
+  previous: Record<string, unknown>;
+  toStatus?: 'scheduled' | 'published';
+  /** False re-commits a post already scheduled at this time without replacing its task. */
+  mintTask?: boolean;
+}
+
+/**
+ * Commit an existing post to `scheduled` (or `published`) and give it the Cloud
+ * Task that publishes it.
+ *
+ * The one sequence behind every "schedule this post" on the server: the agent's
+ * `schedule-post` route, a web edit that schedules or reschedules
+ * (`/api/posts/update`) and the agent's `update-post` route. Each caller does
+ * its own request checks (the time is valid and in the window, the post is
+ * theirs, a Pinterest post has a board) and renders the refusals in its own
+ * shape; this owns the order of the writes.
+ *
+ * Commit before minting the task. The other order mints a task first and would
+ * leave a live publish scheduled for a post the quota just refused.
+ *
+ * Mint the new task before cancelling the old one, and put the post back if
+ * minting fails. The other order cancelled a reschedule's existing task and
+ * then left the post marked scheduled with no task at all, which publishes
+ * nothing and tells nobody.
+ *
+ * @throws PostQuotaExceededError | DailyCapRefusal | PostingGuardRefusal from
+ *   `commitPost`, before anything is written. Anything else (Cloud Tasks) after
+ *   the post was put back as it was.
+ */
+export async function schedulePostById(input: SchedulePostInput): Promise<{ cloudTaskName: string | null }> {
+  const { postId, workspaceId, ownerId, at, platform, surface, previous } = input;
+  const toStatus = input.toStatus ?? 'scheduled';
+  const postRef = getAdminDb().collection('posts').doc(postId);
+
+  await commitPost({ postId, ownerId, workspaceId, toStatus, deliverAt: at, surface });
+
+  let cloudTaskName: string | null = null;
+  if (toStatus === 'scheduled' && input.mintTask !== false) {
+    try {
+      cloudTaskName = await CloudTasksService.schedulePost(postId, at, platform, false);
+    } catch (error) {
+      await postRef.update({
+        status: previous.status ?? 'draft',
+        scheduledFor: previous.scheduledFor ?? FieldValue.delete(),
+        updatedAt: new Date(),
+      });
+      throw error;
+    }
+
+    const existingTask = previous.cloudTaskName;
+    if (typeof existingTask === 'string' && existingTask) {
+      await CloudTasksService.cancelScheduledPost(existingTask);
+    }
+    await postRef.update({ cloudTaskName, updatedAt: new Date() });
+  }
+
+  // The funnel's middle step, for every path that schedules an existing post:
+  // the MCP two-step (`create_post` then `schedule_post`), and a draft saved in
+  // compose or over MCP then scheduled from the web. `posts/create` emits for
+  // a post created already scheduled. Same property set everywhere, so they
+  // aggregate (`post-scheduled-coverage.test.ts`).
+  await captureServer(ownerId, EVENTS.POST_SCHEDULED, {
+    post_id: postId,
+    workspace_id: workspaceId,
+    platform,
+    publish_now: toStatus === 'published',
+    campaign_id: (previous.campaignId as string | undefined) ?? null,
+    scheduled_for: at.toISOString(),
+  });
+
+  return { cloudTaskName };
+}

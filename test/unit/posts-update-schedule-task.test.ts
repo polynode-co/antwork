@@ -4,11 +4,17 @@
  * Flipping a draft to `status: 'scheduled'` without sending a new
  * `scheduledFor` (the post already carries its time) used to skip the task
  * branch entirely: the post read "scheduled" in every list and never published.
+ *
+ * Since the edit moved into `updatePost` (shared with MCP `update_post`), a
+ * scheduled post given a new time re-runs `commitPost` (daily cap, posting
+ * guards, quota) before its task is replaced, a move back to draft cancels
+ * the task, and an edit is refused once any platform published the post.
  */
 
 import { PUT } from '@/app/api/posts/update/route'
 import { CloudTasksService } from '@/services/cloud-tasks-service'
 import { commitPost } from '@/lib/posts/commit-post'
+import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 
 const DAY = 24 * 60 * 60 * 1000
 const ts = (d: Date) => ({ toDate: () => d })
@@ -47,15 +53,16 @@ jest.mock('@/lib/posts/pinterest-board-gate', () => ({
   PINTEREST_BOARD_REQUIRED: 'pinterest_board_required',
 }))
 jest.mock('@/lib/posts/commit-post', () => ({
-  commitPost: jest.fn(async (input: { toStatus: string; fields: Record<string, unknown> }) => {
-    stored = { ...stored, ...input.fields, status: input.toStatus }
+  commitPost: jest.fn(async (input: { toStatus: string; deliverAt: Date; fields?: Record<string, unknown> }) => {
+    stored = { ...stored, ...input.fields, status: input.toStatus, scheduledFor: ts(input.deliverAt) }
     return { postId: 'post-1', quota: {} }
   }),
   PostQuotaExceededError: class extends Error {},
 }))
 jest.mock('@/services/cloud-tasks-service', () => ({
   CloudTasksService: {
-    updateScheduledPost: jest.fn(async () => 'tasks/new'),
+    schedulePost: jest.fn(async () => 'tasks/new'),
+    cancelScheduledPost: jest.fn(async () => true),
   },
 }))
 jest.mock('@/lib/api-error', () => ({
@@ -66,7 +73,8 @@ const send = (body: Record<string, unknown>) =>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   PUT({ json: async () => ({ postId: 'post-1', ...body }) } as any)
 
-const mint = CloudTasksService.updateScheduledPost as jest.Mock
+const mint = CloudTasksService.schedulePost as jest.Mock
+const cancel = CloudTasksService.cancelScheduledPost as jest.Mock
 
 describe('PUT /api/posts/update scheduling', () => {
   beforeEach(() => {
@@ -87,7 +95,7 @@ describe('PUT /api/posts/update scheduling', () => {
     account = { workspaceId: 'ws-1', platform: 'facebook' }
     const res = await send({ status: 'scheduled' })
     expect(res.status).toBe(200)
-    expect(mint).toHaveBeenCalledWith(null, 'post-1', expect.any(Date), 'facebook')
+    expect(mint).toHaveBeenCalledWith('post-1', expect.any(Date), 'facebook', false)
     expect(stored.platform).toBe('facebook')
   })
 
@@ -104,7 +112,7 @@ describe('PUT /api/posts/update scheduling', () => {
     const res = await send({ status: 'scheduled' })
     expect(res.status).toBe(200)
     expect(mint).toHaveBeenCalledTimes(1)
-    expect(mint.mock.calls[0][0]).toBeNull()
+    expect(cancel).not.toHaveBeenCalled()
     expect(stored.status).toBe('scheduled')
     expect(stored.cloudTaskName).toBe('tasks/new')
   })
@@ -149,7 +157,62 @@ describe('PUT /api/posts/update scheduling', () => {
     const at = new Date(Date.now() + 5 * DAY)
     const res = await send({ scheduledFor: at.toISOString() })
     expect(res.status).toBe(200)
-    expect(mint).toHaveBeenCalledWith('tasks/old', 'post-1', at, 'instagram')
+    // The new task first, then the old one cancelled (it was the other way
+    // round, which left no task at all when minting failed).
+    expect(mint).toHaveBeenCalledWith('post-1', at, 'instagram', false)
+    expect(cancel).toHaveBeenCalledWith('tasks/old')
+    expect(stored.cloudTaskName).toBe('tasks/new')
+  })
+
+  it('re-runs the commit checks when a scheduled post moves (changed: it used to skip them)', async () => {
+    stored = { ...stored, status: 'scheduled', cloudTaskName: 'tasks/old' }
+    const at = new Date(Date.now() + 5 * DAY)
+    await send({ scheduledFor: at.toISOString() })
+    expect(commitPost).toHaveBeenCalledWith(
+      expect.objectContaining({ postId: 'post-1', toStatus: 'scheduled', deliverAt: at, surface: 'web_update' })
+    )
+  })
+
+  it('keeps the old task when the move is refused, and saves the edit', async () => {
+    stored = { ...stored, status: 'scheduled', cloudTaskName: 'tasks/old', content: { text: 'old' } }
+    const refusal = new DailyCapRefusal({ platform: 'instagram', cap: 3, tier: 'free', paidCap: 10 })
+    ;(commitPost as jest.Mock).mockRejectedValueOnce(refusal)
+    const res = await send({ scheduledFor: new Date(Date.now() + 5 * DAY).toISOString(), content: { text: 'new' } })
+    expect(res.status).toBe(429)
+    expect(mint).not.toHaveBeenCalled()
+    expect(cancel).not.toHaveBeenCalled()
+    expect(stored.cloudTaskName).toBe('tasks/old')
+    expect(stored.content).toEqual({ text: 'new' })
+  })
+
+  it('puts the post back when the task cannot be minted', async () => {
+    mint.mockRejectedValueOnce(new Error('PERMISSION_DENIED'))
+    const res = await send({ status: 'scheduled' })
+    expect(res.status).toBe(500)
+    expect(stored.status).toBe('draft')
+  })
+
+  it('cancels the task when a scheduled post moves back to draft (changed: the task stayed queued)', async () => {
+    stored = { ...stored, status: 'scheduled', cloudTaskName: 'tasks/old' }
+    const res = await send({ status: 'draft' })
+    expect(res.status).toBe(200)
+    expect(cancel).toHaveBeenCalledWith('tasks/old')
+    expect(stored.status).toBe('draft')
+    expect(stored.cloudTaskName).toBe('__delete__')
+  })
+
+  it('refuses an edit once any platform published the post', async () => {
+    stored = { ...stored, status: 'failed', platformStatus: { instagram: { status: 'success' } } }
+    const res = await send({ content: { text: 'edit' } })
+    expect(res.status).toBe(403)
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('no longer writes validationWarnings', async () => {
+    await send({ content: { text: 'x'.repeat(5000), mediaUrls: [] } })
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update.mock.calls[0][0]).not.toHaveProperty('validationWarnings')
+    expect(update.mock.calls[0][0]).toMatchObject({ updatedBy: 'uid-1' })
   })
 
   it('keeps a draft a draft when only its time changes', async () => {

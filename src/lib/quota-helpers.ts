@@ -35,7 +35,10 @@ export type QuotaSurface =
   // The public API. Its own value rather than reusing `web_create`, because
   // "which surface is burning the quota" stops being answerable the moment two
   // of them share a label.
-  | 'api_create';
+  | 'api_create'
+  // MCP `update_post` scheduling or rescheduling a post (the agent's
+  // `update-post` route). `schedule_post` itself still reads `internal_schedule`.
+  | 'mcp_update';
 
 export interface QuotaSnapshot {
   plan: PlanType;

@@ -13,7 +13,8 @@ and what the route answered for each (written by
   response.
 
 Both tool results must be identical, and the writes the Python made must equal
-the writes the TS made.
+the writes the TS made. The exception is a case naming a bug the TS fixes
+(`differences`, `EXPECTED_DIFFERENCES`): its blocker must differ, and only it.
 """
 
 from __future__ import annotations
@@ -36,6 +37,22 @@ FIXTURE = json.loads(
 )
 CASES = {c["name"]: c for c in FIXTURE["cases"]}
 ACTOR = "u1"
+
+#: The result keys each fixed bug may change, and must.
+EXPECTED_DIFFERENCES = {
+    # Bug 1 (PR 0): the blocker classifies an extension-less library URL by its
+    # recorded type, as the draft and dispatch checks do. The Python read the
+    # extension only, so a library video on TikTok read as `media_required`.
+    "bug1": ("publishBlocker", "publishBlockers"),
+}
+
+
+def _without(value, keys):
+    if isinstance(value, dict):
+        return {k: _without(v, keys) for k, v in value.items() if k not in keys}
+    if isinstance(value, list):
+        return [_without(v, keys) for v in value]
+    return value
 
 
 # ---------------------------------------------------------------------------
@@ -204,10 +221,21 @@ async def test_results_are_unchanged_by_the_switch(name, db, route, monkeypatch)
     monkeypatch.setattr(server, "MEDIA_WRITES_VIA_NEXT", True)
     on = await _run(case)
 
-    assert on == off
+    keys = tuple(k for bug in case.get("differences", []) for k in EXPECTED_DIFFERENCES[bug])
+    if keys:
+        # The fix shows, and nothing else moves.
+        assert on != off
+        assert _without(on, keys) == _without(off, keys)
+    else:
+        assert on == off
     assert len(route) == 1
     # And the TS wrote what the Python wrote.
     assert case["expected"]["writes"] == python_writes
+
+
+def test_differences_name_known_bugs():
+    named = {b for c in FIXTURE["cases"] for b in c.get("differences", [])}
+    assert named == set(EXPECTED_DIFFERENCES)
 
 
 def test_every_case_was_recorded_from_the_ts():

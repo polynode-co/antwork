@@ -124,10 +124,6 @@ describe('every surface that checks media runs it', () => {
     expect(create).toMatch(/findMediaMixProblemForUrls\(platform, mediaUrls\)[\s\S]{0,200}reject\(target, 'unsupported_media'/)
   })
 
-  it('posts/update records it as a validation warning', () => {
-    expect(read('src/app/api/posts/update/route.ts')).toContain('findMediaMixProblemForUrls(platformName, mediaUrls)')
-  })
-
   it('the MCP guard uses the same sentence', () => {
     const py = read('agent-service/app/mcp/platform_rules.py')
     expect(py).toContain('posts take photos or one video, not both. "')

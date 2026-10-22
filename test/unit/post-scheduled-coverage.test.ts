@@ -71,20 +71,23 @@ const MUST_NOT_EMIT: Record<string, string> = {
  * committing path emits, not which file the call happens to sit in. A route
  * that delegates is still on the hook for the event.
  */
-const DELEGATES_TO: Record<string, string> = {
-  'posts/create/route.ts': 'src/lib/posts/create-posts.ts',
-  'posts/retry/route.ts': 'src/lib/posts/retry-post.ts',
-  'internal/workspace/[workspaceId]/retry-post/route.ts': 'src/lib/posts/retry-post.ts',
+const DELEGATES_TO: Record<string, string[]> = {
+  'posts/create/route.ts': ['src/lib/posts/create-posts.ts'],
+  'posts/retry/route.ts': ['src/lib/posts/retry-post.ts'],
+  'internal/workspace/[workspaceId]/retry-post/route.ts': ['src/lib/posts/retry-post.ts'],
+  // An edit that schedules goes through `updatePost`, which schedules with
+  // `schedulePostById` (the emit) and unschedules with `unschedulePostById`.
+  'posts/update/route.ts': ['src/lib/posts/update-post.ts', 'src/lib/posts/schedule-post.ts'],
+  'internal/workspace/[workspaceId]/schedule-post/route.ts': ['src/lib/posts/schedule-post.ts'],
+  'internal/workspace/[workspaceId]/unschedule-post/route.ts': ['src/lib/posts/unschedule-post.ts'],
 };
 
 const read = (rel: string) => fs.readFileSync(path.join(API, rel), 'utf8');
 
 /** A route's own source, plus the source it delegates the commit to. */
 const sourcesFor = (rel: string): string[] => {
-  const delegate = DELEGATES_TO[rel];
-  return delegate
-    ? [read(rel), fs.readFileSync(path.join(process.cwd(), delegate), 'utf8')]
-    : [read(rel)];
+  const delegates = DELEGATES_TO[rel] ?? [];
+  return [read(rel), ...delegates.map((d) => fs.readFileSync(path.join(process.cwd(), d), 'utf8'))];
 };
 
 const emits = (rel: string) => sourcesFor(rel).some((s) => s.includes('EVENTS.POST_SCHEDULED'));
@@ -120,7 +123,7 @@ describe('post_scheduled covers every committing route', () => {
     );
   });
 
-  it('emits the same property set everywhere, so the four aggregate', () => {
+  it('emits the same property set everywhere, so they aggregate', () => {
     // A funnel step split across four files is only one step if the properties
     // agree. `platform` in particular is the breakdown that says which network
     // people abandon, and it is absent from `commitPost`.

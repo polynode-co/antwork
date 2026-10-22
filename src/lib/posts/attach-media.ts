@@ -16,11 +16,11 @@
  *   Instagram post hears when the account already sent the same file
  *   (`find_media_reuse_on_account`).
  *
- * `publishBlockers` is the platform's media rule on the post's resulting list,
- * read from the URLs alone, as the Python does: no library-type fallback and
- * no recorded durations. That is the draft-time reading PR 0 recorded as bug 1
- * (`draftMediaNotice` ignores library types); it stays until the dispatch
- * guards move in PR 4, so the attach result says what it says today.
+ * `publishBlockers` is the platform's media rule on the post's resulting list.
+ * A URL with no usable extension is classified by the library's recorded type,
+ * as the draft and dispatch checks do (PR 0's bug 1, fixed for drafts in
+ * #2023). Recorded durations are not read: a too-long video is refused at
+ * dispatch.
  *
  * The web composer does not call this: `/api/posts/update` replaces the whole
  * `content` object (text, hashtags, tags and media together) under its own
@@ -29,7 +29,7 @@
 
 import { FieldValue, type DocumentData } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { getMediaTypesByUrl, unquote } from '@/lib/media/media-types';
+import { detectMediaTypeFromUrl, getMediaTypesByUrl, unquote } from '@/lib/media/media-types';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { checkMediaForPublish } from './post-readiness';
 
@@ -251,6 +251,10 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
   const { postIds, urls, mode, actorId, workspaceId } = input;
   const db = getAdminDb();
   const result: AttachMediaResult = { attached: [], notAttached: [], publishBlockers: {} };
+  // The library's recorded type for URLs whose extension says nothing, read
+  // once per call however many posts share the files.
+  const knownTypes = new Map<string, string>();
+  const looked = new Set<string>();
 
   for (const postId of postIds) {
     const ref = db.collection('posts').doc(postId);
@@ -298,7 +302,14 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
     result.attached.push(postId);
 
     const resulting = mode === 'append' ? [...current, ...urls.filter((u) => !current.includes(u))] : urls;
-    const blocker = checkMediaForPublish((data.platform as string) || '', resulting);
+    // Classified as the draft and dispatch checks classify: the extension,
+    // else the library's recorded type.
+    const unknown = resulting.filter((u) => detectMediaTypeFromUrl(u) === null && !looked.has(u));
+    if (unknown.length) {
+      for (const u of unknown) looked.add(u);
+      for (const [u, type] of await getMediaTypesByUrl(workspaceId, unknown)) knownTypes.set(u, type);
+    }
+    const blocker = checkMediaForPublish((data.platform as string) || '', resulting, knownTypes);
     if (blocker) result.publishBlockers[postId] = blocker;
 
     // Non-blocking: reuse is sometimes deliberate, so the model hears it and

@@ -1,16 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { FieldValue } from 'firebase-admin/firestore';
 import { pinterestBoardBlocker, PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
-import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
+import { PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
+import { schedulePostById } from '@/lib/posts/schedule-post';
 import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
-import { captureServer } from '@/lib/server-analytics';
-import { EVENTS } from '@/lib/events';
 
 const adminDb = getAdminDb();
 
@@ -125,16 +122,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       }
     }
 
-    // Commit before minting the task. The other order mints a task first and
-    // would leave a live publish scheduled for a post the quota just refused.
+    // Commit, mint the task, replace the old one and emit `post_scheduled`:
+    // the sequence every schedule shares (`schedulePostById`).
     try {
-      await commitPost({
+      await schedulePostById({
         postId,
-        ownerId: postData.ownerId as string,
         workspaceId: params.workspaceId,
-        toStatus: 'scheduled',
-        deliverAt: scheduleDate,
+        ownerId: postData.ownerId as string,
+        at: scheduleDate,
+        platform,
         surface: 'internal_schedule',
+        previous: postData,
       });
     } catch (error) {
       if (isDailyCapRefusal(error)) {
@@ -154,49 +152,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       }
       throw error;
     }
-
-    // Mint the new task before cancelling the old one, and put the post back if
-    // minting fails. The other order cancelled a reschedule's existing task and
-    // then left the post marked scheduled with no task at all, which publishes
-    // nothing and tells nobody.
-    let cloudTaskName: string;
-    try {
-      cloudTaskName = await CloudTasksService.schedulePost(postId, scheduleDate, platform, false);
-    } catch (error) {
-      await adminDb.collection('posts').doc(postId).update({
-        status: postData.status ?? 'draft',
-        scheduledFor: postData.scheduledFor ?? FieldValue.delete(),
-        updatedAt: new Date(),
-      });
-      throw error;
-    }
-
-    const existingTask = postData.cloudTaskName as string | undefined;
-    if (existingTask) {
-      await CloudTasksService.cancelScheduledPost(existingTask);
-    }
-
-    await adminDb.collection('posts').doc(postId).update({
-      cloudTaskName,
-      updatedAt: new Date(),
-    });
-
-    // The funnel's middle step, for the OTHER path into it. `posts/create`
-    // emits this too, but only when a post is created with `scheduledFor` in
-    // the same call. The documented MCP two-step — `create_post` then
-    // `schedule_post` — lands here instead and emitted nothing, so
-    // `post_scheduled` never fired for them, though each had fired
-    // `post_created`. Same property set as the create-route emit so the two
-    // aggregate cleanly; `publish_now` is always false because this route
-    // rejects a `scheduledFor` that is not in the future.
-    await captureServer(postData.ownerId as string, EVENTS.POST_SCHEDULED, {
-      post_id: postId,
-      workspace_id: params.workspaceId,
-      platform,
-      publish_now: false,
-      campaign_id: (postData.campaignId as string | undefined) ?? null,
-      scheduled_for: scheduleDate.toISOString(),
-    });
 
     return NextResponse.json({
       success: true,

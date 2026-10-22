@@ -233,16 +233,7 @@
             "p_tt"
           ],
           "notAttached": [],
-          "publishBlockers": {
-            "p_tt": {
-              "error": "media_required",
-              "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
-              "platform": "tiktok",
-              "requiredMedia": "video",
-              "attachedMedia": 1,
-              "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
-            }
-          }
+          "publishBlockers": {}
         },
         "writes": {
           "p_tt": {
@@ -252,7 +243,10 @@
             "updatedBy": "u1"
           }
         }
-      }
+      },
+      "differences": [
+        "bug1"
+      ]
     },
     {
       "name": "replace_clear_instagram",
@@ -744,12 +738,15 @@
           "notAttached": [],
           "publishBlockers": {
             "p_tt": {
-              "error": "media_required",
-              "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+              "error": "unsupported_media",
+              "message": "TikTok does not support image files. Remove the attachment or target a platform that accepts it.",
               "platform": "tiktok",
-              "requiredMedia": "video",
-              "attachedMedia": 2,
-              "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish."
+              "unsupportedTypes": [
+                "image"
+              ],
+              "supportedMedia": [
+                "video"
+              ]
             }
           }
         },
@@ -762,7 +759,10 @@
             "updatedBy": "u1"
           }
         }
-      }
+      },
+      "differences": [
+        "bug1"
+      ]
     }
   ]
 }
