@@ -334,8 +334,8 @@ def test_differences_name_known_rules():
     assert named == EXPECTED_DIFFERENCES
 
 
-def test_the_switch_ships_off():
-    assert server.UPDATE_WRITES_VIA_NEXT is False
+def test_the_switch_is_on():
+    assert server.UPDATE_WRITES_VIA_NEXT is True
 
 
 # ---------------------------------------------------------------------------

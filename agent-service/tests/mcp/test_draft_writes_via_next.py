@@ -345,8 +345,8 @@ def test_differences_name_known_bugs():
     assert {b for c in FIXTURE["cases"] for b in c.get("differences", [])} == set(EXPECTED_DIFFERENCES)
 
 
-def test_the_switch_ships_off():
-    assert server.DRAFT_WRITES_VIA_NEXT is False
+def test_the_switch_is_on():
+    assert server.DRAFT_WRITES_VIA_NEXT is True
 
 
 # ---------------------------------------------------------------------------

@@ -243,8 +243,8 @@ def test_every_case_was_recorded_from_the_ts():
     assert {c["request"]["mode"] for c in FIXTURE["cases"]} == {"append", "replace"}
 
 
-def test_the_switch_ships_off():
-    assert server.MEDIA_WRITES_VIA_NEXT is False
+def test_the_switch_is_on():
+    assert server.MEDIA_WRITES_VIA_NEXT is True
 
 
 # ---------------------------------------------------------------------------

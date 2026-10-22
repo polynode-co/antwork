@@ -83,3 +83,29 @@ def _no_active_account_read(monkeypatch):
     from app.mcp import server
 
     monkeypatch.setattr(server, "workspace_has_active_social_account", lambda _wid: True)
+
+
+_VIA_NEXT_SWITCHES = (
+    "MEDIA_WRITES_VIA_NEXT",
+    "DRAFT_WRITES_VIA_NEXT",
+    "UPDATE_WRITES_VIA_NEXT",
+    "GUARDS_VIA_NEXT",
+)
+
+
+@pytest.fixture(autouse=True)
+def _old_python_write_paths(request, monkeypatch):
+    """Run the suite on the agent's own write paths, as before the flip.
+
+    The four switches ship ON, so the tools write through the Next.js routes.
+    The Python paths stay until PR 5 deletes them, and the tests written for
+    them run against an in-memory Firestore, not a route. The `*_via_next`
+    suites turn a switch on themselves to compare the two; only
+    `test_the_switch_is_on` reads the shipped value.
+    """
+    if request.node.name == "test_the_switch_is_on":
+        return
+    from app.mcp import server
+
+    for name in _VIA_NEXT_SWITCHES:
+        monkeypatch.setattr(server, name, False)

@@ -220,8 +220,8 @@ def test_the_routes_answer_every_case():
     assert named == EXPECTED_DIFFERENCES
 
 
-def test_the_switch_ships_off():
-    assert server.GUARDS_VIA_NEXT is False
+def test_the_switch_is_on():
+    assert server.GUARDS_VIA_NEXT is True
 
 
 async def test_with_the_switch_on_the_post_checks_do_not_run_here(env, monkeypatch):

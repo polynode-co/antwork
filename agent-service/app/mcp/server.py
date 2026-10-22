@@ -3206,10 +3206,9 @@ async def _draft_one_post(
 # Draft writes — `create_post`, its `variants` and `create_campaign` — go
 # through the Next.js `drafts` route (`createPosts`, with the checks of
 # `src/lib/posts/draft-input.ts` and the hints of `assessPost`) instead of
-# `_draft_one_post` above. OFF until that route is live on prd: the app and the
-# agent deploy independently, so an agent that switched first would get 404s.
-# The flip is its own one-line PR.
-DRAFT_WRITES_VIA_NEXT = False
+# `_draft_one_post` above. ON since the route reached prd (2026-10-22); the
+# old path goes in PR 5.
+DRAFT_WRITES_VIA_NEXT = True
 
 _DRAFT_FAILED = "Failed to create post."
 
@@ -3605,10 +3604,9 @@ def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any
 
 # `update_post` writes through the Next.js `update-post` route (`updatePost`,
 # the composer's edit) instead of `firestore.posts.update_post` plus the
-# schedule / unschedule calls. OFF until that route is live on prd: the app and
-# the agent deploy independently, so an agent that switched first would get
-# 404s. The flip is its own one-line PR.
-UPDATE_WRITES_VIA_NEXT = False
+# schedule / unschedule calls. ON since the route reached prd (2026-10-22);
+# the old path goes in PR 5.
+UPDATE_WRITES_VIA_NEXT = True
 
 #: The character block the route measures on the saved text.
 _CHAR_KEYS = ("characterCount", "characterLimit", "charactersRemaining", "overLimit", "characterLimitWarning")
@@ -4267,9 +4265,9 @@ RETRY_QUEUED_MESSAGE = (
 # length, TikTok audience) run in the Next.js publish-post / schedule-post /
 # retry-post routes (`dispatch-guards.ts`), which refuse with the same payloads.
 # ON means the tools stop running their own copy and keep only account health;
-# the route's refusal comes back as `InternalRefusal`. OFF until those routes
-# are live on prd. The flip is its own one-line PR.
-GUARDS_VIA_NEXT = False
+# the route's refusal comes back as `InternalRefusal`. ON since those routes
+# reached prd (2026-10-22); the old checks go in PR 5.
+GUARDS_VIA_NEXT = True
 
 #: The codes those guards answer with, wherever they run.
 _GUARD_CODES = frozenset({
@@ -4985,10 +4983,9 @@ async def list_media(
 
 # Post media writes go through the Next.js `post-media` route (`attachMedia`)
 # instead of the Firestore helpers below: `attach_media`, every `add_media`
-# source and the upload ticket. OFF until that route is live on prd — the app
-# and the agent deploy independently, so an agent that switched first would
-# get 404s. The flip is its own one-line PR.
-MEDIA_WRITES_VIA_NEXT = False
+# source and the upload ticket. ON since the route reached prd (2026-10-22);
+# the old helpers go in PR 5.
+MEDIA_WRITES_VIA_NEXT = True
 
 
 @mcp.tool(annotations=_annot("Attach media to post", destructive=True))
