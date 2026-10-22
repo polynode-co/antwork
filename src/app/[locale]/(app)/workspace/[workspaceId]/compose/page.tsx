@@ -335,6 +335,10 @@ export default function ComposePage() {
 
   // Track if we've already loaded a post from URL to prevent reloading
   const loadedPostIdRef = React.useRef<string | null>(null)
+  // The post the API fallback below last asked for. Each workspace snapshot re-runs
+  // the effect while that request is still out, and on 2026-10-21 one iPhone on a
+  // dropping connection fired 34 of them in a second, one failure toast each.
+  const fetchedPostIdRef = React.useRef<string | null>(null)
   // Store raw platforms from loaded post to re-convert when socialAccounts loads
   const pendingRawPlatformsRef = React.useRef<string[] | null>(null)
   // Same race for the per-account options: `loadPlatformConfigsFromPost` keeps
@@ -457,6 +461,8 @@ export default function ComposePage() {
     if (!postToLoad) {
       // Post not found in current workspace posts, try fetching from API
       if (!user?.uid) return
+      if (fetchedPostIdRef.current === postIdFromUrl) return
+      fetchedPostIdRef.current = postIdFromUrl
 
       user.getIdToken().then(token => {
         setIsLoadingPost(true)

@@ -1,6 +1,7 @@
 'use client'
 
-import { posthogAnalytics } from '@/lib/analytics'
+import { posthogAnalytics, trackEvent } from '@/lib/analytics'
+import { EVENTS } from '@/lib/events'
 
 /**
  * Next.js internal frames. Used to confirm a context error really originated
@@ -62,6 +63,43 @@ export function isGoogleOneTapFedCmNoise(error: unknown): boolean {
   )
 }
 
+/** True for the browser's "the request never happened" shapes. */
+export function isNetworkFailure(error: unknown): boolean {
+  // The engines word a dropped connection differently: "Failed to fetch"
+  // (Chromium), "NetworkError when attempting to fetch resource." (Firefox),
+  // "Load failed" (WebKit, so every Safari and iOS browser). Missing the last
+  // files an `$exception` whenever a Safari connection blips mid-upload.
+  if (error instanceof TypeError && /fetch|network|^load failed/i.test(error.message)) return true
+  const name = (error as { name?: unknown } | null)?.name
+  return name === 'AbortError' || name === 'NetworkError' || name === 'TimeoutError'
+}
+
+/**
+ * Why a fetch could not have worked, when the browser already knows.
+ *
+ * A network failure is not one outcome. A request that dies while the user is
+ * staring at the page is a broken page; the same rejection from a tab that has
+ * been backgrounded for an hour, or from a laptop with its lid shut, is the
+ * environment doing exactly what it does, and no human saw an error.
+ *
+ * Both arrive as `TypeError: Failed to fetch`, so a single `network` reason
+ * counts them together and the total means nothing. `subscription_context.load`
+ * is the case that forced this: it polls on an interval, so a sleeping machine
+ * files a "failed to load subscription data" for a user who was not there —
+ * two such reports for one user on 2026-08-25, twelve minutes apart, on a page
+ * they had already stopped looking at.
+ *
+ * Returns null when the browser gives no such excuse, which is the case that
+ * genuinely deserves attention.
+ */
+export function unattendedReason(): string | null {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline'
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    return 'network_hidden'
+  }
+  return null
+}
+
 /**
  * Report an error that was caught and handled, rather than one that reached an
  * error boundary.
@@ -79,6 +117,20 @@ export function reportHandledError(
   scope: string,
   properties?: Record<string, unknown>
 ): void {
+  if (isNetworkFailure(error)) {
+    // The request never reached us, so there is no line of ours to change: the
+    // product-event tier, as `classifyClientFailure` already rules for callers
+    // that go through it. Decided here too because most catches call this
+    // directly, and each of them would otherwise file a dropped connection as
+    // an `$exception`.
+    console.warn(`[${scope}]`, error)
+    trackEvent(EVENTS.CLIENT_FLOW_FAILED, {
+      flow: scope,
+      reason: unattendedReason() ?? 'network',
+      ...properties,
+    })
+    return
+  }
   console.error(`[${scope}]`, error)
   const fingerprint = firebaseFingerprint(error, scope)
   posthogAnalytics.captureException(error, {

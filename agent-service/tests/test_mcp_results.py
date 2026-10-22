@@ -367,6 +367,8 @@ class TestFailureClass:
             "Provide at least one post_id: a post ID string or a list of post ID strings.",
             # get_post_context — a platform with no connected account (2026-10-09).
             "No active instagram account in this workspace.",
+            # fetch_platform_posts — a platform not connected (2026-10-21).
+            "No connected instagram account found.",
             # A stale tool list calling a cut tool (2026-10-17).
             "`request_upload_url` no longer exists. Use `add_media(upload={})`, "
             "which returns the upload address. Refresh this server's tool list.",
