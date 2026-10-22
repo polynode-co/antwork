@@ -247,3 +247,33 @@ export function mediaNameFromSource(urlHint: string | null | undefined, mimeType
   }
   return `upload.${mimeType.includes('/') ? mimeType.split('/').pop() : 'bin'}`;
 }
+
+// ---------------------------------------------------------------------------
+// Media named by id or by URL (plan A6): a post's `media` on the API.
+// ---------------------------------------------------------------------------
+
+/** A reference that is a URL; anything else names a library item by id. */
+export const isMediaUrl = (ref: string): boolean => /^https?:\/\//i.test(ref);
+
+/**
+ * Each reference as the URL a post stores: a URL as given, a library id as
+ * its item's `url`, in order. An id that is not an item in this workspace is
+ * `missing`, and nothing resolves.
+ */
+export async function resolveMediaRefs(
+  workspaceId: string,
+  refs: string[],
+): Promise<{ ok: true; urls: string[] } | { ok: false; missing: string[] }> {
+  const ids = Array.from(new Set(refs.filter((r) => !isMediaUrl(r))));
+  if (!ids.length) return { ok: true, urls: refs };
+  const docs = await Promise.all(ids.map((id) => getMedia(id)));
+  const urlById = new Map<string, string>();
+  const missing: string[] = [];
+  ids.forEach((id, i) => {
+    const doc = docs[i];
+    if (doc && doc.workspaceId === workspaceId && typeof doc.url === 'string' && doc.url) urlById.set(id, doc.url);
+    else missing.push(id);
+  });
+  if (missing.length) return { ok: false, missing };
+  return { ok: true, urls: refs.map((r) => (isMediaUrl(r) ? r : urlById.get(r)!)) };
+}

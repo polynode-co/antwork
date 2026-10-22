@@ -7,7 +7,7 @@ export const setPostMedia: EndpointSpec = {
   path: '/posts/{postId}/media',
   summary: "Set a post's media, in order.",
   description:
-    "The post's media becomes exactly `media`: reorder, trim, or `[]` to clear it. Each file must be in this workspace's media library; one already on the post is always accepted. Sending the same list twice changes nothing, so no Idempotency-Key is read.",
+    "The post's media becomes exactly `media`: reorder, trim, or `[]` to clear it. Each is a library media id or URL, and must be in this workspace's media library; one already on the post is always accepted. Sending the same list twice changes nothing, so no Idempotency-Key is read.",
   scope: 'media',
   docs: '/docs/api/update-post',
   params: [{ name: 'postId', in: 'path', required: true, description: 'A post id.', schema: { type: 'string' } }],
@@ -15,6 +15,6 @@ export const setPostMedia: EndpointSpec = {
   responses: {
     '200': { description: 'The post with its new media.', schema: { $ref: 'PostDetail' } },
   },
-  codes: ['invalid_body', 'invalid_media', 'media_not_in_library', 'post_not_found', 'post_already_published', 'post_not_editable'],
-  statuses: { post_already_published: 409, post_not_editable: 409 },
+  codes: ['invalid_body', 'invalid_media', 'media_not_found', 'media_not_in_library', 'post_not_found', 'post_already_published', 'post_not_editable'],
+  statuses: { post_already_published: 409, post_not_editable: 409, media_not_found: 400 },
 }

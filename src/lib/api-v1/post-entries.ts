@@ -1,4 +1,5 @@
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
+import { isMediaUrl } from '@/lib/media/library';
 import type { DraftSpec } from '@/lib/posts/draft-entries';
 import { MAX_TARGETS_PER_REQUEST } from './constants';
 
@@ -75,11 +76,12 @@ export function parsePostEntries(body: Record<string, unknown>): ParsedPostEntri
     let mediaUrls: string[] | undefined;
     if (entry.media !== undefined) {
       if (!Array.isArray(entry.media) || entry.media.some((m) => typeof m !== 'string')) {
-        return fail('invalid_media', '`media` must be an array of URLs.', `${at}.media`);
+        return fail('invalid_media', '`media` must be an array of media ids or URLs.', `${at}.media`);
       }
       mediaUrls = entry.media as string[];
-      // Same rule as the `accounts` form: only Antwork-hosted files publish.
-      const unreachable = mediaUrls.find((url) => !extractFirebaseStorageUrl(url));
+      // Same rule as the `accounts` form: only Antwork-hosted files publish. A
+      // media id is resolved by the route, once it knows the workspace.
+      const unreachable = mediaUrls.find((url) => isMediaUrl(url) && !extractFirebaseStorageUrl(url));
       if (unreachable) {
         return fail(
           'media_not_hosted',

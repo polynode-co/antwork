@@ -12,9 +12,40 @@ import { loadOwnPost } from '@/lib/api-v1/send';
 import { ingestUrl } from '@/lib/media/ingest-url';
 import { attachMedia } from '@/lib/posts/attach-media';
 import { rateLimit } from '@/lib/rate-limit';
+import { formatUploadCap } from '@/lib/media/upload-limits';
+import { MAX_TICKET_POSTS, UPLOAD_MIME_TYPES, mintUploadTicket, uploadCapForMime } from '@/lib/media/upload-ticket';
 
-/** Posts one upload attaches to, as the agent's upload ticket (`MAX_TICKET_POSTS`). */
-const MAX_ATTACH_POSTS = 20;
+/** Posts one upload attaches to, as the agent's upload ticket. */
+const MAX_ATTACH_POSTS = MAX_TICKET_POSTS;
+
+/** `upload: {filename, mimeType, size}`, checked against the endpoint's types and caps before an address is issued. */
+function parseUpload(
+  value: unknown,
+): { ok: true; cap: number } | { ok: false; code: string; message: string; param: string } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { ok: false, code: 'invalid_body', message: '`upload` must be `{filename, mimeType, size}`.', param: 'upload' };
+  }
+  const { filename, mimeType, size } = value as Record<string, unknown>;
+  if (typeof filename !== 'string' || !filename.trim() || filename.length > 255) {
+    return { ok: false, code: 'invalid_body', message: '`upload.filename` must be the file\'s name.', param: 'upload.filename' };
+  }
+  const cap = typeof mimeType === 'string' ? uploadCapForMime(mimeType) : null;
+  if (!cap) {
+    return {
+      ok: false,
+      code: 'unsupported_type',
+      message: `\`upload.mimeType\` must be one of: ${UPLOAD_MIME_TYPES.join(', ')}.`,
+      param: 'upload.mimeType',
+    };
+  }
+  if (typeof size !== 'number' || !Number.isInteger(size) || size <= 0) {
+    return { ok: false, code: 'invalid_body', message: '`upload.size` must be the file\'s size in bytes.', param: 'upload.size' };
+  }
+  if (size > cap) {
+    return { ok: false, code: 'too_large', message: `The limit for ${mimeType} is ${formatUploadCap(cap)}.`, param: 'upload.size' };
+  }
+  return { ok: true, cap };
+}
 
 /** URL ingests per key per ten minutes, as the agent's `url_fetch_limiter` per user. */
 const URL_INGEST_PER_WINDOW = 20;
@@ -113,6 +144,13 @@ export async function GET(request: NextRequest) {
  * video or PDF up to the link cap. Each failure carries the code
  * `add_media(url=…)` gives it.
  *
+ * `{upload: {filename, mimeType, size}}`: a file the caller holds. The answer
+ * is a one-time `uploadUrl` on the agent's `PUT /uploads/{ticket}` (10 minutes
+ * to start, one use), the same endpoint MCP `add_media(upload=…)` hands out:
+ * one `PUT` of the bytes stores the file, adds it to the library and attaches
+ * it, and its JSON answer carries the `mediaId`. Up to 1 GB for video and PDF,
+ * and the bytes never pass through this service.
+ *
  * `attachToPostIds` appends the file to those posts, as `add_media` does
  * (`attachMedia`, append mode); a published one is listed in `notAttached`.
  *
@@ -137,10 +175,26 @@ export async function POST(request: NextRequest) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return apiError(400, 'invalid_request_error', 'invalid_body', 'Body must be a JSON object: `{"url": "https://..."}`.', undefined, headers);
     }
-    if (typeof body.url !== 'string' || !body.url.trim()) {
+    const hasUrl = body.url !== undefined;
+    const hasUpload = body.upload !== undefined;
+    if (hasUrl === hasUpload) {
+      return apiError(
+        400,
+        'invalid_request_error',
+        'invalid_body',
+        'Send exactly one source: `url` (a public link the server fetches) or `upload` (a file you send yourself).',
+        hasUrl ? 'upload' : 'url',
+        headers,
+      );
+    }
+    if (hasUrl && (typeof body.url !== 'string' || !body.url.trim())) {
       return apiError(400, 'invalid_request_error', 'invalid_body', '`url` must be the public link to the file.', 'url', headers);
     }
-    const sourceUrl = body.url.trim();
+    const upload = hasUpload ? parseUpload(body.upload) : null;
+    if (upload && !upload.ok) {
+      return apiError(400, 'invalid_request_error', upload.code, upload.message, upload.param, headers);
+    }
+    const sourceUrl = typeof body.url === 'string' ? body.url.trim() : '';
     const attachTo = body.attachToPostIds;
     if (
       attachTo !== undefined &&
@@ -174,6 +228,23 @@ export async function POST(request: NextRequest) {
           headers,
         );
       }
+    }
+
+    // `{upload}`: a one-time address on the agent's upload endpoint. Nothing is
+    // stored until the file arrives there, so there is nothing to idempotency-key.
+    if (upload) {
+      const ticket = await mintUploadTicket({ userId: ownerId, workspaceId, postIds });
+      return NextResponse.json(
+        {
+          object: 'media_upload',
+          uploadUrl: ticket.uploadUrl,
+          method: 'PUT',
+          expiresAt: ticket.expiresAt.toISOString(),
+          attachesTo: ticket.postIds,
+          maxBytes: upload.cap,
+        },
+        { status: 201, headers },
+      );
     }
 
     const limited = rateLimit(`api-v1-url-ingest:${auth.principal.keyId}`, URL_INGEST_PER_WINDOW, URL_INGEST_WINDOW_MS);

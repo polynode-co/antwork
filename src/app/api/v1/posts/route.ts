@@ -13,6 +13,7 @@ import {
 } from '@/lib/posts/create-posts';
 import { mapPlatformOptions } from '@/lib/api-v1/options';
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
+import { isMediaUrl, resolveMediaRefs } from '@/lib/media/library';
 import { serializePost } from '@/lib/api-v1/serialize';
 import {
   DEFAULT_PAGE_SIZE,
@@ -198,7 +199,7 @@ export async function POST(request: NextRequest) {
           400,
           'invalid_request_error',
           'invalid_media',
-          '`media` must be an array of URLs.',
+          '`media` must be an array of media ids or URLs.',
           'media',
         );
       }
@@ -210,7 +211,8 @@ export async function POST(request: NextRequest) {
       // Task, hours later, after the post was written and the caller was told
       // it was accepted. Same rule as every other validation on this route:
       // reject the target before anything exists.
-      const unreachable = mediaUrls.find(url => !extractFirebaseStorageUrl(url));
+      // A media id is resolved once the workspace is known, below.
+      const unreachable = mediaUrls.find(url => isMediaUrl(url) && !extractFirebaseStorageUrl(url));
       if (unreachable) {
         return apiError(
           400,
@@ -301,9 +303,32 @@ export async function POST(request: NextRequest) {
     // One set of library reads for every readiness check in this request.
     const lookups = createCachedLookups();
 
+    // Media named by library id becomes its URL, in place; an id that is not
+    // in this workspace's library refuses the request.
+    const unknownMedia = (missing: string[], param: string) =>
+      apiError(
+        400,
+        'invalid_request_error',
+        'media_not_found',
+        `No media \`${missing[0]}\` in this workspace's library. List it with GET /api/v1/media.`,
+        param,
+        headers,
+      );
+    if (mediaUrls.length) {
+      const resolvedMedia = await resolveMediaRefs(workspaceId, mediaUrls);
+      if (!resolvedMedia.ok) return unknownMedia(resolvedMedia.missing, 'media');
+      mediaUrls = resolvedMedia.urls;
+    }
+
     // ── The `posts[]` form ──────────────────────────────────────────────────
     if (entryForm) {
       const { specs } = entryForm;
+      for (const [i, spec] of specs.entries()) {
+        if (!spec.mediaUrls?.length) continue;
+        const resolvedMedia = await resolveMediaRefs(workspaceId, spec.mediaUrls);
+        if (!resolvedMedia.ok) return unknownMedia(resolvedMedia.missing, `posts[${i}].media`);
+        spec.mediaUrls = resolvedMedia.urls;
+      }
       const notInLibrary = await assertLibraryMedia(workspaceId, specs.flatMap(s => s.mediaUrls ?? []));
       if (notInLibrary) {
         return apiError(

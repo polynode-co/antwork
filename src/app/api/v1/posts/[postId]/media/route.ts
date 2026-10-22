@@ -5,6 +5,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { postDetail } from '@/lib/api-v1/post-result';
 import { attachMedia } from '@/lib/posts/attach-media';
+import { resolveMediaRefs } from '@/lib/media/library';
 import { editRefusal } from '@/lib/posts/update-post';
 
 /** Files one post can carry, whatever the platform: the largest carousel (Instagram, 10) with room. */
@@ -16,8 +17,8 @@ type Json = Record<string, unknown>;
  * `PUT /api/v1/posts/{id}/media` — set a post's media, in order.
  *
  * MCP `attach_media`: `attachMedia` in `replace` mode, so the list becomes
- * exactly `media` (reordered, trimmed, or `[]` to clear it). Each file must be
- * one this workspace's library holds; a URL already on the post is always
+ * exactly `media` (reordered, trimmed, or `[]` to clear it), each a library
+ * media id or URL. Each file must be one this workspace's library holds; a URL already on the post is always
  * accepted, so reordering an older post never fails on its own media.
  *
  * Needs the `media` scope. A PUT sets the same list however often it is sent,
@@ -45,7 +46,7 @@ export async function PUT(
     }
     const media = body.media;
     if (!Array.isArray(media) || media.some((m) => typeof m !== 'string' || !m)) {
-      return apiError(400, 'invalid_request_error', 'invalid_media', '`media` must be an array of media URLs; `[]` clears it.', 'media', headers);
+      return apiError(400, 'invalid_request_error', 'invalid_media', '`media` must be an array of media ids or URLs; `[]` clears it.', 'media', headers);
     }
     if (media.length > MAX_POST_MEDIA) {
       return apiError(400, 'invalid_request_error', 'invalid_media', `A post carries at most ${MAX_POST_MEDIA} files.`, 'media', headers);
@@ -81,9 +82,21 @@ export async function PUT(
     }
 
     const workspaceId = String(post.workspaceId ?? '');
+    // A library id becomes its item's URL, in place.
+    const resolved = await resolveMediaRefs(workspaceId, media as string[]);
+    if (!resolved.ok) {
+      return apiError(
+        400,
+        'invalid_request_error',
+        'media_not_found',
+        `No media \`${resolved.missing[0]}\` in this workspace's library. List it with GET /api/v1/media.`,
+        'media',
+        headers,
+      );
+    }
     const outcome = await attachMedia({
       postIds: [postId],
-      urls: media as string[],
+      urls: resolved.urls,
       mode: 'replace',
       actorId: ownerId,
       workspaceId,

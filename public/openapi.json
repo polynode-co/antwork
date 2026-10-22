@@ -886,8 +886,8 @@
       },
       "post": {
         "operationId": "createMedia",
-        "summary": "Add a file to the media library from a public link.",
-        "description": "The server fetches `url` (public http(s) hosts on the default port only; every redirect re-checked), reads the type from the bytes and stores it. PNG, JPEG, GIF, WebP, AVIF up to 10 MB; MP4, MOV, WebM and PDF up to 100 MB. `attachToPostIds` appends it to those posts. Each failure carries the code MCP `add_media(url=…)` gives it. At most 20 links per key per 10 minutes.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/upload-media",
+        "summary": "Add a file to the media library: from a public link, or a one-time address to upload one.",
+        "description": "`upload: {filename, mimeType, size}` answers a one-time `uploadUrl` (10 minutes to start, one use) on the endpoint MCP `add_media(upload=…)` uses: one PUT of the bytes stores, registers and attaches the file. Otherwise the server fetches `url` (public http(s) hosts on the default port only; every redirect re-checked), reads the type from the bytes and stores it. PNG, JPEG, GIF, WebP, AVIF up to 10 MB; MP4, MOV, WebM and PDF up to 100 MB. `attachToPostIds` appends it to those posts. Each failure carries the code MCP `add_media(url=…)` gives it. At most 20 links per key per 10 minutes.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/upload-media",
         "x-antwork-scope": "media",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/upload-media"
@@ -915,11 +915,18 @@
         },
         "responses": {
           "201": {
-            "description": "Stored, and attached where asked.",
+            "description": "`url`: stored, and attached where asked. `upload`: the address to PUT the file to.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MediaCreated"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/MediaCreated"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MediaUpload"
+                    }
+                  ]
                 }
               }
             }
@@ -1488,7 +1495,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "Antwork-hosted media URLs."
+                    "description": "Library media ids (POST /media, GET /media) or Antwork-hosted media URLs."
                   },
                   "options": {
                     "type": "object",
@@ -1535,8 +1542,9 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `accounts_required`, `too_many_accounts`, `invalid_text`, `invalid_texts`, `invalid_hashtags`, `invalid_user_tags`, `invalid_media`, `media_not_hosted`, `media_not_in_library`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `workspace_required`, `workspace_not_found`, `invalid_option`, `tiktok_settings_need_the_creator`, `account_unresolved`, `no_targets_accepted`.",
+            "description": "The request was refused. Codes: `media_not_found`, `invalid_body`, `accounts_required`, `too_many_accounts`, `invalid_text`, `invalid_texts`, `invalid_hashtags`, `invalid_user_tags`, `invalid_media`, `media_not_hosted`, `media_not_in_library`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `workspace_required`, `workspace_not_found`, `invalid_option`, `tiktok_settings_need_the_creator`, `account_unresolved`, `no_targets_accepted`.",
             "x-error-codes": [
+              "media_not_found",
               "invalid_body",
               "accounts_required",
               "too_many_accounts",
@@ -2058,7 +2066,7 @@
       "put": {
         "operationId": "setPostMedia",
         "summary": "Set a post's media, in order.",
-        "description": "The post's media becomes exactly `media`: reorder, trim, or `[]` to clear it. Each file must be in this workspace's media library; one already on the post is always accepted. Sending the same list twice changes nothing, so no Idempotency-Key is read.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/update-post",
+        "description": "The post's media becomes exactly `media`: reorder, trim, or `[]` to clear it. Each is a library media id or URL, and must be in this workspace's media library; one already on the post is always accepted. Sending the same list twice changes nothing, so no Idempotency-Key is read.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/update-post",
         "x-antwork-scope": "media",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/update-post"
@@ -2096,10 +2104,11 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_media`, `media_not_in_library`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_media`, `media_not_found`, `media_not_in_library`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_media",
+              "media_not_found",
               "media_not_in_library"
             ],
             "content": {
@@ -3424,13 +3433,43 @@
       },
       "MediaCreate": {
         "type": "object",
-        "required": [
-          "url"
-        ],
+        "description": "Exactly one of `url` and `upload`.",
         "properties": {
           "url": {
             "type": "string",
-            "description": "A public link to the image, video or PDF itself."
+            "description": "A public link to the image, video or PDF itself; the server fetches it."
+          },
+          "upload": {
+            "type": "object",
+            "required": [
+              "filename",
+              "mimeType",
+              "size"
+            ],
+            "description": "A file you hold: the answer is a one-time `uploadUrl` to PUT its bytes to.",
+            "properties": {
+              "filename": {
+                "type": "string"
+              },
+              "mimeType": {
+                "type": "string",
+                "enum": [
+                  "image/png",
+                  "image/jpeg",
+                  "image/gif",
+                  "image/webp",
+                  "image/avif",
+                  "video/mp4",
+                  "video/quicktime",
+                  "video/webm",
+                  "application/pdf"
+                ]
+              },
+              "size": {
+                "type": "integer",
+                "description": "Bytes. Images up to 10 MB, video and PDF up to 1 GB."
+              }
+            }
           },
           "workspaceId": {
             "type": "string",
@@ -3524,6 +3563,44 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "MediaUpload": {
+        "type": "object",
+        "required": [
+          "object",
+          "uploadUrl",
+          "method",
+          "expiresAt",
+          "attachesTo",
+          "maxBytes"
+        ],
+        "properties": {
+          "object": {
+            "const": "media_upload"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "PUT the raw bytes here, once. Its JSON answer has the `mediaId` and `url`."
+          },
+          "method": {
+            "const": "PUT"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start the upload before this; a long upload may finish after it."
+          },
+          "attachesTo": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The posts the file is appended to when it lands."
+          },
+          "maxBytes": {
+            "type": "integer"
           }
         }
       },
@@ -4110,7 +4187,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Files in this workspace's media library."
+            "description": "Files in this workspace's media library: media ids or URLs."
           },
           "options": {
             "type": "object",
@@ -4156,7 +4233,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Media URLs from this workspace's library, in order. `[]` clears them."
+            "description": "Media ids or URLs from this workspace's library, in order. `[]` clears them."
           }
         }
       },

@@ -298,6 +298,18 @@ describe('PUT /api/v1/posts/{id}/media', () => {
     expect(await res.json()).toMatchObject({ object: 'post', id: 'p1' })
   })
 
+  it('takes library media ids, resolved to their URLs in order', async () => {
+    docs.m1 = { workspaceId: 'ws-1', url: URL_A }
+    const res = await put({ media: ['m1', URL_A] })
+    expect(res.status).toBe(200)
+    expect(attach).toHaveBeenCalledWith(expect.objectContaining({ urls: [URL_A, URL_A] }))
+
+    docs.m2 = { workspaceId: 'ws-other', url: URL_A }
+    const bad = await put({ media: ['m2'] })
+    expect(bad.status).toBe(400)
+    expect((await bad.json()).error).toMatchObject({ code: 'media_not_found', param: 'media' })
+  })
+
   it('relays the Instagram originality warning', async () => {
     attach.mockResolvedValueOnce({ ok: true, attached: ['p1'], notAttached: [], publishBlockers: {}, originalityWarning: { message: 'reposted', reusedIn: [] } })
     expect(await (await put({ media: [URL_A] })).json()).toMatchObject({ originalityWarning: { message: 'reposted' } })

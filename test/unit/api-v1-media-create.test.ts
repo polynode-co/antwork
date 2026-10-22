@@ -1,5 +1,5 @@
 /**
- * `POST /api/v1/media` `{url}`: the route's decisions. `ingestUrl` itself is
+ * `POST /api/v1/media`, `{url}` and `{upload}`: the route's decisions. `ingestUrl` itself is
  * `internal-media-ingest.test.ts`'s (pinned to the agent's Python by the
  * shared fixture); here it is mocked.
  *
@@ -17,12 +17,22 @@ import { withIdempotency } from '@/lib/api-v1/idempotency'
 import { ingestUrl } from '@/lib/media/ingest-url'
 import { attachMedia } from '@/lib/posts/attach-media'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
+import { mintUploadTicket } from '@/lib/media/upload-ticket'
 
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
 jest.mock('@/lib/api-v1/workspace', () => ({ resolveWorkspace: jest.fn() }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
 jest.mock('@/lib/media/ingest-url', () => ({ ingestUrl: jest.fn() }))
 jest.mock('@/lib/posts/attach-media', () => ({ attachMedia: jest.fn() }))
+jest.mock('@/lib/media/upload-ticket', () => ({
+  ...jest.requireActual('@/lib/media/upload-ticket'),
+  mintUploadTicket: jest.fn(async (input: { postIds: string[] }) => ({
+    ticketId: 'T'.repeat(43),
+    uploadUrl: `https://api.antwork.io/uploads/${'T'.repeat(43)}`,
+    expiresAt: new Date('2026-10-22T10:10:00Z'),
+    postIds: input.postIds,
+  })),
+}))
 jest.mock('@/lib/api-v1/idempotency', () => ({
   withIdempotency: jest.fn(
     async (_req: unknown, _owner: string, _body: unknown, headers: Record<string, string>, run: () => Promise<{ status: number; body: unknown }>) => {
@@ -152,5 +162,48 @@ describe('POST /api/v1/media {url}', () => {
     expect(error).toMatchObject({ code: failure.code, param: 'url', type: status === 500 ? 'api_error' : 'invalid_request_error' })
     expect(error.message).toMatch(message)
     expect(attach).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/v1/media {upload}', () => {
+  const UPLOAD = { filename: 'demo.mp4', mimeType: 'video/mp4', size: 48_213_044 }
+
+  it('mints a one-time address on the agent upload endpoint, for the posts named', async () => {
+    const res = await post({ upload: UPLOAD, attachToPostIds: ['p1'] })
+    expect(res.status).toBe(201)
+    expect(mintUploadTicket).toHaveBeenCalledWith({ userId: 'user-1', workspaceId: 'ws-1', postIds: ['p1'] })
+    expect(await res.json()).toEqual({
+      object: 'media_upload',
+      uploadUrl: `https://api.antwork.io/uploads/${'T'.repeat(43)}`,
+      method: 'PUT',
+      expiresAt: '2026-10-22T10:10:00.000Z',
+      attachesTo: ['p1'],
+      maxBytes: 1073741824,
+    })
+    // Nothing is fetched, and the link limit is not spent.
+    expect(ingest).not.toHaveBeenCalled()
+    expect(withIdempotency).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['both sources', { url: 'https://x/a.png', upload: UPLOAD }, 'invalid_body', 'upload'],
+    ['neither', { attachToPostIds: [] }, 'invalid_body', 'url'],
+    ['upload not an object', { upload: 'demo.mp4' }, 'invalid_body', 'upload'],
+    ['no filename', { upload: { ...UPLOAD, filename: '' } }, 'invalid_body', 'upload.filename'],
+    ['an unsupported type', { upload: { ...UPLOAD, mimeType: 'image/svg+xml' } }, 'unsupported_type', 'upload.mimeType'],
+    ['no size', { upload: { ...UPLOAD, size: 0 } }, 'invalid_body', 'upload.size'],
+    ['an image over 10 MB', { upload: { filename: 'a.png', mimeType: 'image/png', size: 10_485_761 } }, 'too_large', 'upload.size'],
+    ['a video over 1 GB', { upload: { ...UPLOAD, size: 1_073_741_825 } }, 'too_large', 'upload.size'],
+  ])('refuses %s before minting', async (_label, body, code, param) => {
+    const res = await post(body)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatchObject({ code, param })
+    expect(mintUploadTicket).not.toHaveBeenCalled()
+  })
+
+  it("checks the posts are the caller's before minting", async () => {
+    const res = await post({ upload: UPLOAD, attachToPostIds: ['theirs'] })
+    expect(res.status).toBe(404)
+    expect(mintUploadTicket).not.toHaveBeenCalled()
   })
 })

@@ -35,6 +35,19 @@ jest.mock('@/lib/posts/draft-input', () => ({
   ...jest.requireActual('@/lib/posts/draft-input'),
   validateBoardChoice: jest.fn(),
 }))
+// A media id resolves to its library URL (`resolveMediaRefs`, tested on its own in
+// `media-library-refs.test.ts`); `m-*` ids are this workspace's, anything else is not.
+jest.mock('@/lib/media/library', () => ({
+  ...jest.requireActual('@/lib/media/library'),
+  resolveMediaRefs: jest.fn(async (_wid: string, refs: string[]) => {
+    const missing = refs.filter(r => !/^https?:\/\//.test(r) && !r.startsWith('m-'))
+    if (missing.length) return { ok: false, missing }
+    return {
+      ok: true,
+      urls: refs.map(r => (/^https?:\/\//.test(r) ? r : `https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-1%2Fmedia%2F${r}.png?alt=media`)),
+    }
+  }),
+}))
 jest.mock('@/lib/posts/create-posts', () => ({
   // The horizon rule is domain logic, not a collaborator — a mocked version
   // would let the route's 30-day refusal drift from the queue's real limit.
@@ -459,6 +472,36 @@ describe('media', () => {
 
     expect(res.status).toBe(202)
     expect(create.mock.calls[0][0].content.mediaUrls).toEqual([url])
+  })
+})
+
+describe('media ids', () => {
+  const lib = (id: string) => `https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-1%2Fmedia%2F${id}.png?alt=media`
+
+  it('takes library ids beside URLs in `media`, in order', async () => {
+    const url = 'https://firebasestorage.googleapis.com/v0/b/bucket/o/media%2Fx.png?alt=media'
+    const res = await post({ accounts: ['acc-li'], text: 'hi', media: ['m-1', url] })
+    expect(res.status).toBe(202)
+    expect(create.mock.calls[0][0].content.mediaUrls).toEqual([lib('m-1'), url])
+  })
+
+  it('refuses an id that is not in this workspace library, before writing', async () => {
+    const res = await post({ accounts: ['acc-li'], text: 'hi', media: ['m-1', 'other'] })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatchObject({ code: 'media_not_found', param: 'media' })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('resolves ids per entry in the posts[] form', async () => {
+    loadAccounts.mockResolvedValue(
+      new Map([['acc-li', { id: 'acc-li', platform: 'linkedin', workspaceId: 'ws-1', isActive: true, accountName: 'Iker' }]]),
+    )
+    const res = await post({ draft: true, posts: [{ accountId: 'acc-li', text: 'hi', media: ['m-2'] }] })
+    expect(res.status).toBe(202)
+    expect(create.mock.calls[0][0].entries[0].mediaUrls).toEqual([lib('m-2')])
+
+    const bad = await post({ draft: true, posts: [{ accountId: 'acc-li', text: 'hi' }, { accountId: 'acc-li', text: 'x', media: ['zz'] }] })
+    expect((await bad.json()).error).toMatchObject({ code: 'media_not_found', param: 'posts[1].media' })
   })
 })
 

@@ -9653,7 +9653,7 @@
         "accounts": "Required unless you send `posts`. Account ids from `GET /api/v1/accounts`, at most {count}. One post is created per account.",
         "text": "The post text, used for every account that has no entry in `texts`.",
         "texts": "Per-account text, keyed by account id. Overrides `text` for that account. Use it when one platform needs a shorter version.",
-        "media": "Antwork media URLs, not arbitrary ones. A file has to be in your library before it can be attached; an external URL is refused with `media_not_hosted` rather than accepted and then failed at publish time. Uploading through the API is not available yet.",
+        "media": "Media ids from `GET /api/v1/media` or `POST /api/v1/media`, or Antwork media URLs, not arbitrary ones. A file has to be in your library before it can be attached: add an outside file with `POST /api/v1/media` first. An external URL is refused with `media_not_hosted`, and an unknown id with `media_not_found`, rather than accepted and then failed at publish time.",
         "scheduledFor": "ISO 8601 time to publish at, at most {days} days ahead. Omit it to publish immediately.",
         "draft": "`true` creates a draft and sends nothing, and needs only the `write` scope. Anything else creates a post that will go out, which needs `publish`.",
         "options": "Platform-specific settings, keyed by platform (`options.youtube.title`). See Platform options. In `posts`, each entry's `options` holds its own platform's settings directly.",
@@ -9778,7 +9778,7 @@
         "invalid_hashtags": "`400` — a post's `hashtags` is not an array of strings.",
         "invalid_user_tags": "`400` — a post's `userTags` is not an array of objects.",
         "media_not_in_library": "`400` — a `posts[].media` URL is not a file in this workspace's media library.",
-        "media_not_found": "`404` — no such file in a media library you own.",
+        "media_not_found": "`404` — no such file in a media library you own. `400` when a post's `media` names a library id this workspace does not have.",
         "media_in_use": "`409` — the file is still attached to a post; `usedInPosts` lists them.",
         "remote_http_error": "`400` — the link's host answered with an HTTP error instead of the file.",
         "not_a_file": "`400` — the link is a web page, not a file.",
@@ -10007,7 +10007,7 @@
         "responseBody": "`200` with the post as saved: the same shape as `GET /api/v1/posts/{id}`, with `readiness` and the composer links, plus `pinterestBoardCreated` when a board was made. A refused argument or a platform rule (`text_too_long`, `media_required`…) is a `400` and nothing is written. When the plan or the account has no room at the new time (`quota_exceeded`, `daily_cap_reached`, `duplicate_post`…), the answer is a `409`, the edit IS saved and the post keeps its old time; `post` carries it as it now stands.",
         "refusalsBody": "The reasons are the ones `POST /api/v1/posts` gives per target, so one handler covers both. See Errors for the full list.",
         "mediaTitle": "Setting the media",
-        "mediaBody": "`PUT /api/v1/posts/{id}/media` with `{\"media\": [...]}` makes the post's media exactly that list, in that order: reorder it, trim it, or send `[]` to clear it. Each file must be in the workspace's media library (`media_not_in_library` otherwise); a file already on the post is always accepted. Needs the `media` scope. Sending the same list twice changes nothing, so no Idempotency-Key is needed.",
+        "mediaBody": "`PUT /api/v1/posts/{id}/media` with `{\"media\": [...]}` makes the post's media exactly that list (library media ids or URLs), in that order: reorder it, trim it, or send `[]` to clear it. Each file must be in the workspace's media library (`media_not_in_library` otherwise); a file already on the post is always accepted. Needs the `media` scope. Sending the same list twice changes nothing, so no Idempotency-Key is needed.",
         "mediaResponseBody": "`200` with the post, its `readiness` saying whether the platform's media rule is now met. On Instagram, `originalityWarning` lists the account's other posts that already carried the same file: Instagram shows reposted media to fewer people."
       },
       "send": {
@@ -10032,7 +10032,9 @@
         "urlBody": "`POST /api/v1/media` with `{\"url\": \"https://...\"}` fetches the file and stores it in the workspace's media library. The link must be a public http(s) address on the default port; every redirect is checked again. The type is read from the file's bytes, never from its name or the host's headers: PNG, JPEG, GIF, WebP and AVIF images up to {image} MB, MP4, MOV and WebM video and PDF up to {link} MB. With more than one workspace, send `workspaceId`. Needs the `media` scope. Send an `Idempotency-Key`: a retried request stores nothing twice.",
         "attachBody": "`attachToPostIds` (at most 20 of your posts in that workspace) adds the file to the end of each post's media, as the MCP `add_media` tool does. A published post is listed in `notAttached` and left alone; one that is not yours answers `404` before anything is fetched. `PUT /api/v1/posts/{id}/media` sets a post's exact list afterwards.",
         "responseBody": "`201` with the library item. Its `url` is what a post's `media` takes. A video's `durationSec` is filled when its length can be read from the file, and is null otherwise; an unknown length never blocks a publish.",
-        "failuresBody": "A link that does not become a file is a `400` with the reason in `code`, the same codes the MCP `add_media` tool gives: `remote_http_error` (the host answered something other than the file), `not_a_file` (a web page, such as a chat share link), `unsupported_type`, `too_large`, `empty_file`, `blocked_url` (not a public address), `fetch_timeout` and `fetch_failed`. Each key can fetch 20 links every 10 minutes; past that the answer is `429` `url_ingest_rate_limited` with `Retry-After`."
+        "failuresBody": "A link that does not become a file is a `400` with the reason in `code`, the same codes the MCP `add_media` tool gives: `remote_http_error` (the host answered something other than the file), `not_a_file` (a web page, such as a chat share link), `unsupported_type`, `too_large`, `empty_file`, `blocked_url` (not a public address), `fetch_timeout` and `fetch_failed`. Each key can fetch 20 links every 10 minutes; past that the answer is `429` `url_ingest_rate_limited` with `Retry-After`.",
+        "uploadTitle": "Uploading a file you hold",
+        "uploadBody": "`POST /api/v1/media` with `{\"upload\": {\"filename\": \"demo.mp4\", \"mimeType\": \"video/mp4\", \"size\": 48213044}}` answers `201` with a one-time `uploadUrl`. Send the file's bytes to it in one `PUT` within 10 minutes; a long upload may finish after that. That request stores the file, adds it to the library and appends it to `attachToPostIds`, and its JSON answer carries the `mediaId` and `url`. Images up to {image} MB, video and PDF up to {video}. The address works once, and the bytes go straight to the upload endpoint the MCP `add_media` tool uses. An unsupported `mimeType` is refused with `unsupported_type`, a `size` over the limit with `too_large`."
       }
     }
   },

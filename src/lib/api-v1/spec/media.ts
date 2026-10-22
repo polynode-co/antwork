@@ -24,14 +24,17 @@ export const listMedia: EndpointSpec = {
 export const createMedia: EndpointSpec = {
   method: 'POST',
   path: '/media',
-  summary: 'Add a file to the media library from a public link.',
+  summary: 'Add a file to the media library: from a public link, or a one-time address to upload one.',
   description:
-    'The server fetches `url` (public http(s) hosts on the default port only; every redirect re-checked), reads the type from the bytes and stores it. PNG, JPEG, GIF, WebP, AVIF up to 10 MB; MP4, MOV, WebM and PDF up to 100 MB. `attachToPostIds` appends it to those posts. Each failure carries the code MCP `add_media(url=…)` gives it. At most 20 links per key per 10 minutes.',
+    '`upload: {filename, mimeType, size}` answers a one-time `uploadUrl` (10 minutes to start, one use) on the endpoint MCP `add_media(upload=…)` uses: one PUT of the bytes stores, registers and attaches the file. Otherwise the server fetches `url` (public http(s) hosts on the default port only; every redirect re-checked), reads the type from the bytes and stores it. PNG, JPEG, GIF, WebP, AVIF up to 10 MB; MP4, MOV, WebM and PDF up to 100 MB. `attachToPostIds` appends it to those posts. Each failure carries the code MCP `add_media(url=…)` gives it. At most 20 links per key per 10 minutes.',
   scope: 'media',
   docs: '/docs/api/upload-media',
   body: { required: true, schema: { $ref: 'MediaCreate' } },
   responses: {
-    '201': { description: 'Stored, and attached where asked.', schema: { $ref: 'MediaCreated' } },
+    '201': {
+      description: '`url`: stored, and attached where asked. `upload`: the address to PUT the file to.',
+      schema: { oneOf: [{ $ref: 'MediaCreated' }, { $ref: 'MediaUpload' }] },
+    },
   },
   codes: [
     'invalid_body',

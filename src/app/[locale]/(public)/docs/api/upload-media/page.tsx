@@ -4,9 +4,9 @@ import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, Callout, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
 import { CodeTabs } from '@/components/docs/code-tabs'
 import { ApiDocsFrame, bodySamples, docsPageMetadata } from '@/components/docs/api-docs'
-import { MAX_IMAGE_UPLOAD_BYTES, MAX_URL_FETCH_UPLOAD_BYTES } from '@/lib/media/upload-limits'
+import { MAX_IMAGE_UPLOAD_BYTES, MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
 
-/** `POST /api/v1/media`. The caps are the store's own (`platform-rules.json` `uploadLimits`). */
+/** `POST /api/v1/media`, both sources. The caps are the store's own (`platform-rules.json` `uploadLimits`). */
 export const revalidate = 3600
 
 const HREF = '/docs/api/upload-media'
@@ -25,7 +25,7 @@ export default async function UploadMediaPage({ params }: { params: Promise<{ lo
   const { locale } = await params
   setRequestLocale(locale)
   const t = createTranslator(getMessages(locale), 'docsApi')
-  const vars = { image: mb(MAX_IMAGE_UPLOAD_BYTES), link: mb(MAX_URL_FETCH_UPLOAD_BYTES), id: '{id}' }
+  const vars = { image: mb(MAX_IMAGE_UPLOAD_BYTES), link: mb(MAX_URL_FETCH_UPLOAD_BYTES), video: formatUploadCap(MAX_VIDEO_PDF_UPLOAD_BYTES), id: '{id}' }
 
   const sections: DocsSection[] = [
     {
@@ -67,6 +67,26 @@ export default async function UploadMediaPage({ params }: { params: Promise<{ lo
 }`}</Pre>
           <P>{renderInlineCode(t('pages.mediaUpload.responseBody', vars))}</P>
           <Callout>{renderInlineCode(t('pages.mediaUpload.failuresBody', vars))}</Callout>
+        </>
+      ),
+    },
+    {
+      id: 'upload',
+      title: t('pages.mediaUpload.uploadTitle'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('pages.mediaUpload.uploadBody', vars))}</P>
+          <Pre label="201 Created">{`{
+  "object": "media_upload",
+  "uploadUrl": "https://api.antwork.io/uploads/kQ3...",
+  "method": "PUT",
+  "expiresAt": "2026-10-22T10:10:00.000Z",
+  "attachesTo": ["pQ7x..."],
+  "maxBytes": 1073741824
+}`}</Pre>
+          <Pre label="Upload">{`curl -sS -X PUT --data-binary @demo.mp4 "$UPLOAD_URL"
+# → {"success": true, "mediaId": "m_8f2...", "url": "https://firebasestorage...", "type": "video",
+#    "attached": ["pQ7x..."], "notAttached": [], ...}`}</Pre>
         </>
       ),
     },

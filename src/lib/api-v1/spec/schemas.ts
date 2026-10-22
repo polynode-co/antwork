@@ -93,7 +93,7 @@ export const schemas: { [name: string]: JsonSchema } = {
         items: { type: 'object' },
         description: 'LinkedIn company Pages (`{company}`) or Instagram people (`{type: "photo_tag", username, x, y}`).',
       },
-      media: { type: 'array', items: { type: 'string' }, description: "Files in this workspace's media library." },
+      media: { type: 'array', items: { type: 'string' }, description: "Files in this workspace's media library: media ids or URLs." },
       options: { type: 'object', description: "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`)." },
     },
   },
@@ -159,7 +159,7 @@ export const schemas: { [name: string]: JsonSchema } = {
     type: 'object',
     required: ['media'],
     properties: {
-      media: { type: 'array', maxItems: 20, items: { type: 'string' }, description: "Media URLs from this workspace's library, in order. `[]` clears them." },
+      media: { type: 'array', maxItems: 20, items: { type: 'string' }, description: "Media ids or URLs from this workspace's library, in order. `[]` clears them." },
     },
   },
   PostSent: {
@@ -357,9 +357,19 @@ export const schemas: { [name: string]: JsonSchema } = {
   },
   MediaCreate: {
     type: 'object',
-    required: ['url'],
+    description: 'Exactly one of `url` and `upload`.',
     properties: {
-      url: { type: 'string', description: 'A public link to the image, video or PDF itself.' },
+      url: { type: 'string', description: 'A public link to the image, video or PDF itself; the server fetches it.' },
+      upload: {
+        type: 'object',
+        required: ['filename', 'mimeType', 'size'],
+        description: 'A file you hold: the answer is a one-time `uploadUrl` to PUT its bytes to.',
+        properties: {
+          filename: { type: 'string' },
+          mimeType: { type: 'string', enum: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'video/mp4', 'video/quicktime', 'video/webm', 'application/pdf'] },
+          size: { type: 'integer', description: 'Bytes. Images up to 10 MB, video and PDF up to 1 GB.' },
+        },
+      },
       workspaceId: { type: 'string', description: 'Required when the account has more than one workspace.' },
       attachToPostIds: { type: 'array', maxItems: 20, items: { type: 'string' }, description: 'Posts to append the file to.' },
     },
@@ -382,6 +392,18 @@ export const schemas: { [name: string]: JsonSchema } = {
         },
       },
     ],
+  },
+  MediaUpload: {
+    type: 'object',
+    required: ['object', 'uploadUrl', 'method', 'expiresAt', 'attachesTo', 'maxBytes'],
+    properties: {
+      object: { const: 'media_upload' },
+      uploadUrl: { type: 'string', description: 'PUT the raw bytes here, once. Its JSON answer has the `mediaId` and `url`.' },
+      method: { const: 'PUT' },
+      expiresAt: { type: 'string', format: 'date-time', description: 'Start the upload before this; a long upload may finish after it.' },
+      attachesTo: { type: 'array', items: { type: 'string' }, description: 'The posts the file is appended to when it lands.' },
+      maxBytes: { type: 'integer' },
+    },
   },
   MediaList: {
     type: 'object',

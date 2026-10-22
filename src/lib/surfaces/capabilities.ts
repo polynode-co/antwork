@@ -226,7 +226,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Upload media to the library',
     web: ok('POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
     mcp: okNote('One source per call: ChatGPT `file`, `url`, `upload` ticket.', 'add_media'),
-    api: okNote('From a public link (`{url}`, the same `ingestUrl` as MCP `add_media(url=…)` once its switch is on); a local file upload follows (plan A6b).', 'POST /api/v1/media'),
+    api: okNote('`{url}` (the same `ingestUrl` as MCP `add_media(url=…)` once its switch is on) or `{upload}` (a one-time address on the agent\'s `PUT /uploads/{ticket}`, as `add_media(upload=…)`).', 'POST /api/v1/media'),
   },
   {
     id: 'media_attach_on_create',
@@ -234,7 +234,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Attach media while creating a post',
     web: ok(COMPOSE),
     mcp: okNote('`media_urls` on create_campaign; add_media `attach_to_post_ids` right after create_post.', 'create_campaign', 'add_media'),
-    api: okNote('`media`, or per post `posts[].media`: Antwork-hosted URLs only (`posts[]` also requires them in this workspace library).', 'POST /api/v1/posts'),
+    api: okNote('`media`, or per post `posts[].media`: library media ids or Antwork-hosted URLs (`posts[]` also requires them in this workspace library).', 'POST /api/v1/posts'),
   },
   {
     id: 'media_replace',

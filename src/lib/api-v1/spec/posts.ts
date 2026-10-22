@@ -29,7 +29,7 @@ export const createPost: EndpointSpec = {
         },
         text: { type: 'string' },
         texts: { type: 'object', additionalProperties: { type: 'string' }, description: 'Per-account copy, keyed by account id.' },
-        media: { type: 'array', items: { type: 'string' }, description: 'Antwork-hosted media URLs.' },
+        media: { type: 'array', items: { type: 'string' }, description: 'Library media ids (POST /media, GET /media) or Antwork-hosted media URLs.' },
         options: {
           type: 'object',
           description:
@@ -53,6 +53,7 @@ export const createPost: EndpointSpec = {
     '202': { description: 'At least one target was accepted.', schema: { $ref: 'PostBatch' } },
   },
   codes: [
+    'media_not_found',
     'invalid_body',
     'accounts_required',
     'too_many_accounts',
