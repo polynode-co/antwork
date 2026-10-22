@@ -29,6 +29,7 @@ import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post'
 import { validateTokensForScheduledDate } from '@/lib/services/token-validation-service'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
+import { isWorkspaceMember } from '@/lib/workspace-access'
 
 const ACCOUNTS: Record<string, { platform: string; accountName: string; workspaceId: string }> = {
   'acc-li': { platform: 'linkedin', accountName: 'Iker on LinkedIn', workspaceId: 'ws-1' },
@@ -74,6 +75,8 @@ jest.mock('@/lib/firebase-admin', () => {
 jest.mock('@/lib/api-auth', () => ({
   verifyAuthAndSubscription: jest.fn(async () => ({ userId: 'user-1' })),
 }))
+
+jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn(async () => true) }))
 
 jest.mock('@/lib/posts/commit-post', () => {
   class PostQuotaExceededError extends Error {
@@ -141,6 +144,17 @@ beforeEach(() => {
   postSeq = 0
   tokenCheck.mockResolvedValue({ errors: [], warnings: [], results: [] })
   schedulePost.mockResolvedValue('projects/p/locations/l/queues/q/tasks/t')
+})
+
+describe('workspace membership', () => {
+  it('403s, writing nothing, when the caller is not a member of the workspace', async () => {
+    ;(isWorkspaceMember as jest.Mock).mockResolvedValueOnce(false)
+    const res = await post(base({ accountId: 'acc-li' }))
+    expect(res.status).toBe(403)
+    expect(isWorkspaceMember).toHaveBeenCalledWith('user-1', expect.any(String))
+    expect(committed).toHaveLength(0)
+    expect(schedulePost).not.toHaveBeenCalled()
+  })
 })
 
 describe('single account — the contract that already existed', () => {

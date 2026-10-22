@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dailyCapCode, dailyCapMessage, dailyCapRefusalPayload } from '@/lib/posts/daily-cap';
 import { PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 import { serverErrorResponse } from '@/lib/api-error';
 import {
   createPosts,
@@ -77,6 +78,16 @@ export async function POST(request: NextRequest) {
     if (authenticatedUserId !== userId) {
       return NextResponse.json(
         { error: 'Unauthorized - User ID mismatch' },
+        { status: 403 }
+      );
+    }
+
+    // The token proves who the caller is, not that the workspace is theirs:
+    // without this, any signed-in user could write posts into another workspace, bound to its
+    // accounts.
+    if (!(await isWorkspaceMember(authenticatedUserId, workspaceId))) {
+      return NextResponse.json(
+        { error: 'Forbidden - not a member of this workspace' },
         { status: 403 }
       );
     }
