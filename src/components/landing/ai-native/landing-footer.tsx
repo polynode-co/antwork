@@ -11,8 +11,10 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { loginHrefFor } from '@/lib/connections/automate-intent'
+import { FOOTER_CELL_CONTENT, type FooterCell } from './footer-cell'
 
 type FooterLink = { label: string; href: string; external?: boolean; more?: boolean }
+
 
 
 
@@ -31,8 +33,15 @@ export function LandingFooter({
    * `action` replaces the two generic buttons. The /automate pages pass the
    * page's own connect button: "Go to app" would send a signed-in reader to
    * Connections and drop the "connect Claude to Instagram" they came for.
+   * `cells` replaces them too, seated in the grid like the generic ones.
    */
-  cta?: { title: string; description?: string; action?: React.ReactNode; visual?: React.ReactNode }
+  cta?: {
+    title: string
+    description?: string
+    action?: React.ReactNode
+    cells?: FooterCell[]
+    visual?: React.ReactNode
+  }
 } = {}) {
   const t = useTranslations('aiNative.footer')
   const tHeader = useTranslations('aiNative.header')
@@ -211,10 +220,27 @@ export function LandingFooter({
           </div>
         ),
       }}
-      actions={[
-        { href: isAuthed ? '/home' : loginHref, label: isAuthed ? tHeader('goToApp') : t('startFree'), primary: true },
-        { href: '/automate', label: t('connectAi') },
-      ]}
+      cells={
+        cta?.cells ?? [
+          {
+            key: 'start',
+            content: (
+              <Link href={(isAuthed ? '/home' : loginHref) as never} className={cn(FOOTER_CELL_CONTENT, 'hover:text-flame')}>
+                {isAuthed ? tHeader('goToApp') : t('startFree')}
+                <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
+              </Link>
+            ),
+          },
+          {
+            key: 'connect',
+            content: (
+              <Link href="/automate" className={FOOTER_CELL_CONTENT}>
+                {t('connectAi')}
+              </Link>
+            ),
+          },
+        ]
+      }
       navCols={navCols}
       copyright={t('copyright')}
       builtBy={t('builtBy')}
@@ -298,7 +324,7 @@ function FooterGrid({ table }: { table: React.RefObject<HTMLElement | null> }) {
  */
 function GridFooter({
   cta,
-  actions,
+  cells,
   navCols,
   copyright,
   builtBy,
@@ -306,7 +332,7 @@ function GridFooter({
   fallback,
 }: {
   cta?: { title: string; description?: string; action?: React.ReactNode; visual?: React.ReactNode }
-  actions: { href: string; label: string; primary?: boolean }[]
+  cells: FooterCell[]
   navCols: { title: string; links: FooterLink[] }[]
   copyright: string
   builtBy: string
@@ -317,7 +343,8 @@ function GridFooter({
   const table = useRef<HTMLElement>(null)
   const ask = useRef<HTMLDivElement>(null)
   const buttons = useRef<HTMLDivElement>(null)
-  const snap = useGridSnap(table, ask, buttons)
+  const spans = cells.map((c) => c.span ?? 1)
+  const snap = useGridSnap(table, ask, buttons, spans.join(','))
   return (
     // Clipped sideways: where the table meets the viewport edge (md, no side
     // padding) its cells' hover corner marks would add a sliver of scroll.
@@ -334,22 +361,15 @@ function GridFooter({
               {cta?.action ? (
                 <div className="flex items-center">{cta.action}</div>
               ) : (
-                actions.map((action, i) => (
-                  <Link
-                    key={action.href}
-                    href={action.href as never}
+                cells.map((cell, i) => (
+                  <div
+                    key={cell.key}
                     style={snap.widths ? { width: snap.widths[i] } : undefined}
-                    className={cn(
-                      CELL_HOVER,
-                      'flex items-center gap-2 border-b border-r border-t border-white/10 px-4 text-[14px] font-semibold',
-                      i === 0 && 'border-l',
-                      action.primary ? 'text-white hover:text-flame' : 'text-white'
-                    )}
+                    className={cn(CELL_HOVER, 'flex shrink-0 border-b border-r border-t border-white/10', i === 0 && 'border-l')}
                   >
-                    <span className="truncate">{action.label}</span>
-                    {action.primary && <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />}
+                    {cell.content}
                     <CornerMark />
-                  </Link>
+                  </div>
                 ))
               )}
             </div>
@@ -414,12 +434,14 @@ function GridFooter({
  * the buttons wherever the ask's height left them. This measures where the
  * buttons fall, adds the space under the ask that puts a row line on their top
  * edge (the row is ROW_H tall, so the next line is their bottom), and sizes
- * each button to the table column beneath it, when the columns fit the ask.
+ * each button to the table columns beneath it, when the columns fit the ask.
  */
 function useGridSnap(
   table: React.RefObject<HTMLElement | null>,
   ask: React.RefObject<HTMLElement | null>,
-  buttons: React.RefObject<HTMLElement | null>
+  buttons: React.RefObject<HTMLElement | null>,
+  /** Columns each cell spans, comma-joined so the effect re-runs on a change, not on every render. */
+  spanKey: string
 ) {
   const [snap, setSnap] = useState<{ pad: number; widths: number[] | null }>({ pad: 0, widths: null })
   const padRef = useRef(0)
@@ -435,12 +457,24 @@ function useGridSnap(
       // The distance as it would be without the spacer this hook added.
       const gap = n.top - padRef.current - r.top
       const pad = Math.round(((ROW_H - (gap % ROW_H)) % ROW_H + ROW_H) % ROW_H)
-      const cols = Array.from(nav.children).slice(0, 2).map((c) => Math.round(c.getBoundingClientRect().width))
-      const fits = cols.length === 2 && cols[0] + cols[1] <= box.getBoundingClientRect().width
-      const widths = fits ? cols : null
+      // Only the table's first row of columns: on a phone it wraps into more rows.
+      const cols = Array.from(nav.children)
+        .map((c) => c.getBoundingClientRect())
+        .filter((c) => Math.abs(c.top - n.top) < 2)
+        .map((c) => c.width)
+      const spans = spanKey.split(',').map(Number)
+      const widths: number[] = []
+      let at = 0
+      for (const span of spans) {
+        const run = cols.slice(at, at + span)
+        widths.push(Math.round(run.reduce((sum, w) => sum + w, 0)))
+        at += span
+      }
+      const fits = at <= cols.length && widths.reduce((sum, w) => sum + w, 0) <= box.getBoundingClientRect().width
+      const sized = fits ? widths : null
       padRef.current = pad
       setSnap((prev) =>
-        prev.pad === pad && String(prev.widths) === String(widths) ? prev : { pad, widths }
+        prev.pad === pad && String(prev.widths) === String(sized) ? prev : { pad, widths: sized }
       )
     }
     measure()
@@ -448,7 +482,7 @@ function useGridSnap(
     observer.observe(nav)
     observer.observe(box)
     return () => observer.disconnect()
-  }, [table, ask, buttons])
+  }, [table, ask, buttons, spanKey])
 
   return snap
 }

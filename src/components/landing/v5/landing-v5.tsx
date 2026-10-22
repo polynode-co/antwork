@@ -16,6 +16,7 @@ import { LANDING_V5 } from './landing-v5-content'
 import { PromptHero } from './prompt-hero'
 import { WhereYouWork } from './where-you-work'
 import { CopyMcpUrl } from './copy-mcp-url'
+import { FOOTER_CELL_CONTENT } from '@/components/landing/ai-native/footer-cell'
 import { HeroGrid } from './hero-grid'
 import { ProductShot } from './product-shot'
 import { DraftingCards } from './drafting-cards'
@@ -122,15 +123,17 @@ export function landingFooterCta(locale: string) {
   return {
     title: l(LANDING_V5.final.title),
     description: l(LANDING_V5.final.sub),
-    action: (
-      <div className="flex flex-wrap items-center gap-5">
-        <StartLink
-          label={l(LANDING_V5.start)}
-          className="inline-flex items-center gap-2 text-[14px] font-semibold text-white hover:text-flame"
-        />
-        <CopyMcpUrl dark label={l(LANDING_V5.copy)} copiedLabel={l(LANDING_V5.copied)} />
-      </div>
-    ),
+    // Seated in the footer's grid, one table column each.
+    cells: [
+      {
+        key: 'start',
+        content: <StartLink label={l(LANDING_V5.start)} className={cn(FOOTER_CELL_CONTENT, 'hover:text-flame')} />,
+      },
+      {
+        key: 'mcp',
+        content: <CopyMcpUrl cell label={l(LANDING_V5.copy)} copiedLabel={l(LANDING_V5.copied)} />,
+      },
+    ],
     // Beside the ask: the antwork wordmark in ASCII, with ants carrying posts.
     visual: (
       <div className="flex h-[180px] items-center justify-center overflow-hidden sm:h-[300px]" aria-hidden>
