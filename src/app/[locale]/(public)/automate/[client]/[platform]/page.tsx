@@ -79,7 +79,7 @@ export const dynamicParams = false
  * "connect Claude to LinkedIn" or "post to Instagram from ChatGPT", which
  * neither `/docs/mcp/<client>` nor `/socials/<platform>` answers.
  *
- * Ten pairs, not the old cross product. `AUTOMATION_LEAF_PAGES` carries the
+ * Eleven pairs, not the old cross product. `AUTOMATION_LEAF_PAGES` carries the
  * search volume that justifies each one and the reason the rest became
  * redirects to their client hub; `LEAF_ANGLE` carries what each page says,
  * because the answer to "can ChatGPT post to LinkedIn" is not the answer to

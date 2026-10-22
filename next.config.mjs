@@ -379,7 +379,6 @@ const nextConfig = {
       { source: '/:locale(en|es)/automate/windsurf/:platform*', destination: '/:locale/docs/mcp', permanent: true },
       // `/automate/<client>/<platform>` cut from the full cross product to the pairs with
       // search demand, 2026-09-08, and grown since (`AUTOMATION_LEAF_PAGES`
-      // grown back on search demand, 2026-09-28, then 7 and 10 in
       // in src/lib/automation-pages.ts carries the numbers).
       //
       // The cross product split real, commercial demand for queries like "connect claude to
@@ -452,12 +451,12 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/automate/chatgpt/:platform(threads|tiktok|youtube|pinterest|bluesky)',
+        source: '/automate/chatgpt/:platform(threads|youtube|pinterest|bluesky)',
         destination: '/automate/chatgpt',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|tiktok|youtube|pinterest|bluesky)',
+        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|youtube|pinterest|bluesky)',
         destination: '/:locale/automate/chatgpt',
         permanent: true,
       },

@@ -20,7 +20,7 @@
  *   fact. The hub grids, the `/socials/<platform>` agent blocks and the
  *   sitemap's hub list all derive from it, and it stays at the full 8x8.
  * - `AUTOMATION_LEAF_PAGES` — which of those pairs gets a URL of its own.
- *   Ten, all Claude or ChatGPT, every one chosen on measured demand.
+ *   Eleven, all Claude or ChatGPT, every one chosen on measured demand.
  *
  * Two rules keep what remains from turning into a thin-content farm:
  *
@@ -50,7 +50,8 @@ import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, CLAUDE_WALKTHROUGH, MCP_CLIENTS, typ
 import { getPlatformConfig } from '@/components/socials/platform-data'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
-import { MAX_VIDEO_PDF_UPLOAD_BYTES } from '@/lib/media/upload-limits'
+import { MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
+import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { DAILY_POST_CAPS, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 
 export type AutomationLocale = 'en' | 'es'
@@ -231,7 +232,7 @@ export function isAutomationPair(client: string, platform: string): boolean {
 /**
  * The pairs that get a URL of their own, at `/automate/<client>/<platform>`.
  *
- * Ten, where the 8x8 matrix used to put 64. Each survives on measured demand
+ * Eleven, where the 8x8 matrix used to put 64. Each survives on measured demand
  * rather than symmetry (DataForSEO, US, measured 2026-09-28; the trend is the
  * last five months where it moved):
  *
@@ -290,6 +291,18 @@ export function isAutomationPair(client: string, platform: string): boolean {
  *   `twitter mcp` query names the job and the sibling `chatgpt/x` leaf already
  *   carries the X facts.
  *
+ * Added 2026-10-22 (DataForSEO AI search volume, US, September 2026; Google is
+ * Google Ads monthly volume):
+ *
+ * - chatgpt x tiktok — `schedule tiktok posts` 229/mo and `chatgpt tiktok`
+ *   30/mo in AI search; `tiktok scheduler` 1,000/mo on Google (KD 32). Asked
+ *   "how to schedule TikTok posts from ChatGPT", ChatGPT cites only
+ *   help.openai.com and socialrainbow.app's blog, and names no app that posts.
+ *   The angle is the same one the Claude x TikTok leaf carries (Direct Post,
+ *   `connect-intent.ts`), plus what is ChatGPT's own:
+ *   the video attached in the chat goes onto the post, up to the link-fetch
+ *   cap, and the scheduling question the AI-search volume asks.
+ *
  * Everything else measured at 10/mo or returned no data. The other 54 pairs 301
  * to their client hub (`next.config.mjs`), which answers the same question one
  * hop away and carries that client's install steps.
@@ -309,6 +322,7 @@ export const AUTOMATION_LEAF_PAGES: ReadonlyArray<{ client: McpClientId; platfor
   { client: 'chatgpt', platform: 'instagram' },
   { client: 'chatgpt', platform: 'x' },
   { client: 'chatgpt', platform: 'facebook' },
+  { client: 'chatgpt', platform: 'tiktok' },
 ]
 
 export function hasAutomationLeafPage(client: string, platform: string): boolean {
@@ -551,7 +565,7 @@ export interface LeafAngle {
   description: string
   /**
    * H1 in three parts. Always "Post to <platform> from <client>" (es: "Publica
-   * en <platform> desde <client>"), so the ten pages read as one set; the
+   * en <platform> desde <client>"), so the leaf pages read as one set; the
    * query-shaped wording ("LinkedIn connector for Claude", "Connect ChatGPT to
    * Instagram") lives in `title` and the hero eyebrow instead.
    */
@@ -2176,6 +2190,14 @@ const LEAF_OCT12_UPDATED = '2026-10-12'
  * rules the publisher and the daily cap enforce.
  */
 const LEAF_OCT21_UPDATED = '2026-10-21'
+/**
+ * ChatGPT x TikTok added, and ChatGPT x Instagram / X / Facebook and Claude x
+ * YouTube rewritten so each has a question that answers it, including the
+ * ones whose honest answer is no.
+ */
+const LEAF_OCT22_UPDATED = '2026-10-22'
+/** What a file attached in the ChatGPT chat can weigh: the link-fetch cap ("100 MB"). */
+const CHATGPT_FILE_CAP = formatUploadCap(MAX_URL_FETCH_UPLOAD_BYTES)
 
 
 /**
@@ -2719,7 +2741,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // query, as the ChatGPT leaves do.
       // 2026-11-20 (#3146): the query is asked as a question, so the
       // description now opens with the answer.
-      title: 'YouTube MCP for Claude: Upload Videos, Free to Start | Antwork',
+      title: 'YouTube MCP & Connector for Claude, Upload Free | Antwork',
       description:
         `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: Claude uploads and schedules videos to your YouTube channel. No Google Cloud project, no API key.`,
       h1: ['Post to YouTube from', 'Claude', ''],
@@ -2750,18 +2772,43 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post YouTube Shorts?',
           answer:
-            'Yes. YouTube decides what is a Short: a vertical video of three minutes or less. Antwork uploads it the same way as a long video and adds the #Shorts tag to any video of three minutes or less. Videos can be up to 1 GB, which is Antwork\'s limit rather than YouTube\'s.',
+            `Yes. YouTube decides what is a Short: a vertical video of three minutes or less. Antwork uploads it the same way as a long video and adds the #Shorts tag to any video of three minutes or less. Videos can be up to ${UPLOAD_CAP}, which is Antwork's limit rather than YouTube's.`,
         },
         {
           question: 'Can Claude make the video for me?',
           answer:
             'No. Claude writes the title, the description and the hashtags; the video is yours. Attach it on the post Claude drafts, or pick one already in your Antwork media library.',
         },
+        {
+          question: 'How do I connect YouTube to Claude?',
+          answer:
+            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL) and sign in to Antwork. Then ask Claude to connect YouTube: Google\'s own sign-in opens, you pick the account that owns your channel and approve the upload permission, and Claude can upload to that channel from then on. The free Claude plan allows one custom connector.',
+        },
+        {
+          question: 'How do I upload a video through Claude?',
+          answer:
+            `Ask Claude for the post and it drafts the title and description. The draft comes with a link that opens it in Antwork with the media picker open, where you add the video file, up to ${UPLOAD_CAP}, or pick one already in your library. Then tell Claude to publish now or give it a day and time, up to ${MAX_SCHEDULE_DAYS} days ahead.`,
+        },
+        {
+          question: 'Can Claude watch or summarise YouTube videos?',
+          answer:
+            'Not through Antwork, which uploads to your channel rather than reading other videos. Summarising a video is a different kind of YouTube MCP server, usually one that downloads the video\'s subtitles for Claude to read; our comparison of YouTube MCP servers lists both kinds.',
+        },
+        {
+          question: 'Can Claude read my YouTube analytics?',
+          answer:
+            'For your own channel, yes: Antwork reads the views and likes on your videos every few hours, so Claude can tell you which ones did best and what to post next. It is not a full YouTube Analytics export, and it does not read other channels.',
+        },
+        {
+          question: 'Does it work with Claude Code?',
+          answer:
+            `Yes, it is the same server. In a terminal, run ${getClientFacts('claude-code').install}, then /mcp to sign in, and connect YouTube the same way.`,
+        },
       ],
-      updated: LEAF_OCT10_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
     es: {
-      title: 'MCP de YouTube para Claude: sube vídeos, gratis | Antwork',
+      title: 'MCP y conector de YouTube para Claude, gratis | Antwork',
       description:
         `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: Claude sube y programa vídeos en tu canal de YouTube. Sin proyecto de Google Cloud ni clave de API.`,
       h1: ['Publica en YouTube desde', 'Claude', ''],
@@ -2792,15 +2839,40 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar YouTube Shorts?',
           answer:
-            'Sí. Qué es un Short lo decide YouTube: un vídeo vertical de tres minutos o menos. Antwork lo sube igual que un vídeo largo y añade la etiqueta #Shorts a cualquier vídeo de tres minutos o menos. Los vídeos pueden pesar hasta 1 GB, que es un límite de Antwork y no de YouTube.',
+            `Sí. Qué es un Short lo decide YouTube: un vídeo vertical de tres minutos o menos. Antwork lo sube igual que un vídeo largo y añade la etiqueta #Shorts a cualquier vídeo de tres minutos o menos. Los vídeos pueden pesar hasta ${UPLOAD_CAP}, que es un límite de Antwork y no de YouTube.`,
         },
         {
           question: '¿Puede Claude hacer el vídeo por mí?',
           answer:
             'No. Claude escribe el título, la descripción y los hashtags; el vídeo es tuyo. Adjúntalo en la publicación que redacta Claude o elige uno que ya tengas en tu biblioteca de medios de Antwork.',
         },
+        {
+          question: '¿Puede Claude ver vídeos de YouTube?',
+          answer:
+            'No a través de Antwork, que sube vídeos a tu canal en vez de leer otros. Resumir un vídeo es trabajo de otro tipo de servidor MCP de YouTube, normalmente uno que descarga los subtítulos del vídeo para que Claude los lea; nuestra comparativa de servidores MCP de YouTube recoge los dos tipos.',
+        },
+        {
+          question: '¿Cómo conecto Claude con YouTube?',
+          answer:
+            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor) e inicia sesión en Antwork. Después pídele a Claude que conecte YouTube: se abre el propio inicio de sesión de Google, eliges la cuenta de tu canal y apruebas el permiso de subida, y desde entonces Claude puede subir vídeos a ese canal. El plan gratuito de Claude permite un conector personalizado.',
+        },
+        {
+          question: '¿Cómo subo un vídeo a través de Claude?',
+          answer:
+            `Pídele a Claude la publicación y redacta el título y la descripción. El borrador trae un enlace que lo abre en Antwork con el selector de medios abierto, donde añades el archivo de vídeo, de hasta ${UPLOAD_CAP}, o eliges uno de tu biblioteca. Después dile a Claude que lo publique ya o dale un día y una hora, hasta con ${MAX_SCHEDULE_DAYS} días de antelación.`,
+        },
+        {
+          question: '¿Puede Claude leer mis estadísticas de YouTube?',
+          answer:
+            'De tu propio canal, sí: Antwork lee las visualizaciones y los me gusta de tus vídeos cada pocas horas, así que Claude puede decirte cuáles funcionaron mejor y qué publicar después. No es una exportación completa de YouTube Analytics y no lee otros canales.',
+        },
+        {
+          question: '¿Funciona con Claude Code?',
+          answer:
+            `Sí, es el mismo servidor. En una terminal, ejecuta ${getClientFacts('claude-code').install}, luego /mcp para iniciar sesión, y conecta YouTube del mismo modo.`,
+        },
       ],
-      updated: LEAF_OCT10_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
   },
   'claude-desktop/x': {
@@ -2990,8 +3062,20 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             'No. Instagram only lets third-party apps publish to professional accounts, Business or Creator. Switching an account to Creator is free and done in Instagram\'s own settings.',
         },
+        {
+          question: 'Can ChatGPT access Instagram links or public Instagram data?',
+          answer:
+            'Not through Antwork. Antwork works on the Instagram account you connect: it publishes to it and reads the likes, comments and views on its own posts, so ChatGPT can tell you what worked. It does not open Instagram links, read other accounts or collect public data. That is a job for a scraping or analytics tool, which is a different kind of connector.',
+        },
+        {
+          question: 'Is there a free way to connect ChatGPT to Instagram?',
+          answer:
+            `Yes. Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} connected social accounts with no card, and each ` +
+            `Instagram account can publish up to ${DAILY_POST_CAPS.free.instagram} posts a day on the free plan. ` +
+            `Connecting it from ChatGPT's app directory costs nothing, and there is no API key or developer account to set up.`,
+        },
       ],
-      updated: LEAF_OCT12_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
     es: {
       title: 'Conecta ChatGPT con Instagram: publica gratis | Antwork',
@@ -3032,8 +3116,21 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             'No. Instagram solo permite que apps de terceros publiquen en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis y se hace en los propios ajustes de Instagram.',
         },
+        {
+          question: '¿Puede ChatGPT abrir enlaces de Instagram o leer datos públicos?',
+          answer:
+            'No a través de Antwork. Antwork trabaja sobre la cuenta de Instagram que conectas: publica en ella y lee los me gusta, comentarios y visualizaciones de sus propias publicaciones, para que ChatGPT te diga qué funcionó. No abre enlaces de Instagram, no lee otras cuentas ni recoge datos públicos. Eso es trabajo de una herramienta de scraping o de analítica, que es otro tipo de conector.',
+        },
+        {
+          question: '¿Hay una forma gratuita de conectar ChatGPT con Instagram?',
+          answer:
+            `Sí. Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales conectadas, sin tarjeta, y cada ` +
+            `cuenta de Instagram puede publicar hasta ${DAILY_POST_CAPS.free.instagram} publicaciones al día en el ` +
+            `plan gratuito. Conectarla desde el directorio de apps de ChatGPT no cuesta nada, y no hay clave de API ` +
+            `ni cuenta de desarrollador que configurar.`,
+        },
       ],
-      updated: LEAF_OCT12_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
   },
   'chatgpt/x': {
@@ -3042,7 +3139,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // 2026-10-21: the title and description lead with the price, the usual
       // follow-up question.
       // And 2026-10-22: the title is the connect query ("connect chatgpt to x").
-      title: 'Post to X (Twitter) From ChatGPT, Free to Start | Antwork',
+      title: 'Connect ChatGPT to X (Twitter): Post & Schedule Free | Antwork',
       description:
         `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: ChatGPT drafts X posts in your voice, fits them to the limit, and posts or schedules them once you approve.`,
       h1: ['Post to X (Twitter) from', 'ChatGPT', ''],
@@ -3070,11 +3167,29 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             'Yes, because Antwork checks it rather than ChatGPT guessing. X weighs characters instead of counting them: links count as a fixed length however long they are, and characters outside the Latin range count double. Antwork counts the way X\'s server does, so a draft that fits is a draft that posts.',
         },
+        {
+          question: 'How do I connect ChatGPT to X?',
+          answer:
+            'Open Antwork in ChatGPT\'s app directory, click Connect, then sign in to Antwork and approve the permissions. Ask ChatGPT to connect X; X\'s own authorization screen opens, and once you approve it ChatGPT can post to that account. There is no API key and no X developer account to set up.',
+        },
+        {
+          question: 'Is there a free way to post to X from ChatGPT?',
+          answer:
+            `Yes. Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} connected social accounts with no card, and each X ` +
+            `account can publish up to ${DAILY_POST_CAPS.free.x} posts a day on the free plan, ` +
+            `${DAILY_POST_CAPS.paid.x} on a paid one. Each post can run to ${PLATFORM_TEXT_LIMITS.x} characters ` +
+            `as X counts them, and you do not pay for X API access yourself.`,
+        },
+        {
+          question: 'Can ChatGPT read X posts?',
+          answer:
+            'Only your own, through Antwork. Once your X account is connected, ChatGPT can read the engagement on the posts you published, to tell you which ones did best. Antwork does not search X, read other accounts\' posts or open X links, and it needs your own account connected to do anything.',
+        },
       ],
-      updated: LEAF_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
     es: {
-      title: 'Publica en X (Twitter) desde ChatGPT, gratis | Antwork',
+      title: 'Conecta ChatGPT con X (Twitter): publica gratis | Antwork',
       description:
         `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: ChatGPT redacta posts de X con tu voz, los ajusta al límite y los publica o programa cuando lo apruebas.`,
       h1: ['Publica en X (Twitter) desde', 'ChatGPT', ''],
@@ -3102,15 +3217,37 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             'Sí, porque lo comprueba Antwork en vez de que ChatGPT lo adivine. X pondera los caracteres en lugar de contarlos: los enlaces cuentan una longitud fija sea cual sea su tamaño y los caracteres fuera del alfabeto latino cuentan doble. Antwork cuenta como el servidor de X, así que un borrador que cabe es un borrador que se publica.',
         },
+        {
+          question: '¿Cómo conecto ChatGPT con X?',
+          answer:
+            'Abre Antwork en el directorio de apps de ChatGPT y haz clic en Connect; después inicia sesión en Antwork y aprueba los permisos. Pídele a ChatGPT que conecte X: se abre la propia pantalla de autorización de X y, cuando la apruebas, ChatGPT puede publicar en esa cuenta. No hay clave de API ni cuenta de desarrollador de X que configurar.',
+        },
+        {
+          question: '¿Hay una forma gratuita de publicar en X desde ChatGPT?',
+          answer:
+            `Sí. Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales conectadas, sin tarjeta, y cada ` +
+            `cuenta de X puede publicar hasta ${DAILY_POST_CAPS.free.x} posts al día en el plan gratuito, ` +
+            `${DAILY_POST_CAPS.paid.x} en uno de pago. Cada post puede llegar a ${PLATFORM_TEXT_LIMITS.x} ` +
+            `caracteres tal como los cuenta X, y no pagas tú el acceso a la API de X.`,
+        },
+        {
+          question: '¿Puede ChatGPT leer posts de X?',
+          answer:
+            'Solo los tuyos, a través de Antwork. Con tu cuenta de X conectada, ChatGPT puede leer el engagement de los posts que publicaste para decirte cuáles funcionaron mejor. Antwork no busca en X, no lee posts de otras cuentas ni abre enlaces de X, y necesita tu propia cuenta conectada para hacer cualquier cosa.',
+        },
       ],
-      updated: LEAF_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
   },
   'chatgpt/facebook': {
     en: {
-      title: 'ChatGPT Facebook Integration: Post to Your Facebook Page From ChatGPT | Antwork',
+      // Retitled 2026-10-22: the old title ran to 78 characters and was cut in
+      // the SERP.
+      // 2026-11-23 (#3243): the question is how to connect ("connect facebook
+      // pages to chatgpt"), so it gets the Instagram leaf's
+      title: 'Connect ChatGPT to Facebook Pages, Post Free | Antwork',
       description:
-        'Yes, ChatGPT can post to a Facebook Page directly, with no Zapier or Make workflow. Connect Antwork from ChatGPT\'s app directory, connect your Pages over Facebook\'s own login, and ChatGPT writes, schedules and publishes.',
+        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: ChatGPT drafts, schedules and posts to the Facebook Pages you manage. No Zapier, no API key.`,
       h1: ['Post to your Facebook Page from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts Page posts in the voice of your recent ones, attaches your images or video, and schedules or publishes them to the Pages you manage once you approve. No workflow to build.',
@@ -3141,13 +3278,30 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             'Open Antwork in ChatGPT\'s app directory, click Connect, then sign in to Antwork and approve the permissions. Ask ChatGPT to connect Facebook; Facebook\'s own login opens, and you choose the Pages ChatGPT may post to. There is no API key at any point.',
         },
+        {
+          question: 'Is there a ChatGPT Facebook plugin?',
+          answer:
+            'Yes, for publishing. Antwork is an official app in ChatGPT\'s app directory that publishes to Facebook Pages: you open its listing, click Connect, sign in, and connect your Pages on Facebook\'s own login screen.',
+        },
+        {
+          question: 'Can ChatGPT read public Facebook data?',
+          answer:
+            'Not through Antwork. Antwork reads the posts and engagement of the Facebook Pages you connect, so ChatGPT can write in their voice and tell you what worked. It does not read other Pages, people\'s profiles, Groups or any public Facebook data.',
+        },
+        {
+          question: 'Is it free to post to Facebook from ChatGPT?',
+          answer:
+            `Yes, to start. Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} connected social accounts with no card, ` +
+            `and each Page can publish up to ${DAILY_POST_CAPS.free.facebook} posts a day on the free plan. ` +
+            `There is no Zapier or Make subscription to add, because ChatGPT drafts and posts directly.`,
+        },
       ],
-      updated: LEAF_OCT10_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
     es: {
-      title: 'ChatGPT y Facebook: publica en tu Página de Facebook desde ChatGPT | Antwork',
+      title: 'Conecta ChatGPT con tus Páginas de Facebook, gratis | Antwork',
       description:
-        'Sí, ChatGPT puede publicar directamente en una Página de Facebook, sin flujos de Zapier ni Make. Conecta Antwork desde el directorio de apps de ChatGPT, conecta tus Páginas con el inicio de sesión de Facebook y ChatGPT escribe, programa y publica.',
+        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: ChatGPT redacta, programa y publica en las Páginas de Facebook que gestionas. Sin Zapier ni clave de API.`,
       h1: ['Publica en tu Página de Facebook desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT redacta posts para tu Página con la voz de los recientes, adjunta tus imágenes o tu vídeo y los programa o publica en las Páginas que gestionas cuando los apruebas. Sin flujos que montar.',
@@ -3178,8 +3332,178 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             'Abre Antwork en el directorio de apps de ChatGPT y haz clic en Connect; después inicia sesión en Antwork y aprueba los permisos. Pídele a ChatGPT que conecte Facebook: se abre el propio inicio de sesión de Facebook y eliges las Páginas en las que ChatGPT puede publicar. En ningún momento hay una clave de API.',
         },
+        {
+          question: '¿Hay un plugin de Facebook para ChatGPT?',
+          answer:
+            'Sí, para publicar. Antwork es una app oficial del directorio de apps de ChatGPT que publica en Páginas de Facebook: abres su ficha, haces clic en Connect, inicias sesión y conectas tus Páginas en la propia pantalla de inicio de sesión de Facebook.',
+        },
+        {
+          question: '¿Puede ChatGPT leer datos públicos de Facebook?',
+          answer:
+            'No a través de Antwork. Antwork lee las publicaciones y el engagement de las Páginas de Facebook que conectas, para que ChatGPT escriba con su voz y te diga qué funcionó. No lee otras Páginas, perfiles de personas, Grupos ni datos públicos de Facebook.',
+        },
+        {
+          question: '¿Es gratis publicar en Facebook desde ChatGPT?',
+          answer:
+            `Sí, para empezar. Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales conectadas, sin ` +
+            `tarjeta, y cada Página puede publicar hasta ${DAILY_POST_CAPS.free.facebook} publicaciones al día en ` +
+            `el plan gratuito. No hace falta añadir una suscripción de Zapier o Make, porque ChatGPT redacta y publica directamente.`,
+        },
       ],
-      updated: LEAF_OCT10_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
+    },
+  },
+  'chatgpt/tiktok': {
+    en: {
+      // Written to `schedule tiktok posts` (229/mo AI search) and `chatgpt
+      // tiktok` (30/mo): the title says schedule, the snippet says public and free.
+      title: 'Schedule TikTok Posts From ChatGPT, Public & Free | Antwork',
+      description:
+        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: ChatGPT writes the caption and posts or schedules your TikTok video, public included, via an audited app.`,
+      h1: ['Post to TikTok from', 'ChatGPT', ''],
+      subhead:
+        'ChatGPT writes the caption and the hook for your video, you choose who can see it, and it goes out now or at the time you name, publicly, through TikTok\'s Direct Post API.',
+      answer:
+        'Yes. ChatGPT can post and schedule TikTok videos through Antwork, a Model Context Protocol (MCP) app listed in ChatGPT\'s app directory. You connect Antwork there, sign in, and connect TikTok once on TikTok\'s own login screen. From then on ChatGPT writes the caption and the hook, then publishes your video or schedules it for the day and time you name, from inside the conversation. Antwork posts through its own TikTok app on TikTok\'s Direct Post API. That matters because TikTok restricts unaudited apps to private posts, so a tool on an unaudited app can publish a video that nobody else can see.',
+      boundary:
+        'Antwork publishes and schedules videos to your own TikTok account. It does not make or edit the video, post photo carousels, send drafts to your TikTok inbox, delete a video once it is live, browse the For You feed, follow, like or comment on other accounts, or send direct messages. TikTok view and like counts are not available yet.',
+      native:
+        'ChatGPT does not post to TikTok on its own: without an app it writes a caption you paste into TikTok yourself. TikTok\'s own MCP server, from TikTok for Business, runs ads rather than organic posts. ChatGPT\'s app directory lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key, no TikTok developer account and no browser extension.',
+      faq: [
+        {
+          question: 'Can ChatGPT post to TikTok?',
+          answer:
+            'Yes, with an app connected. With Antwork, ChatGPT writes the caption for a video you provide, shows you the post, and publishes or schedules it to your TikTok account once you approve. Nothing goes out until you ask for it, and ChatGPT asks for your permission before an app writes anything.',
+        },
+        {
+          question: 'How do I schedule TikTok posts from ChatGPT?',
+          answer:
+            `Attach the video, ask for a caption, and give a day and time, such as "schedule it for Friday at 6pm". ` +
+            `ChatGPT saves the post as a draft in Antwork, you pick who can see it from the settings link it gives ` +
+            `you, and it is scheduled once you confirm. Antwork schedules up to ${MAX_SCHEDULE_DAYS} days ahead and ` +
+            `publishes at that time whether or not the chat is still open; you can move or cancel a scheduled post ` +
+            `from the chat or the web app. TikTok's own scheduler, by comparison, reaches 10 days ahead.`,
+        },
+        {
+          question: 'Will my TikTok posts be public?',
+          answer:
+            'They can be. Antwork has passed TikTok\'s audit, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so you pick it in Antwork, from the settings link ChatGPT gives you with the draft, before it goes out.',
+        },
+        {
+          question: 'Can I attach the video in ChatGPT?',
+          answer:
+            `Yes. A video you attach in the ChatGPT conversation, up to ${CHATGPT_FILE_CAP}, goes onto the post. ` +
+            `ChatGPT's mobile apps do not pass the file on, and a larger video, up to ${UPLOAD_CAP}, goes in through ` +
+            `the media link ChatGPT gives you with the draft, which opens the post in Antwork with the media picker open.`,
+        },
+        {
+          question: 'What can I set on a TikTok post?',
+          answer:
+            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. You set them in Antwork from the settings link ChatGPT gives you with the draft. ChatGPT cannot choose them for you.',
+        },
+        {
+          question: 'How long can a TikTok video be?',
+          answer:
+            `Up to ${TIKTOK_MAX_MINUTES} minutes, or less if TikTok allows your account less: Antwork asks TikTok ` +
+            `for your account's own maximum before it posts. The file can be up to ${UPLOAD_CAP}, Antwork's upload ` +
+            `limit, in ${TIKTOK_FORMATS.join(', ')}, at ${TIKTOK_RATIOS}. The caption can run to ` +
+            `${PLATFORM_TEXT_LIMITS.tiktok.toLocaleString('en-US')} characters.`,
+        },
+        {
+          question: 'How many TikToks can ChatGPT post a day?',
+          answer:
+            `On the free plan, each TikTok account can publish up to ${DAILY_POST_CAPS.free.tiktok} posts in any ` +
+            `24 hours through Antwork, ${DAILY_POST_CAPS.paid.tiktok} on a paid plan, with up to ` +
+            `${QUEUED_POST_CAPS.free} waiting on the calendar for free. TikTok also limits how many posts any app ` +
+            `can make to one creator account in 24 hours.`,
+        },
+        {
+          question: 'Can ChatGPT see how my TikToks performed?',
+          answer:
+            'Not yet. Reading views, likes and your past videos needs two more TikTok permissions, and TikTok is still reviewing Antwork\'s request for them. Until then ChatGPT can draft, schedule and publish, and tell you whether each post went out, but not how it did. Paste a caption or two you like and ChatGPT will match them.',
+        },
+        {
+          question: 'Can ChatGPT delete a TikTok after it is posted?',
+          answer:
+            'No. TikTok\'s API gives apps no way to delete a video, so a live TikTok is removed in the TikTok app. A draft or a scheduled post that has not gone out yet can be deleted from the chat.',
+        },
+      ],
+      updated: LEAF_OCT22_UPDATED,
+    },
+    es: {
+      title: 'Programa TikToks desde ChatGPT, en público y gratis | Antwork',
+      description:
+        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: ChatGPT escribe el texto y publica o programa tu vídeo de TikTok, también en público, con una app auditada.`,
+      h1: ['Publica en TikTok desde', 'ChatGPT', ''],
+      subhead:
+        'ChatGPT escribe el texto y el gancho de tu vídeo, tú eliges quién puede verlo, y sale ahora o a la hora que digas, en público, a través de la API Direct Post de TikTok.',
+      answer:
+        'Sí. ChatGPT puede publicar y programar vídeos de TikTok a través de Antwork, una app sobre Model Context Protocol (MCP) que está en el directorio de apps de ChatGPT. Conectas Antwork allí, inicias sesión y conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok. A partir de ahí ChatGPT escribe el texto y el gancho, y publica tu vídeo o lo programa para el día y la hora que digas, desde la conversación. Antwork publica con su propia app de TikTok sobre la API Direct Post de TikTok. Eso importa porque TikTok limita a publicaciones privadas a las apps sin auditar, así que una herramienta con una app sin auditar puede publicar un vídeo que no ve nadie más.',
+      boundary:
+        'Antwork publica y programa vídeos en tu propia cuenta de TikTok. No crea ni edita el vídeo, no publica carruseles de fotos, no envía borradores a tu bandeja de TikTok, no borra un vídeo ya publicado, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos. Las visualizaciones y los me gusta de TikTok aún no están disponibles.',
+      native:
+        'ChatGPT no publica en TikTok por sí solo: sin una app escribe un texto que pegas tú en TikTok. El servidor MCP propio de TikTok, de TikTok for Business, gestiona anuncios, no publicaciones orgánicas. El directorio de apps de ChatGPT incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API, sin cuenta de desarrollador de TikTok y sin extensión de navegador.',
+      faq: [
+        {
+          question: '¿Puede ChatGPT publicar en TikTok?',
+          answer:
+            'Sí, con una app conectada. Con Antwork, ChatGPT escribe el texto de un vídeo que tú aportas, te enseña la publicación y la publica o programa en tu cuenta de TikTok cuando la apruebas. Nada sale hasta que lo pides, y ChatGPT te pide permiso antes de que una app escriba nada.',
+        },
+        {
+          question: '¿Cómo programo publicaciones de TikTok desde ChatGPT?',
+          answer:
+            `Adjunta el vídeo, pide un texto y di el día y la hora, por ejemplo "prográmalo para el viernes a las ` +
+            `18:00". ChatGPT guarda la publicación como borrador en Antwork, eliges quién puede verla desde el enlace ` +
+            `de ajustes que te da y se programa cuando lo confirmas. Antwork programa hasta con ${MAX_SCHEDULE_DAYS} ` +
+            `días de antelación y publica a esa hora aunque el chat ya no esté abierto; puedes mover o cancelar una ` +
+            `publicación programada desde el chat o la web. El programador de TikTok, en comparación, llega a 10 días.`,
+        },
+        {
+          question: '¿Serán públicas mis publicaciones de TikTok?',
+          answer:
+            'Pueden serlo. Antwork ha pasado la auditoría de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que la eliges en Antwork, desde el enlace de ajustes que te da ChatGPT con el borrador, antes de que salga.',
+        },
+        {
+          question: '¿Puedo adjuntar el vídeo en ChatGPT?',
+          answer:
+            `Sí. Un vídeo que adjuntas en la conversación de ChatGPT, de hasta ${CHATGPT_FILE_CAP}, va a la ` +
+            `publicación. Las apps móviles de ChatGPT no pasan el archivo, y un vídeo más grande, de hasta ` +
+            `${UPLOAD_CAP}, se añade desde el enlace de medios que te da ChatGPT con el borrador, que abre la ` +
+            `publicación en Antwork con el selector de medios abierto.`,
+        },
+        {
+          question: '¿Qué puedo ajustar en una publicación de TikTok?',
+          answer:
+            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. Los ajustas en Antwork desde el enlace de ajustes que te da ChatGPT con el borrador. ChatGPT no puede elegirlos por ti.',
+        },
+        {
+          question: '¿Cuánto puede durar un vídeo de TikTok?',
+          answer:
+            `Hasta ${TIKTOK_MAX_MINUTES} minutos, o menos si TikTok permite menos a tu cuenta: Antwork le pregunta a ` +
+            `TikTok el máximo de tu cuenta antes de publicar. El archivo puede pesar hasta ${UPLOAD_CAP}, el límite ` +
+            `de subida de Antwork, en ${TIKTOK_FORMATS.join(', ')}, con formato ${TIKTOK_RATIOS}. El texto puede ` +
+            `llegar a ${PLATFORM_TEXT_LIMITS.tiktok.toLocaleString('es-ES')} caracteres.`,
+        },
+        {
+          question: '¿Cuántos TikToks puede publicar ChatGPT al día?',
+          answer:
+            `En el plan gratuito, cada cuenta de TikTok puede publicar hasta ${DAILY_POST_CAPS.free.tiktok} ` +
+            `publicaciones en cualquier periodo de 24 horas con Antwork, ${DAILY_POST_CAPS.paid.tiktok} en un plan ` +
+            `de pago, con hasta ${QUEUED_POST_CAPS.free} esperando en el calendario en el gratuito. TikTok también ` +
+            `limita cuántas publicaciones puede hacer cualquier app en una cuenta de creador en 24 horas.`,
+        },
+        {
+          question: '¿Puede ChatGPT ver qué tal han ido mis TikToks?',
+          answer:
+            'Todavía no. Leer visualizaciones, me gusta y tus vídeos anteriores requiere dos permisos más de TikTok, y TikTok aún está revisando la solicitud de Antwork. Hasta entonces ChatGPT puede redactar, programar y publicar, y decirte si cada publicación salió, pero no cómo funcionó. Pega uno o dos textos que te gusten y ChatGPT los imitará.',
+        },
+        {
+          question: '¿Puede ChatGPT borrar un TikTok ya publicado?',
+          answer:
+            'No. La API de TikTok no deja que las apps borren vídeos, así que un TikTok publicado se borra desde la app de TikTok. Un borrador o una publicación programada que aún no ha salido sí se puede borrar desde el chat.',
+        },
+      ],
+      updated: LEAF_OCT22_UPDATED,
     },
   },
 }

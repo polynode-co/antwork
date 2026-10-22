@@ -40,6 +40,7 @@ Step-by-step guides for the most asked-for pairs:
 - [Connect ChatGPT to Instagram](https://antwork.io/automate/chatgpt/instagram): Draft and publish Instagram posts from ChatGPT
 - [Post to X (Twitter) from ChatGPT](https://antwork.io/automate/chatgpt/x): Draft, schedule and publish X posts from ChatGPT
 - [Post to a Facebook Page from ChatGPT](https://antwork.io/automate/chatgpt/facebook): Publish and schedule Facebook Page posts from ChatGPT directly, no Zapier or Make workflow
+- [Schedule TikTok posts from ChatGPT](https://antwork.io/automate/chatgpt/tiktok): Publish and schedule TikTok videos from ChatGPT, with the audience you choose, public included
 
 Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads, TikTok, YouTube Shorts, Facebook and Pinterest — covering what that platform enforces and what only it can do.
 

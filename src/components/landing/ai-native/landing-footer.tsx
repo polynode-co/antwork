@@ -108,6 +108,7 @@ export function LandingFooter({
         { label: t('links.guides.chatgptInstagram'), href: '/automate/chatgpt/instagram' },
         { label: t('links.guides.chatgptX'), href: '/automate/chatgpt/x' },
         { label: t('links.guides.chatgptFacebook'), href: '/automate/chatgpt/facebook' },
+        { label: t('links.guides.chatgptTiktok'), href: '/automate/chatgpt/tiktok' },
         { label: t('links.allApps'), href: '/automate', more: true },
       ],
     },
