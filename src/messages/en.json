@@ -2530,6 +2530,19 @@
         "body": "Try again in a moment. Your posts and accounts are fine.",
         "posts": "Post numbers could not load, so the post sections are hidden. Try again in a moment.",
         "series": "Daily numbers could not load, so the charts are hidden. Try again in a moment."
+      },
+      "bestTime": {
+        "title": "Best times to post",
+        "note": "Where this account should post next",
+        "loading": "Working out your best times…",
+        "basedOn": "Based on {count, plural, =1 {1 of your posts} other {# of your posts}}, blended with Antwork accounts on this network where they have enough data, else published research.",
+        "noPostsYet": "No measured posts yet: these come from Antwork accounts on this network where they have enough data, else published research.",
+        "timezone": "Times in {zone}.",
+        "basis": {
+          "yours": "Yours",
+          "antwork": "Antwork",
+          "common": "Research"
+        }
       }
     }
   },
@@ -4220,7 +4233,10 @@
       "fromPhone": "Upload from this phone",
       "fromPhoneSub": "Camera or photo library",
       "fromLibrary": "Choose from your library",
-      "fromLibrarySub": "Files already in this workspace"
+      "fromLibrarySub": "Files already in this workspace",
+      "yourGood": "One of your stronger hours",
+      "antworkBest": "Across Antwork accounts on this network, posts do {lift}× better at this hour",
+      "antworkTime": "A strong hour across Antwork accounts on this network"
     }
   },
   "dataDeletion": {
@@ -6896,9 +6912,9 @@
           }
         },
         "resultCta": {
-          "title": "Know the slot. Let your AI hit it.",
-          "prompt": "Draft a post for each of my accounts and schedule each one at its platform's best time this week.",
-          "button": "Start free and schedule it"
+          "title": "These are averages. Antwork finds yours.",
+          "prompt": "What are my best times to post on each of my accounts? Use my own posts, then schedule this week's posts at them.",
+          "button": "Find my best times, free"
         }
       },
       "sources": {
@@ -6957,9 +6973,9 @@
         "faqEyebrow": "FAQ",
         "faqTitle": "{platform}, specifically",
         "resultCta": {
-          "title": "Schedule your next {platform} post for {day}, {time}.",
-          "prompt": "Schedule my next {platform} post for {day} at {time}, {zone} time.",
-          "button": "Start free and schedule it"
+          "title": "These are averages. Antwork finds your own best time on {platform}.",
+          "prompt": "What's my best time to post on {platform}? Use my own posts, then schedule my next one at it.",
+          "button": "Find my best time, free"
         },
         "ranked": {
           "eyebrow": "Every day, ranked",

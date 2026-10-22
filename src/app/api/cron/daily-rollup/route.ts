@@ -9,6 +9,7 @@ import { log } from '@/lib/log';
 import { CUMULATIVE_METRIC_FIELDS } from '@/lib/platforms/common/metrics-fetch';
 import { takeFollowerSnapshots, type FollowerSnapshotRun } from '@/lib/metrics/follower-snapshots';
 import { dailyDelta, OPTIONAL_METRIC_FIELDS } from '@/lib/metrics/daily-delta';
+import { computeAndStoreBenchmark, type BenchmarkRun } from '@/lib/best-times/server';
 
 /**
  * The single home for per-post engagement snapshots.
@@ -147,7 +148,11 @@ export async function GET(request: NextRequest) {
     let followers: FollowerSnapshotRun | { error: string } | undefined;
     if (!dateParam) followers = await runFollowerSnapshots();
 
-    return NextResponse.json({ success: true, ...result, followers });
+    // The pooled best-time benchmark rides here too, once a night.
+    let bestTimes: BenchmarkRun | { error: string } | undefined;
+    if (!dateParam) bestTimes = await runBestTimeBenchmark();
+
+    return NextResponse.json({ success: true, ...result, followers, bestTimes });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.daily_rollup', {
       body: {
@@ -169,6 +174,16 @@ async function runFollowerSnapshots(): Promise<FollowerSnapshotRun | { error: st
   } catch (error) {
     await reportServerError(error, 'cron.follower_snapshots.failed', {});
     return { error: 'follower snapshots failed' };
+  }
+}
+
+/** Same contract as the follower snapshots: never fails the rollup. */
+async function runBestTimeBenchmark(): Promise<BenchmarkRun | { error: string }> {
+  try {
+    return await computeAndStoreBenchmark();
+  } catch (error) {
+    await reportServerError(error, 'cron.best_time_benchmark.failed', {});
+    return { error: 'best-time benchmark failed' };
   }
 }
 

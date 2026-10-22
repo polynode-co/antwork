@@ -14,6 +14,14 @@ import { cn } from '@/lib/utils'
  * The line under the row says why the chosen chip (or, before one is chosen,
  * the best one) is suggested.
  */
+/** Why a time is suggested, in one line: shared by the chips and the phone sheet. */
+export function suggestionReason(s: SuggestedTime, t: (key: string, values?: Record<string, string>) => string): string {
+  const lift = s.lift ? s.lift.toFixed(1) : null
+  if (s.basis === 'yours') return lift ? t('yourBest', { lift }) : t('yourGood')
+  if (s.basis === 'antwork') return lift ? t('antworkBest', { lift }) : t('antworkTime')
+  return t('commonTime')
+}
+
 export function SuggestedTimeChips({
   suggestions,
   selectedTime,
@@ -48,7 +56,7 @@ export function SuggestedTimeChips({
               type="button"
               onClick={() => onPick(s.time)}
               aria-pressed={on}
-              title={s.basis === 'yours' ? t('yourBest', { lift: (s.lift ?? 1).toFixed(1) }) : t('commonTime')}
+              title={suggestionReason(s, t)}
               className={cn(
                 'flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 py-[7px] rounded-[4px] font-sans text-[12.5px] font-semibold tabular-nums transition-colors',
                 on
@@ -64,9 +72,7 @@ export function SuggestedTimeChips({
       </div>
       {explained && (
         <p className="font-sans text-[11.5px] leading-[1.4] text-ink-muted">
-          {explained.basis === 'yours'
-            ? t('yourBest', { lift: (explained.lift ?? 1).toFixed(1) })
-            : t('commonTime')}
+          {suggestionReason(explained, t)}
         </p>
       )}
     </div>

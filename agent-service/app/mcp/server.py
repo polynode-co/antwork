@@ -66,6 +66,7 @@ from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
 from app.mcp import (
+    best_times,
     drafting_performance,
     linkedin_mentions,
     nextjs_client,
@@ -2209,9 +2210,10 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
         }
 
     per_account = _CONTEXT_POST_COUNT if len(accounts) == 1 else _CONTEXT_POST_COUNT_MULTI
-    posts_by_account, performance = await asyncio.gather(
+    posts_by_account, performance, timing = await asyncio.gather(
         _context_posts_for_accounts(wid, accounts, per_account),
         _performance_context(wid, accounts, top=drafting_performance.TOP_POSTS_MULTI),
+        best_times.for_accounts(wid, [a["id"] for a in accounts]),
     )
     board_context = await asyncio.gather(
         *[_pinterest_board_context(wid, account) for account in accounts]
@@ -2236,6 +2238,7 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
                     if (perf := performance.get(account["id"]))
                     else {}
                 ),
+                **({"bestTimes": bt} if (bt := timing.get(account["id"])) else {}),
             }
             for account, boards, cap in zip(accounts, board_context, cap_context)
         ],
@@ -2331,11 +2334,12 @@ async def get_post_context(
     # 15, not 3: three posts is enough to avoid repeating a theme and not
     # enough to imitate a voice. `engagementMetrics` rides along so the model
     # can weight the ones that actually worked.
-    posts_by_account, performance = await asyncio.gather(
+    posts_by_account, performance, timing = await asyncio.gather(
         _context_posts_for_accounts(wid, [account], _CONTEXT_POST_COUNT),
         _performance_context(
             wid, [{**account, "platform": platform}], top=drafting_performance.TOP_POSTS
         ),
+        best_times.for_accounts(wid, [sid]),
     )
     recent_posts = posts_by_account.get(sid, [])
 
@@ -2358,6 +2362,7 @@ async def get_post_context(
         },
         "recentPosts": recent_posts,
         **({"performance": performance[sid]} if sid in performance else {}),
+        **({"bestTimes": timing[sid]} if sid in timing else {}),
         # Instagram, TikTok, YouTube and Pinterest only publish with media.
         # Raised here, before the copy is written, so the model asks the user
         # whether they have the image first rather than after N drafts.

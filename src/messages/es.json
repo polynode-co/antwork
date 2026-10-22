@@ -2530,6 +2530,19 @@
         "body": "Vuelve a intentarlo en un momento. Tus publicaciones y cuentas están bien.",
         "posts": "No se pudieron cargar los números de las publicaciones, así que esas secciones están ocultas. Vuelve a intentarlo en un momento.",
         "series": "No se pudieron cargar los números diarios, así que los gráficos están ocultos. Vuelve a intentarlo en un momento."
+      },
+      "bestTime": {
+        "title": "Mejores horas para publicar",
+        "note": "Cuándo debería publicar esta cuenta",
+        "loading": "Calculando tus mejores horas…",
+        "basedOn": "Basado en {count, plural, =1 {1 de tus publicaciones} other {# de tus publicaciones}}, combinado con las cuentas de Antwork en esta red cuando tienen datos suficientes, o con estudios publicados.",
+        "noPostsYet": "Aún no hay publicaciones medidas: vienen de las cuentas de Antwork en esta red cuando tienen datos suficientes, o de estudios publicados.",
+        "timezone": "Horas en {zone}.",
+        "basis": {
+          "yours": "Tuyas",
+          "antwork": "Antwork",
+          "common": "Estudio"
+        }
       }
     }
   },
@@ -4220,7 +4233,10 @@
       "fromPhone": "Subir desde este móvil",
       "fromPhoneSub": "Cámara o fotos",
       "fromLibrary": "Elegir de tu biblioteca",
-      "fromLibrarySub": "Archivos que ya están en este espacio"
+      "fromLibrarySub": "Archivos que ya están en este espacio",
+      "yourGood": "Una de tus mejores horas",
+      "antworkBest": "En las cuentas de Antwork en esta red, las publicaciones rinden {lift}× más a esta hora",
+      "antworkTime": "Una buena hora en las cuentas de Antwork en esta red"
     }
   },
   "dataDeletion": {
@@ -6896,9 +6912,9 @@
           }
         },
         "resultCta": {
-          "title": "Ya sabes la hora. Que tu IA la aproveche.",
-          "prompt": "Escribe una publicación para cada una de mis cuentas y programa cada una en la mejor hora de su red esta semana.",
-          "button": "Empieza gratis y prográmalas"
+          "title": "Esto son medias. Antwork encuentra las tuyas.",
+          "prompt": "¿Cuáles son mis mejores horas para publicar en cada una de mis cuentas? Usa mis propias publicaciones y programa las de esta semana a esas horas.",
+          "button": "Encuentra tus mejores horas, gratis"
         }
       },
       "sources": {
@@ -6957,9 +6973,9 @@
         "faqEyebrow": "FAQ",
         "faqTitle": "{platform}, en concreto",
         "resultCta": {
-          "title": "Programa tu próxima publicación en {platform} para el {day}, {time}.",
-          "prompt": "Programa mi próxima publicación en {platform} para el {day} a las {time}, hora de {zone}.",
-          "button": "Empieza gratis y prográmala"
+          "title": "Esto son medias. Antwork encuentra tu mejor hora en {platform}.",
+          "prompt": "¿Cuál es mi mejor hora para publicar en {platform}? Usa mis propias publicaciones y programa la siguiente a esa hora.",
+          "button": "Encuentra tu mejor hora, gratis"
         },
         "ranked": {
           "eyebrow": "Cada día, en orden",
