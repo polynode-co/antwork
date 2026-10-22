@@ -5,6 +5,8 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { serializePost } from '@/lib/api-v1/serialize';
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
+import { postReadiness, postResultLinks } from '@/lib/api-v1/post-result';
+import { dispatchText } from '@/lib/posts/post-readiness';
 
 /**
  * `GET /api/v1/posts/{id}` — the poll target.
@@ -38,7 +40,31 @@ export async function GET(
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`);
     }
 
-    return NextResponse.json(serializePost(postId, data), { headers: rateLimitHeaders(auth.rateLimit) });
+    // What it still needs before it can publish, and where a person fixes
+    // what the API cannot (a TikTok audience, a Pinterest board): the same
+    // `readiness` and links a created `post_result` carries, from the same
+    // helpers. A published post needs nothing, so its readiness is null.
+    const workspaceId = String(data.workspaceId ?? '');
+    const content = (data.content as Record<string, unknown> | undefined) ?? {};
+    const platform = typeof data.platform === 'string' ? data.platform : '';
+    const accountId = typeof data.accountId === 'string' ? data.accountId : '';
+    const readiness =
+      data.status !== 'published' && platform && accountId
+        ? await postReadiness({
+            postId,
+            workspaceId,
+            platform,
+            accountId,
+            text: dispatchText({ platform, content: content as never }),
+            mediaUrls: Array.isArray(content.mediaUrls) ? (content.mediaUrls as string[]) : [],
+            platformMetadata: data.platformMetadata,
+            userTags: content.userTags,
+          })
+        : null;
+    return NextResponse.json(
+      { ...serializePost(postId, data), readiness, ...postResultLinks(workspaceId, postId) },
+      { headers: rateLimitHeaders(auth.rateLimit) },
+    );
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.get', ownerId);
   }

@@ -12,7 +12,7 @@ export const getPost: EndpointSpec = {
   docs: '/docs/api/get-post',
   params: [postId],
   responses: {
-    '200': { description: 'The post.', schema: { $ref: 'Post' } },
+    '200': { description: 'The post, with links into the web composer.', schema: { $ref: 'PostDetail' } },
   },
   codes: ['post_not_found'],
 }

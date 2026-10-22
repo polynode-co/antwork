@@ -83,13 +83,21 @@ export const listPosts: EndpointSpec = {
   summary: 'Every post on the account, newest first.',
   scope: 'read',
   docs: '/docs/api/list-posts',
+  description:
+    'Unfiltered and campaign lists are ordered by createdAt, workspace and account lists by scheduledFor, newest first. Only filter combinations an index answers are served; any other is invalid_filter.',
   params: [
     { name: 'status', in: 'query', description: 'Only posts in this status.', schema: { type: 'string', enum: ['draft', 'scheduled', 'published', 'failed'] } },
+    { name: 'workspaceId', in: 'query', description: "Only this workspace's posts.", schema: { type: 'string' } },
+    { name: 'accountId', in: 'query', description: "Only this account's posts. Needs `status`.", schema: { type: 'string' } },
+    { name: 'campaignId', in: 'query', description: "Only this campaign's posts.", schema: { type: 'string' } },
+    { name: 'from', in: 'query', description: 'Scheduled at or after. Needs `workspaceId` or `accountId`.', schema: { type: 'string', format: 'date-time' } },
+    { name: 'to', in: 'query', description: 'Scheduled at or before. Needs `workspaceId` or `accountId`.', schema: { type: 'string', format: 'date-time' } },
     { name: 'limit', in: 'query', description: 'Page size, 1 to 100.', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
     { name: 'cursor', in: 'query', description: '`nextCursor` from the previous page.', schema: { type: 'string' } },
   ],
   responses: {
     '200': { description: 'One page of posts.', schema: { $ref: 'PostList' } },
   },
-  codes: ['invalid_status', 'invalid_limit', 'invalid_cursor'],
+  codes: ['invalid_status', 'invalid_limit', 'invalid_cursor', 'invalid_filter', 'workspace_not_found', 'account_not_found'],
+  statuses: { workspace_not_found: 404, account_not_found: 404 },
 }

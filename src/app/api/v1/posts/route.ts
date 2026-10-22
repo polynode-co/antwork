@@ -13,8 +13,6 @@ import {
 } from '@/lib/posts/create-posts';
 import { mapPlatformOptions } from '@/lib/api-v1/options';
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
-import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp, FieldPath } from 'firebase-admin/firestore';
 import { serializePost } from '@/lib/api-v1/serialize';
 import {
   DEFAULT_PAGE_SIZE,
@@ -23,6 +21,7 @@ import {
   POST_STATUSES,
 } from '@/lib/api-v1/constants';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
+import { listPosts, type ListPostsFilters } from '@/lib/posts/list-posts';
 import {
   beginIdempotent,
   completeIdempotent,
@@ -609,17 +608,18 @@ async function idempotencyGate(
 }
 
 /**
- * `GET /api/v1/posts` — the recovery path.
+ * `GET /api/v1/posts` — the recovery path, and the calendar.
  *
  * Without it the only way to reach a post is an id the create call returned
  * once, so a caller who lost a response has nothing: no listing, no search, no
  * way back. Every other read on this API exists because something upstream
  * hands you an id; this is the one that does not need one.
  *
- * Two filters, both index-backed, and deliberately no more. Filtering in
- * memory over a page would silently return short pages, and an equality filter
- * per field means a composite index per combination — which is how a query
- * surface becomes an index-drift problem (`project_firestore_deploy_index_drift`).
+ * Filters are the ones a Firestore index answers, and `listPosts` is where the
+ * list of them lives: filtering in memory over a page would silently return
+ * short pages. Anything else is `invalid_filter`. No text search, for the same
+ * reason. Unfiltered, it stays what it always was: every post the owner has,
+ * newest first.
  */
 export async function GET(request: NextRequest) {
   let ownerId: string | undefined;
@@ -631,9 +631,9 @@ export async function GET(request: NextRequest) {
     const headers = rateLimitHeaders(auth.rateLimit);
 
     const url = new URL(request.url);
-    const status = url.searchParams.get('status');
+    const q = (name: string) => url.searchParams.get(name) || undefined;
+    const status = q('status');
     const rawLimit = url.searchParams.get('limit');
-    const cursor = url.searchParams.get('cursor');
 
     if (status && !(POST_STATUSES as readonly string[]).includes(status)) {
       return apiError(
@@ -662,88 +662,40 @@ export async function GET(request: NextRequest) {
       limit = parsed;
     }
 
-    let query = getAdminDb()
-      .collection('posts')
-      .where('ownerId', '==', ownerId) as FirebaseFirestore.Query;
-    if (status) query = query.where('status', '==', status);
-    // Only posts whose `createdAt` is a real Timestamp. Firestore orders by
-    // TYPE before value, and a range filter matches only its own type, so this
-    // one line is what keeps the order honest. Without it, prd posts carrying
-    // a non-Timestamp `createdAt` sorted ahead of every real one on a `desc`
-    // query: a post created a second ago was not on page 1, and a page that
-    // ended on one of them encoded `millis = 0` in its cursor, so page 2 came
-    // back empty. It uses the same (ownerId, [status,] createdAt) indexes.
-    query = query.where('createdAt', '>', Timestamp.fromMillis(0));
-    // Both orderBy constraints are explicit because the cursor carries two
-    // values. Firestore appends `__name__` implicitly for ordering, but NOT
-    // for cursor arity: `startAfter(ts, id)` against a single declared
-    // orderBy is rejected with "Too many cursor values specified", which is a
-    // runtime failure a mocked Firestore cannot reproduce.
-    //
-    // `desc` on both matches the implicit `__name__` direction of the
-    // composite indexes in `firestore.indexes.json`, so no new index is needed.
-    query = query
-      .orderBy('createdAt', 'desc')
-      .orderBy(FieldPath.documentId(), 'desc');
-
-    if (cursor) {
-      const decoded = decodeCursor(cursor);
-      if (!decoded) {
+    const filters: ListPostsFilters = {
+      status,
+      workspaceId: q('workspaceId'),
+      accountId: q('accountId'),
+      campaignId: q('campaignId'),
+    };
+    for (const name of ['from', 'to'] as const) {
+      const raw = q(name);
+      if (raw === undefined) continue;
+      const date = new Date(raw);
+      if (Number.isNaN(date.getTime())) {
         return apiError(
           400,
           'invalid_request_error',
-          'invalid_cursor',
-          '`cursor` is not a cursor this API issued. Use the `nextCursor` from the previous page.',
-          'cursor',
+          'invalid_filter',
+          `\`${name}\` is not a valid ISO 8601 date.`,
+          name,
           headers,
         );
       }
-      query = query.startAfter(Timestamp.fromMillis(decoded.millis), decoded.id);
+      filters[name] = date;
     }
 
-    // One extra row, to know whether there is a next page without a count.
-    const snap = await query.limit(limit + 1).get();
-    const rows = snap.docs.slice(0, limit);
-    const hasMore = snap.docs.length > limit;
+    const result = await listPosts({ ownerId, filters, limit, cursor: q('cursor') });
+    if (!result.ok) {
+      // A workspace or account that is not the caller's is a 404, as on every
+      // other read; the rest are a malformed request.
+      const status404 = result.code === 'workspace_not_found' || result.code === 'account_not_found';
+      return apiError(status404 ? 404 : 400, 'invalid_request_error', result.code, result.message, result.param, headers);
+    }
 
-    const posts = rows
-      .map(d => ({ id: d.id, data: d.data() as Record<string, unknown> }))
-      // Soft-deleted posts survive for analytics and are not the caller's.
-      .filter(r => !r.data.deletedAt)
-      .map(r => serializePost(r.id, r.data));
-
-    const last = rows[rows.length - 1];
-    const nextCursor = hasMore && last ? encodeCursor(last) : null;
-
-    return NextResponse.json({ object: 'list', posts, nextCursor }, { headers });
+    const posts = result.posts.map((r) => serializePost(r.id, r.data));
+    return NextResponse.json({ object: 'list', posts, nextCursor: result.nextCursor }, { headers });
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.list', ownerId);
-  }
-}
-
-
-/**
- * Opaque, and it has to carry the document id as well as the timestamp.
- *
- * Two posts created in the same millisecond are not rare on a fan-out — they
- * are written in one loop — and a cursor on the timestamp alone would either
- * skip one or repeat it forever.
- */
-function encodeCursor(doc: FirebaseFirestore.QueryDocumentSnapshot): string {
-  const createdAt = doc.get('createdAt') as { toMillis?: () => number } | undefined;
-  const millis = typeof createdAt?.toMillis === 'function' ? createdAt.toMillis() : 0;
-  return Buffer.from(`${millis}:${doc.id}`).toString('base64url');
-}
-
-function decodeCursor(cursor: string): { millis: number; id: string } | null {
-  try {
-    const [millis, id] = Buffer.from(cursor, 'base64url').toString('utf8').split(':');
-    const parsed = Number(millis);
-    if (!id || !Number.isFinite(parsed)) return null;
-    return { millis: parsed, id };
-  } catch {
-    // error-reporting: log-only — a malformed cursor is the caller's, and is
-    // answered with the 400 above.
-    return null;
   }
 }

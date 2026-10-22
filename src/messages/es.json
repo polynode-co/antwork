@@ -9312,6 +9312,21 @@
         "name": "Cuenta profesional de Instagram",
         "lede": "Por qué Instagram necesita una cuenta profesional para conectarse y cómo cambiar una personal gratis en unos dos minutos.",
         "meta": "Gratis · unos 2 minutos"
+      },
+      "apiWorkspaces": {
+        "name": "Listar espacios de trabajo",
+        "lede": "Tus espacios de trabajo y sus ids, para el `workspaceId` que piden las demás llamadas.",
+        "meta": "GET /v1/workspaces"
+      },
+      "apiPlatforms": {
+        "name": "Reglas de cada plataforma",
+        "lede": "Límites de caracteres, reglas de medios, topes diarios y ajustes de publicación de cada plataforma.",
+        "meta": "GET /v1/platforms"
+      },
+      "apiAccount": {
+        "name": "Obtener una cuenta",
+        "lede": "Una cuenta, los ajustes que admite una publicación en ella y sus tableros de Pinterest.",
+        "meta": "GET /v1/accounts/{id}"
       }
     },
     "groups": {
@@ -9618,7 +9633,9 @@
         "published": "`published` — publicada en la plataforma. `publishedUrl` y `platformPostId` están rellenos.",
         "failed": "`failed` — no se publicó. `error` explica por qué."
       },
-      "notFoundBody": "Una publicación que no existe, es de otra persona o se ha eliminado responde `404` con `post_not_found`. Necesita el permiso `read`."
+      "notFoundBody": "Una publicación que no existe, es de otra persona o se ha eliminado responde `404` con `post_not_found`. Necesita el permiso `read`.",
+      "linksBody": "`editUrl` abre la publicación en el editor web de Antwork y `settingsUrl` la abre con los ajustes de su plataforma a la vista. Manda ahí a una persona para corregir lo que la API no puede, como la audiencia de TikTok. Quien no tenga la sesión iniciada entra y llega a la misma página.",
+      "readinessBody": "Hasta que se publica, `readiness` dice qué le falta a la publicación, con la misma forma que lleva un `post_result` creado: `characterCount` frente a `characterLimit`, `overLimit`, `mediaRequired`, `settingsRequired` y `publishBlocker`, el código con el que se rechazaría una publicación ahora mismo (null si nada la bloquea). Una vez publicada es null."
     },
     "accounts": {
       "title": "Listar cuentas",
@@ -9694,7 +9711,7 @@
         "scheduled_for_in_past": "`400` — `scheduledFor` está en el pasado.",
         "scheduled_for_too_far": "`400` — `scheduledFor` supera el horizonte de programación.",
         "workspace_required": "`400` — tienes varios espacios de trabajo y no enviaste `workspaceId`.",
-        "workspace_not_found": "`400` — `workspaceId` no es un espacio de trabajo tuyo.",
+        "workspace_not_found": "`400` — `workspaceId` no es un espacio de trabajo tuyo (`404` cuando es un filtro de lista).",
         "no_targets_accepted": "`400` — no se aceptó ninguna cuenta y ninguna dio un motivo más concreto.",
         "invalid_status": "`400` — el filtro `status` no es uno de los cuatro estados.",
         "invalid_limit": "`400` — `limit` no es un número entero dentro del rango.",
@@ -9705,6 +9722,8 @@
         "rate_limit_burst": "`429` — por encima del límite por minuto.",
         "rate_limit_daily": "`429` — por encima del límite diario.",
         "internal_error": "`500` — algo falló por nuestra parte.",
+        "invalid_filter": "`400` — un filtro de la lista está mal formado, o es una combinación de filtros que ningún índice resuelve.",
+        "account_not_found": "`404` — no existe esa cuenta social en tu cuenta.",
         "invalid_hashtags": "`400` — los `hashtags` de una publicación no son un array de textos.",
         "invalid_user_tags": "`400` — los `userTags` de una publicación no son un array de objetos.",
         "media_not_in_library": "`400` — una URL de `posts[].media` no es un archivo de la biblioteca de medios de este espacio de trabajo."
@@ -9769,11 +9788,12 @@
       "endpoints": "Endpoints",
       "howItWorks": "Cómo funciona",
       "outcomes": "Qué devuelve una repetición",
-      "shape": "Forma del error"
+      "shape": "Forma del error",
+      "filters": "Filtros"
     },
     "intro": {
       "baseBody": "Todos los endpoints cuelgan de esta URL y reciben una clave de API en la cabecera `Authorization`. Cómo crearla se explica en Claves de API y permisos.",
-      "endpointsBody": "Cinco endpoints. Cada uno tiene su propia página, con la petición en cURL, Node.js y Python.",
+      "endpointsBody": "Cada endpoint tiene su propia página, con la petición en cURL, Node.js y Python.",
       "headers": {
         "endpoint": "Endpoint",
         "desc": "Qué hace"
@@ -9783,7 +9803,10 @@
         "get": "Una publicación y qué fue de ella.",
         "list": "Todas tus publicaciones, de la más reciente a la más antigua.",
         "delete": "Cancela o elimina una publicación y, si quieres, también la publicada.",
-        "accounts": "Tus cuentas conectadas y sus ids."
+        "accounts": "Tus cuentas conectadas y sus ids.",
+        "workspaces": "Tus espacios de trabajo y sus ids.",
+        "platforms": "Qué acepta cada plataforma: límites, medios, topes y ajustes.",
+        "account": "Una cuenta, sus ajustes de publicación y sus tableros de Pinterest."
       },
       "openapiBody": "Toda la API está descrita también en OpenAPI 3.1 en `https://antwork.io/openapi.json`, generada a partir de las mismas especificaciones de endpoint contra las que se prueban las rutas. Impórtala en Postman o Insomnia, o genera un cliente a partir de ella."
     },
@@ -9799,8 +9822,18 @@
         "description": "GET /api/v1/posts/{id}: comprueba si una publicación creada con la API de Antwork se publicó y dónde."
       },
       "list": {
-        "subtitle": "Todas tus publicaciones, de la más reciente a la más antigua, página a página.",
-        "description": "GET /api/v1/posts: lista tus publicaciones de Antwork de la más reciente a la más antigua, filtra por estado y pagina con un cursor."
+        "subtitle": "Todas tus publicaciones, de la más reciente a la más antigua, filtradas por espacio, cuenta, campaña, estado y fecha, página a página.",
+        "description": "GET /api/v1/posts: lista tus publicaciones de Antwork, filtra por espacio de trabajo, cuenta, campaña, estado o fecha programada, y pagina con un cursor.",
+        "filters": {
+          "intro": "Cada filtro lo resuelve un índice de la base de datos, así que una página nunca sale corta por haber filtrado algo después de leerlo. Una combinación que ningún índice resuelve se rechaza con `invalid_filter` en lugar de servirse despacio.",
+          "status": "Uno de `draft`, `scheduled`, `published`, `failed`. Se combina con cualquier otro filtro.",
+          "workspaceId": "Solo las publicaciones de este espacio, ordenadas por `scheduledFor`, de la más reciente a la más antigua.",
+          "accountId": "Solo las publicaciones de esta cuenta. Requiere también `status`: las publicaciones de una cuenta se listan un estado cada vez.",
+          "campaignId": "Solo las publicaciones que creó juntas una misma llamada. Se combina con cualquier otro filtro.",
+          "from": "Programadas en este momento ISO 8601 o después. Requiere `workspaceId` o `accountId`.",
+          "to": "Programadas en este momento ISO 8601 o antes. Requiere `workspaceId` o `accountId`.",
+          "orderBody": "Las listas sin filtro y las de campaña se ordenan por `createdAt`; las de espacio y de cuenta, por `scheduledFor`, que con `from` y `to` da un calendario. Un espacio o una cuenta que no son tuyos responden `404`."
+        }
       },
       "delete": {
         "subtitle": "Cancela una publicación programada o elimina un borrador. La publicación en la red sigue ahí salvo que pidas borrarla también.",
@@ -9815,6 +9848,26 @@
       "errors": {
         "subtitle": "Todos los fallos tienen la misma forma, así que un solo manejador cubre todos los endpoints.",
         "description": "La forma de los errores de la API de Antwork, todos los códigos que devuelve y todos los motivos por los que se puede rechazar una cuenta."
+      },
+      "workspaces": {
+        "subtitle": "Todos tus espacios de trabajo, con el id que `workspaceId` pide en el resto de llamadas.",
+        "description": "GET /api/v1/workspaces: lista tus espacios de trabajo de Antwork con su id, nombre, web, logo y zona horaria.",
+        "body": "Del más antiguo al más reciente, y sin paginar. Un espacio eliminado no aparece, porque no se puede publicar en él. Con un solo espacio puedes omitir `workspaceId` en todas las demás llamadas. Requiere el permiso `read`.",
+        "brandVersionBody": "`brandVersion` sube cada vez que cambian el nombre, la web, el logo o los ajustes. Si guardas un espacio en caché, refréscalo cuando cambie el número."
+      },
+      "platforms": {
+        "subtitle": "Qué acepta cada plataforma, para escribir una publicación que salga a la primera.",
+        "description": "GET /api/v1/platforms: límites de caracteres, tipos y tamaños de medios, topes diarios de publicación y ajustes por publicación de cada plataforma en la que publica Antwork.",
+        "body": "Sale del mismo archivo de reglas que aplican los publicadores, así que no puede contradecir lo que comprueba una publicación. Describe las plataformas, no tu cuenta, y cualquier clave válida puede leerlo.",
+        "countingBody": "`text.counting` dice cómo se mide `text.limit`: `weighted` es el recuento de X (un enlace cuenta 23, la mayoría de los emoji 2), `graphemes` cuenta lo que una persona ve como un carácter, `characters` cuenta caracteres.",
+        "settingsBody": "`settings` enumera los campos por publicación que admite una plataforma, con su tipo, opciones y valor por defecto. `dailyPostCap` son publicaciones por cuenta en cualquier ventana de 24 horas, en los planes gratuito y de pago."
+      },
+      "account": {
+        "subtitle": "Una cuenta conectada, los ajustes que admite una publicación en ella y, en Pinterest, sus tableros.",
+        "description": "GET /api/v1/accounts/{id}: una cuenta conectada con el estado de su token, sus ajustes de publicación y sus tableros de Pinterest.",
+        "body": "La cuenta tal como la lista `GET /api/v1/accounts`, más `settings`, los campos por publicación que admite su plataforma. Requiere el permiso `read`.",
+        "boardsBody": "En Pinterest, `boards` es la lista de tableros de la cuenta en este momento. Un pin va a un tablero, y de aquí sale su id. Si Pinterest rechaza la consulta, `boards` es null y `boardsError` dice por qué; `reconnect: true` significa que hay que volver a conectar la cuenta en Antwork.",
+        "notFoundBody": "Una cuenta que no existe o no es tuya responde `404` con `account_not_found`."
       }
     }
   },

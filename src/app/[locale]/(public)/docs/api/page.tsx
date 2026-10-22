@@ -9,7 +9,7 @@ import { BURST_PER_MINUTE, DAILY_CALL_LIMIT } from '@/lib/api-v1/rate-limit'
 
 /**
  * The REST API introduction: the base URL, how a request authenticates, the
- * five endpoints, and the rate limits every one of them shares.
+ * endpoints, and the rate limits every one of them shares.
  *
  * This was the whole API reference on one page. Each topic has its own page
  * now; the old `#create`, `#poll`… anchors are forwarded to them by
@@ -36,6 +36,9 @@ const ENDPOINTS = [
   { key: 'list', method: 'GET', path: '/v1/posts', href: '/docs/api/list-posts' },
   { key: 'delete', method: 'DELETE', path: '/v1/posts/{id}', href: '/docs/api/delete-post' },
   { key: 'accounts', method: 'GET', path: '/v1/accounts', href: '/docs/api/list-accounts' },
+  { key: 'account', method: 'GET', path: '/v1/accounts/{id}', href: '/docs/api/get-account' },
+  { key: 'workspaces', method: 'GET', path: '/v1/workspaces', href: '/docs/api/list-workspaces' },
+  { key: 'platforms', method: 'GET', path: '/v1/platforms', href: '/docs/api/platforms' },
 ] as const
 
 export default async function ApiIntroPage({ params }: { params: Promise<{ locale: string }> }) {

@@ -156,3 +156,36 @@ export function serializeAccount(id: string, data: Record<string, unknown>): Pub
     connectedAt: toIso(data.connectedAt),
   };
 }
+
+export interface PublicWorkspace {
+  object: 'workspace';
+  id: string;
+  name: string;
+  website: string | null;
+  logoUrl: string | null;
+  /** The posting timezone set in the workspace, when there is one. */
+  timezone: string | null;
+  /**
+   * Bumped whenever the identity (name, website, logo) or settings change, so
+   * a caller caching them knows when to refresh.
+   */
+  brandVersion: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export function serializeWorkspace(id: string, data: Record<string, unknown>): PublicWorkspace {
+  const settings = (data.settings as Record<string, unknown> | undefined) ?? {};
+  const schedule = (settings.defaultPostingSchedule as Record<string, unknown> | undefined) ?? {};
+  return {
+    object: 'workspace',
+    id,
+    name: String(data.name ?? ''),
+    website: typeof data.website === 'string' && data.website ? data.website : null,
+    logoUrl: typeof data.logoUrl === 'string' && data.logoUrl ? data.logoUrl : null,
+    timezone: typeof schedule.timezone === 'string' && schedule.timezone ? schedule.timezone : null,
+    brandVersion: typeof data.brandVersion === 'number' ? data.brandVersion : 0,
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
+}

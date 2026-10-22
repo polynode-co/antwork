@@ -68,3 +68,13 @@ export async function resolveWorkspace(
         : `This account has ${rows.length} workspaces, so \`workspaceId\` is required.`,
   };
 }
+
+/** Every usable workspace the owner has, oldest first: the order they were made in. */
+export async function listWorkspaces(ownerId: string): Promise<Array<{ id: string; data: Record<string, unknown> }>> {
+  const snap = await getAdminDb().collection('workspaces').where('ownerId', '==', ownerId).get();
+  const millis = (v: unknown) => (v as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
+  return snap.docs
+    .map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> }))
+    .filter(usable)
+    .sort((a, b) => millis(a.data.createdAt) - millis(b.data.createdAt) || a.id.localeCompare(b.id));
+}

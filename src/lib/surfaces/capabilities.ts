@@ -164,8 +164,9 @@ export const CAPABILITIES: readonly Capability[] = [
     web: ok('src/components/workspace/compose/validation-bar.tsx'),
     mcp: okNote('`overLimit`, `mediaRequired` on the draft result.', 'create_post', 'create_campaign'),
     api: okNote(
-      'Refused per target, with a reason; each created post carries `readiness` (characters, `mediaRequired`, `settingsRequired`, `publishBlocker`) from assessPost.',
+      'Refused per target, with a reason; each created post, and GET /api/v1/posts/{id} until published, carries `readiness` (characters, `mediaRequired`, `settingsRequired`, `publishBlocker`) from assessPost.',
       'POST /api/v1/posts',
+      'GET /api/v1/posts/[postId]',
     ),
   },
   {
@@ -177,7 +178,9 @@ export const CAPABILITIES: readonly Capability[] = [
       'CLAUDE.md "MCP drafting protocol"; server.py `instructions=` ("The assistant writes the copy")',
     ),
     mcp: ok('get_post_context'),
-    api: missing('An API caller driving its own model has no equivalent read.'),
+    api: missing(
+      'The static half exists (GET /api/v1/platforms for limits, media rules, caps and settings; GET /api/v1/accounts/{id} for settings and Pinterest boards). No recent posts, top posts or workspace bundle yet.',
+    ),
   },
   {
     id: 'deep_links',
@@ -186,8 +189,9 @@ export const CAPABILITIES: readonly Capability[] = [
     web: okNote('The composer itself; `?focus=` opens a panel.', COMPOSE),
     mcp: okNote('`editUrl` / `mediaUrl` / `settingsUrl` on every post result.', 'create_post', 'get_post'),
     api: okNote(
-      '`editUrl` / `settingsUrl` on each created `post_result`. Not yet on GET /api/v1/posts/{id} (serializePost), plan A1.',
+      '`editUrl` / `settingsUrl` on each created `post_result` and on GET /api/v1/posts/{id}; not on lists.',
       'POST /api/v1/posts',
+      'GET /api/v1/posts/[postId]',
     ),
   },
   {
@@ -336,7 +340,10 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'List posts',
     web: ok(POSTS_PAGE),
     mcp: okNote('Filters: status, query, platform, campaign, date range.', 'list_posts'),
-    api: okNote('Filter by `status` only; no platform, campaign, text or date filter.', 'GET /api/v1/posts'),
+    api: okNote(
+      'Filters `status`, `workspaceId`, `accountId` (with `status`), `campaignId`, `from`/`to`; index-backed combinations only (src/lib/posts/list-posts.ts). No text or platform filter.',
+      'GET /api/v1/posts',
+    ),
   },
   {
     id: 'get_post',
@@ -352,7 +359,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Calendar: posts by day over a date range',
     web: ok(CALENDAR_PAGE),
     mcp: okNote('`group_by_day=true`.', 'list_posts'),
-    api: missing('GET /api/v1/posts has no date filter.'),
+    api: okNote('`workspaceId` (or `accountId`) with `from`/`to`, ordered by `scheduledFor`; no per-day grouping.', 'GET /api/v1/posts'),
   },
   {
     id: 'fetch_platform_posts',
@@ -399,6 +406,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('`tokenHealth` per account.', 'GET /api/v1/accounts'),
   },
   {
+    id: 'account_detail',
+    group: 'accounts',
+    label: 'One account with the settings a post to it takes (and its Pinterest boards)',
+    web: okNote('The settings panel for the selected account.', COMPOSE_SIDEBAR, 'GET /api/socials/pinterest/boards'),
+    mcp: okNote('Per account in get_post_context: `boards`, and `platformOptions` on post results.', 'get_post_context'),
+    api: ok('GET /api/v1/accounts/[accountId]'),
+  },
+  {
     id: 'connect_account',
     group: 'accounts',
     label: 'Connect a new account',
@@ -430,7 +445,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'List workspaces',
     web: ok(SIDEBAR),
     mcp: ok('list_workspaces'),
-    api: missing('No workspace read; `workspaceId` is only visible on accounts and posts.'),
+    api: ok('GET /api/v1/workspaces'),
   },
   {
     id: 'switch_workspace',
@@ -556,7 +571,8 @@ export const CAPABILITIES: readonly Capability[] = [
     web: ok('GET /api/socials/pinterest/boards', COMPOSE_ACTIONS),
     mcp: okNote('Boards come in get_post_context; `pinterest_board_id` on the draft.', 'get_post_context', 'create_post'),
     api: okNote(
-      "`boardId` in the Pinterest options, checked against the account's boards (`unknown_pinterest_board`). No boards read on the API yet (plan A1, GET /api/v1/accounts/{id}).",
+      "`boards` on GET /api/v1/accounts/{id}; `boardId` in the Pinterest options, checked against them (`unknown_pinterest_board`).",
+      'GET /api/v1/accounts/[accountId]',
       'POST /api/v1/posts',
     ),
   },
@@ -623,6 +639,15 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
   },
 
+  {
+    id: 'platform_rules',
+    group: 'platforms',
+    label: "Each platform's rules: character limit, media types and sizes, daily caps, post settings",
+    web: okNote('Enforced live in the composer; published on /docs/platforms.', 'src/components/workspace/compose/validation-bar.tsx'),
+    mcp: okNote('Per account in get_post_context (`dailyPostCap`, media rules), and in the server instructions.', 'get_post_context'),
+    api: okNote('Static, from platform-rules.json; any valid key.', 'GET /api/v1/platforms'),
+  },
+
   // ── Limits ──────────────────────────────────────────────────────────────
   {
     id: 'post_quota',
@@ -638,6 +663,6 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "See an account's daily post cap and what is left today",
     web: missing('Enforced at save, shown only as the refusal.'),
     mcp: okNote('`dailyPostCap` per account.', 'get_post_context'),
-    api: missing('Enforced and documented on /docs/limits; no per-account read.'),
+    api: missing('Caps per platform and plan are on GET /api/v1/platforms; nothing says what is left today for an account.'),
   },
 ]

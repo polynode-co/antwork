@@ -9312,6 +9312,21 @@
         "name": "Instagram Professional account",
         "lede": "Why Instagram needs a Professional account to connect, and how to switch a personal one for free in about two minutes.",
         "meta": "Free · about 2 minutes"
+      },
+      "apiWorkspaces": {
+        "name": "Listing workspaces",
+        "lede": "Your workspaces and their ids, for the `workspaceId` other calls take.",
+        "meta": "GET /v1/workspaces"
+      },
+      "apiPlatforms": {
+        "name": "Platform rules",
+        "lede": "Character limits, media rules, daily caps and post settings for every platform.",
+        "meta": "GET /v1/platforms"
+      },
+      "apiAccount": {
+        "name": "Getting an account",
+        "lede": "One account, the settings a post to it takes, and its Pinterest boards.",
+        "meta": "GET /v1/accounts/{id}"
       }
     },
     "groups": {
@@ -9618,7 +9633,9 @@
         "published": "`published` — live on the platform. `publishedUrl` and `platformPostId` are set.",
         "failed": "`failed` — did not go out. `error` says why."
       },
-      "notFoundBody": "A post that does not exist, belongs to someone else or has been deleted answers `404` with `post_not_found`. Needs the `read` scope."
+      "notFoundBody": "A post that does not exist, belongs to someone else or has been deleted answers `404` with `post_not_found`. Needs the `read` scope.",
+      "linksBody": "`editUrl` opens the post in the Antwork web composer and `settingsUrl` opens it with its platform settings showing. Send a person there to fix what the API cannot, like a TikTok audience. A signed-out person signs in and lands on the same page.",
+      "readinessBody": "Until it is published, `readiness` says what the post still needs, in the same shape a created `post_result` carries: `characterCount` against `characterLimit`, `overLimit`, `mediaRequired`, `settingsRequired`, and `publishBlocker`, the code a publish would be refused with right now (null when nothing blocks it). Once published it is null."
     },
     "accounts": {
       "title": "Listing accounts",
@@ -9694,7 +9711,7 @@
         "scheduled_for_in_past": "`400` — `scheduledFor` is in the past.",
         "scheduled_for_too_far": "`400` — `scheduledFor` is beyond the scheduling horizon.",
         "workspace_required": "`400` — you own several workspaces and sent no `workspaceId`.",
-        "workspace_not_found": "`400` — `workspaceId` is not a workspace you own.",
+        "workspace_not_found": "`400` — `workspaceId` is not a workspace you own (`404` when it is a list filter).",
         "no_targets_accepted": "`400` — no account was accepted and none gave a more specific reason.",
         "invalid_status": "`400` — the `status` filter is not one of the four post statuses.",
         "invalid_limit": "`400` — `limit` is not a whole number in range.",
@@ -9705,6 +9722,8 @@
         "rate_limit_burst": "`429` — over the per-minute limit.",
         "rate_limit_daily": "`429` — over the daily limit.",
         "internal_error": "`500` — something broke on our side.",
+        "invalid_filter": "`400` — a list filter is malformed, or a combination of filters no index answers.",
+        "account_not_found": "`404` — no such social account on your account.",
         "invalid_hashtags": "`400` — a post's `hashtags` is not an array of strings.",
         "invalid_user_tags": "`400` — a post's `userTags` is not an array of objects.",
         "media_not_in_library": "`400` — a `posts[].media` URL is not a file in this workspace's media library."
@@ -9769,11 +9788,12 @@
       "endpoints": "Endpoints",
       "howItWorks": "How it works",
       "outcomes": "What a repeat gets back",
-      "shape": "Error shape"
+      "shape": "Error shape",
+      "filters": "Filters"
     },
     "intro": {
       "baseBody": "Every endpoint lives under this URL and takes an API key in the `Authorization` header. Creating one is covered on API keys & scopes.",
-      "endpointsBody": "Five endpoints. Each has its own page, with the request in cURL, Node.js and Python.",
+      "endpointsBody": "Each endpoint has its own page, with the request in cURL, Node.js and Python.",
       "headers": {
         "endpoint": "Endpoint",
         "desc": "What it does"
@@ -9783,7 +9803,10 @@
         "get": "One post, and what became of it.",
         "list": "Every post you own, newest first.",
         "delete": "Cancel or remove a post, and optionally the live one.",
-        "accounts": "Your connected accounts and their ids."
+        "accounts": "Your connected accounts and their ids.",
+        "workspaces": "Your workspaces and their ids.",
+        "platforms": "What each platform accepts: limits, media, caps, settings.",
+        "account": "One account, its post settings and its Pinterest boards."
       },
       "openapiBody": "The whole API is also described as OpenAPI 3.1 at `https://antwork.io/openapi.json`, generated from the same endpoint specs the routes are tested against. Import it into Postman or Insomnia, or generate a client from it."
     },
@@ -9799,8 +9822,18 @@
         "description": "GET /api/v1/posts/{id}: check whether a post created through the Antwork API was published, and where."
       },
       "list": {
-        "subtitle": "Every post you own, newest first, one page at a time.",
-        "description": "GET /api/v1/posts: list your Antwork posts newest first, filter by status and page with a cursor."
+        "subtitle": "Every post you own, newest first, filtered by workspace, account, campaign, status and date, one page at a time.",
+        "description": "GET /api/v1/posts: list your Antwork posts, filter by workspace, account, campaign, status or scheduled date, and page with a cursor.",
+        "filters": {
+          "intro": "Every filter is answered by a database index, so a page is never short because something was filtered out after reading. A combination no index answers is refused with `invalid_filter` rather than served slowly.",
+          "status": "One of `draft`, `scheduled`, `published`, `failed`. Combines with every other filter.",
+          "workspaceId": "Only this workspace's posts, ordered by `scheduledFor`, newest first.",
+          "accountId": "Only this account's posts. Needs `status` too: an account's posts are listed one status at a time.",
+          "campaignId": "Only the posts one create call made together. Combines with every other filter.",
+          "from": "Scheduled at or after this ISO 8601 time. Needs `workspaceId` or `accountId`.",
+          "to": "Scheduled at or before this ISO 8601 time. Needs `workspaceId` or `accountId`.",
+          "orderBody": "Unfiltered and campaign lists are ordered by `createdAt`; workspace and account lists by `scheduledFor`, which with `from` and `to` makes a calendar. A workspace or account that is not yours answers `404`."
+        }
       },
       "delete": {
         "subtitle": "Cancel a scheduled post or remove a draft. The live post stays up unless you ask for it to go too.",
@@ -9815,6 +9848,26 @@
       "errors": {
         "subtitle": "Every failure has the same shape, so one handler covers every endpoint.",
         "description": "The Antwork API error shape, every error code it returns, and every reason a target account can be rejected."
+      },
+      "workspaces": {
+        "subtitle": "Every workspace you own, with the id `workspaceId` takes everywhere else.",
+        "description": "GET /api/v1/workspaces: list your Antwork workspaces with their ids, name, website, logo and timezone.",
+        "body": "Oldest first, and not paged. A deleted workspace is not listed, because nothing can be posted to it. With one workspace you can leave `workspaceId` out of every other call. Needs the `read` scope.",
+        "brandVersionBody": "`brandVersion` goes up whenever the name, website, logo or settings change. If you cache a workspace, refresh it when the number moves."
+      },
+      "platforms": {
+        "subtitle": "What every platform accepts, so you can write a post that publishes the first time.",
+        "description": "GET /api/v1/platforms: character limits, media types and sizes, daily post caps and per-post settings for every platform Antwork publishes to.",
+        "body": "Read from the same rules file the publishers enforce, so it cannot disagree with what a publish checks. It describes the platforms, not your account, and any valid key can read it.",
+        "countingBody": "`text.counting` says how `text.limit` is measured: `weighted` is X's count (a link is 23, most emoji 2), `graphemes` counts what a person sees as one character, `characters` counts characters.",
+        "settingsBody": "`settings` lists the per-post fields a platform takes, with their type, options and default. `dailyPostCap` is posts per account in any rolling 24 hours, on the free and paid plans."
+      },
+      "account": {
+        "subtitle": "One connected account, the settings a post to it takes, and on Pinterest its boards.",
+        "description": "GET /api/v1/accounts/{id}: one connected account with its token health, post settings and Pinterest boards.",
+        "body": "The account as `GET /api/v1/accounts` lists it, plus `settings`, the per-post fields its platform takes. Needs the `read` scope.",
+        "boardsBody": "On Pinterest, `boards` is the account's live board list. A pin goes to a board, and this is where its id comes from. If Pinterest refuses the lookup, `boards` is null and `boardsError` says why; `reconnect: true` means the account needs reconnecting in Antwork.",
+        "notFoundBody": "An account that does not exist or is not yours answers `404` with `account_not_found`."
       }
     }
   },

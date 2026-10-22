@@ -55,6 +55,23 @@ export const schemas: { [name: string]: JsonSchema } = {
       updatedAt: isoDate,
     },
   },
+  PostDetail: {
+    allOf: [
+      { $ref: 'Post' },
+      {
+        type: 'object',
+        required: ['readiness', 'editUrl', 'settingsUrl'],
+        properties: {
+          readiness: {
+            oneOf: [{ $ref: 'PostReadiness' }, { type: 'null' }],
+            description: 'What it still needs before it can publish. Null once published.',
+          },
+          editUrl: { type: ['string', 'null'], description: 'The post in the Antwork web composer.' },
+          settingsUrl: { type: ['string', 'null'], description: 'The same, with its platform settings open.' },
+        },
+      },
+    ],
+  },
   PostList: {
     type: 'object',
     required: ['object', 'posts', 'nextCursor'],
@@ -153,6 +170,118 @@ export const schemas: { [name: string]: JsonSchema } = {
     properties: {
       object: { const: 'list' },
       accounts: { type: 'array', items: { $ref: 'Account' } },
+    },
+  },
+  SettingField: {
+    type: 'object',
+    required: ['key', 'label', 'type'],
+    properties: {
+      key: { type: 'string' },
+      label: { type: 'string' },
+      type: { type: 'string', enum: ['enum', 'bool', 'text', 'url'] },
+      options: { type: 'array', items: { type: 'object', properties: { value: { type: 'string' }, label: { type: 'string' } } } },
+      default: {},
+      maxLength: { type: 'integer' },
+      placeholder: { type: 'string' },
+    },
+  },
+  AccountDetail: {
+    allOf: [
+      { $ref: 'Account' },
+      {
+        type: 'object',
+        required: ['settings'],
+        properties: {
+          settings: { type: 'array', items: { $ref: 'SettingField' } },
+          boards: {
+            type: ['array', 'null'],
+            description: 'Pinterest only. Null when Pinterest refused the lookup.',
+            items: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' } } },
+          },
+          boardsError: { type: 'string' },
+          reconnect: { type: 'boolean' },
+        },
+      },
+    ],
+  },
+  Workspace: {
+    type: 'object',
+    required: ['object', 'id', 'name', 'brandVersion'],
+    properties: {
+      object: { const: 'workspace' },
+      id: { type: 'string' },
+      name: { type: 'string' },
+      website: { type: ['string', 'null'] },
+      logoUrl: { type: ['string', 'null'] },
+      timezone: { type: ['string', 'null'] },
+      brandVersion: { type: 'integer', description: 'Bumped when the identity or settings change.' },
+      createdAt: isoDate,
+      updatedAt: isoDate,
+    },
+  },
+  WorkspaceList: {
+    type: 'object',
+    required: ['object', 'workspaces'],
+    properties: {
+      object: { const: 'list' },
+      workspaces: { type: 'array', items: { $ref: 'Workspace' } },
+    },
+  },
+  Platform: {
+    type: 'object',
+    required: ['object', 'id', 'name', 'text', 'media', 'dailyPostCap', 'mentions', 'settings'],
+    properties: {
+      object: { const: 'platform' },
+      id: { type: 'string' },
+      name: { type: 'string' },
+      text: {
+        type: 'object',
+        properties: {
+          limit: { type: ['integer', 'null'] },
+          required: { type: 'boolean' },
+          counting: { type: 'string', enum: ['weighted', 'graphemes', 'characters'] },
+        },
+      },
+      media: {
+        type: 'object',
+        properties: {
+          required: { type: 'boolean' },
+          maxItems: { type: 'integer' },
+          canMixImageAndVideo: { type: 'boolean' },
+          types: {
+            type: 'object',
+            additionalProperties: {
+              type: 'object',
+              properties: {
+                extensions: { type: 'array', items: { type: 'string' } },
+                mimeTypes: { type: 'array', items: { type: 'string' } },
+                maxSizeBytes: { type: 'integer' },
+                maxItems: { type: 'integer' },
+                maxDurationSeconds: { type: ['integer', 'null'] },
+                aspectRatios: { type: 'array', items: { type: 'string' } },
+              },
+            },
+          },
+        },
+      },
+      dailyPostCap: {
+        type: 'object',
+        properties: { free: { type: ['integer', 'null'] }, paid: { type: ['integer', 'null'] } },
+      },
+      mentions: {
+        type: 'object',
+        properties: { links: { type: 'string' }, maxPerPost: { type: ['integer', 'null'] } },
+      },
+      derivedTitleLimit: { type: ['integer', 'null'] },
+      settings: { type: 'array', items: { $ref: 'SettingField' } },
+    },
+  },
+  PlatformList: {
+    type: 'object',
+    required: ['object', 'platforms'],
+    properties: {
+      object: { const: 'list' },
+      platforms: { type: 'array', items: { $ref: 'Platform' } },
     },
   },
 }

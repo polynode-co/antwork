@@ -63,6 +63,7 @@ function resolveRefs(value) {
 }
 
 function statusFor(code, endpoint) {
+  if (endpoint.statuses?.[code]) return endpoint.statuses[code]
   if (STATUS_OF[code]) return STATUS_OF[code]
   // A resource named in the path that is not the caller's is a 404; the same
   // code read from a body or a query is a 400 about that field.

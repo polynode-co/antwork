@@ -53,6 +53,8 @@ export interface EndpointSpec {
    * `insufficient_scope` when `scope` is set).
    */
   codes: readonly string[]
+  /** The status of a code when the generator's default (400; 404 for a resource in the path) is wrong. */
+  statuses?: { [code: string]: number }
   /** Mutating endpoints that honour `Idempotency-Key`. */
   idempotent?: boolean
 }

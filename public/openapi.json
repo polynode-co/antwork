@@ -116,11 +116,194 @@
         }
       }
     },
+    "/accounts/{accountId}": {
+      "get": {
+        "operationId": "getAccount",
+        "summary": "One account, the settings a post to it takes, and its Pinterest boards.",
+        "description": "Scope: `read`.\n\nDocs: https://antwork.io/docs/api/get-account",
+        "x-antwork-scope": "read",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/get-account"
+        },
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "description": "An account id from GET /accounts.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `account_not_found`.",
+            "x-error-codes": [
+              "account_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/platforms": {
+      "get": {
+        "operationId": "listPlatforms",
+        "summary": "Character limits, media rules, daily caps and per-post settings of every platform.",
+        "description": "Static, from the rules the publishers enforce. Holds nothing about the caller.\n\nAny valid key.\n\nDocs: https://antwork.io/docs/api/platforms",
+        "x-antwork-scope": null,
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/platforms"
+        },
+        "responses": {
+          "200": {
+            "description": "Every platform.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `subscription_inactive`.",
+            "x-error-codes": [
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/posts": {
       "get": {
         "operationId": "listPosts",
         "summary": "Every post on the account, newest first.",
-        "description": "Scope: `read`.\n\nDocs: https://antwork.io/docs/api/list-posts",
+        "description": "Unfiltered and campaign lists are ordered by createdAt, workspace and account lists by scheduledFor, newest first. Only filter combinations an index answers are served; any other is invalid_filter.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/list-posts",
         "x-antwork-scope": "read",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/list-posts"
@@ -139,6 +322,53 @@
                 "published",
                 "failed"
               ]
+            }
+          },
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "description": "Only this workspace's posts.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "Only this account's posts. Needs `status`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "campaignId",
+            "in": "query",
+            "required": false,
+            "description": "Only this campaign's posts.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Scheduled at or after. Needs `workspaceId` or `accountId`.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Scheduled at or before. Needs `workspaceId` or `accountId`.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -175,11 +405,12 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_status`, `invalid_limit`, `invalid_cursor`.",
+            "description": "The request was refused. Codes: `invalid_status`, `invalid_limit`, `invalid_cursor`, `invalid_filter`.",
             "x-error-codes": [
               "invalid_status",
               "invalid_limit",
-              "invalid_cursor"
+              "invalid_cursor",
+              "invalid_filter"
             ],
             "content": {
               "application/json": {
@@ -210,6 +441,20 @@
             "x-error-codes": [
               "insufficient_scope",
               "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `workspace_not_found`, `account_not_found`.",
+            "x-error-codes": [
+              "workspace_not_found",
+              "account_not_found"
             ],
             "content": {
               "application/json": {
@@ -595,11 +840,11 @@
         ],
         "responses": {
           "200": {
-            "description": "The post.",
+            "description": "The post, with links into the web composer.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Post"
+                  "$ref": "#/components/schemas/PostDetail"
                 }
               }
             }
@@ -638,6 +883,86 @@
             "description": "Not found on this account. Codes: `post_not_found`.",
             "x-error-codes": [
               "post_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces": {
+      "get": {
+        "operationId": "listWorkspaces",
+        "summary": "Every workspace the key owner has, oldest first.",
+        "description": "Scope: `read`.\n\nDocs: https://antwork.io/docs/api/list-workspaces",
+        "x-antwork-scope": "read",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/list-workspaces"
+        },
+        "responses": {
+          "200": {
+            "description": "Every usable workspace; not paged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
             ],
             "content": {
               "application/json": {
@@ -741,6 +1066,51 @@
           }
         }
       },
+      "AccountDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Account"
+          },
+          {
+            "type": "object",
+            "required": [
+              "settings"
+            ],
+            "properties": {
+              "settings": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SettingField"
+                }
+              },
+              "boards": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Pinterest only. Null when Pinterest refused the lookup.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "boardsError": {
+                "type": "string"
+              },
+              "reconnect": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
       "AccountList": {
         "type": "object",
         "required": [
@@ -795,6 +1165,165 @@
                 "type": "string",
                 "description": "The offending field, when one can be named."
               }
+            }
+          }
+        }
+      },
+      "Platform": {
+        "type": "object",
+        "required": [
+          "object",
+          "id",
+          "name",
+          "text",
+          "media",
+          "dailyPostCap",
+          "mentions",
+          "settings"
+        ],
+        "properties": {
+          "object": {
+            "const": "platform"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "counting": {
+                "type": "string",
+                "enum": [
+                  "weighted",
+                  "graphemes",
+                  "characters"
+                ]
+              }
+            }
+          },
+          "media": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "boolean"
+              },
+              "maxItems": {
+                "type": "integer"
+              },
+              "canMixImageAndVideo": {
+                "type": "boolean"
+              },
+              "types": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "extensions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "mimeTypes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "maxSizeBytes": {
+                      "type": "integer"
+                    },
+                    "maxItems": {
+                      "type": "integer"
+                    },
+                    "maxDurationSeconds": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "aspectRatios": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "dailyPostCap": {
+            "type": "object",
+            "properties": {
+              "free": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "paid": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "mentions": {
+            "type": "object",
+            "properties": {
+              "links": {
+                "type": "string"
+              },
+              "maxPerPost": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "derivedTitleLimit": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingField"
+            }
+          }
+        }
+      },
+      "PlatformList": {
+        "type": "object",
+        "required": [
+          "object",
+          "platforms"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Platform"
             }
           }
         }
@@ -969,6 +1498,48 @@
             }
           }
         }
+      },
+      "PostDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Post"
+          },
+          {
+            "type": "object",
+            "required": [
+              "readiness",
+              "editUrl",
+              "settingsUrl"
+            ],
+            "properties": {
+              "readiness": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PostReadiness"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What it still needs before it can publish. Null once published."
+              },
+              "editUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The post in the Antwork web composer."
+              },
+              "settingsUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The same, with its platform settings open."
+              }
+            }
+          }
+        ]
       },
       "PostEntry": {
         "type": "object",
@@ -1157,6 +1728,126 @@
               "null"
             ],
             "description": "The post in the composer with its settings open."
+          }
+        }
+      },
+      "SettingField": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "type"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "enum",
+              "bool",
+              "text",
+              "url"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {},
+          "maxLength": {
+            "type": "integer"
+          },
+          "placeholder": {
+            "type": "string"
+          }
+        }
+      },
+      "Workspace": {
+        "type": "object",
+        "required": [
+          "object",
+          "id",
+          "name",
+          "brandVersion"
+        ],
+        "properties": {
+          "object": {
+            "const": "workspace"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "brandVersion": {
+            "type": "integer",
+            "description": "Bumped when the identity or settings change."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "WorkspaceList": {
+        "type": "object",
+        "required": [
+          "object",
+          "workspaces"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Workspace"
+            }
           }
         }
       }
