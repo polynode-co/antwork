@@ -168,6 +168,17 @@ def list_pinterest_boards(workspace_id: str, account_id: str) -> dict[str, Any]:
     return _call(url, {"accountId": account_id})
 
 
+def find_linkedin_company(workspace_id: str, account_id: str, company: str) -> dict[str, Any]:
+    """Look a LinkedIn Page up through Next.js, to tag it in a LinkedIn post.
+
+    `company` is a Page URL, vanity name, organization URN or id. Returns
+    `{"company": {urn, name, vanityName}}`; raises `InternalRefusal` with
+    `linkedin_company_invalid` / `_not_found` / `_lookup_failed` otherwise.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/linkedin-company"
+    return _call(url, {"accountId": account_id, "company": company})
+
+
 def create_pinterest_board(workspace_id: str, account_id: str, name: str) -> dict[str, Any]:
     """Create a board on a Pinterest account through Next.js.
 

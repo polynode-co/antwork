@@ -164,8 +164,10 @@ export interface Workspace {
 
 /** Structured mention/tag for platform-specific tagging */
 export interface UserTag {
-  /** Username or display name (e.g. "johndoe", "Acme Corp") */
+  /** Username or display name (e.g. "johndoe", "Acme Corp"). For a LinkedIn mention, the exact name LinkedIn links. */
   username: string;
+  /** LinkedIn Page vanity name ("acme-corp"), also accepted as `@acme-corp` in the text. */
+  handle?: string;
   /** Platform-specific identifier. LinkedIn URN (urn:li:person:xxx or urn:li:organization:xxx), Instagram username, etc. */
   platformId?: string;
   /** Which platform this tag applies to. If omitted, applies to all platforms on the post. */

@@ -1,10 +1,11 @@
 import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { FieldValue } from 'firebase-admin/firestore';
-import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
+import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { ensureValidToken } from '../common/token-utils';
 import { refreshLinkedInToken } from './token';
+import { toLittleTextCommentary, toUgcShareCommentary } from './mentions';
 import {
   isPathMediaType,
   resolveMediaContentType,
@@ -15,57 +16,6 @@ import {
 import { adaptImageForPlatform } from '../common/image-processor';
 import { truncateChars } from '../common/truncate';
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
-
-/**
- * Build LinkedIn mention annotations from userTags.
- * LinkedIn UGC API uses annotations with start/length to mark mentions in text.
- * The text must contain the mention name (e.g. "Hey @Acme Corp check this") and
- * the annotation maps the name's position to a LinkedIn URN.
- */
-function buildLinkedInAnnotations(
-  text: string,
-  userTags?: UserTag[]
-): { text: string; attributes: Array<{ start: number; length: number; value: Record<string, unknown> }> } | null {
-  if (!userTags || userTags.length === 0) return null;
-
-  const linkedInTags = userTags.filter(
-    tag => (!tag.platform || tag.platform === 'linkedin') && tag.platformId && tag.type !== 'photo_tag'
-  );
-
-  if (linkedInTags.length === 0) return null;
-
-  const attributes: Array<{ start: number; length: number; value: Record<string, unknown> }> = [];
-
-  for (const tag of linkedInTags) {
-    if (!tag.platformId) continue;
-
-    // Find @username in text (case-insensitive)
-    const mentionPattern = new RegExp(`@${tag.username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
-    const match = text.match(mentionPattern);
-
-    if (match && match.index !== undefined) {
-      const isOrg = tag.platformId.includes(':organization:');
-      const entityType = isOrg
-        ? 'com.linkedin.common.CompanyAttributedEntity'
-        : 'com.linkedin.common.MemberAttributedEntity';
-      const entityKey = isOrg ? 'company' : 'member';
-
-      attributes.push({
-        start: match.index,
-        length: match[0].length,
-        value: {
-          [entityType]: {
-            [entityKey]: tag.platformId,
-          },
-        },
-      });
-    }
-  }
-
-  if (attributes.length === 0) return null;
-
-  return { text, attributes };
-}
 
 const adminDb = getAdminDb();
 
@@ -377,7 +327,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
     const documentTitle = truncateChars(post.content.text ?? '', 50) || 'Post document';
     const restPostsBody = {
       author,
-      commentary: post.content.text || '',
+      // /rest/posts reads `little` text: escaped, with @[Name](urn) mentions
+      commentary: toLittleTextCommentary(post.content.text || '', post.content.userTags),
       visibility: 'PUBLIC',
       distribution: {
         feedDistribution: 'MAIN_FEED',
@@ -454,12 +405,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
     return postId ? { postId, publishedUrl } : undefined;
   }
 
-  // Build mention annotations from userTags
-  const annotations = buildLinkedInAnnotations(post.content.text, post.content.userTags);
-
-  const shareCommentary: LinkedInShareCommentary = annotations
-    ? { text: annotations.text, attributes: annotations.attributes }
-    : { text: post.content.text };
+  // `@Name` + userTags → linked mentions (see ./mentions.ts)
+  const shareCommentary: LinkedInShareCommentary = toUgcShareCommentary(post.content.text ?? '', post.content.userTags);
 
   const shareContent: LinkedInShareContent = {
     shareCommentary,
