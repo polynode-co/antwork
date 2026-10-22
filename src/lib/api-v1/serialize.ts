@@ -36,6 +36,8 @@ export interface PublicPost {
   accountId: string | null;
   platform: string | null;
   campaignId: string | null;
+  /** The goal it was tagged with (Educate, Promote, …). */
+  goal: string | null;
   status: string;
   text: string;
   mediaUrls: string[];
@@ -112,6 +114,7 @@ export function serializePost(id: string, data: Record<string, unknown>): Public
     accountId: (data.accountId as string | undefined) ?? null,
     platform,
     campaignId: (data.campaignId as string | undefined) ?? null,
+    goal: typeof data.goal === 'string' && data.goal ? data.goal : null,
     status: String(data.status ?? 'draft'),
     text: typeof content.text === 'string' ? content.text : '',
     mediaUrls: Array.isArray(content.mediaUrls) ? (content.mediaUrls as string[]) : [],

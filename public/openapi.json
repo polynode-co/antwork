@@ -119,7 +119,7 @@
     "/accounts/{accountId}": {
       "get": {
         "operationId": "getAccount",
-        "summary": "One account, the settings a post to it takes, and its Pinterest boards.",
+        "summary": "One account, the settings a post to it takes, its Pinterest boards and its daily cap; on request its recent posts and best times.",
         "description": "Scope: `read`.\n\nDocs: https://antwork.io/docs/api/get-account",
         "x-antwork-scope": "read",
         "externalDocs": {
@@ -134,6 +134,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated: `recentPosts` (the account’s posts, its voice; may read the platform, so it counts toward the platform-read limit) and `bestTimes`.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -143,6 +152,19 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AccountDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_filter`.",
+            "x-error-codes": [
+              "invalid_filter"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -191,8 +213,152 @@
             }
           },
           "429": {
-            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `platform_read_rate_limited`, `rate_limit_burst`, `rate_limit_daily`.",
             "x-error-codes": [
+              "platform_read_rate_limited",
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{accountId}/platform-posts:fetch": {
+      "post": {
+        "operationId": "fetchPlatformPosts",
+        "summary": "The account’s recent posts read back from the platform itself, with metrics and permalinks.",
+        "description": "MCP fetch_platform_posts for one account. A POST because it spends the account’s platform API quota; at most 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back and answers `unsupported: true`.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/platform-posts",
+        "x-antwork-scope": "read",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/platform-posts"
+        },
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "description": "An account id from GET /accounts.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformPostsFetch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The posts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPosts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_limit`.",
+            "x-error-codes": [
+              "invalid_body",
+              "invalid_limit"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `account_not_found`.",
+            "x-error-codes": [
+              "account_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `account_inactive`, `token_invalid`.",
+            "x-error-codes": [
+              "account_inactive",
+              "token_invalid"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `platform_read_rate_limited`, `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "platform_read_rate_limited",
               "rate_limit_burst",
               "rate_limit_daily"
             ],
@@ -2808,6 +2974,86 @@
         }
       }
     },
+    "/usage": {
+      "get": {
+        "operationId": "getUsage",
+        "summary": "Your plan and quota position: posts this cycle and workspaces.",
+        "description": "The numbers MCP list_workspaces reports, from the functions the enforcement uses. Daily per-account caps are on GET /accounts/{id}.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/usage",
+        "x-antwork-scope": "read",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/usage"
+        },
+        "responses": {
+          "200": {
+            "description": "The usage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces": {
       "get": {
         "operationId": "listWorkspaces",
@@ -3405,6 +3651,59 @@
               },
               "reconnect": {
                 "type": "boolean"
+              },
+              "dailyPostCap": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Posts this account may publish per rolling 24 hours on the owner's plan, and what is left. `publishedLast24h` and `remaining` are absent when the count could not be read.",
+                "properties": {
+                  "limit": {
+                    "type": "integer"
+                  },
+                  "windowHours": {
+                    "const": 24
+                  },
+                  "tier": {
+                    "type": "string",
+                    "enum": [
+                      "free",
+                      "paid"
+                    ]
+                  },
+                  "publishedLast24h": {
+                    "type": "integer"
+                  },
+                  "remaining": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "recentPosts": {
+                "type": "array",
+                "description": "With `include=recentPosts`: up to 15 of the account’s posts, its voice, text cut at 600 characters.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "publishedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "metrics": {
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "bestTimes": {
+                "type": "object",
+                "description": "With `include=bestTimes`: the suggested posting times the composer shows."
               }
             }
           }
@@ -4191,6 +4490,96 @@
           }
         }
       },
+      "PlatformPosts": {
+        "type": "object",
+        "required": [
+          "object",
+          "accountId",
+          "platform",
+          "posts",
+          "postCount"
+        ],
+        "properties": {
+          "object": {
+            "const": "platform_posts"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "accountHandle": {
+            "type": "string"
+          },
+          "unsupported": {
+            "const": true,
+            "description": "This account cannot be read back (a LinkedIn personal profile)."
+          },
+          "unsupportedReason": {
+            "type": "string"
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "publishedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "engagementMetrics": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "mediaType": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "permalink": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "postCount": {
+            "type": "integer"
+          }
+        }
+      },
+      "PlatformPostsFetch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "maxPosts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25,
+            "default": 10
+          }
+        }
+      },
       "Post": {
         "type": "object",
         "required": [
@@ -4228,6 +4617,13 @@
               "string",
               "null"
             ]
+          },
+          "goal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The goal the post is tagged with (Educate, Promote, …)."
           },
           "status": {
             "type": "string",
@@ -4416,6 +4812,10 @@
           },
           "text": {
             "type": "string"
+          },
+          "goal": {
+            "type": "string",
+            "description": "A goal to tag the post with, e.g. Educate, Engage, Promote, Entertain."
           },
           "hashtags": {
             "type": "array",
@@ -4668,6 +5068,10 @@
             },
             "description": "Added to the text where the platform publishes them (YouTube keeps them as tags)."
           },
+          "goal": {
+            "type": "string",
+            "description": "A goal to tag the post with, e.g. Educate, Engage, Promote, Entertain."
+          },
           "accountId": {
             "type": "string",
             "description": "Move the post to this account; its platform follows."
@@ -4750,6 +5154,82 @@
           },
           "placeholder": {
             "type": "string"
+          }
+        }
+      },
+      "Usage": {
+        "type": "object",
+        "required": [
+          "object",
+          "plan",
+          "posts",
+          "workspaces"
+        ],
+        "properties": {
+          "object": {
+            "const": "usage"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "posts": {
+            "type": "object",
+            "description": "Posts committed this billing cycle. With `unlimited: true` nothing is counted: `used` is 0, `limit` and `remaining` null.",
+            "properties": {
+              "used": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "remaining": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "unlimited": {
+                "type": "boolean"
+              },
+              "cycleStart": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "cycleEnd": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "usageUnavailable": {
+                "const": true,
+                "description": "The count could not be taken; `used` is unknown."
+              }
+            }
+          },
+          "workspaces": {
+            "type": "object",
+            "properties": {
+              "used": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "remaining": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "unlimited": {
+                "type": "boolean"
+              }
+            }
           }
         }
       },

@@ -128,12 +128,20 @@ describe('PATCH /api/v1/posts/{id}', () => {
     ['a blank newBoardName', { newBoardName: ' ' }, 'invalid_option', 'newBoardName'],
     ['a status other than draft', { status: 'scheduled' }, 'invalid_status', 'status'],
     ['a scheduledFor that is not a date', { scheduledFor: 'soon' }, 'invalid_scheduled_for', 'scheduledFor'],
+    ['a blank goal', { goal: ' ' }, 'invalid_body', 'goal'],
+    ['a goal that is not a string', { goal: 3 }, 'invalid_body', 'goal'],
   ])('refuses %s before reading the post', async (_label, body, code, param) => {
     const res = await patch(body)
     expect(res.status).toBe(400)
     expect((await res.json()).error).toEqual(expect.objectContaining({ code, ...(param ? { param } : {}) }))
     expect(prepare).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()
+  })
+
+  it('sets the goal through updatePost, as MCP update_post(goal=…) does', async () => {
+    const res = await patch({ goal: ' Promote ' })
+    expect(res.status).toBe(200)
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ postId: 'p1', goal: 'Promote', surface: 'api' }))
   })
 
   it("is 404 for another owner's post, a deleted one, or none", async () => {

@@ -14,6 +14,7 @@ const HREF = '/docs/api/update-post'
 const FIELDS = [
   { name: 'text', type: 'string' },
   { name: 'hashtags', type: 'string[]' },
+  { name: 'goal', type: 'string' },
   { name: 'accountId', type: 'string' },
   { name: 'options', type: 'object | null' },
   { name: 'newBoardName', type: 'string' },

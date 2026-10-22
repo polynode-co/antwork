@@ -5,6 +5,8 @@ import { P, Pre, Callout, renderInlineCode, type DocsSection } from '@/component
 import { CodeTabs } from '@/components/docs/code-tabs'
 import { ApiDocsFrame, docsPageMetadata, simpleSamples } from '@/components/docs/api-docs'
 import { platformSettingFields } from '@/lib/posts/draft-input'
+import { DAILY_POST_CAPS } from '@/lib/posts/daily-cap-limits'
+import { VOICE_SAMPLE_COUNT } from '@/lib/posts/voice-samples'
 
 /** `GET /api/v1/accounts/{id}`. The settings in the sample are Pinterest's real fields. */
 export const revalidate = 3600
@@ -55,9 +57,12 @@ export default async function GetAccountPage({ params }: { params: Promise<{ loc
   "settings": ${settings},
   "boards": [
     { "id": "1234567890", "name": "Product updates" }
-  ]
+  ],
+  "dailyPostCap": { "limit": ${DAILY_POST_CAPS.free.pinterest}, "windowHours": 24, "tier": "free", "publishedLast24h": 1, "remaining": ${DAILY_POST_CAPS.free.pinterest - 1} }
 }`}</Pre>
           <P>{renderInlineCode(t('pages.account.boardsBody'))}</P>
+          <P>{renderInlineCode(t('pages.account.capBody'))}</P>
+          <P>{renderInlineCode(t('pages.account.includeBody', { count: String(VOICE_SAMPLE_COUNT) }))}</P>
           <Callout>{renderInlineCode(t('pages.account.notFoundBody'))}</Callout>
         </>
       ),

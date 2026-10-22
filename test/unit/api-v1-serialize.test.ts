@@ -109,6 +109,7 @@ describe('posts never leak internals', () => {
         'campaignId',
         'createdAt',
         'error',
+        'goal',
         'id',
         'mediaUrls',
         'object',

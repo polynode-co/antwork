@@ -60,6 +60,9 @@ export function parsePostEntries(body: Record<string, unknown>): ParsedPostEntri
     if (entry.text !== undefined && typeof entry.text !== 'string') {
       return fail('invalid_text', '`text` must be a string.', `${at}.text`);
     }
+    if (entry.goal !== undefined && entry.goal !== null && (typeof entry.goal !== 'string' || !entry.goal.trim())) {
+      return fail('invalid_body', '`goal` must be a non-empty string, e.g. "Educate" or "Promote".', `${at}.goal`);
+    }
     if (
       entry.hashtags !== undefined &&
       (!Array.isArray(entry.hashtags) || entry.hashtags.some((t) => typeof t !== 'string'))
@@ -94,6 +97,7 @@ export function parsePostEntries(body: Record<string, unknown>): ParsedPostEntri
     specs.push({
       accountId: entry.accountId,
       text: typeof entry.text === 'string' ? entry.text : '',
+      ...(typeof entry.goal === 'string' ? { goal: entry.goal.trim() } : {}),
       ...(entry.hashtags !== undefined ? { hashtags: entry.hashtags as string[] } : {}),
       ...(entry.userTags !== undefined ? { userTags: entry.userTags } : {}),
       ...(entry.options !== undefined && entry.options !== null ? { platformOptions: entry.options } : {}),

@@ -328,3 +328,42 @@ export async function assertDailyCapRoom(input: {
     await reportServerError(error, 'commit.daily_cap_count')
   }
 }
+
+export interface DailyCapPosition {
+  limit: number
+  windowHours: 24
+  tier: CapTier
+  /** Absent when the count could not be read: unknown, not zero. */
+  publishedLast24h?: number
+  remaining?: number
+}
+
+/**
+ * An account's daily cap and what is left of it, as MCP `get_post_context`
+ * reports it (`dailyPostCap`): the same figures and the same count the cap is
+ * enforced with. Null for a platform with no cap. An unreadable owner reads
+ * as free, the lower number, so it never overstates what is allowed.
+ */
+export async function dailyCapPosition(
+  account: { id: string; platform: string },
+  ownerId: string,
+  now = Date.now(),
+): Promise<DailyCapPosition | null> {
+  let owner: Record<string, unknown> | undefined
+  try {
+    owner = (await adminDb.collection('users').doc(ownerId).get()).data()
+  } catch {
+    // error-reporting: log-only — the free cap is the safe reading.
+    owner = undefined
+  }
+  const tier = capTierFromUser(owner)
+  const limit = DAILY_POST_CAPS[tier][account.platform as Platform]
+  if (!limit) return null
+  const used = await countRecentPublishes(account.id, now)
+  return {
+    limit,
+    windowHours: 24,
+    tier,
+    ...(used !== null ? { publishedLast24h: used, remaining: Math.max(limit - used, 0) } : {}),
+  }
+}

@@ -9,6 +9,8 @@ const store = new Map<string, Record<string, unknown>>()
 const accounts: Record<string, Record<string, unknown>> = {
   xacc: { workspaceId: 'ws1', platform: 'x', isActive: true, accessToken: 't' },
   liacc: { workspaceId: 'ws1', platform: 'linkedin', isActive: true, accessToken: 't' },
+  otheracc: { workspaceId: 'ws2', platform: 'x', isActive: true, accessToken: 't' },
+  offacc: { workspaceId: 'ws1', platform: 'linkedin', isActive: false },
 }
 function collection(name: string) {
   return {
@@ -91,4 +93,27 @@ it('does not cache platforms that do not bill per read', async () => {
   await call('liacc', 'linkedin', 15)
   expect(fetchHistoricalPosts).toHaveBeenCalledTimes(2)
   expect(store.size).toBe(0)
+})
+
+/** The answers the route gave before `fetchPlatformPosts` was lifted out of it. */
+it.each([
+  ['an unknown account', 'nope', 404, 'Social account not found'],
+  ["another workspace's account", 'otheracc', 403, 'Account does not belong to workspace'],
+  ['a disconnected account', 'offacc', 400, 'Account is inactive or has no token'],
+])('answers %s as it always has', async (_label, id, status, error) => {
+  const res = await call(id, 'linkedin', 5)
+  expect(res.status).toBe(status)
+  expect(await res.json()).toEqual({ error })
+  expect(fetchHistoricalPosts).not.toHaveBeenCalled()
+})
+
+it('answers the posts as the platform returned them, serialized', async () => {
+  fetchHistoricalPosts.mockResolvedValue([
+    { id: 'a', text: 'hi', publishedAt: new Date('2026-10-01T00:00:00Z'), engagementMetrics: { likes: 2 }, mediaType: 'text', permalink: 'https://x/a' },
+  ])
+  expect(await (await call('liacc', 'linkedin', 5)).json()).toEqual({
+    posts: [{ id: 'a', text: 'hi', publishedAt: '2026-10-01T00:00:00.000Z', engagementMetrics: { likes: 2 }, mediaType: 'text', permalink: 'https://x/a' }],
+    postCount: 1,
+  })
+  expect(fetchHistoricalPosts).toHaveBeenCalledWith(expect.objectContaining({ id: 'liacc' }), { maxPosts: 5 })
 })

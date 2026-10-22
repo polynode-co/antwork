@@ -9337,8 +9337,13 @@
       },
       "apiAccount": {
         "name": "Getting an account",
-        "lede": "One account, the settings a post to it takes, and its Pinterest boards.",
+        "lede": "One account, the settings a post to it takes, its daily cap and its Pinterest boards.",
         "meta": "GET /v1/accounts/{id}"
+      },
+      "apiPlatformPosts": {
+        "name": "Reading platform posts",
+        "lede": "An account's recent posts read back from the platform, with metrics and links.",
+        "meta": "POST /v1/accounts/{id}/platform-posts:fetch"
       },
       "apiPerformance": {
         "name": "Performance",
@@ -9349,6 +9354,11 @@
         "name": "Engagement per day",
         "lede": "What each platform earned per day, and followers per account, as a table to chart.",
         "meta": "GET /v1/analytics/daily"
+      },
+      "apiUsage": {
+        "name": "Usage",
+        "lede": "Your plan, posts this cycle against its limit, and workspaces.",
+        "meta": "GET /v1/usage"
       },
       "apiMedia": {
         "name": "Listing media",
@@ -9664,7 +9674,7 @@
         "options": "Platform-specific settings, keyed by platform (`options.youtube.title`). See Platform options. In `posts`, each entry's `options` holds its own platform's settings directly.",
         "workspaceId": "The workspace to post from. Required only when you own more than one workspace: without it the request is refused with `workspace_required`. Every account must belong to it.",
         "campaignId": "Groups the posts under one id. Set for you when more than one account is accepted; pass an existing id to add these posts to that group.",
-        "posts": "Instead of `accounts`: one entry per post, at most {count}. Each takes `accountId` (required), `text`, `hashtags`, `userTags`, `media` and `options`. Name an account twice for two versions on it. Not combined with `accounts`, `text`, `texts`, `media` or `options`."
+        "posts": "Instead of `accounts`: one entry per post, at most {count}. Each takes `accountId` (required), `text`, `hashtags`, `goal`, `userTags`, `media` and `options`. Name an account twice for two versions on it. Not combined with `accounts`, `text`, `texts`, `media` or `options`."
       },
       "platformCallout": "The API publishes to {platforms} accounts. TikTok asks the account owner to choose each post's audience, so a TikTok post can be created as a draft (`draft: true`), and publishing or scheduling one is refused with `tiktok_privacy_required` until the owner picks its audience in Antwork, at the draft's `settingsUrl`. `platform_not_available` is no longer returned.",
       "entriesTitle": "One entry per post",
@@ -9780,6 +9790,7 @@
         "internal_error": "`500` — something broke on our side.",
         "invalid_filter": "`400` — a list filter is malformed, or a combination of filters no index answers.",
         "account_not_found": "`404` — no such social account on your account.",
+        "account_inactive": "`409` — the account is disconnected, so its posts cannot be read. Reconnect it in Antwork.",
         "invalid_hashtags": "`400` — a post's `hashtags` is not an array of strings.",
         "invalid_user_tags": "`400` — a post's `userTags` is not an array of objects.",
         "media_not_in_library": "`400` — a `posts[].media` URL is not a file in this workspace's media library.",
@@ -9794,6 +9805,7 @@
         "fetch_timeout": "`400` — the host took too long to send the file.",
         "fetch_failed": "`400` — the host could not be reached (DNS, TLS or connection error).",
         "url_ingest_rate_limited": "`429` — this key fetched too many links in 10 minutes. Wait for `Retry-After`.",
+        "platform_read_rate_limited": "`429` — this key made too many reads that go to a platform (`platform-posts:fetch`, `include=recentPosts`) in 10 minutes. Wait for `Retry-After`.",
         "storage_failed": "`500` — the file downloaded but could not be stored. Retry.",
         "invalid_name": "`400` — a workspace `name` is missing, empty or longer than 60 characters.",
         "invalid_website": "`400` — `website` is not an https URL.",
@@ -9887,8 +9899,10 @@
         "workspaces": "Your workspaces and their ids.",
         "platforms": "What each platform accepts: limits, media, caps, settings.",
         "account": "One account, its post settings and its Pinterest boards.",
+        "platformPosts": "An account's recent posts, read from the platform.",
         "performance": "Metrics per published post and per platform.",
         "daily": "Engagement per day, per platform; or one post's history.",
+        "usage": "Your plan and quota position.",
         "media": "Your media library.",
         "mediaUpload": "Add a file to the media library from a link.",
         "mediaDelete": "Remove a file from the library.",
@@ -9951,11 +9965,20 @@
         "settingsBody": "`settings` lists the per-post fields a platform takes, with their type, options and default. `dailyPostCap` is posts per account in any rolling 24 hours, on the free and paid plans."
       },
       "account": {
-        "subtitle": "One connected account, the settings a post to it takes, and on Pinterest its boards.",
-        "description": "GET /api/v1/accounts/{id}: one connected account with its token health, post settings and Pinterest boards.",
+        "subtitle": "One connected account, the settings a post to it takes, its daily cap, and on Pinterest its boards.",
+        "description": "GET /api/v1/accounts/{id}: one connected account with its token health, post settings, daily post cap and Pinterest boards; on request its recent posts and best posting times.",
         "body": "The account as `GET /api/v1/accounts` lists it, plus `settings`, the per-post fields its platform takes. Needs the `read` scope.",
         "boardsBody": "On Pinterest, `boards` is the account's live board list. A pin goes to a board, and this is where its id comes from. If Pinterest refuses the lookup, `boards` is null and `boardsError` says why; `reconnect: true` means the account needs reconnecting in Antwork.",
-        "notFoundBody": "An account that does not exist or is not yours answers `404` with `account_not_found`."
+        "notFoundBody": "An account that does not exist or is not yours answers `404` with `account_not_found`.",
+        "capBody": "`dailyPostCap` is how many posts this account may publish in any 24 hours on your plan, and how many it has published in the last 24: `limit`, `publishedLast24h` and `remaining`. It is the cap `publish` and `schedule` enforce (`daily_cap_reached`). The figures per platform are on `GET /api/v1/platforms`.",
+        "includeBody": "`include=recentPosts` adds up to {count} of the account's posts with their metrics, the same list the MCP `get_post_context` tool hands an AI as the account's voice. They are read from the platform (X reads are kept a week), so this counts toward the platform-read limit, 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back, so its posts are the ones published through Antwork. `include=bestTimes` adds the suggested posting times the composer shows. Combine them with a comma."
+      },
+      "platformPosts": {
+        "subtitle": "What an account published on the platform, Antwork's posts or not, with metrics and links.",
+        "description": "POST /api/v1/accounts/{id}/platform-posts:fetch: an account's recent posts read back from LinkedIn, X, Instagram, Facebook, Threads, YouTube, Pinterest or Bluesky, with engagement metrics and permalinks.",
+        "body": "The same read as the MCP `fetch_platform_posts` tool, for one account. `maxPosts` is 1 to {max}, default {default}. Needs the `read` scope.",
+        "costBody": "It is a POST because it is not free: every call spends the account's API quota on the platform, and X bills per post returned. X reads are kept for a week and served from there. Each key may make {limit} of these reads per 10 minutes (`429 platform_read_rate_limited`), beside the general limits.",
+        "unsupportedBody": "LinkedIn does not let a personal profile list its own posts, so one answers `200` with `unsupported: true`, the reason, and no posts, without reading anything. A disconnected account answers `409 account_inactive`; one whose token the platform no longer accepts, `409 token_invalid`."
       },
       "performance": {
         "subtitle": "How your published posts did: lifetime metrics per post and totals per platform.",
@@ -9972,6 +9995,12 @@
         "followersBody": "`followers` is a second table, one row per date and account: the count (null, never 0, when it could not be read, with `unavailableReason`), `dailyChange` against the account's previous counted day, and `approximate` where the platform rounds (YouTube).",
         "postBody": "With `postId`, one post instead: `cumulative*` and `daily*` columns for each counter, per platform. Without `days`, its whole history. `spanDays` above 1 means the daily value covers several days since the last reading; `unreadableFields` were carried forward from an earlier read.",
         "freshnessBody": "Metrics refresh every six hours and the daily rollup runs once a day, so the last row is usually yesterday. A `message` saying there is no daily data yet is the answer for any `days`."
+      },
+      "usage": {
+        "subtitle": "Your plan, and how much of it you have used: posts this cycle and workspaces.",
+        "description": "GET /api/v1/usage: the API key owner's plan, posts committed this billing cycle against its limit, and workspaces.",
+        "body": "The same numbers the MCP `list_workspaces` tool reports, from the functions that enforce them. Needs the `read` scope.",
+        "unlimitedBody": "`unlimited: true` means the plan has no cap on that count: nothing is counted, `used` is 0 and `limit` and `remaining` are null. `usageUnavailable: true` means the count could not be taken this time, so `used` is unknown rather than zero. Each account's daily cap is on `GET /api/v1/accounts/{id}`."
       },
       "media": {
         "subtitle": "Your workspace's media library, newest first, one page at a time.",
@@ -10012,6 +10041,7 @@
         "fields": {
           "text": "The new text. Hashtags already in it stay.",
           "hashtags": "Added to the text where the platform publishes them, as on create; YouTube keeps them as video tags.",
+          "goal": "A goal to tag the post with, such as Educate, Engage, Promote or Entertain. Every post read returns it as `goal`.",
           "accountId": "Move the post to another account in its workspace. Its platform follows, and `options` are checked against the new one.",
           "options": "The post's platform settings, unkeyed (`{\"privacyStatus\": \"unlisted\"}`; Pinterest `{\"boardId\": \"...\"}`). A setting given `null` is removed, and `\"options\": null` removes them all. TikTok's are the owner's to choose (`tiktok_settings_need_the_creator`).",
           "newBoardName": "Pinterest: create a board with this name on the account and pin to it, as the composer's Create board does. Created only once every other check passed; `pinterest_board_create_failed` if Pinterest refuses.",

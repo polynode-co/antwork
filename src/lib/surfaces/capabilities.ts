@@ -155,7 +155,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Tag a post with a goal (Educate, Promote, …), reported in performance',
     web: missing('The composer cannot set or show `goal`.'),
     mcp: ok('create_post', 'update_post', 'get_performance'),
-    api: missing('No `goal` field.'),
+    api: okNote('`posts[].goal` on create, `goal` on PATCH, `goal` on every post read. Like MCP\'s `goal` column, the performance report does not carry it yet (buildWorkspacePerformance has no goal).', 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
   },
   {
     id: 'validation',
@@ -178,8 +178,11 @@ export const CAPABILITIES: readonly Capability[] = [
       'CLAUDE.md "MCP drafting protocol"; server.py `instructions=` ("The assistant writes the copy")',
     ),
     mcp: ok('get_post_context'),
-    api: missing(
-      'The static half exists (GET /api/v1/platforms for limits, media rules, caps and settings; GET /api/v1/accounts/{id} for settings and Pinterest boards). No recent posts, top posts or workspace bundle yet.',
+    api: okNote(
+      'Assembled from reads rather than one bundle: GET /api/v1/accounts/{id}?include=recentPosts,bestTimes (the same recent posts as get_post_context, settings, Pinterest boards, `dailyPostCap`), GET /api/v1/workspaces (identity), GET /api/v1/platforms (rules). No `performance.topPosts` ranking; GET /api/v1/analytics/performance has the per-post metrics it ranks.',
+      'GET /api/v1/accounts/[accountId]',
+      'GET /api/v1/workspaces',
+      'GET /api/v1/platforms',
     ),
   },
   {
@@ -208,7 +211,10 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Duplicate (clone) a post',
     web: okNote('Clone in the Posts list opens a copy in the composer.', 'src/components/posts/tables/posts-table.tsx'),
     mcp: absent('`duplicate_post` was cut; the model re-drafts with create_post.', 'CLAUDE.md "Do NOT reintroduce": cut MCP tools'),
-    api: missing('No clone endpoint.'),
+    api: absent(
+      'Cut from MCP on purpose, and not added here for the same reason: a caller holding the text re-creates it with POST /api/v1/posts (GET /api/v1/posts/{id} has the text, media and settings).',
+      'CLAUDE.md "Do NOT reintroduce": cut MCP tools (`duplicate_post`); REST API parity plan A8',
+    ),
   },
   {
     id: 'comment',
@@ -366,8 +372,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Read what an account already published on the platform (outside Antwork)',
     web: okNote('Home\'s "Your recent posts".', 'GET /api/workspace/[workspaceId]/recent-posts'),
-    mcp: ok('fetch_platform_posts'),
-    api: missing('No platform-posts read.'),
+    mcp: okNote('Through the agent\'s internal `fetch-posts` route, the same `fetchPlatformPosts` as the API.', 'fetch_platform_posts'),
+    api: okNote('One account per call; its own per-key limit (10 per 10 minutes) because it spends the platform quota.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
   },
 
   // ── Analytics ───────────────────────────────────────────────────────────
@@ -393,7 +399,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Best times to post',
     web: ok('GET /api/workspace/[workspaceId]/best-times', 'src/components/workspace/compose/suggested-time-chips.tsx'),
     mcp: okNote('`bestTimes` per account.', 'get_post_context'),
-    api: missing('No best-times read.'),
+    api: okNote('`include=bestTimes`, the same `bestTimesFor`.', 'GET /api/v1/accounts/[accountId]'),
   },
 
   // ── Social accounts ─────────────────────────────────────────────────────
@@ -411,7 +417,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'One account with the settings a post to it takes (and its Pinterest boards)',
     web: okNote('The settings panel for the selected account.', COMPOSE_SIDEBAR, 'GET /api/socials/pinterest/boards'),
     mcp: okNote('Per account in get_post_context: `boards`, and `platformOptions` on post results.', 'get_post_context'),
-    api: ok('GET /api/v1/accounts/[accountId]'),
+    api: okNote('Plus `dailyPostCap`, and on request `recentPosts` and `bestTimes`.', 'GET /api/v1/accounts/[accountId]'),
   },
   {
     id: 'connect_account',
@@ -662,7 +668,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'See plan and post-quota position (used / remaining this cycle)',
     web: missing('No usage display in the app: the first sign of the cap is a refusal (server.py `_account_summary` docstring). The billing page shows the plan only.'),
     mcp: okNote('`account.plan` and `account.quota`.', 'list_workspaces'),
-    api: missing('Only the refusal; no quota read.'),
+    api: okNote('Same `getPostQuotaSnapshot` / `getWorkspaceQuota`.', 'GET /api/v1/usage'),
   },
   {
     id: 'daily_caps',
@@ -670,6 +676,6 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "See an account's daily post cap and what is left today",
     web: missing('Enforced at save, shown only as the refusal.'),
     mcp: okNote('`dailyPostCap` per account.', 'get_post_context'),
-    api: missing('Caps per platform and plan are on GET /api/v1/platforms; nothing says what is left today for an account.'),
+    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `remaining`), from the count the cap is enforced with.', 'GET /api/v1/accounts/[accountId]'),
   },
 ]

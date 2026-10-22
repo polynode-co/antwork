@@ -128,7 +128,7 @@ export async function DELETE(
 }
 
 /** What `PATCH` takes. Anything else is refused by name, so a typo is not a silent no-op. */
-const PATCH_FIELDS = ['text', 'hashtags', 'accountId', 'options', 'newBoardName', 'scheduledFor', 'status'] as const;
+const PATCH_FIELDS = ['text', 'hashtags', 'goal', 'accountId', 'options', 'newBoardName', 'scheduledFor', 'status'] as const;
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -206,6 +206,9 @@ export async function PATCH(
     if (body.text !== undefined && typeof body.text !== 'string') return bad('invalid_text', '`text` must be a string.', 'text');
     if (body.hashtags !== undefined && !(Array.isArray(body.hashtags) && body.hashtags.every((t) => typeof t === 'string'))) {
       return bad('invalid_hashtags', '`hashtags` must be an array of strings.', 'hashtags');
+    }
+    if (body.goal !== undefined && (typeof body.goal !== 'string' || !body.goal.trim())) {
+      return bad('invalid_body', '`goal` must be a non-empty string, e.g. "Educate" or "Promote".', 'goal');
     }
     if (body.accountId !== undefined && (typeof body.accountId !== 'string' || !body.accountId)) {
       return bad('invalid_body', '`accountId` must be an account id from GET /api/v1/accounts.', 'accountId');
@@ -358,6 +361,7 @@ export async function PATCH(
         ...(ready.content ? { content: ready.content } : {}),
         ...(ready.platformMetadata ? { platformMetadata: ready.platformMetadata } : {}),
         ...(ready.account ? { account: ready.account } : {}),
+        ...(typeof body.goal === 'string' ? { goal: body.goal.trim() } : {}),
         ...(unscheduling ? { status: 'draft' } : {}),
         ...(scheduledFor ? { scheduledFor } : {}),
         surface: 'api',

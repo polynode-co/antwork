@@ -1,0 +1,101 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
+import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
+import { apiError, apiServerError } from '@/lib/api-v1/errors';
+import { PLATFORM_POSTS_DEFAULT, PLATFORM_POSTS_MAX, platformReadLimited } from '@/lib/api-v1/platform-read-limit';
+import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts';
+
+/** Token states the publisher refuses; the platform would refuse the read too. */
+const BROKEN_TOKEN = new Set(['expired', 'needs_reconnection']);
+
+/**
+ * `POST /api/v1/accounts/{id}/platform-posts:fetch` — the account's recent
+ * posts read back from the platform itself, Antwork's or not, with metrics
+ * and permalinks.
+ *
+ * MCP `fetch_platform_posts` for one account, through the same
+ * `fetchPlatformPosts`. A POST, not a GET, because it is not a free read: it
+ * spends the account's platform API quota (and X bills per post returned,
+ * so X reads are kept a week and served from there). So it has its own
+ * per-key limit, 10 per 10 minutes, beside the general ones.
+ *
+ * A LinkedIn personal profile cannot be read back (LinkedIn closed the API):
+ * it answers 200 with `unsupported: true` and the reason, and spends nothing.
+ */
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ accountId: string }> },
+) {
+  let ownerId: string | undefined;
+
+  try {
+    const auth = await authenticateApiV1(request, { scope: 'read' });
+    if (!auth.ok) return auth.response;
+    ownerId = auth.principal.ownerId;
+    const headers = rateLimitHeaders(auth.rateLimit);
+    const { accountId } = await params;
+
+    // error-reporting: log-only — an empty body is the defaults.
+    const raw = await request.text().catch(() => '');
+    let body: Record<string, unknown> = {};
+    if (raw.trim()) {
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        // error-reporting: log-only — a caller's malformed JSON, answered 400.
+        body = null as unknown as Record<string, unknown>;
+      }
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return apiError(400, 'invalid_request_error', 'invalid_body', 'The body must be a JSON object.', undefined, headers);
+    }
+    const unknown = Object.keys(body).find((k) => k !== 'maxPosts');
+    if (unknown) {
+      return apiError(400, 'invalid_request_error', 'invalid_body', `Unknown field \`${unknown}\`.`, unknown, headers);
+    }
+    const maxPosts = body.maxPosts ?? PLATFORM_POSTS_DEFAULT;
+    if (typeof maxPosts !== 'number' || !Number.isInteger(maxPosts) || maxPosts < 1 || maxPosts > PLATFORM_POSTS_MAX) {
+      return apiError(400, 'invalid_request_error', 'invalid_limit', `\`maxPosts\` must be an integer between 1 and ${PLATFORM_POSTS_MAX}.`, 'maxPosts', headers);
+    }
+
+    const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
+    const data = snap.exists ? (snap.data() as Record<string, unknown>) : undefined;
+    if (!data || data.ownerId !== ownerId) {
+      return apiError(404, 'invalid_request_error', 'account_not_found', `No social account \`${accountId}\` on this account.`, undefined, headers);
+    }
+    const platform = String(data.platform ?? '');
+    const entry = {
+      object: 'platform_posts' as const,
+      accountId,
+      workspaceId: String(data.workspaceId ?? ''),
+      platform,
+      accountName: String(data.accountName ?? ''),
+      accountHandle: String(data.accountHandle ?? ''),
+    };
+
+    const unsupported = fetchUnsupportedReason(data);
+    if (unsupported) {
+      return NextResponse.json({ ...entry, unsupported: true, unsupportedReason: unsupported, posts: [], postCount: 0 }, { headers });
+    }
+    if (data.isActive === false) {
+      return apiError(409, 'invalid_request_error', 'account_inactive', 'This account is disconnected. Reconnect it in Antwork to read its posts.', undefined, headers);
+    }
+    if (BROKEN_TOKEN.has(String(data.tokenHealthStatus ?? 'healthy'))) {
+      return apiError(409, 'invalid_request_error', 'token_invalid', 'The platform no longer accepts this account’s token. Reconnect it in Antwork to read its posts.', undefined, headers);
+    }
+
+    const limited = platformReadLimited(auth.principal.keyId, headers);
+    if (limited) return limited;
+
+    const outcome = await fetchPlatformPosts({ workspaceId: entry.workspaceId, accountId, platform, maxPosts });
+    if (!outcome.ok) {
+      // error-reporting: log-only — the account changed between the two reads
+      // (disconnected, moved); answered like the checks above.
+      return apiError(409, 'invalid_request_error', 'account_inactive', outcome.message, undefined, headers);
+    }
+    return NextResponse.json({ ...entry, posts: outcome.posts, postCount: outcome.posts.length }, { headers });
+  } catch (error) {
+    return apiServerError(error, 'api.v1.accounts.platform_posts', ownerId);
+  }
+}

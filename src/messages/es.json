@@ -9337,8 +9337,13 @@
       },
       "apiAccount": {
         "name": "Obtener una cuenta",
-        "lede": "Una cuenta, los ajustes que admite una publicación en ella y sus tableros de Pinterest.",
+        "lede": "Una cuenta, los ajustes que admite una publicación en ella, su límite diario y sus tableros de Pinterest.",
         "meta": "GET /v1/accounts/{id}"
+      },
+      "apiPlatformPosts": {
+        "name": "Leer publicaciones de la plataforma",
+        "lede": "Las publicaciones recientes de una cuenta leídas de la plataforma, con métricas y enlaces.",
+        "meta": "POST /v1/accounts/{id}/platform-posts:fetch"
       },
       "apiPerformance": {
         "name": "Rendimiento",
@@ -9349,6 +9354,11 @@
         "name": "Interacción por día",
         "lede": "Lo que ha conseguido cada plataforma por día, y los seguidores por cuenta, en una tabla para graficar.",
         "meta": "GET /v1/analytics/daily"
+      },
+      "apiUsage": {
+        "name": "Uso",
+        "lede": "Tu plan, las publicaciones de este ciclo frente a su límite, y los espacios de trabajo.",
+        "meta": "GET /v1/usage"
       },
       "apiMedia": {
         "name": "Listar medios",
@@ -9664,7 +9674,7 @@
         "options": "Ajustes específicos de cada plataforma, indexados por plataforma (`options.youtube.title`). Consulta Opciones por plataforma. En `posts`, las `options` de cada entrada llevan directamente los ajustes de su plataforma.",
         "workspaceId": "El espacio de trabajo desde el que publicar. Solo es obligatorio si tienes más de un espacio de trabajo: sin él la petición se rechaza con `workspace_required`. Todas las cuentas deben pertenecer a él.",
         "campaignId": "Agrupa las publicaciones bajo un id. Se asigna solo cuando se acepta más de una cuenta; pasa un id existente para añadir estas publicaciones a ese grupo.",
-        "posts": "En lugar de `accounts`: una entrada por publicación, como máximo {count}. Cada una acepta `accountId` (obligatorio), `text`, `hashtags`, `userTags`, `media` y `options`. Nombra una cuenta dos veces para tener dos versiones en ella. No se combina con `accounts`, `text`, `texts`, `media` ni `options`."
+        "posts": "En lugar de `accounts`: una entrada por publicación, como mucho {count}. Cada una admite `accountId` (obligatorio), `text`, `hashtags`, `goal`, `userTags`, `media` y `options`. Nombra una cuenta dos veces para tener dos versiones en ella. No se combina con `accounts`, `text`, `texts`, `media` ni `options`."
       },
       "platformCallout": "La API publica en cuentas de {platforms}. TikTok pide que el dueño de la cuenta elija la audiencia de cada publicación, así que una publicación de TikTok se puede crear como borrador (`draft: true`), y publicarla o programarla se rechaza con `tiktok_privacy_required` hasta que el dueño elige la audiencia en Antwork, en el `settingsUrl` del borrador. `platform_not_available` ya no se devuelve.",
       "entriesTitle": "Una entrada por publicación",
@@ -9780,6 +9790,7 @@
         "internal_error": "`500` — algo falló por nuestra parte.",
         "invalid_filter": "`400` — un filtro de la lista está mal formado, o es una combinación de filtros que ningún índice resuelve.",
         "account_not_found": "`404` — no existe esa cuenta social en tu cuenta.",
+        "account_inactive": "`409` — la cuenta está desconectada, así que no se pueden leer sus publicaciones. Vuelve a conectarla en Antwork.",
         "invalid_hashtags": "`400` — los `hashtags` de una publicación no son un array de textos.",
         "invalid_user_tags": "`400` — los `userTags` de una publicación no son un array de objetos.",
         "media_not_in_library": "`400` — una URL de `posts[].media` no es un archivo de la biblioteca de medios de este espacio de trabajo.",
@@ -9794,6 +9805,7 @@
         "fetch_timeout": "`400` — el servidor tardó demasiado en enviar el archivo.",
         "fetch_failed": "`400` — no se pudo conectar con el servidor (error de DNS, TLS o conexión).",
         "url_ingest_rate_limited": "`429` — esta clave descargó demasiados enlaces en 10 minutos. Espera lo que indique `Retry-After`.",
+        "platform_read_rate_limited": "`429` — esta clave hizo demasiadas lecturas que van a una plataforma (`platform-posts:fetch`, `include=recentPosts`) en 10 minutos. Espera lo que indique `Retry-After`.",
         "storage_failed": "`500` — el archivo se descargó pero no se pudo guardar. Reinténtalo.",
         "invalid_name": "`400` — el `name` del espacio falta, está vacío o pasa de 60 caracteres.",
         "invalid_website": "`400` — `website` no es una URL https.",
@@ -9887,8 +9899,10 @@
         "workspaces": "Tus espacios de trabajo y sus ids.",
         "platforms": "Qué acepta cada plataforma: límites, medios, topes y ajustes.",
         "account": "Una cuenta, sus ajustes de publicación y sus tableros de Pinterest.",
+        "platformPosts": "Las publicaciones recientes de una cuenta, leídas de la plataforma.",
         "performance": "Métricas por publicación y por plataforma.",
         "daily": "Interacción por día y por plataforma; o el historial de una publicación.",
+        "usage": "Tu plan y tu posición de cuota.",
         "media": "Tu biblioteca de medios.",
         "mediaUpload": "Añade un archivo a la biblioteca de medios desde un enlace.",
         "mediaDelete": "Quita un archivo de la biblioteca.",
@@ -9951,11 +9965,20 @@
         "settingsBody": "`settings` enumera los campos por publicación que admite una plataforma, con su tipo, opciones y valor por defecto. `dailyPostCap` son publicaciones por cuenta en cualquier ventana de 24 horas, en los planes gratuito y de pago."
       },
       "account": {
-        "subtitle": "Una cuenta conectada, los ajustes que admite una publicación en ella y, en Pinterest, sus tableros.",
-        "description": "GET /api/v1/accounts/{id}: una cuenta conectada con el estado de su token, sus ajustes de publicación y sus tableros de Pinterest.",
+        "subtitle": "Una cuenta conectada, los ajustes que admite una publicación en ella, su límite diario y, en Pinterest, sus tableros.",
+        "description": "GET /api/v1/accounts/{id}: una cuenta conectada con el estado de su token, sus ajustes de publicación, su límite diario y sus tableros de Pinterest; si se pide, sus publicaciones recientes y sus mejores horas.",
         "body": "La cuenta tal como la lista `GET /api/v1/accounts`, más `settings`, los campos por publicación que admite su plataforma. Requiere el permiso `read`.",
         "boardsBody": "En Pinterest, `boards` es la lista de tableros de la cuenta en este momento. Un pin va a un tablero, y de aquí sale su id. Si Pinterest rechaza la consulta, `boards` es null y `boardsError` dice por qué; `reconnect: true` significa que hay que volver a conectar la cuenta en Antwork.",
-        "notFoundBody": "Una cuenta que no existe o no es tuya responde `404` con `account_not_found`."
+        "notFoundBody": "Una cuenta que no existe o no es tuya responde `404` con `account_not_found`.",
+        "capBody": "`dailyPostCap` es cuántas publicaciones puede hacer esta cuenta en cualquier periodo de 24 horas con tu plan, y cuántas ha publicado en las últimas 24: `limit`, `publishedLast24h` y `remaining`. Es el límite que aplican `publish` y `schedule` (`daily_cap_reached`). Las cifras por plataforma están en `GET /api/v1/platforms`.",
+        "includeBody": "`include=recentPosts` añade hasta {count} publicaciones de la cuenta con sus métricas, la misma lista que la herramienta MCP `get_post_context` da a una IA como la voz de la cuenta. Se leen de la plataforma (las lecturas de X se guardan una semana), así que cuentan para el límite de lecturas de plataforma, 10 por clave cada 10 minutos. Un perfil personal de LinkedIn no se puede leer, así que sus publicaciones son las publicadas con Antwork. `include=bestTimes` añade las horas sugeridas que muestra el editor. Combínalos con una coma."
+      },
+      "platformPosts": {
+        "subtitle": "Lo que una cuenta ha publicado en la plataforma, con Antwork o no, con métricas y enlaces.",
+        "description": "POST /api/v1/accounts/{id}/platform-posts:fetch: las publicaciones recientes de una cuenta leídas de LinkedIn, X, Instagram, Facebook, Threads, YouTube, Pinterest o Bluesky, con métricas y enlaces permanentes.",
+        "body": "La misma lectura que la herramienta MCP `fetch_platform_posts`, para una cuenta. `maxPosts` va de 1 a {max}, {default} por defecto. Requiere el permiso `read`.",
+        "costBody": "Es un POST porque no es gratis: cada llamada gasta la cuota de API de la cuenta en la plataforma, y X cobra por publicación devuelta. Las lecturas de X se guardan una semana y se sirven desde ahí. Cada clave puede hacer {limit} de estas lecturas cada 10 minutos (`429 platform_read_rate_limited`), además de los límites generales.",
+        "unsupportedBody": "LinkedIn no deja que un perfil personal liste sus propias publicaciones, así que uno responde `200` con `unsupported: true`, el motivo y ninguna publicación, sin leer nada. Una cuenta desconectada responde `409 account_inactive`; una cuyo token la plataforma ya no acepta, `409 token_invalid`."
       },
       "performance": {
         "subtitle": "Cómo les fue a tus publicaciones: métricas acumuladas por publicación y totales por plataforma.",
@@ -9972,6 +9995,12 @@
         "followersBody": "`followers` es una segunda tabla, una fila por fecha y cuenta: el número (null, nunca 0, cuando no se pudo leer, con `unavailableReason`), `dailyChange` frente al día contado anterior de la cuenta, y `approximate` donde la plataforma redondea (YouTube).",
         "postBody": "Con `postId`, una sola publicación: columnas `cumulative*` y `daily*` para cada contador, por plataforma. Sin `days`, todo su historial. Un `spanDays` mayor que 1 significa que el valor diario cubre varios días desde la lectura anterior; `unreadableFields` se arrastraron de una lectura anterior.",
         "freshnessBody": "Las métricas se actualizan cada seis horas y el resumen diario se calcula una vez al día, así que la última fila suele ser la de ayer. Un `message` que dice que aún no hay datos diarios es la respuesta para cualquier `days`."
+      },
+      "usage": {
+        "subtitle": "Tu plan y cuánto has usado: publicaciones de este ciclo y espacios de trabajo.",
+        "description": "GET /api/v1/usage: el plan del propietario de la clave, las publicaciones comprometidas este ciclo de facturación frente a su límite, y los espacios de trabajo.",
+        "body": "Las mismas cifras que devuelve la herramienta MCP `list_workspaces`, de las funciones que las aplican. Requiere el permiso `read`.",
+        "unlimitedBody": "`unlimited: true` significa que el plan no tiene límite en ese recuento: no se cuenta nada, `used` es 0 y `limit` y `remaining` son null. `usageUnavailable: true` significa que esta vez no se pudo contar, así que `used` es desconocido, no cero. El límite diario de cada cuenta está en `GET /api/v1/accounts/{id}`."
       },
       "media": {
         "subtitle": "La biblioteca de medios de tu espacio, de lo más reciente a lo más antiguo, página a página.",
@@ -10012,6 +10041,7 @@
         "fields": {
           "text": "El texto nuevo. Los hashtags que ya incluya se mantienen.",
           "hashtags": "Se añaden al texto donde la plataforma los publica, como al crear; YouTube los guarda como etiquetas del vídeo.",
+          "goal": "Un objetivo con el que etiquetar la publicación, como Educate, Engage, Promote o Entertain. Toda lectura de la publicación lo devuelve como `goal`.",
           "accountId": "Mueve la publicación a otra cuenta de su espacio de trabajo. Su plataforma cambia con ella y `options` se valida contra la nueva.",
           "options": "Los ajustes de plataforma de la publicación, sin clave de plataforma (`{\"privacyStatus\": \"unlisted\"}`; en Pinterest `{\"boardId\": \"...\"}`). Un ajuste con `null` se elimina, y `\"options\": null` los elimina todos. Los de TikTok los elige el propietario (`tiktok_settings_need_the_creator`).",
           "newBoardName": "Pinterest: crea un tablero con este nombre en la cuenta y fija el pin en él, como Crear tablero en el editor. Se crea solo cuando todo lo demás ha pasado; `pinterest_board_create_failed` si Pinterest lo rechaza.",

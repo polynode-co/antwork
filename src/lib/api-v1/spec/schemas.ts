@@ -40,6 +40,7 @@ export const schemas: { [name: string]: JsonSchema } = {
       accountId: { type: ['string', 'null'] },
       platform: { type: ['string', 'null'] },
       campaignId: { type: ['string', 'null'] },
+      goal: { type: ['string', 'null'], description: 'The goal the post is tagged with (Educate, Promote, …).' },
       status: { type: 'string', enum: ['draft', 'scheduled', 'published', 'failed'] },
       text: { type: 'string' },
       mediaUrls: { type: 'array', items: { type: 'string' } },
@@ -87,6 +88,7 @@ export const schemas: { [name: string]: JsonSchema } = {
     properties: {
       accountId: { type: 'string', description: 'An account id from GET /accounts. Named twice, two variants.' },
       text: { type: 'string' },
+      goal: { type: 'string', description: 'A goal to tag the post with, e.g. Educate, Engage, Promote, Entertain.' },
       hashtags: { type: 'array', items: { type: 'string' }, description: 'Added to the text where the platform publishes them.' },
       userTags: {
         type: 'array',
@@ -145,6 +147,7 @@ export const schemas: { [name: string]: JsonSchema } = {
     properties: {
       text: { type: 'string', description: 'The new text. Hashtags already in it stay.' },
       hashtags: { type: 'array', items: { type: 'string' }, description: 'Added to the text where the platform publishes them (YouTube keeps them as tags).' },
+      goal: { type: 'string', description: 'A goal to tag the post with, e.g. Educate, Engage, Promote, Entertain.' },
       accountId: { type: 'string', description: 'Move the post to this account; its platform follows.' },
       options: {
         type: ['object', 'null'],
@@ -256,9 +259,93 @@ export const schemas: { [name: string]: JsonSchema } = {
           },
           boardsError: { type: 'string' },
           reconnect: { type: 'boolean' },
+          dailyPostCap: {
+            type: ['object', 'null'],
+            description: "Posts this account may publish per rolling 24 hours on the owner's plan, and what is left. `publishedLast24h` and `remaining` are absent when the count could not be read.",
+            properties: {
+              limit: { type: 'integer' },
+              windowHours: { const: 24 },
+              tier: { type: 'string', enum: ['free', 'paid'] },
+              publishedLast24h: { type: 'integer' },
+              remaining: { type: 'integer' },
+            },
+          },
+          recentPosts: {
+            type: 'array',
+            description: 'With `include=recentPosts`: up to 15 of the account’s posts, its voice, text cut at 600 characters.',
+            items: {
+              type: 'object',
+              properties: { text: { type: 'string' }, publishedAt: { type: ['string', 'null'] }, metrics: { type: 'object' } },
+            },
+          },
+          bestTimes: { type: 'object', description: 'With `include=bestTimes`: the suggested posting times the composer shows.' },
         },
       },
     ],
+  },
+  PlatformPosts: {
+    type: 'object',
+    required: ['object', 'accountId', 'platform', 'posts', 'postCount'],
+    properties: {
+      object: { const: 'platform_posts' },
+      accountId: { type: 'string' },
+      workspaceId: { type: 'string' },
+      platform: { type: 'string' },
+      accountName: { type: 'string' },
+      accountHandle: { type: 'string' },
+      unsupported: { const: true, description: 'This account cannot be read back (a LinkedIn personal profile).' },
+      unsupportedReason: { type: 'string' },
+      posts: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            text: { type: 'string' },
+            publishedAt: { type: ['string', 'null'] },
+            engagementMetrics: { type: ['object', 'null'] },
+            mediaType: { type: ['string', 'null'] },
+            permalink: { type: ['string', 'null'] },
+          },
+        },
+      },
+      postCount: { type: 'integer' },
+    },
+  },
+  PlatformPostsFetch: {
+    type: 'object',
+    additionalProperties: false,
+    properties: { maxPosts: { type: 'integer', minimum: 1, maximum: 25, default: 10 } },
+  },
+  Usage: {
+    type: 'object',
+    required: ['object', 'plan', 'posts', 'workspaces'],
+    properties: {
+      object: { const: 'usage' },
+      plan: { type: 'string' },
+      posts: {
+        type: 'object',
+        description: 'Posts committed this billing cycle. With `unlimited: true` nothing is counted: `used` is 0, `limit` and `remaining` null.',
+        properties: {
+          used: { type: 'integer' },
+          limit: { type: ['integer', 'null'] },
+          remaining: { type: ['integer', 'null'] },
+          unlimited: { type: 'boolean' },
+          cycleStart: { type: 'string', format: 'date-time' },
+          cycleEnd: { type: 'string', format: 'date-time' },
+          usageUnavailable: { const: true, description: 'The count could not be taken; `used` is unknown.' },
+        },
+      },
+      workspaces: {
+        type: 'object',
+        properties: {
+          used: { type: 'integer' },
+          limit: { type: ['integer', 'null'] },
+          remaining: { type: ['integer', 'null'] },
+          unlimited: { type: 'boolean' },
+        },
+      },
+    },
   },
   Workspace: {
     type: 'object',
