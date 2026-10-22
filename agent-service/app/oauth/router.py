@@ -36,6 +36,7 @@ from app.oauth.storage import (
     get_client,
     has_live_grant,
     revoke_refresh_token,
+    rotate_refresh_token,
     set_auth_request_user,
     store_refresh_token,
     verify_refresh_token_detailed,
@@ -296,6 +297,21 @@ async def oauth_callback(body: CallbackRequest, authorization: str | None = Head
 # Token: POST /oauth/token
 # ---------------------------------------------------------------------------
 
+class OAuthTokenError(HTTPException):
+    """A token-endpoint refusal in the RFC 6749 §5.2 shape.
+
+    FastAPI renders a plain HTTPException as `{"detail": ...}`, which carries no
+    `error` code. A client cannot tell a dead grant from a transient fault in
+    that body, so Codex kept retrying a refused refresh token for days
+    (openai/codex#39054) instead of asking the user to sign in again.
+    `invalid_grant` is the code clients act on.
+    """
+
+    def __init__(self, error: str, description: str, status_code: int = 400):
+        super().__init__(status_code, description)
+        self.error = error
+
+
 class TokenRequest(BaseModel):
     grant_type: str
     code: str | None = None
@@ -323,12 +339,21 @@ async def oauth_token(request: Request):
         data = await request.json()
         body = TokenRequest(**data)
 
-    if body.grant_type == "authorization_code":
-        return _handle_authorization_code(body)
-    elif body.grant_type == "refresh_token":
-        return _handle_refresh_token(body)
-    else:
-        raise HTTPException(400, "Unsupported grant_type")
+    try:
+        if body.grant_type == "authorization_code":
+            return _handle_authorization_code(body)
+        elif body.grant_type == "refresh_token":
+            return _handle_refresh_token(body)
+        else:
+            raise OAuthTokenError("unsupported_grant_type", "Unsupported grant_type")
+    except OAuthTokenError as exc:
+        # error-reporting: log-only — a refused grant is an answer to the client;
+        # the refresh path already counted it as `ai_client_reconnect_required`.
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": exc.error, "error_description": exc.detail},
+            headers={"Cache-Control": "no-store"},
+        )
 
 
 def _handle_authorization_code(body: TokenRequest) -> dict:
@@ -525,7 +550,7 @@ def _is_user_disabled(user_id: str) -> bool:
 def _handle_refresh_token(body: TokenRequest) -> dict:
     """Rotate refresh token and issue new access token."""
     if not body.refresh_token:
-        raise HTTPException(400, "refresh_token is required")
+        raise OAuthTokenError("invalid_request", "refresh_token is required")
 
     try:
         verification = verify_refresh_token_detailed(body.refresh_token)
@@ -551,13 +576,10 @@ def _handle_refresh_token(body: TokenRequest) -> dict:
                     "client_id": verification.client_id or body.client_id,
                 },
             )
-        raise HTTPException(400, "Invalid or expired refresh token")
+        raise OAuthTokenError("invalid_grant", "Invalid or expired refresh token")
 
     token_data = verification.data
     assert token_data is not None  # `verification.ok` is exactly this check
-
-    # Revoke old refresh token (rotation)
-    revoke_refresh_token(body.refresh_token)
 
     user_id = token_data["user_id"]
 
@@ -565,18 +587,25 @@ def _handle_refresh_token(body: TokenRequest) -> dict:
     # account stopped the web app but left every MCP grant refreshing for 30
     # days, and blocking one would take deleting its refresh tokens by hand. The old token is
     # revoked here, so the client is sent back
-    # by hand. The old token is already revoked above, so the client is sent
-    # back through consent, where a disabled user cannot sign in.
+    # through consent, where a disabled user cannot sign in.
     if _is_user_disabled(user_id):
         logger.warning("[OAuth] Refresh refused: user %s is disabled", user_id)
-        raise HTTPException(400, "Invalid or expired refresh token")
+        revoke_refresh_token(body.refresh_token)
+        raise OAuthTokenError("invalid_grant", "Invalid or expired refresh token")
     client_id = token_data["client_id"]
     scope = token_data["scope"]
 
-    # Issue new tokens
+    # Issue new tokens, then rotate the old one into the new one. The link is
+    # what lets a later reuse of the old token tell "the client never got the
+    # new one" from "two parties hold this grant" (storage.verify_refresh_token_detailed).
     access_token = create_access_token(user_id, scope, client_id)
     new_refresh_token = secrets.token_urlsafe(48)
     store_refresh_token(new_refresh_token, user_id, client_id, scope)
+    rotate_refresh_token(
+        body.refresh_token,
+        new_refresh_token,
+        replaces_successor=verification.replaces_successor,
+    )
 
     return {
         "access_token": access_token,

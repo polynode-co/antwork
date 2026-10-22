@@ -298,7 +298,7 @@ class TestRefreshRejectionIsCounted:
                 data={"user_id": "uid-1", "client_id": "mcp_abc", "scope": "read write"}
             ),
         )
-        monkeypatch.setattr(router, "revoke_refresh_token", lambda _token: True)
+        monkeypatch.setattr(router, "rotate_refresh_token", lambda *a, **k: None)
         monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: None)
         monkeypatch.setattr(router, "_is_user_disabled", lambda _uid: False)
 
@@ -324,6 +324,7 @@ class TestDisabledUserCannotRefresh:
             ),
         )
         monkeypatch.setattr(router, "revoke_refresh_token", lambda t: revoked.append(t) or True)
+        monkeypatch.setattr(router, "rotate_refresh_token", lambda *a, **k: None)
         monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: stored.append(a))
         return revoked, stored
 
