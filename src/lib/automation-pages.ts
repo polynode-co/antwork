@@ -93,7 +93,7 @@ export function clientFromSlug(slug: string): string | null {
 
 /**
  * Which client can drive which platform. The full cross product, and true:
- * every one of these clients really can post to every one of these eight
+ * every one of these clients really can post to every one of these nine
  * platforms through the MCP server, because the platforms are Antwork's side of
  * it. Hermes Agent and Grok (both added 2026-10-21) have a hub and no leaf pages.
  *
@@ -116,6 +116,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-desktop', platform: 'youtube' },
   { client: 'claude-desktop', platform: 'facebook' },
   { client: 'claude-desktop', platform: 'pinterest' },
+  { client: 'claude-desktop', platform: 'bluesky' },
   { client: 'chatgpt', platform: 'linkedin' },
   { client: 'chatgpt', platform: 'x' },
   { client: 'chatgpt', platform: 'instagram' },
@@ -124,6 +125,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'chatgpt', platform: 'youtube' },
   { client: 'chatgpt', platform: 'facebook' },
   { client: 'chatgpt', platform: 'pinterest' },
+  { client: 'chatgpt', platform: 'bluesky' },
   { client: 'claude-code', platform: 'linkedin' },
   { client: 'claude-code', platform: 'x' },
   { client: 'claude-code', platform: 'instagram' },
@@ -132,6 +134,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-code', platform: 'youtube' },
   { client: 'claude-code', platform: 'facebook' },
   { client: 'claude-code', platform: 'pinterest' },
+  { client: 'claude-code', platform: 'bluesky' },
   { client: 'openclaw', platform: 'linkedin' },
   { client: 'openclaw', platform: 'x' },
   { client: 'openclaw', platform: 'instagram' },
@@ -140,6 +143,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'openclaw', platform: 'youtube' },
   { client: 'openclaw', platform: 'facebook' },
   { client: 'openclaw', platform: 'pinterest' },
+  { client: 'openclaw', platform: 'bluesky' },
   { client: 'cursor', platform: 'linkedin' },
   { client: 'cursor', platform: 'x' },
   { client: 'cursor', platform: 'instagram' },
@@ -148,6 +152,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'cursor', platform: 'youtube' },
   { client: 'cursor', platform: 'facebook' },
   { client: 'cursor', platform: 'pinterest' },
+  { client: 'cursor', platform: 'bluesky' },
   { client: 'vscode', platform: 'linkedin' },
   { client: 'vscode', platform: 'x' },
   { client: 'vscode', platform: 'instagram' },
@@ -156,6 +161,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'vscode', platform: 'youtube' },
   { client: 'vscode', platform: 'facebook' },
   { client: 'vscode', platform: 'pinterest' },
+  { client: 'vscode', platform: 'bluesky' },
   { client: 'codex', platform: 'linkedin' },
   { client: 'codex', platform: 'x' },
   { client: 'codex', platform: 'instagram' },
@@ -164,6 +170,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'codex', platform: 'youtube' },
   { client: 'codex', platform: 'facebook' },
   { client: 'codex', platform: 'pinterest' },
+  { client: 'codex', platform: 'bluesky' },
   { client: 'gemini-cli', platform: 'linkedin' },
   { client: 'gemini-cli', platform: 'x' },
   { client: 'gemini-cli', platform: 'instagram' },
@@ -172,6 +179,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'gemini-cli', platform: 'youtube' },
   { client: 'gemini-cli', platform: 'facebook' },
   { client: 'gemini-cli', platform: 'pinterest' },
+  { client: 'gemini-cli', platform: 'bluesky' },
   { client: 'hermes', platform: 'linkedin' },
   { client: 'hermes', platform: 'x' },
   { client: 'hermes', platform: 'instagram' },
@@ -180,6 +188,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'hermes', platform: 'youtube' },
   { client: 'hermes', platform: 'facebook' },
   { client: 'hermes', platform: 'pinterest' },
+  { client: 'hermes', platform: 'bluesky' },
   { client: 'grok', platform: 'linkedin' },
   { client: 'grok', platform: 'x' },
   { client: 'grok', platform: 'instagram' },
@@ -188,6 +197,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok', platform: 'youtube' },
   { client: 'grok', platform: 'facebook' },
   { client: 'grok', platform: 'pinterest' },
+  { client: 'grok', platform: 'bluesky' },
   { client: 'muse', platform: 'linkedin' },
   { client: 'muse', platform: 'x' },
   { client: 'muse', platform: 'instagram' },
@@ -196,6 +206,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'muse', platform: 'youtube' },
   { client: 'muse', platform: 'facebook' },
   { client: 'muse', platform: 'pinterest' },
+  { client: 'muse', platform: 'bluesky' },
 ]
 
 /**
@@ -2064,6 +2075,64 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
     },
   },
+  bluesky: {
+    en: {
+      lede: 'Bluesky is the only platform here that counts characters the way people see them, and the only one Antwork connects with an app password.',
+      only: [
+        {
+          title: 'Three hundred, counted as you see them',
+          body: 'Bluesky counts graphemes, so an emoji or an accented letter is one character, not two or four. The agent writes to 300 of those, a little more room than X and far less than anywhere else here.',
+        },
+        {
+          title: 'An app password, not a sign-in screen',
+          body: 'You make an app password in Bluesky (Settings, Privacy and security, App passwords) and paste it into Antwork once. Antwork keeps only the session Bluesky issues, never the password, and revoking it in Bluesky disconnects Antwork.',
+        },
+        {
+          title: 'Video needs a confirmed email',
+          body: 'One video per post, up to 100 MB and 3 minutes, the smallest video allowance of any platform here. Bluesky refuses video from an account whose email is not confirmed, so confirm it before the first one.',
+        },
+        {
+          title: 'No view counts',
+          body: 'Bluesky does not report views or impressions to anyone. Antwork reads likes, reposts, replies and quotes, so the agent judges a post by how people answered it rather than how many saw it.',
+        },
+      ],
+      card: { who: 'Your account, via an app password', posts: 'Up to 4 images or 1 video' },
+      prompts: [
+        'Turn this LinkedIn post into a Bluesky post under 300 characters.',
+        'Post this screenshot to Bluesky with a one-line caption.',
+        'Schedule a Bluesky post about our launch for tomorrow at 9.',
+        'Which of my Bluesky posts got the most replies?',
+      ],
+    },
+    es: {
+      lede: 'Bluesky es la única plataforma de aquí que cuenta los caracteres tal como se ven, y la única que Antwork conecta con una contraseña de aplicación.',
+      only: [
+        {
+          title: 'Trescientos, contados como se ven',
+          body: 'Bluesky cuenta grafemas, así que un emoji o una letra con tilde es un carácter, no dos ni cuatro. El agente escribe hasta 300 de esos, algo más de margen que X y mucho menos que en el resto.',
+        },
+        {
+          title: 'Una contraseña de aplicación, no una pantalla de acceso',
+          body: 'Creas una contraseña de aplicación en Bluesky (Ajustes, Privacidad y seguridad, Contraseñas de aplicación) y la pegas una vez en Antwork. Antwork solo guarda la sesión que emite Bluesky, nunca la contraseña, y si la revocas en Bluesky, Antwork se desconecta.',
+        },
+        {
+          title: 'El vídeo pide un email confirmado',
+          body: 'Un vídeo por publicación, de hasta 100 MB y 3 minutos, el menor margen de vídeo de todas las plataformas de aquí. Bluesky rechaza vídeos de una cuenta sin el email confirmado, así que confírmalo antes del primero.',
+        },
+        {
+          title: 'Sin recuento de vistas',
+          body: 'Bluesky no da vistas ni impresiones a nadie. Antwork lee me gusta, reposts, respuestas y citas, así que el agente valora una publicación por cómo respondió la gente y no por cuántos la vieron.',
+        },
+      ],
+      card: { who: 'Tu cuenta, con contraseña de aplicación', posts: 'Hasta 4 imágenes o 1 vídeo' },
+      prompts: [
+        'Convierte esta publicación de LinkedIn en una de Bluesky de menos de 300 caracteres.',
+        'Publica esta captura en Bluesky con una línea de texto.',
+        'Programa una publicación de Bluesky sobre el lanzamiento para mañana a las 9.',
+        '¿Cuál de mis publicaciones de Bluesky tuvo más respuestas?',
+      ],
+    },
+  },
 }
 
 /* -------------------------------------------------------------------------- */
@@ -3154,7 +3223,10 @@ export function automationPlatformsForClient(client: string): AutomationPlatform
     displayName: getPlatformFacts(pair.platform).displayName,
     href: hasAutomationLeafPage(client, pair.platform)
       ? `/automate/${automationSlug(client)}/${pair.platform}`
-      : `/socials/${pair.platform}`,
+      : getPlatformConfig(pair.platform)
+        ? `/socials/${pair.platform}`
+        : // No /socials page (Bluesky): its rules section on /docs/platforms.
+          `/docs/platforms#${pair.platform}`,
   }))
 }
 

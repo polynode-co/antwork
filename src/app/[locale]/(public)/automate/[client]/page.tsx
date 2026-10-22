@@ -285,7 +285,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {/* Routing is the hub's real job: each card goes to the pair's guide
           where one exists, otherwise to the platform's rules page. */}
       <Band id="platforms" eyebrow={t.platformsEyebrow} title={t.platformsTitle(c.name)} sub={t.platformsSub}>
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {platformCards.map((p) => (
             <li key={p.platform}>
               <Link

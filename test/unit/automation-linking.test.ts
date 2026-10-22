@@ -207,7 +207,7 @@ describe('/automate link graph', () => {
         expect(links.map((l) => l.href)).toContain(
           hasAutomationLeafPage(client, platform)
             ? `/automate/${automationSlug(client)}/${platform}`
-            : `/socials/${platform}`
+            : networkHref(platform)
         )
       }
     })

@@ -398,13 +398,13 @@ const nextConfig = {
       // which was the point of the cut.
       {
         source:
-          '/automate/:client(claude-code|openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
+          '/automate/:client(claude-code|openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
         source:
-          '/:locale(en|es)/automate/:client(claude-code|openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
+          '/:locale(en|es)/automate/:client(claude-code|openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },
@@ -442,22 +442,22 @@ const nextConfig = {
       // claude and chatgpt each exclude the pairs that keep a page. Redirects
       // run before routing: a pair that gains a leaf MUST leave these groups.
       {
-        source: '/automate/:client(claude|claude-desktop)/:platform(threads|pinterest)',
+        source: '/automate/:client(claude|claude-desktop)/:platform(threads|pinterest|bluesky)',
         destination: '/automate/claude',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/:client(claude|claude-desktop)/:platform(threads|pinterest)',
+        source: '/:locale(en|es)/automate/:client(claude|claude-desktop)/:platform(threads|pinterest|bluesky)',
         destination: '/:locale/automate/claude',
         permanent: true,
       },
       {
-        source: '/automate/chatgpt/:platform(threads|tiktok|youtube|pinterest)',
+        source: '/automate/chatgpt/:platform(threads|tiktok|youtube|pinterest|bluesky)',
         destination: '/automate/chatgpt',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|tiktok|youtube|pinterest)',
+        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|tiktok|youtube|pinterest|bluesky)',
         destination: '/:locale/automate/chatgpt',
         permanent: true,
       },
