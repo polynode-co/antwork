@@ -1,7 +1,7 @@
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { automationSlug, hasAutomationLeafPage } from '@/lib/automation-pages'
-import { fill, type L } from '@/components/socials/socials-content'
+import { SOCIAL_CONTENT, fill, type L } from '@/components/socials/socials-content'
 import { LANDING_V5 } from './landing-v5-content'
 import type { OrbitMarkData } from './network-constellation'
 
@@ -11,7 +11,7 @@ import type { OrbitMarkData } from './network-constellation'
  * members) show the same marks in the same order with the same links.
  */
 
-export const ORBIT_PLATFORMS = ['instagram', 'tiktok', 'facebook', 'linkedin', 'youtube', 'x', 'threads', 'pinterest'] as const
+export const ORBIT_PLATFORMS = ['instagram', 'tiktok', 'facebook', 'linkedin', 'youtube', 'x', 'threads', 'pinterest', 'bluesky'] as const
 export const ORBIT_PLATFORM_NAMES: Record<string, string> = {
   instagram: 'Instagram',
   tiktok: 'TikTok',
@@ -21,6 +21,15 @@ export const ORBIT_PLATFORM_NAMES: Record<string, string> = {
   x: 'X',
   threads: 'Threads',
   pinterest: 'Pinterest',
+  bluesky: 'Bluesky',
+}
+
+/**
+ * Where a network's mark links: its `/socials` page, or, for a network that has
+ * none (Bluesky), its section of the platform reference.
+ */
+export function networkHref(platform: string): string {
+  return platform in SOCIAL_CONTENT ? `/socials/${platform}` : `/docs/platforms#${platform}`
 }
 
 /**
@@ -50,10 +59,10 @@ export function orbitAgents(platform?: string): OrbitMarkData[] {
 }
 
 /**
- * The eight networks, each linking to its `/socials` page.
+ * The networks, each linking to its `/socials` page (or `networkHref`'s fallback).
  *
  * Not used on an agent's own hub: there the platform cards already link the
- * same eight pages with real text, so an orbit only repeated them (removed
+ * same pages with real text, so an orbit only repeated them (removed
  * 2026-10-21).
  */
 export function orbitNetworks(locale: string): OrbitMarkData[] {
@@ -61,7 +70,7 @@ export function orbitNetworks(locale: string): OrbitMarkData[] {
     key: p,
     name: ORBIT_PLATFORM_NAMES[p],
     logo: getPlatformLogo(p) ?? '',
-    href: `/socials/${p}`,
+    href: networkHref(p),
     detail: pick(LANDING_V5.networks.formats[p], locale),
   }))
 }

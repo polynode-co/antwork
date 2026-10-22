@@ -2,7 +2,7 @@
 
 > Social media management driven from the AI assistant you already use. Antwork connects over MCP, so drafting, scheduling and publishing happen in the chat rather than in another dashboard.
 
-Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok and Pinterest. Drafts sound like the account because the model reads that account's own recent posts before writing — there is no brand questionnaire and no stored voice profile to maintain. It is usable from a browser, but the primary surface is an MCP client: Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Gemini CLI or OpenClaw. Available in English and Spanish at [antwork.io](https://antwork.io).
+Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest and Bluesky. Drafts sound like the account because the model reads that account's own recent posts before writing — there is no brand questionnaire and no stored voice profile to maintain. It is usable from a browser, but the primary surface is an MCP client: Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Gemini CLI or OpenClaw. Available in English and Spanish at [antwork.io](https://antwork.io).
 
 ## Product
 
@@ -59,7 +59,7 @@ One person running one brand's or one page's social media with the AI assistant 
 
 ## Platforms
 
-- [All Platforms](https://antwork.io/socials): Manage 8 social media networks from one dashboard
+- [All Platforms](https://antwork.io/socials): Manage 9 social media networks from one dashboard
 - [LinkedIn](https://antwork.io/socials/linkedin): LinkedIn scheduler and content manager
 - [Instagram](https://antwork.io/socials/instagram): Instagram post scheduler with AI
 - [X (Twitter)](https://antwork.io/socials/x): X scheduler and thread manager
@@ -81,7 +81,7 @@ One person running one brand's or one page's social media with the AI assistant 
 ## For developers
 
 - [MCP server reference](https://antwork.io/docs/mcp): Full tool catalogue, OAuth scopes, and setup for any MCP-aware client. The server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE; headless clients can send an API key as the bearer token instead.
-- [Antwork for developers](https://antwork.io/developers): The REST API (LinkedIn and X today) and the MCP server and agent skills (eight networks), with what each platform requires on your own and what Antwork already handles, sourced per platform.
+- [Antwork for developers](https://antwork.io/developers): The REST API (LinkedIn and X today) and the MCP server and agent skills (nine networks), with what each platform requires on your own and what Antwork already handles, sourced per platform.
 - [REST API](https://antwork.io/docs/api): Create, schedule, check, list and delete posts on connected LinkedIn and X accounts from your own server, authenticated with an API key created in account settings.
 - [Antwork CLI](https://antwork.io/docs/cli): `npm install -g antwork` — draft, schedule and publish from a terminal. Signs in through the browser; not usable in CI, because the authorization server has no device-code or client-credentials grant.
 - [Platform specifications](https://antwork.io/docs/platforms): Character limits, media formats, file sizes and duration ceilings per network, read from the same rules file the publishers validate against.

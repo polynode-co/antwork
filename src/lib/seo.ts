@@ -1,6 +1,10 @@
 // SEO configuration and metadata for the application
 
 import { listingProfiles } from "@/lib/distribution/listings"
+import platformRules from "@/lib/platforms/common/platform-rules.json"
+
+/** The networks the home description names after "Instagram, TikTok, YouTube and", from the rules file, so a new platform moves it. */
+const MORE_NETWORKS = Object.keys(platformRules.textLimits).length - 3
 
 export const siteConfig = {
   name: "Antwork",
@@ -20,7 +24,7 @@ export const siteConfig = {
   en: {
     // The category the way searchers and AI answers name it.
     title: "AI Social Media Manager for Claude & ChatGPT | Antwork",
-    description: "Your AI runs your social media: Claude, Claude Code or ChatGPT drafts in your voice and publishes to Instagram, TikTok, YouTube and 5 more. You approve every post.",
+    description: `Your AI runs your social media: Claude, Claude Code or ChatGPT drafts in your voice and publishes to Instagram, TikTok, YouTube and ${MORE_NETWORKS} more. You approve every post.`,
     keywords: [
       "ai social media manager",
       "claude connector for social media",
@@ -47,7 +51,7 @@ export const siteConfig = {
     // Spanish demand is for scheduling, not "IA":
     // "gestor de redes sociales", "programar publicaciones".
     title: "Gestor de redes sociales con IA para Claude y ChatGPT | Antwork",
-    description: "Tu IA lleva tus redes sociales: Claude, Claude Code o ChatGPT prepara publicaciones con tu voz, las programa y las publica en Instagram, TikTok, YouTube y 5 redes más. Tú apruebas cada post.",
+    description: `Tu IA lleva tus redes sociales: Claude, Claude Code o ChatGPT prepara publicaciones con tu voz, las programa y las publica en Instagram, TikTok, YouTube y ${MORE_NETWORKS} redes más. Tú apruebas cada post.`,
     keywords: [
       "gestor de redes sociales",
       "programar publicaciones instagram",

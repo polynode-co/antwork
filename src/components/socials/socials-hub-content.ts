@@ -58,16 +58,16 @@ export const HUB = {
   meta: {
     title: { en: 'Free Social Media Scheduler for ChatGPT & Claude | Antwork', es: 'Programador de redes sociales gratis para ChatGPT y Claude | Antwork' },
     description: {
-      en: 'Schedule posts to LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads and Pinterest from ChatGPT or Claude. A draft per account, you approve each one. Free for {free} accounts.',
-      es: 'Programa posts en LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads y Pinterest desde ChatGPT o Claude. Un borrador por cuenta y tú apruebas cada uno. Gratis para {free} cuentas.',
+      en: 'Schedule posts to LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest and Bluesky from ChatGPT or Claude. A draft per account, you approve each one. Free for {free} accounts.',
+      es: 'Programa posts en LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest y Bluesky desde ChatGPT o Claude. Un borrador por cuenta y tú apruebas cada uno. Gratis para {free} cuentas.',
     },
   },
   crumb: { en: 'Socials', es: 'Redes sociales' },
   pill: { en: 'Social media scheduler', es: 'Programador de redes sociales' },
   h1: { en: 'The free social media scheduler that works inside ChatGPT and Claude.', es: 'El programador de redes sociales gratis que funciona dentro de ChatGPT y Claude.' },
   lede: {
-    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads and Pinterest go out on schedule.',
-    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads y Pinterest salen a su hora.',
+    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest and Bluesky go out on schedule.',
+    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest y Bluesky salen a su hora.',
   },
   chatFrom: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
   chat: {
@@ -78,7 +78,7 @@ export const HUB = {
   boardMeta: { en: '7 posts · 7 accounts', es: '7 posts · 7 cuentas' },
   toast: { en: 'You approved 7 posts', es: 'Has aprobado 7 posts' },
   directory: {
-    kicker: { en: 'Eight platforms', es: 'Ocho plataformas' },
+    kicker: { en: 'Platform pages', es: 'Páginas por plataforma' },
     title: { en: 'Pick where you post.', es: 'Elige dónde publicas.' },
     body: {
       en: 'Every platform has its own page: what you can schedule there, how it works from your AI, and the questions people ask before they connect.',
@@ -86,7 +86,7 @@ export const HUB = {
     },
   },
   problem: {
-    statement: { en: 'Eight apps, eight upload screens, and one of you.', es: 'Ocho apps, ocho pantallas de subida y una sola persona.' },
+    statement: { en: 'Nine apps, nine upload screens, and one of you.', es: 'Nueve apps, nueve pantallas de subida y una sola persona.' },
     lines: [
       { en: 'The same launch, rewritten by hand for every network.', es: 'El mismo lanzamiento, reescrito a mano para cada red.' },
       { en: 'Copying drafts out of ChatGPT, one tab at a time.', es: 'Copiar borradores de ChatGPT, pestaña a pestaña.' },
@@ -201,8 +201,8 @@ export const HUB = {
     {
       q: { en: 'Is there a free social media scheduler?', es: '¿Hay algún programador de redes sociales gratis?' },
       a: {
-        en: 'Antwork is free for {free} connected accounts on any of its eight platforms, with no monthly post cap and no card. Each extra account is ${price} a month. Most networks also have a free scheduler of their own, one platform at a time.',
-        es: 'Antwork es gratis para {free} cuentas conectadas en cualquiera de sus ocho plataformas, sin tope mensual de posts y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes. La mayoría de redes tienen además su propio programador gratis, de una en una.',
+        en: 'Antwork is free for {free} connected accounts on any of its nine platforms, with no monthly post cap and no card. Each extra account is ${price} a month. Most networks also have a free scheduler of their own, one platform at a time.',
+        es: 'Antwork es gratis para {free} cuentas conectadas en cualquiera de sus nueve plataformas, sin tope mensual de posts y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes. La mayoría de redes tienen además su propio programador gratis, de una en una.',
       },
     },
     {

@@ -18,7 +18,7 @@ import { orbitAgents, orbitCopy, orbitNetworks } from '@/components/landing/v5/c
 /**
  * The `/socials` hub, as designed in antwork.pen ("Page - Socials (hub) v3").
  * The same arc and section shapes as the platform pages, with a directory of
- * the eight platforms under the hero, because routing a reader to the right
+ * the platform pages under the hero, because routing a reader to the right
  * platform page is the hub's first job.
  *
  * A server component, like the platform template it borrows its pieces from.
@@ -37,7 +37,7 @@ interface SocialsHubPageProps {
 export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
   const es = locale === 'es'
   const t = (l: L) => fill(es ? l.es : l.en, vars)
-  // The landing's orbit, whole: Antwork, the agents, the eight networks.
+  // The landing's orbit, whole: Antwork, the agents, the networks.
   const orbit = orbitCopy(locale)
   const orbitInner = orbitAgents()
 

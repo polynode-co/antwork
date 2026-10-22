@@ -13,7 +13,7 @@ tldr:
   - "Sí, Buffer tiene un servidor MCP oficial, en mcp.buffer.com/mcp. Claude y ChatGPT se conectan con una aprobación OAuth de un clic desde la página de integraciones de Buffer, y Buffer dice que el acceso MCP está incluido en todos los planes, también el gratuito."
   - "Con él, tu IA puede crear, programar, editar y borrar publicaciones, guardar ideas, gestionar plantillas y leer métricas, en las 12 redes que soporta Buffer."
   - "Antwork también es un servidor MCP, hecho solo para eso: tu IA lee las publicaciones recientes de cada cuenta antes de redactar, envía una campaña a varias cuentas con un texto distinto para cada una y enseña cada borrador en el chat con un enlace para abrirlo en Antwork."
-  - "Buffer es mejor opción si publicas en Bluesky, Mastodon, Substack o Google Business Profile, si necesitas bandeja de comentarios o si tu equipo quiere además una app de programación pulida. Antwork es mejor si trabajas en el chat y publicas mucho en pocas cuentas: 2 cuentas gratis sin tope mensual de publicaciones y después 5 $ al mes cada una."
+  - "Buffer es mejor opción si publicas en Mastodon, Substack o Google Business Profile, si necesitas bandeja de comentarios o si tu equipo quiere además una app de programación pulida. Antwork es mejor si trabajas en el chat y publicas mucho en pocas cuentas: 2 cuentas gratis sin tope mensual de publicaciones y después 5 $ al mes cada una."
   - "Cada dato de Buffer enlaza a su propia web, verificado por última vez el 21 de octubre de 2026."
 faqs:
   - question: "¿Tiene Buffer un servidor MCP?"
@@ -47,7 +47,7 @@ Lo que hace el MCP de Buffer sale de tres páginas de Buffer: la [página del MC
 | :--- | :--- | :--- |
 | **Servidor** | Oficial, remoto: `https://mcp.buffer.com/mcp` | Oficial, remoto: `https://api.antwork.io/mcp` |
 | **Acceso** | OAuth ("Approve access") para Claude, ChatGPT, Cursor, Perplexity y otros, desde la página Apps & Integrations de Buffer. Otros clientes usan una clave de API como cabecera Bearer; Buffer advierte que la clave cubre toda la cuenta, sin acotar por organización | OAuth. Pegas la URL en tu app de IA e inicias sesión en Antwork. Ninguna clave de API en todo el proceso |
-| **Redes** | 12: Instagram, Facebook, TikTok, LinkedIn, X, YouTube, Threads, Pinterest, Google Business Profile, Bluesky, Mastodon, Substack | 8: LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest |
+| **Redes** | 12: Instagram, Facebook, TikTok, LinkedIn, X, YouTube, Threads, Pinterest, Google Business Profile, Bluesky, Mastodon, Substack | 9: LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest, Bluesky |
 | **Redacción** | Tu IA escribe el texto; puede listar tus publicaciones recientes con métricas si se lo pides. Buffer incluye además un prompt `review_weekly_posts` | Antes de redactar, una llamada le da a tu IA hasta 15 de las publicaciones más recientes de la cuenta con su engagement, así que los borradores parten de cómo escribe ya esa cuenta |
 | **Varias cuentas a la vez** | `create_post` publica en un canal por llamada | Una campaña crea una publicación por cuenta, cada una con su texto, y las programa o publica juntas |
 | **Programación** | Crear, programar, publicar ya, editar, borrar; gestionar la cola; ideas y plantillas | Redactar, programar, publicar ya, editar, borrar; cada borrador se enseña en el chat con un enlace al editor de Antwork |
@@ -59,7 +59,7 @@ Lo que hace el MCP de Buffer sale de tres páginas de Buffer: la [página del MC
 
 ### Cuándo es mejor el MCP de Buffer
 
-- **Publicas en Bluesky, Mastodon, Substack o Google Business Profile.** Antwork no.
+- **Publicas en Mastodon, Substack o Google Business Profile.** Antwork no.
 - **Tu equipo ya trabaja en Buffer.** Su MCP mueve la misma cola, ideas, plantillas y aprobaciones que tu equipo ve en la app, y el plan Team tiene niveles de acceso y flujos de aprobación.
 - **Necesitas una bandeja de comentarios.** Antwork no tiene.
 - **Quieres control a nivel de GraphQL.** El MCP de Buffer expone consultas GraphQL (solo lectura) y mutaciones (escritura) sobre su API.
@@ -128,7 +128,7 @@ Los canales de cada cliente se suman a la factura de Buffer. Antwork da a cada c
 - **Campañas en varias cuentas** con un texto distinto para cada una.
 
 ### Contras de Antwork
-- **8 redes**: sin Bluesky, Mastodon, Substack ni Google Business Profile.
+- **9 redes**: sin Mastodon, Substack ni Google Business Profile.
 - **Sin bandeja de comunidad** para responder comentarios.
 - **Sin herramienta link-in-bio** como Start Page de Buffer.
 - **Producto más joven**, menos maduro que los 15 años del programador de Buffer.
@@ -153,7 +153,7 @@ Los canales de cada cliente se suman a la factura de Buffer. Antwork da a cada c
 - Llevas una agencia y lanzas campañas en muchas cuentas.
 
 **Elige Buffer si:**
-- Publicas en Bluesky, Mastodon, Substack o Google Business Profile.
+- Publicas en Mastodon, Substack o Google Business Profile.
 - Tu equipo ya trabaja en Buffer y quieres que la IA mueva esa misma cola.
 - Necesitas bandeja de comunidad o una herramienta link-in-bio.
 - Quieres primero una app de programación pulida y el MCP como extra.

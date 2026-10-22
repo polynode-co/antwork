@@ -12,7 +12,7 @@ competitorLogo: "/compare/logos/metricool.jpg"
 tldr:
   - "Metricool has an official remote MCP server at ai.metricool.com/mcp. It is listed in Claude's connector directory, marked Anthropic verified, and in ChatGPT's Apps, signs in with OAuth, and Metricool says it works on any plan, Free included."
   - "Through it your AI can read brand analytics, ad-account analytics and your posts per network, schedule posts at a set time or at Metricool's recommended best time, and edit or send posts for review."
-  - "Metricool is genuinely stronger for analytics, competitor research and ads reporting, and covers Bluesky and Twitch. Antwork is narrower: drafting from each account's own recent posts, per-account campaigns and drafts you review in the chat."
+  - "Metricool is genuinely stronger for analytics, competitor research and ads reporting, and covers Twitch and Google Business Profile. Antwork is narrower: drafting from each account's own recent posts, per-account campaigns and drafts you review in the chat."
   - "Metricool prices by number of brands, from €16 a month for 5 brands billed yearly (€20 monthly). Antwork bills per connected account: first 2 free, then $5 a month each."
   - "Every Metricool fact below links to Metricool's own page, last verified on 21 October 2026."
 faqs:
@@ -47,7 +47,7 @@ Metricool's side comes from its help center: [FAQs about the Metricool MCP](http
 | :--- | :--- | :--- |
 | **Server** | Official, remote: `https://ai.metricool.com/mcp`. Also a local open-source package, `mcp-metricool`, run with `uvx` | Official, remote: `https://api.antwork.io/mcp` |
 | **Sign-in** | OAuth: sign in to Metricool and grant access. The local package uses a Metricool API token and user ID; n8n uses an API key header | OAuth. You paste the URL into your AI app and sign in to Antwork. No API key |
-| **Platforms** | Instagram, TikTok, LinkedIn, Facebook, X, YouTube, Pinterest, Threads, Bluesky, Twitch, plus Meta, Google and TikTok Ads (analytics only) | LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube, Pinterest. No ads |
+| **Platforms** | Instagram, TikTok, LinkedIn, Facebook, X, YouTube, Pinterest, Threads, Bluesky, Twitch, plus Meta, Google and TikTok Ads (analytics only) | LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube, Pinterest, Bluesky. No ads |
 | **Drafting** | Your AI writes; it can read your posts per network and, in the local package, competitors' posts | Before drafting, one call hands your AI up to 15 of the account's most recent posts with their engagement, so drafts start from how that account already writes |
 | **Scheduling** | Schedule at a date and time or at "the best time to post recommended by Metricool"; create posts for review or send them for review; edit scheduled posts | Draft, schedule, publish now, edit, delete. One campaign writes a separate post per account, each with its own text. Each draft is shown in the chat with a link to Antwork's composer |
 | **Analytics** | Brand analytics, ad-account analytics, best times to post; competitor tools in the local package | Per-post engagement and engagement history, read back into the chat |
@@ -62,12 +62,12 @@ Metricool's side comes from its help center: [FAQs about the Metricool MCP](http
 - **Analytics and reporting.** Ask Claude how your brands performed last month, across networks and ad accounts, and Metricool has the data. Antwork only knows the posts it published.
 - **Competitor research.** Metricool tracks competitor profiles (5 on Free, up to 100 on paid plans) and its open-source package exposes competitor posts to your AI.
 - **Ads reporting.** Meta, Google and TikTok Ads analytics are in the same connection. Antwork has none.
-- **Bluesky and Twitch.** Antwork does not publish there.
+- **Twitch and Google Business Profile.** Antwork does not publish there.
 
 ### Where Antwork is the better choice
 
 - **Drafts that sound like the account.** Your AI reads each account's recent posts and their engagement before writing, every time.
-- **LinkedIn and X on the free tier.** Metricool's Free plan leaves out LinkedIn and X; Antwork's 2 free accounts can be any of its 8 networks, with no monthly post cap.
+- **LinkedIn and X on the free tier.** Metricool's Free plan leaves out LinkedIn and X; Antwork's 2 free accounts can be any of its 9 networks, with no monthly post cap.
 - **One campaign, many accounts.** A launch goes to several accounts in one step with a different text per account, and one dead token fails only that account.
 - **The chat is the whole product.** Drafts come back in the conversation, and you approve there.
 
@@ -119,7 +119,7 @@ Metricool connects Meta Ads, Google Ads and TikTok Ads, and its MCP reads their 
 
 ### Platform coverage
 
-Metricool's [pricing page](https://metricool.com/pricing/) lists Instagram, TikTok, Facebook, YouTube, LinkedIn, X, Pinterest, Threads, Bluesky, Twitch and Google Business Profile. Antwork covers LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube and Pinterest.
+Metricool's [pricing page](https://metricool.com/pricing/) lists Instagram, TikTok, Facebook, YouTube, LinkedIn, X, Pinterest, Threads, Bluesky, Twitch and Google Business Profile. Antwork covers LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube, Pinterest and Bluesky.
 
 ### Multi-brand for agencies
 
@@ -136,7 +136,7 @@ Metricool's "brand" concept is well-built and central to its pricing; Advanced a
 ### Antwork Cons
 - **Lighter analytics**, no competitor analysis.
 - **No ads** reporting or management.
-- **Narrower platform coverage** (no Bluesky, Twitch, Google Business Profile).
+- **Narrower platform coverage** (no Twitch, Google Business Profile).
 
 ### Metricool Pros
 - **Official MCP on every plan**, in Claude's directory and ChatGPT's Apps.
@@ -162,7 +162,7 @@ Metricool's "brand" concept is well-built and central to its pricing; Advanced a
 - You need strong analytics, competitor research or report exports.
 - You report on paid ads (Meta, Google, TikTok) alongside organic.
 - You manage many brands with several networks each.
-- You publish to Bluesky, Twitch or Google Business Profile.
+- You publish to Twitch or Google Business Profile.
 
 ## Verdict
 

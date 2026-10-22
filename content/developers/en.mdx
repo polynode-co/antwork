@@ -1,9 +1,9 @@
 ---
 title: "Post to social networks from your code or your agent, without building the platform apps"
 seoTitle: "Social Media Posting API for Developers: No App Reviews to Run | Antwork"
-description: "The REST API posts to LinkedIn and X today, with one key and one request shape. Antwork's MCP server and agent skills reach eight networks, including Instagram, Threads and Pinterest, whose publishing reviews Antwork already passed. No platform app or developer account of yours."
+description: "The REST API posts to LinkedIn and X today, with one key and one request shape. Antwork's MCP server and agent skills reach nine networks, including Instagram, Threads and Pinterest, whose publishing reviews Antwork already passed. No platform app or developer account of yours."
 date: "2026-10-13"
-updated: "2026-10-13"
+updated: "2026-10-22"
 author: "Iker G."
 tags: ["Social media API", "LinkedIn API", "Instagram API", "X API", "MCP", "Claude Code", "Codex"]
 shortTitle: "REST API"
@@ -27,17 +27,17 @@ shortAnswer:
 disclosure: "Keys are Bearer tokens (ak_…), shown once, scoped per key. Full reference in the API docs."
 methodology:
   - "Each platform's own developer documentation, linked in every row"
-  - "Checked on 13 October 2026"
+  - "Checked on 13 October 2026; the Bluesky row on 22 October 2026"
   - "Live for customers = Antwork customers have published there"
 tldr:
   - "Meta and Pinterest reviews: done. Antwork customers publish to Instagram, Threads and Pinterest today. Meta lets people without a role on an app grant Threads publishing only after App Review, and Pinterest keeps Pins from Trial apps visible only to their creator."
-  - "LinkedIn and X: no app of yours, and both are in the REST API. No LinkedIn app, X developer account, credits or token refresh to run. You sign in once per account. The other six networks go through the MCP server and agent skills for now."
+  - "LinkedIn and X: no app of yours, and both are in the REST API. No LinkedIn app, X developer account, credits or token refresh to run. You sign in once per account. The other seven networks go through the MCP server and agent skills for now."
   - "TikTok: audit done. TikTok approved Antwork for Direct Post on 19 October 2026, so posts can go out publicly; there are no customer posts yet. YouTube needs no Google Cloud project, and Facebook Pages has no customer posts yet."
 faqs:
   - question: "Do I need my own Meta, LinkedIn or X developer app?"
     answer: "No. Antwork runs the platform apps and the OAuth. You create one Antwork API key and sign in to each social account once, from the Antwork app."
   - question: "Which platforms can I publish to through the API?"
-    answer: "LinkedIn and X today. Instagram, Threads, Pinterest, Facebook Pages, TikTok and YouTube are reachable through Antwork's MCP server and agent skills, using the same connected accounts. Antwork customers publish to Instagram, Threads, LinkedIn profiles, X and Pinterest today; Facebook Pages, TikTok and YouTube have no customer posts yet."
+    answer: "LinkedIn and X today. Instagram, Threads, Pinterest, Facebook Pages, TikTok, YouTube and Bluesky are reachable through Antwork's MCP server and agent skills, using the same connected accounts. Antwork customers publish to Instagram, Threads, LinkedIn profiles, X and Pinterest today; Facebook Pages, TikTok, YouTube and Bluesky have no customer posts yet."
   - question: "Can TikTok posts be public?"
     answer: "Yes. TikTok's docs say content posted by unaudited clients is restricted to private viewing mode, and TikTok approved Antwork's Direct Post audit on 19 October 2026. You still choose the audience for each post from the options TikTok offers your account."
   - question: "How does authentication work?"
@@ -49,7 +49,7 @@ faqs:
 published: true
 ---
 
-**Every network has its own gate.** Meta wants an app and a review, LinkedIn splits profiles from company pages, X sells API credits, Pinterest starts you in a Trial tier and TikTok keeps unaudited posts private. Antwork has been through those gates, so the post goes out from the account you connected, whether your code calls the REST API (LinkedIn and X today) or your agent calls the MCP server (all eight).
+**Every network has its own gate.** Meta wants an app and a review, LinkedIn splits profiles from company pages, X sells API credits, Pinterest starts you in a Trial tier and TikTok keeps unaudited posts private. Antwork has been through those gates, so the post goes out from the account you connected, whether your code calls the REST API (LinkedIn and X today) or your agent calls the MCP server (all nine).
 
 ## What you need on your own, and what Antwork removes
 
@@ -63,8 +63,9 @@ published: true
 | [Facebook Pages](https://developers.facebook.com/docs/pages-api/posts) | Meta app with Facebook Login | pages_manage_posts and the CREATE_CONTENT Page task | Not stated | No Meta app to build | Supported, no customer posts yet | Not yet, MCP and skills |
 | [TikTok](https://developers.tiktok.com/doc/content-posting-api-get-started) | TikTok app with the Content Posting API | Audit; unaudited clients post privately only | Not stated | Direct Post audit | Supported, no customer posts yet | Not yet, MCP and skills |
 | [YouTube](https://developers.google.com/youtube/v3/getting-started) | Google Cloud project and OAuth client | Default quota: 10,000 units a day | 100 uploads a day by default | No project or quota to manage | Supported, no customer uploads yet | Not yet, MCP and skills |
+| [Bluesky](https://docs.bsky.app/docs/get-started) | An app password and an AT Protocol client that keeps the session alive | None: any account can create an app password | [Rate limits per account](https://docs.bsky.app/docs/advanced-guides/rate-limits) | No session to refresh; the app password is never stored | Supported, no customer posts yet | Not yet, MCP and skills |
 
-Every row links to the platform's own developer documentation, checked on 13 October 2026. "Live for customers" means Antwork customers have published there. "REST API" is what the public API accepts today; every platform is available through the MCP server and agent skills.
+Every row links to the platform's own developer documentation, checked on 13 October 2026 (Bluesky on 22 October 2026). "Live for customers" means Antwork customers have published there. "REST API" is what the public API accepts today; every platform is available through the MCP server and agent skills.
 
 ## Your first post in two requests
 

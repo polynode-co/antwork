@@ -1,5 +1,7 @@
 import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
+import { networkHref } from '@/components/landing/v5/constellation-marks'
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   AUTOMATION_LEAF_PAGES,
   AUTOMATION_MATRIX,
@@ -270,8 +272,18 @@ describe('/automate link graph', () => {
 
     it('the automate index links down to each platform page', () => {
       const src = read(INDEX_ROUTE)
-      expect(src).toContain('`/socials/${slug}`')
+      expect(src).toContain('networkHref(slug)')
       expect(src).toContain('getPlatformFacts(')
+      // Every platform with a /socials page links to it; one without (Bluesky)
+      // to its section of the platform reference, never to a 404.
+      for (const slug of Object.keys(PLATFORM_TEXT_LIMITS)) {
+        const href = networkHref(slug)
+        if (href.startsWith('/socials/')) {
+          expect(existsSync(join(root, `src/app/[locale]/(public)${href}/page.tsx`))).toBe(true)
+        } else {
+          expect(href).toBe(`/docs/platforms#${slug}`)
+        }
+      }
     })
 
     it('the docs reference links back to both hubs', () => {

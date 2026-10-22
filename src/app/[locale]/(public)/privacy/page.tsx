@@ -26,6 +26,13 @@ export async function generateMetadata({
   });
 }
 
+/**
+ * The day this policy last changed. It used to print today's month, so the
+ * page claimed a fresh revision every month whether or not anything changed.
+ * Bump it with any edit to the policy's substance.
+ */
+const LAST_UPDATED = new Date('2026-10-22T12:00:00Z');
+
 /** Plain https URLs in a message, as links. */
 function linkify(text: string): React.ReactNode[] {
   return text.split(/(https:\/\/[^\s)]+[^\s).,])/g).map((part, i) =>
@@ -64,6 +71,7 @@ export default async function PrivacyPolicyPage({
     { name: 'Pinterest', url: 'https://policy.pinterest.com/privacy-policy' },
     { name: 'Threads', url: 'https://www.threads.net/privacy' },
     { name: 'TikTok', url: 'https://www.tiktok.com/legal/privacy-policy' },
+    { name: 'Bluesky', url: 'https://bsky.social/about/support/privacy-policy' },
     { name: 'Google Cloud (hosting, authentication and database)', url: 'https://policies.google.com/privacy' },
     { name: 'PostHog (product analytics and session recording)', url: 'https://posthog.com/privacy' },
     { name: 'Stripe', url: 'https://stripe.com/privacy' },
@@ -300,7 +308,7 @@ export default async function PrivacyPolicyPage({
     <LegalPageLayout
       title={t('title').toLowerCase()}
       subtitle={t('subtitle').toLowerCase()}
-      lastUpdated={new Date().toLocaleDateString(locale, { month: 'long', year: 'numeric' }).toLowerCase()}
+      lastUpdated={LAST_UPDATED.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).toLowerCase()}
       sections={sections}
       contactEmail="iker.gonzalez@antwork.io"
     />

@@ -48,6 +48,7 @@ import {
 } from '@/lib/platforms/common/text-validations'
 import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { getPlatformConfig } from '@/components/socials/platform-data'
+import { getPlatformLogo } from '@/lib/platform-utils'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { MAX_VIDEO_PDF_UPLOAD_BYTES } from '@/lib/media/upload-limits'
 import { DAILY_POST_CAPS, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
@@ -1717,7 +1718,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'The text is the caption, not the post',
-          body: 'Five hundred characters is the second tightest limit here. The agent drafts to it instead of writing long and trimming, because on Threads the media carries the post and the text introduces it.',
+          body: 'Five hundred characters is one of the tightest limits here. The agent drafts to it instead of writing long and trimming, because on Threads the media carries the post and the text introduces it.',
         },
         {
           title: 'The largest payload Antwork will build',
@@ -1745,7 +1746,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'El texto es el pie, no la publicación',
-          body: 'Quinientos caracteres es el segundo límite más estrecho de aquí. El agente redacta a esa medida en vez de escribir largo y recortar, porque en Threads los medios sostienen la publicación y el texto la presenta.',
+          body: 'Quinientos caracteres es uno de los límites más estrechos de aquí. El agente redacta a esa medida en vez de escribir largo y recortar, porque en Threads los medios sostienen la publicación y el texto la presenta.',
         },
         {
           title: 'La carga más grande que construye Antwork',
@@ -2365,7 +2366,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post to social media?',
           answer:
-            'Yes, through a connector. With Antwork, Claude publishes to Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook and Pinterest from the same conversation, each account connected once over that platform\'s own OAuth. Drafting and publishing are separate steps, so nothing goes out until you say so.',
+            'Yes, through a connector. With Antwork, Claude publishes to Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook, Pinterest and Bluesky from the same conversation, each account connected once through that platform\'s own sign-in. Drafting and publishing are separate steps, so nothing goes out until you say so.',
         },
         {
           question: 'Can I connect a personal Instagram account?',
@@ -2402,7 +2403,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar en redes sociales?',
           answer:
-            'Sí, mediante un conector. Con Antwork, Claude publica en Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook y Pinterest desde la misma conversación, con cada cuenta conectada una vez por el OAuth de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.',
+            'Sí, mediante un conector. Con Antwork, Claude publica en Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook, Pinterest y Bluesky desde la misma conversación, con cada cuenta conectada una vez con el inicio de sesión de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.',
         },
         {
           question: '¿Puedo conectar una cuenta personal de Instagram?',
@@ -3219,7 +3220,8 @@ const PLATFORM_MARK_OVERRIDE: Record<string, string> = {
 
 /** The mark for a platform, or null when there is no asset for it. */
 export function getPlatformMark(platform: string): Mark | null {
-  const src = PLATFORM_MARK_OVERRIDE[platform] ?? getPlatformConfig(platform)?.logo
+  // A platform with no /socials page (Bluesky) has no config there; the app's own logo map has it.
+  const src = PLATFORM_MARK_OVERRIDE[platform] ?? getPlatformConfig(platform)?.logo ?? getPlatformLogo(platform)
   if (!src) return null
   // Threads ships as a white glyph; everything else here is full colour.
   return { src, invert: platform === 'threads' }

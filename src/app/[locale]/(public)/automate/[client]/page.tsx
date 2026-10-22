@@ -709,7 +709,7 @@ const LABELS = {
     metaTitle: (c: string, chatApp: boolean) =>
       chatApp ? `${c} Social Media Connector: Post to Every Platform From ${c} | Antwork` : `Social Media MCP Server for ${c} | Antwork`,
     metaDescription: (c: string) =>
-      `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube and Pinterest once, then draft, schedule and publish from ${c}. No API key; free for 2 accounts.`,
+      `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky once, then draft, schedule and publish from ${c}. No API key; free for 2 accounts.`,
     h1: (c: string) => `Post to social media from ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) =>
@@ -834,7 +834,7 @@ const LABELS = {
     optionsCols: ['Antwork', 'An automation tool', 'Build your own'],
     optionsRows: (c: string) => [
       ['Where you ask', `In ${c}`, 'In a workflow you build', 'In your own code'],
-      ['Accounts', 'Eight platforms, one connection', 'One integration per platform', 'One API per platform'],
+      ['Accounts', 'Nine platforms, one connection', 'One integration per platform', 'One API per platform'],
       ['Writes per account', 'Each account in its own voice', 'Only what you wire in', 'Only what you build'],
       ['Shows the post first', 'Every time', 'Depends on the workflow', 'Depends on your build'],
       ['Code needed', 'None', 'None', 'Yes'],
@@ -899,7 +899,7 @@ const LABELS = {
     metaTitle: (c: string, chatApp: boolean) =>
       chatApp ? `Conector de redes sociales para ${c}: publica en todas desde ${c} | Antwork` : `Servidor MCP de redes sociales para ${c} | Antwork`,
     metaDescription: (c: string) =>
-      `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube y Pinterest una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para 2 cuentas.`,
+      `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para 2 cuentas.`,
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) =>
@@ -1024,7 +1024,7 @@ const LABELS = {
     optionsCols: ['Antwork', 'Una herramienta de automatización', 'Hacerlo tú'],
     optionsRows: (c: string) => [
       ['Dónde lo pides', `En ${c}`, 'En un flujo que construyes', 'En tu propio código'],
-      ['Cuentas', 'Ocho plataformas, una conexión', 'Una integración por plataforma', 'Una API por plataforma'],
+      ['Cuentas', 'Nueve plataformas, una conexión', 'Una integración por plataforma', 'Una API por plataforma'],
       ['Escribe por cuenta', 'Cada cuenta con su voz', 'Solo lo que conectes', 'Solo lo que construyas'],
       ['Te enseña la publicación antes', 'Siempre', 'Depende del flujo', 'Depende de lo que construyas'],
       ['Código necesario', 'Ninguno', 'Ninguno', 'Sí'],

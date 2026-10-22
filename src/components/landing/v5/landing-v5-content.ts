@@ -371,6 +371,7 @@ export const LANDING_V5 = {
       x: { en: 'Posts, 280 characters', es: 'Posts, 280 caracteres' },
       threads: { en: 'Posts, 500 characters', es: 'Posts, 500 caracteres' },
       pinterest: { en: 'Pins, to a board', es: 'Pines, en un tablero' },
+      bluesky: { en: 'Posts, 300 characters', es: 'Posts, 300 caracteres' },
     },
     link: { en: 'See every network', es: 'Ver todas las redes' },
   },
@@ -381,8 +382,8 @@ export const LANDING_V5 = {
     {
       q: { en: 'What is Antwork?', es: '¿Qué es Antwork?' },
       a: {
-        en: 'An AI social media manager that works inside the assistant you already use. Through its connector (an MCP server), Claude, Claude Code or ChatGPT drafts in your voice, schedules and publishes to Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Threads and Pinterest. A web calendar shows everything it queued, and you approve every post.',
-        es: 'Un gestor de redes sociales con IA que funciona dentro del asistente que ya usas. A través de su conector (un servidor MCP), Claude, Claude Code o ChatGPT prepara posts con tu voz, los programa y los publica en Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Threads y Pinterest. Un calendario web muestra todo lo que ha dejado en cola, y tú apruebas cada post.',
+        en: 'An AI social media manager that works inside the assistant you already use. Through its connector (an MCP server), Claude, Claude Code or ChatGPT drafts in your voice, schedules and publishes to Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Threads, Pinterest and Bluesky. A web calendar shows everything it queued, and you approve every post.',
+        es: 'Un gestor de redes sociales con IA que funciona dentro del asistente que ya usas. A través de su conector (un servidor MCP), Claude, Claude Code o ChatGPT prepara posts con tu voz, los programa y los publica en Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Threads, Pinterest y Bluesky. Un calendario web muestra todo lo que ha dejado en cola, y tú apruebas cada post.',
       },
     },
     {

@@ -205,9 +205,10 @@
         "socialMediaInfo": {
           "title": "2.2 Información de Cuentas de Redes Sociales",
           "items": [
-            "Credenciales de cuentas de redes sociales para LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads y TikTok",
+            "Credenciales de cuentas de redes sociales para LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok y Bluesky (en Bluesky, solo los tokens de sesión que emite Bluesky; tu contraseña de aplicación nunca se guarda)",
             "Tokens de acceso para plataformas de redes sociales (encriptados y almacenados de forma segura)",
             "Información de perfil de redes sociales (nombre, identificador, imágenes de perfil)",
+            "En Bluesky: tu handle, tu DID (el identificador descentralizado y permanente de la cuenta) y tu perfil (nombre visible y avatar)",
             "Contenido que creas, programas o publicas a través de nuestra plataforma"
           ]
         },
@@ -258,7 +259,7 @@
         "socialMediaData": {
           "title": "Datos de Conexión de Redes Sociales - Solo Funcionalidad de la Aplicación",
           "important": "Importante:",
-          "content1": "Cuando conectas tus cuentas de redes sociales (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok) a Antwork, los datos que recibimos de estas plataformas se usan",
+          "content1": "Cuando conectas tus cuentas de redes sociales (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky) a Antwork, los datos que recibimos de estas plataformas se usan",
           "exclusively": "exclusiva y únicamente",
           "content2": "para la funcionalidad principal de la aplicación:",
           "items": [
@@ -320,7 +321,8 @@
             "Firebase (autenticación y base de datos)",
             "PostHog (analítica de producto, grabación de sesiones y análisis de métricas de interacción de publicaciones)",
             "Stripe (procesamiento de pagos)",
-            "Plataformas de redes sociales (APIs de LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads y TikTok)"
+            "Plataformas de redes sociales (APIs de LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok y Bluesky)",
+            "Bluesky: para conectar, enviamos una sola vez tu handle y tu contraseña de aplicación al servidor de tu cuenta (el de Bluesky o tu propio PDS) para abrir una sesión, y nunca guardamos la contraseña de aplicación. Recibimos tu DID, tu perfil y los tokens de sesión que emite Bluesky. Enviamos las publicaciones y los archivos que nos pides publicar, y las solicitudes de borrado de las que eliminas. Leemos del AppView público de Bluesky los recuentos públicos de me gusta, reposts, respuestas y citas de tus publicaciones, y tu número de seguidores"
           ],
           "note": "Antwork no ejecuta su propio modelo de IA y no envía tu contenido a un proveedor de IA. La redacción ocurre dentro del asistente de IA que conectas tú, que accede a tu espacio de trabajo con el permiso que le diste y bajo los términos de ese proveedor. Los encargados del tratamiento listados arriba reciben solo los datos que cada uno necesita para su función."
         },
@@ -467,6 +469,10 @@
           {
             "name": "TikTok:",
             "link": "Política de privacidad de TikTok"
+          },
+          {
+            "name": "Bluesky:",
+            "link": "Política de privacidad de Bluesky"
           },
           {
             "name": "Google Cloud (alojamiento, autenticación y base de datos):",
@@ -719,7 +725,7 @@
       },
       "socialMediaIntegration": {
         "title": "10. Integración con Plataformas de Redes Sociales",
-        "content1": "Nuestro Servicio se integra con múltiples plataformas de redes sociales incluyendo LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads y TikTok. Al conectar tus cuentas de redes sociales, nos autorizas a:",
+        "content1": "Nuestro Servicio se integra con múltiples plataformas de redes sociales incluyendo LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok y Bluesky. Al conectar tus cuentas de redes sociales, nos autorizas a:",
         "items": [
           "Acceder a la información de tu cuenta y datos de perfil",
           "Publicar contenido en tu nombre según tus posts programados",
@@ -810,7 +816,7 @@
       "whatYouCanDoTitle": "Qué puedes hacer una vez conectado",
       "capabilities": [
         "Crear borradores on-brand con la voz que se deduce del historial de cada cuenta.",
-        "Programar o publicar en LinkedIn, X, Threads, Facebook, Instagram, YouTube, TikTok y Pinterest.",
+        "Programar o publicar en LinkedIn, X, Threads, Facebook, Instagram, YouTube, TikTok, Pinterest y Bluesky.",
         "Leer las métricas acumuladas de cualquier post publicado y su historial de engagement día a día.",
         "Gestionar borradores, posts programados y la biblioteca de medios.",
         "Conectar cuentas sociales y revisar su estado (desconectar se hace en la web)."
@@ -5321,7 +5327,7 @@
       },
       "hero": {
         "title": "Generador de Posts para Redes Sociales con IA",
-        "subtitle": "Los posts los escribe tu propia IA. Claude, ChatGPT, Cursor o el asistente que conectes redacta para LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads y Pinterest, con la voz de cada cuenta, y Antwork los guarda, programa y publica.",
+        "subtitle": "Los posts los escribe tu propia IA. Claude, ChatGPT, Cursor o el asistente que conectes redacta para LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Pinterest y Bluesky, con la voz de cada cuenta, y Antwork los guarda, programa y publica.",
         "cta": "Conecta tu IA gratis"
       },
       "demo": {
@@ -5354,7 +5360,7 @@
         "subtitle": "Antwork no tiene un modelo de escritura propio. Le da a la IA en la que ya confías el contexto y la publicación.",
         "items": [
           {
-            "title": "Ocho plataformas, una petición",
+            "title": "Nueve plataformas, una petición",
             "description": "Una idea se convierte en un borrador distinto para cada cuenta que elijas, escrito para esa plataforma y su límite de caracteres."
           },
           {
@@ -5438,11 +5444,11 @@
     "scheduling": {
       "meta": {
         "title": "Programador de Redes Sociales y Calendario | Antwork",
-        "description": "Herramienta gratuita para programar en Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads y Pinterest. Programa desde tu IA o desde la web, con calendario de contenido."
+        "description": "Herramienta gratuita para programar en Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads, Pinterest y Bluesky. Programa desde tu IA o desde la web, con calendario de contenido."
       },
       "hero": {
         "title": "Programador de Redes Sociales y Calendario de Contenido",
-        "subtitle": "Programa posts en ocho plataformas desde tu IA o desde la web, a las horas que elijas, y ve todo el calendario en un solo sitio.",
+        "subtitle": "Programa posts en nueve plataformas desde tu IA o desde la web, a las horas que elijas, y ve todo el calendario en un solo sitio.",
         "cta": "Conecta tu IA"
       },
       "demo": {
@@ -5475,8 +5481,8 @@
         "subtitle": "Lo que importa cuando publicas cada semana.",
         "items": [
           {
-            "title": "Ocho plataformas, una cola",
-            "description": "LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads y Pinterest, programados desde el mismo sitio."
+            "title": "Nueve plataformas, una cola",
+            "description": "LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Pinterest y Bluesky, programados desde el mismo sitio."
           },
           {
             "title": "Tus horas de publicación",
@@ -5515,7 +5521,7 @@
         "items": [
           {
             "question": "¿Qué es un programador de redes sociales y para qué lo necesito?",
-            "answer": "Un programador de redes sociales te deja planificar posts por adelantado y los publica por ti a la hora que fijes, en varias plataformas. Antwork programa en Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads y Pinterest, desde tu asistente de IA o desde la web."
+            "answer": "Un programador de redes sociales te deja planificar posts por adelantado y los publica por ti a la hora que fijes, en varias plataformas. Antwork programa en Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads, Pinterest y Bluesky, desde tu asistente de IA o desde la web."
           },
           {
             "question": "¿Cuál es la mejor hora para publicar en redes sociales?",
@@ -5535,7 +5541,7 @@
           },
           {
             "question": "¿Hay un programador de redes sociales gratis?",
-            "answer": "Sí, y no es una prueba. Tus 2 primeras cuentas son gratis para siempre, sin límite mensual de posts y con todas las funciones: programación multiplataforma, calendario de contenido, analítica y publicación en las 8 plataformas. Sin tarjeta. Cada cuenta a partir de la segunda cuesta 5 $ al mes, y desconectar una baja la factura."
+            "answer": "Sí, y no es una prueba. Tus 2 primeras cuentas son gratis para siempre, sin límite mensual de posts y con todas las funciones: programación multiplataforma, calendario de contenido, analítica y publicación en las 9 plataformas. Sin tarjeta. Cada cuenta a partir de la segunda cuesta 5 $ al mes, y desconectar una baja la factura."
           },
           {
             "question": "¿Cómo ahorra tiempo la automatización de redes sociales?",
@@ -5612,14 +5618,14 @@
             "description": "Sin anuncios, sin ventana emergente antes del resultado y sin mil palabras de introducción que scrollear antes de llegar a lo que venías a hacer."
           },
           "multiPlatform": {
-            "title": "Las ocho plataformas",
-            "description": "Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest y Threads: las mismas ocho en las que publica Antwork."
+            "title": "Pensadas para donde publica Antwork",
+            "description": "Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest y Threads, y Bluesky en el contador de caracteres. Antwork publica en las nueve."
           }
         }
       },
       "cta": {
         "title": "Las herramientas te dicen cuándo. Antwork lo hace.",
-        "description": "Crea, programa y publica en las ocho plataformas desde el asistente de IA en el que ya trabajas. Dos cuentas gratis, sin tarjeta.",
+        "description": "Crea, programa y publica en las nueve plataformas desde el asistente de IA en el que ya trabajas. Dos cuentas gratis, sin tarjeta.",
         "ctaText": "Empezar gratis"
       },
       "moreFreeTools": {
@@ -5754,7 +5760,7 @@
             },
             {
               "question": "¿Puede Antwork medir esto por mí?",
-              "answer": "Sí. Antwork registra la interacción de cada publicación que publica en las ocho redes y reporta la tasa a lo largo del tiempo, así que lees una tendencia en lugar de recalcular publicación a publicación."
+              "answer": "Sí. Antwork registra la interacción de cada publicación que publica en las nueve redes y reporta la tasa a lo largo del tiempo allí donde la red comparte impresiones (Bluesky no comparte ninguna), así que lees una tendencia en lugar de recalcular publicación a publicación."
             }
           ]
         }
@@ -5762,7 +5768,7 @@
       "cta": {
         "bottom": {
           "title": "Deja de recalcularlo a mano.",
-          "description": "Antwork mide la interacción de cada publicación que publica, en las ocho redes, y reporta la tasa como tendencia. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork mide la interacción de cada publicación que publica, en las nueve redes, y reporta la tasa como tendencia allí donde la red comparte impresiones. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -5966,7 +5972,7 @@
       "cta": {
         "bottom": {
           "title": "Escríbelo una vez. Deja que tu IA lo ajuste a cada red.",
-          "description": "Antwork conoce el límite de cada plataforma y se adapta al publicar, en las ocho redes, desde el asistente en el que ya trabajas. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork conoce el límite de cada plataforma y se adapta al publicar, en las nueve redes, desde el asistente en el que ya trabajas. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -6050,7 +6056,7 @@
         },
         "fitsIn": "Dónde cabe",
         "over": "{n} de más",
-        "xNote": "X es la única plataforma aquí que pondera caracteres. El resto cuenta puntos de código, así que lo que ves es lo que hay.",
+        "xNote": "X es la única plataforma aquí que pondera caracteres. Bluesky cuenta grafemas, así que un emoji es uno, y el resto cuenta puntos de código, así que lo que ves es lo que hay.",
         "youtubeTitle": {
           "key": "YouTube usará los primeros {limit} caracteres como título",
           "body": "Una publicación en YouTube usa su cuerpo como título del vídeo y como descripción, así que este es el título que le queda. Nada te avisa al subirlo."
@@ -6098,7 +6104,7 @@
       "cta": {
         "bottom": {
           "title": "Una bio con estilo es una línea. Publicar es el trabajo.",
-          "description": "Antwork escribe con tu propia voz y publica en las ocho redes desde el asistente de IA que ya usas. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork escribe con tu propia voz y publica en las nueve redes desde el asistente de IA que ya usas. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -6237,7 +6243,7 @@
       "cta": {
         "bottom": {
           "title": "El tamaño correcto en cada red, sin la lista de comprobación.",
-          "description": "Antwork publica en las ocho redes desde tu asistente de IA, así que los tamaños son una cosa menos que recordar. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork publica en las nueve redes desde tu asistente de IA, así que los tamaños son una cosa menos que recordar. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -8251,7 +8257,7 @@
       "worksWithNote": "Cualquier cliente compatible con MCP. {platforms} plataformas.",
       "builtBy": "Creado por Iker",
       "signIn": "Iniciar sesión",
-      "description": "Antwork es el gestor de redes sociales con IA que funciona dentro de Claude, Claude Code y ChatGPT. Tu IA prepara contigo, programa y publica en ocho redes, y tú apruebas cada post.",
+      "description": "Antwork es el gestor de redes sociales con IA que funciona dentro de Claude, Claude Code y ChatGPT. Tu IA prepara contigo, programa y publica en nueve redes, y tú apruebas cada post.",
       "watermark": "Por fin has llegado hasta aquí.",
       "worksWithAi": "Funciona con tu IA",
       "postsTo": "Publica en",
@@ -8797,7 +8803,7 @@
         "sourceValue": "Derivado"
       },
       "tocHelp": {
-        "title": "Una página, ocho plataformas",
+        "title": "Una página, nueve plataformas",
         "body": "Cada número se lee al compilar de las reglas que aplica el publicador, así que esta página no puede contradecir aquello contra lo que se comprueba una publicación."
       }
     },
@@ -8821,7 +8827,7 @@
       "mixDocument": "Un documento puede acompañar a otro contenido",
       "videoRequired": "Se requiere un vídeo: el texto solo no se publica",
       "blurb": {
-        "x": "El límite de texto más ajustado de todas las plataformas, y la única que cuenta caracteres por peso en vez de por punto de código.",
+        "x": "El límite de texto más ajustado de todas las plataformas, y la única que cuenta caracteres por peso.",
         "linkedin": "La única plataforma que acepta un documento, y la única que permite que un documento acompañe a otro contenido en la misma publicación.",
         "facebook": "Más espacio de texto que todas las demás juntas, y el límite de imagen más pequeño de todas ellas.",
         "instagram": "El contenido multimedia es obligatorio, e imagen y vídeo pueden compartir un mismo carrusel.",
@@ -8883,7 +8889,7 @@
       "platforms": {
         "name": "Plataformas",
         "lede": "Lo que acepta cada plataforma: límites de caracteres, formatos, tamaños de archivo y duraciones máximas. Leído de las reglas que aplica el publicador.",
-        "meta": "Ocho plataformas · derivado, nunca escrito a mano"
+        "meta": "Nueve plataformas · derivado, nunca escrito a mano"
       },
       "limits": {
         "name": "Límites",

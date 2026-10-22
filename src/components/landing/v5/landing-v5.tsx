@@ -21,7 +21,7 @@ import { ProductShot } from './product-shot'
 import { DraftingCards } from './drafting-cards'
 import { AsciiColony } from './ascii-colony'
 import { NetworkConstellation } from './network-constellation'
-import { ORBIT_PLATFORMS as PLATFORMS, ORBIT_PLATFORM_NAMES as PLATFORM_NAMES, orbitAgents, orbitNetworks } from './constellation-marks'
+import { ORBIT_PLATFORMS as PLATFORMS, ORBIT_PLATFORM_NAMES as PLATFORM_NAMES, networkHref, orbitAgents, orbitNetworks } from './constellation-marks'
 import { LandingPricingCalculator } from './pricing-calculator'
 import { Appear, RevealScope, Typed } from './motion'
 
@@ -180,7 +180,7 @@ export function LandingV5({ locale }: { locale: string }) {
                 placeholder={t(C.promptPlaceholder)}
                 startLabel={t(C.start)}
                 publishesTo={t(C.publishesTo)}
-                platforms={PLATFORMS.map((p) => ({ id: p, name: PLATFORM_NAMES[p] }))}
+                platforms={PLATFORMS.map((p) => ({ id: p, name: PLATFORM_NAMES[p], href: networkHref(p) }))}
               />
             </div>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 sm:gap-x-6">

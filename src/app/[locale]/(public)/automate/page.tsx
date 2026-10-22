@@ -27,7 +27,7 @@ import {
 import { StartLink } from '@/components/marketing/start-link'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
-import { orbitAgents, orbitCopy, orbitNetworks } from '@/components/landing/v5/constellation-marks'
+import { networkHref, orbitAgents, orbitCopy, orbitNetworks } from '@/components/landing/v5/constellation-marks'
 
 export const revalidate = 3600
 
@@ -65,8 +65,8 @@ export async function generateMetadata({
       ? 'Automatiza tus redes desde la IA que ya usas | Antwork'
       : 'Automate your socials from the AI you already use | Antwork',
     description: isEs
-      ? 'Conecta Antwork a Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code o Gemini CLI y publica en ocho plataformas sin salir del chat.'
-      : 'Connect Antwork to Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code or Gemini CLI and post to eight platforms without leaving the chat.',
+      ? 'Conecta Antwork a Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code o Gemini CLI y publica en nueve plataformas sin salir del chat.'
+      : 'Connect Antwork to Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code or Gemini CLI and post to nine platforms without leaving the chat.',
     type: 'docs',
     path: '/automate',
     noIndex: isDev,
@@ -93,7 +93,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         mark: getPlatformMark(slug),
         textLimit: facts.textLimit,
         maxTotalItems: facts.maxTotalItems,
-        href: `/socials/${slug}`,
+        href: networkHref(slug),
       }
     }
   )
@@ -193,7 +193,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       {/* Platforms. The leaves link down to a single platform page; the index
           never reached them, so /socials/<platform> had one contextual way in. */}
       <Section title={t.platformsTitle} intro={t.platformsIntro}>
-        <div className={GRID_4}>
+        <div className={GRID_3}>
           {platforms.map((p) => (
             <CardLink
               key={p.slug}
@@ -236,8 +236,10 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   )
 }
 
-/** Both eight-up grids on this page share one shape. */
+/** The client grid, four to a row. */
 const GRID_4 = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5'
+/** The platform grid: nine since Bluesky, so three to a row leaves no orphan. */
+const GRID_3 = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5'
 
 /* -------------------------------------------------------------------------- */
 /* Locale-static chrome                                                        */
@@ -255,7 +257,7 @@ const LABELS = {
     heroSecondary: 'See the clients',
     h1a: 'Automate your socials from',
     h1b: 'the AI you already use',
-    lede: 'Antwork connects over MCP, so drafting, scheduling and publishing happen in the assistant you already work in. One consent screen, no API key, and the same eight platforms whichever one you pick.',
+    lede: 'Antwork connects over MCP, so drafting, scheduling and publishing happen in the assistant you already work in. One consent screen, no API key, and the same nine platforms whichever one you pick.',
     counts: (c: number, p: number) => `${c} clients · ${p} platforms`,
     installKind: {
       command: 'One command',
@@ -288,9 +290,9 @@ const LABELS = {
         body: 'Published posts carry their metrics back, per account and per post. That matters less as a dashboard than as an input: the next draft can be written against what actually performed rather than what you remember performing.',
       },
     ] as { prompt: string; body: string }[],
-    platformsTitle: 'Eight platforms, and the limits behind each.',
+    platformsTitle: 'Nine platforms, and the limits behind each.',
     platformsIntro:
-      'Every client above reaches the same eight networks. What changes between them is not the connection but the rules: how long the text can be, how many files fit, whether an image and a video can share a post. Antwork checks a draft against these before publishing, so a rejection happens in the chat rather than on the network.',
+      'Every client above reaches the same nine networks. What changes between them is not the connection but the rules: how long the text can be, how many files fit, whether an image and a video can share a post. Antwork checks a draft against these before publishing, so a rejection happens in the chat rather than on the network.',
     charsLine: (n: string) => `${n} chars`,
     mediaLine: (n: number) => `${n} media`,
     readMore: 'Read more',
@@ -314,7 +316,7 @@ const LABELS = {
     heroSecondary: 'Ver los clientes',
     h1a: 'Automatiza tus redes desde',
     h1b: 'la IA que ya usas',
-    lede: 'Antwork se conecta por MCP, así que redactar, programar y publicar ocurre en el asistente en el que ya trabajas. Una pantalla de consentimiento, sin claves de API, y las mismas ocho plataformas elijas el que elijas.',
+    lede: 'Antwork se conecta por MCP, así que redactar, programar y publicar ocurre en el asistente en el que ya trabajas. Una pantalla de consentimiento, sin claves de API, y las mismas nueve plataformas elijas el que elijas.',
     counts: (c: number, p: number) => `${c} clientes · ${p} plataformas`,
     installKind: {
       command: 'Un comando',
@@ -347,9 +349,9 @@ const LABELS = {
         body: 'Las publicaciones vuelven con sus m\u00e9tricas, por cuenta y por post. Importa menos como panel que como material de partida: el siguiente borrador se escribe sobre lo que funcion\u00f3 de verdad y no sobre lo que recuerdas.',
       },
     ] as { prompt: string; body: string }[],
-    platformsTitle: 'Ocho plataformas, y los l\u00edmites de cada una.',
+    platformsTitle: 'Nueve plataformas, y los l\u00edmites de cada una.',
     platformsIntro:
-      'Todos los clientes de arriba llegan a las mismas ocho redes. Lo que cambia entre ellas no es la conexi\u00f3n sino las reglas: cu\u00e1nto puede ocupar el texto, cu\u00e1ntos archivos caben, si una imagen y un v\u00eddeo pueden ir en la misma publicaci\u00f3n. Antwork comprueba el borrador contra ellas antes de publicar, as\u00ed que un rechazo ocurre en el chat y no en la red.',
+      'Todos los clientes de arriba llegan a las mismas nueve redes. Lo que cambia entre ellas no es la conexi\u00f3n sino las reglas: cu\u00e1nto puede ocupar el texto, cu\u00e1ntos archivos caben, si una imagen y un v\u00eddeo pueden ir en la misma publicaci\u00f3n. Antwork comprueba el borrador contra ellas antes de publicar, as\u00ed que un rechazo ocurre en el chat y no en la red.',
     charsLine: (n: string) => `${n} caracteres`,
     mediaLine: (n: number) => `${n} archivos`,
     readMore: 'Leer más',

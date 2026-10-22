@@ -35,7 +35,7 @@ export function PromptHero({
   placeholder: string
   startLabel: string
   publishesTo: string
-  platforms: { id: string; name: string }[]
+  platforms: { id: string; name: string; href: string }[]
 }) {
   const [active, setActive] = React.useState(0)
   const [shown, setShown] = React.useState(0)
@@ -149,7 +149,7 @@ export function PromptHero({
         {platforms.map((p) => (
           <Link
             key={p.id}
-            href={`/socials/${p.id}` as never}
+            href={p.href as never}
             title={p.name}
             aria-label={p.name}
             className="flex h-[18px] w-[18px] items-center justify-center rounded-[3px] bg-white transition-transform hover:-translate-y-px"

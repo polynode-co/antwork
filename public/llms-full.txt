@@ -4,7 +4,7 @@
 
 ## Overview
 
-Antwork (https://antwork.io) drafts, schedules and publishes social posts to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok and Pinterest.
+Antwork (https://antwork.io) drafts, schedules and publishes social posts to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest and Bluesky.
 
 The primary surface is not a dashboard. Antwork runs an MCP server, so any MCP-aware client — Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Gemini CLI, OpenClaw — connects with one URL and one consent screen and can then draft, schedule, publish and read analytics on the user's behalf. A web app exists for the things a chat window is bad at: the media library, the calendar, and connecting social accounts.
 
@@ -54,7 +54,9 @@ Separate brands or clients, each with its own connected accounts. The account al
 
 ## Supported platforms
 
-LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest.
+LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky.
+
+Bluesky connects with an app password, not the account password, and Antwork keeps only the session Bluesky issues. A post takes 300 characters, counted as graphemes, with clickable links, @mentions, #hashtags and link-preview cards, and up to 4 images or 1 MP4 video (100 MB, 3 minutes; Bluesky only accepts video from accounts with a confirmed email). Posts can be deleted from Bluesky through Antwork. Antwork reads likes, reposts, replies, quotes and followers; Bluesky reports no views or impressions. Daily caps: 50 posts per account per rolling 24 hours for free owners, 150 for owners paying for accounts.
 
 What each one accepts — character limits, media formats, file sizes, duration ceilings — is published at https://antwork.io/docs/platforms and read from the same rules file the publishers validate against. Per-platform pages: https://antwork.io/socials
 
@@ -78,7 +80,7 @@ Limits, allowances and what each post status means: https://antwork.io/docs/limi
 - **Tool reference**: https://antwork.io/docs/mcp/tools — every tool the server exposes, by category
 - **Troubleshooting**: https://antwork.io/docs/mcp/troubleshooting
 - **CLI**: https://antwork.io/docs/cli — `npm install -g antwork`, browser sign-in
-- **Antwork for developers**: https://antwork.io/developers — the REST API (LinkedIn and X today) and the MCP server and agent skills (eight networks), with each platform's own requirements next to what Antwork already handles
+- **Antwork for developers**: https://antwork.io/developers — the REST API (LinkedIn and X today) and the MCP server and agent skills (nine networks), with each platform's own requirements next to what Antwork already handles
 - **REST API**: https://antwork.io/docs/api — create, schedule, check, list and delete posts on LinkedIn and X from a server, with an API key
 - **Platform specifications**: https://antwork.io/docs/platforms
 - **Limits and allowances**: https://antwork.io/docs/limits
