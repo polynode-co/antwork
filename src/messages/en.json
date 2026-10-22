@@ -9588,17 +9588,20 @@
         "desc": "Meaning"
       },
       "fields": {
-        "accounts": "Required. Account ids from `GET /api/v1/accounts`, at most {count}. One post is created per account.",
+        "accounts": "Required unless you send `posts`. Account ids from `GET /api/v1/accounts`, at most {count}. One post is created per account.",
         "text": "The post text, used for every account that has no entry in `texts`.",
         "texts": "Per-account text, keyed by account id. Overrides `text` for that account. Use it when one platform needs a shorter version.",
         "media": "Antwork media URLs, not arbitrary ones. A file has to be in your library before it can be attached; an external URL is refused with `media_not_hosted` rather than accepted and then failed at publish time. Uploading through the API is not available yet.",
         "scheduledFor": "ISO 8601 time to publish at, at most {days} days ahead. Omit it to publish immediately.",
         "draft": "`true` creates a draft and sends nothing, and needs only the `write` scope. Anything else creates a post that will go out, which needs `publish`.",
-        "options": "Platform-specific settings, keyed by platform (`options.youtube.title`). See Platform options.",
+        "options": "Platform-specific settings, keyed by platform (`options.youtube.title`). See Platform options. In `posts`, each entry's `options` holds its own platform's settings directly.",
         "workspaceId": "The workspace to post from. Required only when you own more than one workspace: without it the request is refused with `workspace_required`. Every account must belong to it.",
-        "campaignId": "Groups the posts under one id. Set for you when more than one account is accepted; pass an existing id to add these posts to that group."
+        "campaignId": "Groups the posts under one id. Set for you when more than one account is accepted; pass an existing id to add these posts to that group.",
+        "posts": "Instead of `accounts`: one entry per post, at most {count}. Each takes `accountId` (required), `text`, `hashtags`, `userTags`, `media` and `options`. Name an account twice for two versions on it. Not combined with `accounts`, `text`, `texts`, `media` or `options`."
       },
       "platformCallout": "The API publishes to {platforms} accounts. TikTok asks the account owner to choose each post's audience, so a TikTok post can be created as a draft (`draft: true`), and publishing or scheduling one is refused with `tiktok_privacy_required` until the owner picks its audience in Antwork, at the draft's `settingsUrl`. `platform_not_available` is no longer returned.",
+      "entriesTitle": "One entry per post",
+      "entriesBody": "`posts` maps one entry to one post, so each carries its own copy, hashtags, tags, media and settings. Hashtags are added to the text where the platform publishes them (YouTube keeps them as video tags). `userTags` tags a LinkedIn company Page (`{\"company\": \"https://www.linkedin.com/company/acme\"}`, with `@Acme` in the text) or people on Instagram media (`{\"type\": \"photo_tag\", \"username\": \"acme\", \"x\": 0.5, \"y\": 0.5}`). Media must be files in this workspace's library, or the request is refused with `media_not_in_library`. More than one entry makes a campaign.",
       "readinessTitle": "What a post still needs",
       "readinessBody": "Each created post's entry carries `readiness` and two links into the Antwork composer. `readiness.publishBlocker` is the reason a publish would be refused right now (for a draft: `media_required`, `tiktok_privacy_required`, `pinterest_board_required` and so on), or `null`. `mediaRequired`, `settingsRequired`, `overLimit`, `characterCount` and `characterLimit` say why. `editUrl` opens the post in the composer and `settingsUrl` opens its settings, for what only a person can do, such as picking a TikTok audience. A rejected entry has all three set to `null`."
     },
@@ -9701,7 +9704,10 @@
         "idempotency_key_reused": "`422` — this `Idempotency-Key` was used for a different body.",
         "rate_limit_burst": "`429` — over the per-minute limit.",
         "rate_limit_daily": "`429` — over the daily limit.",
-        "internal_error": "`500` — something broke on our side."
+        "internal_error": "`500` — something broke on our side.",
+        "invalid_hashtags": "`400` — a post's `hashtags` is not an array of strings.",
+        "invalid_user_tags": "`400` — a post's `userTags` is not an array of objects.",
+        "media_not_in_library": "`400` — a `posts[].media` URL is not a file in this workspace's media library."
       },
       "reasonsTitle": "Why an account was rejected",
       "reasonsBody": "The `reason` on a `rejected` or `failed` entry in a create response.",

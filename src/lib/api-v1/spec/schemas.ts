@@ -64,6 +64,22 @@ export const schemas: { [name: string]: JsonSchema } = {
       nextCursor: { type: ['string', 'null'], description: 'Pass as `cursor` for the next page; null on the last.' },
     },
   },
+  PostEntry: {
+    type: 'object',
+    required: ['accountId'],
+    properties: {
+      accountId: { type: 'string', description: 'An account id from GET /accounts. Named twice, two variants.' },
+      text: { type: 'string' },
+      hashtags: { type: 'array', items: { type: 'string' }, description: 'Added to the text where the platform publishes them.' },
+      userTags: {
+        type: 'array',
+        items: { type: 'object' },
+        description: 'LinkedIn company Pages (`{company}`) or Instagram people (`{type: "photo_tag", username, x, y}`).',
+      },
+      media: { type: 'array', items: { type: 'string' }, description: "Files in this workspace's media library." },
+      options: { type: 'object', description: "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`)." },
+    },
+  },
   PostReadiness: {
     type: 'object',
     required: ['characterCount', 'characterLimit', 'overLimit', 'mediaRequired', 'settingsRequired', 'publishBlocker'],

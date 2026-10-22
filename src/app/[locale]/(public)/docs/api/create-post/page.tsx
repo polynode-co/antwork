@@ -39,9 +39,10 @@ export function generateMetadata({ params }: { params: Promise<{ locale: string 
   })
 }
 
-/** Field types are code. Only `accounts` is required on every request. */
+/** Field types are code. Every request sends `accounts` or `posts`. */
 const FIELDS: ReadonlyArray<{ name: string; type: string; required?: boolean }> = [
-  { name: 'accounts', type: 'string[]', required: true },
+  { name: 'accounts', type: 'string[]' },
+  { name: 'posts', type: 'object[]' },
   { name: 'text', type: 'string' },
   { name: 'texts', type: 'object' },
   { name: 'media', type: 'string[]' },
@@ -134,6 +135,26 @@ export default async function CreatePostPage({ params }: { params: Promise<{ loc
   ]
 }`}</Pre>
           <Callout>{renderInlineCode(t('create.partialCallout'))}</Callout>
+        </>
+      ),
+    },
+    {
+      id: 'entries',
+      title: t('create.entriesTitle'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('create.entriesBody'))}</P>
+          <Pre label="POST /api/v1/posts">{`{
+  "draft": true,
+  "posts": [
+    { "accountId": "acc_linkedin", "text": "Shipped the API today. @Acme", "hashtags": ["buildinpublic"],
+      "userTags": [{ "company": "https://www.linkedin.com/company/acme" }] },
+    { "accountId": "acc_youtube", "text": "How the API works", "media": ["https://firebasestorage.googleapis.com/..."],
+      "options": { "privacyStatus": "unlisted", "title": "The Antwork API in 60 seconds" } },
+    { "accountId": "acc_pinterest", "text": "Ship notes", "media": ["https://firebasestorage.googleapis.com/..."],
+      "options": { "boardId": "1234567890" } }
+  ]
+}`}</Pre>
         </>
       ),
     },

@@ -92,7 +92,7 @@ The MCP server speaks Streamable HTTP at https://api.antwork.io/mcp and authenti
 
 The MCP server signs in with OAuth. Its authorization server offers `authorization_code` and `refresh_token` and nothing else (no `client_credentials`, no device code), so every OAuth token belongs to a user who approved it in a browser. Clients that cannot open a browser (CI jobs, the Claude Agent SDK, `codex exec`) send an Antwork API key as the bearer token instead, with the same tools and scopes: https://antwork.io/docs/mcp#headless. The CLI signs in only through the browser, so it cannot run in CI.
 
-For server-to-server use there is a separate REST API (https://antwork.io/docs/api) authenticated with an API key: keys are created in account settings, shown once, and stored only as a hash. It covers posts on all nine networks (with each platform's settings; TikTok posts are drafts until the account owner picks the audience in Antwork) and the list of connected accounts.
+For server-to-server use there is a separate REST API (https://antwork.io/docs/api) authenticated with an API key: keys are created in account settings, shown once, and stored only as a hash. It covers posts on all nine networks (per-post hashtags, tags, media and platform settings; TikTok posts are drafts until the account owner picks the audience in Antwork) and the list of connected accounts.
 
 ---
 

@@ -67,6 +67,8 @@ function emittedErrorCodes(reasons: Set<string>): Set<string> {
   const codes = [
     // apiError(status, 'type', 'code', ...)
     ...matches(API_SOURCE, /apiError\(\s*\d+,\s*'[a-z_]+',\s*'([a-z_]+)'/g),
+    // The `posts[]` parser's refusals: fail('code', ...)
+    ...matches(API_SOURCE, /fail\(\s*'([a-z_]+)'/g),
     // Literal codes in hand-built bodies, helper results and ternaries.
     ...matches(API_SOURCE, /code: '([a-z_]+)'/g),
     // The 429's code; `rate_limit_error` is its type, not a code.
@@ -91,7 +93,8 @@ describe('/docs/api stays in sync with the deployed API', () => {
     expect(codes.has('rate_limit_daily')).toBe(true)
     expect(codes.has('workspace_required')).toBe(true)
     expect(reasons.has('unknown_pinterest_board')).toBe(true)
-    expect(codes.has('media_not_hosted')).toBe(true)
+    expect(codes.has('media_not_in_library')).toBe(true)
+    expect(codes.has('invalid_hashtags')).toBe(true)
   })
 
   it('documents every error code the API returns, and none it does not', () => {

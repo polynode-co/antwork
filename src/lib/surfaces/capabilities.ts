@@ -120,7 +120,10 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'One idea on several accounts (campaign), each with its own copy',
     web: okNote('Per-account forks are sent as `texts`.', 'POST /api/posts/create', COMPOSE),
     mcp: ok('create_campaign'),
-    api: okNote('`accounts[]` + per-account `texts` + optional `campaignId`.', 'POST /api/v1/posts'),
+    api: okNote(
+      '`accounts[]` + per-account `texts`, or `posts[]` with one entry per post; more than one target mints a `campaignId`, and a given one joins it.',
+      'POST /api/v1/posts',
+    ),
   },
   {
     id: 'draft_alternatives',
@@ -128,7 +131,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Several alternative drafts for the same account',
     web: missing('No "N alternatives" in the composer; Clone in the Posts list is the nearest thing.'),
     mcp: okNote('`variants` (up to 3 more).', 'create_post'),
-    api: missing('No variants field; a caller can send separate requests.'),
+    api: okNote('`posts[]` naming the same `accountId` more than once.', 'POST /api/v1/posts'),
   },
   {
     id: 'edit_post',
@@ -144,7 +147,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Hashtags',
     web: okNote('Inline `#tag` in the copy; stored `content.hashtags` are folded in (draft-text.ts).', 'src/components/workspace/compose/draft-text.ts'),
     mcp: okNote('Separate `hashtags` param, or inline.', 'create_post', 'update_post'),
-    api: okNote('Inline in `text` only.', 'POST /api/v1/posts'),
+    api: okNote('`posts[].hashtags`, folded into the text as on MCP; or inline in `text`.', 'POST /api/v1/posts'),
   },
   {
     id: 'post_goal',
@@ -227,7 +230,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Attach media while creating a post',
     web: ok(COMPOSE),
     mcp: okNote('`media_urls` on create_campaign; add_media `attach_to_post_ids` right after create_post.', 'create_campaign', 'add_media'),
-    api: okNote('`media`: Antwork-hosted URLs only.', 'POST /api/v1/posts'),
+    api: okNote('`media`, or per post `posts[].media`: Antwork-hosted URLs only (`posts[]` also requires them in this workspace library).', 'POST /api/v1/posts'),
   },
   {
     id: 'media_replace',
@@ -571,7 +574,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Tag a LinkedIn company page',
     web: ok('GET /api/socials/linkedin/companies', 'src/components/workspace/compose/mention-autocomplete.tsx'),
     mcp: okNote('`user_tags: [{company}]`, at creation only: update_post cannot change tags.', 'create_post'),
-    api: missing('POST /api/v1/posts takes no user tags yet, so an @Company stays plain text.'),
+    api: okNote('`posts[].userTags: [{company}]`, resolved to the Page URN by the same `resolveUserTags` as MCP.', 'POST /api/v1/posts'),
   },
   {
     id: 'instagram_tags',
@@ -579,7 +582,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Tag people on Instagram media',
     web: ok('src/components/workspace/compose/instagram-tags-field.tsx'),
     mcp: okNote('`user_tags: [{username, platform: "instagram", …}]`, at creation only.', 'create_post'),
-    api: missing('Instagram is an API platform, but POST /api/v1/posts takes no user tags yet.'),
+    api: okNote('`posts[].userTags: [{type: "photo_tag", username, x, y}]`, checked as on MCP.', 'POST /api/v1/posts'),
   },
   {
     id: 'tiktok_settings',

@@ -5,11 +5,12 @@ import type { EndpointSpec } from './types'
 export const createPost: EndpointSpec = {
   method: 'POST',
   path: '/posts',
-  summary: 'Create one post per target account, now, scheduled, or as a draft.',
+  summary: 'Create posts, now, scheduled, or as drafts: one per account, or one per entry in `posts`.',
   description:
     'Answers 202 with a per-target array: a target fails alone. Nothing publishes synchronously; poll GET /posts/{postId}. ' +
-    'Every platform is accepted; TikTok settings are the account owner\'s to choose in Antwork, so a TikTok post publishes ' +
-    'only once they do.',
+    'Send `accounts` (one copy fanned out, `options` keyed by platform) or `posts` (one entry per post, each with its own ' +
+    'text, hashtags, userTags, media and options; an account named twice is two variants), never both. Every platform is ' +
+    'accepted; TikTok settings are the account owner\'s to choose in Antwork, so a TikTok post publishes only once they do.',
   scope: 'publish',
   scopeNote: '`write` is enough when `draft` is true.',
   docs: '/docs/api/create-post',
@@ -18,9 +19,14 @@ export const createPost: EndpointSpec = {
     required: true,
     schema: {
       type: 'object',
-      required: ['accounts'],
       properties: {
-        accounts: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 25, description: 'Account ids from GET /accounts.' },
+        accounts: {
+          type: 'array',
+          items: { type: 'string' },
+          minItems: 1,
+          maxItems: 25,
+          description: 'Account ids from GET /accounts. Required unless `posts` is sent.',
+        },
         text: { type: 'string' },
         texts: { type: 'object', additionalProperties: { type: 'string' }, description: 'Per-account copy, keyed by account id.' },
         media: { type: 'array', items: { type: 'string' }, description: 'Antwork-hosted media URLs.' },
@@ -28,6 +34,13 @@ export const createPost: EndpointSpec = {
           type: 'object',
           description:
             'Per-platform settings keyed by platform, as the composer offers them (`youtube.privacyStatus`, `pinterest.boardId`, ...). Any `tiktok` key is refused.',
+        },
+        posts: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 25,
+          description: 'Instead of `accounts`, `text`, `texts`, `media` and `options`: one entry per post.',
+          items: { $ref: 'PostEntry' },
         },
         draft: { type: 'boolean' },
         scheduledFor: { type: 'string', format: 'date-time', description: 'Omit to publish now.' },
@@ -45,8 +58,11 @@ export const createPost: EndpointSpec = {
     'too_many_accounts',
     'invalid_text',
     'invalid_texts',
+    'invalid_hashtags',
+    'invalid_user_tags',
     'invalid_media',
     'media_not_hosted',
+    'media_not_in_library',
     'invalid_scheduled_for',
     'scheduled_for_in_past',
     'scheduled_for_too_far',

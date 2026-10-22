@@ -608,3 +608,105 @@ describe('every platform is on the API (A3)', () => {
     expect(create.mock.calls[0][0].platformMetadata).toEqual({ 'acc-yt': { privacyStatus: 'unlisted', title: 'T' } })
   })
 })
+
+describe('the posts[] form', () => {
+  const ACCOUNTS = new Map([
+    ['acc-li', { id: 'acc-li', platform: 'linkedin', workspaceId: 'ws-1', isActive: true, accountName: 'Iker' }],
+    ['acc-x', { id: 'acc-x', platform: 'x', workspaceId: 'ws-1', isActive: true, accountName: '@antwork' }],
+    ['acc-tt', { id: 'acc-tt', platform: 'tiktok', workspaceId: 'ws-1', isActive: true, accountName: 'Iker' }],
+  ])
+
+  beforeEach(() => {
+    loadAccounts.mockResolvedValue(ACCOUNTS)
+  })
+
+  it('maps each entry onto a createPosts entry, hashtags folded in', async () => {
+    create.mockResolvedValue({
+      posts: [queued('acc-li', 'linkedin', 'post-1'), queued('acc-x', 'x', 'post-2')],
+      queued: [queued('acc-li', 'linkedin', 'post-1'), queued('acc-x', 'x', 'post-2')],
+      campaignId: 'camp-given',
+      emptiedAt: null,
+      diagnostics: {},
+    })
+    const res = await post({
+      draft: true,
+      posts: [
+        { accountId: 'acc-li', text: 'Long version', hashtags: ['launch'] },
+        { accountId: 'acc-x', text: 'Short' },
+      ],
+    })
+    const json = await res.json()
+
+    expect(res.status).toBe(202)
+    const input = create.mock.calls[0][0]
+    expect(input.entries).toEqual([
+      { ref: 'acc-li', text: 'Long version\n\n#launch', hashtags: [] },
+      { ref: 'acc-x', text: 'Short', hashtags: [] },
+    ])
+    expect(input).toMatchObject({ requireResolvedAccount: true, createdVia: 'api', isDraft: true })
+    // Two entries make a campaign, minted as the MCP tools mint it.
+    expect(input.campaignId).toMatch(/^camp-[0-9a-f]{12}$/)
+    expect(json.posts.map((p: { id: string }) => p.id)).toEqual(['post-1', 'post-2'])
+  })
+
+  it('takes an account twice as two variants', async () => {
+    create.mockResolvedValue({
+      posts: [queued('acc-x', 'x', 'p-1'), queued('acc-x', 'x', 'p-2')],
+      queued: [queued('acc-x', 'x', 'p-1'), queued('acc-x', 'x', 'p-2')],
+      emptiedAt: null,
+      diagnostics: {},
+    })
+    await post({ draft: true, posts: [{ accountId: 'acc-x', text: 'A' }, { accountId: 'acc-x', text: 'B' }] })
+    expect(create.mock.calls[0][0].entries.map((e: { text: string }) => e.text)).toEqual(['A', 'B'])
+  })
+
+  it('refuses a post the builder refuses, alone, with a public code', async () => {
+    create.mockResolvedValue({
+      posts: [queued('acc-li', 'linkedin', 'post-1')],
+      queued: [queued('acc-li', 'linkedin', 'post-1')],
+      emptiedAt: null,
+      diagnostics: {},
+    })
+    const json = await (
+      await post({
+        draft: true,
+        posts: [
+          { accountId: 'acc-tt', text: 'hi', options: { privacyLevel: 'SELF_ONLY' } },
+          { accountId: 'acc-li', text: 'hi', options: { title: 'x' } },
+          { accountId: 'nope', text: 'hi' },
+          { accountId: 'acc-li', text: 'fine' },
+        ],
+      })
+    ).json()
+
+    expect(json.posts.map((p: { reason: string | null }) => p.reason)).toEqual([
+      'tiktok_settings_need_the_creator',
+      'invalid_option',
+      'account_unresolved',
+      null,
+    ])
+    expect(create.mock.calls[0][0].entries).toHaveLength(1)
+  })
+
+  it('refuses mixing the two forms', async () => {
+    const res = await post({ accounts: ['acc-li'], posts: [{ accountId: 'acc-li', text: 'hi' }] })
+    const json = await res.json()
+    expect(res.status).toBe(400)
+    expect(json.error).toMatchObject({ code: 'invalid_body', param: 'accounts' })
+  })
+
+  it.each([
+    [{ posts: [] }, 'invalid_body', 'posts'],
+    [{ posts: ['acc-li'] }, 'invalid_body', 'posts[0]'],
+    [{ posts: [{ text: 'hi' }] }, 'accounts_required', 'posts[0].accountId'],
+    [{ posts: [{ accountId: 'acc-li', text: 1 }] }, 'invalid_text', 'posts[0].text'],
+    [{ posts: [{ accountId: 'acc-li', hashtags: 'x' }] }, 'invalid_hashtags', 'posts[0].hashtags'],
+    [{ posts: [{ accountId: 'acc-li', userTags: ['x'] }] }, 'invalid_user_tags', 'posts[0].userTags'],
+    [{ posts: [{ accountId: 'acc-li', media: ['https://example.com/a.png'] }] }, 'media_not_hosted', 'posts[0].media'],
+    [{ posts: [{ accountId: 'acc-li', options: [] }] }, 'invalid_option', 'posts[0].options'],
+  ])('refuses a malformed body %j as %s', async (body, code, param) => {
+    const json = await (await post(body)).json()
+    expect(json.error).toMatchObject({ code, param })
+    expect(create).not.toHaveBeenCalled()
+  })
+})

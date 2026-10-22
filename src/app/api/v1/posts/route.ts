@@ -29,9 +29,17 @@ import {
   hashRequestBody,
   releaseIdempotent,
 } from '@/lib/api-v1/idempotency';
+import { parsePostEntries } from '@/lib/api-v1/post-entries';
 import { postReadiness, postResultLinks, type PostReadiness } from '@/lib/api-v1/post-result';
-import { createDraftContext, validateBoardChoice } from '@/lib/posts/draft-input';
-import { loadDraftAccounts } from '@/lib/posts/draft-entries';
+import { publicRefusalCode } from '@/lib/api-v1/refusal-codes';
+import { assertLibraryMedia, createDraftContext, validateBoardChoice } from '@/lib/posts/draft-input';
+import {
+  loadDraftAccounts,
+  mintCampaignId,
+  prepareDraft,
+  resolvedTargetsFor,
+  type PreparedDraft,
+} from '@/lib/posts/draft-entries';
 import { createCachedLookups } from '@/lib/posts/post-readiness';
 
 /**
@@ -55,6 +63,12 @@ import { createCachedLookups } from '@/lib/posts/post-readiness';
  * total failure into one status and one sentence because compose and the MCP
  * tool parse those bodies. A developer gets the array instead, with the reason
  * on each target.
+ *
+ * Two body forms. `accounts` (+ `text`, `texts`, `media`, `options`) is the
+ * original: one copy fanned out, options keyed by platform. `posts[]` is one
+ * entry per post, built by the same draft builder the MCP tools use
+ * (`draft-entries.ts`), so it takes hashtags, user tags, a Pinterest board,
+ * per-post media and options, and variants (one account named twice).
  */
 
 type Body = Record<string, unknown>;
@@ -175,11 +189,17 @@ export async function POST(request: NextRequest) {
       return apiError(400, 'invalid_request_error', 'invalid_body', 'Body must be a JSON object.');
     }
 
+    // The `posts[]` form: parsed here, checked by the draft builder below.
+    const entryForm = body.posts !== undefined ? parsePostEntries(body) : null;
+    if (entryForm && !entryForm.ok) {
+      return apiError(400, 'invalid_request_error', entryForm.code, entryForm.message, entryForm.param);
+    }
+
     const accounts = Array.isArray(body.accounts)
       ? body.accounts.filter((a): a is string => typeof a === 'string' && a.length > 0)
       : [];
 
-    if (accounts.length === 0) {
+    if (!entryForm && accounts.length === 0) {
       return apiError(
         400,
         'invalid_request_error',
@@ -340,6 +360,89 @@ export async function POST(request: NextRequest) {
     // One set of library reads for every readiness check in this request.
     const lookups = createCachedLookups();
 
+    // ── The `posts[]` form ──────────────────────────────────────────────────
+    if (entryForm) {
+      const { specs } = entryForm;
+      const notInLibrary = await assertLibraryMedia(workspaceId, specs.flatMap(s => s.mediaUrls ?? []));
+      if (notInLibrary) {
+        return apiError(
+          400,
+          'invalid_request_error',
+          'media_not_in_library',
+          "Every media URL must be a file in this workspace's media library.",
+          'posts',
+          headers,
+        );
+      }
+
+      // Each post through the builder the MCP tools use: the account, hashtags
+      // folded, tags resolved, the board, the settings, remembered settings.
+      // A post it refuses fails alone.
+      const ctx = createDraftContext(workspaceId);
+      const accountDocs = await loadDraftAccounts(specs.map(s => s.accountId));
+      const rows: Array<PostResultRow | null> = specs.map(() => null);
+      const prepared: PreparedDraft[] = [];
+      for (const [index, spec] of specs.entries()) {
+        const account = accountDocs.get(spec.accountId);
+        const outcome = await prepareDraft(ctx, spec, index, account, 'api');
+        if ('error' in outcome) {
+          const platform = account && account.workspaceId === workspaceId ? String(account.platform ?? '') || null : null;
+          rows[index] = rejectedRow(
+            spec.accountId,
+            platform,
+            publicRefusalCode(outcome),
+            String(outcome.message ?? outcome.error),
+          );
+          continue;
+        }
+        prepared.push(outcome);
+      }
+
+      const idem = await idempotencyGate(request, ownerId, body, headers);
+      if (idem.response) return idem.response;
+      idempotencyDocId = idem.docId;
+
+      const campaignId = requestedCampaign ?? (specs.length > 1 ? mintCampaignId() : undefined);
+      if (prepared.length) {
+        const result = await createPosts({
+          ownerId,
+          workspaceId,
+          entries: prepared.map(d => d.entry),
+          requireResolvedAccount: true,
+          content: { mediaUrls: [] },
+          scheduledDate,
+          isDraft,
+          publishNow,
+          status: isDraft ? 'draft' : 'scheduled',
+          campaignId,
+          createdVia: 'api',
+          surface: 'api_create',
+          resolved: resolvedTargetsFor(prepared),
+        });
+        for (const [i, p] of result.posts.entries()) {
+          const draft = prepared[i];
+          rows[draft.index] = await resultRow(
+            p,
+            workspaceId,
+            {
+              platform: draft.platform,
+              accountId: draft.entry.ref,
+              text: draft.entry.text,
+              mediaUrls: draft.entry.mediaUrls ?? [],
+              platformMetadata: draft.platformMetadata,
+              userTags: draft.userTags,
+            },
+            lookups,
+          );
+        }
+      }
+
+      const answer = batchAnswer(rows.filter((r): r is PostResultRow => !!r), campaignId ?? null, 'posts');
+      if (idempotencyDocId) await completeIdempotent(idempotencyDocId, answer);
+      return NextResponse.json(answer.body, { status: answer.status, headers });
+    }
+
+    // ── The `accounts` form ─────────────────────────────────────────────────
     // Resolved here rather than inside `createPosts`, because `options` cannot
     // be validated without knowing each target's platform. The map is handed
     // down so the batch read happens once.

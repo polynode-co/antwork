@@ -63,7 +63,7 @@ Las cifras de la competencia se leyeron en la página de precios y la documentac
 
 Cinco endpoints, todos bajo `https://antwork.io/api/v1` y todos autenticados con la misma clave:
 
-- `POST /posts` crea una publicación por cuenta de destino. Hasta {{maxTargets}} cuentas por petición, con texto propio por cuenta en `texts`. Responde `202` con un resultado por destino, porque cada destino falla por separado: que X rechace un texto largo no cancela la publicación de LinkedIn de al lado.
+- `POST /posts` crea una publicación por cuenta de destino. Hasta {{maxTargets}} cuentas por petición, con texto propio por cuenta en `texts`, o una entrada por publicación en `posts`, cada una con sus hashtags, etiquetas, medios y ajustes. Responde `202` con un resultado por destino, porque cada destino falla por separado: que X rechace un texto largo no cancela la publicación de LinkedIn de al lado.
 - `GET /posts/{id}` devuelve una publicación y su estado. La publicación ocurre en segundo plano, así que así ves cuándo sale.
 - `GET /posts` lista tus publicaciones, filtradas por `status` y paginadas con un cursor, hasta {{maxPageSize}} por página.
 - `DELETE /posts/{id}` borra una publicación de Antwork. Con `deleteFromPlatform=true` también encola el borrado de la publicación en la red, e indica qué redes no lo permiten.

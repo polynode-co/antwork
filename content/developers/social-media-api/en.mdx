@@ -63,7 +63,7 @@ Competitor figures were read on each vendor's own pricing page and API docs on 2
 
 Five endpoints, all under `https://antwork.io/api/v1`, all authenticated with the same key:
 
-- `POST /posts` creates one post per target account. Up to {{maxTargets}} accounts per request, with per-account copy in `texts`. It answers `202` with a result per target, because a target fails alone: X refusing a long body does not cancel the LinkedIn post beside it.
+- `POST /posts` creates one post per target account. Up to {{maxTargets}} accounts per request, with per-account copy in `texts`, or one entry per post in `posts`, each with its own hashtags, tags, media and settings. It answers `202` with a result per target, because a target fails alone: X refusing a long body does not cancel the LinkedIn post beside it.
 - `GET /posts/{id}` returns one post and its status. Publishing runs in the background, so this is how you see it go out.
 - `GET /posts` lists your posts, filtered by `status` and paged with a cursor, up to {{maxPageSize}} a page.
 - `DELETE /posts/{id}` removes a post from Antwork. With `deleteFromPlatform=true` it also queues deletion of the live post, and says which networks do not support that.
