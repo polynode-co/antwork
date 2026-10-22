@@ -40,6 +40,7 @@ import {
   type DraftSaveResult,
   type DraftSaverStatus,
 } from '@/components/workspace/compose/draft-saver'
+import { selectionForLoadedPost } from '@/components/workspace/compose/loaded-selection'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
 import { FailedPostNotice, LoadingPostNotice } from '@/components/workspace/compose/post-notices'
@@ -406,7 +407,12 @@ export default function ComposePage() {
     const postToLoad = workspacePosts.find(p => p.id === postIdFromUrl)
     
     const loadPost = (post: ScheduledPost) => {
-      // Mark as loaded
+      // Once per postId, whichever source answers first. On a cold open the
+      // workspace list is empty at mount, so the API fallback below goes out,
+      // and the list usually lands before it does: the post loaded from the
+      // list, then again when the request returned, and that second load took
+      // the composer's own fresh snapshot for unsaved edits.
+      if (loadedPostIdRef.current === postIdFromUrl) return
       loadedPostIdRef.current = postIdFromUrl
 
       // `?focus=` stays in the URL until the canvas has acted on it
@@ -697,6 +703,17 @@ export default function ComposePage() {
     }
   }, [socialAccounts, convertPlatformsToAccountIds])
 
+  // Select a loaded post's accounts. Before the account list has arrived none
+  // of them resolve, so they wait in `pendingRawPlatformsRef` for the effect
+  // above, and no snapshot is written meanwhile (see the autosave effect).
+  const selectLoadedAccounts = useCallback((rawPlatforms: string[]) => {
+    const accountIds = convertPlatformsToAccountIds(rawPlatforms)
+    setSelectedPlatforms(accountIds)
+    pendingRawPlatformsRef.current = accountIds.length === 0 && rawPlatforms.length > 0
+      ? rawPlatforms
+      : null
+  }, [convertPlatformsToAccountIds])
+
   // Actually load the draft (internal function)
   // `asClone` is the Reuse path: the content comes from an existing post, but
   // what lands in the composer is a NEW draft. Without it the composer took the
@@ -749,7 +766,6 @@ export default function ComposePage() {
         }
         
         setWorkspaceMediaUrls(persistedState.workspaceMediaUrls || [])
-        setSelectedPlatforms(persistedState.selectedPlatforms || [])
         setForkedTexts(persistedState.forkedTexts || {})
         setPublishMode(postNowFromLinkRef.current ? 'now' : (persistedState.publishMode || 'now'))
         setScheduledDate(persistedState.scheduledDate || '')
@@ -762,11 +778,17 @@ export default function ComposePage() {
         // The unsaved copy replaces the text, never the identity of what is
         // being edited: this is still the same campaign's documents.
         const resumed = draftPost.status === 'failed' ? [] : campaignSiblings(draftPost, workspacePosts)
-        setCampaignEdit(
-          !asClone && resumed.length > 1
-            ? hydrateCampaign(draftPost, resumed).edit
-            : null,
-        )
+        const resumedCampaign = resumed.length > 1 ? hydrateCampaign(draftPost, resumed) : null
+        setCampaignEdit(!asClone && resumedCampaign ? resumedCampaign.edit : null)
+        // The copy's selection, unless it is empty: that is a snapshot taken
+        // before the accounts loaded (`selectionForLoadedPost`), and the
+        // post's own accounts stand.
+        selectLoadedAccounts(selectionForLoadedPost(
+          persistedState.selectedPlatforms,
+          resumedCampaign
+            ? resumedCampaign.accountIds
+            : (draftPost.accountId ? [draftPost.accountId] : []),
+        ))
       } else {
         // A post carrying a `campaignId` is one target of a fan-out, and the
         // composer is where that fan-out was expressed: reopen the whole set,
@@ -803,19 +825,10 @@ export default function ComposePage() {
 
         // Each document binds to exactly one accountId; the campaign is the
         // union of its targets.
-        const rawPlatforms = campaign
+        selectLoadedAccounts(campaign
           ? campaign.accountIds
-          : (draftPost.accountId ? [draftPost.accountId] : [])
-        const accountIds = convertPlatformsToAccountIds(rawPlatforms)
-        console.log('Converted platforms to account IDs:', accountIds)
-        setSelectedPlatforms(accountIds)
-        // Store raw platforms for re-conversion when socialAccounts loads (handles race condition)
-        if (accountIds.length === 0 && rawPlatforms.length > 0) {
-          pendingRawPlatformsRef.current = rawPlatforms
-        } else {
-          pendingRawPlatformsRef.current = null
-        }
-        
+          : (draftPost.accountId ? [draftPost.accountId] : []))
+
         // Load media URLs if they exist
         // All media URLs in saved drafts should be Firebase URLs (blob URLs should have been uploaded when draft was saved)
         if (draftPost.content?.mediaUrls && draftPost.content.mediaUrls.length > 0) {
@@ -862,7 +875,7 @@ export default function ComposePage() {
       reportHandledError(error, 'compose.load_post')
       toast.error(tToasts('failedToLoadPost'))
     }
-  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, setForkedTexts, setUserTags, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, loadPlatformConfigsFromPost, restorePlatformConfigs, socialAccounts.length, workspacePosts, tToasts])
+  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, setForkedTexts, setUserTags, clearPersistedState, selectLoadedAccounts, loadPersistedState, loadPlatformConfigsFromPost, restorePlatformConfigs, socialAccounts.length, workspacePosts, tToasts])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
@@ -976,6 +989,10 @@ export default function ComposePage() {
   useEffect(() => {
     // Debounce the save
     const timeoutId = setTimeout(() => {
+      // A post whose accounts wait for the account list is half loaded: its
+      // empty selection is not the user's, and a snapshot of it would win the
+      // next load as "unsaved edits". The selection landing re-runs this.
+      if (pendingRawPlatformsRef.current) return
       savePersistedState({
         content,
         mediaFiles,
@@ -1165,6 +1182,7 @@ export default function ComposePage() {
         setForkedTexts({})
         setMediaFiles([])
         setWorkspaceMediaUrls([])
+        pendingRawPlatformsRef.current = null
         setSelectedPlatforms([])
         setUserTags([])
         setDraftId(null)
@@ -1647,6 +1665,7 @@ export default function ComposePage() {
         setForkedTexts({})
         setMediaFiles([])
         setWorkspaceMediaUrls([])
+        pendingRawPlatformsRef.current = null
         setSelectedPlatforms([])
         setUserTags([])
         setPublishMode('now')
@@ -1730,6 +1749,7 @@ export default function ComposePage() {
     setContent('')
     setMediaFiles([])
     setWorkspaceMediaUrls([])
+    pendingRawPlatformsRef.current = null
     setSelectedPlatforms([])
     setForkedTexts({})
     setUserTags([])
@@ -2389,6 +2409,14 @@ export default function ComposePage() {
     }
   }, [draftSaver])
 
+  // A selection the user made replaces whatever a loaded post was still
+  // waiting to resolve, so a post whose account is gone does not hold
+  // snapshots back for the rest of the visit.
+  const handleAccountsChange = useCallback((accountIds: string[]) => {
+    pendingRawPlatformsRef.current = null
+    setSelectedPlatforms(accountIds)
+  }, [])
+
   // Wrappers that mark the post as dirty when the user actively changes sidebar settings
   const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => {
     isDirtyRef.current = true
@@ -2522,7 +2550,7 @@ export default function ComposePage() {
               onDraftUpdate={handleDraftUpdate}
               forkedTexts={forkedTexts}
               onPlatformTextsChange={setForkedTexts}
-              onAccountsChange={setSelectedPlatforms}
+              onAccountsChange={handleAccountsChange}
               onUserTagsChange={handleUserTagsChange}
               // Compose page specific props
               mode="compose"
