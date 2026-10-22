@@ -3,6 +3,7 @@ import { pinterestBoardBlocker, PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pin
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
+import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
 import { PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
 import { schedulePostById } from '@/lib/posts/schedule-post';
 import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap';
@@ -111,6 +112,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const platform = postData.platform as string | undefined;
     if (!platform) {
       return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
+    }
+
+    // The dispatch guards (`dispatchRefusal`): refuse what the platform would
+    // reject, before quota or Cloud Tasks, with the composer link that fixes it.
+    const guardRefusal = await dispatchRefusal(postId, postData, params.workspaceId);
+    if (guardRefusal) {
+      // error-reporting: log-only — the post breaks a platform rule (over the
+      // limit, media missing or wrong): a product refusal the model relays.
+      return NextResponse.json({ ...guardRefusal, postId }, { status: 400 });
     }
 
     // Refused here, before quota or Cloud Tasks, for the same reason as

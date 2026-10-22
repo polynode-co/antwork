@@ -87,6 +87,38 @@ const FIRESTORE_LOOKUPS: MediaLookups = {
   mediaDurations: getMediaDurationsByUrl,
 };
 
+/**
+ * The library reads for one request, memoised by URL: checking N posts that
+ * share their files (a campaign, a fan-out) reads each file's record once,
+ * and only the URLs not already asked about go to Firestore.
+ */
+export function createCachedLookups(base: MediaLookups = FIRESTORE_LOOKUPS): MediaLookups {
+  const cached = (read: (workspaceId: string, urls: string[]) => Promise<Map<string, string | number>>) => {
+    const seen = new Map<string, Map<string, string | number>>();
+    return async (workspaceId: string, urls: string[]) => {
+      let known = seen.get(workspaceId);
+      if (!known) seen.set(workspaceId, (known = new Map()));
+      const asked = known;
+      const missing = Array.from(new Set(urls)).filter((u) => !asked.has(u));
+      if (missing.length) {
+        const found = await read(workspaceId, missing);
+        // A URL the library does not hold is remembered as absent, so it is not asked again.
+        for (const u of missing) asked.set(u, found.has(u) ? (found.get(u) as string | number) : NaN);
+      }
+      const out = new Map<string, string | number>();
+      for (const u of urls) {
+        const v = asked.get(u);
+        if (v !== undefined && !(typeof v === 'number' && Number.isNaN(v))) out.set(u, v);
+      }
+      return out;
+    };
+  };
+  return {
+    mediaTypes: cached(base.mediaTypes) as MediaLookups['mediaTypes'],
+    mediaDurations: cached(base.mediaDurations) as MediaLookups['mediaDurations'],
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Platform rules, in the shape the guards need
 // ---------------------------------------------------------------------------

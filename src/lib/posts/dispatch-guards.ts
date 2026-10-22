@@ -1,0 +1,49 @@
+/**
+ * The checks every dispatch runs before a post is committed: publish, schedule,
+ * retry and a reschedule. Over the character limit, no text where the platform
+ * needs it, the required media missing or the wrong kind, a video over the
+ * platform's length, no TikTok audience. Each refusal names the composer link
+ * that fixes it (`editUrl` / `mediaUrl` / `settingsUrl`).
+ *
+ * `assessPost(post, {phase: 'dispatch'})` is the rule; this is where the routes
+ * reach it. The agent's internal routes (`publish-post`, `schedule-post`,
+ * `retry-post`), the web's retry and edit-to-schedule, and `createPosts` for a
+ * post created scheduled or published now all refuse here, before quota or
+ * Cloud Tasks, what the platform would reject later.
+ *
+ * Account health (a dead token, an unpaid account) is not here: the agent
+ * checks it itself, because its refusal mints reconnect links.
+ */
+
+import { assessPost, type MediaLookups, type ReadinessPost } from './post-readiness';
+
+type Json = Record<string, unknown>;
+
+/** The codes `dispatchRefusal` answers with. Stable: the agent and the API read them. */
+export const DISPATCH_GUARD_CODES = [
+  'over_character_limit',
+  'text_required',
+  'media_required',
+  'unsupported_media',
+  'video_too_long',
+  'tiktok_privacy_required',
+] as const;
+
+/**
+ * The refusal for this stored post, or null when it can be dispatched.
+ * `post` is the document as stored (`content.*`) or hoisted; `lookups` lets a
+ * caller checking several posts share one set of library reads.
+ */
+export async function dispatchRefusal(
+  postId: string | null,
+  post: Json,
+  workspaceId: string,
+  lookups?: MediaLookups
+): Promise<Json | null> {
+  const { refusal } = await assessPost({ ...(post as ReadinessPost), id: postId, workspaceId }, {
+    phase: 'dispatch',
+    workspaceId,
+    lookups,
+  });
+  return refusal;
+}

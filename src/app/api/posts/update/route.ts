@@ -90,6 +90,9 @@ export async function PUT(request: NextRequest) {
       ...(status !== undefined ? { status } : {}),
       ...(scheduledDate ? { scheduledFor: scheduledDate } : {}),
       surface: 'web',
+      // A schedule is refused for what the platform would reject, as every
+      // other dispatch is (`dispatch-guards.ts`).
+      dispatchGuards: true,
     });
 
     if (!outcome.ok) {

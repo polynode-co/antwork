@@ -248,24 +248,8 @@ export async function POST(request: NextRequest) {
       .map(ref => resolved.get(ref))
       .filter((t): t is ResolvedTarget => !!t);
 
-    // An account id that resolves to nothing is refused here, for drafts too.
-    //
-    // `createPosts` skips its whole validation block when `isDraft`, which is
-    // right for the composer — someone saving a half-finished draft has not
-    // necessarily picked an account yet. It is wrong for an API caller who
-    // named one explicitly: the post was written with `accountId: null`,
-    // reported back as `queued`, and could never publish. Not a failure later,
-    // an orphan forever.
-    //
-    // Done in the route rather than in `createPosts` so the composer and the
-    // MCP tools keep the behaviour they were built on.
-    // Read from `accounts`, not from `targetList`: a ref the resolver returns
-    // no entry for at all is dropped when building that list, so checking it
-    // there would let exactly the unknown ids through.
-    const unresolved = accounts.filter(ref => !resolved.get(ref)?.platform);
-
     // A connected account on a platform the API does not publish to yet is
-    // refused per target, like an unresolved one. `PLATFORM_OPTIONS` is the
+    // refused per target, before anything else. `PLATFORM_OPTIONS` is the
     // list: a platform is on the API when it is there, because that is where
     // its settings are accepted. TikTok cannot publish without a privacy
     // level, which the API has no way to take, so letting it through meant a
@@ -274,19 +258,8 @@ export async function POST(request: NextRequest) {
       const platform = resolved.get(ref)?.platform;
       return !!platform && !isPublicApiPlatform(platform);
     });
-    const bound = accounts.filter(ref => !unresolved.includes(ref) && !unavailable.includes(ref));
-
-    const refused = [
-      ...unresolved.map(ref => [ref, {
-        object: 'post_result' as const,
-        id: null,
-        accountId: null,
-        platform: null,
-        status: 'rejected' as const,
-        reason: 'account_unresolved' as const,
-        message: 'This account is not connected to this workspace',
-      }] as const),
-      ...unavailable.map(ref => {
+    const unavailableByRef = new Map(
+      unavailable.map(ref => {
         const target = resolved.get(ref)!;
         return [ref, {
           object: 'post_result' as const,
@@ -298,24 +271,25 @@ export async function POST(request: NextRequest) {
           message: `${target.platform} is not available through the API yet`,
         }] as const;
       }),
-    ];
-    const refusedByRef = new Map<string, (typeof refused)[number][1]>(refused);
+    );
+    // Everything else goes to `createPosts`, which refuses an id that is not a
+    // connected account in this workspace (`requireResolvedAccount`), drafts
+    // included: an API caller named that account, and a post written with
+    // `accountId: null` could never publish.
+    const candidates = accounts.filter(ref => !unavailableByRef.has(ref));
 
-    if (bound.length === 0) {
-      const onlyUnavailable = unresolved.length === 0;
+    if (candidates.length === 0) {
       return NextResponse.json(
         {
           error: {
             type: 'invalid_request_error',
-            code: onlyUnavailable ? 'platform_not_available' : 'account_unresolved',
-            message: onlyUnavailable
-              ? 'None of these accounts are on a platform the API publishes to yet.'
-              : 'None of these accounts can be posted to through the API.',
+            code: 'platform_not_available',
+            message: 'None of these accounts are on a platform the API publishes to yet.',
             param: 'accounts',
           },
           object: 'post_batch',
           campaignId: null,
-          posts: accounts.map(ref => refusedByRef.get(ref)),
+          posts: accounts.map(ref => unavailableByRef.get(ref)),
         },
         { status: 400, headers },
       );
@@ -375,7 +349,8 @@ export async function POST(request: NextRequest) {
     const result = await createPosts({
       ownerId,
       workspaceId: workspace.workspaceId,
-      targets: bound,
+      targets: candidates,
+      requireResolvedAccount: true,
       content: { text, mediaUrls },
       texts,
       scheduledDate,
@@ -406,7 +381,7 @@ export async function POST(request: NextRequest) {
     }));
 
     // Caller order, refusals included, so the array lines up with `accounts`.
-    const ordered = accounts.map(ref => refusedByRef.get(ref) ?? posts.shift()).filter(Boolean);
+    const ordered = accounts.map(ref => unavailableByRef.get(ref) ?? posts.shift()).filter(Boolean);
 
     const body202 = {
       object: 'post_batch' as const,
@@ -416,18 +391,28 @@ export async function POST(request: NextRequest) {
 
     // Nothing was accepted. The array still ships, because the reason is on
     // each target and a bare error would throw it away.
-    const first = result.posts.find(p => p.status !== 'queued');
+    // When no account could be bound at all the answer is about the accounts,
+    // as it always was; otherwise it is the first bound target's reason.
+    const unresolvedOnly = result.posts.every(p => p.status === 'rejected' && p.reason === 'account_unresolved');
+    const first = result.posts.find(p => p.status !== 'queued' && p.reason !== 'account_unresolved');
     const answer =
       result.queued.length === 0
         ? {
             status: 400,
             body: {
-              error: {
-                type: 'invalid_request_error',
-                code: first?.reason ?? 'no_targets_accepted',
-                message: first?.error ?? 'No target account accepted this post.',
-                param: 'accounts',
-              },
+              error: unresolvedOnly
+                ? {
+                    type: 'invalid_request_error',
+                    code: 'account_unresolved',
+                    message: 'None of these accounts can be posted to through the API.',
+                    param: 'accounts',
+                  }
+                : {
+                    type: 'invalid_request_error',
+                    code: first?.reason ?? 'no_targets_accepted',
+                    message: first?.error ?? 'No target account accepted this post.',
+                    param: 'accounts',
+                  },
               ...body202,
             },
           }

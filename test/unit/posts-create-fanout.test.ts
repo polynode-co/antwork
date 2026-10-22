@@ -35,6 +35,7 @@ const ACCOUNTS: Record<string, { platform: string; accountName: string; workspac
   'acc-x': { platform: 'x', accountName: '@antwork', workspaceId: 'ws-1' },
   'acc-th': { platform: 'threads', accountName: '@antwork.io', workspaceId: 'ws-1' },
   'acc-other-ws': { platform: 'x', accountName: 'Someone else', workspaceId: 'ws-2' },
+  'acc-tt': { platform: 'tiktok', accountName: '@antwork', workspaceId: 'ws-1' },
 }
 
 /** Every doc `commitPost` was asked to write, in order. */
@@ -451,5 +452,53 @@ describe('single-target failure shapes', () => {
     expect(committed).toHaveLength(1)
     expect(committed[0].accountId).toBeUndefined()
     expect(schedulePost).not.toHaveBeenCalled()
+  })
+})
+
+describe('the dispatch guards (dispatch-guards.ts), after the checks above', () => {
+  const VIDEO = 'https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws-1%2Fmedia%2Fclip.mp4?alt=media'
+
+  it('refuses a TikTok post with no audience chosen, alone, and keeps the LinkedIn one', async () => {
+    const res = await post(base({ accountIds: ['acc-tt', 'acc-li'], content: { text: 'Launch clip', mediaUrls: [VIDEO] } }))
+    const json = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(committed.map(c => c.accountId)).toEqual(['acc-li'])
+    expect(json.posts.find((p: { ref: string }) => p.ref === 'acc-tt')).toMatchObject({
+      status: 'rejected',
+      reason: 'tiktok_privacy_required',
+    })
+  })
+
+  it('lets it through once the audience is set', async () => {
+    const res = await post(
+      base({
+        accountIds: ['acc-tt'],
+        content: { text: 'Launch clip', mediaUrls: [VIDEO] },
+        platformMetadata: { 'acc-tt': { privacyLevel: 'PUBLIC_TO_EVERYONE' } },
+      }),
+    )
+    expect(res.status).toBe(200)
+    expect(committed.map(c => c.accountId)).toEqual(['acc-tt'])
+  })
+
+  it('counts hashtags the publisher folds in against the limit', async () => {
+    // 270 characters pass X's own check; the tags make it 280+ once folded.
+    const res = await post(
+      base({ accountIds: ['acc-x', 'acc-li'], content: { text: 'x'.repeat(270), hashtags: ['launch', 'shipping'] } }),
+    )
+    const json = await res.json()
+    expect(committed.map(c => c.accountId)).toEqual(['acc-li'])
+    expect(json.posts.find((p: { ref: string }) => p.ref === 'acc-x')).toMatchObject({
+      status: 'rejected',
+      reason: 'text_too_long',
+    })
+  })
+
+  it('does not run for drafts', async () => {
+    const res = await post(
+      base({ accountIds: ['acc-tt'], content: { text: 'Launch clip', mediaUrls: [VIDEO] }, status: 'draft', isDraft: true }),
+    )
+    expect(res.status).toBe(200)
   })
 })

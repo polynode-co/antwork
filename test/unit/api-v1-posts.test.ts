@@ -439,49 +439,71 @@ describe('media', () => {
 })
 
 describe('unresolved accounts', () => {
-  /** Nothing in the resolved map, so every ref comes back with no platform. */
-  const unknown = () => resolve.mockResolvedValue(new Map())
+  // Refused by `createPosts` itself (`requireResolvedAccount`, #2022) since
+  // PR 4, not by a copy of the rule in this route. The answer is unchanged:
+  // `reason: 'account_unresolved'` with the same sentence, and a 400 with the
+  // same code and message when no account could be bound.
+  const unresolved = (ref: string) => ({
+    ref, accountId: null, platform: null, status: 'rejected' as const,
+    reason: 'account_unresolved' as const, error: 'This account is not connected to this workspace',
+  })
 
-  it('refuses a draft whose account does not exist', async () => {
-    // The bug this replaced: `createPosts` skips validation entirely for
-    // drafts, which is right for a composer saving a half-finished post and
-    // wrong for an API caller who named an account. The post was written with
-    // `accountId: null`, reported back as `queued`, and could never publish.
-    unknown()
+  it('asks createPosts to refuse unresolved accounts, drafts included', async () => {
+    await post({ accounts: ['acc-li'], text: 'hi', draft: true })
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ requireResolvedAccount: true }))
+  })
+
+  it('refuses a draft whose account does not exist, with the same 400', async () => {
+    resolve.mockResolvedValue(new Map([['made-up', { ref: 'made-up', accountId: null, platform: null, label: null }]]))
+    create.mockResolvedValue({ posts: [unresolved('made-up')], queued: [], emptiedAt: null, diagnostics: {} })
 
     const res = await post({ accounts: ['made-up'], text: 'hi', draft: true })
     const json = await res.json()
 
     expect(res.status).toBe(400)
-    expect(json.error.code).toBe('account_unresolved')
-    expect(create).not.toHaveBeenCalled()
+    expect(json.error).toEqual({
+      type: 'invalid_request_error',
+      code: 'account_unresolved',
+      message: 'None of these accounts can be posted to through the API.',
+      param: 'accounts',
+    })
+    expect(json.posts).toEqual([
+      {
+        object: 'post_result', id: null, accountId: null, platform: null, status: 'rejected',
+        reason: 'account_unresolved', message: 'This account is not connected to this workspace',
+      },
+    ])
+    expect(create.mock.calls[0][0].targets).toEqual(['made-up'])
   })
 
-  it('refuses a scheduled post the same way', async () => {
-    // The shape `resolveTargets` actually returns for an unknown id: an entry
-    // with a null platform, not a missing entry. Both must be refused.
-    resolve.mockResolvedValue(
-      new Map([['made-up', { ref: 'made-up', accountId: null, platform: null, label: null }]]),
-    )
-    const res = await post({ accounts: ['made-up'], text: 'hi' })
-    expect(res.status).toBe(400)
-    expect((await res.json()).error.code).toBe('account_unresolved')
-  })
-
-  it('still lets the resolvable targets through, with the bad one rejected', async () => {
-    // A target fails alone, which is the rule everywhere else on this route.
-    resolve.mockResolvedValue(
-      new Map([['acc-li', { ref: 'acc-li', accountId: 'acc-li', platform: 'linkedin', label: 'Iker' }]]),
-    )
+  it('still lets the resolvable targets through, with the bad one rejected in caller order', async () => {
+    create.mockResolvedValue({
+      posts: [unresolved('made-up'), queued('acc-li', 'linkedin', 'post-1')],
+      queued: [queued('acc-li', 'linkedin', 'post-1')],
+      emptiedAt: null,
+      diagnostics: {},
+    })
 
     const res = await post({ accounts: ['made-up', 'acc-li'], text: 'hi', draft: true })
     const json = await res.json()
 
     expect(res.status).toBe(202)
-    expect(create.mock.calls[0][0].targets).toEqual(['acc-li'])
-    // Caller order preserved, refusal included.
+    expect(create.mock.calls[0][0].targets).toEqual(['made-up', 'acc-li'])
     expect(json.posts.map((p: { status: string }) => p.status)).toEqual(['rejected', 'accepted'])
     expect(json.posts[0].reason).toBe('account_unresolved')
+  })
+
+  it("answers with a bound target's reason when one was refused for something else", async () => {
+    const tooLong = {
+      ref: 'acc-x', accountId: 'acc-x', platform: 'x', status: 'rejected' as const,
+      reason: 'text_too_long' as const, error: 'X: too long',
+    }
+    create.mockResolvedValue({ posts: [unresolved('made-up'), tooLong], queued: [], emptiedAt: null, diagnostics: {} })
+
+    const res = await post({ accounts: ['made-up', 'acc-x'], text: 'hi' })
+    const json = await res.json()
+    expect(res.status).toBe(400)
+    expect(json.error.code).toBe('text_too_long')
   })
 })
 

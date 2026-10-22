@@ -42,13 +42,14 @@ const VERIFY = fs.readFileSync(path.join(ROOT, 'src/lib/api-keys/verify.ts'), 'u
 
 /**
  * `createPosts` can return these, but not to the API:
- *  - `not_bound` means "no bound account", and the route refuses every unbound
- *    account before calling `createPosts`.
+ *  - `not_bound` means "no bound account", and the route asks `createPosts`
+ *    to refuse every unbound account first (`requireResolvedAccount`).
  *  - `pinterest_board_required` only applies to Pinterest, which the public
  *    API refuses as `platform_not_available` before calling `createPosts`.
  *    Document it when Pinterest joins `PLATFORM_OPTIONS`.
+ *  - `tiktok_privacy_required` only applies to TikTok, refused the same way.
  */
-const UNREACHABLE_FROM_API = new Set(['not_bound', 'pinterest_board_required'])
+const UNREACHABLE_FROM_API = new Set(['not_bound', 'pinterest_board_required', 'tiktok_privacy_required'])
 
 function emittedRejectionReasons(): Set<string> {
   const union = CREATE_POSTS.match(/export type RejectionReason =([\s\S]*?);/)

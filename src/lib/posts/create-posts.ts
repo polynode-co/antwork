@@ -15,6 +15,8 @@ import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { mentionLimitMessage, mentionLimitProblem } from '@/lib/platforms/common/mention-rules';
 import { pinterestBoardBlocker } from '@/lib/posts/pinterest-board-gate';
+import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
+import { createCachedLookups } from '@/lib/posts/post-readiness';
 import { userTagsForPlatform } from '@/lib/posts/user-tags';
 import type { UserTag } from '@/types/database';
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
@@ -77,9 +79,21 @@ export type RejectionReason =
   | 'not_bound'
   | 'schedule_failed'
   | 'pinterest_board_required'
+  // TikTok's per-post audience, which only the account owner may choose.
+  | 'tiktok_privacy_required'
   // Platform-standing guards, see posting-guards.ts.
   | 'duplicate_post'
   | 'posting_too_close';
+
+/** A dispatch-guard refusal (`dispatch-guards.ts`) as a rejection reason the API documents. */
+const GUARD_REASONS: Record<string, RejectionReason> = {
+  over_character_limit: 'text_too_long',
+  text_required: 'text_empty',
+  media_required: 'media_required',
+  unsupported_media: 'unsupported_media',
+  video_too_long: 'video_too_long',
+  tiktok_privacy_required: 'tiktok_privacy_required',
+};
 
 export interface ResolvedTarget {
   /** The value the caller sent: a social_account doc ID, or a bare platform name on the legacy path. */
@@ -579,6 +593,38 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
 
     if (viable.length === 0 && !emptiedAt) emptiedAt = 'text';
     if (viable.length > 0) console.log('✓ Text validation passed for all targets');
+
+    // The dispatch guards every other way into `scheduled` runs
+    // (`dispatch-guards.ts`): what the checks above do not cover, such as a
+    // TikTok post with no audience chosen, hashtags folded past the limit, or
+    // a library file whose URL has no extension. After them, so a refusal
+    // they already give keeps its reason and sentence. One set of library
+    // reads for the whole call.
+    const lookups = createCachedLookups();
+    for (const target of [...viable]) {
+      const metadata = metadataFor(target);
+      const refusal = await dispatchRefusal(
+        null,
+        {
+          platform: target.platform,
+          accountId: target.accountId ?? target.ref,
+          content: {
+            text: textFor(target),
+            hashtags: target.entry.hashtags ?? content?.hashtags,
+            mediaUrls,
+          },
+          platformMetadata: metadata,
+        },
+        workspaceId,
+        lookups
+      );
+      if (refusal) {
+        const message = String(refusal.message ?? refusal.error);
+        diagnostics.textValidationErrors.push(message);
+        reject(target, GUARD_REASONS[String(refusal.error)] ?? 'unsupported_media', message);
+      }
+    }
+    if (viable.length === 0 && !emptiedAt) emptiedAt = 'text';
 
     // Token health, per target. This used to 400 the whole request if any one
     // account was dead, which for a fan-out means a single stale LinkedIn

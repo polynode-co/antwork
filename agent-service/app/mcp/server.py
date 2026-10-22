@@ -3968,7 +3968,7 @@ async def update_post_tool(
                     if v is not None
                 }
             candidate["platformMetadata"] = merged
-        refusal = await _campaign_dispatch_guards(candidate, wid, verb="schedule")
+        refusal = await _campaign_dispatch_guards(candidate, wid, verb="schedule", full=True)
         if refusal:
             return await _stamp_connections({**refusal, "postId": post_id}, wid)
 
@@ -4262,13 +4262,40 @@ RETRY_QUEUED_MESSAGE = (
 )
 
 
-async def _campaign_dispatch_guards(post: dict, wid: str, *, verb: str) -> dict | None:
+# The dispatch guards on the post itself (character limit, text, media, video
+# length, TikTok audience) run in the Next.js publish-post / schedule-post /
+# retry-post routes (`dispatch-guards.ts`), which refuse with the same payloads.
+# ON means the tools stop running their own copy and keep only account health;
+# the route's refusal comes back as `InternalRefusal`. OFF until those routes
+# are live on prd. The flip is its own one-line PR.
+GUARDS_VIA_NEXT = False
+
+#: The codes those guards answer with, wherever they run.
+_GUARD_CODES = frozenset({
+    "over_character_limit", "text_required", "media_required",
+    "unsupported_media", "video_too_long", "tiktok_privacy_required",
+})
+
+
+def _is_guard_refusal(entry: dict[str, Any]) -> bool:
+    return entry.get("status") == "refused" and entry.get("error") in _GUARD_CODES
+
+
+async def _campaign_dispatch_guards(
+    post: dict, wid: str, *, verb: str, full: bool = False
+) -> dict | None:
     """The checks every dispatch runs first: publish, schedule, retry, reschedule.
 
     Character limit, then platform rules, then account health — in that order,
     because the cheapest and most likely failure should be the one reported.
     Returns a ready-to-return refusal, or None when the post can go.
+
+    With `GUARDS_VIA_NEXT` the Next.js route checks the post, so only account
+    health runs here, unless `full`: `update_post`'s old path writes the edit
+    before it schedules, so it must refuse before the write itself.
     """
+    if GUARDS_VIA_NEXT and not full:
+        return await _account_health_refusal(wid, _post_account_id(post), verb=verb)
     char_info = _char_limit_info(post.get("platform") or "", dispatch_text(post))
     if char_info.get("overLimit"):
         return {
@@ -4303,6 +4330,26 @@ async def _account_health_refusal(wid: str, account_id: str | None, *, verb: str
             "issues": health_issues,
         }
     return None
+
+
+def _place_guard_refusals(
+    results: list[dict], early: list[dict | str], answered: list[dict]
+) -> list[dict]:
+    """Put each post's early outcome into `results`, in post order; return the rest.
+
+    `early` holds retries and refusals, and a post id where a post went to
+    its route. A route's dispatch-guard refusal takes that post's place, which
+    is where the refusal sat when the guards ran in the tool; every other
+    answer is returned, in order, for the caller to report after them.
+    """
+    guard_refused = {e["postId"]: e for e in answered if _is_guard_refusal(e)}
+    for entry in early:
+        if isinstance(entry, str):
+            if entry in guard_refused:
+                results.append(guard_refused[entry])
+        else:
+            results.append(entry)
+    return [e for e in answered if e["postId"] not in guard_refused]
 
 
 def _dispatch_ids(post_ids: list[str] | None, post_id: str | None) -> list[str]:
@@ -4469,7 +4516,9 @@ async def _publish_single(post: dict, wid: str) -> dict[str, Any]:
         # error-reporting: log-only — refusal tier. A plan limit declining a
         # request is a product outcome, not a defect; the payload is the answer.
         # Re-emit it so the model reports the real reason instead of retrying.
-        return {**refusal.payload, "postId": post_id}
+        refused = {**refusal.payload, "postId": post_id}
+        # A dispatch guard answered by the route reads as it did from here.
+        return await _stamp_connections(refused, wid) if refused.get("error") in _GUARD_CODES else refused
     except Exception as e:
         logger.error("[MCP publish_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to publish post {post_id}."}
@@ -4535,15 +4584,20 @@ async def publish_post(
     posts, results = resolved
 
     dispatchable: list[dict] = []
+    # In post order: retries and refusals, and a slot (the post id) for each
+    # dispatched post, where the route's guard refusal goes, as it did when
+    # the guards ran here.
+    early: list[dict | str] = []
     for post in posts:
         if post.get("status") == "failed":
-            results.append(await _retry_failed(post, wid))
+            early.append(await _retry_failed(post, wid))
             continue
         refusal = await _campaign_dispatch_guards(post, wid, verb="publish")
         if refusal:
-            results.append({"postId": post["id"], "status": "refused", **refusal})
+            early.append({"postId": post["id"], "status": "refused", **refusal})
             continue
         dispatchable.append(post)
+        early.append(post["id"])
 
     async def _queue(post: dict) -> dict[str, Any]:
         try:
@@ -4556,7 +4610,8 @@ async def publish_post(
             return {"postId": post["id"], "status": "failed", "error": "Failed to publish."}
         return {"postId": post["id"], "status": "queued"}
 
-    queued = await asyncio.gather(*[_queue(p) for p in dispatchable])
+    queued = list(await asyncio.gather(*[_queue(p) for p in dispatchable]))
+    queued = _place_guard_refusals(results, early, queued)
     by_id = {p["id"]: p for p in dispatchable}
     live = {r["postId"]: by_id[r["postId"]].get("platform") or "" for r in queued if r["status"] == "queued"}
     live = {pid: platform for pid, platform in live.items() if platform}
@@ -4612,7 +4667,9 @@ async def _schedule_single(post: dict, wid: str, scheduled_for: str) -> dict[str
         # error-reporting: log-only — refusal tier. A plan limit declining a
         # request is a product outcome, not a defect; the payload is the answer.
         # Re-emit it so the model reports the real reason instead of retrying.
-        return {**refusal.payload, "postId": post_id}
+        refused = {**refusal.payload, "postId": post_id}
+        # A dispatch guard answered by the route reads as it did from here.
+        return await _stamp_connections(refused, wid) if refused.get("error") in _GUARD_CODES else refused
     except Exception as e:
         logger.error("[MCP schedule_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to schedule post {post_id} for {scheduled_for}."}
@@ -4660,12 +4717,14 @@ async def schedule_post(
     posts, results = resolved
 
     dispatchable: list[dict] = []
+    early: list[dict | str] = []
     for post in posts:
         refusal = await _campaign_dispatch_guards(post, wid, verb="schedule")
         if refusal:
-            results.append({"postId": post["id"], "status": "refused", **refusal})
+            early.append({"postId": post["id"], "status": "refused", **refusal})
             continue
         dispatchable.append(post)
+        early.append(post["id"])
 
     async def _one(post: dict) -> dict[str, Any]:
         try:
@@ -4684,7 +4743,8 @@ async def schedule_post(
             "scheduledFor": scheduled_for,
         }
 
-    results.extend(await asyncio.gather(*[_one(p) for p in dispatchable]))
+    scheduled_entries = list(await asyncio.gather(*[_one(p) for p in dispatchable]))
+    results.extend(_place_guard_refusals(results, early, scheduled_entries))
     scheduled = [r for r in results if r.get("status") == "scheduled"]
     payload: dict[str, Any] = {
         "success": bool(scheduled),

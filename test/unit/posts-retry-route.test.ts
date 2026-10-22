@@ -48,7 +48,14 @@ describe('POST /api/posts/retry', () => {
   })
 
   it('re-queues a failed post a minute out, clearing its platform errors', async () => {
-    stored = { workspaceId: 'ws-1', ownerId: 'user-1', platform: 'linkedin', status: 'failed', cloudTaskName: 'task-1' }
+    stored = {
+      workspaceId: 'ws-1',
+      ownerId: 'user-1',
+      platform: 'linkedin',
+      status: 'failed',
+      cloudTaskName: 'task-1',
+      content: { text: 'Hello' },
+    }
 
     const res = await retry()
 

@@ -70,7 +70,14 @@ const cancel = CloudTasksService.cancelScheduledPost as jest.Mock
 describe('POST /api/internal/workspace/[workspaceId]/schedule-post', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    stored = { workspaceId: 'ws-1', ownerId: 'uid-1', platform: 'instagram', status: 'draft' }
+    stored = {
+      workspaceId: 'ws-1',
+      ownerId: 'uid-1',
+      platform: 'instagram',
+      status: 'draft',
+      // A post the dispatch guards pass: Instagram needs media.
+      content: { text: 'Hello', mediaUrls: ['https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws-1%2Fmedia%2Fp.jpg?alt=media'] },
+    }
   })
 
   it('refuses a date past the 30-day horizon before writing anything', async () => {

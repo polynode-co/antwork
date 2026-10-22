@@ -17,6 +17,7 @@ import { commitPost } from '@/lib/posts/commit-post'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 
 const DAY = 24 * 60 * 60 * 1000
+const PHOTO = 'https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws-1%2Fmedia%2Fp.jpg?alt=media'
 const ts = (d: Date) => ({ toDate: () => d })
 
 let stored: Record<string, unknown>
@@ -86,6 +87,8 @@ describe('PUT /api/posts/update scheduling', () => {
       platform: 'instagram',
       status: 'draft',
       scheduledFor: ts(new Date(Date.now() + 3 * DAY)),
+      // A post the dispatch guards pass: Instagram needs media.
+      content: { text: 'Hello', mediaUrls: [PHOTO] },
     }
   })
 
@@ -174,15 +177,15 @@ describe('PUT /api/posts/update scheduling', () => {
   })
 
   it('keeps the old task when the move is refused, and saves the edit', async () => {
-    stored = { ...stored, status: 'scheduled', cloudTaskName: 'tasks/old', content: { text: 'old' } }
+    stored = { ...stored, status: 'scheduled', cloudTaskName: 'tasks/old', content: { text: 'old', mediaUrls: [PHOTO] } }
     const refusal = new DailyCapRefusal({ platform: 'instagram', cap: 3, tier: 'free', paidCap: 10 })
     ;(commitPost as jest.Mock).mockRejectedValueOnce(refusal)
-    const res = await send({ scheduledFor: new Date(Date.now() + 5 * DAY).toISOString(), content: { text: 'new' } })
+    const res = await send({ scheduledFor: new Date(Date.now() + 5 * DAY).toISOString(), content: { text: 'new', mediaUrls: [PHOTO] } })
     expect(res.status).toBe(429)
     expect(mint).not.toHaveBeenCalled()
     expect(cancel).not.toHaveBeenCalled()
     expect(stored.cloudTaskName).toBe('tasks/old')
-    expect(stored.content).toEqual({ text: 'new' })
+    expect(stored.content).toEqual({ text: 'new', mediaUrls: [PHOTO] })
   })
 
   it('puts the post back when the task cannot be minted', async () => {
