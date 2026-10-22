@@ -439,6 +439,29 @@ describe('posts', () => {
       deleteDoc(doc(asUser(env, OUTSIDER), 'posts/post_campaign'))
     );
   });
+
+  // A post the composer still holds can vanish under it: the composer's own
+  // send deletes the draft it replaced, and MCP or another tab can delete it
+  // too. Every rule here reads `resource.data`, which errors on a missing
+  // document, so the composer's next write surfaced as "Missing or
+  // insufficient permissions". Reading a
+  // missing post is allowed so the client can see it is gone and stop; it
+  // reveals nothing, as there is no document to read.
+  it('lets a signed-in user see that a post no longer exists', async () => {
+    const snap = await assertSucceeds(getDoc(doc(asUser(env, MEMBER), 'posts/post_gone')));
+    expect(snap.exists()).toBe(false);
+  });
+
+  it('still denies an anonymous read of a missing post', async () => {
+    await assertFails(getDoc(doc(asAnon(env), 'posts/post_gone')));
+  });
+
+  it('still denies writing to a missing post', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_gone'), { text: 'x' })
+    );
+    await assertFails(deleteDoc(doc(asUser(env, OWNER), 'posts/post_gone')));
+  });
 });
 
 describe('social_accounts', () => {

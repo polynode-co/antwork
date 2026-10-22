@@ -538,6 +538,12 @@ export default function ComposePage() {
   const [nowTick, setNowTick] = useState(() => Date.now())
   // Tracks whether the user actively changed the loaded post (not just visited it)
   const isDirtyRef = React.useRef(false)
+  // Posts this composer has sent and is deleting (`handleSuccess`). Callbacks
+  // created before the send still hold the old `draftId` (the editor keeps the
+  // onChange it mounted with), and the reset that follows a send fires one of
+  // them: on 2026-10-21 the autosave wrote to the draft 0.6s after "Post now"
+  // had deleted it. A ref is the one thing those stale closures read fresh.
+  const retiredPostIdsRef = React.useRef<Set<string>>(new Set())
 
   // State for draft selector
   const [availableDrafts, setAvailableDrafts] = useState<ScheduledPost[]>([])
@@ -1002,13 +1008,18 @@ export default function ComposePage() {
           return status === undefined || status === 'draft'
         })
       : (draftId ? [{ accountId: selectedPlatforms[0], postId: draftId }] : [])
-    if (targets.length === 0) return
+    const live = targets.filter(target => !retiredPostIdsRef.current.has(target.postId))
+    if (live.length === 0) return
 
     const platformMetadata = buildPlatformMetadata(selectedPlatforms)
-    await Promise.all(targets.map(target =>
-      DatabaseService.saveDraftPost(
+    // `updateDraftIfPresent`: a post deleted under the composer (MCP, another
+    // tab) is skipped, not written. Silent saves have nothing to tell the user
+    // about a draft that no longer exists.
+    await Promise.all(live.map(target =>
+      DatabaseService.updateDraftIfPresent(
         user.uid,
         workspaceId,
+        target.postId,
         buildTargetDraftPayload({
           accountId: target.accountId,
           text,
@@ -1021,7 +1032,6 @@ export default function ComposePage() {
           userTags: userTagsRef.current,
           socialAccounts,
         }) as Partial<ScheduledPost>,
-        { updateDraftId: target.postId },
       )
     ))
   }, [user?.uid, workspaceId, campaignEdit, selectedPlatforms, workspacePosts, draftId, buildPlatformMetadata, forkedTexts, socialAccounts])
@@ -1622,6 +1632,9 @@ export default function ComposePage() {
       ? Array.from(new Set(Object.values(campaignEdit.postIdByAccount)))
       : (draftId ? [draftId] : [])
 
+    // Before the first await, so an autosave racing the delete skips them.
+    for (const id of sourceIds) retiredPostIdsRef.current.add(id)
+
     if (sourceIds.length > 0) {
       try {
         for (const id of sourceIds) {
@@ -1645,7 +1658,9 @@ export default function ComposePage() {
       } catch (error) {
         // Reported: the draft the user discarded is still there on reload, and
         // nothing told them the delete failed.
-        reportHandledError(error, 'compose.delete_draft')
+        // `deleteScheduledPost` goes through /api/posts/delete and throws an
+        // `ApiResponseError` for its refusals; only our own failures file.
+        reportClientFailure(error, 'compose.delete_draft')
       }
     }
     
@@ -1863,7 +1878,7 @@ export default function ComposePage() {
 
     // Auto-save to database if content was updated and there's a draftId
     // This ensures AI-applied changes are persisted when user navigates away
-    if (contentUpdated && draftId) {
+    if (contentUpdated && draftId && !retiredPostIdsRef.current.has(draftId)) {
       try {
         // Use currentMediaUrls from draftPostForCanvas as the single source of truth
         const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
@@ -1915,7 +1930,7 @@ export default function ComposePage() {
         // that we do not interrupt the user, which is also why nothing else
         // would ever surface this. Their AI-generated edit lives only in local
         // state and dies with the tab.
-        reportHandledError(error, 'compose.autosave_after_ai_update')
+        reportClientFailure(error, 'compose.autosave_after_ai_update')
       }
     }
   }, [user?.uid, workspaceId, setContent, setScheduledDate, setScheduledTime, draftId, content, publishMode, scheduledDate, scheduledTime, uploadMediaFiles, draftPostForCanvas, autosaveExisting, refreshPosts])
@@ -2232,7 +2247,10 @@ export default function ComposePage() {
             )
           } else {
             await response.text()
-            throw new Error(`Failed to schedule post: ${response.status} ${response.statusText}`)
+            throw new ApiResponseError(
+              `Failed to schedule post: ${response.status} ${response.statusText}`,
+              response.status,
+            )
           }
         } catch (error) {
           if (error instanceof Error) throw error

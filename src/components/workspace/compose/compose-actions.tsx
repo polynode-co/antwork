@@ -3,7 +3,7 @@
 import React from 'react'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
-import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import { Calendar, CalendarClock, Zap, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X, Share2, LayoutGrid, Plus } from 'lucide-react'
@@ -525,8 +525,7 @@ export function ComposeActions({
       })
       
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to create board')
+        throw await apiResponseError(response, 'Failed to create board')
       }
       
       const data = await response.json()

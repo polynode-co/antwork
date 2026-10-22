@@ -61,8 +61,17 @@ service cloud.firestore {
     // Posts collection
     match /posts/{postId} {
       // Any member of a workspace can read the posts within it.
-      allow read: if isAuthenticated() && 
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
+      //
+      // A post that does not exist reads as missing rather than denied. The
+      // composer holds post ids that can be deleted under it (its own send
+      // deletes the draft it replaced; MCP or another tab can too), and with
+      // `resource == null` the membership check errors, so "gone" arrived as
+      // "Missing or insufficient permissions" and filed an `$exception`. An
+      // empty snapshot reveals nothing. Writes to a missing post stay denied.
+      allow read: if isAuthenticated() && (
+        resource == null ||
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members
+      );
       
       // Posts can be updated only by the original author, and only in ways that
       // cannot commit a post or forge its delivery record.

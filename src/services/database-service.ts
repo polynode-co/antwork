@@ -14,6 +14,7 @@ import {
   setDoc as firestoreSetDoc
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { apiResponseError } from '@/lib/client-failure';
 import {
   Workspace,
   ScheduledPost,
@@ -276,8 +277,46 @@ export class DatabaseService {
     });
     // Already gone is what the caller wanted.
     if (!res.ok && res.status !== 404) {
-      throw new Error(`Failed to delete post (${res.status})`);
+      // The route's verdict (403, a refusal), so callers' `reportClientFailure`
+      // counts it instead of filing it; the route reports its own defects.
+      throw await apiResponseError(res, `Failed to delete post (${res.status})`);
     }
+  }
+
+  /**
+   * Write a draft over an existing post, or report that it is gone.
+   *
+   * Returns false, without writing, when the post no longer exists. The
+   * composer keeps post ids across async work, and the post can be deleted
+   * underneath it: its own send deletes the draft it replaced, and MCP or
+   * another tab can delete it too. Without the existence check the update
+   * reached the rules with no `resource`, and a vanished draft filed
+   * "Missing or insufficient permissions" as an `$exception`.
+   */
+  static async updateDraftIfPresent(
+    userId: string,
+    workspaceId: string,
+    postId: string,
+    draftData: Partial<ScheduledPost>
+  ): Promise<boolean> {
+    const now = Timestamp.now();
+    const docRef = doc(db, 'posts', postId);
+    const existingDraft = await firestoreGetDoc(docRef);
+    if (!existingDraft.exists()) return false;
+    const existingData = existingDraft.data();
+
+    await updateDoc(docRef, removeUndefined({
+      ...draftData,
+      workspaceId,
+      ownerId: userId,
+      status: 'draft' as const,
+      updatedAt: now,
+      updatedBy: userId,
+      // Preserve createdBy if it exists, otherwise set it
+      createdBy: existingData?.createdBy || userId,
+      createdAt: existingData?.createdAt || now,
+    }));
+    return true;
   }
 
   // Draft post operations (using posts collection with status='draft')
@@ -310,19 +349,12 @@ export class DatabaseService {
 
     // If updating a specific draft ID, update that draft
     if (options?.updateDraftId) {
-      const docRef = doc(db, 'posts', options.updateDraftId);
-      // Get existing draft to preserve createdBy if it exists
-      const existingDraft = await firestoreGetDoc(docRef);
-      const existingData = existingDraft.data();
-      
-      // Preserve createdBy if it exists, otherwise set it
-      const updateData = {
-        ...data,
-        createdBy: existingData?.createdBy || userId,
-        createdAt: existingData?.createdAt || now
-      };
-      
-      await updateDoc(docRef, removeUndefined(updateData));
+      const updated = await DatabaseService.updateDraftIfPresent(
+        userId, workspaceId, options.updateDraftId, draftData,
+      );
+      if (!updated) {
+        throw new Error('This draft no longer exists');
+      }
       return options.updateDraftId;
     }
 
