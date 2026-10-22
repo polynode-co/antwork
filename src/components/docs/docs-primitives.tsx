@@ -132,6 +132,7 @@ export function Pre({
 const METHOD_TONE: Record<DocsMethod, { solid: string; soft: string }> = {
   POST: { solid: 'bg-flame text-white', soft: 'bg-[#FFF1E8] text-flame' },
   GET: { solid: 'bg-[#2E7D4F] text-white', soft: 'bg-[#E8F0E9] text-[#2E7D4F]' },
+  PUT: { solid: 'bg-[#1F5FA8] text-white', soft: 'bg-[#E8EEF7] text-[#1F5FA8]' },
   DEL: { solid: 'bg-[#B3261E] text-white', soft: 'bg-[#FBE9E7] text-[#B3261E]' },
   PAT: { solid: 'bg-[#1F5FA8] text-white', soft: 'bg-[#E8EEF7] text-[#1F5FA8]' },
 }

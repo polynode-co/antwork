@@ -139,7 +139,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Edit an existing post: text, hashtags, account',
     web: okNote('Draft saves and auto-saves go through PUT /api/posts/draft; campaigns and schedules through PUT /api/posts/update.', 'PUT /api/posts/draft', 'PUT /api/posts/update', COMPOSE),
     mcp: ok('update_post'),
-    api: missing('No PATCH on /api/v1/posts/{id}: a post is immutable once created, short of delete and recreate.'),
+    api: okNote('Text and hashtags set, `options` merged, `accountId` rebinds; the same checks as MCP (`edit-input.ts`) and the same writer (`updatePost`).', 'PATCH /api/v1/posts/[postId]'),
   },
   {
     id: 'hashtags',
@@ -242,7 +242,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "Replace or reorder an existing post's media",
     web: ok('PUT /api/posts/update', 'src/components/workspace/compose/sortable-media-item.tsx'),
     mcp: ok('attach_media', 'add_media'),
-    api: missing('Follows from edit_post: no PATCH.'),
+    api: missing('No media edit on an existing post yet: PUT /api/v1/posts/{id}/media is next (plan A4b).'),
   },
   {
     id: 'media_list',
@@ -290,7 +290,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Schedule or reschedule an existing post (one, several, a campaign)',
     web: ok('PUT /api/posts/update', 'src/components/posts/dialogs/schedule-post-modal.tsx', CALENDAR_PAGE),
     mcp: okNote('`post_id`, `post_ids` or `campaign_id`.', 'schedule_post'),
-    api: missing('A draft created with `draft: true` can never be scheduled through the API.'),
+    api: missing('A draft cannot be scheduled through the API yet (plan A5). PATCH /api/v1/posts/{id} `scheduledFor` moves a post that is already scheduled.'),
   },
   {
     id: 'publish_existing',
@@ -306,7 +306,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Move a scheduled post back to draft (cancels its task)',
     web: ok('POST /api/posts/disapprove', COMPOSE),
     mcp: okNote('`status="draft"`.', 'update_post'),
-    api: missing('No way to cancel a scheduled post short of DELETE.'),
+    api: okNote('`status: "draft"`; cancels the queued task as MCP does.', 'PATCH /api/v1/posts/[postId]'),
   },
   {
     id: 'retry_failed',
@@ -588,7 +588,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Create a Pinterest board',
     web: ok('POST /api/socials/pinterest/boards/create', COMPOSE_ACTIONS),
     mcp: okNote('`platform_options.newBoardName`.', 'update_post'),
-    api: missing('An edit-time action (`newBoardName`, refused on create as on MCP); it comes with PATCH /api/v1/posts/{id} (plan A4).'),
+    api: okNote('`newBoardName` on an edit (refused on create, as on MCP); `pinterest_board_create_failed` when Pinterest refuses.', 'PATCH /api/v1/posts/[postId]'),
   },
   {
     id: 'linkedin_company_tags',

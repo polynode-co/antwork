@@ -9289,6 +9289,11 @@
         "lede": "Todas tus publicaciones, de la más reciente a la más antigua, filtradas por estado y paginadas con un cursor.",
         "meta": "GET /v1/posts"
       },
+      "apiUpdate": {
+        "name": "Editar una publicación",
+        "lede": "Cambia un borrador, una publicación programada o una fallida: texto, hashtags, cuenta, ajustes y hora.",
+        "meta": "PATCH /v1/posts/{id}"
+      },
       "apiDelete": {
         "name": "Eliminar una publicación",
         "lede": "Cancela una publicación programada o elimina un borrador, y borra la publicada solo si lo pides.",
@@ -9744,10 +9749,12 @@
         "workspace_required": "`400` — tienes varios espacios de trabajo y no enviaste `workspaceId`.",
         "workspace_not_found": "`400` — `workspaceId` no es un espacio de trabajo tuyo (`404` cuando es un filtro de lista).",
         "no_targets_accepted": "`400` — no se aceptó ninguna cuenta y ninguna dio un motivo más concreto.",
-        "invalid_status": "`400` — el filtro `status` no es uno de los cuatro estados.",
+        "invalid_status": "`400` — `status` no es uno que acepte este endpoint: un filtro de lista acepta los cuatro estados, una edición solo `draft`.",
         "invalid_limit": "`400` — `limit` no es un número entero dentro del rango.",
         "invalid_cursor": "`400` — `cursor` no lo emitió esta API.",
         "post_not_found": "`404` — no existe esa publicación en tu cuenta.",
+        "post_already_published": "`409` — la publicación ya está publicada; una edición no llegaría a la publicación en vivo.",
+        "post_not_editable": "`409` — solo se puede editar un borrador, una publicación programada o una fallida.",
         "idempotency_in_flight": "`409` — una petición con esta `Idempotency-Key` sigue en curso.",
         "idempotency_key_reused": "`422` — esta `Idempotency-Key` se usó con otro cuerpo.",
         "rate_limit_burst": "`429` — por encima del límite por minuto.",
@@ -9789,6 +9796,7 @@
         "tiktok_privacy_required": "Una publicación de TikTok iba a publicarse o programarse sin audiencia elegida. Créala como borrador; el dueño elige la audiencia en su `settingsUrl`.",
         "pinterest_board_required": "Un pin de Pinterest iba a publicarse sin tablero. Indica `boardId` en las opciones de Pinterest.",
         "unknown_pinterest_board": "`boardId` no es un tablero de esta cuenta de Pinterest.",
+        "pinterest_board_create_failed": "Pinterest no creó el tablero de `newBoardName` (un nombre ya usado, o la cuenta necesita reconectarse).",
         "invalid_instagram_tag": "El `username` de una etiqueta de Instagram no es un nombre de usuario de Instagram.",
         "linkedin_company_wrong_platform": "Se envió una etiqueta de empresa para una cuenta que no es de LinkedIn.",
         "linkedin_company_not_in_text": "La página de LinkedIn etiquetada no se menciona en el texto. Añade `@` y el nombre de la página donde debe ir el enlace.",
@@ -9839,6 +9847,7 @@
         "create": "Crea una publicación por cuenta, ahora o programada.",
         "get": "Una publicación y qué fue de ella.",
         "list": "Todas tus publicaciones, de la más reciente a la más antigua.",
+        "update": "Cambia el texto, los hashtags, la cuenta, los ajustes o la hora de una publicación.",
         "delete": "Cancela o elimina una publicación y, si quieres, también la publicada.",
         "accounts": "Tus cuentas conectadas y sus ids.",
         "workspaces": "Tus espacios de trabajo y sus ids.",
@@ -9950,6 +9959,23 @@
         "body": "Abre el enlace en el navegador de la persona dueña de la cuenta social: inicia sesión en la plataforma ahí, y la cuenta aparece en `GET /api/v1/accounts`. El mismo enlace vuelve a conectar una cuenta cuyo `tokenHealth` lo pida. Requiere el permiso `read`.",
         "expiryBody": "Los enlaces funcionan hasta `expiresAt`, 15 minutos después de la llamada. Pídelos cuando alguien vaya a hacer clic, en lugar de guardarlos. `requirements` dice qué tiene que ser una cuenta para que su conexión funcione, como una cuenta profesional de Instagram.",
         "disconnectBody": "Desconectar una cuenta no está en la API: puede cambiar lo que se factura a la cuenta, así que se hace en la web."
+      },
+      "update": {
+        "subtitle": "Cambia un borrador, una publicación programada o una fallida igual que lo hacen el editor y las herramientas MCP.",
+        "description": "PATCH /api/v1/posts/{id}: edita el texto, los hashtags, la cuenta, los ajustes de plataforma y la programación de una publicación de Antwork.",
+        "intro": "`PATCH /api/v1/posts/{id}` cambia solo los campos que envías. El texto y los hashtags se sustituyen y los medios y etiquetas de la publicación se mantienen; `options` se combina ajuste a ajuste. Una publicación ya publicada no se puede editar (`409 post_already_published`): el cambio no llegaría a la publicación en vivo.",
+        "fields": {
+          "text": "El texto nuevo. Los hashtags que ya incluya se mantienen.",
+          "hashtags": "Se añaden al texto donde la plataforma los publica, como al crear; YouTube los guarda como etiquetas del vídeo.",
+          "accountId": "Mueve la publicación a otra cuenta de su espacio de trabajo. Su plataforma cambia con ella y `options` se valida contra la nueva.",
+          "options": "Los ajustes de plataforma de la publicación, sin clave de plataforma (`{\"privacyStatus\": \"unlisted\"}`; en Pinterest `{\"boardId\": \"...\"}`). Un ajuste con `null` se elimina, y `\"options\": null` los elimina todos. Los de TikTok los elige el propietario (`tiktok_settings_need_the_creator`).",
+          "newBoardName": "Pinterest: crea un tablero con este nombre en la cuenta y fija el pin en él, como Crear tablero en el editor. Se crea solo cuando todo lo demás ha pasado; `pinterest_board_create_failed` si Pinterest lo rechaza.",
+          "scheduledFor": "En una publicación programada, la mueve a esa hora (como mucho {days} días después) y necesita el permiso `publish`. En un borrador o una fallida solo propone una hora; prográmala con `POST /api/v1/posts/{id}/schedule`.",
+          "status": "Solo `\"draft\"`: devuelve una publicación programada a borrador y cancela su publicación en cola."
+        },
+        "scopeBody": "Necesita el permiso `write`, y también `publish` cuando la edición mueve una publicación programada a otra hora, porque eso la vuelve a comprometer contra tu plan, el tope diario y las protecciones de publicación. La misma regla que la herramienta MCP `update_post`. Envía una `Idempotency-Key`: una petición repetida con `newBoardName` no debe crear un segundo tablero.",
+        "responseBody": "`200` con la publicación tal como quedó guardada: la misma forma que `GET /api/v1/posts/{id}`, con `readiness` y los enlaces al editor, más `pinterestBoardCreated` si se creó un tablero. Un argumento rechazado o una regla de la plataforma (`text_too_long`, `media_required`…) es un `400` y no se escribe nada. Cuando el plan o la cuenta no tiene hueco a la nueva hora (`quota_exceeded`, `daily_cap_reached`, `duplicate_post`…), la respuesta es un `409`, la edición SÍ se guarda y la publicación mantiene su hora anterior; `post` la trae tal como está.",
+        "refusalsBody": "Los motivos son los mismos que `POST /api/v1/posts` da por destino, así que un mismo manejador sirve para ambos. Consulta Errores para la lista completa."
       }
     }
   },

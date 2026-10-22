@@ -1,4 +1,5 @@
 import {
+  PencilLine,
   BadgeCheck,
   BookOpen,
   Building2,
@@ -51,6 +52,7 @@ export const DOCS_ICON = {
   apiGet: Search,
   apiList: List,
   apiDelete: Trash2,
+  apiUpdate: PencilLine,
   apiAccounts: Users,
   apiAccount: UserRound,
   apiWorkspaces: Building2,

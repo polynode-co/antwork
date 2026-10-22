@@ -38,7 +38,9 @@ export type QuotaSurface =
   | 'api_create'
   // MCP `update_post` scheduling or rescheduling a post (the agent's
   // `update-post` route). `schedule_post` itself still reads `internal_schedule`.
-  | 'mcp_update';
+  | 'mcp_update'
+  // `PATCH /api/v1/posts/{id}` rescheduling a post.
+  | 'api_update';
 
 export interface QuotaSnapshot {
   plan: PlanType;

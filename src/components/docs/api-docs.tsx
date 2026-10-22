@@ -205,7 +205,7 @@ ${resultName} = res.json()`,
 
 /** A request with a JSON body, for endpoints other than create-post. */
 export function bodySamples(
-  method: 'POST' | 'PATCH',
+  method: 'POST' | 'PATCH' | 'PUT',
   path: string,
   body: Record<string, unknown>,
   resultName: string,

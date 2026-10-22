@@ -23,7 +23,7 @@ import { DOCS_ICON } from '@/components/docs/docs-icons'
 export type DocsSectionKey = 'start' | 'connect' | 'rest' | 'tools' | 'reference'
 
 /** `DEL` / `PAT` rather than `DELETE` / `PATCH`: the sidebar badge is four characters wide at most. */
-export type DocsMethod = 'GET' | 'POST' | 'DEL' | 'PAT'
+export type DocsMethod = 'GET' | 'POST' | 'DEL' | 'PAT' | 'PUT'
 
 export interface DocsPage {
   href: string
@@ -63,6 +63,7 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/api/create-post', key: 'apiCreate', icon: DOCS_ICON.apiCreate, method: 'POST' },
       { href: '/docs/api/get-post', key: 'apiGet', icon: DOCS_ICON.apiGet, method: 'GET' },
       { href: '/docs/api/list-posts', key: 'apiList', icon: DOCS_ICON.apiList, method: 'GET' },
+      { href: '/docs/api/update-post', key: 'apiUpdate', icon: DOCS_ICON.apiUpdate, method: 'PAT' },
       { href: '/docs/api/delete-post', key: 'apiDelete', icon: DOCS_ICON.apiDelete, method: 'DEL' },
       { href: '/docs/api/list-accounts', key: 'apiAccounts', icon: DOCS_ICON.apiAccounts, method: 'GET' },
       { href: '/docs/api/get-account', key: 'apiAccount', icon: DOCS_ICON.apiAccount, method: 'GET' },

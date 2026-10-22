@@ -9289,6 +9289,11 @@
         "lede": "Every post you own, newest first, filtered by status and paged with a cursor.",
         "meta": "GET /v1/posts"
       },
+      "apiUpdate": {
+        "name": "Editing a post",
+        "lede": "Change a draft, scheduled or failed post: text, hashtags, account, settings and time.",
+        "meta": "PATCH /v1/posts/{id}"
+      },
       "apiDelete": {
         "name": "Deleting a post",
         "lede": "Cancel a scheduled post or remove a draft, and delete the live post only if you ask.",
@@ -9744,10 +9749,12 @@
         "workspace_required": "`400` — you own several workspaces and sent no `workspaceId`.",
         "workspace_not_found": "`400` — `workspaceId` is not a workspace you own (`404` when it is a list filter).",
         "no_targets_accepted": "`400` — no account was accepted and none gave a more specific reason.",
-        "invalid_status": "`400` — the `status` filter is not one of the four post statuses.",
+        "invalid_status": "`400` — `status` is not one this endpoint takes: a list filter takes the four post statuses, an edit only `draft`.",
         "invalid_limit": "`400` — `limit` is not a whole number in range.",
         "invalid_cursor": "`400` — `cursor` did not come from this API.",
         "post_not_found": "`404` — no such post on your account.",
+        "post_already_published": "`409` — the post is published; an edit would not reach the live post.",
+        "post_not_editable": "`409` — only a draft, scheduled or failed post can be edited.",
         "idempotency_in_flight": "`409` — a request with this `Idempotency-Key` is still running.",
         "idempotency_key_reused": "`422` — this `Idempotency-Key` was used for a different body.",
         "rate_limit_burst": "`429` — over the per-minute limit.",
@@ -9789,6 +9796,7 @@
         "tiktok_privacy_required": "A TikTok post was to publish or be scheduled with no audience chosen. Create it as a draft; the owner picks the audience at its `settingsUrl`.",
         "pinterest_board_required": "A Pinterest pin was to publish without a board. Pass `boardId` in the Pinterest options.",
         "unknown_pinterest_board": "`boardId` is not a board on this Pinterest account.",
+        "pinterest_board_create_failed": "Pinterest did not create the `newBoardName` board (a name already used, or the account needs reconnecting).",
         "invalid_instagram_tag": "An Instagram tag's `username` is not an Instagram username.",
         "linkedin_company_wrong_platform": "A company tag was sent for an account that is not on LinkedIn.",
         "linkedin_company_not_in_text": "The tagged LinkedIn Page is not mentioned in the text. Add `@` and the Page name where the link should go.",
@@ -9839,6 +9847,7 @@
         "create": "Create one post per account, now or scheduled.",
         "get": "One post, and what became of it.",
         "list": "Every post you own, newest first.",
+        "update": "Change a post's text, hashtags, account, settings or time.",
         "delete": "Cancel or remove a post, and optionally the live one.",
         "accounts": "Your connected accounts and their ids.",
         "workspaces": "Your workspaces and their ids.",
@@ -9950,6 +9959,23 @@
         "body": "Open a link in the browser of the person who owns the social account: they sign in to the platform there, and the account appears in `GET /api/v1/accounts`. The same link reconnects an account whose `tokenHealth` says it needs it. Needs the `read` scope.",
         "expiryBody": "Links work until `expiresAt`, 15 minutes after the call. Ask for them when someone is about to click, rather than storing them. `requirements` says what an account must be for its connect to work, such as an Instagram Professional account.",
         "disconnectBody": "Disconnecting an account is not on the API: it can change what the account is billed, so it happens in the web app."
+      },
+      "update": {
+        "subtitle": "Change a draft, scheduled or failed post the way the composer and the MCP tools change it.",
+        "description": "PATCH /api/v1/posts/{id}: edit an Antwork post's text, hashtags, account, platform settings and schedule.",
+        "intro": "`PATCH /api/v1/posts/{id}` changes only the fields you send. Text and hashtags are set and the post's media and tags stay; `options` are merged one setting at a time. A published post cannot be edited (`409 post_already_published`): the change would not reach the live post.",
+        "fields": {
+          "text": "The new text. Hashtags already in it stay.",
+          "hashtags": "Added to the text where the platform publishes them, as on create; YouTube keeps them as video tags.",
+          "accountId": "Move the post to another account in its workspace. Its platform follows, and `options` are checked against the new one.",
+          "options": "The post's platform settings, unkeyed (`{\"privacyStatus\": \"unlisted\"}`; Pinterest `{\"boardId\": \"...\"}`). A setting given `null` is removed, and `\"options\": null` removes them all. TikTok's are the owner's to choose (`tiktok_settings_need_the_creator`).",
+          "newBoardName": "Pinterest: create a board with this name on the account and pin to it, as the composer's Create board does. Created only once every other check passed; `pinterest_board_create_failed` if Pinterest refuses.",
+          "scheduledFor": "On a scheduled post, moves it to this time (at most {days} days ahead) and needs the `publish` scope. On a draft or a failed post it only proposes a time; schedule it with `POST /api/v1/posts/{id}/schedule`.",
+          "status": "Only `\"draft\"`: moves a scheduled post back to draft and cancels its queued publish."
+        },
+        "scopeBody": "Needs the `write` scope, and `publish` as well when the edit moves a scheduled post to a new time, because that commits it again against your plan, the daily cap and the posting guards. The same rule as the MCP `update_post` tool. Send an `Idempotency-Key`: a retried request with a `newBoardName` must not create a second board.",
+        "responseBody": "`200` with the post as saved: the same shape as `GET /api/v1/posts/{id}`, with `readiness` and the composer links, plus `pinterestBoardCreated` when a board was made. A refused argument or a platform rule (`text_too_long`, `media_required`…) is a `400` and nothing is written. When the plan or the account has no room at the new time (`quota_exceeded`, `daily_cap_reached`, `duplicate_post`…), the answer is a `409`, the edit IS saved and the post keeps its old time; `post` carries it as it now stands.",
+        "refusalsBody": "The reasons are the ones `POST /api/v1/posts` gives per target, so one handler covers both. See Errors for the full list."
       }
     }
   },

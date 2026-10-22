@@ -58,6 +58,30 @@ function makeQuery(rows: Doc[], filters: Array<[string, string, unknown]>) {
   }
 }
 
+const DELETE = { __delete: true }
+
+/** A deep copy that keeps timestamps (anything with `toDate`) as they are. */
+function clone<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(clone) as T
+  if (value && typeof value === 'object') {
+    if (typeof (value as { toDate?: unknown }).toDate === 'function') return value
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clone(v)])) as T
+  }
+  return value
+}
+
+/** Firestore's `update`: dotted paths into nested maps, `FieldValue.delete()` removes. */
+function applyUpdate(doc: Doc, fields: Doc) {
+  for (const [path, value] of Object.entries(fields)) {
+    const parts = path.split('.')
+    const leaf = parts.pop()!
+    let node = doc
+    for (const part of parts) node = (node[part] ??= {}) as Doc
+    if (value === DELETE) delete node[leaf]
+    else node[leaf] = value
+  }
+}
+
 const db = {
   collection: (name: string) => ({
     doc: (id: string) => ({
@@ -65,12 +89,24 @@ const db = {
       id,
       get: async () => {
         if (name === 'workspaces') return { exists: id in store.workspaces, data: () => store.workspaces[id] }
-        if (name === 'posts') return { exists: posts.has(id), data: () => posts.get(id) }
+        if (name === 'posts') {
+          // A copy, as Firestore hands one back: later writes must not reach it.
+          const doc = posts.get(id)
+          return { id, exists: !!doc, data: () => (doc ? clone(doc) : undefined) }
+        }
+        if (name === 'social_accounts') {
+          const data = store.accounts[id]
+          return { id, exists: !!data, data: () => data }
+        }
         throw new Error(`unexpected get on ${name}`)
       },
       create: async (data: Doc) => {
         if (posts.has(id)) throw Object.assign(new Error('ALREADY_EXISTS'), { code: 6 })
         posts.set(id, data)
+      },
+      update: async (fields: Doc) => {
+        if (name !== 'posts' || !posts.has(id)) throw new Error(`unexpected update on ${name}/${id}`)
+        applyUpdate(posts.get(id)!, fields)
       },
     }),
     where: (f: string, op: string, v: unknown) => {
@@ -100,21 +136,27 @@ jest.mock('@/lib/firebase-admin', () => ({
 jest.mock('firebase-admin/firestore', () => ({
   Timestamp: {
     now: () => ({ __timestamp: 'now' }),
-    fromDate: (d: Date) => ({ __timestamp: d.toISOString() }),
+    fromDate: (d: Date) => ({ __timestamp: d.toISOString(), toDate: () => d }),
     fromMillis: (m: number) => ({ __timestamp: m }),
   },
   FieldPath: { documentId: () => '__name__' },
+  FieldValue: { delete: () => DELETE, serverTimestamp: () => ({ __timestamp: 'server' }) },
+}))
+jest.mock('@/lib/workspace-access', () => ({
+  isWorkspaceMember: jest.fn(async (actor: string, wid: string) => actor === 'u1' && wid === 'ws1'),
 }))
 jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
-jest.mock('@/services/cloud-tasks-service', () => ({ CloudTasksService: { schedulePost: jest.fn() } }))
-jest.mock('@/lib/posts/commit-post', () => ({ commitPost: jest.fn(), PostQuotaExceededError: class extends Error {} }))
+jest.mock('@/services/cloud-tasks-service', () => ({
+  CloudTasksService: { schedulePost: jest.fn(async () => 'tasks/new'), cancelScheduledPost: jest.fn(async () => true) },
+}))
+jest.mock('@/lib/posts/commit-post', () => ({ ...jest.requireActual('@/lib/posts/commit-post'), commitPost: jest.fn() }))
 jest.mock('@/lib/platforms/common/token-utils', () => ({ ensureValidToken: jest.fn(async (a: { id: string }) => a.id) }))
 jest.mock('@/lib/platforms/pinterest/token', () => ({ refreshPinterestToken: jest.fn() }))
 jest.mock('@/lib/platforms/pinterest/boards', () => {
   const actual = jest.requireActual('@/lib/platforms/pinterest/boards')
-  return { ...actual, listPinterestBoards: jest.fn() }
+  return { ...actual, listPinterestBoards: jest.fn(), createPinterestBoard: jest.fn() }
 })
 jest.mock('@/lib/platforms/linkedin/companies', () => ({ findLinkedInCompany: jest.fn() }))
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
@@ -127,6 +169,13 @@ import { resolveWorkspace } from '@/lib/api-v1/workspace'
 import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards'
 import { findLinkedInCompany } from '@/lib/platforms/linkedin/companies'
 import { ENGINE_TO_PUBLIC, publicRefusalCode } from '@/lib/api-v1/refusal-codes'
+import { POST as updateRoute } from '@/app/api/internal/workspace/[workspaceId]/update-post/route'
+import { PATCH as v1Patch } from '@/app/api/v1/posts/[postId]/route'
+import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post'
+import { DailyCapRefusal } from '@/lib/posts/daily-cap'
+import { PostingGuardRefusal } from '@/lib/posts/posting-guards'
+import { createPinterestBoard, PinterestBoardCreateError } from '@/lib/platforms/pinterest/boards'
+import type { QuotaSnapshot } from '@/lib/quota-helpers'
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -339,15 +388,287 @@ describe('MCP drafts and the API agree', () => {
   })
 
   it('maps every code the draft builder can refuse with', () => {
-    const sources = ['src/lib/posts/draft-input.ts', 'src/lib/posts/draft-entries.ts', 'src/lib/posts/dispatch-guards.ts']
+    const sources = ['src/lib/posts/draft-input.ts', 'src/lib/posts/draft-entries.ts', 'src/lib/posts/edit-input.ts', 'src/lib/posts/dispatch-guards.ts']
       .map((f) => readFileSync(join(process.cwd(), f), 'utf8'))
       .join('\n')
     const codes = new Set([...sources.matchAll(/error: '([a-z_]+)'/g)].map((m) => m[1]))
     // `media_not_in_library` refuses the whole request, as a documented error code.
     codes.delete('media_not_in_library')
-    // Creating a board is an edit (`newBoardName`), refused on create; it
-    // reaches the API with PATCH /api/v1/posts/{id} (plan A4), and its code with it.
-    codes.delete('pinterest_board_create_failed')
     for (const code of codes) expect(Object.keys(ENGINE_TO_PUBLIC)).toContain(code)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Edits: MCP `update_post` (the internal `update-post` route) and PATCH /api/v1/posts/{id}
+// ---------------------------------------------------------------------------
+
+const DAY = 24 * 60 * 60 * 1000
+const at = (days: number) => new Date(Date.now() + days * DAY)
+const ts = (d: Date) => ({ __timestamp: d.toISOString(), toDate: () => d })
+
+/** A stored post on one of the fixture's accounts. */
+function seedPost(id: string, fields: Doc): Doc {
+  const account = store.accounts[fields.accountId as string]
+  const post: Doc = {
+    workspaceId: WID,
+    ownerId: OWNER,
+    createdVia: 'mcp',
+    platform: account?.platform,
+    status: 'draft',
+    content: { text: 'Shipping today', hashtags: [], mediaUrls: [] },
+    scheduledFor: ts(at(1)),
+    ...fields,
+  }
+  posts.set(id, post)
+  return post
+}
+
+type Commit = 'quota' | 'daily_cap' | 'posting_guard'
+
+function commitRefusalFor(kind: Commit, platform: string, postId: string): Error {
+  if (kind === 'daily_cap') return new DailyCapRefusal({ platform, cap: 3, tier: 'free', paidCap: 10, nextFreeAt: at(3) })
+  if (kind === 'posting_guard') return new PostingGuardRefusal({ code: 'duplicate_post', platform, duplicateOf: 'p_other' })
+  const quota = { plan: 'free', used: 10, limit: 10, remaining: 0, cycle: { start: at(-10), end: at(20) } } as QuotaSnapshot
+  return new PostQuotaExceededError(quota, postId)
+}
+
+/**
+ * The tool's refusal in the API's words: its coded payloads through
+ * `refusal-codes.ts`, plus the few it words as sentences.
+ */
+function mcpPublicCode(refused: Doc): string {
+  const error = String(refused.error ?? '')
+  const named: Record<string, string> = {
+    schedule_in_past: 'scheduled_for_in_past',
+    schedule_too_far: 'scheduled_for_too_far',
+    post_already_published: 'post_already_published',
+  }
+  if (named[error]) return named[error]
+  if (error.startsWith('Updated other fields but failed to reschedule:')) return 'pinterest_board_required'
+  return publicRefusalCode(refused as { error: string })
+}
+
+/** One edit, as the tool sends it to the agent's route and as an API caller sends it. */
+interface EditCase {
+  name: string
+  post: Doc
+  mcp: Doc
+  api: Doc
+  commit?: Commit
+  /** The API's refusal code, or null when both apply the edit. */
+  expect: string | null
+  /** Whether the edit is written although the new time was refused. */
+  kept?: boolean
+}
+
+// One instant per time named below, shared by both sides of a case.
+const IN_4_DAYS = at(4).toISOString()
+const YESTERDAY = at(-1).toISOString()
+const IN_200_DAYS = at(200).toISOString()
+
+const PIN_PHOTO = { accountId: 'acc_pin', content: { text: 'Pin it', hashtags: [], mediaUrls: [PHOTO] } }
+
+const EDIT_CASES: EditCase[] = [
+  { name: 'text', post: { accountId: 'acc_x' }, mcp: { text: 'New text' }, api: { text: 'New text' }, expect: null },
+  {
+    name: 'hashtags folded into the text',
+    post: { accountId: 'acc_x' },
+    mcp: { text: 'New text', hashtags: ['ai', 'build'] },
+    api: { text: 'New text', hashtags: ['ai', 'build'] },
+    expect: null,
+  },
+  { name: 'YouTube keeps hashtags as tags', post: { accountId: 'acc_yt' }, mcp: { hashtags: ['demo'] }, api: { hashtags: ['demo'] }, expect: null },
+  {
+    name: 'YouTube settings merged, one removed',
+    post: { accountId: 'acc_yt', platformMetadata: { acc_yt: { privacyStatus: 'public', title: 'Demo' } } },
+    mcp: { platformOptions: { privacyStatus: 'unlisted', title: null } },
+    api: { options: { privacyStatus: 'unlisted', title: null } },
+    expect: null,
+  },
+  { name: 'an unknown option', post: { accountId: 'acc_yt' }, mcp: { platformOptions: { colour: 'red' } }, api: { options: { colour: 'red' } }, expect: 'invalid_option' },
+  {
+    name: 'TikTok settings',
+    post: { accountId: 'acc_tt' },
+    mcp: { platformOptions: { privacyLevel: 'SELF_ONLY' } },
+    api: { options: { privacyLevel: 'SELF_ONLY' } },
+    expect: 'tiktok_settings_need_the_creator',
+  },
+  { name: 'moved to LinkedIn', post: { accountId: 'acc_x' }, mcp: { accountId: 'acc_li' }, api: { accountId: 'acc_li' }, expect: null },
+  { name: 'moved to a disconnected account', post: { accountId: 'acc_x' }, mcp: { accountId: 'acc_off' }, api: { accountId: 'acc_off' }, expect: 'account_unresolved' },
+  { name: 'moved to another workspace', post: { accountId: 'acc_x' }, mcp: { accountId: 'acc_other' }, api: { accountId: 'acc_other' }, expect: 'account_unresolved' },
+  { name: 'a Pinterest board', post: PIN_PHOTO, mcp: { pinterestBoardId: 'b2' }, api: { options: { boardId: 'b2' } }, expect: null },
+  { name: 'a Pinterest board it does not have', post: PIN_PHOTO, mcp: { pinterestBoardId: 'b9' }, api: { options: { boardId: 'b9' } }, expect: 'unknown_pinterest_board' },
+  {
+    name: 'a new Pinterest board',
+    post: PIN_PHOTO,
+    mcp: { platformOptions: { newBoardName: 'Launch', pinTitle: 'Launch pin' } },
+    api: { newBoardName: 'Launch', options: { pinTitle: 'Launch pin' } },
+    expect: null,
+  },
+  {
+    name: 'a new board Pinterest refuses',
+    post: PIN_PHOTO,
+    mcp: { platformOptions: { newBoardName: 'Recipes' } },
+    api: { newBoardName: 'Recipes' },
+    expect: 'pinterest_board_create_failed',
+  },
+  {
+    name: 'a board and a new board',
+    post: PIN_PHOTO,
+    mcp: { pinterestBoardId: 'b1', platformOptions: { newBoardName: 'Other' } },
+    api: { newBoardName: 'Other', options: { boardId: 'b1' } },
+    expect: 'invalid_option',
+  },
+  {
+    name: 'moved back to draft',
+    post: { accountId: 'acc_x', status: 'scheduled', cloudTaskName: 'tasks/old' },
+    mcp: { status: 'draft', text: 'Back to the drawing board' },
+    api: { status: 'draft', text: 'Back to the drawing board' },
+    expect: null,
+  },
+  {
+    name: 'rescheduled',
+    post: { accountId: 'acc_x', status: 'scheduled', cloudTaskName: 'tasks/old' },
+    mcp: { status: 'scheduled', scheduledFor: IN_4_DAYS },
+    api: { scheduledFor: IN_4_DAYS },
+    expect: null,
+  },
+  {
+    name: 'rescheduled over the X limit',
+    post: { accountId: 'acc_x', status: 'scheduled', cloudTaskName: 'tasks/old' },
+    mcp: { text: 'a'.repeat(300), status: 'scheduled', scheduledFor: IN_4_DAYS },
+    api: { text: 'a'.repeat(300), scheduledFor: IN_4_DAYS },
+    expect: 'text_too_long',
+  },
+  {
+    name: 'rescheduled into the past',
+    post: { accountId: 'acc_x', status: 'scheduled', cloudTaskName: 'tasks/old' },
+    mcp: { status: 'scheduled', scheduledFor: YESTERDAY },
+    api: { scheduledFor: YESTERDAY },
+    expect: 'scheduled_for_in_past',
+  },
+  {
+    name: 'rescheduled past the window',
+    post: { accountId: 'acc_x', status: 'scheduled', cloudTaskName: 'tasks/old' },
+    mcp: { status: 'scheduled', scheduledFor: IN_200_DAYS },
+    api: { scheduledFor: IN_200_DAYS },
+    expect: 'scheduled_for_too_far',
+  },
+  {
+    name: 'rescheduled into a full day (daily cap)',
+    post: { accountId: 'acc_li', status: 'scheduled', cloudTaskName: 'tasks/old' },
+    mcp: { text: 'Saved anyway', status: 'scheduled', scheduledFor: IN_4_DAYS },
+    api: { text: 'Saved anyway', scheduledFor: IN_4_DAYS },
+    commit: 'daily_cap',
+    expect: 'daily_cap_reached',
+    kept: true,
+  },
+  {
+    name: 'rescheduled past the plan (quota)',
+    post: { accountId: 'acc_li', status: 'scheduled', cloudTaskName: 'tasks/old' },
+    mcp: { status: 'scheduled', scheduledFor: IN_4_DAYS },
+    api: { scheduledFor: IN_4_DAYS },
+    commit: 'quota',
+    expect: 'quota_exceeded',
+    kept: true,
+  },
+  {
+    name: 'rescheduled into a duplicate',
+    post: { accountId: 'acc_x', status: 'scheduled', cloudTaskName: 'tasks/old' },
+    mcp: { status: 'scheduled', scheduledFor: IN_4_DAYS },
+    api: { scheduledFor: IN_4_DAYS },
+    commit: 'posting_guard',
+    expect: 'duplicate_post',
+    kept: true,
+  },
+  {
+    name: 'a published post',
+    post: { accountId: 'acc_x', status: 'published' },
+    mcp: { text: 'x' },
+    api: { text: 'x' },
+    expect: 'post_already_published',
+  },
+]
+
+/** The parts of a post an edit decides, for comparing the two writes. */
+const shape = (p: Doc | undefined) => {
+  if (!p) return p
+  const when = p.scheduledFor as { toDate?: () => Date } | undefined
+  return {
+    status: p.status,
+    accountId: p.accountId,
+    platform: p.platform,
+    content: p.content,
+    platformMetadata: p.platformMetadata,
+    scheduledFor: when?.toDate ? when.toDate().toISOString() : when,
+    cloudTaskName: p.cloudTaskName,
+  }
+}
+
+describe('MCP edits and PATCH /api/v1/posts/{id} agree', () => {
+  let commit: Commit | undefined
+  beforeEach(() => {
+    commit = undefined
+    ;(commitPost as jest.Mock).mockImplementation(async (input: { postId: string; toStatus: string; deliverAt: Date }) => {
+      const post = posts.get(input.postId)!
+      if (commit) throw commitRefusalFor(commit, String(post.platform), input.postId)
+      Object.assign(post, { status: input.toStatus, scheduledFor: ts(input.deliverAt) })
+      return { postId: input.postId, quota: {} }
+    })
+    ;(createPinterestBoard as jest.Mock).mockImplementation(async (_token: string, { name }: { name: string }) => {
+      if (name === 'Recipes') throw new PinterestBoardCreateError(400, JSON.stringify({ message: 'Board name already used' }))
+      return { id: 'b_new', name, description: '' }
+    })
+  })
+
+  async function runEdit(c: EditCase) {
+    commit = c.commit
+    const template = clone(seedPost('p1', JSON.parse(JSON.stringify(c.post))))
+    const before = shape(clone(template))
+    const mcpRes = await updateRoute(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { json: async () => ({ actorId: OWNER, postId: 'p1', ...c.mcp }) } as any,
+      { params: Promise.resolve({ workspaceId: WID }) },
+    )
+    const mcp = (await mcpRes.json()) as Doc
+    const mcpPost = shape(clone(posts.get('p1')))
+
+    posts.clear()
+    posts.set('p1', clone(template))
+    const apiRes = await v1Patch(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { json: async () => c.api, headers: new Headers() } as any,
+      { params: Promise.resolve({ postId: 'p1' }) },
+    )
+    const api = (await apiRes.json()) as Doc
+    const apiPost = shape(clone(posts.get('p1')))
+    return { mcp, mcpPost, api, apiStatus: apiRes.status, apiPost, before }
+  }
+
+  it.each(EDIT_CASES.map((c) => [c.name, c] as const))('%s', async (_name, c) => {
+    const { mcp, mcpPost, api, apiStatus, apiPost, before } = await runEdit(c)
+
+    if (c.expect === null) {
+      expect(mcp.success).toBe(true)
+      expect(apiStatus).toBe(200)
+      expect(api).toMatchObject({ object: 'post', id: 'p1' })
+    } else {
+      expect(mcpPublicCode(mcp.refused as Doc)).toBe(c.expect)
+      expect((api.error as Doc).code).toBe(c.expect)
+      expect(apiStatus).toBeGreaterThanOrEqual(400)
+    }
+    // The same post either way: the edit written, or nothing, or (a refused
+    // new time) the edit kept on the old schedule.
+    expect(apiPost).toEqual(mcpPost)
+    if (c.expect !== null && !c.kept) expect(apiPost).toEqual(before)
+    if (c.kept) expect(api.post).toMatchObject({ object: 'post', id: 'p1', status: 'scheduled' })
+  })
+
+  it('agrees on the readiness of the edited post', async () => {
+    const { mcp, api } = await runEdit(EDIT_CASES.find((c) => c.name === 'moved to LinkedIn')!)
+    const readiness = api.readiness as Doc
+    expect(readiness.characterCount).toBe(mcp.characterCount)
+    expect(readiness.characterLimit).toBe(mcp.characterLimit ?? null)
+    expect(readiness.overLimit).toBe(mcp.overLimit === true)
   })
 })

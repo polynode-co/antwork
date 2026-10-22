@@ -9,8 +9,7 @@ import { chosenPinterestBoardId } from '@/lib/platforms/pinterest/boards';
 import { quotaRefusalPayload } from '@/lib/posts/commit-post';
 import { dailyCapRefusalPayload } from '@/lib/posts/daily-cap';
 import { postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
-import { MAX_SCHEDULE_DAYS, SUPPORTED_PLATFORMS } from '@/lib/posts/create-posts';
-import { foldHashtagsForPlatform } from '@/lib/posts/fold-hashtags';
+import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import {
   charLimitInfo,
   derivedTitleNotice,
@@ -19,16 +18,13 @@ import {
   publishBlockers,
 } from '@/lib/posts/post-readiness';
 import {
-  createBoardForAccount,
   createDraftContext,
   describePlatformOptions,
   draftBoardNotice,
-  normalizePlatformOptions,
-  validateBoardChoice,
   type DraftAccount,
 } from '@/lib/posts/draft-input';
+import { createEditBoard, prepareEdit, type EditRefusalKind, type EditSpec } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost, type UpdateRefusal } from '@/lib/posts/update-post';
-import type { Platform } from '@/lib/platforms/common/text-validations';
 
 type Json = Record<string, unknown>;
 
@@ -117,6 +113,19 @@ function mcpRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
   }
 }
 
+/** A refusal from the shared edit checks, in the shape the tool has always returned it. */
+function mcpEditRefusal(kind: EditRefusalKind, refusal: Json, postId: string, workspaceId: string) {
+  switch (kind) {
+    case 'account':
+    case 'board_platform':
+      return refused(refusal);
+    case 'settings':
+      return refused({ ...refusal, postId, settingsUrl: composeUrl(workspaceId, postId, 'settings') });
+    default:
+      return refused({ ...refusal, postId });
+  }
+}
+
 /**
  * POST /api/internal/workspace/[workspaceId]/update-post
  *
@@ -189,84 +198,32 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return s.exists ? { ...s.data(), id: s.id } : undefined;
     };
 
-    // Rebind to another account: the post's platform follows it.
-    const newAccountId = typeof body.accountId === 'string' ? body.accountId : undefined;
-    let newAccount: DraftAccount | undefined;
-    let newPlatform: string | undefined;
-    if (newAccountId !== undefined) {
-      newAccount = await accountSnap(newAccountId);
-      if (!newAccount || newAccount.workspaceId !== workspaceId || !newAccount.isActive) {
-        return refused({
-          error: `Social account '${newAccountId}' not found in this workspace, or it has been disconnected.`,
-        });
-      }
-      newPlatform = typeof newAccount.platform === 'string' && newAccount.platform ? newAccount.platform : undefined;
-      if (!newPlatform || !SUPPORTED_PLATFORMS.includes(newPlatform as Platform)) {
-        return refused({ error: `Account is bound to an unknown platform: ${newPlatform ? `'${newPlatform}'` : 'None'}` });
-      }
-    }
-    const targetAccountId = newAccountId || (post.accountId as string | undefined) || '';
-    const targetPlatform = newPlatform || (post.platform as string | undefined) || '';
-    const content = isObject(post.content) ? post.content : {};
-
-    // Hashtags fold into the text (the new text, else the stored one); a tag
-    // the text already carries is not added again. YouTube keeps them as tags.
-    let text = typeof body.text === 'string' ? body.text : undefined;
-    let tags = Array.isArray(hashtags) ? (hashtags as string[]) : undefined;
-    if (tags !== undefined) {
-      const base = text ?? (typeof content.text === 'string' ? content.text : '');
-      const folded = foldHashtagsForPlatform(targetPlatform, base, tags);
-      if (text !== undefined || folded.text !== base) text = folded.text;
-      tags = folded.hashtags ?? undefined;
-    }
-
-    // The board belongs to the account the post is bound to after this call.
-    let targetAccount: DraftAccount | undefined = newAccount;
-    const target = async () => (targetAccount ??= targetAccountId ? await accountSnap(targetAccountId) : undefined);
-    let boardId = typeof body.pinterestBoardId === 'string' ? body.pinterestBoardId.trim() || undefined : undefined;
-    let patch: Record<string, Record<string, unknown>> | undefined;
-    if (boardId) {
-      if (targetPlatform !== 'pinterest') return refused({ error: 'pinterest_board_id only applies to a Pinterest post.' });
-      const problem = await validateBoardChoice(ctx, (await target()) ?? { id: targetAccountId }, boardId);
-      if (problem) return refused({ ...problem, postId });
-      patch = { [targetAccountId]: { boardId } };
-    }
-
-    const settings = normalizePlatformOptions(targetPlatform, body.platformOptions, { allowActions: true, caller: 'mcp' });
-    if ('error' in settings) {
-      return refused({ ...settings, postId, settingsUrl: composeUrl(workspaceId, postId, 'settings') });
-    }
-    // A Pinterest `newBoardName`: the composer's "Create board", made after
-    // every setting above passed, so a refused edit leaves no board behind.
-    let createdBoard: { id: string; name: string } | undefined;
-    if (settings.newBoardName) {
-      if (boardId) {
-        return refused({
-          error: 'pinterest_board_id and platform_options.newBoardName both name a board. Pass one of them.',
-          postId,
-        });
-      }
-      const created = await createBoardForAccount(ctx, await target(), settings.newBoardName);
-      if ('error' in created) return refused({ ...created, postId });
-      createdBoard = created.board;
-      boardId = createdBoard.id;
-      patch = { [targetAccountId]: { boardId } };
-    }
-    if (Object.keys(settings.patch).length) {
-      patch ??= { [targetAccountId]: {} };
-      Object.assign(patch[targetAccountId], settings.patch);
-    }
+    // The tool's checks on its arguments (`edit-input.ts`, shared with
+    // PATCH /api/v1/posts/{id}), then the one change on Pinterest.
+    const spec: EditSpec = {
+      ...(typeof body.text === 'string' ? { text: body.text } : {}),
+      ...(Array.isArray(hashtags) ? { hashtags: hashtags as string[] } : {}),
+      ...(typeof body.accountId === 'string' ? { accountId: body.accountId } : {}),
+      ...(typeof body.pinterestBoardId === 'string' ? { pinterestBoardId: body.pinterestBoardId } : {}),
+      options: body.platformOptions,
+    };
+    const prepared = await prepareEdit(ctx, post, spec, 'mcp', accountSnap);
+    if (!prepared.ok) return mcpEditRefusal(prepared.kind, prepared.refusal, postId, workspaceId);
+    const withBoard = await createEditBoard(ctx, prepared, accountSnap);
+    if (!withBoard.ok) return mcpEditRefusal(withBoard.kind, withBoard.refusal, postId, workspaceId);
+    const edit = withBoard.edit;
+    const createdBoard = withBoard.board;
+    const { text, hashtags: tags, boardId, newAccount } = edit;
+    const newPlatform = edit.account?.platform;
 
     const outcome = await updatePost({
       postId,
       actorId,
       workspaceId,
       post,
-      ...(text !== undefined || tags !== undefined
-        ? { content: { set: { ...(text !== undefined ? { text } : {}), ...(tags !== undefined ? { hashtags: tags } : {}) } } }
-        : {}),
-      ...(patch ? { platformMetadata: { merge: patch } } : {}),
-      ...(newAccountId !== undefined && newPlatform ? { account: { id: newAccountId, platform: newPlatform } } : {}),
+      ...(edit.content ? { content: edit.content } : {}),
+      ...(edit.platformMetadata ? { platformMetadata: edit.platformMetadata } : {}),
+      ...(edit.account ? { account: edit.account } : {}),
       ...(typeof body.campaignId === 'string' ? { campaignId: body.campaignId } : {}),
       ...(typeof body.goal === 'string' ? { goal: body.goal } : {}),
       ...(body.status === 'draft' || body.status === 'scheduled' ? { status: body.status } : {}),

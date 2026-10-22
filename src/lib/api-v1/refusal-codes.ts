@@ -37,6 +37,10 @@ export const ENGINE_TO_PUBLIC = {
   linkedin_company_invalid: 'linkedin_company_invalid',
   linkedin_company_not_found: 'linkedin_company_not_found',
   linkedin_company_lookup_failed: 'linkedin_company_lookup_failed',
+  // The commit's plan refusal, as the agent's routes word it.
+  post_quota_exceeded: 'quota_exceeded',
+  // Edit only: `newBoardName` on PATCH /posts/{id}, which Pinterest refused.
+  pinterest_board_create_failed: 'pinterest_board_create_failed',
 } as const;
 
 /**

@@ -1,0 +1,50 @@
+import { PostQuotaExceededError } from '@/lib/posts/commit-post';
+import { dailyCapCode, dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
+import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
+import { publicRefusalCode } from './refusal-codes';
+
+/**
+ * Why the engine would not send a post, in the API's codes, for the endpoints
+ * that act on one stored post (`PATCH /posts/{id}` moving its time, and the
+ * publish and schedule endpoints).
+ *
+ * Two kinds, two statuses:
+ *
+ * - **the post** breaks a platform rule (`dispatchRefusal`: over the limit,
+ *   media missing, no TikTok audience; a Pinterest pin with no board): 400,
+ *   the reason in the code, the same name `POST /posts` gives it per target;
+ * - **the account or the plan** has no room (`commitPost`: the plan's quota,
+ *   the daily cap, the scheduled queue, a duplicate, too close to the last
+ *   post): 409. Nothing about the post is wrong; the state it would join is.
+ *
+ * Every code is a documented rejection reason, so a caller branching on
+ * `post_result.reason` from a create branches on the same words here.
+ */
+export interface SendRefusal {
+  status: 400 | 409;
+  code: string;
+  message: string;
+}
+
+/** A `dispatchRefusal` / `assessPost` payload (`{error, message}`), as the API answers it. */
+export function guardRefusal(refusal: Record<string, unknown>): SendRefusal {
+  return {
+    status: 400,
+    code: publicRefusalCode(refusal as { error?: unknown }),
+    message: typeof refusal.message === 'string' ? refusal.message : String(refusal.error ?? 'This post cannot be sent.'),
+  };
+}
+
+/** A refusal `commitPost` throws, as the API answers it; null for anything else (rethrow it). */
+export function commitRefusal(error: unknown): SendRefusal | null {
+  if (error instanceof PostQuotaExceededError) {
+    return {
+      status: 409,
+      code: 'quota_exceeded',
+      message: `You've used all ${error.quota.limit} posts on the ${error.quota.plan} plan for this cycle, which ends ${error.quota.cycle.end.toISOString()}. Upgrade, or delete a scheduled post to free a slot.`,
+    };
+  }
+  if (isDailyCapRefusal(error)) return { status: 409, code: dailyCapCode(error), message: dailyCapMessage(error) };
+  if (isPostingGuardRefusal(error)) return { status: 409, code: error.code, message: postingGuardMessage(error) };
+  return null;
+}

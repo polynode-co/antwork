@@ -137,6 +137,23 @@ export const schemas: { [name: string]: JsonSchema } = {
       posts: { type: 'array', items: { $ref: 'PostResult' } },
     },
   },
+  PostUpdate: {
+    type: 'object',
+    minProperties: 1,
+    additionalProperties: false,
+    properties: {
+      text: { type: 'string', description: 'The new text. Hashtags already in it stay.' },
+      hashtags: { type: 'array', items: { type: 'string' }, description: 'Added to the text where the platform publishes them (YouTube keeps them as tags).' },
+      accountId: { type: 'string', description: 'Move the post to this account; its platform follows.' },
+      options: {
+        type: ['object', 'null'],
+        description: "Platform settings to set, unkeyed (`{privacyStatus: 'unlisted'}`, Pinterest `{boardId}`). A key given `null` is removed; `null` removes them all.",
+      },
+      newBoardName: { type: 'string', description: 'Pinterest: create a board with this name on the account and pin to it.' },
+      scheduledFor: { type: 'string', format: 'date-time', description: 'A scheduled post moves to this time; a draft only keeps it as a proposal.' },
+      status: { const: 'draft', description: 'Move a scheduled post back to draft (its queued publish is cancelled).' },
+    },
+  },
   PostDeleted: {
     type: 'object',
     required: ['object', 'id', 'softDeleted'],

@@ -2,11 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
-import { apiError, apiServerError } from '@/lib/api-v1/errors';
-import { serializePost } from '@/lib/api-v1/serialize';
+import { apiError, apiServerError, type ApiErrorType } from '@/lib/api-v1/errors';
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
-import { postReadiness, postResultLinks } from '@/lib/api-v1/post-result';
-import { dispatchText } from '@/lib/posts/post-readiness';
+import { postDetail } from '@/lib/api-v1/post-result';
+import { withIdempotency } from '@/lib/api-v1/idempotency';
+import { publicRefusalCode } from '@/lib/api-v1/refusal-codes';
+import { commitRefusal, guardRefusal } from '@/lib/api-v1/commit-refusals';
+import { hasScope } from '@/lib/api-keys/types';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
+import { createDraftContext, NEW_BOARD_KEY, type DraftAccount } from '@/lib/posts/draft-input';
+import { createEditBoard, prepareEdit } from '@/lib/posts/edit-input';
+import { editRefusal, updatePost } from '@/lib/posts/update-post';
 
 /**
  * `GET /api/v1/posts/{id}` — the poll target.
@@ -40,31 +47,9 @@ export async function GET(
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`);
     }
 
-    // What it still needs before it can publish, and where a person fixes
-    // what the API cannot (a TikTok audience, a Pinterest board): the same
-    // `readiness` and links a created `post_result` carries, from the same
-    // helpers. A published post needs nothing, so its readiness is null.
-    const workspaceId = String(data.workspaceId ?? '');
-    const content = (data.content as Record<string, unknown> | undefined) ?? {};
-    const platform = typeof data.platform === 'string' ? data.platform : '';
-    const accountId = typeof data.accountId === 'string' ? data.accountId : '';
-    const readiness =
-      data.status !== 'published' && platform && accountId
-        ? await postReadiness({
-            postId,
-            workspaceId,
-            platform,
-            accountId,
-            text: dispatchText({ platform, content: content as never }),
-            mediaUrls: Array.isArray(content.mediaUrls) ? (content.mediaUrls as string[]) : [],
-            platformMetadata: data.platformMetadata,
-            userTags: content.userTags,
-          })
-        : null;
-    return NextResponse.json(
-      { ...serializePost(postId, data), readiness, ...postResultLinks(workspaceId, postId) },
-      { headers: rateLimitHeaders(auth.rateLimit) },
-    );
+    // What it still needs before it can publish, and the composer links: the
+    // same `readiness` a created `post_result` carries, from the same helpers.
+    return NextResponse.json(await postDetail(postId, data), { headers: rateLimitHeaders(auth.rateLimit) });
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.get', ownerId);
   }
@@ -139,5 +124,306 @@ export async function DELETE(
     );
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.delete', ownerId);
+  }
+}
+
+/** What `PATCH` takes. Anything else is refused by name, so a typo is not a silent no-op. */
+const PATCH_FIELDS = ['text', 'hashtags', 'accountId', 'options', 'newBoardName', 'scheduledFor', 'status'] as const;
+
+type Json = Record<string, unknown>;
+const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const asMillis = (value: unknown): number | null => {
+  const date = (value as { toDate?: () => Date } | undefined)?.toDate?.() ?? value;
+  return date instanceof Date && !Number.isNaN(date.getTime()) ? date.getTime() : null;
+};
+
+/** The error envelope as a stored answer, for the part of `PATCH` that runs under its Idempotency-Key. */
+const refusedAnswer = (status: number, type: ApiErrorType, code: string, message: string, extra: Json = {}, param?: string) => ({
+  status,
+  body: { error: { type, code, message, ...(param ? { param } : {}) }, ...extra },
+});
+
+/** `options` problems point at the field: `options.privacyStatus`, `newBoardName`. */
+function optionsParam(refusal: Json, fromNewBoardName: boolean): string {
+  const problems = Array.isArray(refusal.problems) ? (refusal.problems as Array<{ field: string | null }>) : [];
+  const field = problems[0]?.field;
+  if (field === NEW_BOARD_KEY && fromNewBoardName) return 'newBoardName';
+  return field ? `options.${field}` : 'options';
+}
+
+/**
+ * `PATCH /api/v1/posts/{id}` — change a draft, scheduled or failed post.
+ *
+ * MCP `update_post` and the composer's save, through the same engine:
+ * `prepareEdit` (the account, hashtags folded, the board, the settings, the
+ * agent's checks in the agent's order) and `updatePost` with text and hashtags
+ * **set** (media and tags stay) and settings **merged** (one key at a time;
+ * `null` removes a key, `options: null` removes them all).
+ *
+ * - **Scope.** `write`; and `publish` as well when the edit moves a scheduled
+ *   post to a new time, because that commits it again (quota, daily cap,
+ *   posting guards), as MCP's `require_scope("publish")` does. Moving a
+ *   scheduled post back to `draft` only takes work out of the queue: `write`.
+ * - **`scheduledFor`** on a draft or a failed post is a proposed time; on a
+ *   scheduled post it reschedules it (the platform's dispatch guards run on the
+ *   post as it will be, before anything is written).
+ * - **Refusals.** Nothing is written when an argument is refused or a dispatch
+ *   guard refuses. When the account or the plan refuses the new time, the edit
+ *   IS saved and the post keeps its old schedule; the answer says so and
+ *   carries the `post` as it now stands.
+ * - **`newBoardName`** creates a Pinterest board, the composer's "Create
+ *   board", after every check passed. It is the one change outside Antwork,
+ *   which is why this endpoint honours `Idempotency-Key`.
+ */
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ postId: string }> },
+) {
+  let ownerId: string | undefined;
+
+  try {
+    const auth = await authenticateApiV1(request, { scope: 'write' });
+    if (!auth.ok) return auth.response;
+    ownerId = auth.principal.ownerId;
+    const headers = rateLimitHeaders(auth.rateLimit);
+    const bad = (code: string, message: string, param?: string) =>
+      apiError(400, 'invalid_request_error', code, message, param, headers);
+
+    const body = (await request
+      .json()
+      // error-reporting: log-only — a body that will not parse is the caller's
+      // mistake, answered by the 400 below.
+      .catch(() => null)) as Json | null;
+    if (!isObject(body)) return bad('invalid_body', 'Body must be a JSON object.');
+    const unknown = Object.keys(body).find((k) => !(PATCH_FIELDS as readonly string[]).includes(k));
+    if (unknown) {
+      return bad('invalid_body', `\`${unknown}\` cannot be changed here. Fields: ${PATCH_FIELDS.join(', ')}.`, unknown);
+    }
+    if (!PATCH_FIELDS.some((k) => body[k] !== undefined)) {
+      return bad('invalid_body', `Nothing to change. Send at least one of: ${PATCH_FIELDS.join(', ')}.`);
+    }
+    if (body.text !== undefined && typeof body.text !== 'string') return bad('invalid_text', '`text` must be a string.', 'text');
+    if (body.hashtags !== undefined && !(Array.isArray(body.hashtags) && body.hashtags.every((t) => typeof t === 'string'))) {
+      return bad('invalid_hashtags', '`hashtags` must be an array of strings.', 'hashtags');
+    }
+    if (body.accountId !== undefined && (typeof body.accountId !== 'string' || !body.accountId)) {
+      return bad('invalid_body', '`accountId` must be an account id from GET /api/v1/accounts.', 'accountId');
+    }
+    if (body.options !== undefined && body.options !== null && !isObject(body.options)) {
+      return bad('invalid_option', '`options` must be an object of setting → value, or null to remove them all.', 'options');
+    }
+    if (body.newBoardName !== undefined && (typeof body.newBoardName !== 'string' || !body.newBoardName.trim())) {
+      return bad('invalid_option', '`newBoardName` must be the name of the Pinterest board to create.', 'newBoardName');
+    }
+    if (body.status !== undefined && body.status !== 'draft') {
+      return bad(
+        'invalid_status',
+        "`status` can only be 'draft' here (it moves a scheduled post back to draft). Schedule or publish with POST /api/v1/posts/{id}/schedule or /publish.",
+        'status',
+      );
+    }
+    let scheduledFor: Date | undefined;
+    if (body.scheduledFor !== undefined) {
+      scheduledFor = typeof body.scheduledFor === 'string' ? new Date(body.scheduledFor) : undefined;
+      if (!scheduledFor || Number.isNaN(scheduledFor.getTime())) {
+        return bad('invalid_scheduled_for', '`scheduledFor` must be an ISO 8601 date and time.', 'scheduledFor');
+      }
+    }
+
+    const { postId } = await params;
+    const db = getAdminDb();
+    const snap = await db.collection('posts').doc(postId).get();
+    const post = snap.exists ? (snap.data() as Json) : undefined;
+    if (!post || post.ownerId !== ownerId || post.deletedAt) {
+      return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`, undefined, headers);
+    }
+    const notEditable = editRefusal(post);
+    if (notEditable?.kind === 'published') {
+      return apiError(
+        409,
+        'invalid_request_error',
+        'post_already_published',
+        'This post is already published. An edit would not reach the live post; create a new post instead.',
+        undefined,
+        headers,
+      );
+    }
+    if (notEditable) {
+      return apiError(
+        409,
+        'invalid_request_error',
+        'post_not_editable',
+        `Only a draft, scheduled or failed post can be edited; this one is ${String(notEditable.status)}.`,
+        undefined,
+        headers,
+      );
+    }
+
+    // A scheduled post given a new time is committed again; the same time is
+    // no change at all (and must not replace its task).
+    const unscheduling = body.status === 'draft' && post.status === 'scheduled';
+    if (scheduledFor && post.status === 'scheduled' && !unscheduling && asMillis(post.scheduledFor) === scheduledFor.getTime()) {
+      scheduledFor = undefined;
+    }
+    const reschedules = Boolean(scheduledFor) && post.status === 'scheduled' && !unscheduling;
+    if (reschedules && !hasScope(auth.principal.scopes, 'publish')) {
+      return apiError(
+        403,
+        'permission_error',
+        'insufficient_scope',
+        'Moving a scheduled post to a new time needs the `publish` scope.',
+        undefined,
+        headers,
+      );
+    }
+
+    const workspaceId = String(post.workspaceId ?? '');
+    const ctx = createDraftContext(workspaceId);
+    const accounts = new Map<string, DraftAccount | undefined>();
+    const loadAccount = async (id: string) => {
+      if (!accounts.has(id)) {
+        const s = await db.collection('social_accounts').doc(id).get();
+        accounts.set(id, s.exists ? { ...(s.data() as Json), id: s.id } : undefined);
+      }
+      return accounts.get(id);
+    };
+
+    const fromNewBoardName = typeof body.newBoardName === 'string';
+    const options = {
+      ...(isObject(body.options) ? body.options : {}),
+      ...(fromNewBoardName ? { [NEW_BOARD_KEY]: body.newBoardName } : {}),
+    };
+    const prepared = await prepareEdit(
+      ctx,
+      post,
+      {
+        ...(typeof body.text === 'string' ? { text: body.text } : {}),
+        ...(Array.isArray(body.hashtags) ? { hashtags: body.hashtags as string[] } : {}),
+        ...(typeof body.accountId === 'string' ? { accountId: body.accountId } : {}),
+        options,
+      },
+      'api',
+      loadAccount,
+    );
+    if (!prepared.ok) {
+      // error-reporting: log-only — an argument the engine refuses, answered
+      // with its code; nothing was written.
+      const code = publicRefusalCode(prepared.refusal);
+      const message = String(prepared.refusal.message ?? prepared.refusal.error);
+      const param =
+        prepared.kind === 'account'
+          ? 'accountId'
+          : prepared.kind === 'board'
+            ? 'options.boardId'
+            : prepared.kind === 'two_boards'
+              ? 'newBoardName'
+              : optionsParam(prepared.refusal, fromNewBoardName);
+      return apiError(400, 'invalid_request_error', code, message, param, headers);
+    }
+
+    // `options: null`: every setting on the post's account goes.
+    let edit = prepared;
+    if (body.options === null) {
+      const stored = isObject(post.platformMetadata) ? post.platformMetadata[edit.targetAccountId] : undefined;
+      const merge = edit.platformMetadata && 'merge' in edit.platformMetadata ? edit.platformMetadata.merge : {};
+      const own: Json = { ...(merge[edit.targetAccountId] ?? {}) };
+      for (const key of Object.keys(isObject(stored) ? stored : {})) if (!(key in own)) own[key] = null;
+      if (Object.keys(own).length) edit = { ...edit, platformMetadata: { merge: { ...merge, [edit.targetAccountId]: own } } };
+    }
+
+    return await withIdempotency(request, ownerId, body, headers, async () => {
+      const withBoard = await createEditBoard(ctx, edit, loadAccount);
+      if (!withBoard.ok) {
+        // error-reporting: log-only — Pinterest refused the board (a duplicate
+        // name, an expired token): relayed, nothing else was written.
+        return refusedAnswer(
+          400,
+          'invalid_request_error',
+          publicRefusalCode(withBoard.refusal),
+          String(withBoard.refusal.message ?? withBoard.refusal.error),
+          withBoard.refusal.reconnect ? { reconnect: true } : {},
+          'newBoardName',
+        );
+      }
+      const ready = withBoard.edit;
+
+      const outcome = await updatePost({
+        postId,
+        actorId: ownerId!,
+        workspaceId,
+        post,
+        ...(ready.content ? { content: ready.content } : {}),
+        ...(ready.platformMetadata ? { platformMetadata: ready.platformMetadata } : {}),
+        ...(ready.account ? { account: ready.account } : {}),
+        ...(unscheduling ? { status: 'draft' } : {}),
+        ...(scheduledFor ? { scheduledFor } : {}),
+        surface: 'api',
+        dispatchGuards: true,
+      });
+
+      const current = async () => {
+        const fresh = (await db.collection('posts').doc(postId).get()).data() as Json;
+        return postDetail(postId, fresh);
+      };
+      const board = withBoard.board ? { pinterestBoardCreated: withBoard.board } : {};
+      if (outcome.ok) return { status: 200, body: { ...(await current()), ...board } };
+
+      const { refusal } = outcome;
+      switch (refusal.kind) {
+        case 'schedule_in_past':
+          return refusedAnswer(400, 'invalid_request_error', 'scheduled_for_in_past', '`scheduledFor` must be in the future.', board, 'scheduledFor');
+        case 'schedule_too_far':
+          return refusedAnswer(
+            400,
+            'invalid_request_error',
+            'scheduled_for_too_far',
+            `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead.`,
+            board,
+            'scheduledFor',
+          );
+        case 'dispatch': {
+          // error-reporting: log-only — the post as edited breaks a platform
+          // rule; refused before anything was written.
+          const guard = guardRefusal(refusal.refusal);
+          return refusedAnswer(guard.status, 'invalid_request_error', guard.code, guard.message, board);
+        }
+        case 'pinterest_board':
+          // The edit is saved; only the new time was refused.
+          return refusedAnswer(400, 'invalid_request_error', 'pinterest_board_required', refusal.message, {
+            post: await current(),
+            ...board,
+          });
+        case 'quota':
+        case 'daily_cap':
+        case 'posting_guard': {
+          // error-reporting: log-only — the plan or the account has no room at
+          // that time: a product outcome. The edit is saved, the old schedule kept.
+          const sent = commitRefusal(refusal.error)!;
+          return refusedAnswer(sent.status, 'invalid_request_error', sent.code, `${sent.message} The edit is saved; the post keeps its old time.`, {
+            post: await current(),
+            ...board,
+          });
+        }
+        case 'schedule_failed':
+          await reportServerError(refusal.error, 'api.v1.posts.update_schedule', { distinctId: ownerId });
+          return refusedAnswer(500, 'api_error', 'schedule_failed', 'The edit is saved, but the new time could not be queued. The post keeps its old time; retry.', {
+            post: await current(),
+            ...board,
+          });
+        case 'published':
+          return refusedAnswer(409, 'invalid_request_error', 'post_already_published', 'This post is already published.', board);
+        case 'not_editable':
+          return refusedAnswer(409, 'invalid_request_error', 'post_not_editable', 'This post can no longer be edited.', board);
+        case 'not_bound':
+          return refusedAnswer(400, 'invalid_request_error', 'account_unresolved', 'This post is not bound to an account; set `accountId`.', board, 'accountId');
+        default:
+          // `not_found` / `forbidden` (the post moved workspace mid-request),
+          // `scheduled_for_required` (never asked for here).
+          return refusedAnswer(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`, board);
+      }
+    });
+  } catch (error) {
+    return apiServerError(error, 'api.v1.posts.update', ownerId);
   }
 }

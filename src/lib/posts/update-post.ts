@@ -69,7 +69,8 @@ export interface UpdatePostInput {
   goal?: string;
   status?: string;
   scheduledFor?: Date;
-  surface: 'web' | 'mcp';
+  /** Who is editing: the composer, MCP `update_post`, or `PATCH /api/v1/posts/{id}`. */
+  surface: 'web' | 'mcp' | 'api';
   /**
    * Run the dispatch guards (`assessPost`, phase `dispatch`) on the post as it
    * will be, before anything is written, when the edit schedules it.
@@ -100,6 +101,8 @@ export type UpdatePostOutcome =
   | { ok: false; refusal: UpdateRefusal };
 
 const EDITABLE_STATUSES = new Set(['draft', 'scheduled', 'failed']);
+
+const UPDATE_QUOTA_SURFACE = { web: 'web_update', mcp: 'mcp_update', api: 'api_update' } as const;
 
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -296,12 +299,12 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
     const { cloudTaskName } = await schedulePostById({
       postId,
       workspaceId: workspaceId as string,
-      // The web commits on the actor's plan, as it always has; the agent on
-      // the post owner's, as its schedule-post route does.
+      // The web commits on the actor's plan, as it always has; the agent and
+      // the API on the post owner's, as the schedule-post route does.
       ownerId: surface === 'web' ? actorId : ((post.ownerId as string | undefined) ?? actorId),
       at,
       platform,
-      surface: surface === 'web' ? 'web_update' : 'mcp_update',
+      surface: UPDATE_QUOTA_SURFACE[surface],
       previous: post,
       toStatus: commitTo,
       mintTask,
