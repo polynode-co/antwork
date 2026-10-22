@@ -15,26 +15,9 @@ import fs from 'fs'
 import path from 'path'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
+import { registeredMcpTools } from '../utils/mcp-registered-tools'
 
 const ROOT = path.join(__dirname, '..', '..')
-
-function registeredTools(): Set<string> {
-  const src = fs.readFileSync(path.join(ROOT, 'agent-service/app/mcp/server.py'), 'utf8')
-  const all = new Set<string>()
-  const lines = src.split('\n')
-  for (let i = 0; i < lines.length; i++) {
-    if (!lines[i].startsWith('@mcp.tool(')) continue
-    let block = ''
-    let j = i
-    for (; j < lines.length && !lines[j].startsWith('async def '); j++) block += lines[j] + '\n'
-    const explicit = block.match(/\bname="([a-z_]+)"/)
-    const fn = lines[j]?.match(/^async def ([a-z_]+)\(/)
-    const name = explicit?.[1] ?? fn?.[1]
-    if (!name) throw new Error(`could not name the tool registered at server.py:${i + 1}`)
-    all.add(name)
-  }
-  return all
-}
 
 type Catalogue = { docsMcp: { tools: { categories: Record<string, { rows: { name: string }[] }> } } }
 
@@ -42,7 +25,7 @@ function catalogueNames(messages: Catalogue): string[] {
   return Object.values(messages.docsMcp.tools.categories).flatMap((c) => c.rows.map((r) => r.name))
 }
 
-const all = registeredTools()
+const all = registeredMcpTools()
 
 describe('MCP tool catalogue', () => {
   it('finds the registrations at all', () => {
