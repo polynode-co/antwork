@@ -158,6 +158,9 @@ export function LandingFooter({
     // Pinterest MCP and Hootsuite alternatives left the footer the same day: the
     // least demand and the least ICP fit (Hootsuite buyers are marketing teams).
     // Both pages stay, reached from /compare.
+    // Meta MCP servers added 2026-10-22 (`meta mcp` 720/mo, May peak 2,400,
+    // KD 36, DataForSEO US): the SERP is Meta's official ads MCP, and the page
+    // answers that first, then covers posting to Facebook, Instagram and Threads.
     {
       title: t('sections.compare'),
       links: [
@@ -169,6 +172,7 @@ export function LandingFooter({
         { label: t('links.instagramMcpServers'), href: '/compare/instagram-mcp-servers' },
         { label: t('links.youtubeMcpServers'), href: '/compare/youtube-mcp-servers' },
         { label: t('links.facebookMcpServers'), href: '/compare/facebook-mcp-servers' },
+        { label: t('links.metaMcpServers'), href: '/compare/meta-mcp-servers' },
         { label: t('links.socialMediaMcpServers'), href: '/compare/social-media-mcp-servers' },
         { label: t('links.bufferAlternatives'), href: '/compare/buffer-alternatives' },
         { label: t('links.compare'), href: '/compare', more: true },

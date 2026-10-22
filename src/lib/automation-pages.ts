@@ -1751,6 +1751,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   threads: {
     en: {
       lede: 'Threads carries twice as much media in a single post as anything else here, on one of the tightest text limits.',
+      compareLink: {
+        label: "Meta and Threads MCP servers compared: what Meta's official MCP does, and which servers post to Threads",
+        href: '/compare/meta-mcp-servers',
+      },
       only: [
         {
           title: 'Twenty items in one post',
@@ -1779,6 +1783,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
     },
     es: {
       lede: 'Threads lleva el doble de medios en una sola publicación que cualquier otra de aquí, con uno de los límites de texto más estrechos.',
+      compareLink: {
+        label: 'Servidores MCP de Meta y Threads comparados: qué hace el MCP oficial de Meta y cuáles publican en Threads',
+        href: '/compare/meta-mcp-servers',
+      },
       only: [
         {
           title: 'Veinte elementos en una publicación',

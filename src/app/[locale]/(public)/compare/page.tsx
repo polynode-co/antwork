@@ -73,7 +73,7 @@ const TOOLS: {
   { name: 'Postiz', logo: '/compare/logos/postiz.png', alternatives: 'postiz-alternatives', kind: { en: 'Open source', es: 'Código abierto' } },
 ];
 
-const MCP_SLUGS = ['linkedin-mcp-servers', 'instagram-mcp-servers', 'facebook-mcp-servers', 'social-media-mcp-servers', 'claude-connectors-social-media', 'chatgpt-plugins-social-media', 'youtube-mcp-servers', 'pinterest-mcp-servers', 'x-mcp-servers', 'tiktok-mcp-servers'] as const;
+const MCP_SLUGS = ['linkedin-mcp-servers', 'instagram-mcp-servers', 'facebook-mcp-servers', 'meta-mcp-servers', 'social-media-mcp-servers', 'claude-connectors-social-media', 'chatgpt-plugins-social-media', 'youtube-mcp-servers', 'pinterest-mcp-servers', 'x-mcp-servers', 'tiktok-mcp-servers'] as const;
 
 const JUMP: { slug: string; label: L10n; unit: L10n }[] = [
   { slug: 'hootsuite-alternatives', label: { en: 'Hootsuite alternatives', es: 'Alternativas a Hootsuite' }, unit: { en: 'picks', es: 'opciones' } },
@@ -82,6 +82,7 @@ const JUMP: { slug: string; label: L10n; unit: L10n }[] = [
   { slug: 'linkedin-mcp-servers', label: { en: 'LinkedIn MCP servers', es: 'Servidores MCP de LinkedIn' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'instagram-mcp-servers', label: { en: 'Instagram MCP servers', es: 'Servidores MCP de Instagram' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'facebook-mcp-servers', label: { en: 'Facebook MCP servers', es: 'Servidores MCP de Facebook' }, unit: { en: 'checked', es: 'revisados' } },
+  { slug: 'meta-mcp-servers', label: { en: 'Meta and Threads MCP servers', es: 'Servidores MCP de Meta y Threads' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'youtube-mcp-servers', label: { en: 'YouTube MCP servers', es: 'Servidores MCP de YouTube' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'pinterest-mcp-servers', label: { en: 'Pinterest MCP servers', es: 'Servidores MCP de Pinterest' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'x-mcp-servers', label: { en: 'X (Twitter) MCP servers', es: 'Servidores MCP de X (Twitter)' }, unit: { en: 'checked', es: 'revisados' } },

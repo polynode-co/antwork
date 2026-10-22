@@ -39,8 +39,8 @@ export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
     slug: 'antwork-vs-hootsuite',
     name: 'Hootsuite',
     billing: {
-      en: 'Per seat, $99–399/user/mo',
-      es: 'Por asiento, 99–399 $/usuario/mes',
+      en: 'Per seat, $99–399/user/mo, billed annually',
+      es: 'Por asiento, 99–399 $/usuario/mes, facturación anual',
     },
     source: 'https://www.hootsuite.com/plans',
   },

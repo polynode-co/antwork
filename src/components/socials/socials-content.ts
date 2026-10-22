@@ -1245,9 +1245,9 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       ],
     },
     compare: {
-      line: { en: 'Using Buffer? Both connect to ChatGPT and Claude. With Antwork, posts start from your own recent posts, and you approve each one in the chat.', es: '¿Usas Buffer? Los dos se conectan a ChatGPT y Claude. Con Antwork, los posts parten de tus propios posts recientes y apruebas cada uno en el chat.' },
-      href: '/compare/antwork-vs-buffer',
-      label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
+      line: { en: "Comparing Threads MCP servers? Meta's own MCP servers manage ads and apps, not Threads posts. See which servers do post, checked on each vendor's page.", es: '¿Comparas servidores MCP de Threads? Los servidores MCP de Meta gestionan anuncios y apps, no posts de Threads. Mira cuáles sí publican, revisado en la página de cada proveedor.' },
+      href: '/compare/meta-mcp-servers',
+      label: { en: 'Meta and Threads MCP servers', es: 'Servidores MCP de Meta y Threads' },
     },
     offer: { en: 'Start with Threads and one more account. Pay only if you add more.', es: 'Empieza con Threads y una cuenta más. Paga solo si añades más.' },
     final: {
