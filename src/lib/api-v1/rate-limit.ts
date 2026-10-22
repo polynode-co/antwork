@@ -117,7 +117,6 @@ async function dailyTotal(keyId: string, day: string, now: Date): Promise<UsageE
  */
 export async function checkApiRateLimit(keyId: string): Promise<RateLimitVerdict> {
   const now = new Date();
-  const day = utcDay(now);
 
   const burst = rateLimit(`apiv1:${keyId}`, BURST_PER_MINUTE, 60_000);
   if (!burst.allowed) {
@@ -131,6 +130,20 @@ export async function checkApiRateLimit(keyId: string): Promise<RateLimitVerdict
     };
   }
 
+  return countDailyCalls(keyId, 1, now);
+}
+
+/**
+ * The daily half: check the ceiling and count `calls` against it.
+ *
+ * `checkApiRateLimit` counts one REST call at a time. The MCP door counts
+ * the calls an agent instance admitted while its cached verdict was fresh, in
+ * one increment (`POST /api/internal/api-keys/[keyId]/usage`), so a key has one
+ * daily budget whichever door it uses. Refused when the day's total has
+ * already reached the ceiling; a refusal counts nothing.
+ */
+export async function countDailyCalls(keyId: string, calls: number, now: Date = new Date()): Promise<RateLimitVerdict> {
+  const day = utcDay(now);
   const entry = await dailyTotal(keyId, day, now);
   const used = entry.stored + entry.pending;
   const resetAt = nextUtcMidnight(now);
@@ -146,7 +159,7 @@ export async function checkApiRateLimit(keyId: string): Promise<RateLimitVerdict
     };
   }
 
-  entry.pending += 1;
+  entry.pending += calls;
   void getAdminDb()
     .collection(USAGE_COLLECTION)
     .doc(docIdFor(keyId, day))
@@ -154,7 +167,7 @@ export async function checkApiRateLimit(keyId: string): Promise<RateLimitVerdict
       {
         keyId,
         day,
-        count: FieldValue.increment(1),
+        count: FieldValue.increment(calls),
         // Declared in `firestore.indexes.json` as a TTL field. A policy set
         // with gcloud alone breaks the next firestore deploy.
         expiresAt: Timestamp.fromDate(
@@ -171,7 +184,7 @@ export async function checkApiRateLimit(keyId: string): Promise<RateLimitVerdict
   return {
     allowed: true,
     limit: DAILY_CALL_LIMIT,
-    remaining: Math.max(0, DAILY_CALL_LIMIT - (used + 1)),
+    remaining: Math.max(0, DAILY_CALL_LIMIT - (used + calls)),
     resetAt,
     retryAfterSeconds: 0,
     scope: 'ok',

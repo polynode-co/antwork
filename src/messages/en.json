@@ -1298,7 +1298,8 @@
         "dcrTitle": "Connecting a client of your own",
         "dcrBody": "Registration is open, so an MCP client nobody has heard of can connect: `POST /oauth/register` with a name and a redirect URI, send the user through `/oauth/authorize`, and exchange the code. The consent screen names your client to the user, and the grant is theirs to revoke. This is how every client on the quick-start list connects — there is no private arrangement for any of them.",
         "noCiTitle": "Unattended access uses an API key",
-        "noCiBody": "The authorization server offers `authorization_code` and `refresh_token` and nothing else: no `client_credentials` and no device code, so every OAuth token is bound to a user who approved it in a browser. A client with no browser (a CI job, the Agent SDK, `codex exec`) sends an Antwork API key as the bearer token instead, with the same tools and scopes; the MCP server page shows the setup. The CLI signs in only through the browser, which is why it cannot run in CI."
+        "noCiBody": "The authorization server offers `authorization_code` and `refresh_token` and nothing else: no `client_credentials` and no device code, so every OAuth token is bound to a user who approved it in a browser. A client with no browser (a CI job, the Agent SDK, `codex exec`) sends an Antwork API key as the bearer token instead, with the same tools and scopes; the MCP server page shows the setup. The CLI signs in only through the browser, which is why it cannot run in CI.",
+        "keyPolicyBody": "A key used here follows the REST API's rules as well: the account behind it needs an active subscription (otherwise `403 subscription_inactive`), and its MCP calls count toward the same daily limit as its REST calls, {daily} a day (`429 rate_limit_daily` once it is reached)."
       },
       "tools": {
         "metaTitle": "MCP tool reference — Antwork docs",

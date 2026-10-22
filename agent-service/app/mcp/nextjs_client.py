@@ -95,6 +95,18 @@ def _call(url: str, payload: dict[str, Any], *, timeout: float = 30) -> dict[str
     return data
 
 
+def record_api_key_usage(key_id: str, owner_id: str, calls: int) -> dict[str, Any]:
+    """Count `calls` MCP calls made with an API key, and ask whether more may follow.
+
+    The REST API's policy for a key (owner's subscription, `api_usage` daily
+    count and ceiling), served by Next.js so both doors share it. Answers
+    `{"allowed": bool, "code"?, "message"?, "retryAfterSeconds"?}`; a refusal is
+    a 200 with `allowed: false`, not an error. See `app/mcp/api_key_policy.py`.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/api-keys/{key_id}/usage"
+    return _call(url, {"ownerId": owner_id, "calls": calls}, timeout=5)
+
+
 def notify_signup(user_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Ask Next.js to send the admin "New User Signup" email for an MCP-first account.
 
