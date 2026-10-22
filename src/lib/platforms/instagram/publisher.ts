@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { isPreflightRejection, MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { mentionLimitMessage, mentionLimitProblem } from '../common/mention-rules';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
@@ -71,6 +72,10 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 
   const postText = post.content?.text?.trim() || '';
   const instagramAccountId = account.accountId;
+
+  // Instagram refuses the container outright; say why before uploading.
+  const mentionProblem = mentionLimitProblem('instagram', postText);
+  if (mentionProblem) throw new PreflightRejectionError(mentionLimitMessage(mentionProblem));
 
   // Instagram supports photo posts, video posts, and carousel posts (multiple images)
   // For carousel posts: create individual containers for each image, then a carousel container

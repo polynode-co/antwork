@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -584,8 +585,87 @@ def draft_settings_notice(
     return notice
 
 
+# How an @mention behaves per platform: "handle" (the platform links @handle
+# itself), "tagged" (LinkedIn: only with a user_tags entry), "none" (plain
+# text: Facebook without the Page Mentioning feature, Pinterest). Mirrors
+# src/lib/platforms/common/mention-rules.ts.
+_MENTION_RULES: dict[str, dict] = _RULES.get("mentions", {})
+_MENTION = re.compile(r"(?<![\w.])@\w[\w.]*")
+
+
+def mention_linking(platform: str) -> str:
+    return (_MENTION_RULES.get((platform or "").lower()) or {}).get("links", "none")
+
+
+def _mentions(text: str | None) -> list[str]:
+    return _MENTION.findall(text or "")
+
+
+def _display(platform: str) -> str:
+    rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
+    return rule["displayName"] if rule else (platform or "The platform")
+
+
+def mention_limit_problem(platform: str, text: str | None) -> dict | None:
+    """Refusal when the text has more @mentions than the platform takes (Instagram: 20)."""
+    limit = (_MENTION_RULES.get((platform or "").lower()) or {}).get("maxPerPost")
+    count = len(_mentions(text))
+    if not limit or count <= limit:
+        return None
+    return {
+        "error": "too_many_mentions",
+        "message": (
+            f"{_display(platform)} allows {limit} @mentions per caption and this "
+            f"post has {count}. Remove {count - limit} with update_post."
+        ),
+        "platform": platform,
+    }
+
+
+def draft_mention_notice(platform: str, text: str | None, user_tags: list[dict] | None = None) -> dict | None:
+    """What the @mentions in a draft will do on its platform, when it is not obvious.
+
+    None when there are none, or when every one links by itself.
+    """
+    found = _mentions(text)
+    if not found:
+        return None
+    over = mention_limit_problem(platform, text)
+    if over:
+        return {"message": over["message"], "blocksPublish": True}
+    linking = mention_linking(platform)
+    if linking == "none":
+        return {
+            "message": (
+                f"@mentions publish as plain text on {_display(platform)}: it does "
+                "not link or notify the account. Write the name without @ if that "
+                "reads better."
+            )
+        }
+    if linking == "tagged":
+        aliases = [
+            str(alias).lower()
+            for tag in (user_tags or [])
+            if isinstance(tag, dict)
+            for alias in (tag.get("username"), tag.get("handle"))
+            if alias
+        ]
+        untagged = [m for m in found if not any(a.startswith(m[1:].lower()) for a in aliases)]
+        if untagged:
+            return {
+                "message": (
+                    f"On LinkedIn, {', '.join(untagged)} will publish as plain text: a "
+                    "mention links only with a user_tags entry. For a company pass "
+                    '[{"company": "<its LinkedIn Page URL>"}]; people can only be '
+                    "tagged when they are the user's own connected accounts."
+                )
+            }
+    return None
+
+
 def check_text_for_publish(platform: str, text: str | None) -> dict | None:
-    """Refuse to dispatch a post with no copy. None means OK.
+    """Refuse to dispatch a post with no copy, or with more @mentions than the
+    platform takes (Instagram: 20). None means OK.
 
     Mirrors the web app's `isTextRequired`: the compose bar, `createPosts` and
     the publish route all refuse empty text on every platform except the
@@ -594,7 +674,7 @@ def check_text_for_publish(platform: str, text: str | None) -> dict | None:
     Task failure rather than an answer, so catch it here.
     """
     if (text or "").strip():
-        return None
+        return mention_limit_problem(platform, text)
     if (platform or "").lower() in CAPTION_OPTIONAL:
         return None
     rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
