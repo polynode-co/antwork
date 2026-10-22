@@ -89,8 +89,9 @@ export function LandingFooter({
       links: [...agents, { label: t('links.allApps'), href: '/automate', more: true }],
     },
     // The `/automate` leaves, labelled with the H1 each page carries ("Post to
-    // <platform> from <app>"), then the cluster index. Sitewide on purpose:
-    // these are the pages with measured search demand behind them
+    // <platform> from <app>"). The cluster index closes the Agents column and
+    // not this one too: two "All AI apps" side by side read as a bug. Sitewide
+    // on purpose: these are the pages with measured search demand behind them
     // (AUTOMATION_LEAF_PAGES). Hardcoded for the same bundle reason as the
     // agent chips; automation-linking.test.ts fails if this list and the leaf
     // list drift apart, and pins the index link.
@@ -109,7 +110,6 @@ export function LandingFooter({
         { label: t('links.guides.chatgptX'), href: '/automate/chatgpt/x' },
         { label: t('links.guides.chatgptFacebook'), href: '/automate/chatgpt/facebook' },
         { label: t('links.guides.chatgptTiktok'), href: '/automate/chatgpt/tiktok' },
-        { label: t('links.allApps'), href: '/automate', more: true },
       ],
     },
     {
@@ -362,7 +362,10 @@ function GridFooter({
           ))}
         </nav>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 py-[18px]">
+        {/* The closing row of the table: bordered like its cells and one row
+            tall from sm up, so the background grid runs around it instead of
+            through the copyright and the avatar. */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-x border-b border-white/10 bg-[#292824] px-4 py-3 sm:h-[44px] sm:flex-nowrap sm:py-0">
           <span className="w-full text-[12px] text-[#8C857D] sm:w-auto">{copyright}</span>
           <Link
             href={'/about' as never}
@@ -372,10 +375,10 @@ function GridFooter({
             {builtBy}
           </Link>
           <div className="ml-auto flex items-center gap-3">
-            <LanguageSwitcher />
+            <LanguageSwitcher tone="dark" />
             <Link
               href={signIn.href as never}
-              className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/20 px-3 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:border-white"
+              className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/20 px-3 py-1 text-[12.5px] font-semibold text-white transition-colors hover:border-white"
             >
               {signIn.label}
               <ArrowRight className="h-3 w-3" aria-hidden />
