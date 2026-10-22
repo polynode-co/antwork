@@ -2415,7 +2415,7 @@
         "none": "Todo lo que tus cuentas pueden informar se está midiendo.",
         "metaReview": {
           "title": "{platform}: {fields}",
-          "body": "Meta está revisando nuestro acceso. Aparecerán aquí solos."
+          "body": "Se completan en la próxima actualización de estadísticas."
         },
         "tiktokScope": {
           "title": "Datos de TikTok",
@@ -2424,6 +2424,9 @@
         "youtubeScope": {
           "title": "YouTube: {fields}",
           "body": "Reconecta el canal y permite YouTube Analytics para verlos."
+        },
+        "facebookInsights": {
+          "body": "Vuelve a conectar esta página para ver el alcance, los clics y las reacciones de sus publicaciones."
         },
         "followersUnsupported": {
           "title": "Seguidores de {handle}",

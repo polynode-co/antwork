@@ -289,6 +289,18 @@ describe('not measured yet', () => {
     ])
     expect(gaps[0].fields).toEqual(['impressions', 'saves'])
   })
+
+  it('asks a Facebook Page connected before the insights permission was requested to reconnect', () => {
+    const gaps = notMeasured(
+      [
+        { id: 'old', platform: 'facebook', isActive: true, needsReconnect: false, connectedAt: '2026-10-01T00:00:00.000Z' },
+        { id: 'new', platform: 'facebook', isActive: true, needsReconnect: false, connectedAt: '2026-10-22T09:00:00.000Z' },
+      ],
+      [],
+      new Map(),
+    )
+    expect(gaps.map((g) => [g.kind, g.accountId])).toEqual([['facebookInsights', 'old']])
+  })
 })
 
 describe('bucketing', () => {

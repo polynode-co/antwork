@@ -461,7 +461,21 @@ export function accountStatus(
 /* Not measured yet                                                            */
 /* -------------------------------------------------------------------------- */
 
-export type GapKind = 'metaReview' | 'tiktokScope' | 'youtubeScope' | 'followersUnsupported' | 'followersReview' | 'reconnect'
+export type GapKind =
+  | 'metaReview'
+  | 'tiktokScope'
+  | 'youtubeScope'
+  | 'facebookInsights'
+  | 'followersUnsupported'
+  | 'followersReview'
+  | 'reconnect'
+
+/**
+ * When the Facebook connect started asking everyone for `read_insights`. A Page
+ * connected before this has no post stats
+ * until it is reconnected; insights come back empty, not refused.
+ */
+export const FACEBOOK_READ_INSIGHTS_SINCE = '2026-10-21T16:45:00Z'
 
 export interface Gap {
   kind: GapKind
@@ -476,7 +490,7 @@ export interface Gap {
  * cells carry. Each gap is something the reader either waits out or fixes.
  */
 export function notMeasured(
-  accounts: Array<Pick<PerformanceAccount, 'id' | 'platform' | 'isActive' | 'needsReconnect'>>,
+  accounts: Array<Pick<PerformanceAccount, 'id' | 'platform' | 'isActive' | 'needsReconnect' | 'connectedAt'>>,
   rows: PerformanceRow[],
   followers: Map<string, FollowerAccountSeries | null>,
 ): Gap[] {
@@ -501,6 +515,10 @@ export function notMeasured(
         }
       }
       return [...out]
+    }
+
+    if (account.platform === 'facebook' && account.connectedAt && account.connectedAt < FACEBOOK_READ_INSIGHTS_SINCE) {
+      gaps.push({ ...base, kind: 'facebookInsights', fields: [] })
     }
 
     const awaiting = fields((state) => state === 'awaiting_permission')
