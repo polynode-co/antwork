@@ -20,6 +20,7 @@ import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
+import { mentionLimitProblem } from '@/lib/platforms/common/mention-rules'
 import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -252,6 +253,17 @@ export function ValidationBar({
           maxLength: textValidation.maxLength,
           characterCount: textValidation.characterCount,
           overBy: Math.max(0, textValidation.characterCount - textValidation.maxLength)
+        })
+      }
+
+      // Instagram refuses a caption with more than 20 @mentions.
+      const mentionProblem = textValidation.valid ? mentionLimitProblem(platformName, platformText) : null
+      if (mentionProblem) {
+        textValidation.valid = false
+        textValidation.error = t('tooManyMentions', {
+          limit: mentionProblem.limit,
+          count: mentionProblem.count,
+          overBy: mentionProblem.count - mentionProblem.limit,
         })
       }
 

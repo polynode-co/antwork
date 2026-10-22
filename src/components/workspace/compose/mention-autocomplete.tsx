@@ -31,6 +31,8 @@ interface MentionAutocompleteProps {
    */
   lookupCompany?: (query: string) => Promise<CompanyLookupResult>
   onSelectCompany?: (company: MentionCompany) => void
+  /** Where a mention in this copy links and where it doesn't. */
+  note?: string
 }
 
 /**
@@ -42,6 +44,9 @@ function detectMentionQuery(text: string, cursorPos: number): string | null {
   const match = before.match(/(?:^|\s)@((?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/\S*|[\w][\w.\- ]*)$/)
   return match ? match[1] : null
 }
+
+const ITEM_CLASS =
+  'flex items-center gap-2.5 px-2.5 py-2 rounded-[3px] cursor-pointer data-[selected=true]:bg-band hover:bg-band'
 
 /** Wait this long after the last keystroke before asking LinkedIn. */
 const COMPANY_LOOKUP_DEBOUNCE_MS = 400
@@ -91,7 +96,7 @@ function getCaretCoordinates(textarea: HTMLTextAreaElement, position: number): {
 }
 
 
-export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, lookupCompany, onSelectCompany }: MentionAutocompleteProps) {
+export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, lookupCompany, onSelectCompany, note }: MentionAutocompleteProps) {
   const t = useTranslations('compose.editor.mentions')
   const [query, setQuery] = useState<string | null>(null)
   const [companyLookup, setCompanyLookup] = useState<
@@ -182,15 +187,15 @@ export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, loo
       className="fixed z-50"
       style={{ top: position.top + 24, left: position.left }}
     >
-      <Command className="w-[300px] border border-[#222222] bg-[#0A0A0A] shadow-xl rounded-lg overflow-hidden">
-        <CommandList>
-          {!lookupCompany && (
-            <CommandEmpty className="py-3 px-4 text-xs text-[#555555]">
+      <Command className="w-[300px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] overflow-hidden">
+        <CommandList className="p-1">
+          {!lookupCompany && !note && (
+            <CommandEmpty className="px-3 py-2.5 font-sans text-[12px] text-ink-muted">
               {t('noMatch')}
             </CommandEmpty>
           )}
           {filtered.length > 0 && (
-            <CommandGroup>
+            <CommandGroup className="p-0">
               {filtered.slice(0, 8).map(account => {
                 const platformIcon = getPlatformIconAsset(account.platform)
                 const profileImageUrl = account.profileImageUrl
@@ -207,11 +212,11 @@ export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, loo
                       onSelect(account)
                       setQuery(null)
                     }}
-                    className="flex items-center gap-2.5 px-3 py-2 cursor-pointer text-white hover:bg-[#1a1a1a]"
+                    className={ITEM_CLASS}
                   >
                     {/* Profile image with platform badge */}
                     <div className="relative flex-shrink-0">
-                      <Avatar className="w-7 h-7 border border-[#2a2a2a]">
+                      <Avatar className="w-7 h-7 border border-rule">
                         {profileImageUrl ? (
                           <AvatarImage
                             src={profileImageUrl}
@@ -220,21 +225,18 @@ export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, loo
                             {...(!isStoredInGCS ? { unoptimized: 'true' } : {})}
                           />
                         ) : null}
-                        <AvatarFallback className="bg-[#1a1a1a] text-[#6B7280] text-[10px] font-medium">
+                        <AvatarFallback className="bg-band text-ink-muted text-[10px] font-medium">
                           {account.accountName.charAt(0).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       {/* Platform badge */}
-                      <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#0A0A0A] border border-[#2a2a2a] flex items-center justify-center">
+                      <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-paper border border-rule flex items-center justify-center">
                         <Image
                           src={platformIcon.src}
                           alt={account.platform}
                           width={8}
                           height={8}
-                          className={cn(
-                            'object-contain',
-                            platformIcon.invert && 'brightness-0 invert',
-                          )}
+                          className="object-contain"
                           unoptimized={platformIcon.unoptimized}
                         />
                       </div>
@@ -242,16 +244,16 @@ export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, loo
 
                     {/* Name and handle */}
                     <div className="flex flex-col min-w-0 flex-1">
-                      <span className="text-sm font-medium truncate">{account.accountName}</span>
+                      <span className="font-sans text-[13px] font-semibold text-ink truncate">{account.accountName}</span>
                       {account.accountHandle && (
-                        <span className="text-[11px] text-[#555555] truncate">@{account.accountHandle}</span>
+                        <span className="font-mono text-[10.5px] text-ink-muted truncate">@{account.accountHandle}</span>
                       )}
                     </div>
 
                     {/* Account type badge for LinkedIn orgs */}
-                    {account.accountType === 'organization' && (
-                      <span className="text-[9px] px-1.5 py-0.5 bg-[#1a1a1a] text-[#6B7280] border border-[#2a2a2a] rounded flex-shrink-0">
-                        org
+                    {account.platform === 'linkedin' && account.accountType === 'organization' && (
+                      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] px-1.5 py-0.5 bg-band text-ink-warm border border-rule rounded-[3px] flex-shrink-0">
+                        {t('orgBadge')}
                       </span>
                     )}
                   </CommandItem>
@@ -260,27 +262,32 @@ export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, loo
             </CommandGroup>
           )}
           {lookupCompany && (
-            <CommandGroup heading={t('companyHeading')}>
+            <div className={cn(filtered.length > 0 && 'mt-1 pt-1 border-t border-rule')}>
+              <p className="px-2.5 pt-1.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm">
+                {t('companyHeading')}
+              </p>
               {lookup?.state === 'done' && 'company' in lookup.result ? (
-                <CommandItem
-                  value={`company:${lookup.result.company.urn}`}
-                  onSelect={() => {
-                    if (lookup.state === 'done' && 'company' in lookup.result) onSelectCompany?.(lookup.result.company)
-                    setQuery(null)
-                  }}
-                  className="flex items-center gap-2.5 px-3 py-2 cursor-pointer text-white hover:bg-[#1a1a1a]"
-                >
-                  <span className="w-7 h-7 rounded-full border border-[#2a2a2a] bg-[#1a1a1a] flex items-center justify-center flex-shrink-0">
-                    <Building2 className="w-3.5 h-3.5 text-[#6B7280]" />
-                  </span>
-                  <div className="flex flex-col min-w-0 flex-1">
-                    <span className="text-sm font-medium truncate">{lookup.result.company.name}</span>
-                    <span className="text-[11px] text-[#555555] truncate">{t('companyPage')}</span>
-                  </div>
-                </CommandItem>
+                <CommandGroup className="p-0">
+                  <CommandItem
+                    value={`company:${lookup.result.company.urn}`}
+                    onSelect={() => {
+                      if (lookup.state === 'done' && 'company' in lookup.result) onSelectCompany?.(lookup.result.company)
+                      setQuery(null)
+                    }}
+                    className={ITEM_CLASS}
+                  >
+                    <span className="w-7 h-7 rounded-[4px] border border-rule bg-band flex items-center justify-center flex-shrink-0">
+                      <Building2 className="w-3.5 h-3.5 text-ink-soft" />
+                    </span>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="font-sans text-[13px] font-semibold text-ink truncate">{lookup.result.company.name}</span>
+                      <span className="font-mono text-[10.5px] text-ink-muted truncate">{t('companyPage')}</span>
+                    </div>
+                  </CommandItem>
+                </CommandGroup>
               ) : (
-                <div className="flex items-center gap-2 px-3 py-2 text-[11px] text-[#6B7280]">
-                  {lookup?.state === 'loading' && <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" />}
+                <div className="flex items-start gap-2 px-2.5 pb-2 font-sans text-[12px] leading-snug text-ink-muted">
+                  {lookup?.state === 'loading' && <Loader2 className="w-3 h-3 mt-0.5 animate-spin flex-shrink-0" />}
                   <span>
                     {lookup?.state === 'done' && 'message' in lookup.result
                       ? lookup.result.message
@@ -288,9 +295,14 @@ export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, loo
                   </span>
                 </div>
               )}
-            </CommandGroup>
+            </div>
           )}
         </CommandList>
+        {note && (
+          <p className="px-3 py-2 border-t border-rule bg-band font-sans text-[11px] leading-snug text-ink-muted">
+            {note}
+          </p>
+        )}
       </Command>
     </div>,
     document.body,

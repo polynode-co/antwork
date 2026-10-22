@@ -220,6 +220,7 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
         "goal": data.get("goal", ""),
         "hashtags": content.get("hashtags", []),
+        "userTags": content.get("userTags") or [],
         "mediaUrls": [ensure_firebase_token(u) for u in (content.get("mediaUrls") or [])],
         "metrics": metrics,
         "platformMetrics": per_platform_metrics,

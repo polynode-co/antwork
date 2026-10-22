@@ -3163,10 +3163,19 @@ async def _draft_one_post(
         )
         if title_notice:
             result["derivedTitle"] = title_notice
+        mention_notice = platform_rules.draft_mention_notice(platform, text, user_tags)
+        if mention_notice:
+            result["mentions"] = mention_notice
         # Only when the draft could go out as it stands: anything above that
         # blocks a publish carries its own next step, and this one would
         # contradict it.
-        blocked = media_notice or settings_notice or result.get("pinterestBoard") or needs_reconnect
+        blocked = (
+            media_notice
+            or settings_notice
+            or result.get("pinterestBoard")
+            or needs_reconnect
+            or (mention_notice or {}).get("blocksPublish")
+        )
         if "nextStep" not in result and not blocked:
             result["nextStep"] = DRAFT_SAVED_NEXT_STEP
 
@@ -3214,7 +3223,7 @@ async def create_post(
     `pinterestBoard`.
 
     Args:
-        text: Post copy. @mentions in text auto-link on X, Threads, TikTok and Facebook; LinkedIn mentions and Instagram photo tags also need `user_tags`.
+        text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok and YouTube; on Facebook and Pinterest it stays plain text; on LinkedIn it links only with `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
@@ -3730,6 +3739,11 @@ async def update_post_tool(
         )
         if title_notice:
             response["derivedTitle"] = title_notice
+        mention_notice = platform_rules.draft_mention_notice(
+            fresh.get("platform", ""), fresh.get("text", ""), fresh.get("userTags")
+        )
+        if mention_notice:
+            response["mentions"] = mention_notice
         # Only when this edit moved the post onto a Pinterest account: ordinary
         # edits should not cost a Pinterest round trip each.
         if account_id is not None and new_platform == "pinterest":

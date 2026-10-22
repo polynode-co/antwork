@@ -4020,7 +4020,8 @@
       "tailorFor": "Tailor for {platform}",
       "editTailored": "Written separately. Click to edit its copy.",
       "mediaCount": "{count} media",
-      "tiktokVideoTooLong": "This video is {actual} long. TikTok lets this account post videos up to {max}. Trim it or choose a shorter one."
+      "tiktokVideoTooLong": "This video is {actual} long. TikTok lets this account post videos up to {max}. Trim it or choose a shorter one.",
+      "tooManyMentions": "Instagram allows {limit} @mentions per caption and this one has {count}. Remove {overBy}."
     },
     "postIdea": {
       "title": "Post Idea",
@@ -4126,7 +4127,11 @@
         "companyHint": "Paste a company’s LinkedIn Page URL to tag it",
         "companyLooking": "Looking it up on LinkedIn…",
         "companyPage": "LinkedIn Page",
-        "companyFailed": "LinkedIn could not be asked right now."
+        "companyFailed": "LinkedIn could not be asked right now.",
+        "orgBadge": "Page",
+        "linksOn": "@handles link on {platforms}.",
+        "plainOn": "Plain text on {platforms}.",
+        "linkedinTab": "To tag a company on LinkedIn, open the LinkedIn copy."
       }
     },
     "suggestions": {
@@ -9341,6 +9346,7 @@
         "platform_not_available": "The account is on a platform the API does not publish to yet.",
         "text_empty": "No text for this account, and the platform needs some.",
         "text_too_long": "The text is over this platform's character limit.",
+        "too_many_mentions": "More @mentions than the platform allows (Instagram: 20 per caption).",
         "media_required": "The platform needs an image or video and none was attached.",
         "unsupported_media": "The platform does not accept one of the attached file types, or this mix of them (Facebook takes photos or one video, not both).",
         "video_too_long": "The video is longer than the platform allows.",

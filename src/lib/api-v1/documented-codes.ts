@@ -45,6 +45,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'platform_not_available',
   'text_empty',
   'text_too_long',
+  'too_many_mentions',
   'media_required',
   'unsupported_media',
   'video_too_long',

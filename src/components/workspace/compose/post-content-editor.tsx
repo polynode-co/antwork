@@ -1,26 +1,28 @@
 'use client'
 
 import React from 'react'
-import { X } from 'lucide-react'
+import { Building2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { SocialAccount, UserTag } from '@/types/database'
 import { plainTextHardCap } from '@/lib/platforms/common/text-validations'
 import { MentionAutocomplete, type CompanyLookupResult, type MentionCompany } from './mention-autocomplete'
 import { useAuth } from '@/components/auth/auth-context'
+import { mentionLinking } from '@/lib/platforms/common/mention-rules'
+import { getPlatformDisplayName } from '@/lib/platform-utils'
 import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getImageUrl } from '@/lib/image-utils'
 
-const getMentionPlatformIcon = (platform: string): { src: string; invert?: boolean; unoptimized?: boolean } => {
+const getMentionPlatformIcon = (platform: string): { src: string; unoptimized?: boolean } => {
   switch (platform) {
     case 'linkedin': return { src: '/linkedin-logo.svg' }
-    case 'x': return { src: '/x-logo.svg', invert: true }
+    case 'x': return { src: '/x-logo.svg' }
     case 'facebook': return { src: '/facebook-logo.svg' }
     case 'threads': return { src: '/threads-white-icon.webp', unoptimized: true }
     case 'youtube': return { src: '/youtube-logo.svg' }
     case 'instagram': return { src: '/Instagram_logo_2022.svg.webp', unoptimized: true }
-    case 'tiktok': return { src: '/tiktok-logo.svg', invert: true }
+    case 'tiktok': return { src: '/tiktok-logo.svg' }
     case 'pinterest': return { src: '/pinterest-logo.svg' }
     default: return { src: '' }
   }
@@ -76,13 +78,15 @@ export function PostContentEditor({
     return plainTextHardCap(platforms, DEFAULT_TEXT_LIMIT)
   }, [selectedPlatforms, socialAccounts])
 
-  // Companies are looked up with a LinkedIn account the post targets; no
-  // LinkedIn target, no company tagging.
+  // Company tagging only where this copy goes to LinkedIn alone (a LinkedIn
+  // account's tab, or a post whose only targets are LinkedIn). On copy shared
+  // with X or Instagram, "@Exampleco" would publish there as plain text.
   const { user } = useAuth()
-  const linkedInAccountId = React.useMemo(
-    () => selectedPlatforms.find(id => socialAccounts.find(acc => acc.id === id)?.platform === 'linkedin'),
-    [selectedPlatforms, socialAccounts],
-  )
+  const linkedInAccountId = React.useMemo(() => {
+    const targets = selectedPlatforms.map(id => socialAccounts.find(acc => acc.id === id))
+    if (targets.length === 0 || targets.some(acc => acc?.platform !== 'linkedin')) return undefined
+    return targets[0]?.id
+  }, [selectedPlatforms, socialAccounts])
   const lookupCompany = React.useMemo(() => {
     if (!user || !workspaceId || !linkedInAccountId || !onUserTagsChange) return undefined
     return async (query: string): Promise<CompanyLookupResult> => {
@@ -97,6 +101,35 @@ export function PostContentEditor({
       return { message: body.message || t('mentions.companyFailed') }
     }
   }, [user, workspaceId, linkedInAccountId, onUserTagsChange, t])
+
+  // Only accounts on the platforms this copy goes to: on a LinkedIn copy an
+  // @X handle links nothing.
+  const mentionableAccounts = React.useMemo(() => {
+    const platforms = new Set(
+      selectedPlatforms.map(id => socialAccounts.find(acc => acc.id === id)?.platform).filter(Boolean),
+    )
+    return platforms.size === 0 ? socialAccounts : socialAccounts.filter(acc => platforms.has(acc.platform))
+  }, [selectedPlatforms, socialAccounts])
+
+  // Where an @mention in this copy will link, and where it will not, so the
+  // box never promises a tag a platform drops. See mention-rules.ts.
+  const mentionNote = React.useMemo(() => {
+    const platforms = [...new Set(
+      selectedPlatforms
+        .map(id => socialAccounts.find(acc => acc.id === id)?.platform)
+        .filter((p): p is SocialAccount['platform'] => !!p),
+    )]
+    const list = (ps: string[]) =>
+      ps.map(p => (p === 'x' ? 'X' : p === 'youtube' ? 'YouTube' : getPlatformDisplayName(p))).join(', ')
+    const linking = platforms.filter(p => mentionLinking(p) === 'handle')
+    const plain = platforms.filter(p => mentionLinking(p) === 'none')
+    const notes = [
+      linking.length > 0 ? t('mentions.linksOn', { platforms: list(linking) }) : null,
+      plain.length > 0 ? t('mentions.plainOn', { platforms: list(plain) }) : null,
+      platforms.includes('linkedin') && platforms.length > 1 ? t('mentions.linkedinTab') : null,
+    ].filter(Boolean)
+    return notes.length > 0 ? notes.join(' ') : undefined
+  }, [selectedPlatforms, socialAccounts, t])
 
   /** Replace the `@query` before the cursor with `@name `. */
   const insertMention = (name: string) => {
@@ -154,10 +187,10 @@ export function PostContentEditor({
                 return (
                   <span
                     key={`${tag.username}-${i}`}
-                    className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] text-xs font-medium text-white"
+                    className="inline-flex items-center gap-1.5 pl-1 pr-1.5 py-0.5 rounded-full bg-band border border-rule font-sans text-[12px] font-semibold text-ink"
                   >
                     <span className="relative flex-shrink-0">
-                      <Avatar className="w-4 h-4 border border-[#2a2a2a]">
+                      <Avatar className="w-4 h-4 border border-rule">
                         {profileUrl ? (
                           <AvatarImage
                             src={profileUrl}
@@ -166,18 +199,20 @@ export function PostContentEditor({
                             {...(!isGCS ? { unoptimized: 'true' } : {})}
                           />
                         ) : null}
-                        <AvatarFallback className="bg-[#222] text-[#6B7280] text-[7px]">
-                          {tag.username.charAt(0).toUpperCase()}
+                        <AvatarFallback className="bg-paper text-ink-muted text-[7px]">
+                          {!account && tag.platformId?.startsWith('urn:li:organization:')
+                            ? <Building2 className="w-2.5 h-2.5" />
+                            : tag.username.charAt(0).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       {icon.src && (
-                        <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#0A0A0A] border border-[#2a2a2a] flex items-center justify-center">
+                        <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-paper border border-rule flex items-center justify-center">
                           <Image
                             src={icon.src}
                             alt={tag.platform || ''}
                             width={6}
                             height={6}
-                            className={cn('object-contain', icon.invert && 'brightness-0 invert')}
+                            className="object-contain"
                             unoptimized={icon.unoptimized}
                           />
                         </span>
@@ -187,7 +222,7 @@ export function PostContentEditor({
                     <button
                       type="button"
                       onClick={() => onUserTagsChange?.(userTags.filter((_, idx) => idx !== i))}
-                      className="ml-0.5 text-[#555] hover:text-white transition-colors"
+                      className="ml-0.5 text-ink-faint hover:text-ink transition-colors"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -219,7 +254,7 @@ export function PostContentEditor({
           {!isReadOnly && (
             <MentionAutocomplete
               textareaRef={textareaRef}
-              socialAccounts={socialAccounts}
+              socialAccounts={mentionableAccounts}
               onSelect={(account) => {
                 // LinkedIn links a mention only on the exact display name, so
                 // its text is the name; elsewhere @handle is what links.
@@ -246,6 +281,7 @@ export function PostContentEditor({
                 insertMention(handle)
               }}
               lookupCompany={lookupCompany}
+              note={mentionNote}
               onSelectCompany={(company) => {
                 if (!onUserTagsChange) return
                 if (!userTags.some(tag => tag.platformId === company.urn)) {

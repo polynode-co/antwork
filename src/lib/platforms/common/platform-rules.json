@@ -579,5 +579,32 @@
   },
   "connectRequirements": {
     "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional"
+  },
+  "mentions": {
+    "x": {
+      "links": "handle"
+    },
+    "threads": {
+      "links": "handle"
+    },
+    "instagram": {
+      "links": "handle",
+      "maxPerPost": 20
+    },
+    "tiktok": {
+      "links": "handle"
+    },
+    "youtube": {
+      "links": "handle"
+    },
+    "linkedin": {
+      "links": "tagged"
+    },
+    "facebook": {
+      "links": "none"
+    },
+    "pinterest": {
+      "links": "none"
+    }
   }
 }

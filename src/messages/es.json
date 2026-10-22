@@ -4036,7 +4036,8 @@
       "tailorFor": "Adaptar para {platform}",
       "editTailored": "Escrito aparte. Haz clic para editar su texto.",
       "mediaCount": "{count, plural, one {# archivo} other {# archivos}}",
-      "tiktokVideoTooLong": "Este vídeo dura {actual}. TikTok permite a esta cuenta publicar vídeos de hasta {max}. Recórtalo o elige uno más corto."
+      "tiktokVideoTooLong": "Este vídeo dura {actual}. TikTok permite a esta cuenta publicar vídeos de hasta {max}. Recórtalo o elige uno más corto.",
+      "tooManyMentions": "Instagram permite {limit} @menciones por texto y este tiene {count}. Quita {overBy}."
     },
     "postIdea": {
       "title": "Idea de Post",
@@ -4142,7 +4143,11 @@
         "companyHint": "Pega la URL de la página de LinkedIn de una empresa para etiquetarla",
         "companyLooking": "Buscándola en LinkedIn…",
         "companyPage": "Página de LinkedIn",
-        "companyFailed": "No se ha podido consultar LinkedIn ahora."
+        "companyFailed": "No se ha podido consultar LinkedIn ahora.",
+        "orgBadge": "Página",
+        "linksOn": "Los @usuarios se enlazan en {platforms}.",
+        "plainOn": "Texto plano en {platforms}.",
+        "linkedinTab": "Para etiquetar una empresa en LinkedIn, abre la versión de LinkedIn."
       }
     },
     "picker": {
@@ -9341,6 +9346,7 @@
         "platform_not_available": "La cuenta es de una plataforma en la que la API aún no publica.",
         "text_empty": "No hay texto para esta cuenta y la plataforma lo necesita.",
         "text_too_long": "El texto supera el límite de caracteres de la plataforma.",
+        "too_many_mentions": "Más @menciones de las que admite la plataforma (Instagram: 20 por texto).",
         "media_required": "La plataforma necesita una imagen o un vídeo y no se adjuntó ninguno.",
         "unsupported_media": "La plataforma no acepta uno de los tipos de archivo adjuntos, o esta combinación de ellos (Facebook lleva fotos o un vídeo, no ambos).",
         "video_too_long": "El vídeo es más largo de lo que permite la plataforma.",
