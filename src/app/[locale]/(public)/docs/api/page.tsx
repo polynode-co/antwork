@@ -39,6 +39,8 @@ const ENDPOINTS = [
   { key: 'publish', method: 'POST', path: '/v1/posts/{id}/publish', href: '/docs/api/send-post' },
   { key: 'schedule', method: 'POST', path: '/v1/posts/{id}/schedule', href: '/docs/api/send-post' },
   { key: 'unschedule', method: 'POST', path: '/v1/posts/{id}/unschedule', href: '/docs/api/send-post' },
+  { key: 'campaignPublish', method: 'POST', path: '/v1/campaigns/{id}/publish', href: '/docs/api/send-post' },
+  { key: 'campaignSchedule', method: 'POST', path: '/v1/campaigns/{id}/schedule', href: '/docs/api/send-post' },
   { key: 'delete', method: 'DELETE', path: '/v1/posts/{id}', href: '/docs/api/delete-post' },
   { key: 'accounts', method: 'GET', path: '/v1/accounts', href: '/docs/api/list-accounts' },
   { key: 'account', method: 'GET', path: '/v1/accounts/{id}', href: '/docs/api/get-account' },

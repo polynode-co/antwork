@@ -9297,7 +9297,7 @@
       },
       "apiSend": {
         "name": "Enviar una publicación",
-        "lede": "Publica o programa una publicación guardada, reintenta una fallida o devuélvela a borrador.",
+        "lede": "Publica o programa una publicación guardada o una campaña entera, reintenta una fallida o devuélvela a borrador.",
         "meta": "POST /v1/posts/{id}/publish"
       },
       "apiDelete": {
@@ -9761,6 +9761,8 @@
         "post_not_found": "`404` — no existe esa publicación en tu cuenta.",
         "post_already_published": "`409` — la publicación ya está publicada; una edición no llegaría a la publicación en vivo.",
         "post_not_editable": "`409` — solo se puede editar un borrador, una publicación programada o una fallida.",
+        "campaign_not_found": "`404` — no existe esa campaña en tu cuenta.",
+        "too_many_posts": "`400` — la campaña tiene más publicaciones de las que envía una llamada; envíalas una a una.",
         "idempotency_in_flight": "`409` — una petición con esta `Idempotency-Key` sigue en curso.",
         "idempotency_key_reused": "`422` — esta `Idempotency-Key` se usó con otro cuerpo.",
         "rate_limit_burst": "`429` — por encima del límite por minuto.",
@@ -9858,6 +9860,8 @@
         "publish": "Envía ya una publicación guardada; una fallida se reintenta.",
         "schedule": "Programa una publicación guardada o mueve una programada.",
         "unschedule": "Devuelve una publicación programada a borrador.",
+        "campaignPublish": "Envía ya todas las publicaciones de una campaña.",
+        "campaignSchedule": "Programa todas las publicaciones de una campaña a la misma hora.",
         "delete": "Cancela o elimina una publicación y, si quieres, también la publicada.",
         "accounts": "Tus cuentas conectadas y sus ids.",
         "workspaces": "Tus espacios de trabajo y sus ids.",
@@ -9991,8 +9995,8 @@
         "mediaResponseBody": "`200` con la publicación; su `readiness` dice si ya se cumple la regla de medios de la plataforma. En Instagram, `originalityWarning` lista las otras publicaciones de la cuenta que ya llevaban el mismo archivo: Instagram muestra a menos gente los medios repetidos."
       },
       "send": {
-        "subtitle": "Publica o programa una publicación que ya creaste, sin esperar a la plataforma.",
-        "description": "POST /api/v1/posts/{id}/publish, /schedule y /unschedule: envía publicaciones guardadas en Antwork, reintenta las fallidas o devuélvelas a borrador.",
+        "subtitle": "Publica o programa una publicación que ya creaste, una a una o una campaña entera, sin esperar a la plataforma.",
+        "description": "POST /api/v1/posts/{id}/publish, /schedule y /unschedule, y POST /api/v1/campaigns/{id}/publish y /schedule: envía publicaciones y campañas guardadas en Antwork.",
         "publishTitle": "Publicar ahora",
         "publishBody": "`POST /api/v1/posts/{id}/publish` envía una publicación guardada, normalmente un borrador creado con `draft: true` o `posts[]`. Se compromete con hora de entrega ahora y se pone en cola; la respuesta es un `202` con la publicación, y nada espera a la plataforma. Consulta `GET /api/v1/posts/{id}` hasta que `status` sea `published` o `failed`. Necesita el permiso `publish`. Envía una `Idempotency-Key`: una petición repetida no debe enviar la publicación dos veces.",
         "retryBody": "Una publicación cuyo envío falló se reintenta: se borra el error de la plataforma y se pone en cola para dentro de un minuto, con `retried: true`. Lo mismo que hace la herramienta MCP `publish_post` con una publicación fallida.",
@@ -10001,7 +10005,10 @@
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` devuelve una publicación programada a borrador y cancela su publicación en cola, igual que `PATCH /api/v1/posts/{id}` con `status: \"draft\"`. Responde `200` con la publicación al momento, y `unscheduled: false` si no estaba programada. Basta con `write`, porque solo saca trabajo de la cola.",
         "refusalsTitle": "Cuando una publicación no se envía",
         "refusalsBody": "Los motivos son los mismos que `POST /api/v1/posts` da por destino. Una publicación que incumple una regla de la plataforma es un `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); corrígela con `PATCH /api/v1/posts/{id}` o en su `editUrl`. Cuando tu plan o la cuenta no tiene hueco, es un `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). Una publicación ya publicada es un `409` `post_already_published`. En ninguno de estos casos se pone nada en cola.",
-        "tiktokBody": "TikTok exige que el propietario de la cuenta elija la audiencia de cada publicación. Una publicación de TikTok se rechaza con `tiktok_privacy_required` hasta que el propietario la elige en el `settingsUrl` de la publicación; después, estos endpoints la envían."
+        "tiktokBody": "TikTok exige que el propietario de la cuenta elija la audiencia de cada publicación. Una publicación de TikTok se rechaza con `tiktok_privacy_required` hasta que el propietario la elige en el `settingsUrl` de la publicación; después, estos endpoints la envían.",
+        "campaignsTitle": "Campañas",
+        "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` envía todas las publicaciones de una campaña (el `campaignId` que devuelve una creación), cada una por su cuenta: una rechazada no frena a las demás, y una fallida se reintenta. Como mucho {max} publicaciones por campaña. La respuesta es el lote de la creación: un `post_result` por publicación, `202` si se aceptó alguna y un `400` con el primer motivo si no se aceptó ninguna. Consulta cada publicación.",
+        "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` con `{\"scheduledFor\": \"...\"}` las programa todas a la misma hora. Una campaña que no es tuya responde `404` `campaign_not_found`."
       }
     }
   },

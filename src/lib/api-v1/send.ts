@@ -4,11 +4,15 @@ import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-p
 import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
 import { publishPostById, scheduleStoredPost } from '@/lib/posts/publish-post';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
+import { listPosts } from '@/lib/posts/list-posts';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { commitRefusal, guardRefusal, sendRefusal, type SendRefusal } from './commit-refusals';
+import { batchAnswer, type PostResultRow } from './post-batch';
+import { postDetail, postResultLinks } from './post-result';
 
 /**
  * Sending stored posts from the API: `POST /api/v1/posts/{id}/publish` and
- * `/schedule`.
+ * `/schedule`, and the campaign twins, which run the same call per post.
  *
  * Never a synchronous wait: the post is committed and its Cloud Task queued,
  * the answer is a 202, and the caller polls `GET /api/v1/posts/{id}`. (MCP's
@@ -86,3 +90,89 @@ export function parseScheduledFor(
   return { ok: true, at };
 }
 
+/** Posts one campaign call sends, as MCP's `_MAX_CAMPAIGN_POSTS`: a campaign is one post per target. */
+export const MAX_CAMPAIGN_POSTS = 10;
+
+/**
+ * The caller's posts in a campaign, oldest first, or why there are none to
+ * send. Read through `listPosts` (A1), which keeps only the owner's live posts,
+ * so another owner's campaign id finds nothing, as a missing one does.
+ */
+export async function loadCampaign(
+  ownerId: string,
+  campaignId: string,
+): Promise<{ ok: true; snaps: DocumentSnapshot[] } | { ok: false; status: number; code: string; message: string }> {
+  const listed = await listPosts({ ownerId, filters: { campaignId }, limit: MAX_CAMPAIGN_POSTS + 1 });
+  const posts = listed.ok ? listed.posts : [];
+  if (!posts.length) {
+    return { ok: false, status: 404, code: 'campaign_not_found', message: `No campaign \`${campaignId}\` on this account.` };
+  }
+  if (posts.length > MAX_CAMPAIGN_POSTS) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'too_many_posts',
+      message: `One call sends at most ${MAX_CAMPAIGN_POSTS} posts, and this campaign has more. Send them one by one with /api/v1/posts/{id}/publish or /schedule.`,
+    };
+  }
+  const db = getAdminDb();
+  const snaps = await Promise.all([...posts].reverse().map((p) => db.collection('posts').doc(p.id).get()));
+  return { ok: true, snaps };
+}
+
+/**
+ * Send every post of a campaign, each on its own: one refused or failing post
+ * does not stop the others (a `post_result` per post, the create's shape).
+ * `accepted` posts are queued; poll each with `GET /api/v1/posts/{id}`.
+ */
+export async function sendCampaign(
+  snaps: DocumentSnapshot[],
+  campaignId: string,
+  mode: SendMode,
+  ownerId: string,
+): Promise<{ status: number; body: unknown }> {
+  const rows: PostResultRow[] = [];
+  for (const snap of snaps) {
+    const post = snap.data() as Json;
+    const workspaceId = String(post.workspaceId ?? '');
+    const base = {
+      object: 'post_result' as const,
+      id: snap.id,
+      accountId: (post.accountId as string | undefined) ?? null,
+      platform: (post.platform as string | undefined) ?? null,
+    };
+    let sent: SentOutcome;
+    try {
+      sent = await sendStoredPost(snap, mode);
+    } catch (error) {
+      // One post's Cloud Tasks failure is ours to look at, and must not stop
+      // the rest of the campaign.
+      await reportServerError(error, 'api.v1.campaigns.send', { distinctId: ownerId });
+      rows.push({
+        ...base,
+        status: 'failed',
+        reason: 'schedule_failed',
+        message: 'This post could not be queued. Retry it with /api/v1/posts/{id}/publish or /schedule.',
+        readiness: null,
+        ...postResultLinks(workspaceId, snap.id),
+      });
+      continue;
+    }
+    const fresh = (await snap.ref.get()).data() as Json;
+    const detail = await postDetail(snap.id, fresh);
+    rows.push(
+      sent.ok
+        ? { ...base, status: 'accepted', reason: null, message: null, readiness: detail.readiness, editUrl: detail.editUrl, settingsUrl: detail.settingsUrl, retried: sent.retried }
+        : {
+            ...base,
+            status: 'rejected',
+            reason: sent.refusal.code,
+            message: sent.refusal.message,
+            readiness: detail.readiness,
+            editUrl: detail.editUrl,
+            settingsUrl: detail.settingsUrl,
+          },
+    );
+  }
+  return batchAnswer(rows, campaignId, 'campaignId');
+}

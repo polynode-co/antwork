@@ -42,6 +42,8 @@ export const DOCUMENTED_ERROR_CODES = [
   'post_not_found',
   'post_already_published',
   'post_not_editable',
+  'campaign_not_found',
+  'too_many_posts',
   'account_not_found',
   'media_not_found',
   'media_in_use',

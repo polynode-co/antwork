@@ -290,7 +290,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Schedule or reschedule an existing post (one, several, a campaign)',
     web: ok('PUT /api/posts/update', 'src/components/posts/dialogs/schedule-post-modal.tsx', CALENDAR_PAGE),
     mcp: okNote('`post_id`, `post_ids` or `campaign_id`.', 'schedule_post'),
-    api: okNote('One post; 202, poll GET. PATCH /api/v1/posts/{id} `scheduledFor` also moves a scheduled post. A whole campaign in one call is next (plan A5b).', 'POST /api/v1/posts/[postId]/schedule'),
+    api: okNote('One post, or a campaign (at most 10); 202, poll GET. PATCH /api/v1/posts/{id} `scheduledFor` also moves a scheduled post.', 'POST /api/v1/posts/[postId]/schedule', 'POST /api/v1/campaigns/[campaignId]/schedule'),
   },
   {
     id: 'publish_existing',
@@ -298,7 +298,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish an existing draft now (one, several, a campaign)',
     web: ok(COMPOSE),
     mcp: okNote('`post_id`, `post_ids` or `campaign_id`; waits up to 25s.', 'publish_post'),
-    api: okNote('One post; 202 and no wait, poll GET (MCP waits up to 25s). A whole campaign in one call is next (plan A5b).', 'POST /api/v1/posts/[postId]/publish'),
+    api: okNote('One post, or a campaign (at most 10); 202 and no wait, poll GET (MCP waits up to 25s).', 'POST /api/v1/posts/[postId]/publish', 'POST /api/v1/campaigns/[campaignId]/publish'),
   },
   {
     id: 'unschedule',

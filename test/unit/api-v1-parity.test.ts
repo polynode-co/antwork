@@ -47,9 +47,10 @@ let store: Store
 let posts: Map<string, Doc>
 let nextId = 0
 
-function makeQuery(rows: Doc[], filters: Array<[string, string, unknown]>) {
+function makeQuery(rows: Doc[], filters: Array<[string, string, unknown]>): Record<string, unknown> {
   return {
     where: (field: string, op: string, value: unknown) => makeQuery(rows, [...filters, [field, op, value]]),
+    limit: () => makeQuery(rows, filters),
     get: async () => ({
       docs: rows
         .filter((d) => filters.every(([f, op, v]) => (op === 'in' ? (v as unknown[]).includes(d[f]) : d[f] === v)))
@@ -111,6 +112,7 @@ const db = {
       },
     }),
     where: (f: string, op: string, v: unknown) => {
+      if (name === 'posts') return makeQuery([...posts.entries()].map(([id, d]) => ({ ...d, id })), [[f, op, v]])
       if (name !== 'media') throw new Error(`unexpected query on ${name}`)
       return makeQuery(store.media, [[f, op, v]])
     },
@@ -179,6 +181,7 @@ import { POST as scheduleRoute } from '@/app/api/internal/workspace/[workspaceId
 import { POST as retryRoute } from '@/app/api/internal/workspace/[workspaceId]/retry-post/route'
 import { POST as v1Publish } from '@/app/api/v1/posts/[postId]/publish/route'
 import { POST as v1Schedule } from '@/app/api/v1/posts/[postId]/schedule/route'
+import { POST as v1PublishCampaign } from '@/app/api/v1/campaigns/[campaignId]/publish/route'
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 import { PostingGuardRefusal } from '@/lib/posts/posting-guards'
@@ -832,5 +835,43 @@ describe('MCP publish_post / schedule_post and the API send endpoints agree', ()
       expect((api.error as Doc).code).toBe(c.expect)
     }
     expect(apiPost).toEqual(mcpPost)
+  })
+})
+
+describe('a campaign publish answers each post as the agent route answers it', () => {
+  it('sends, refuses and retries the posts of one campaign, each on its own', async () => {
+    ;(commitPost as jest.Mock).mockImplementation(async (input: { postId: string; toStatus: string; deliverAt: Date }) => {
+      Object.assign(posts.get(input.postId)!, { status: input.toStatus, scheduledFor: ts(input.deliverAt) })
+      return { postId: input.postId, quota: {} }
+    })
+    const seeds: Array<[string, Doc]> = [
+      ['c1', { accountId: 'acc_li', campaignId: 'camp-aaaaaaaaaaaa', createdAt: { toMillis: () => 1 } }],
+      ['c2', { accountId: 'acc_x', campaignId: 'camp-aaaaaaaaaaaa', content: { text: 'a'.repeat(300), mediaUrls: [] }, createdAt: { toMillis: () => 2 } }],
+      ['c3', { accountId: 'acc_x', campaignId: 'camp-aaaaaaaaaaaa', status: 'failed', createdAt: { toMillis: () => 3 } }],
+    ]
+
+    // The agent's routes, one post at a time (what MCP `publish_post(campaign_id=…)` calls).
+    for (const [id, fields] of seeds) seedPost(id, clone(fields))
+    const agent: Record<string, string | null> = {}
+    for (const [id, fields] of seeds) {
+      const route = fields.status === 'failed' ? retryRoute : publishRoute
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const res = await route({ json: async () => ({ postId: id }) } as any, { params: Promise.resolve({ workspaceId: WID }) })
+      const body = (await res.json()) as Doc
+      agent[id] = res.status < 400 ? null : typeof body.code === 'string' ? body.code : publicRefusalCode(body as { error: string })
+    }
+
+    posts.clear()
+    for (const [id, fields] of seeds) seedPost(id, clone(fields))
+    const res = await v1PublishCampaign(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { json: async () => ({}), headers: new Headers() } as any,
+      { params: Promise.resolve({ campaignId: 'camp-aaaaaaaaaaaa' }) },
+    )
+    expect(res.status).toBe(202)
+    const batch = (await res.json()) as { posts: Doc[] }
+    expect(Object.fromEntries(batch.posts.map((r) => [r.id, r.reason]))).toEqual(agent)
+    expect(agent).toEqual({ c1: null, c2: 'text_too_long', c3: null })
+    expect(batch.posts.find((r) => r.id === 'c3')?.retried).toBe(true)
   })
 })

@@ -29,7 +29,8 @@ import {
   releaseIdempotent,
 } from '@/lib/api-v1/idempotency';
 import { parsePostEntries } from '@/lib/api-v1/post-entries';
-import { postReadiness, postResultLinks, type PostReadiness } from '@/lib/api-v1/post-result';
+import { postReadiness, postResultLinks } from '@/lib/api-v1/post-result';
+import { batchAnswer, rejectedRow, type PostResultRow } from '@/lib/api-v1/post-batch';
 import { publicRefusalCode } from '@/lib/api-v1/refusal-codes';
 import { assertLibraryMedia, createDraftContext, validateBoardChoice } from '@/lib/posts/draft-input';
 import {
@@ -72,35 +73,8 @@ import { createCachedLookups } from '@/lib/posts/post-readiness';
 
 type Body = Record<string, unknown>;
 
-/** One target's line in the answer, in caller order. */
-interface PostResultRow {
-  object: 'post_result';
-  id: string | null;
-  accountId: string | null;
-  platform: string | null;
-  status: 'accepted' | 'rejected' | 'failed';
-  reason: string | null;
-  message: string | null;
-  readiness: PostReadiness | null;
-  editUrl: string | null;
-  settingsUrl: string | null;
-}
-
 /** What `postReadiness` needs about a created post, beside its id. */
 type ReadinessSource = { platform: string; accountId: string; text: string; mediaUrls: string[]; platformMetadata: unknown; userTags?: unknown };
-
-const rejectedRow = (accountId: string | null, platform: string | null, reason: string, message: string): PostResultRow => ({
-  object: 'post_result',
-  id: null,
-  accountId,
-  platform,
-  status: 'rejected',
-  reason,
-  message,
-  readiness: null,
-  editUrl: null,
-  settingsUrl: null,
-});
 
 /** A `createPosts` target as a `post_result`, with what it still needs and its composer links. */
 async function resultRow(
@@ -128,38 +102,6 @@ async function resultRow(
     message: p.error ?? null,
     readiness,
     ...(id ? postResultLinks(workspaceId, id) : { editUrl: null, settingsUrl: null }),
-  };
-}
-
-/**
- * The batch answer. Nothing accepted is a 400 that still carries the array,
- * because the reason is on each target and a bare error would throw it away.
- * When no account could be bound at all the answer is about the accounts, as
- * it always was; otherwise it is the first bound target's reason.
- */
-function batchAnswer(rows: PostResultRow[], campaignId: string | null, param: 'accounts' | 'posts') {
-  const body202 = { object: 'post_batch' as const, campaignId, posts: rows };
-  if (rows.some(r => r.status === 'accepted')) return { status: 202, body: body202 };
-  const unresolvedOnly = rows.every(r => r.status === 'rejected' && r.reason === 'account_unresolved');
-  const first = rows.find(r => r.reason !== 'account_unresolved');
-  return {
-    status: 400,
-    body: {
-      error: unresolvedOnly
-        ? {
-            type: 'invalid_request_error',
-            code: 'account_unresolved',
-            message: 'None of these accounts can be posted to through the API.',
-            param,
-          }
-        : {
-            type: 'invalid_request_error',
-            code: first?.reason ?? 'no_targets_accepted',
-            message: first?.message ?? 'No target account accepted this post.',
-            param,
-          },
-      ...body202,
-    },
   };
 }
 

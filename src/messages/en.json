@@ -9297,7 +9297,7 @@
       },
       "apiSend": {
         "name": "Sending a post",
-        "lede": "Publish or schedule a stored post, retry a failed one, or move it back to draft.",
+        "lede": "Publish or schedule a stored post or a whole campaign, retry a failed one, or move it back to draft.",
         "meta": "POST /v1/posts/{id}/publish"
       },
       "apiDelete": {
@@ -9761,6 +9761,8 @@
         "post_not_found": "`404` — no such post on your account.",
         "post_already_published": "`409` — the post is published; an edit would not reach the live post.",
         "post_not_editable": "`409` — only a draft, scheduled or failed post can be edited.",
+        "campaign_not_found": "`404` — no such campaign on your account.",
+        "too_many_posts": "`400` — the campaign has more posts than one call sends; send them one by one.",
         "idempotency_in_flight": "`409` — a request with this `Idempotency-Key` is still running.",
         "idempotency_key_reused": "`422` — this `Idempotency-Key` was used for a different body.",
         "rate_limit_burst": "`429` — over the per-minute limit.",
@@ -9858,6 +9860,8 @@
         "publish": "Send a stored post now; a failed one is retried.",
         "schedule": "Schedule a stored post, or move a scheduled one.",
         "unschedule": "Move a scheduled post back to draft.",
+        "campaignPublish": "Send every post of a campaign now.",
+        "campaignSchedule": "Schedule every post of a campaign at one time.",
         "delete": "Cancel or remove a post, and optionally the live one.",
         "accounts": "Your connected accounts and their ids.",
         "workspaces": "Your workspaces and their ids.",
@@ -9991,8 +9995,8 @@
         "mediaResponseBody": "`200` with the post, its `readiness` saying whether the platform's media rule is now met. On Instagram, `originalityWarning` lists the account's other posts that already carried the same file: Instagram shows reposted media to fewer people."
       },
       "send": {
-        "subtitle": "Publish or schedule a post you already created, without waiting for the platform.",
-        "description": "POST /api/v1/posts/{id}/publish, /schedule and /unschedule: send stored Antwork posts, retry failed ones, or move them back to draft.",
+        "subtitle": "Publish or schedule a post you already created, one at a time or a whole campaign, without waiting for the platform.",
+        "description": "POST /api/v1/posts/{id}/publish, /schedule and /unschedule, and POST /api/v1/campaigns/{id}/publish and /schedule: send stored Antwork posts and campaigns.",
         "publishTitle": "Publishing now",
         "publishBody": "`POST /api/v1/posts/{id}/publish` sends a stored post, typically a draft made with `draft: true` or `posts[]`. It is committed with a delivery time of now and queued; the answer is a `202` with the post, and nothing waits for the platform. Poll `GET /api/v1/posts/{id}` until `status` is `published` or `failed`. Needs the `publish` scope. Send an `Idempotency-Key`: a retried request must not send the post twice.",
         "retryBody": "A post whose publish failed is retried instead: the platform's error is cleared and it is queued a minute out, with `retried: true`. The same thing the MCP `publish_post` tool does with a failed post.",
@@ -10001,7 +10005,10 @@
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` moves a scheduled post back to draft and cancels its queued publish, the same as `PATCH /api/v1/posts/{id}` with `status: \"draft\"`. It answers `200` with the post at once, and `unscheduled: false` when it was not scheduled. Only `write` is needed, since it takes work out of the queue.",
         "refusalsTitle": "When a post is not sent",
         "refusalsBody": "The reasons are the ones `POST /api/v1/posts` gives per target. A post that breaks a platform rule is a `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); fix it with `PATCH /api/v1/posts/{id}` or at its `editUrl`. When your plan or the account has no room, it is a `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). A published post is a `409` `post_already_published`. Nothing is queued in any of these cases.",
-        "tiktokBody": "TikTok requires the account owner to choose each post's audience. A TikTok post is refused with `tiktok_privacy_required` until the owner picks it at the post's `settingsUrl`; after that, these endpoints send it."
+        "tiktokBody": "TikTok requires the account owner to choose each post's audience. A TikTok post is refused with `tiktok_privacy_required` until the owner picks it at the post's `settingsUrl`; after that, these endpoints send it.",
+        "campaignsTitle": "Campaigns",
+        "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` sends every post of a campaign (the `campaignId` a create returns), each on its own: one refused post does not hold the others back, and a failed one is retried. At most {max} posts per campaign. The answer is the create's batch: a `post_result` per post, `202` when any was accepted, and a `400` with the first reason when none was. Poll each post.",
+        "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` with `{\"scheduledFor\": \"...\"}` schedules them all at one time. A campaign that is not yours answers `404` `campaign_not_found`."
       }
     }
   },

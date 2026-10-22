@@ -126,6 +126,7 @@ export const schemas: { [name: string]: JsonSchema } = {
       },
       editUrl: { type: ['string', 'null'], description: 'The post in the Antwork composer.' },
       settingsUrl: { type: ['string', 'null'], description: 'The post in the composer with its settings open.' },
+      retried: { type: 'boolean', description: 'Campaign publish only: a failed post was requeued (its retry).' },
     },
   },
   PostBatch: {

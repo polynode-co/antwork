@@ -43,6 +43,8 @@ const MUST_EMIT = [
   'v1/posts/[postId]/route.ts',
   'v1/posts/[postId]/publish/route.ts',
   'v1/posts/[postId]/schedule/route.ts',
+  'v1/campaigns/[campaignId]/publish/route.ts',
+  'v1/campaigns/[campaignId]/schedule/route.ts',
 ];
 
 /**
@@ -96,6 +98,8 @@ const DELEGATES_TO: Record<string, string[]> = {
   'v1/posts/[postId]/route.ts': ['src/lib/posts/update-post.ts', 'src/lib/posts/schedule-post.ts'],
   'v1/posts/[postId]/publish/route.ts': ['src/lib/api-v1/send.ts', 'src/lib/posts/publish-post.ts'],
   'v1/posts/[postId]/schedule/route.ts': ['src/lib/api-v1/send.ts', 'src/lib/posts/publish-post.ts', 'src/lib/posts/schedule-post.ts'],
+  'v1/campaigns/[campaignId]/publish/route.ts': ['src/lib/api-v1/send.ts', 'src/lib/posts/publish-post.ts'],
+  'v1/campaigns/[campaignId]/schedule/route.ts': ['src/lib/api-v1/send.ts', 'src/lib/posts/publish-post.ts', 'src/lib/posts/schedule-post.ts'],
   'v1/posts/[postId]/unschedule/route.ts': ['src/lib/posts/unschedule-post.ts'],
 };
 

@@ -5,10 +5,11 @@ import { P, Pre, Callout, renderInlineCode, type DocsSection } from '@/component
 import { CodeTabs } from '@/components/docs/code-tabs'
 import { ApiDocsFrame, bodySamples, docsPageMetadata } from '@/components/docs/api-docs'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts'
+import { MAX_CAMPAIGN_POSTS } from '@/lib/api-v1/send'
 
 /**
- * Sending stored posts: `POST /api/v1/posts/{id}/publish`, `/schedule` and
- * `/unschedule`.
+ * Sending stored posts: `POST /api/v1/posts/{id}/publish`, `/schedule`,
+ * `/unschedule`, and `POST /api/v1/campaigns/{id}/publish` and `/schedule`.
  */
 export const revalidate = 3600
 
@@ -26,7 +27,7 @@ export default async function SendPostPage({ params }: { params: Promise<{ local
   const { locale } = await params
   setRequestLocale(locale)
   const t = createTranslator(getMessages(locale), 'docsApi')
-  const vars = { days: String(MAX_SCHEDULE_DAYS), id: '{id}' }
+  const vars = { days: String(MAX_SCHEDULE_DAYS), max: String(MAX_CAMPAIGN_POSTS), id: '{id}' }
 
   const sections: DocsSection[] = [
     {
@@ -78,6 +79,25 @@ export default async function SendPostPage({ params }: { params: Promise<{ local
   }
 }`}</Pre>
           <Callout>{renderInlineCode(t('pages.send.tiktokBody', vars))}</Callout>
+        </>
+      ),
+    },
+    {
+      id: 'campaigns',
+      title: t('pages.send.campaignsTitle'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('pages.send.campaignsBody', vars))}</P>
+          <CodeTabs samples={bodySamples('POST', '/campaigns/camp-1a2b3c4d5e6f/publish', {}, 'batch', { idempotent: true })} />
+          <Pre label="202 Accepted">{`{
+  "object": "post_batch",
+  "campaignId": "camp-1a2b3c4d5e6f",
+  "posts": [
+    { "object": "post_result", "id": "pQ7x...", "platform": "linkedin", "status": "accepted", "reason": null, ... },
+    { "object": "post_result", "id": "pR2k...", "platform": "x", "status": "rejected", "reason": "text_too_long", ... }
+  ]
+}`}</Pre>
+          <P>{renderInlineCode(t('pages.send.campaignsScheduleBody', vars))}</P>
         </>
       ),
     },
