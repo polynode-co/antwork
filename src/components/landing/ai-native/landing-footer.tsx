@@ -122,6 +122,10 @@ export function LandingFooter({
         // The REST API pitched at developers (2026-10-13): kept, not removed,
         // as the surface for scripts, CI and agents without OAuth.
         { label: t('links.developersApi'), href: '/developers' },
+        // "social media api" 260/mo US, "instagram posting api" 90/mo KD 2,
+        // DataForSEO 2026-10-22: the page that answers them, vs Ayrshare,
+        // Blotato and the Buffer API.
+        { label: t('links.developersSocialApi'), href: '/developers/social-media-api' },
         { label: t('links.mcpServer'), href: '/docs/mcp' },
         { label: t('links.skills'), href: '/docs/skills' },
         { label: t('links.troubleshooting'), href: '/docs/mcp/troubleshooting' },

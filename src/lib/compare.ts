@@ -175,8 +175,27 @@ export function getDevelopersPage(locale: string = 'en'): ComparePost {
   return readComparePostFile(fs.existsSync(file) ? file : fallback, 'developers');
 }
 
-function readComparePostFile(fullPath: string, slug: string): ComparePost {
-  const fileContents = fs.readFileSync(fullPath, 'utf8');
+/**
+ * A page beneath `/developers`, from `content/developers/<slug>/<locale>.mdx`,
+ * in the same shape. `fill` rewrites the raw file before it is parsed: the
+ * social-media-api page leaves `{{token}}` holes for every Antwork number,
+ * filled from the constants the server enforces (`developers-api-facts.ts`).
+ */
+export function getDevelopersSubpage(
+  slug: string,
+  locale: string = 'en',
+  fill?: (raw: string, locale: 'en' | 'es') => string,
+): ComparePost {
+  const dir = path.join(process.cwd(), 'content', 'developers', slug);
+  const file = path.join(dir, `${locale}.mdx`);
+  const resolved = fs.existsSync(file) ? file : path.join(dir, 'en.mdx');
+  const fileLocale = resolved.endsWith('es.mdx') ? 'es' : 'en';
+  return readComparePostFile(resolved, slug, fill ? (raw) => fill(raw, fileLocale) : undefined);
+}
+
+function readComparePostFile(fullPath: string, slug: string, fill?: (raw: string) => string): ComparePost {
+  const raw = fs.readFileSync(fullPath, 'utf8');
+  const fileContents = fill ? fill(raw) : raw;
   const { data, content } = matter(fileContents);
   const stats = readingTime(content);
 

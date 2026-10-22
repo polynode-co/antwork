@@ -8271,7 +8271,8 @@
         "troubleshooting": "Troubleshooting",
         "allApps": "All AI apps",
         "allPlatforms": "All platforms",
-        "developersApi": "REST API for developers"
+        "developersApi": "REST API for developers",
+        "developersSocialApi": "Social media API"
       },
       "tagline": "Your AI runs your social media.",
       "copyright": "© 2026 Antwork by Polynode Technologies",
@@ -9938,6 +9939,14 @@
     "docs": "Docs",
     "keepBuilding": "Keep building",
     "allDocs": "All docs",
+    "socialMediaApi": {
+      "crumb": "Social media API",
+      "eyebrow": "Developers · Social media API",
+      "perPlatform": "Compared",
+      "everyRowLinks": "every competitor cell links to the vendor page it came from",
+      "notStatedLegend": "= the vendor does not say",
+      "showOther": "Show the other {count} APIs"
+    },
     "cards": [
       {
         "kicker": "API",

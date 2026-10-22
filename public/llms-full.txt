@@ -81,6 +81,7 @@ Limits, allowances and what each post status means: https://antwork.io/docs/limi
 - **Troubleshooting**: https://antwork.io/docs/mcp/troubleshooting
 - **CLI**: https://antwork.io/docs/cli — `npm install -g antwork`, browser sign-in
 - **Antwork for developers**: https://antwork.io/developers — the REST API (LinkedIn and X today) and the MCP server and agent skills (nine networks), with each platform's own requirements next to what Antwork already handles
+- **Social media API**: https://antwork.io/developers/social-media-api, one API key for every network Antwork publishes to: REST (`POST /api/v1/posts`) for LinkedIn and X today, and the same key on the MCP endpoint for Instagram and the rest. Includes the endpoints, auth, per-network requirements, pricing, and a sourced comparison with Ayrshare, Blotato and the Buffer API
 - **REST API**: https://antwork.io/docs/api — create, schedule, check, list and delete posts on LinkedIn and X from a server, with an API key
 - **Platform specifications**: https://antwork.io/docs/platforms
 - **Limits and allowances**: https://antwork.io/docs/limits

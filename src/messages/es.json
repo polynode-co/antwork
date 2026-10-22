@@ -8271,7 +8271,8 @@
         "troubleshooting": "Solución de problemas",
         "allApps": "Todas las apps",
         "allPlatforms": "Todas las plataformas",
-        "developersApi": "API REST para desarrolladores"
+        "developersApi": "API REST para desarrolladores",
+        "developersSocialApi": "API de redes sociales"
       },
       "tagline": "Tu IA lleva tus redes sociales.",
       "copyright": "© 2026 Antwork by Polynode Technologies",
@@ -9938,6 +9939,14 @@
     "docs": "Docs",
     "keepBuilding": "Sigue construyendo",
     "allDocs": "Toda la documentación",
+    "socialMediaApi": {
+      "crumb": "API de redes sociales",
+      "eyebrow": "Desarrolladores · API de redes sociales",
+      "perPlatform": "Comparadas",
+      "everyRowLinks": "cada celda de la competencia enlaza con la página del proveedor de la que sale",
+      "notStatedLegend": "= el proveedor no lo dice",
+      "showOther": "Ver las otras {count} APIs"
+    },
     "cards": [
       {
         "kicker": "API",

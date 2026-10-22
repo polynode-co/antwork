@@ -102,6 +102,8 @@ const ALLOWED_CONSTANT_IMPORTERS = new Set([
   // Fills /docs/mcp/troubleshooting's "your first {allowance} accounts" line.
   'src/lib/mcp-troubleshooting.ts',
   'src/app/[locale]/(public)/compare/page.tsx',
+  // Fills /developers/social-media-api's pricing copy, logged out.
+  'src/lib/developers-api-facts.ts',
   'src/components/tools/tool-cta.tsx',
   'src/components/pricing/pricing-calculator.tsx',
   // The /socials/<platform> landing pages: "free for {free} accounts".
