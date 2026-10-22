@@ -211,28 +211,17 @@
             "Contenido que creas, programas o publicas a través de nuestra plataforma"
           ]
         },
-        "brandProfile": {
-          "title": "2.3 Datos de Perfil de Marca y Base de Conocimiento",
+        "workspaceContent": {
+          "title": "2.3 Datos del espacio de trabajo y contenido",
           "items": [
-            "Información de identidad corporativa (nombre de marca, eslogan, tono de voz)",
-            "Demografía y psicografía de audiencia objetivo",
-            "Pautas de contenido y preferencias de marca",
-            "Activos de marca (logotipos, colores, fuentes, tipografía)",
-            "Contenido de base de conocimiento (productos, casos de estudio, métricas, noticias recientes, activos de contenido)",
-            "Información y configuración de campañas"
-          ]
-        },
-        "aiGenerated": {
-          "title": "2.4 Contenido Generado por IA y Datos de Uso",
-          "items": [
-            "Contenido generado por IA creado usando nuestras funciones de IA",
-            "Datos de uso de créditos de IA y consumo de tokens",
-            "Solicitudes de generación de contenido y prompts",
-            "Datos de planificación de campañas e información de programación de posts"
+            "Datos del espacio de trabajo que introduces: nombre, web y logotipo",
+            "Posts y borradores que creas, programas o publicas tú o el asistente de IA que conectas",
+            "Archivos multimedia que subes",
+            "Métricas de interacción de los posts publicados con Antwork"
           ]
         },
         "usageData": {
-          "title": "2.5 Datos de Uso",
+          "title": "2.4 Datos de Uso",
           "items": [
             "Patrones de uso de la plataforma y análisis",
             "Información del dispositivo y direcciones IP",
@@ -247,11 +236,11 @@
       },
       "howWeUse": {
         "title": "3. Cómo Usamos Tu Información",
-        "intro": "Usamos tu información (datos de cuenta de Antwork, perfiles de marca, base de conocimiento) para:",
+        "intro": "Usamos tu información (datos de cuenta de Antwork, datos del espacio de trabajo y posts) para:",
         "items": [
           {
-            "label": "Generar contenido con IA:",
-            "text": "Usar los datos de tu perfil de marca y base de conocimiento para crear contenido personalizado para tus campañas"
+            "label": "Prestar el servicio:",
+            "text": "Permitir que tú, y el asistente de IA que conectas, preparéis, programéis y publiquéis posts en tus cuentas conectadas"
           },
           {
             "label": "Habilitar colaboración:",
@@ -284,11 +273,48 @@
           "content3": "se usan para publicidad, venta a corredores de datos, entrenamiento de modelos de IA, comunicaciones de marketing o cualquier propósito fuera de la funcionalidad de nuestra aplicación."
         }
       },
+      "googleUserData": {
+        "title": "4. Datos de usuario de Google",
+        "intro": "Esta sección describe qué hace Antwork con los datos que recibe de las API de Google, además del resto de esta política.",
+        "accessed": {
+          "title": "4.1 Datos a los que accedemos",
+          "items": [
+            "Inicio de sesión con Google (ámbitos openid, email, profile): tu nombre, tu email y tu foto de perfil, para crear tu cuenta de Antwork e iniciar sesión.",
+            "YouTube, solo si conectas un canal (youtube.upload): permiso para subir a ese canal los vídeos que programas o publicas con Antwork.",
+            "YouTube (youtube.readonly): el nombre, el identificador y la imagen de tu canal, y la lista de sus vídeos, para mostrar el canal y sus publicaciones recientes en Antwork.",
+            "YouTube Analytics (yt-analytics.readonly): visualizaciones, tiempo de visualización e interacción de tus vídeos, que se muestran en las analíticas de Antwork."
+          ]
+        },
+        "use": {
+          "title": "4.2 Cómo los usamos",
+          "content": "Los datos de usuario de Google se usan solo para ofrecer y mejorar las funciones que ves en Antwork: iniciar tu sesión, publicar los vídeos que apruebas, mostrar tu canal y sus vídeos, e informarte de su rendimiento. No se usan para publicidad, no se venden, no se usan para crear perfiles de usuario para terceros y no se usan para entrenar ni mejorar modelos de IA o de aprendizaje automático."
+        },
+        "sharing": {
+          "title": "4.3 Cesión",
+          "content": "No transferimos datos de usuario de Google a nadie, salvo: a Google, cuando llamamos a sus API en tu nombre; a los proveedores de alojamiento indicados en la sección 5, que solo los tratan para prestar el servicio; o cuando la ley lo exija. Cuando conectas un asistente de IA a Antwork, puede leer tu espacio de trabajo, incluidos tu canal de YouTube y las estadísticas de tus vídeos, solo porque tú lo autorizaste, y puedes revocar ese acceso en cualquier momento."
+        },
+        "storage": {
+          "title": "4.4 Almacenamiento y protección",
+          "content": "Los tokens OAuth de Google se cifran y se guardan en Google Cloud (Firestore) en la región de la UE, y solo los usan nuestros servidores."
+        },
+        "retention": {
+          "title": "4.5 Conservación y eliminación",
+          "content": "Cuando desconectas un canal de YouTube, sus tokens se eliminan de inmediato. Cuando eliminas tu cuenta de Antwork, tus datos de perfil de Google, los tokens y las estadísticas de vídeos guardadas se eliminan en un plazo de 30 días. También puedes revocar el acceso de Antwork en cualquier momento desde tu cuenta de Google en https://myaccount.google.com/permissions, o solicitar la eliminación en iker.gonzalez@antwork.io."
+        },
+        "limitedUse": {
+          "title": "4.6 Uso limitado",
+          "content": "El uso y la transferencia a cualquier otra aplicación de la información recibida de las API de Google por parte de Antwork cumplirán la Política de datos de usuario de los servicios de API de Google (https://developers.google.com/terms/api-services-user-data-policy), incluidos los requisitos de Uso limitado."
+        },
+        "youtube": {
+          "title": "4.7 Servicios de API de YouTube",
+          "content": "Antwork usa los Servicios de API de YouTube. Al conectar un canal de YouTube aceptas las Condiciones de Servicio de YouTube (https://www.youtube.com/t/terms). El tratamiento de tus datos por parte de Google se describe en la Política de privacidad de Google (https://policies.google.com/privacy)."
+        }
+      },
       "informationSharing": {
-        "title": "4. Compartir y Divulgación de Información",
+        "title": "5. Compartir y Divulgación de Información",
         "intro": "No vendemos, intercambiamos ni alquilamos tu información personal a terceros. Podemos compartir tu información solo en las siguientes circunstancias:",
         "serviceProviders": {
-          "title": "4.1 Proveedores de Servicios",
+          "title": "5.1 Proveedores de Servicios",
           "items": [
             "Google Cloud Platform (alojamiento, infraestructura y Cloud Tasks para la publicación programada)",
             "Firebase (autenticación y base de datos)",
@@ -299,7 +325,7 @@
           "note": "Antwork no ejecuta su propio modelo de IA y no envía tu contenido a un proveedor de IA. La redacción ocurre dentro del asistente de IA que conectas tú, que accede a tu espacio de trabajo con el permiso que le diste y bajo los términos de ese proveedor. Los encargados del tratamiento listados arriba reciben solo los datos que cada uno necesita para su función."
         },
         "legalRequirements": {
-          "title": "4.2 Requisitos Legales",
+          "title": "5.2 Requisitos Legales",
           "items": [
             "Cumplir con obligaciones legales u órdenes judiciales",
             "Proteger nuestros derechos, propiedad o seguridad",
@@ -307,12 +333,12 @@
           ]
         },
         "businessTransfers": {
-          "title": "4.3 Transferencias Comerciales",
+          "title": "5.3 Transferencias Comerciales",
           "content": "En caso de una fusión, adquisición o venta de activos, tu información puede ser transferida como parte de la transacción. Sin embargo, los datos de plataformas de redes sociales solo se transferirán cumpliendo con las políticas de la plataforma aplicable y los requisitos de consentimiento del usuario."
         }
       },
       "dataSecurity": {
-        "title": "5. Seguridad de Datos",
+        "title": "6. Seguridad de Datos",
         "intro": "Implementamos medidas técnicas y organizativas apropiadas para proteger tu información personal:",
         "items": [
           "Encriptación de datos sensibles en tránsito y en reposo",
@@ -325,24 +351,24 @@
         ]
       },
       "yourRights": {
-        "title": "6. Tus Derechos y Opciones",
+        "title": "7. Tus Derechos y Opciones",
         "intro": "Tienes los siguientes derechos con respecto a tu información personal:",
         "items": [
           {
             "label": "Acceso:",
-            "text": "Solicitar una copia de tu información personal, datos de perfil de marca y estadísticas de uso"
+            "text": "Solicitar una copia de tu información personal, tus posts y tus estadísticas de uso"
           },
           {
             "label": "Corrección:",
-            "text": "Actualizar o corregir información inexacta, incluidos datos de perfil de marca y base de conocimiento"
+            "text": "Actualizar o corregir información inexacta, incluidos los datos de tu espacio de trabajo"
           },
           {
             "label": "Eliminación:",
-            "text": "Solicitar la eliminación de tu información personal, perfil de marca y contenido asociado"
+            "text": "Solicitar la eliminación de tu información personal, tus espacios de trabajo y el contenido asociado"
           },
           {
             "label": "Portabilidad:",
-            "text": "Exportar tus datos en un formato portable, incluyendo posts, campañas e información de marca"
+            "text": "Exportar tus datos en un formato portable, incluidos posts y campañas"
           },
           {
             "label": "Opt-out:",
@@ -358,7 +384,7 @@
           }
         ],
         "dataDeletion": {
-          "title": "6.1 Solicitud de Eliminación de Datos",
+          "title": "7.1 Solicitud de Eliminación de Datos",
           "content1": "Tienes derecho a solicitar la eliminación de los datos de tu cuenta de redes sociales almacenados en Antwork. Proporcionamos una",
           "link": "página de Solicitud de Eliminación de Datos",
           "content2": "dedicada que te permite solicitar la eliminación de los datos de tu cuenta de redes sociales conectada.",
@@ -394,7 +420,7 @@
         "contactNote": "También puedes gestionar muchas de estas configuraciones directamente a través del dashboard de tu cuenta."
       },
       "dataRetention": {
-        "title": "7. Retención de Datos",
+        "title": "8. Retención de Datos",
         "intro": "Retenemos tu información personal durante el tiempo necesario para:",
         "items": [
           "Proporcionarte nuestros servicios",
@@ -402,12 +428,12 @@
           "Resolver disputas y hacer cumplir acuerdos",
           "Mejorar nuestros servicios y experiencia del usuario"
         ],
-        "content1": "Cuando eliminas tu cuenta, eliminaremos tu información personal, datos de perfil de marca, contenido de base de conocimiento, campañas y posts programados dentro de 30 días, excepto donde la retención sea requerida por ley. Los posts publicados en plataformas de redes sociales permanecerán en esas plataformas a menos que los elimines directamente a través de la plataforma.",
-        "content2": "El contenido generado por IA y las estadísticas de uso pueden retenerse en forma agregada y anonimizada para fines de mejora de la plataforma, pero no se asociarán con tu información personal.",
+        "content1": "Cuando eliminas tu cuenta, eliminaremos tu información personal, espacios de trabajo, campañas y posts programados en un plazo de 30 días, excepto donde la ley exija conservarlos. Los posts publicados en plataformas de redes sociales permanecerán en esas plataformas a menos que los elimines directamente a través de la plataforma.",
+        "content2": "Las estadísticas de uso pueden conservarse de forma agregada y anonimizada para mejorar la plataforma, pero no se asociarán con tu información personal.",
         "content3": "Los datos de plataformas de redes sociales (incluyendo datos de usuario de Google/YouTube) nunca se usan para entrenamiento de modelos de IA o fines de mejora."
       },
       "thirdPartyServices": {
-        "title": "8. Servicios de Terceros",
+        "title": "9. Servicios de Terceros",
         "intro": "Nuestra plataforma se integra con servicios de terceros. Por favor revisa sus políticas de privacidad:",
         "services": [
           {
@@ -524,7 +550,7 @@
         }
       },
       "internationalTransfers": {
-        "title": "9. Transferencias Internacionales de Datos",
+        "title": "10. Transferencias Internacionales de Datos",
         "intro": "Tu información puede ser transferida y procesada en países distintos al tuyo. Nos aseguramos de que existan salvaguardas apropiadas para tales transferencias, incluyendo:",
         "items": [
           "Cláusulas contractuales estándar",
@@ -533,11 +559,11 @@
         ]
       },
       "childrenPrivacy": {
-        "title": "10. Privacidad de Menores",
+        "title": "11. Privacidad de Menores",
         "content": "Antwork no está destinado para niños menores de 13 años. No recopilamos intencionalmente información personal de niños menores de 13 años. Si eres padre o tutor y crees que tu hijo nos ha proporcionado información personal, por favor contáctanos inmediatamente."
       },
       "changes": {
-        "title": "11. Cambios a Esta Política de Privacidad",
+        "title": "12. Cambios a Esta Política de Privacidad",
         "intro": "Podemos actualizar esta Política de Privacidad de vez en cuando. Te notificaremos de cualquier cambio mediante:",
         "items": [
           "Publicar la nueva Política de Privacidad en esta página",
@@ -547,7 +573,7 @@
         "content": "Tu uso continuado de Antwork después de cualquier cambio constituye la aceptación de la Política de Privacidad actualizada."
       },
       "legalEntity": {
-        "title": "12. Información de Entidad Legal",
+        "title": "13. Información de Entidad Legal",
         "content": "Antwork es operado por:",
         "companyName": "Nombre de la Empresa:",
         "company": "POLYNODE TECHNOLOGIES, SL",
@@ -558,7 +584,7 @@
         "taxIdValue": "ESB75994186"
       },
       "contact": {
-        "title": "13. Información de Contacto",
+        "title": "14. Información de Contacto",
         "intro": "Si tienes alguna pregunta sobre esta Política de Privacidad o nuestras prácticas de datos, por favor contáctanos:",
         "contactTitle": "Información de Contacto",
         "generalInquiries": "Consultas Generales:",

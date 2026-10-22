@@ -26,8 +26,8 @@ export const LANDING_V5 = {
   // The words in the H1 that carry the highlighter stroke; must appear in h1 verbatim.
   h1Accent: { en: 'social media', es: 'redes sociales' },
   lede: {
-    en: 'Claude, Claude Code or ChatGPT plans your week, drafts in your voice and language, and schedules it on every network. You approve each post, Antwork publishes it.',
-    es: 'Claude, Claude Code o ChatGPT planifica tu semana, prepara los posts con tu voz y en tu idioma, y los programa en todas tus redes. Tú apruebas cada post y Antwork lo publica.',
+    en: 'With Antwork, Claude, Claude Code or ChatGPT plans your week, drafts in your voice and language, and schedules it on every network. You approve each post, Antwork publishes it.',
+    es: 'Con Antwork, Claude, Claude Code o ChatGPT planifica tu semana, prepara los posts con tu voz y en tu idioma, y los programa en todas tus redes. Tú apruebas cada post y Antwork lo publica.',
   },
   promptPlaceholder: { en: 'Click to write your own', es: 'Haz clic para escribir el tuyo' },
   start: { en: 'Start for free', es: 'Empieza gratis' },
@@ -383,6 +383,15 @@ export const LANDING_V5 = {
       a: {
         en: 'An AI social media manager that works inside the assistant you already use. Through its connector (an MCP server), Claude, Claude Code or ChatGPT drafts in your voice, schedules and publishes to Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Threads and Pinterest. A web calendar shows everything it queued, and you approve every post.',
         es: 'Un gestor de redes sociales con IA que funciona dentro del asistente que ya usas. A través de su conector (un servidor MCP), Claude, Claude Code o ChatGPT prepara posts con tu voz, los programa y los publica en Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Threads y Pinterest. Un calendario web muestra todo lo que ha dejado en cola, y tú apruebas cada post.',
+      },
+    },
+    {
+      // Google's OAuth policy asks the home page to say what the app does
+      // with Google user data; this answer is that statement.
+      q: { en: 'What does Antwork do with my Google account?', es: '¿Qué hace Antwork con mi cuenta de Google?' },
+      a: {
+        en: 'If you sign in with Google, Antwork receives your name, email address and profile picture to create your account. If you connect a YouTube channel, it uses the access you grant to upload the videos you schedule, list your channel and its videos, and read their views and watch time for your analytics. It does nothing else with Google data: no ads, no selling, no AI training. The Privacy Policy has the details.',
+        es: 'Si inicias sesión con Google, Antwork recibe tu nombre, tu email y tu foto de perfil para crear tu cuenta. Si conectas un canal de YouTube, usa el acceso que concedes para subir los vídeos que programas, listar tu canal y sus vídeos, y leer sus visualizaciones y tiempo de visualización para tus analíticas. No hace nada más con los datos de Google: ni anuncios, ni venta, ni entrenamiento de IA. La Política de privacidad tiene los detalles.',
       },
     },
     {
