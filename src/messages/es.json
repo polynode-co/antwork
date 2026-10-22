@@ -9766,7 +9766,8 @@
         "list": "Todas tus publicaciones, de la más reciente a la más antigua.",
         "delete": "Cancela o elimina una publicación y, si quieres, también la publicada.",
         "accounts": "Tus cuentas conectadas y sus ids."
-      }
+      },
+      "openapiBody": "Toda la API está descrita también en OpenAPI 3.1 en `https://antwork.io/openapi.json`, generada a partir de las mismas especificaciones de endpoint contra las que se prueban las rutas. Impórtala en Postman o Insomnia, o genera un cliente a partir de ella."
     },
     "idempotencyPointer": "Envía una cabecera `Idempotency-Key` en cada creación, para que un reintento no publique dos veces. Cómo se comporta la clave está en la página de Idempotencia.",
     "pages": {

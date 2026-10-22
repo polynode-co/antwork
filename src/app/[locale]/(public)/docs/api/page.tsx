@@ -77,6 +77,7 @@ export default async function ApiIntroPage({ params }: { params: Promise<{ local
               ),
             }))}
           />
+          <P>{renderInlineCode(t('intro.openapiBody'))}</P>
         </>
       ),
     },

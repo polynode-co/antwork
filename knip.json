@@ -5,7 +5,8 @@
     "src/i18n/**/*.ts",
     "next-sitemap.config.js",
     "test/**/*.test.ts",
-    "scripts/**/*.{js,mjs}"
+    "scripts/**/*.{js,mjs}",
+    "src/lib/api-v1/spec/*.ts"
   ],
   "project": [
     "src/**/*.{ts,tsx}"

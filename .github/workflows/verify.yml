@@ -6,6 +6,7 @@ name: verify
 #
 #   dev  — manual Cloud Build triggers (terraform/app/build.tf). The app
 #          trigger's `verify` step runs generate-platform-rules --check,
+#          generate-openapi --check,
 #          type-check, lint, knip and the jest suite; the agent trigger's
 #          `verify-agent` step runs ruff and pytest. Both deploy steps
 #          `wait_for` their verify step, so a failure blocks the release.
@@ -79,6 +80,8 @@ jobs:
       - run: npm ci
 
       - run: node scripts/generate-platform-rules.mjs --check
+
+      - run: node scripts/generate-openapi.mjs --check
 
       - run: npm run type-check
 
