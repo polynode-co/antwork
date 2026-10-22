@@ -220,6 +220,145 @@
         }
       }
     },
+    "/analytics/daily": {
+      "get": {
+        "operationId": "getDailyEngagement",
+        "summary": "Engagement earned per day, as a table; or one post’s per-day history.",
+        "description": "The tables MCP get_engagement_history returns, from the same function. A null cell is a day not measured or a field the platform does not report; a 0 is a measured zero. `reachBasis` names what `impressions` counts, and different bases do not add, so the `all` row’s impressions is null on a mixed day. The daily rollup runs once a day.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/daily",
+        "x-antwork-scope": "read",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/daily"
+        },
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "description": "Required when the account has more than one workspace and no `postId` is given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Trailing window in days, today included, 1 to 365. Default 30; with `postId`, the whole history.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            }
+          },
+          {
+            "name": "postId",
+            "in": "query",
+            "required": false,
+            "description": "One post’s history instead of the workspace’s.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workspace table (with `followers`), or the post’s.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `workspace_required`, `invalid_filter`.",
+            "x-error-codes": [
+              "workspace_required",
+              "invalid_filter"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `workspace_not_found`, `post_not_found`.",
+            "x-error-codes": [
+              "workspace_not_found",
+              "post_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/analytics/performance": {
       "get": {
         "operationId": "getPerformance",
@@ -3335,6 +3474,116 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "EngagementHistory": {
+        "type": "object",
+        "required": [
+          "object",
+          "schema",
+          "rows",
+          "rowCount",
+          "workspaceId",
+          "days"
+        ],
+        "properties": {
+          "object": {
+            "const": "engagement_history"
+          },
+          "schema": {
+            "type": "object",
+            "description": "Column names and BigQuery-style types (STRING, INTEGER, DATE, BOOL); every column is NULLABLE.",
+            "properties": {
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "const": "NULLABLE"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "rows": {
+            "type": "array",
+            "description": "Workspace: date, platform (`all` for the day), likes, comments, shares, impressions, reachBasis, reach, saves, clicks, bookmarks, linkClicks, profileVisits, follows, watchTimeSeconds, degraded, awaitingPermission. Post: date, platform, cumulative* and daily* for each counter, spanDays, unreadableFields, awaitingPermission.",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "null"
+                ]
+              }
+            }
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "postId": {
+            "type": "string",
+            "description": "With `postId` only."
+          },
+          "days": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "platformTotals": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          },
+          "rangeTotals": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "followers": {
+            "type": "object",
+            "description": "A second table, one row per (date, account): date, accountId, accountName, platform, followers (null, never 0, when not counted), dailyChange, approximate, unavailableReason."
+          },
+          "message": {
+            "type": "string",
+            "description": "Present when there is no daily data yet."
           }
         }
       },

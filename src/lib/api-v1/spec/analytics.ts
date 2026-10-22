@@ -26,3 +26,24 @@ export const getPerformance: EndpointSpec = {
   codes: ['workspace_required', 'workspace_not_found', 'invalid_filter', 'invalid_limit', 'account_not_found'],
   statuses: { workspace_not_found: 404, account_not_found: 404 },
 }
+
+/** `src/app/api/v1/analytics/daily/route.ts`. */
+export const getDailyEngagement: EndpointSpec = {
+  method: 'GET',
+  path: '/analytics/daily',
+  summary: 'Engagement earned per day, as a table; or one post’s per-day history.',
+  description:
+    'The tables MCP get_engagement_history returns, from the same function. A null cell is a day not measured or a field the platform does not report; a 0 is a measured zero. `reachBasis` names what `impressions` counts, and different bases do not add, so the `all` row’s impressions is null on a mixed day. The daily rollup runs once a day.',
+  scope: 'read',
+  docs: '/docs/api/daily',
+  params: [
+    { name: 'workspaceId', in: 'query', description: 'Required when the account has more than one workspace and no `postId` is given.', schema: { type: 'string' } },
+    { name: 'days', in: 'query', description: 'Trailing window in days, today included, 1 to 365. Default 30; with `postId`, the whole history.', schema: { type: 'integer', minimum: 1, maximum: 365 } },
+    { name: 'postId', in: 'query', description: 'One post’s history instead of the workspace’s.', schema: { type: 'string' } },
+  ],
+  responses: {
+    '200': { description: 'The workspace table (with `followers`), or the post’s.', schema: { $ref: 'EngagementHistory' } },
+  },
+  codes: ['workspace_required', 'workspace_not_found', 'invalid_filter', 'post_not_found'],
+  statuses: { workspace_not_found: 404, post_not_found: 404 },
+}

@@ -9345,6 +9345,11 @@
         "lede": "Lifetime metrics per published post and totals per platform, over a window.",
         "meta": "GET /v1/analytics/performance"
       },
+      "apiDaily": {
+        "name": "Engagement per day",
+        "lede": "What each platform earned per day, and followers per account, as a table to chart.",
+        "meta": "GET /v1/analytics/daily"
+      },
       "apiMedia": {
         "name": "Listing media",
         "lede": "Your media library, newest first, with the URLs a post's `media` takes.",
@@ -9883,6 +9888,7 @@
         "platforms": "What each platform accepts: limits, media, caps, settings.",
         "account": "One account, its post settings and its Pinterest boards.",
         "performance": "Metrics per published post and per platform.",
+        "daily": "Engagement per day, per platform; or one post's history.",
         "media": "Your media library.",
         "mediaUpload": "Add a file to the media library from a link.",
         "mediaDelete": "Remove a file from the library.",
@@ -9957,6 +9963,15 @@
         "body": "The same numbers as the Antwork analytics page and the MCP `get_performance` tool. Choose the window with `days` (1 to {max}, default 30) or `from` and `to` as `YYYY-MM-DD`. Narrow with `platform` or `accountId`; `compare=true` adds `previous`, the totals over the window before. At most 500 rows, set with `limit`. Needs the `read` scope.",
         "cellsBody": "Each metric is a cell, not a bare number. `state: \"measured\"` carries a `value`. `unsupported` means the platform cannot supply that counter at all (Pinterest has no likes). `unreadable` is a value carried forward from an earlier read, with `asOf` saying how old it is. An unknown is never reported as 0.",
         "freshnessBody": "Metrics refresh every six hours. `syncedAt` on a platform is when its numbers were last read."
+      },
+      "daily": {
+        "subtitle": "Engagement earned per day, per platform, and followers per account: a table to chart.",
+        "description": "GET /api/v1/analytics/daily: likes, comments, shares, impressions and every other counter earned per day and per platform, follower counts per account, or one post's per-day history.",
+        "body": "The same tables as the MCP `get_engagement_history` tool, from the same function. `days` is the trailing window, today included, 1 to {max} (default 30). Needs the `read` scope.",
+        "tableBody": "`schema` names each column and its type; `rows` has one row per date and platform, plus an `all` row per date. A null cell is a day not measured or a field the platform does not report: draw a gap. A 0 is a measured zero. `reachBasis` says what `impressions` counts (impressions, views or reach); different bases do not add, so the `all` row's impressions is null on a day that mixes them, and its reach is always null. `degraded` names zeros that are artefacts, `awaitingPermission` fields the platform has not released yet.",
+        "followersBody": "`followers` is a second table, one row per date and account: the count (null, never 0, when it could not be read, with `unavailableReason`), `dailyChange` against the account's previous counted day, and `approximate` where the platform rounds (YouTube).",
+        "postBody": "With `postId`, one post instead: `cumulative*` and `daily*` columns for each counter, per platform. Without `days`, its whole history. `spanDays` above 1 means the daily value covers several days since the last reading; `unreadableFields` were carried forward from an earlier read.",
+        "freshnessBody": "Metrics refresh every six hours and the daily rollup runs once a day, so the last row is usually yesterday. A `message` saying there is no daily data yet is the answer for any `days`."
       },
       "media": {
         "subtitle": "Your workspace's media library, newest first, one page at a time.",

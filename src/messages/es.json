@@ -9345,6 +9345,11 @@
         "lede": "Métricas acumuladas por publicación y totales por plataforma, en un periodo.",
         "meta": "GET /v1/analytics/performance"
       },
+      "apiDaily": {
+        "name": "Interacción por día",
+        "lede": "Lo que ha conseguido cada plataforma por día, y los seguidores por cuenta, en una tabla para graficar.",
+        "meta": "GET /v1/analytics/daily"
+      },
       "apiMedia": {
         "name": "Listar medios",
         "lede": "Tu biblioteca de medios, de lo más reciente a lo más antiguo, con las URL que admite el `media` de una publicación.",
@@ -9883,6 +9888,7 @@
         "platforms": "Qué acepta cada plataforma: límites, medios, topes y ajustes.",
         "account": "Una cuenta, sus ajustes de publicación y sus tableros de Pinterest.",
         "performance": "Métricas por publicación y por plataforma.",
+        "daily": "Interacción por día y por plataforma; o el historial de una publicación.",
         "media": "Tu biblioteca de medios.",
         "mediaUpload": "Añade un archivo a la biblioteca de medios desde un enlace.",
         "mediaDelete": "Quita un archivo de la biblioteca.",
@@ -9957,6 +9963,15 @@
         "body": "Las mismas cifras que la página de analítica de Antwork y la herramienta MCP `get_performance`. Elige el periodo con `days` (de 1 a {max}, 30 por defecto) o con `from` y `to` en formato `YYYY-MM-DD`. Acota con `platform` o `accountId`; `compare=true` añade `previous`, los totales del periodo anterior. Como mucho 500 filas, según `limit`. Requiere el permiso `read`.",
         "cellsBody": "Cada métrica es una celda, no un número suelto. `state: \"measured\"` lleva un `value`. `unsupported` significa que la plataforma no puede dar ese contador (Pinterest no tiene me gusta). `unreadable` es un valor arrastrado de una lectura anterior, con `asOf` indicando su antigüedad. Un dato desconocido nunca se da como 0.",
         "freshnessBody": "Las métricas se actualizan cada seis horas. `syncedAt` en una plataforma indica cuándo se leyeron sus cifras por última vez."
+      },
+      "daily": {
+        "subtitle": "La interacción conseguida por día y por plataforma, y los seguidores por cuenta: una tabla para graficar.",
+        "description": "GET /api/v1/analytics/daily: me gusta, comentarios, compartidos, impresiones y el resto de contadores conseguidos por día y por plataforma, los seguidores por cuenta, o el historial diario de una publicación.",
+        "body": "Las mismas tablas que la herramienta MCP `get_engagement_history`, de la misma función. `days` es la ventana hacia atrás, hoy incluido, de 1 a {max} (30 por defecto). Necesita el permiso `read`.",
+        "tableBody": "`schema` da el nombre y el tipo de cada columna; `rows` tiene una fila por fecha y plataforma, más una fila `all` por fecha. Una celda null es un día sin medición o un campo que la plataforma no ofrece: dibuja un hueco. Un 0 es un cero medido. `reachBasis` dice qué cuenta `impressions` (impresiones, visualizaciones o alcance); bases distintas no se suman, así que las impresiones de la fila `all` son null en un día que las mezcla, y su alcance siempre es null. `degraded` señala ceros que son artefactos, y `awaitingPermission` los campos que la plataforma aún no ha liberado.",
+        "followersBody": "`followers` es una segunda tabla, una fila por fecha y cuenta: el número (null, nunca 0, cuando no se pudo leer, con `unavailableReason`), `dailyChange` frente al día contado anterior de la cuenta, y `approximate` donde la plataforma redondea (YouTube).",
+        "postBody": "Con `postId`, una sola publicación: columnas `cumulative*` y `daily*` para cada contador, por plataforma. Sin `days`, todo su historial. Un `spanDays` mayor que 1 significa que el valor diario cubre varios días desde la lectura anterior; `unreadableFields` se arrastraron de una lectura anterior.",
+        "freshnessBody": "Las métricas se actualizan cada seis horas y el resumen diario se calcula una vez al día, así que la última fila suele ser la de ayer. Un `message` que dice que aún no hay datos diarios es la respuesta para cualquier `days`."
       },
       "media": {
         "subtitle": "La biblioteca de medios de tu espacio, de lo más reciente a lo más antiguo, página a página.",

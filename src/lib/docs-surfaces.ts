@@ -74,6 +74,7 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/api/connect-urls', key: 'apiConnectUrls', icon: DOCS_ICON.apiConnectUrls, method: 'GET' },
       { href: '/docs/api/platforms', key: 'apiPlatforms', icon: DOCS_ICON.apiPlatforms, method: 'GET' },
       { href: '/docs/api/performance', key: 'apiPerformance', icon: DOCS_ICON.apiPerformance, method: 'GET' },
+      { href: '/docs/api/daily', key: 'apiDaily', icon: DOCS_ICON.apiDaily, method: 'GET' },
       { href: '/docs/api/list-media', key: 'apiMedia', icon: DOCS_ICON.apiMedia, method: 'GET' },
       { href: '/docs/api/upload-media', key: 'apiMediaUpload', icon: DOCS_ICON.apiMediaUpload, method: 'POST' },
       { href: '/docs/api/delete-media', key: 'apiMediaDelete', icon: DOCS_ICON.apiMediaDelete, method: 'DEL' },

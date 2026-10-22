@@ -380,3 +380,24 @@ def ingest_media(workspace_id: str, source_url: str, *, actor_id: str) -> dict[s
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/media-ingest"
     return _call(url, {"actorId": actor_id, "url": source_url}, timeout=75)
+
+
+def engagement_history(
+    workspace_id: str,
+    *,
+    actor_id: str,
+    days: int | None,
+    post_id: str | None = None,
+) -> dict[str, Any]:
+    """`get_engagement_history`'s tables, read by Next.js.
+
+    `src/lib/metrics/engagement-history.ts`, the same function
+    `GET /api/v1/analytics/daily` answers from. Returns the workspace table
+    (with its `followers` table), or with *post_id* that post's; a post not in
+    the workspace raises `InternalRefusal` (`post_not_found`).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/engagement-history"
+    body: dict[str, Any] = {"actorId": actor_id, "days": days}
+    if post_id:
+        body["postId"] = post_id
+    return _call(url, body, timeout=30)

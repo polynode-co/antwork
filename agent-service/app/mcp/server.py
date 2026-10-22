@@ -2562,6 +2562,15 @@ _ENGAGEMENT_HISTORY_FIELDS: list[tuple[str, str]] = [
 ]
 
 
+# `get_engagement_history` reads its tables through the Next.js
+# `engagement-history` route (`src/lib/metrics/engagement-history.ts`), the
+# same function `GET /api/v1/analytics/daily` answers from, instead of
+# `get_workspace_daily_metrics` / `get_post_metrics_history` here. OFF until
+# that route is live on prd: the app and the agent deploy independently. The
+# flip is its own one-line PR.
+ENGAGEMENT_HISTORY_VIA_NEXT = False
+
+
 @mcp.tool(annotations=_annot("Get engagement history", read_only=True))
 @requires("read")
 async def get_engagement_history(
@@ -2604,6 +2613,20 @@ async def get_engagement_history(
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+
+    if ENGAGEMENT_HISTORY_VIA_NEXT:
+        try:
+            payload = await asyncio.to_thread(
+                nextjs_client.engagement_history, wid, actor_id=get_user_id(), days=days
+            )
+        except nextjs_client.InternalServerError as e:
+            # error-reporting: log-only — the route reported its own failure.
+            logger.error("[MCP get_engagement_history] route failed: %s", e)
+            return {"error": f"Failed to fetch engagement history (days={days})."}
+        except Exception as e:
+            logger.error("[MCP get_engagement_history] Error: %s", e, exc_info=True)
+            return {"error": f"Failed to fetch engagement history (days={days})."}
+        return await _stamp_connections(payload, wid)
 
     try:
         data = await asyncio.to_thread(get_workspace_daily_metrics, wid, days=days)
@@ -2856,6 +2879,23 @@ async def _post_engagement_history(
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
     wid = user_wid
+
+    if ENGAGEMENT_HISTORY_VIA_NEXT:
+        try:
+            payload = await asyncio.to_thread(
+                nextjs_client.engagement_history, wid, actor_id=get_user_id(), days=days, post_id=post_id
+            )
+        except nextjs_client.InternalRefusal:
+            # error-reporting: log-only — deleted between the two reads.
+            return {"error": "Post not found."}
+        except nextjs_client.InternalServerError as e:
+            # error-reporting: log-only — the route reported its own failure.
+            logger.error("[MCP get_engagement_history post_id] route failed: %s", e)
+            return {"error": f"Failed to load history for post {post_id}."}
+        except Exception as e:
+            logger.error("[MCP get_engagement_history post_id] Error: %s", e, exc_info=True)
+            return {"error": f"Failed to load history for post {post_id}."}
+        return await _stamp_connections(payload, wid)
 
     try:
         history = await asyncio.to_thread(get_post_metrics_history, post_id, days=days)

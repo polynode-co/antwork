@@ -50,6 +50,7 @@ const ENDPOINTS = [
   { key: 'connectUrls', method: 'GET', path: '/v1/workspaces/{id}/connect-urls', href: '/docs/api/connect-urls' },
   { key: 'platforms', method: 'GET', path: '/v1/platforms', href: '/docs/api/platforms' },
   { key: 'performance', method: 'GET', path: '/v1/analytics/performance', href: '/docs/api/performance' },
+  { key: 'daily', method: 'GET', path: '/v1/analytics/daily', href: '/docs/api/daily' },
   { key: 'media', method: 'GET', path: '/v1/media', href: '/docs/api/list-media' },
   { key: 'mediaUpload', method: 'POST', path: '/v1/media', href: '/docs/api/upload-media' },
   { key: 'mediaDelete', method: 'DELETE', path: '/v1/media/{id}', href: '/docs/api/delete-media' },

@@ -384,8 +384,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'analytics',
     label: 'Engagement over time (per day)',
     web: ok('GET /api/workspace/[workspaceId]/analytics/series', ANALYTICS_PAGE),
-    mcp: ok('get_engagement_history'),
-    api: missing('No time-series read.'),
+    mcp: okNote('Python tables until `ENGAGEMENT_HISTORY_VIA_NEXT` flips; then the same `engagement-history.ts` as the API.', 'get_engagement_history'),
+    api: okNote('The `{schema, rows, rowCount}` tables of MCP get_engagement_history (`src/lib/metrics/engagement-history.ts`), `followers` included; `postId` for one post.', 'GET /api/v1/analytics/daily'),
   },
   {
     id: 'best_times',
