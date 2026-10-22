@@ -4119,6 +4119,14 @@
         "loading": "Loading your post…",
         "failedTitle": "This post didn't publish",
         "failedHint": "Fix it here, then schedule it or post it now."
+      },
+      "mentions": {
+        "noMatch": "No connected accounts match",
+        "companyHeading": "LinkedIn company",
+        "companyHint": "Paste a company’s LinkedIn Page URL to tag it",
+        "companyLooking": "Looking it up on LinkedIn…",
+        "companyPage": "LinkedIn Page",
+        "companyFailed": "LinkedIn could not be asked right now."
       }
     },
     "suggestions": {

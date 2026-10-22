@@ -4135,6 +4135,14 @@
         "loading": "Cargando tu publicación…",
         "failedTitle": "Esta publicación no se publicó",
         "failedHint": "Corrígela aquí y luego prográmala o publícala ahora."
+      },
+      "mentions": {
+        "noMatch": "Ninguna cuenta conectada coincide",
+        "companyHeading": "Empresa de LinkedIn",
+        "companyHint": "Pega la URL de la página de LinkedIn de una empresa para etiquetarla",
+        "companyLooking": "Buscándola en LinkedIn…",
+        "companyPage": "Página de LinkedIn",
+        "companyFailed": "No se ha podido consultar LinkedIn ahora."
       }
     },
     "picker": {

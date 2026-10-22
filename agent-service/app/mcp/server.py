@@ -65,7 +65,14 @@ from app.firestore.workspace import (
 from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
-from app.mcp import drafting_performance, nextjs_client, pinterest_boards, platform_rules, post_defaults
+from app.mcp import (
+    drafting_performance,
+    linkedin_mentions,
+    nextjs_client,
+    pinterest_boards,
+    platform_rules,
+    post_defaults,
+)
 from app.mcp import platform_options as platform_settings
 from app.mcp.auth import require_scope
 from app.mcp.context import (
@@ -2976,6 +2983,13 @@ async def _draft_one_post(
     # them as video tags). See app/mcp/hashtags.py.
     text, hashtags = fold_for_platform(platform, text, hashtags)
 
+    # A company tag given by its LinkedIn Page URL becomes the Page's URN and
+    # exact name, which is what LinkedIn needs to link it. See linkedin_mentions.
+    tags = await linkedin_mentions.resolve_user_tags(wid, account_id, platform, text, user_tags)
+    if tags.get("error"):
+        return tags
+    user_tags = tags["userTags"]
+
     board_id = (pinterest_board_id or "").strip() or None
     platform_metadata: dict[str, dict[str, Any]] | None = None
     if board_id:
@@ -3200,13 +3214,13 @@ async def create_post(
     `pinterestBoard`.
 
     Args:
-        text: Post copy. @mentions in text auto-link on X, Threads, TikTok and Facebook; LinkedIn rich mentions and Instagram photo tags go in `user_tags`.
+        text: Post copy. @mentions in text auto-link on X, Threads, TikTok and Facebook; LinkedIn mentions and Instagram photo tags also need `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
         scheduled_for: ISO 8601. Proposes a time on the draft; only schedule_post schedules.
         campaign_id: Add this draft to an existing campaign.
-        user_tags: [{username, platform, platformId (LinkedIn URN), type ("mention" | "photo_tag"), x, y (0-1, Instagram photo tags)}].
+        user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram photo tag: [{username, platform: "instagram", type: "photo_tag", x, y (0-1)}].
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
         platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.

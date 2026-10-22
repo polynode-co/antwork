@@ -1544,6 +1544,7 @@ export function ComposeCanvas({
                     // among the accounts still following it.
                     selectedPlatforms={activeAccount ? [activeAccount] : editPlatforms.filter(id => forkedTexts[id] === undefined)}
                     socialAccounts={socialAccounts}
+                    workspaceId={workspaceId}
                     userTags={editUserTags}
                     onUserTagsChange={setEditUserTags}
                   />

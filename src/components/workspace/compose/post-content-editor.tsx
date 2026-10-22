@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { SocialAccount, UserTag } from '@/types/database'
 import { plainTextHardCap } from '@/lib/platforms/common/text-validations'
-import { MentionAutocomplete } from './mention-autocomplete'
+import { MentionAutocomplete, type CompanyLookupResult, type MentionCompany } from './mention-autocomplete'
+import { useAuth } from '@/components/auth/auth-context'
 import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getImageUrl } from '@/lib/image-utils'
@@ -34,6 +35,8 @@ interface PostContentEditorProps {
   /** Account IDs the post targets. Used to derive the character limit. */
   selectedPlatforms?: string[]
   socialAccounts?: SocialAccount[]
+  /** Needed to look LinkedIn companies up for tagging. */
+  workspaceId?: string
   // Mention autocomplete
   onUserTagsChange?: (tags: UserTag[]) => void
   userTags?: UserTag[]
@@ -53,6 +56,7 @@ export function PostContentEditor({
   isReadOnly = false,
   selectedPlatforms = [],
   socialAccounts = [],
+  workspaceId,
   onUserTagsChange,
   userTags = [],
 }: PostContentEditorProps) {
@@ -71,6 +75,45 @@ export function PostContentEditor({
 
     return plainTextHardCap(platforms, DEFAULT_TEXT_LIMIT)
   }, [selectedPlatforms, socialAccounts])
+
+  // Companies are looked up with a LinkedIn account the post targets; no
+  // LinkedIn target, no company tagging.
+  const { user } = useAuth()
+  const linkedInAccountId = React.useMemo(
+    () => selectedPlatforms.find(id => socialAccounts.find(acc => acc.id === id)?.platform === 'linkedin'),
+    [selectedPlatforms, socialAccounts],
+  )
+  const lookupCompany = React.useMemo(() => {
+    if (!user || !workspaceId || !linkedInAccountId || !onUserTagsChange) return undefined
+    return async (query: string): Promise<CompanyLookupResult> => {
+      const token = await user.getIdToken()
+      const params = new URLSearchParams({ workspaceId, accountId: linkedInAccountId, q: query })
+      const response = await fetch(`/api/socials/linkedin/companies?${params}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      // error-reporting: log-only — a non-JSON error body falls back to the generic message
+      const body = (await response.json().catch(() => ({}))) as { company?: MentionCompany; message?: string }
+      if (response.ok && body.company) return { company: body.company }
+      return { message: body.message || t('mentions.companyFailed') }
+    }
+  }, [user, workspaceId, linkedInAccountId, onUserTagsChange, t])
+
+  /** Replace the `@query` before the cursor with `@name `. */
+  const insertMention = (name: string) => {
+    const textarea = textareaRef.current
+    if (!textarea) return
+    const cursorPos = textarea.selectionStart
+    const text = textarea.value
+    const beforeAt = text.lastIndexOf('@', cursorPos - 1)
+    if (beforeAt === -1) return
+    onChange(text.slice(0, beforeAt) + '@' + name + ' ' + text.slice(cursorPos))
+    // Restore focus and cursor
+    setTimeout(() => {
+      const newCursorPos = beforeAt + 1 + name.length + 1
+      textarea.focus()
+      textarea.setSelectionRange(newCursorPos, newCursorPos)
+    }, 0)
+  }
 
   // Auto-resize textarea to fit content
   const autoResize = React.useCallback(() => {
@@ -172,19 +215,17 @@ export function PostContentEditor({
             }}
           />
 
-          {/* Mention Autocomplete — uses connected social accounts */}
+          {/* Mention Autocomplete — connected accounts, plus LinkedIn Pages by URL */}
           {!isReadOnly && (
             <MentionAutocomplete
               textareaRef={textareaRef}
               socialAccounts={socialAccounts}
               onSelect={(account) => {
-                const textarea = textareaRef.current
-                if (!textarea) return
-                const cursorPos = textarea.selectionStart
-                const text = textarea.value
-                const beforeAt = text.lastIndexOf('@', cursorPos - 1)
-                if (beforeAt === -1) return
-                const handle = account.accountHandle || account.accountName
+                // LinkedIn links a mention only on the exact display name, so
+                // its text is the name; elsewhere @handle is what links.
+                const handle = account.platform === 'linkedin'
+                  ? account.accountName
+                  : account.accountHandle || account.accountName
                 // Add userTag BEFORE text change so the ref is updated when draft saves
                 if (onUserTagsChange && account.platform === 'linkedin') {
                   const isOrg = account.accountType === 'organization'
@@ -194,21 +235,29 @@ export function PostContentEditor({
                       ? `urn:li:organization:${account.accountId}`
                       : `urn:li:person:${account.accountId}`
                   const newTag: UserTag = {
-                    username: handle,
+                    username: account.accountName,
+                    ...(account.accountHandle && { handle: account.accountHandle }),
                     platformId: urn,
                     platform: 'linkedin',
                     type: 'mention',
                   }
                   onUserTagsChange([...userTags, newTag])
                 }
-                const newText = text.slice(0, beforeAt) + '@' + handle + ' ' + text.slice(cursorPos)
-                onChange(newText)
-                // Restore focus and cursor
-                setTimeout(() => {
-                  const newCursorPos = beforeAt + 1 + handle.length + 1
-                  textarea.focus()
-                  textarea.setSelectionRange(newCursorPos, newCursorPos)
-                }, 0)
+                insertMention(handle)
+              }}
+              lookupCompany={lookupCompany}
+              onSelectCompany={(company) => {
+                if (!onUserTagsChange) return
+                if (!userTags.some(tag => tag.platformId === company.urn)) {
+                  onUserTagsChange([...userTags, {
+                    username: company.name,
+                    ...(company.vanityName && { handle: company.vanityName }),
+                    platformId: company.urn,
+                    platform: 'linkedin',
+                    type: 'mention',
+                  }])
+                }
+                insertMention(company.name)
               }}
             />
           )}
