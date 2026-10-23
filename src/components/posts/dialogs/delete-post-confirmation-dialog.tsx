@@ -16,6 +16,7 @@ import { Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { canDeleteFromPlatform } from '@/lib/posts/platform-deletion'
 import type { PlatformError, PlatformSuccess, ScheduledPost } from '@/types/database'
+import { FIELD_LABEL } from '@/components/ui/text-styles'
 
 export interface DeletePostConfirmResult {
   deleteFromPlatforms: string[]
@@ -114,7 +115,7 @@ export function DeletePostConfirmationDialog({
 
         {isPublished && deletablePublishedPlatforms.length > 0 && (
           <div className="flex flex-col gap-2.5 px-4 py-3 bg-band border border-rule rounded-[4px]">
-            <p className="font-mono text-[10px] font-semibold tracking-[0.14em] uppercase text-ink-muted">
+            <p className={FIELD_LABEL}>
               {t('alsoDeleteFrom')}
             </p>
             {deletablePublishedPlatforms.map(platform => (

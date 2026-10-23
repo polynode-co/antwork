@@ -9,6 +9,7 @@ import { InstallPanel, type ConnectedClient } from '@/components/onboarding/inst
 import { CopyMcpUrl } from '@/components/landing/v5/copy-mcp-url'
 import { MCP_CLIENTS, resolveMcpClient } from '@/lib/mcp-install'
 import { cn } from '@/lib/utils'
+import { META_TEXT } from '@/components/ui/text-styles'
 
 /** The common agents, offered as rows until each is connected. */
 const COMMON_CLIENTS = ['claude-desktop', 'chatgpt', 'claude-code', 'codex', 'cursor'] as const
@@ -91,10 +92,10 @@ export function AiClientsTable({
             <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink sm:flex-none sm:w-[150px]">{r.name}</span>
             <span className="flex w-[130px] shrink-0 items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden />
-              <span className="font-mono text-[11px] text-[#1F7A3D]">{t('connected')}</span>
+              <span className="font-sans text-[12.5px] font-medium text-[#1F7A3D]">{t('connected')}</span>
             </span>
             {r.lastActiveAt && (
-              <span className="hidden font-mono text-[11px] text-ink-muted sm:inline">{t('lastUsed', { ago: ago(r.lastActiveAt) ?? '' })}</span>
+              <span className={cn('hidden sm:inline', META_TEXT)}>{t('lastUsed', { ago: ago(r.lastActiveAt) ?? '' })}</span>
             )}
           </div>
         ))}
@@ -105,9 +106,9 @@ export function AiClientsTable({
             <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink-soft sm:flex-none sm:w-[150px]">{c.name}</span>
             <span className="hidden w-[130px] shrink-0 items-center gap-1.5 sm:flex">
               <span className="h-1.5 w-1.5 rounded-full bg-[#D8D3C9]" aria-hidden />
-              <span className="font-mono text-[11px] text-ink-muted">{t('notConnected')}</span>
+              <span className="font-sans text-[12.5px] text-ink-muted">{t('notConnected')}</span>
             </span>
-            <span className="hidden flex-1 font-mono text-[11px] text-ink-muted md:inline">{t(`hints.${c.id}`)}</span>
+            <span className={cn('hidden flex-1 md:inline', META_TEXT)}>{t(`hints.${c.id}`)}</span>
             <button
               type="button"
               onClick={() => setOpen(c.id)}
@@ -125,7 +126,7 @@ export function AiClientsTable({
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-[14px] font-semibold text-ink">{t('anyTitle')}</span>
-              <span className="font-mono text-[11px] text-ink-muted">{t('anyBody')}</span>
+              <span className={META_TEXT}>{t('anyBody')}</span>
             </span>
           </span>
           <span className="flex flex-wrap items-center gap-2 sm:ml-auto">

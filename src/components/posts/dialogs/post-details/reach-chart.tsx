@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { ReachDay } from '@/lib/metrics/post-reach-series'
+import { FIELD_LABEL } from '@/components/ui/text-styles'
 
 /**
  * Reach earned on each of the post's first seven days.
@@ -21,7 +22,7 @@ export function ReachChart({ days, basisLabel }: { days: ReachDay[]; basisLabel:
 
   return (
     <div className="flex flex-col gap-3">
-      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+      <span className={FIELD_LABEL}>
         {t('firstDays', { basis: basisLabel })}
       </span>
       <div className="flex items-end gap-2 h-24 border-b border-rule">

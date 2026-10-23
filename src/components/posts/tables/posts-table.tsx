@@ -58,6 +58,7 @@ import {
   type PostGroupKey,
 } from '../shared/post-groups'
 import { PlatformAvatar } from './platform-avatar'
+import { COLUMN_HEAD, GROUP_LABEL } from '@/components/ui/text-styles'
 
 export type PostRow = PostPlatformRow & {
   platformAccounts: Array<{ platform: string; account: SocialAccount | null }>
@@ -186,7 +187,7 @@ export function PostsTable({
 
 /* -------------------------------------------------------------------------- */
 
-const HEAD_LABEL = 'font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#8C857D]'
+const HEAD_LABEL = COLUMN_HEAD
 // Shared by the head, the rows and the skeletons, so the columns line up.
 // Account and Made by only get columns of their own from `lg`; below it they
 // ride under the post text, where a phone has the width for them.
@@ -218,8 +219,8 @@ function GroupHeading({ group, count }: { group: PostGroupKey; count: number }) 
   const t = useTranslations('posts.groups')
   return (
     <div className="flex items-center gap-3 px-4 py-2 bg-band/60 border-b border-rule">
-      <h2 id={`group-${group}`} className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink">
-        [{t(group)} <span className="tabular-nums">· {count}</span>]
+      <h2 id={`group-${group}`} className={GROUP_LABEL}>
+        {t(group)} <span className="font-normal text-ink-muted tabular-nums">· {count}</span>
       </h2>
       {group === 'drafts' && (
         <span className="font-sans text-[12px] text-ink-muted">{t('noDateSet')}</span>

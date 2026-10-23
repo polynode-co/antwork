@@ -109,7 +109,7 @@ export function AccountChoiceCard({
         {note && (
           <span
             className={cn(
-              'font-mono text-[9px] uppercase tracking-[0.1em] truncate max-w-[160px]',
+              'font-sans text-[12.5px] font-semibold text-ink-soft truncate max-w-[160px]',
               showsFault ? 'text-danger' : 'text-ink-faint'
             )}
           >

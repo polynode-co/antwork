@@ -41,6 +41,7 @@ import { PerformanceBand } from './post-details/performance-band'
 import { ReachChart } from './post-details/reach-chart'
 import { Timeline, type TimelineEvent } from './post-details/timeline'
 import { SupportNote } from './post-details/support-note'
+import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
 
 interface PostPreviewModalProps {
@@ -108,19 +109,19 @@ const toDate = (
   return null
 }
 
-/** A mono section label — the same one the compose panels and settings use. */
+/** A section label — the same one the compose panels and settings use. */
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+    <span className={FIELD_LABEL}>
       {children}
     </span>
   )
 }
 
-/** The small mono figure opposite a section label: a count, a sync time. */
+/** The figure opposite a section label: a count, a sync time. */
 function SectionMeta({ children }: { children: React.ReactNode }) {
   return (
-    <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">
+    <span className={META_TEXT}>
       {children}
     </span>
   )
@@ -501,7 +502,7 @@ export function PostPreviewModal({
               </span>
               <span className={cn('shrink-0 flex items-center gap-[5px] px-[7px] py-[3px] border rounded-[3px]', statusChipStyle)}>
                 <span className={cn('w-1.5 h-1.5 rounded-full', statusDotStyle)} />
-                <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em]">{tDetails(statusKey)}</span>
+                <span className="font-sans text-[11.5px] font-semibold">{tDetails(statusKey)}</span>
               </span>
             </div>
             {whenLine && <span className="font-mono text-[11px] text-ink-muted truncate">{whenLine}</span>}
@@ -641,7 +642,7 @@ export function PostPreviewModal({
                           {failed || isPdf ? (
                             <span className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
                               {isPdf ? <FileText className="w-5 h-5 text-[#8C857D]" /> : <ImageOff className="w-5 h-5 text-[#8C857D]" />}
-                              <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-ink-muted">
+                              <span className={META_TEXT}>
                                 {isPdf ? tDetails('mediaPdf') : isVideo ? tDetails('mediaVideoUnavailable') : tDetails('mediaUnavailable')}
                               </span>
                             </span>

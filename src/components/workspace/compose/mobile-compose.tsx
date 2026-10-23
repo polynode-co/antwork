@@ -236,7 +236,7 @@ export function MobileScheduleSheet({
             </DrawerDescription>
           </div>
 
-          <span className="font-mono text-[10px] font-semibold tracking-[1.2px] uppercase text-[#8C857D]">{t('day')}</span>
+          <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('day')}</span>
           <div className="grid grid-cols-5 gap-1.5">
             {days.map((d, i) => {
               const iso = toISODate(d)
@@ -276,7 +276,7 @@ export function MobileScheduleSheet({
             </label>
           </div>
 
-          <span className="font-mono text-[10px] font-semibold tracking-[1.2px] uppercase text-[#8C857D]">{t('suggested')}</span>
+          <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('suggested')}</span>
           <div className="flex flex-col gap-2">
             {times.map((s) => {
               const on = scheduledTime === s.time && !customTime

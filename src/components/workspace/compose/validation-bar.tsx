@@ -544,11 +544,11 @@ export function ValidationBar({
               <div key={validation.platformId} className="flex flex-col gap-[5px]">
                 <span className="flex items-center gap-[7px]">
                   <PlatformMark platform={validation.platformName} />
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
+                  <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
                     {validation.displayName}
                   </span>
                   <span className={cn(
-                    "font-mono text-[9px] font-semibold uppercase tracking-[0.12em]",
+                    "font-sans text-[12.5px] font-semibold text-ink-soft",
                     blocks ? "text-danger" : "text-ink-warm"
                   )}>
                     {blocks ? t('blocksPublishing') : t('worthKnowing')}
@@ -563,7 +563,7 @@ export function ValidationBar({
                       <button
                         type="button"
                         onClick={() => onTailor(validation.platformId)}
-                        className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-flame hover:underline"
+                        className="font-sans text-[11.5px] font-semibold text-flame hover:underline"
                       >
                         {t('tailorFor', { platform: validation.displayName })}
                       </button>
@@ -640,7 +640,7 @@ export function ValidationBar({
                     side="top"
                     className="bg-paper text-ink border-rule-strong font-sans text-[11px]"
                   >
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm">
+                    <p className="font-sans text-[12.5px] font-semibold text-ink-soft">
                       {validation.displayName}
                     </p>
                     <p className={cn(

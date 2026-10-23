@@ -19,6 +19,7 @@ import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { activation, trackFlowFailure } from '@/lib/analytics'
+import { FIELD_LABEL, GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
 /**
  * Which accounts to connect, asked where the accounts live.
@@ -458,7 +459,7 @@ export function AccountPickerModal({
                 className="object-contain w-[13px] h-[13px]"
                 unoptimized
               />
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">
+              <span className={FIELD_LABEL}>
                 {brand.name}
               </span>
             </span>
@@ -503,10 +504,10 @@ export function AccountPickerModal({
               {sections.map((section) => (
                 <div key={section.key} className="flex flex-col gap-2.5">
                   <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#8C857D]">
+                    <span className={GROUP_LABEL}>
                       {section.title}
                     </span>
-                    <span className="font-mono text-[9px] tracking-[0.08em] text-ink-faint">
+                    <span className={META_TEXT}>
                       {t('found', { count: section.rows.length })}
                     </span>
                   </div>

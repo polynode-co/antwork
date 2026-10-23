@@ -2503,7 +2503,7 @@ export default function ComposePage() {
                   : 'bg-[#8C857D]'
               }`}
             />
-            <span className="font-mono text-[10px] font-semibold tracking-[0.9px] uppercase text-ink-muted whitespace-nowrap truncate">
+            <span className="font-sans text-[12.5px] font-semibold text-ink-soft whitespace-nowrap truncate">
               {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled')
                 : loadedPostStatus === 'failed' ? tCompose('statusFailed')
                 : tCompose('statusDraft')}

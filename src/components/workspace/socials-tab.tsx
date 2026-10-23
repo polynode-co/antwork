@@ -66,6 +66,7 @@ import {
   recentlyDisconnected,
   rememberDisconnect,
 } from '@/lib/socials/switch-account';
+import { GROUP_LABEL } from '@/components/ui/text-styles';
 
 /**
  * The name to put in a sign-in message. `getPlatformDisplayName` says "YouTube
@@ -1152,8 +1153,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       <div className="border border-rule bg-white">
         <div className="flex flex-col gap-3 border-b border-rule bg-band px-4 py-4 sm:px-5">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase text-[#8C857D]">
-              [{tSection('add')}]
+            <p className={GROUP_LABEL}>
+              {tSection('add')}
             </p>
             <p className="font-sans text-[12.5px] text-ink-soft">{tSection('addHint')}</p>
           </div>

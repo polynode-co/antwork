@@ -36,6 +36,7 @@ import {
   madeByOf,
   type MadeBy,
 } from '@/components/posts/shared/table-utils'
+import { META_TEXT } from '@/components/ui/text-styles'
 
 type StatusTab = 'all' | 'draft' | 'scheduled' | 'published' | 'failed'
 
@@ -431,7 +432,7 @@ export default function PostsPage() {
                 />
               </div>
             )}
-            <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-[#8C857D]">
+            <span className={META_TEXT}>
               {t('pagination.rows')}
             </span>
             <Select

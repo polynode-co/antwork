@@ -435,7 +435,7 @@ export function ComposeSidebar({
                                   {account.platform.charAt(0).toUpperCase()}
                                 </span>
                               )}
-                              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+                              <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
                                 {iconInfo.displayName}
                               </span>
                               {/* Which account, when the platform alone does
@@ -448,7 +448,7 @@ export function ComposeSidebar({
                                 </span>
                               )}
                               {forkedTexts[account.id] !== undefined && (
-                                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-flame">
+                                <span className="font-sans text-[11.5px] font-semibold text-flame">
                                   {t('tailored')}
                                 </span>
                               )}

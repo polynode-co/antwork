@@ -612,7 +612,7 @@ export function ComposeActions({
       {/* Review Actions - Only show in review mode */}
       {!destinationOnly && mode === 'review' && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('reviewDecision')}</span>
+          <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('reviewDecision')}</span>
           {reviewDecision ? (
             <div className={`
               relative overflow-hidden  border-l-4 px-4 py-3.5
@@ -726,7 +726,7 @@ export function ComposeActions({
       {!hideDestinations && (mode === 'compose' || mode === 'review') && postAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('publishPost')}</span>
+            <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('publishPost')}</span>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -791,7 +791,7 @@ export function ComposeActions({
         >
           <div className="flex items-start justify-between gap-5 px-5 py-[17px] border-b-[1.5px] border-ink">
             <div className="flex flex-col gap-[5px]">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm">
+              <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
                 {t('board')}
               </span>
               <DialogTitle className="font-sans text-[19px] font-bold leading-none text-ink">
@@ -821,11 +821,11 @@ export function ComposeActions({
               <div className="flex items-center gap-1.5">
                 <label
                   htmlFor="pinterest-board-name"
-                  className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm"
+                  className="font-sans text-[12.5px] font-semibold text-ink-soft"
                 >
                   {t('boardName')}
                 </label>
-                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-flame">
+                <span className="font-sans text-[11.5px] font-semibold text-flame">
                   {t('required')}
                 </span>
               </div>
@@ -842,7 +842,7 @@ export function ComposeActions({
             <div className="flex flex-col gap-[7px]">
               <label
                 htmlFor="pinterest-board-description"
-                className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm"
+                className="font-sans text-[12.5px] font-semibold text-ink-soft"
               >
                 {t('boardDescription')}
               </label>
@@ -1512,7 +1512,7 @@ export function ComposeActions({
               selected half is tinted and carries the platform accent instead. */}
           {onPublishModeChange && (
             <div className="flex flex-col gap-3 w-full">
-              <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">
+              <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
                 {t('whenToPublish')}
               </span>
               <div className={cn(
@@ -1692,7 +1692,7 @@ export function ComposeActions({
       {/* Date/Time Picker for Review Mode - hide when compose-style date picker is shown */}
       {!destinationOnly && mode === 'review' && !onPublishModeChange && editDate !== undefined && editTime !== undefined && (
         <div className={cn("flex flex-col gap-4 w-full min-w-0", isReadOnly && "opacity-50 cursor-not-allowed [&_*]:pointer-events-none")}>
-          <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('chooseDateTime')}</span>
+          <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('chooseDateTime')}</span>
           <div className="w-full min-w-0">
             <DateTimePicker
               date={editDate}

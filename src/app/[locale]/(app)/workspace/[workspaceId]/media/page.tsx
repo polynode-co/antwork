@@ -47,6 +47,7 @@ import {
 import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
 import { formatUploadCap, uploadCapForFile } from '@/lib/media/upload-limits'
 import { cn } from '@/lib/utils'
+import { GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
 type MediaFile = LibraryMediaFile
 
@@ -581,10 +582,10 @@ export default function MediaPage() {
               ? grouped.map(({ key, files }) => (
                   <section key={key}>
                     <div className="flex items-center justify-between px-[2px] pt-[18px] pb-2.5">
-                      <h2 className="font-mono text-[9px] font-semibold tracking-[0.155em] text-ink">
+                      <h2 className={GROUP_LABEL}>
                         {t(`groups.${key}`)}
                       </h2>
-                      <span className="font-mono text-[9px] tracking-[0.09em] text-[#8C857D]">
+                      <span className={META_TEXT}>
                         {t('groupCount', { count: files.length })}
                         {/* Unused is the reason to look at an old group at all —
                             it is what you would clear out or finally use. */}

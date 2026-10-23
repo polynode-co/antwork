@@ -164,13 +164,13 @@ export function MediaCard({
   const used = file.usedInPosts > 0
 
   const usage = used ? (
-    <span className="flex items-center gap-[5px] font-mono text-[9px] font-semibold text-ink-soft">
+    <span className="flex items-center gap-[5px] font-sans text-[11px] font-semibold text-ink-soft">
       <Link2 aria-hidden className="h-[9px] w-[9px] text-[#8C857D]" />
       <span className="tabular-nums">{file.usedInPosts}</span>
       <span className="sr-only">{usedLabel}</span>
     </span>
   ) : (
-    <span className="font-mono text-[8px] font-semibold tracking-[0.075em] text-flame">
+    <span className="font-sans text-[11px] font-semibold text-flame">
       {unusedLabel}
     </span>
   )
@@ -241,7 +241,7 @@ export function MediaCard({
         <KindBadge kind={kind} />
       </div>
       <div className="flex w-full shrink-0 items-center justify-between gap-2 px-2.5 py-2">
-        <span className="truncate font-mono text-[9px] text-ink-muted tabular-nums">
+        <span className="truncate font-mono text-[10.5px] text-ink-muted tabular-nums">
           {meta ?? file.name}
         </span>
         {usage}
