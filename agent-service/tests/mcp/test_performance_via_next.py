@@ -85,8 +85,8 @@ def test_fixture_written():
     assert all("expected" in c for c in CASES), "run with PERFORMANCE_CONTRACT_WRITE=1"
 
 
-def test_the_switch_ships_off():
-    assert server.PERFORMANCE_VIA_NEXT is False
+def test_the_switch_is_on():
+    assert server.PERFORMANCE_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_table_route(monkeypatch):

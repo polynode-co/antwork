@@ -167,8 +167,8 @@ async def test_on_success_the_cached_workspace_is_dropped(env, monkeypatch):
     assert f"workspace:{WID}" not in workspace._cache
 
 
-def test_the_switch_ships_off():
-    assert server.WORKSPACE_WRITES_VIA_NEXT is False
+def test_the_switch_is_on():
+    assert server.WORKSPACE_WRITES_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_update_workspace_route(monkeypatch):

@@ -215,8 +215,8 @@ async def test_get_post_without_a_workspace_is_not_found(env, monkeypatch):
     assert calls == []
 
 
-def test_the_switch_ships_off():
-    assert server.POST_READS_VIA_NEXT is False
+def test_the_switch_is_on():
+    assert server.POST_READS_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_read_routes(monkeypatch):

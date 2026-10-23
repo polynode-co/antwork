@@ -201,8 +201,8 @@ async def test_on_a_route_failure_reads_as_a_failure(env, monkeypatch):
         assert out == {"error": "Failed to list social accounts."}
 
 
-def test_the_switch_ships_off():
-    assert server.WORKSPACE_READS_VIA_NEXT is False
+def test_the_switch_is_on():
+    assert server.WORKSPACE_READS_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_read_routes(monkeypatch):

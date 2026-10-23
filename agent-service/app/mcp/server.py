@@ -1147,8 +1147,8 @@ async def _account_summary(user_id: str) -> dict[str, Any]:
 # `list_workspaces` and `list_social_accounts` read through the Next.js
 # `user/[id]/workspaces` and `social-accounts` routes
 # (`src/lib/workspaces/agent-workspace-reads.ts`) instead of Firestore here.
-# Ships OFF; flip once the routes are live on prd.
-WORKSPACE_READS_VIA_NEXT = False
+# ON since 2026-10-23.
+WORKSPACE_READS_VIA_NEXT = True
 
 
 async def _workspace_list_reads(user_id: str) -> tuple[list[dict], str | None, dict[str, Any]]:
@@ -1373,9 +1373,8 @@ async def create_workspace(
 
 # `list_posts` and `get_post` read through the Next.js `list-posts` and
 # `post-read` routes (`src/lib/posts/agent-post-reads.ts`) instead of
-# `get_workspace_posts` / `get_post_by_id` here. Ships OFF; flip once the
-# routes are live on prd.
-POST_READS_VIA_NEXT = False
+# `get_workspace_posts` / `get_post_by_id` here. ON since 2026-10-23.
+POST_READS_VIA_NEXT = True
 
 
 def _signed_posts(posts: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -2369,8 +2368,8 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
 # `get_post_context` takes the whole bundle from the Next.js `post-context`
 # route (`src/lib/posts/post-context.ts`): one call instead of the Firestore
 # reads here plus a Next.js hop each for posts, performance, best times and
-# boards. Ships OFF; flip once the route is live on prd.
-CONTEXT_VIA_NEXT = False
+# boards. ON since 2026-10-23.
+CONTEXT_VIA_NEXT = True
 
 
 async def _post_context_via_next(wid: str, *, single_platform: str | None, **selection: Any) -> dict[str, Any]:
@@ -2590,8 +2589,8 @@ _GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
 
 # `get_performance` takes its table from the Next.js `performance-table` route
 # (`src/lib/metrics/performance-table.ts`) instead of shaping the report here.
-# Ships OFF; flip once the route is live on prd.
-PERFORMANCE_VIA_NEXT = False
+# ON since 2026-10-23.
+PERFORMANCE_VIA_NEXT = True
 
 
 @mcp.tool(annotations=_annot("Get performance summary", read_only=True))
@@ -5195,8 +5194,8 @@ async def create_campaign(
 # `list_media` and `delete_media` read and delete through the Next.js
 # `list-media` / `delete-media` routes (`src/lib/media/library.ts`), the library
 # the web media page and `/api/v1/media` use, instead of `get_workspace_media` /
-# `delete_media_item` here. Ships OFF; flip once the routes are live on prd.
-MEDIA_LIBRARY_VIA_NEXT = False
+# `delete_media_item` here. ON since 2026-10-23.
+MEDIA_LIBRARY_VIA_NEXT = True
 
 
 def _signed_media_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -6399,8 +6398,8 @@ async def _fetch_recent_posts_for_platforms(
 # `update_workspace` writes through the Next.js `update-workspace` route
 # (`editWorkspace` in `src/lib/workspaces/update-workspace.ts`), the function the
 # web app's identity modal and `PATCH /api/v1/workspaces/{id}` call, instead of
-# validating and writing here. Ships OFF; flip once the route is live on prd.
-WORKSPACE_WRITES_VIA_NEXT = False
+# validating and writing here. ON since 2026-10-23.
+WORKSPACE_WRITES_VIA_NEXT = True
 
 
 def _workspace_edit_refusal(payload: dict[str, Any]) -> dict[str, Any]:

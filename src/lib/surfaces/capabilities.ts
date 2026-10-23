@@ -177,7 +177,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'The person typing in the composer is the voice. The bundle exists because on MCP the AI host writes the copy, and Antwork does not generate content.',
       'CLAUDE.md "MCP drafting protocol"; server.py `instructions=` ("The assistant writes the copy")',
     ),
-    mcp: okNote('`postContext` (src/lib/posts/post-context.ts), every read in one call through the internal post-context route once CONTEXT_VIA_NEXT is on.', 'get_post_context'),
+    mcp: okNote('`postContext` (src/lib/posts/post-context.ts), every read in one call through the internal post-context route.', 'get_post_context'),
     api: okNote(
       'Assembled from reads rather than one bundle: GET /api/v1/accounts/{id}?include=recentPosts,bestTimes (the same recent posts as get_post_context, settings, Pinterest boards, `dailyPostCap`), GET /api/v1/workspaces (identity), GET /api/v1/platforms (rules). No `performance.topPosts` ranking; GET /api/v1/analytics/performance has the per-post metrics it ranks.',
       'GET /api/v1/accounts/[accountId]',
@@ -255,7 +255,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: 'Browse the media library',
     web: okNote('src/lib/media/library.ts.', 'GET /api/workspace/[workspaceId]/media', MEDIA_PAGE),
-    mcp: okNote('`listMediaForAgent` (src/lib/media/library.ts) through the internal list-media route once MEDIA_LIBRARY_VIA_NEXT is on; doc-id cursor.', 'list_media'),
+    mcp: okNote('`listMediaForAgent` (src/lib/media/library.ts) through the internal list-media route; doc-id cursor.', 'list_media'),
     api: okNote('Paged, newest first, `type` filter; src/lib/media/library.ts.', 'GET /api/v1/media'),
   },
   {
@@ -263,7 +263,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: 'Delete from the media library',
     web: okNote('No in-use check: the page only offers unused files.', 'DELETE /api/workspace/[workspaceId]/media', MEDIA_PAGE),
-    mcp: okNote('`deleteMedia` with the in-use refusal, through the internal delete-media route once MEDIA_LIBRARY_VIA_NEXT is on.', 'delete_media'),
+    mcp: okNote('`deleteMedia` with the in-use refusal, through the internal delete-media route.', 'delete_media'),
     api: okNote('Refused with `media_in_use` while a post uses the file, as on MCP.', 'DELETE /api/v1/media/[mediaId]'),
   },
 
@@ -345,7 +345,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'List posts',
     web: ok(POSTS_PAGE),
-    mcp: okNote('Filters: status, query, platform, campaign, date range. `agentListPosts` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route once POST_READS_VIA_NEXT is on.', 'list_posts'),
+    mcp: okNote('Filters: status, query, platform, campaign, date range. `agentListPosts` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route.', 'list_posts'),
     api: okNote(
       'Filters `status`, `workspaceId`, `accountId` (with `status`), `campaignId`, `from`/`to`; index-backed combinations only (src/lib/posts/list-posts.ts). No text or platform filter.',
       'GET /api/v1/posts',
@@ -356,7 +356,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Get one post with its outcome',
     web: ok('GET /api/posts/[postId]'),
-    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route once POST_READS_VIA_NEXT is on; metric cells in the same call.', 'get_post'),
+    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call.', 'get_post'),
     api: ok('GET /api/v1/posts/[postId]'),
   },
   {
@@ -364,7 +364,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Calendar: posts by day over a date range',
     web: ok(CALENDAR_PAGE),
-    mcp: okNote('`group_by_day=true`; the same list-posts route once POST_READS_VIA_NEXT is on.', 'list_posts'),
+    mcp: okNote('`group_by_day=true`; the same list-posts route.', 'list_posts'),
     api: okNote('`workspaceId` (or `accountId`) with `from`/`to`, ordered by `scheduledFor`; no per-day grouping.', 'GET /api/v1/posts'),
   },
   {
@@ -382,7 +382,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'analytics',
     label: 'Per-post performance metrics',
     web: ok('GET /api/workspace/[workspaceId]/analytics/performance', 'GET /api/posts/[postId]/performance', ANALYTICS_PAGE),
-    mcp: okNote('`get_performance` is buildWorkspacePerformance shaped by `performanceTable` (src/lib/metrics/performance-table.ts) through the internal performance-table route once PERFORMANCE_VIA_NEXT is on; rows carry `goal`.', 'get_performance', 'get_post'),
+    mcp: okNote('`get_performance` is buildWorkspacePerformance shaped by `performanceTable` (src/lib/metrics/performance-table.ts) through the internal performance-table route; rows carry `goal`.', 'get_performance', 'get_post'),
     api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
   },
   {
@@ -408,7 +408,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'List connected accounts and their health',
     web: ok(CONNECTIONS_PAGE),
-    mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route once WORKSPACE_READS_VIA_NEXT is on.', 'list_social_accounts'),
+    mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route.', 'list_social_accounts'),
     api: okNote('`tokenHealth` per account.', 'GET /api/v1/accounts'),
   },
   {
@@ -453,7 +453,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'workspaces',
     label: 'List workspaces',
     web: ok(SIDEBAR),
-    mcp: okNote('`listWorkspacesForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal user workspaces route once WORKSPACE_READS_VIA_NEXT is on.', 'list_workspaces'),
+    mcp: okNote('`listWorkspacesForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal user workspaces route.', 'list_workspaces'),
     api: ok('GET /api/v1/workspaces'),
   },
   {
@@ -477,7 +477,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'workspaces',
     label: 'Update workspace identity (name, website, logo)',
     web: okNote('Saved through `editWorkspace` (src/lib/workspaces/update-workspace.ts); the browser no longer writes the document.', 'PATCH /api/workspace/[workspaceId]', IDENTITY_MODAL),
-    mcp: okNote('`logo_url` rather than an upload. `editWorkspace` through the internal update-workspace route once WORKSPACE_WRITES_VIA_NEXT is on.', 'update_workspace'),
+    mcp: okNote('`logo_url` rather than an upload. `editWorkspace` through the internal update-workspace route.', 'update_workspace'),
     api: okNote('`name`, `website`, `logoUrl` (URL, not an upload); `editWorkspace`, bumps brandVersion.', 'PATCH /api/v1/workspaces/[workspaceId]'),
   },
   {
