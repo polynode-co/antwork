@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { AccountHealthPill } from '@/components/socials/account-health-pill';
 import { useWorkspace } from '@/contexts/workspace-context';
+import { FIELD_LABEL } from '@/components/ui/text-styles';
 
 /**
  * The connected accounts, as a list.
@@ -170,7 +171,7 @@ export function ConnectedAccountsList({
 
             {/* Next post: what this account is about to publish. */}
             <span className="hidden lg:flex w-[150px] shrink-0 flex-col gap-0.5">
-              <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8C857D]">
+              <span className={FIELD_LABEL}>
                 {t('nextPost')}
               </span>
               <span className="font-mono text-[11.5px] text-ink-soft tabular-nums">
@@ -182,7 +183,7 @@ export function ConnectedAccountsList({
 
             {/* Last sync */}
             <span className="hidden xl:flex w-[170px] shrink-0 flex-col gap-0.5">
-              <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8C857D]">
+              <span className={FIELD_LABEL}>
                 {t('lastSync')}
               </span>
               <span className="font-sans text-[12px] text-ink-soft tabular-nums">

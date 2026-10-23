@@ -179,7 +179,7 @@ export default function SupportPage() {
               <div className="flex flex-col gap-3 px-[18px] py-4">
                 <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t('message.lead')}</p>
                 <div className="flex flex-col gap-1.5">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
+                  <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
                     {t('message.attached')}
                   </span>
                   <div className="flex flex-wrap gap-1.5">

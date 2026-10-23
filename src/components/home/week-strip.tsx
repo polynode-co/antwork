@@ -62,7 +62,7 @@ export function WeekStrip({
             <div className="flex items-center justify-between">
               <span className="font-ibm-plex text-[14px] font-bold text-ink">{dayFmt.format(day.date)}</span>
               {day.isToday && (
-                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-flame">{t('today')}</span>
+                <span className="font-sans text-[11.5px] font-semibold text-flame">{t('today')}</span>
               )}
             </div>
 
@@ -129,7 +129,7 @@ function TipSlot({ tip, base, locale }: { tip: WeekTip; base: string; locale: st
   }
   return (
     <div className="flex-1 min-h-[64px] flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-[4px] border border-flame bg-flame-tint text-center">
-      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-flame">
+      <span className="font-sans text-[11.5px] font-semibold text-flame">
         {t(tip.type === 'bestDay' ? 'tipBestDay' : 'tipWorks')}
       </span>
       <span className="font-sans text-[12px] leading-[1.35] text-ink">{line}</span>

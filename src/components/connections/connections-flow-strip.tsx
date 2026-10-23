@@ -7,6 +7,7 @@ import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-br
 import { cn } from '@/lib/utils'
 import type { SocialAccount } from '@/types/database'
 import { useAgo, type AiClientRow } from './ai-clients-table'
+import { META_TEXT } from '@/components/ui/text-styles'
 
 /**
  * The whole setup in one ruled row (antwork.pen "CONNECTIONS page"): your AI,
@@ -36,7 +37,7 @@ export function ConnectionsFlowStrip({ ai, accounts }: { ai: AiClientRow[]; acco
         <span className="flex min-w-0 flex-col gap-px">
           <span className="text-[13.5px] font-semibold text-ink">{t('ai', { count: ai.length })}</span>
           {latest && (
-            <span className="truncate font-mono text-[10.5px] text-ink-muted">
+            <span className={cn('truncate', META_TEXT)}>
               {t('lastUsed', { client: latest.name, ago: ago(latest.lastActiveAt) ?? '' })}
             </span>
           )}
@@ -57,7 +58,7 @@ export function ConnectionsFlowStrip({ ai, accounts }: { ai: AiClientRow[]; acco
         <span className="flex min-w-0 flex-col gap-px">
           <span className="text-[13.5px] font-semibold text-ink">{t('networks', { count: accounts.length })}</span>
           {accounts.length > 0 && (
-            <span className={cn('font-mono text-[10.5px]', stopped > 0 ? 'text-danger' : 'text-ink-muted')}>
+            <span className={cn('font-sans text-[12px]', stopped > 0 ? 'text-danger' : 'text-ink-muted')}>
               {t('health', { posting: accounts.length - stopped, stopped })}
             </span>
           )}

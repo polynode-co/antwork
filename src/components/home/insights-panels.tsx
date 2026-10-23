@@ -6,6 +6,8 @@ import { Link } from '@/i18n/routing'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { cn } from '@/lib/utils'
 import { homeCard } from '@/components/home/card'
+import { SECTION_TITLE } from '@/components/ui/text-styles'
+import { ChangeText } from '@/components/workspace/analytics/analytics-ui'
 import type { Pulse, PulseMetric } from '@/lib/home/insights'
 
 export type PulseRange = 7 | 30 | 90
@@ -73,7 +75,7 @@ export function PulseSection({
   return (
     <section aria-labelledby="pulse-title" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h2 id="pulse-title" className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm">
+        <h2 id="pulse-title" className={SECTION_TITLE}>
           {t('title', { range })}
         </h2>
         <div className="flex items-center gap-3">
@@ -102,9 +104,7 @@ export function PulseSection({
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map(({ key, metric, value, note }) => (
           <div key={key} className={cn(homeCard, 'p-[18px] flex flex-col gap-2.5')}>
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm">
-              {t(`tiles.${key}`)}
-            </span>
+            <h3 className="font-sans text-[15px] font-semibold leading-tight text-ink">{t(`tiles.${key}`)}</h3>
             <div className="flex items-end justify-between gap-2">
               <span className="font-sans text-[26px] font-bold leading-none text-ink tabular-nums">{value}</span>
               <Delta metric={metric} />
@@ -124,11 +124,8 @@ function Delta({ metric }: { metric: PulseMetric }) {
     return metric.value > 0 ? <span className="font-sans text-[12px] font-semibold text-ink-faint">{t('new')}</span> : null
   }
   const pct = Math.round(((metric.value - metric.previous) / metric.previous) * 100)
-  return (
-    <span className={cn('font-sans text-[12px] font-semibold tabular-nums', pct >= 0 ? 'text-ok' : 'text-ink-muted')}>
-      {t('delta', { sign: pct >= 0 ? '+' : '−', pct: Math.abs(pct) })}
-    </span>
-  )
+  // The analytics page's pill: a drawn direction, not colour alone.
+  return <ChangeText text={t('delta', { sign: pct >= 0 ? '+' : '−', pct: Math.abs(pct) })} direction={pct} />
 }
 
 function Bars({ series }: { series: number[] }) {

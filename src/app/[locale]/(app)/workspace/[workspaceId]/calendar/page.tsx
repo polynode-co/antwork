@@ -32,6 +32,7 @@ import { groupPostsByCampaign } from '@/components/posts/shared/post-groups'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
+import { COLUMN_HEAD, FIELD_LABEL, GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
 type PostStatus = 'scheduled' | 'published' | 'failed'
 type CalendarView = 'month' | 'week' | 'list'
@@ -890,7 +891,7 @@ export default function WorkspaceCalendar() {
             data-testid="calendar-gaps"
             className={agentPanelClass('shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3')}
           >
-            <span className="flex items-start gap-2.5 min-w-0 flex-1 text-[12px] leading-[1.5]">
+            <span className="flex items-start gap-2.5 min-w-0 flex-1 font-sans text-[13px] leading-[1.5]">
               <span className="mt-[3px] w-2.5 h-2.5 shrink-0 bg-flame rounded-[1px]" aria-hidden />
               <span>
                 {t('gaps.summary', {
@@ -921,7 +922,7 @@ export default function WorkspaceCalendar() {
           <div className="shrink-0 grid grid-cols-7 bg-band border-b border-rule">
             {daysOfWeek.map((day) => (
               <div key={day} className="px-1.5 md:px-3 py-2.5 border-r border-rule last:border-r-0 overflow-hidden">
-                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#8C857D] truncate">
+                <span className={cn(COLUMN_HEAD, 'truncate')}>
                   {day}
                 </span>
               </div>
@@ -988,7 +989,7 @@ export default function WorkspaceCalendar() {
                         </span>
                       )}
                       {isToday && (
-                        <span className="hidden md:inline font-mono text-[9px] font-medium tracking-[0.14em] text-flame">
+                        <span className="hidden md:inline font-sans text-[11px] font-semibold text-flame">
                           {t('todayShort')}
                         </span>
                       )}
@@ -1044,10 +1045,10 @@ export default function WorkspaceCalendar() {
               agenda.map(({ key, date, posts }) => (
                 <section key={key}>
                   <header className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-2 bg-band border-y border-rule -mt-px">
-                    <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink">
+                    <span className={GROUP_LABEL}>
                       {formatAgendaDay(date, locale)}
                     </span>
-                    <span className="font-mono text-[9px] tracking-[0.09em] text-[#8C857D]">
+                    <span className={META_TEXT}>
                       {t('postCount', { count: posts.length })}
                     </span>
                   </header>
@@ -1123,7 +1124,7 @@ export default function WorkspaceCalendar() {
                   >
                     <header className={cn('md:sticky md:top-0 z-10 flex items-baseline justify-between gap-2 px-3 py-2.5 border-b border-rule', isToday ? tone : 'bg-band')}>
                       <span className="flex items-baseline gap-1.5 min-w-0">
-                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C857D]">
+                        <span className={FIELD_LABEL}>
                           {daysOfWeek[i]}
                         </span>
                         <span
@@ -1135,13 +1136,13 @@ export default function WorkspaceCalendar() {
                           {d.getDate()}
                         </span>
                         {isToday && (
-                          <span className="font-mono text-[8px] font-semibold tracking-[0.1em] text-flame">
+                          <span className="font-sans text-[11px] font-semibold text-flame">
                             {t('todayShort')}
                           </span>
                         )}
                       </span>
                       {posts.length > 0 && (
-                        <span className="font-mono text-[9px] tracking-[0.09em] text-[#8C857D] whitespace-nowrap">
+                        <span className={cn(META_TEXT, 'whitespace-nowrap')}>
                           {t('postCount', { count: posts.length })}
                         </span>
                       )}

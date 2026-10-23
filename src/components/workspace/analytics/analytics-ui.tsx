@@ -23,13 +23,8 @@ export const DASH = '—'
 /** The ghost colour for "the previous window" and for every bar but the newest. */
 export const QUIET_BAR = 'bg-[#E9E3D8]'
 
-/**
- * Text styles for the names on the page, so a metric or a column reads before
- * its number does. They replace 9.5px mono capitals, which were the smallest
- * text on the page and made every section look the same (2026-10-23).
- */
-export const METRIC_LABEL = 'font-sans text-[12.5px] font-semibold leading-tight text-ink-soft'
-export const COLUMN_HEAD = 'font-sans text-[12px] font-semibold text-ink-soft'
+/** Shared with every workspace page; see `text-styles.ts`. */
+export { COLUMN_HEAD, FIELD_LABEL as METRIC_LABEL } from '@/components/ui/text-styles'
 
 /**
  * A ruled panel headed by what it is: a bold title, then one plain sentence on

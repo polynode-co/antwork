@@ -25,6 +25,7 @@ import {
   formatMetricNumber,
   getPostOverallStatus,
 } from '@/components/posts/shared/table-utils'
+import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
 interface AccountStats {
   total: number
@@ -217,7 +218,7 @@ export function SocialAccountDetail({
                 className={cn('w-1.5 h-1.5 rounded-full shrink-0', STAT_DOT[tile.key])}
                 aria-hidden
               />
-              <span className="font-mono text-[9px] font-semibold tracking-[0.133em] uppercase text-[#8C857D]">
+              <span className={FIELD_LABEL}>
                 {tile.label}
               </span>
             </span>
@@ -301,7 +302,7 @@ export function SocialAccountDetail({
                             <span className="font-mono text-[13px] font-semibold text-ink tabular-nums">
                               {formatMetricNumber(value as number)}
                             </span>
-                            <span className="font-mono text-[8px] tracking-[0.1em] uppercase text-[#8C857D]">
+                            <span className={META_TEXT}>
                               {tPosts(`metrics.${key}`)}
                             </span>
                           </span>

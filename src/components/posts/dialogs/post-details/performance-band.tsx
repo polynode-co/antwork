@@ -15,6 +15,7 @@ import {
   type ReachBasis,
 } from '@/lib/metrics/metric-model'
 import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch'
+import { FIELD_LABEL } from '@/components/ui/text-styles'
 
 /** Secondary tiles, in reading order. `unsupported` cells are left out entirely. */
 const TILE_FIELDS: Array<{ field: CumulativeMetricField; labelKey: string }> = [
@@ -85,7 +86,7 @@ export function PerformanceBand({
   return (
     <div className="flex flex-col md:flex-row bg-band border-b-[1.5px] border-ink">
       <div className="md:w-[270px] shrink-0 flex flex-col gap-1.5 px-4 sm:px-6 py-[18px] border-b md:border-b-0 md:border-r border-rule">
-        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">{basisLabel}</span>
+        <span className={FIELD_LABEL}>{basisLabel}</span>
         <div className="flex flex-wrap items-end gap-2.5">
           <span
             className={cn(
@@ -124,7 +125,7 @@ export function PerformanceBand({
           const cell = cells[field]
           return (
             <div key={field} className="flex flex-col gap-[5px] min-w-0">
-              <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#8C857D] truncate">{t(labelKey)}</span>
+              <span className={cn(FIELD_LABEL, 'truncate')}>{t(labelKey)}</span>
               <span
                 className={cn(
                   'font-ibm-plex text-[20px] font-semibold tabular-nums',
@@ -151,7 +152,7 @@ export function PerformanceBand({
         })}
         {rate && (
           <div className="flex flex-col gap-[5px] min-w-0">
-            <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#8C857D] truncate">{t('engagementRate')}</span>
+            <span className={cn(FIELD_LABEL, 'truncate')}>{t('engagementRate')}</span>
             <span className="font-ibm-plex text-[20px] font-semibold tabular-nums text-flame">{rate}</span>
             <span className="font-sans text-[11px] text-ink-muted truncate">{t('ofReachRate', { basis: basisLabel.toLowerCase() })}</span>
           </div>

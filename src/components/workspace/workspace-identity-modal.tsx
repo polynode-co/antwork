@@ -67,12 +67,12 @@ function FieldLabel({
     <div className="flex items-center gap-1.5">
       <label
         htmlFor={htmlFor}
-        className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]"
+        className="font-sans text-[12.5px] font-semibold text-ink-soft"
       >
         {children}
       </label>
       {qualifier && (
-        <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">
+        <span className="font-sans text-[12px] text-ink-muted">
           {qualifier}
         </span>
       )}
@@ -98,7 +98,7 @@ function Stat({ value, label, last }: { value: string; label: string; last?: boo
       <span className="font-mono text-[15px] font-semibold text-ink tabular-nums truncate">
         {value}
       </span>
-      <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-[#8C857D] truncate">
+      <span className="font-sans text-[12.5px] font-semibold text-ink-soft truncate">
         {label}
       </span>
     </div>

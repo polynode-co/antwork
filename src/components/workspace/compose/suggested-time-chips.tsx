@@ -44,7 +44,7 @@ export function SuggestedTimeChips({
 
   return (
     <div className="flex flex-col gap-2 w-full min-w-0" data-suggested-times>
-      <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">
+      <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
         {t('suggested')}
       </span>
       <div className="flex items-stretch gap-1.5 w-full">

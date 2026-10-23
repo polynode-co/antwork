@@ -58,7 +58,7 @@ export function ComposeAccountPicker({
   return (
     <section className="flex flex-col gap-3 min-w-0" aria-label={t('label')}>
       <div className="flex items-center gap-[10px] min-w-0">
-        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm shrink-0">
+        <span className="font-sans text-[12.5px] font-semibold text-ink-soft shrink-0">
           {t('label')}
         </span>
         <span className="font-sans text-[12px] text-ink-muted">
@@ -192,7 +192,7 @@ export function ComposeCopyTabs({
 
   return (
     <div role="tablist" aria-label={t('copyFor')} className="flex items-center gap-2 flex-wrap min-w-0">
-      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm shrink-0">
+      <span className="font-sans text-[12.5px] font-semibold text-ink-soft shrink-0">
         {t('copyFor')}
       </span>
       <button
