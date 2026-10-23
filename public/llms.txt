@@ -41,6 +41,8 @@ Step-by-step guides for the most asked-for pairs:
 - [Post to X (Twitter) from ChatGPT](https://antwork.io/automate/chatgpt/x): Draft, schedule and publish X posts from ChatGPT
 - [Post to a Facebook Page from ChatGPT](https://antwork.io/automate/chatgpt/facebook): Publish and schedule Facebook Page posts from ChatGPT directly, no Zapier or Make workflow
 - [Schedule TikTok posts from ChatGPT](https://antwork.io/automate/chatgpt/tiktok): Publish and schedule TikTok videos from ChatGPT, with the audience you choose, public included
+- [Post to LinkedIn from Claude Code](https://antwork.io/automate/claude-code/linkedin): One command and /mcp, then Claude Code drafts from your repo and posts to your profile or Company Page through LinkedIn's official API, no developer app or API key
+- [Post to Instagram from Claude Code](https://antwork.io/automate/claude-code/instagram): Claude Code captions and publishes photos, carousels and Reels to a Business or Creator account, attaching files from your disk, no Meta developer app
 
 Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads, TikTok, YouTube Shorts, Facebook and Pinterest — covering what that platform enforces and what only it can do.
 

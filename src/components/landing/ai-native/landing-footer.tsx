@@ -119,6 +119,8 @@ export function LandingFooter({
         { label: t('links.guides.chatgptX'), href: '/automate/chatgpt/x' },
         { label: t('links.guides.chatgptFacebook'), href: '/automate/chatgpt/facebook' },
         { label: t('links.guides.chatgptTiktok'), href: '/automate/chatgpt/tiktok' },
+        { label: t('links.guides.claudeCodeLinkedin'), href: '/automate/claude-code/linkedin' },
+        { label: t('links.guides.claudeCodeInstagram'), href: '/automate/claude-code/instagram' },
       ],
     },
     {
