@@ -28,6 +28,58 @@ describe('buildNeeds', () => {
     expect(needs.find(n => n.kind === 'staleDrafts')?.days).toBe(10)
   })
 
+  describe('drafts that cannot publish without media', () => {
+    const healthy = [account('a', { tokenHealthStatus: 'healthy' } as Partial<SocialAccount>)]
+    const queued = post('s', { status: 'scheduled', scheduledFor: new Date(NOW + 2 * DAY) })
+
+    it('names the platforms of caption-only TikTok, YouTube, Instagram and Pinterest drafts', () => {
+      const needs = buildNeeds(
+        healthy,
+        [
+          queued,
+          post('t1', { platform: 'tiktok' }),
+          post('t2', { platform: 'tiktok' }),
+          post('y', { platform: 'youtube' }),
+          post('l', { platform: 'linkedin' }),
+        ],
+        NOW
+      )
+      const item = needs.find(n => n.kind === 'needsMedia')
+      expect(item?.count).toBe(3)
+      expect(item?.names).toEqual(['TikTok', 'YouTube'])
+      // Several posts: the action is the posts list, not one composer.
+      expect(item?.path).toBeUndefined()
+    })
+
+    it('opens the one post with its media picker when there is only one', () => {
+      const needs = buildNeeds(healthy, [queued, post('t1', { platform: 'tiktok' })], NOW)
+      expect(needs.find(n => n.kind === 'needsMedia')?.path).toBe('/compose?postId=t1&focus=media')
+    })
+
+    it('leaves out drafts that have media, and posts that are not drafts', () => {
+      const needs = buildNeeds(
+        healthy,
+        [
+          queued,
+          post('t1', { platform: 'tiktok', content: { text: 't1', mediaUrls: ['https://x/v.mp4'] } }),
+          post('t2', { platform: 'tiktok', status: 'failed' }),
+          post('t3', { platform: 'tiktok', deletedAt: new Date(NOW) }),
+        ],
+        NOW
+      )
+      expect(needs.map(n => n.kind)).toEqual(['failed'])
+    })
+
+    it('counts an old caption-only draft once, as missing media rather than stale', () => {
+      const needs = buildNeeds(
+        healthy,
+        [queued, post('t1', { platform: 'tiktok', createdAt: new Date(NOW - 10 * DAY) })],
+        NOW
+      )
+      expect(needs.map(n => n.kind)).toEqual(['needsMedia'])
+    })
+  })
+
   it('is empty for a healthy, queued workspace', () => {
     const needs = buildNeeds(
       [account('a', { tokenHealthStatus: 'healthy' } as Partial<SocialAccount>)],

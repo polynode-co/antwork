@@ -11,6 +11,7 @@ import {
   ClipboardCopy,
   MessageSquarePlus,
   FileClock,
+  ImagePlus,
   PenSquare,
   Plug,
   PlugZap,
@@ -32,6 +33,7 @@ import { PulseSection, type PulseRange } from '@/components/home/insights-panels
 import { WeekStrip } from '@/components/home/week-strip'
 import { mostRecentlyActive, platformName } from '@/components/onboarding/setup-complete-prompt'
 import { firstPromptAccount } from '@/lib/first-prompt'
+import { firstAccountIntent, firstAccountPromptKey } from '@/lib/connections/first-account-prompt'
 import { resolveMcpClient, type McpClientId } from '@/lib/mcp-install'
 import { aiChatUrl } from '@/lib/ai-chat-url'
 import { activation } from '@/lib/analytics'
@@ -76,6 +78,7 @@ export default function WorkspaceHomePage() {
   // AI and an account connected, nothing drafted: the next step is asking the
   // AI for a first post, so the item opens it with that prompt in the chat.
   const tNeeds = useTranslations('home.needs')
+  const tHandoff = useTranslations('firstAccount.handoff')
   const promptAccount = clients?.length
     ? firstPromptAccount({
         aiConnected: true,
@@ -89,8 +92,12 @@ export default function WorkspaceHomePage() {
     const meta = resolveMcpClient(mostRecentlyActive(clients))
     const clientId: McpClientId | 'other' = meta?.id ?? 'other'
     const platform = platformName(promptAccount.platform)
-    const account = promptAccount.accountName || promptAccount.accountHandle || platform
-    const prompt = tNeeds('firstPost.prompt', { platform, account })
+    // Handle first, and the same per-platform prompt as the first-account step
+    // and the Connections card: one first post, the video or image asked for
+    // up front where the platform will not publish without it.
+    const account = promptAccount.accountHandle || promptAccount.accountName || platform
+    const intent = firstAccountIntent(promptAccount.platform)
+    const prompt = tHandoff(firstAccountPromptKey(intent), { platform, handle: account })
     firstPost = {
       account,
       prompt,
@@ -184,6 +191,7 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   reconnect: { icon: PlugZap, tone: 'bg-[#FBEDEA] text-danger', href: '/connections' },
   expiring: { icon: PlugZap, tone: 'bg-flame-tint text-flame', href: '/connections' },
   emptyWeek: { icon: CalendarX2, tone: 'bg-flame-tint text-flame', href: '/compose' },
+  needsMedia: { icon: ImagePlus, tone: 'bg-flame-tint text-flame', href: '/posts' },
   staleDrafts: { icon: FileClock, tone: 'bg-band text-ink-soft', href: '/posts' },
 }
 
@@ -240,7 +248,7 @@ function NeedsPanel({ needs, base, firstPost }: { needs: Need[]; base: string; f
                 />
               ) : (
                 <Link
-                  href={`${base}${href}` as never}
+                  href={`${base}${need.path ?? href}` as never}
                   className={raisedClass(i === 0 ? 'primary' : 'neutral', 'shrink-0 px-3.5 py-2 text-[12px] font-semibold')}
                 >
                   {t(`${need.kind}.cta`)}

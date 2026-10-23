@@ -10204,9 +10204,8 @@
       "allClear": "Nothing needs you. Every account can publish and something is queued.",
       "noAccounts": "Nothing to check yet. Once an account is connected, failed posts and connections about to expire show up here.",
       "firstPost": {
-        "title": "Ask your AI for your first posts",
-        "detail": "For {names}: it reads your recent posts and drafts three in your voice. You approve them before anything is scheduled.",
-        "prompt": "Use Antwork to read the recent posts on my {platform} account \"{account}\" and save the next 3 as drafts in Antwork, in the same voice. Show me the drafts, then schedule the ones I approve for this week.",
+        "title": "Ask your AI for your first post",
+        "detail": "For {names}: it reads your recent posts, suggests an idea and drafts it in your voice. You approve it before anything goes out.",
         "open": "Open {client}",
         "copy": "Copy prompt",
         "copied": "Copied",
@@ -10232,6 +10231,11 @@
         "title": "Nothing scheduled for the next 7 days",
         "detail": "Your accounts go quiet unless something is queued.",
         "cta": "Plan posts"
+      },
+      "needsMedia": {
+        "title": "{count, plural, one {# draft can't publish yet} other {# drafts can't publish yet}}",
+        "detail": "{names} won't publish {count, plural, one {it} other {them}} without a video or image. Attach one, then schedule.",
+        "cta": "Add media"
       },
       "staleDrafts": {
         "title": "{count, plural, one {# draft waiting} other {# drafts waiting}}",

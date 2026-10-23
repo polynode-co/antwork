@@ -1,5 +1,6 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { connectionExpiry, daysUntil } from '@/lib/socials/account-attention'
+import { getPlatformSpecs, isMediaRequired } from '@/lib/platforms/common/media-specs'
 
 /**
  * What the workspace Home shows, computed from data the app already holds:
@@ -20,6 +21,7 @@ export type NeedKind =
   | 'reconnect'
   | 'expiring'
   | 'emptyWeek'
+  | 'needsMedia'
   | 'staleDrafts'
 
 export interface Need {
@@ -30,6 +32,11 @@ export interface Need {
   names: string[]
   /** Soonest expiry in days (expiring), or the oldest draft's age (staleDrafts). */
   days: number | null
+  /**
+   * Where the item's action goes, under the workspace, when it is not the
+   * kind's fixed page: `needsMedia` about one post opens it with media open.
+   */
+  path?: string
 }
 
 /** A draft untouched this long is worth a nudge; younger ones are work in progress. */
@@ -48,7 +55,8 @@ const accountName = (a: SocialAccount) => a.accountName || a.accountHandle || a.
  * (nothing else can happen without an account or an AI), then posts that
  * already failed (something the user expected did not happen), accounts that
  * cannot publish, accounts that will
- * stop, the empty week, then other drafts.
+ * stop, the empty week, drafts that cannot publish without media, then other
+ * drafts.
  *
  * Every item is derived and leaves when its cause is resolved; Home has no
  * dismiss. `aiSettled` is undefined when the caller does not know yet (the
@@ -103,8 +111,23 @@ export function buildNeeds(
     if (!upcoming) needs.push({ kind: 'emptyWeek', count: 0, names: [], days: EMPTY_WEEK_DAYS })
   }
 
+  // Drafts for a platform that will not publish without media, with none
+  // attached. Listed on their own
+  // rather than among stale drafts: the fix is a file, not a review.
+  const medialess = posts.filter(needsMedia)
+  if (medialess.length > 0) {
+    const platforms = [...new Set(medialess.map(p => platformDisplayName(p.platform)))]
+    needs.push({
+      kind: 'needsMedia',
+      count: medialess.length,
+      names: platforms,
+      days: null,
+      ...(medialess.length === 1 ? { path: `/compose?postId=${medialess[0].id}&focus=media` } : {}),
+    })
+  }
+
   const stale = posts.filter(p => {
-    if (p.status !== 'draft' || p.deletedAt) return false
+    if (p.status !== 'draft' || p.deletedAt || needsMedia(p)) return false
     const t = time(p.createdAt)
     return Number.isFinite(t) && now - t >= STALE_DRAFT_DAYS * DAY
   })
@@ -119,6 +142,17 @@ export function buildNeeds(
   }
 
   return needs
+}
+
+/** A live draft on a platform that refuses to publish it without media, with none attached. */
+function needsMedia(p: ScheduledPost): boolean {
+  if (p.status !== 'draft' || p.deletedAt || !p.platform) return false
+  return isMediaRequired(p.platform) && !(p.content?.mediaUrls?.length)
+}
+
+/** "TikTok", not "tiktok"; "X (Twitter)" stays as the specs name it. */
+function platformDisplayName(platform: ScheduledPost['platform']): string {
+  return (platform && getPlatformSpecs(platform)?.displayName) || platform || ''
 }
 
 /** The next scheduled posts, soonest first. */
