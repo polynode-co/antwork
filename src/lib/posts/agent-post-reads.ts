@@ -1,0 +1,440 @@
+import { getAdminDb } from '@/lib/firebase-admin';
+import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
+import { postMetricCells, type PostMetricCells } from '@/lib/metrics/post-metric-cells';
+
+/**
+ * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
+ * internal `list-posts` and `post-read` routes (`POST_READS_VIA_NEXT`).
+ *
+ * A port of the agent's `get_workspace_posts`, `get_post_by_id`,
+ * `summarize_platform_metrics` and `_normalize_platform_status`
+ * (`agent-service/app/firestore/posts.py`) and of `_filter_posts` /
+ * `_calendar_view` (`server.py`), kept to their exact output: the tool results
+ * are what the model reads, and they must not move when the switch flips
+ * (`test/fixtures/post-reads-contract.json`). Dates are Python's `isoformat`,
+ * and a missing field defaults the way Python's `dict.get` does.
+ *
+ * Media URLs are returned as stored: the agent makes them fetchable
+ * (`ensure_firebase_token`), as that signs with its own identity.
+ */
+
+type Doc = Record<string, unknown>;
+
+const isDict = (value: unknown): value is Doc => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const CORE_METRIC_FIELDS = ['likes', 'comments', 'shares', 'impressions'] as const;
+const OPTIONAL_METRIC_FIELDS = [
+  'saves',
+  'clicks',
+  'reach',
+  'bookmarks',
+  'linkClicks',
+  'profileVisits',
+  'follows',
+  'watchTimeSeconds',
+] as const;
+const UNMEASURED_RETRY_PLATFORMS = ['instagram', 'threads'];
+const AWAITING_PLATFORM_PERMISSION = 'awaiting_platform_permission';
+
+/** A number as Python's `isinstance(v, (int, float)) and not isinstance(v, bool)` sees one. */
+const isNumber = (value: unknown): value is number => typeof value === 'number';
+
+/** Python's `sorted()` of strings: by code point. */
+const byCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Fields the platform has never released for this post, in stored order. Python `never_measured_fields`. */
+function neverMeasuredFields(platform: string, pm: Doc): string[] {
+  if (!platform || !UNMEASURED_RETRY_PLATFORMS.includes(platform)) return [];
+  const metrics = isDict(pm.metrics) ? pm.metrics : {};
+  const out: string[] = [];
+  const degraded = Array.isArray(pm.degradedFields) ? pm.degradedFields : [];
+  for (const field of degraded) {
+    if (typeof field !== 'string') continue;
+    const value = metrics[field];
+    if (value === null || value === undefined || (isNumber(value) && value === 0)) out.push(field);
+  }
+  return out;
+}
+
+/** Python `summarize_platform_metrics`: the post's total and per-platform metrics. */
+export function summarizePlatformMetrics(
+  platformMetrics: unknown,
+  boundPlatform: unknown,
+): [Doc | null, Record<string, Doc>] {
+  const perPlatform: Record<string, Doc> = {};
+  const totals: Record<string, number> = {};
+  const unreadable = new Set<string>();
+  const unavailable: Record<string, string> = {};
+  const bound = typeof boundPlatform === 'string' ? boundPlatform : '';
+
+  for (const [platformName, pm] of Object.entries(isDict(platformMetrics) ? platformMetrics : {})) {
+    if (bound && platformName !== bound) continue;
+    if (!isDict(pm) || !Object.keys(pm).length) continue;
+    const m = pm.metrics;
+    if (!isDict(m) || !Object.keys(m).length) continue;
+
+    const withheld = new Set(neverMeasuredFields(platformName, pm));
+    const flat: Doc = {};
+    for (const field of [...CORE_METRIC_FIELDS, ...OPTIONAL_METRIC_FIELDS]) {
+      let value: number | null = isNumber(m[field]) ? (m[field] as number) : null;
+      if (withheld.has(field)) value = null;
+      const core = (CORE_METRIC_FIELDS as readonly string[]).includes(field);
+      if (core || value !== null) flat[field] = value;
+      if (core && value !== null) totals[field] = (totals[field] || 0) + value;
+    }
+
+    const degraded = (Array.isArray(pm.degradedFields) ? pm.degradedFields : []).filter(
+      (f): f is string => typeof f === 'string' && !withheld.has(f),
+    );
+    if (degraded.length) {
+      flat.unreadableFields = degraded;
+      degraded.forEach((f) => unreadable.add(f));
+    }
+    if (withheld.size) {
+      const reasons = Object.fromEntries([...withheld].sort(byCodePoint).map((f) => [f, AWAITING_PLATFORM_PERMISSION]));
+      flat.unavailableFields = reasons;
+      Object.assign(unavailable, reasons);
+    }
+    if (pm.fetchedAt !== null && pm.fetchedAt !== undefined) flat.fetchedAt = pythonIsoformat(pm.fetchedAt);
+    perPlatform[platformName] = flat;
+  }
+
+  if (!Object.keys(perPlatform).length) return [null, perPlatform];
+
+  const summary: Doc = Object.fromEntries(CORE_METRIC_FIELDS.map((f) => [f, f in totals ? totals[f] : null]));
+  if (unreadable.size) summary.unreadableFields = [...unreadable].sort(byCodePoint);
+  if (Object.keys(unavailable).length) {
+    summary.unavailableFields = Object.fromEntries(
+      Object.entries(unavailable).sort(([a], [b]) => byCodePoint(a, b)),
+    );
+  }
+  return [summary, perPlatform];
+}
+
+/** Python `_normalize_platform_status`. */
+function normalizePlatformStatus(raw: unknown): Doc {
+  if (!isDict(raw) || !Object.keys(raw).length) return {};
+  const out: Doc = {};
+  for (const [platform, entry] of Object.entries(raw)) {
+    if (isDict(entry)) {
+      const normalized: Doc = {};
+      if (entry.status) normalized.status = entry.status;
+      for (const k of ['postId', 'publishedUrl', 'errorMessage', 'actionableAdvice']) {
+        if (entry[k]) normalized[k] = entry[k];
+      }
+      out[platform] = normalized;
+    } else {
+      out[platform] = { status: pyStr(entry) };
+    }
+  }
+  return out;
+}
+
+/** Python's `str()` for the values a legacy `platformStatus` holds. */
+function pyStr(value: unknown): string {
+  if (value === null || value === undefined) return 'None';
+  if (value === true) return 'True';
+  if (value === false) return 'False';
+  return String(value);
+}
+
+/** `data.get("content") or {}`. */
+const contentOf = (data: Doc): Doc => (isDict(data.content) ? data.content : {});
+/** An empty plain object: a falsy dict to Python. A Timestamp or any class instance is truthy. */
+const isEmptyDict = (value: unknown): boolean =>
+  isDict(value) && Object.getPrototypeOf(value) === Object.prototype && !Object.keys(value).length;
+/** Python truthiness for the values a post document holds. */
+const truthy = (value: unknown): boolean =>
+  !(value === null || value === undefined || value === false || value === 0 || value === '' ||
+    (Array.isArray(value) && !value.length) || isEmptyDict(value));
+const orEmptyList = (value: unknown): unknown => (truthy(value) ? value : []);
+const orEmptyDict = (value: unknown): unknown => (truthy(value) ? value : {});
+
+/** One post as `get_post_by_id` returns it, media unsigned. Null for a missing or deleted post. */
+export function agentPost(id: string, data: Doc | null | undefined): Doc | null {
+  if (!data || truthy(data.deletedAt)) return null;
+  const content = contentOf(data);
+  const [metrics, perPlatform] = summarizePlatformMetrics(orEmptyDict(data.platformMetrics), data.platform);
+  return {
+    id,
+    workspaceId: pyGet(data, 'workspaceId', ''),
+    text: pyGet(content, 'text', ''),
+    accountId: data.accountId ?? null,
+    platform: pyGet(data, 'platform', ''),
+    campaignId: data.campaignId ?? null,
+    status: pyGet(data, 'status', ''),
+    scheduledFor: pythonIsoformat(data.scheduledFor),
+    goal: pyGet(data, 'goal', ''),
+    hashtags: pyGet(content, 'hashtags', []),
+    userTags: orEmptyList(content.userTags),
+    mediaUrls: orEmptyList(content.mediaUrls),
+    metrics,
+    platformMetrics: perPlatform,
+    metricsUpdatedAt: pythonIsoformat(data.metricsUpdatedAt),
+    publishedAt: pythonIsoformat(data.publishedAt),
+    platformStatus: normalizePlatformStatus(orEmptyDict(data.platformStatus)),
+    platformMetadata: orEmptyDict(data.platformMetadata),
+    createdAt: pythonIsoformat(data.createdAt),
+    updatedAt: pythonIsoformat(data.updatedAt),
+  };
+}
+
+/** One row of `get_workspace_posts`, media unsigned. */
+function agentListedPost(id: string, data: Doc): Doc {
+  const content = contentOf(data);
+  const [metrics] = summarizePlatformMetrics(orEmptyDict(data.platformMetrics), data.platform);
+  const platform = pyGet(data, 'platform', '');
+  const status = isDict(data.platformStatus) ? data.platformStatus[platform as string] : undefined;
+  let publishedUrl: unknown = null;
+  if (isDict(status) && status.status === 'success' && typeof status.publishedUrl === 'string' && status.publishedUrl) {
+    publishedUrl = status.publishedUrl;
+  }
+  return {
+    id,
+    workspaceId: pyGet(data, 'workspaceId', ''),
+    text: pyGet(content, 'text', ''),
+    accountId: data.accountId ?? null,
+    platform,
+    campaignId: data.campaignId ?? null,
+    status: pyGet(data, 'status', ''),
+    scheduledFor: pythonIsoformat(data.scheduledFor),
+    publishedUrl,
+    goal: pyGet(data, 'goal', ''),
+    hashtags: pyGet(content, 'hashtags', []),
+    mediaUrls: orEmptyList(content.mediaUrls),
+    metrics,
+  };
+}
+
+/** `scheduledFor` as epoch seconds, else 0: Python `_sort_key`. */
+function sortKey(data: Doc): number {
+  const v = data.scheduledFor as { toMillis?: () => number } | undefined;
+  return typeof v?.toMillis === 'function' ? v.toMillis() / 1000 : 0;
+}
+
+const scheduledOf = (p: Doc) => (typeof p.scheduledFor === 'string' ? p.scheduledFor : '');
+
+/**
+ * A workspace's posts as `get_workspace_posts` reads them: newest
+ * `scheduledFor` first from Firestore (or a campaign's posts, sorted here),
+ * then scheduled soonest first, drafts, published, failed, the rest.
+ */
+export async function listWorkspacePostsForAgent(input: {
+  workspaceId: string;
+  limit: number;
+  status?: string | null;
+  campaignId?: string | null;
+}): Promise<Doc[]> {
+  const db = getAdminDb();
+  let docs: Array<{ id: string; data: Doc }>;
+  if (input.campaignId) {
+    let query = db.collection('posts').where('campaignId', '==', input.campaignId) as FirebaseFirestore.Query;
+    if (input.status) query = query.where('status', '==', input.status);
+    docs = (await query.get()).docs
+      .map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }))
+      .filter((d) => d.data.workspaceId === input.workspaceId);
+    // Python's sort(reverse=True) is stable: ties keep their read order.
+    docs = docs
+      .map((d, i) => ({ d, i, k: sortKey(d.data) }))
+      .sort((a, b) => b.k - a.k || a.i - b.i)
+      .map(({ d }) => d)
+      .slice(0, input.limit);
+  } else {
+    let query = db.collection('posts').where('workspaceId', '==', input.workspaceId) as FirebaseFirestore.Query;
+    if (input.status) query = query.where('status', '==', input.status);
+    const snap = await query.orderBy('scheduledFor', 'desc').limit(input.limit).get();
+    docs = snap.docs.map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }));
+  }
+
+  const posts = docs.filter((d) => !truthy(d.data.deletedAt)).map((d) => agentListedPost(d.id, d.data));
+
+  const groups: Record<string, Doc[]> = { scheduled: [], draft: [], published: [], failed: [] };
+  const other: Doc[] = [];
+  for (const p of posts) {
+    const s = typeof p.status === 'string' ? p.status : '';
+    (Object.prototype.hasOwnProperty.call(groups, s) ? groups[s] : other).push(p);
+  }
+  const asc = (list: Doc[]) => list.sort((a, b) => byCodePoint(scheduledOf(a), scheduledOf(b)));
+  const desc = (list: Doc[]) => list.sort((a, b) => byCodePoint(scheduledOf(b), scheduledOf(a)));
+  asc(groups.scheduled);
+  desc(groups.draft);
+  desc(groups.published);
+  desc(groups.failed);
+  desc(other);
+  return [...groups.scheduled, ...groups.draft, ...groups.published, ...groups.failed, ...other];
+}
+
+/** Python's `str.lower()` for a search: close enough for every script Antwork posts in. */
+const lower = (value: unknown) => (typeof value === 'string' ? value : '').toLowerCase();
+
+/** Python `_filter_posts`: the in-memory filters over the Firestore window. */
+function filterPosts(
+  posts: Doc[],
+  f: { query?: string | null; platform?: string | null; dateFrom?: string | null; dateTo?: string | null },
+): Doc[] {
+  const q = lower(f.query);
+  return posts.filter((post) => {
+    if (q && !lower(truthy(post.text) ? post.text : '').includes(q)) return false;
+    if (f.platform && post.platform !== f.platform) return false;
+    const scheduled = post.scheduledFor;
+    if (typeof scheduled === 'string') {
+      if (f.dateFrom && scheduled < f.dateFrom) return false;
+      if (f.dateTo && scheduled > `${f.dateTo}T23:59:59`) return false;
+    }
+    return true;
+  });
+}
+
+/** The first `n` characters, counted as Python counts them (code points). */
+const head = (text: string, n: number) => Array.from(text).slice(0, n).join('');
+
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+/**
+ * The calendar date of an ISO 8601 string as Python's `datetime.fromisoformat`
+ * reads it (`2026-03-24`, `20260324`, with or without a time), or null when
+ * Python would raise.
+ */
+function isoDate(value: string): { y: number; m: number; d: number } | null {
+  const match = value.match(
+    /^(\d{4})-?(\d{2})-?(\d{2})(?:[T ](\d{2})(?::?(\d{2})(?::?(\d{2})(?:[.,]\d+)?)?)?(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2}(?:\.\d+)?)?)?)?)?$/,
+  );
+  if (!match) return null;
+  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
+  if (match[4] !== undefined && Number(match[4]) > 23) return null;
+  if (match[5] !== undefined && Number(match[5]) > 59) return null;
+  if (match[6] !== undefined && Number(match[6]) > 59) return null;
+  return { y, m, d };
+}
+
+export type AgentPostList =
+  | { ok: true; kind: 'list'; posts: Doc[]; totalCount: number; query?: string }
+  | { ok: true; kind: 'calendar'; calendar: Record<string, Doc[]>; dateRange: { from: string; to: string }; totalPosts: number }
+  | { ok: false; code: 'invalid_date_from'; message: string };
+
+/**
+ * `list_posts`: the list, or with `groupByDay` the calendar. `limit` is the
+ * tool's clamped limit (1-50). Mirrors the tool body: a campaign or a filter
+ * reads the newest 200 and filters in memory; otherwise exactly `limit`.
+ */
+export async function agentListPosts(input: {
+  workspaceId: string;
+  status?: string | null;
+  query?: string | null;
+  platform?: string | null;
+  campaignId?: string | null;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  limit: number;
+  groupByDay?: boolean;
+}): Promise<AgentPostList> {
+  if (input.groupByDay) return agentCalendar(input);
+
+  const filtered = Boolean(input.query || input.platform || input.dateFrom || input.dateTo);
+  const candidates = await listWorkspacePostsForAgent({
+    workspaceId: input.workspaceId,
+    limit: input.campaignId || filtered ? 200 : input.limit,
+    status: input.status,
+    campaignId: input.campaignId,
+  });
+  const posts = filterPosts(candidates, input).slice(0, input.limit);
+  return {
+    ok: true,
+    kind: 'list',
+    posts,
+    totalCount: posts.length,
+    ...(input.query ? { query: input.query } : {}),
+  };
+}
+
+async function agentCalendar(input: {
+  workspaceId: string;
+  status?: string | null;
+  query?: string | null;
+  platform?: string | null;
+  campaignId?: string | null;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+}): Promise<AgentPostList> {
+  let dateFrom = input.dateFrom || '';
+  let dateTo = input.dateTo || '';
+  if (!dateFrom) {
+    const today = new Date(Date.now());
+    const weekday = (today.getUTCDay() + 6) % 7;
+    dateFrom = ymd(new Date(today.getTime() - weekday * 86_400_000));
+    if (!dateTo) dateTo = ymd(new Date(today.getTime() + 30 * 86_400_000));
+  }
+  if (!dateTo) {
+    const from = isoDate(dateFrom);
+    if (!from) {
+      return { ok: false, code: 'invalid_date_from', message: 'Invalid date_from format. Use ISO 8601, e.g. 2026-03-24.' };
+    }
+    dateTo = ymd(new Date(Date.UTC(from.y, from.m - 1, from.d + 30)));
+  }
+
+  const posts = filterPosts(
+    await listWorkspacePostsForAgent({
+      workspaceId: input.workspaceId,
+      limit: 200,
+      status: input.status,
+      campaignId: input.campaignId,
+    }),
+    { query: input.query, platform: input.platform },
+  );
+
+  const calendar: Record<string, Doc[]> = {};
+  for (const post of posts) {
+    const scheduled = post.scheduledFor;
+    if (!truthy(scheduled) || typeof scheduled !== 'string') continue;
+    const day = scheduled.slice(0, 10);
+    if (day < dateFrom.slice(0, 10) || day > dateTo.slice(0, 10)) continue;
+    (calendar[day] ??= []).push({
+      postId: post.id,
+      text: head(truthy(post.text) ? String(post.text) : '', 100),
+      platform: truthy(post.platform) ? post.platform : '',
+      status: post.status,
+      time: scheduled.length > 11 ? scheduled.slice(11, 16) : '',
+    });
+  }
+  for (const entries of Object.values(calendar)) {
+    entries.sort((a, b) => byCodePoint(String(a.time ?? ''), String(b.time ?? '')));
+  }
+  const sorted = Object.fromEntries(Object.entries(calendar).sort(([a], [b]) => byCodePoint(a, b)));
+  return {
+    ok: true,
+    kind: 'calendar',
+    calendar: sorted,
+    dateRange: { from: dateFrom, to: dateTo },
+    totalPosts: Object.values(sorted).reduce((n, v) => n + v.length, 0),
+  };
+}
+
+/**
+ * `get_post`: the post in this workspace, and for a published one its metric
+ * cells (`postMetricCells`, what the `post-metrics` route answers), in one
+ * read. `metricCells` is null when they could not be built; the tool then
+ * keeps the raw `metrics`, as before. Null for a post that is missing, deleted
+ * or in another workspace.
+ */
+export async function agentReadPost(
+  workspaceId: string,
+  postId: string,
+): Promise<{ post: Doc; metricCells: PostMetricCells | null } | null> {
+  const snap = await getAdminDb().collection('posts').doc(postId).get();
+  const data = snap.exists ? ((snap.data() ?? {}) as Doc) : null;
+  const post = agentPost(snap.id ?? postId, data);
+  if (!post || !data || data.workspaceId !== workspaceId) return null;
+  let metricCells: PostMetricCells | null = null;
+  if (post.status === 'published') {
+    try {
+      metricCells = await postMetricCells(postId, data);
+    } catch (error) {
+      // error-reporting: log-only — best-effort enrichment, as in the tool: the
+      // post is the answer, and it keeps its raw metrics.
+      console.warn('[agent-post-reads] metric cells unavailable:', error instanceof Error ? error.message : error);
+    }
+  }
+  return { post, metricCells };
+}

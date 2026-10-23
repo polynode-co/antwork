@@ -440,3 +440,27 @@ def delete_media(workspace_id: str, *, actor_id: str, media_id: str) -> dict[str
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/delete-media"
     return _call(url, {"actorId": actor_id, "mediaId": media_id}, timeout=20)
+
+
+def list_posts(workspace_id: str, *, actor_id: str, **filters: Any) -> dict[str, Any]:
+    """MCP `list_posts`, read by Next.js (`agentListPosts` in `src/lib/posts/agent-post-reads.ts`).
+
+    *filters* uses the route's names: `limit` (1-50), `status`, `query`,
+    `platform`, `campaignId`, `dateFrom`, `dateTo`, `groupByDay`. Answers
+    `{posts, totalCount, query?}` or `{calendar, dateRange, totalPosts}`; media
+    URLs are the stored ones. An unreadable calendar `dateFrom` raises
+    `InternalRefusal` (`invalid_date_from`).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/list-posts"
+    return _call(url, {"actorId": actor_id, **filters}, timeout=20)
+
+
+def read_post(workspace_id: str, *, actor_id: str, post_id: str) -> dict[str, Any]:
+    """MCP `get_post`, read by Next.js: `{post, metricCells}` in one call.
+
+    `post` is `get_post_by_id`'s shape with stored media URLs; `metricCells` is
+    what the `post-metrics` route answers, for a published post, else null. A
+    post not in the workspace raises `InternalRefusal` (`post_not_found`).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-read"
+    return _call(url, {"actorId": actor_id, "postId": post_id}, timeout=20)

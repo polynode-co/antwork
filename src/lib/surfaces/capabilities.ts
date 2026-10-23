@@ -345,7 +345,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'List posts',
     web: ok(POSTS_PAGE),
-    mcp: okNote('Filters: status, query, platform, campaign, date range.', 'list_posts'),
+    mcp: okNote('Filters: status, query, platform, campaign, date range. `agentListPosts` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route once POST_READS_VIA_NEXT is on.', 'list_posts'),
     api: okNote(
       'Filters `status`, `workspaceId`, `accountId` (with `status`), `campaignId`, `from`/`to`; index-backed combinations only (src/lib/posts/list-posts.ts). No text or platform filter.',
       'GET /api/v1/posts',
@@ -356,7 +356,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Get one post with its outcome',
     web: ok('GET /api/posts/[postId]'),
-    mcp: ok('get_post'),
+    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route once POST_READS_VIA_NEXT is on; metric cells in the same call.', 'get_post'),
     api: ok('GET /api/v1/posts/[postId]'),
   },
   {
@@ -364,7 +364,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Calendar: posts by day over a date range',
     web: ok(CALENDAR_PAGE),
-    mcp: okNote('`group_by_day=true`.', 'list_posts'),
+    mcp: okNote('`group_by_day=true`; the same list-posts route once POST_READS_VIA_NEXT is on.', 'list_posts'),
     api: okNote('`workspaceId` (or `accountId`) with `from`/`to`, ordered by `scheduledFor`; no per-day grouping.', 'GET /api/v1/posts'),
   },
   {

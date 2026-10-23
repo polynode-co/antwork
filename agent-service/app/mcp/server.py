@@ -1339,6 +1339,43 @@ async def create_workspace(
 # ---------------------------------------------------------------------------
 
 
+# `list_posts` and `get_post` read through the Next.js `list-posts` and
+# `post-read` routes (`src/lib/posts/agent-post-reads.ts`) instead of
+# `get_workspace_posts` / `get_post_by_id` here. Ships OFF; flip once the
+# routes are live on prd.
+POST_READS_VIA_NEXT = False
+
+
+def _signed_posts(posts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each post's stored media URLs made fetchable, as the Python reads did."""
+    return [
+        {**post, "mediaUrls": [ensure_firebase_token(u) for u in (post.get("mediaUrls") or [])]}
+        for post in posts
+    ]
+
+
+async def _list_posts_via_next(wid: str, **filters: Any) -> dict[str, Any]:
+    body = {k: v for k, v in filters.items() if v is not None}
+    try:
+        answer = await asyncio.to_thread(nextjs_client.list_posts, wid, actor_id=get_user_id(), **body)
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier; the model retries with a date.
+        return {"error": refusal.payload.get("message") or "Invalid date_from format. Use ISO 8601, e.g. 2026-03-24."}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP list_posts] route failed: %s", e)
+        return {"error": "Failed to list posts."}
+    except Exception:
+        logger.exception("[MCP list_posts] failed for workspace %s", wid)
+        return {"error": "Failed to list posts."}
+    if filters.get("groupByDay"):
+        return await _stamp_connections(
+            {**answer, "calendarUrl": _workspace_page_url(wid, "calendar")}, wid
+        )
+    answer["posts"] = await asyncio.to_thread(_signed_posts, answer.get("posts") or [])
+    return await _stamp_connections(answer, wid)
+
+
 @mcp.tool(annotations=_annot("List posts", read_only=True))
 @requires("read")
 async def list_posts(
@@ -1378,6 +1415,19 @@ async def list_posts(
     if isinstance(wid, dict):
         return wid
     clamped_limit = min(max(1, limit), 50)
+
+    if POST_READS_VIA_NEXT:
+        return await _list_posts_via_next(
+            wid,
+            limit=clamped_limit,
+            status=status,
+            query=query,
+            platform=platform,
+            campaignId=campaign_id,
+            dateFrom=date_from,
+            dateTo=date_to,
+            groupByDay=True if group_by_day else None,
+        )
 
     if group_by_day:
         return await _calendar_view(
@@ -2818,6 +2868,8 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
         post_id: The post ID.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    if POST_READS_VIA_NEXT:
+        return await _get_post_via_next(post_id, workspace_id)
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
@@ -2849,6 +2901,43 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
             logger.warning("[MCP get_post] metric enrichment failed", exc_info=True)
     else:
         # A draft or scheduled post has no engagement to report.
+        post.pop("metrics", None)
+        post.pop("metricsUpdatedAt", None)
+    return await _stamp_connections(post, user_wid)
+
+
+async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str, Any]:
+    user_wid = await resolve_workspace_id(workspace_id)
+    if not user_wid:
+        return {"error": "Post not found."}
+    try:
+        read = await asyncio.to_thread(
+            nextjs_client.read_post, user_wid, actor_id=get_user_id(), post_id=post_id
+        )
+    except nextjs_client.InternalRefusal:
+        # error-reporting: log-only — a post this workspace does not have.
+        return {"error": "Post not found."}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP get_post] route failed: %s", e)
+        return {"error": "Failed to read the post."}
+    except Exception:
+        logger.exception("[MCP get_post] failed for post %s", post_id)
+        return {"error": "Failed to read the post."}
+    post = (await asyncio.to_thread(_signed_posts, [read["post"]]))[0]
+    post.update(_post_links(user_wid, post.get("id") or post_id))
+    options_block = platform_settings.describe(post)
+    if options_block:
+        post["platformOptions"] = options_block
+    post.pop("platformMetrics", None)
+    if post.get("status") == "published":
+        cells = read.get("metricCells")
+        if isinstance(cells, dict) and cells.get("metrics"):
+            post["metricCells"] = cells["metrics"]
+            post["metricsFetchedAt"] = cells.get("fetchedAt")
+            post.pop("metrics", None)
+            post.pop("metricsUpdatedAt", None)
+    else:
         post.pop("metrics", None)
         post.pop("metricsUpdatedAt", None)
     return await _stamp_connections(post, user_wid)

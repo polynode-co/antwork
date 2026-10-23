@@ -1,0 +1,68 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
+import { serverErrorResponse } from '@/lib/api-error';
+import { isWorkspaceMember } from '@/lib/workspace-access';
+import { agentListPosts } from '@/lib/posts/agent-post-reads';
+
+// error-reporting: log-only — a malformed request from the agent, refused with
+// a code; nothing was read.
+const invalid = (message: string) => NextResponse.json({ error: 'invalid_arguments', message }, { status: 400 });
+
+const STRING_FIELDS = ['status', 'query', 'platform', 'campaignId', 'dateFrom', 'dateTo'] as const;
+
+/**
+ * POST /api/internal/workspace/[workspaceId]/list-posts
+ *
+ * Called by the agent service (OIDC auth) for MCP `list_posts` once
+ * `POST_READS_VIA_NEXT` is on: `agentListPosts` in
+ * `src/lib/posts/agent-post-reads.ts`. The agent signs media URLs, adds the
+ * calendar link and its connection stamps.
+ *
+ * Body: { actorId, limit (1-50), status?, query?, platform?, campaignId?, dateFrom?, dateTo?, groupByDay? }
+ * 200:  { posts, totalCount, query? } or, with groupByDay, { calendar, dateRange, totalPosts }
+ * 400:  { error: 'invalid_date_from', message }
+ */
+export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const { workspaceId } = await props.params;
+  if (!(await verifyGoogleOidcRequest())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    if (typeof body.actorId !== 'string' || !body.actorId) return invalid('actorId is required.');
+    if (!Number.isInteger(body.limit) || (body.limit as number) < 1 || (body.limit as number) > 50) {
+      return invalid('limit must be an integer from 1 to 50.');
+    }
+    for (const field of STRING_FIELDS) {
+      if (body[field] != null && typeof body[field] !== 'string') return invalid(`${field} must be a string.`);
+    }
+    if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
+      return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
+    }
+
+    const str = (field: (typeof STRING_FIELDS)[number]) => (body[field] as string | null | undefined) ?? null;
+    const result = await agentListPosts({
+      workspaceId,
+      limit: body.limit as number,
+      status: str('status'),
+      query: str('query'),
+      platform: str('platform'),
+      campaignId: str('campaignId'),
+      dateFrom: str('dateFrom'),
+      dateTo: str('dateTo'),
+      groupByDay: body.groupByDay === true,
+    });
+    if (!result.ok) {
+      // error-reporting: log-only — a date the calendar cannot read; the model retries.
+      return NextResponse.json({ error: result.code, message: result.message }, { status: 400 });
+    }
+    const { ok: _ok, kind: _kind, ...answer } = result;
+    return NextResponse.json(answer);
+  } catch (error) {
+    return serverErrorResponse(error, 'api.internal.list_posts', {
+      body: { error: 'Failed to list posts.' },
+      workspaceId,
+    });
+  }
+}
