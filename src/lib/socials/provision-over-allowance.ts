@@ -11,7 +11,7 @@ import {
   newAccountBillingFields,
   pendingAccountBillingFields,
 } from '@/lib/socials/account-billing';
-import { captureSocialConnectFailed } from '@/lib/social-connect-analytics';
+import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics';
 import {
   captureAccountBillingActivated,
   type AccountCheckoutTrigger,
@@ -103,6 +103,25 @@ export async function provisionPaidAccount(input: {
     return NextResponse.redirect(`${connectionsUrl}?error=${errorCode}`);
   };
 
+  // The connect itself, on both branches below. Every single-account callback
+  // returns this function's response untouched, so its own
+  // `captureSocialConnected` never runs: until 2026-10-23 a connect past the
+  // allowance fired no `social_account_connected`, left its connect attempt
+  // open for the 30-minute sweep to call abandoned, and could send the
+  // "finish connecting" email to someone who had just paid. A parked account
+  // counts too, as it already does in the pickers: the platform said yes, and
+  // what happens at the paywall is the billing funnel's to record. Never a
+  // reconnect: this only runs for an account that is not already paid for,
+  // which `gateReconnect` treats as an addition.
+  const connected = () =>
+    captureSocialConnected({
+      userId: input.userId,
+      workspaceId: input.workspaceId,
+      platform: input.platform,
+      isReconnect: false,
+      via: 'oauth_callback',
+    });
+
   const adminDb = getAdminDb();
 
   // Does this user already have a subscription we can simply add a seat to?
@@ -140,6 +159,7 @@ export async function provisionPaidAccount(input: {
       },
       { merge: true }
     );
+    await connected();
 
     let billable: number | undefined;
     try {
@@ -204,6 +224,7 @@ export async function provisionPaidAccount(input: {
     },
     { merge: true }
   );
+  await connected();
 
   // Back to Antwork, not on to Stripe. Going straight from the platform's
   // sign-in to a card form reads as an error: a user can redo the connect as
