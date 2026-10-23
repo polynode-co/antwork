@@ -10204,9 +10204,8 @@
       "allClear": "Nada requiere tu atención. Todas las cuentas pueden publicar y hay algo en cola.",
       "noAccounts": "Aún no hay nada que revisar. Cuando conectes una cuenta, aquí aparecerán las publicaciones fallidas y las conexiones a punto de caducar.",
       "firstPost": {
-        "title": "Pide a tu IA tus primeros posts",
-        "detail": "Para {names}: lee tus últimas publicaciones y redacta tres con tu estilo. Tú los apruebas antes de programar nada.",
-        "prompt": "Usa Antwork para leer las últimas publicaciones de mi cuenta de {platform} \"{account}\" y guarda las 3 siguientes como borradores en Antwork, con el mismo estilo. Enséñame los borradores y después programa para esta semana los que apruebe.",
+        "title": "Pide a tu IA tu primera publicación",
+        "detail": "Para {names}: lee tus publicaciones recientes, propone una idea y la redacta con tu tono. Tú la apruebas antes de que salga nada.",
         "open": "Abrir {client}",
         "copy": "Copiar prompt",
         "copied": "Copiado",
@@ -10232,6 +10231,11 @@
         "title": "Nada programado para los próximos 7 días",
         "detail": "Tus cuentas se quedan en silencio si no hay nada en cola.",
         "cta": "Planificar posts"
+      },
+      "needsMedia": {
+        "title": "{count, plural, one {# borrador aún no se puede publicar} other {# borradores aún no se pueden publicar}}",
+        "detail": "{names} no {count, plural, one {lo publicará} other {los publicará}} sin un vídeo o una imagen. Añade uno y prográmalo.",
+        "cta": "Añadir archivo"
       },
       "staleDrafts": {
         "title": "{count, plural, one {# borrador esperando} other {# borradores esperando}}",

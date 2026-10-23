@@ -227,3 +227,13 @@ def test_post_context_workspace_block_has_the_scheduling_settings():
 def test_post_context_workspace_block_tolerates_no_settings():
     block = server._workspace_block(WID, {"name": "New"})
     assert block["timezone"] is None and block["preferredTimes"] == []
+
+
+def test_video_platforms_get_the_file_before_the_captions():
+    # A TikTok draft that is a caption alone can never publish. The
+    # instructions say the file comes first, and that TikTok's settings are the user's to pick
+    # file comes first, and that TikTok's audience is the user's to pick.
+    text = server.mcp.instructions or ""
+    assert "the video or image comes first" in text
+    assert "never draft a series of them with nothing attached" in text
+    assert "give its `settingsUrl` in the same reply" in text
