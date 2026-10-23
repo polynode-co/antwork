@@ -23,7 +23,7 @@ interface TrendCell {
 
 /**
  * One row per account, three small bar charts each: the reach family the
- * network reports, the metric that network is judged by, and followers. Bars
+ * network reports, engagement, and followers. Bars
  * are what was earned per bucket; the newest is flame. A row opens the
  * account's own tab.
  */
@@ -87,12 +87,15 @@ export function NetworkTrends({
         }
         const reach = reachFieldFor(s)
         const reachCell = cellFor(reach ? s.metrics[reach.field] : undefined, label('impressions', reach?.basis as ReachBasis | undefined))
-        // The network's own key metric, unless it IS the reach family (TikTok
-        // views), which already has a column: then the next one it ranks by.
+        // Engagement on every row, the Engagement tile's measure, so the column
+        // compares like with like. It used to be each network's own key metric,
+        // which made Instagram and TikTok read "Shares" under a heading that
+        // promised engagement (2026-10-23). A network with no engagement series
+        // falls back to what it ranks by, never to the reach family.
         const candidates = [
+          'engagement' as const,
           keyMetricFor(account.platform, rows.get(account.id) ?? []),
           ...(KEY_METRIC_RANKING[account.platform] ?? []),
-          'engagement' as const,
         ].filter((m): m is KeyMetric => Boolean(m) && m !== 'impressions' && m !== 'reach')
         const metric = candidates.find((m) => keyMetricSeries(s, m)) ?? candidates[0]
         const keyCell = cellFor(keyMetricSeries(s, metric), label(metric), metric)

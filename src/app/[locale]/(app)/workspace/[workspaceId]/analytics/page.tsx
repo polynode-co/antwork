@@ -15,6 +15,7 @@ import { RangeSegments, rangeForDays, type DateRange } from '@/components/worksp
 import { AccountTabs, accountTabLabel } from '@/components/workspace/analytics/account-tabs'
 import { OutcomeTiles, useTileSource } from '@/components/workspace/analytics/outcome-tiles'
 import { HistoryChart, type AccountMetric } from '@/components/workspace/analytics/account-history'
+import { AccountBreakdown } from '@/components/workspace/analytics/account-breakdown'
 import { DoMorePanel } from '@/components/workspace/analytics/do-more-panel'
 import { AccountsTable, StatusChip, useAccountKind } from '@/components/workspace/analytics/accounts-table'
 import { NetworkTrends } from '@/components/workspace/analytics/network-trends'
@@ -449,6 +450,19 @@ export default function AnalyticsPage() {
                       onGranularity={setChartGranularity}
                       compare={compare}
                       onCompare={setCompare}
+                      below={(hovered) => {
+                        const tile = tiles?.find((x) => x.key === tileKey)
+                        return tile ? (
+                          <AccountBreakdown
+                            tileKey={tile.key}
+                            parts={tile.parts}
+                            accounts={accounts}
+                            days={days}
+                            hovered={hovered}
+                            onSelect={selectAccount}
+                          />
+                        ) : null
+                      }}
                     />
                   </div>
                 )}

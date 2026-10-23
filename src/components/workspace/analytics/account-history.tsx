@@ -120,6 +120,7 @@ export function HistoryChart({
   compare,
   onCompare,
   className,
+  below,
 }: {
   metric: AccountMetric
   days: string[]
@@ -129,6 +130,8 @@ export function HistoryChart({
   compare: boolean
   onCompare: (on: boolean) => void
   className?: string
+  /** Drawn under the chart, told which bucket is hovered (null when none): the overview's by-account list. */
+  below?: (hovered: Bucket | null) => React.ReactNode
 }) {
   const t = useTranslations('analytics.v2.history')
   const fmt = useCompact()
@@ -256,6 +259,7 @@ export function HistoryChart({
             {metric.source}
           </span>
         </p>
+        {below?.(hovered === null ? null : (buckets[hovered] ?? null))}
       </div>
     </AnalyticsPanel>
   )
