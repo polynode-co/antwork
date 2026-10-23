@@ -68,6 +68,11 @@ export interface PlatformSuccess {
   publishedUrl?: string;
   /** TikTok only: the Content Posting API `publish_id`, kept once the video id replaces it in `postId`. */
   publishId?: string;
+  /**
+   * TikTok only: `postId` was read without rounding (`parseTikTokStatusJson`).
+   * Absent on ids stored before that, which the metrics refresh re-resolves.
+   */
+  videoIdExact?: boolean;
 }
 
 export interface User {

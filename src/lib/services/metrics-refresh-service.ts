@@ -1,12 +1,12 @@
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { capabilityFor, capabilityVariantFor, type CapabilityVariant } from '@/lib/metrics/capabilities';
 import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
 import { tiktokAnalyticsRequestedFor } from '@/lib/socials/tiktok-scopes';
 import { facebookPublishType, isFacebookStoryPost } from '@/lib/platforms/facebook/story';
-import { isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
+import { isLossyTikTokVideoId, isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
 import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
 import { capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits';
@@ -493,8 +493,11 @@ async function refreshOnePost(
     if (!postId || !boundAccount || boundAccount.platform !== platform) continue;
 
     // A TikTok publish id reads as "not found" from the video query; the video
-    // id has to be fetched first, and only a public post ever gets one.
-    if (platform === 'tiktok' && isTikTokPublishId(postId)) {
+    // id has to be fetched first, and only a public post ever gets one. A
+    // rounded id (stored before `parseTikTokStatusJson`) is fetched again from
+    // the publish id kept beside it; `videoIdExact` stops a real id that
+    // happens to look rounded from being fetched on every tick.
+    if (platform === 'tiktok' && tiktokVideoIdNeedsResolving(postId, status as PlatformSuccess)) {
       const videoId = await resolveTikTokVideo(post, boundAccount, postId, status as PlatformSuccess);
       if (!videoId) {
         awaitingTikTokVideo = true;
@@ -654,6 +657,21 @@ async function refreshOnePost(
 const TIKTOK_NON_PUBLIC = new Set(['SELF_ONLY', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR']);
 
 /**
+ * Whether a TikTok post's stored id has to be fetched from TikTok: it is still
+ * the publish id, or it is a video id rounded by `response.json()` before
+ * `parseTikTokStatusJson`, with the publish id kept beside it to ask again.
+ * `videoIdExact` stops a real id that happens to look rounded from being
+ * fetched on every tick.
+ */
+export function tiktokVideoIdNeedsResolving(
+  postId: string,
+  status: Pick<PlatformSuccess, 'publishId' | 'videoIdExact'>,
+): boolean {
+  if (isTikTokPublishId(postId)) return true;
+  return !!status.publishId && !status.videoIdExact && isLossyTikTokVideoId(postId);
+}
+
+/**
  * Whether a TikTok post still holding its publish id is worth a status/fetch.
  * Unknown privacy (older posts) is asked; a non-public one never is, since the
  * answer can only be an empty list.
@@ -690,7 +708,9 @@ async function resolveTikTokVideo(
     await post._ref.update({
       'platformStatus.tiktok.postId': result.videoId,
       'platformStatus.tiktok.publishId': publishId,
-      ...(url ? { 'platformStatus.tiktok.publishedUrl': url } : {}),
+      'platformStatus.tiktok.videoIdExact': true,
+      // A link built on a rounded id, or on a display name, goes with it.
+      'platformStatus.tiktok.publishedUrl': url ?? FieldValue.delete(),
     });
     log.info('tiktok video id resolved', { job: 'metrics_refresh', postId: post.id });
     return result.videoId;

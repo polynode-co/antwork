@@ -1,6 +1,6 @@
 import type { SocialAccount } from '@/types/database';
 import { refreshTikTokToken } from './token';
-import { parseTikTokPublishStatus, type StatusBody, type TikTokPublishStatus } from './post-url';
+import { parseTikTokPublishStatus, parseTikTokStatusJson, type TikTokPublishStatus } from './post-url';
 
 /**
  * Get Post Status, server side. Why it matters, and what TikTok returns:
@@ -37,5 +37,5 @@ export async function fetchTikTokPublishStatus(
   if (!response.ok) {
     throw new Error(`TikTok status/fetch error (${response.status}): ${await response.text()}`);
   }
-  return parseTikTokPublishStatus((await response.json()) as StatusBody);
+  return parseTikTokPublishStatus(parseTikTokStatusJson(await response.text()));
 }
