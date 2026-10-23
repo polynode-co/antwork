@@ -319,7 +319,12 @@ export default function AnalyticsPage() {
     return `${fmt(range.from)} – ${fmt(range.to)}`
   })()
 
-  const firstLoad = performance.state === 'loading' && !perf && series.state === 'loading' && !series.data
+  // Until BOTH first reads have answered. With either one enough, the faster
+  // read (performance) drew "Do more of this" alone at the top for seconds,
+  // then the series landed and the tiles and growth chart pushed it down.
+  // A failed read counts as answered, so one failure never holds the page.
+  // After the first answer, a range change keeps the last numbers on screen.
+  const firstLoad = (performance.state === 'loading' && !perf) || (series.state === 'loading' && !series.data)
   const noAccounts = performance.state === 'ready' && accounts.length === 0
   const nothingYet =
     performance.state === 'ready' &&
@@ -347,7 +352,7 @@ export default function AnalyticsPage() {
 
       {tabAccounts.length > 0 && <AccountTabs accounts={tabAccounts} selected={account?.id ?? null} onSelect={selectAccount} />}
 
-      {firstLoad && <BrandedLoading variant="inline" />}
+      {firstLoad && !noAccounts && <BrandedLoading variant="inline" />}
 
       {perfFailed && seriesFailed && (
         <AppEmptyState icon={Share2} title={tv('loadFailed.title')} description={tv('loadFailed.body')} />
