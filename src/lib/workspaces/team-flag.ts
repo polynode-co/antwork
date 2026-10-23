@@ -9,9 +9,10 @@ export const TEAM_MEMBERS_FLAG = 'team-members';
  * Joining through an invite already sent, removing and leaving are never gated.
  */
 export async function teamMembersEnabled(userId: string): Promise<boolean> {
-  // `npm run dev:emu`: a local stack with fake users, where the flag has no one
-  // to target. Never set on a deployed build (see `scripts/lib/emulators.js`).
-  if (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1' && process.env.NODE_ENV !== 'production') return true;
+  // Any local `next dev` (emulators or the dev project): on, so the feature can
+  // be worked on without targeting a flag. A deployed build is always
+  // `production`, so this never applies there.
+  if (process.env.NODE_ENV === 'development') return true;
   const posthog = getPostHogServerClient();
   if (!posthog) return false;
   try {

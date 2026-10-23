@@ -10,15 +10,13 @@ import posthog from 'posthog-js'
  */
 export const TEAM_MEMBERS_FLAG = 'team-members'
 
-// `npm run dev:emu` only, as in `team-flag.ts`: a local stack whose fake users
-// no flag targets.
-const LOCAL_EMULATORS =
-  process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1' && process.env.NODE_ENV !== 'production'
+// Any local `next dev`, as in `team-flag.ts`. Deployed builds are `production`.
+const LOCAL_DEV = process.env.NODE_ENV === 'development'
 
 export function useTeamMembersEnabled(): boolean {
-  const [enabled, setEnabled] = useState(LOCAL_EMULATORS)
+  const [enabled, setEnabled] = useState(LOCAL_DEV)
   useEffect(() => {
-    if (LOCAL_EMULATORS) return
+    if (LOCAL_DEV) return
     // Flags arrive after init; `onFeatureFlags` fires once they have, and again
     // on a reload of them. It hands back its own unsubscribe.
     return posthog.onFeatureFlags(() => setEnabled(posthog.isFeatureEnabled(TEAM_MEMBERS_FLAG) === true))
