@@ -18,7 +18,14 @@ import { useRouter } from '@/i18n/routing'
 import { db } from '@/lib/firebase'
 import { activation, trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
-import { matchMcpClient } from '@/lib/mcp-install'
+import { matchMcpClient, type McpClientId } from '@/lib/mcp-install'
+import { aiChatUrl } from '@/lib/ai-chat-url'
+import { raisedButtonClass } from '@/components/ui/raised-button'
+import {
+  firstAccountIntent,
+  firstAccountPromptKey,
+  type FirstAccountIntent,
+} from '@/lib/connections/first-account-prompt'
 import { includedRemaining, normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { clearPendingConnect, markConnectStarted, takeAbandonedConnect } from '@/lib/connections/pending-connect'
@@ -96,6 +103,73 @@ function Stepper({ done }: { done: boolean }) {
   )
 }
 
+/**
+ * The way back to the AI, with the next step already in the chat.
+ *
+ * Where the client has a prefill link (`aiChatUrl`) this is that link, labelled
+ * with what it will do; it copies too, so a client that drops the prefill is
+ * one paste away. Elsewhere (Codex, VS Code, an unknown client) it copies.
+ * See `first-account-prompt.ts` for which prompt each state gets.
+ */
+function AiHandoff({
+  intent,
+  client,
+  clientId,
+  platformName,
+  handle,
+  variant,
+}: {
+  intent: FirstAccountIntent
+  client: string
+  clientId: McpClientId | undefined
+  platformName: string
+  handle: string
+  variant: 'primary' | 'neutral'
+}) {
+  const t = useTranslations('firstAccount.handoff')
+  const [copied, setCopied] = useState(false)
+  const prompt = t(firstAccountPromptKey(intent), { platform: platformName, handle })
+  const url = clientId ? aiChatUrl(clientId, prompt) : null
+  const platform = intent.kind === 'first_post' ? intent.platform : undefined
+
+  const copy = async (action: 'copy' | 'open_app') => {
+    activation.aiFirstPromptCopied(clientId ?? 'other', {
+      surface: 'first_account',
+      action,
+      ...(platform ? { platform } : {}),
+    })
+    try {
+      await navigator.clipboard.writeText(prompt)
+    } catch {
+      // error-reporting: log-only — the clipboard is permission-gated; with a
+      // link the prompt is already in the chat, without one the label stays.
+      return
+    }
+    if (action === 'copy') {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2400)
+    }
+  }
+
+  const className = raisedButtonClass(variant, 'md', 'justify-center text-center max-w-full')
+  if (url) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => void copy('open_app')} className={className}>
+        {intent.kind === 'connect'
+          ? t('openConnect', { client })
+          : t('openPost', { platform: platformName, client })}
+        <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden />
+      </a>
+    )
+  }
+  return (
+    <button type="button" onClick={() => void copy('copy')} className={className}>
+      {copied ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
+      {copied ? t('copied', { client }) : t('copy', { client })}
+    </button>
+  )
+}
+
 function FirstAccountStep() {
   const t = useTranslations('firstAccount')
   const tPlatforms = useTranslations('firstAccount.platforms')
@@ -124,7 +198,6 @@ function FirstAccountStep() {
   const hasPicker = picker !== null
   const [starting, setStarting] = useState<ConnectPlatform | null>(null)
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
   // A connect started from this step whose provider never called back: the
   // user left Instagram's (or anyone's) screen another way and is back here.
   const [abandoned, setAbandoned] = useState<ConnectPlatform | null>(null)
@@ -284,22 +357,6 @@ function FirstAccountStep() {
         .sort((a, b) => b.connectedAt.getTime() - a.connectedAt.getTime())[0]
     : undefined
   const handle = account?.accountHandle || account?.accountName || platformName
-  const prompt = t('connected.prompt', { platform: platformName })
-
-  const copyPrompt = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt)
-      activation.aiFirstPromptCopied(clientMeta?.id ?? 'other', {
-        surface: 'first_account',
-        ...(connected ? { platform: connected } : {}),
-      })
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // error-reporting: log-only — clipboard permission denied; the prompt is
-      // on screen to select by hand.
-    }
-  }
 
   const card = 'w-full max-w-[560px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden'
   const title = 'font-ibm-plex text-[25px] sm:text-[30px] leading-[1.1] font-bold text-ink text-center'
@@ -333,21 +390,15 @@ function FirstAccountStep() {
             <div className="px-5 sm:px-9 pb-3">
               <WorkspaceNameField client={client} />
             </div>
-            <div className="px-5 sm:px-9 pb-6">
-              <div className="flex flex-col gap-2.5 px-4 py-3.5 bg-band border border-rule-strong rounded-[4px]">
-                <div className="flex items-center justify-between gap-3">
-                  <p className={`${EYEBROW} text-[#8C857D]`}>{t('connected.tryLabel', { client })}</p>
-                  <button
-                    type="button"
-                    onClick={copyPrompt}
-                    className="flex items-center gap-1.5 h-7 px-2.5 bg-paper border border-rule-strong rounded-[3px] font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted hover:border-ink hover:text-ink transition-colors"
-                  >
-                    {copied ? <Check className="w-3 h-3 text-ok" strokeWidth={2.5} /> : <Copy className="w-3 h-3" />}
-                    {copied ? t('connected.copied') : t('connected.copy')}
-                  </button>
-                </div>
-                <p className="font-mono text-[12.5px] leading-[1.55] text-ink">&ldquo;{prompt}&rdquo;</p>
-              </div>
+            <div className="px-5 sm:px-9 pb-6 flex justify-center">
+              <AiHandoff
+                intent={firstAccountIntent(connected)}
+                client={client}
+                clientId={clientMeta?.id}
+                platformName={platformName}
+                handle={handle}
+                variant="primary"
+              />
             </div>
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-5 sm:px-9 py-4 bg-band border-t-[1.5px] border-rule-strong">
               <button
@@ -467,6 +518,17 @@ function FirstAccountStep() {
                   />
                 </div>
               )}
+              <div className="flex flex-col items-center gap-2 px-5 sm:px-9 pb-6">
+                <p className="text-[12.5px] text-ink-muted text-center">{t('handoff.connectHint', { client })}</p>
+                <AiHandoff
+                  intent={firstAccountIntent(null)}
+                  client={client}
+                  clientId={clientMeta?.id}
+                  platformName=""
+                  handle=""
+                  variant="neutral"
+                />
+              </div>
               <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-5 sm:px-9 py-4 bg-band border-t-[1.5px] border-rule-strong">
                 <p className="text-[12.5px] text-ink-muted text-center sm:text-left">{t('pick.later')}</p>
                 <button

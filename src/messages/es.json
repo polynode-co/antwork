@@ -10464,11 +10464,7 @@
       "meta": "{platform} · conectada",
       "eyebrow": "Todo listo",
       "title": "Ahora vuelve a {client}",
-      "body": "{client} ya puede redactar y publicar en {handle}. Pídele algo así:",
-      "tryLabel": "Prueba esto en {client}",
-      "prompt": "Redacta una publicación de {platform} sobre lo que estoy haciendo esta semana, con el tono de mis publicaciones recientes.",
-      "copy": "Copiar",
-      "copied": "Copiado",
+      "body": "{client} ya puede redactar y publicar en {handle}.",
       "addAnother": "Añadir otra cuenta",
       "freeLeft": "{count, plural, one {# gratis más} other {# gratis más}}",
       "close": "Ya puedes cerrar esta pestaña.",
@@ -10520,6 +10516,17 @@
         "name": "Bluesky",
         "hint": "Tus publicaciones"
       }
+    },
+    "handoff": {
+      "openPost": "Escribe mi primera publicación de {platform} en {client}",
+      "openConnect": "Conecta mis cuentas desde {client}",
+      "copy": "Copia la instrucción para {client}",
+      "copied": "Copiado. Pégalo en {client}",
+      "connectHint": "O deja que {client} te guíe:",
+      "postPrompt": "Usa Antwork para redactar mi primera publicación de {platform} para {handle}. Lee mis publicaciones recientes para captar el tono y propón una idea antes de escribirla.",
+      "postPromptMedia": "Usa Antwork para redactar mi primera publicación de {platform} para {handle}. Lee mis publicaciones recientes para captar el tono, propón una idea y pídeme la foto o el vídeo que necesita.",
+      "postPromptVideo": "Usa Antwork para redactar mi primera publicación de {platform} para {handle}. Lee mis publicaciones recientes para captar el tono, propón una idea y pídeme el vídeo que necesita.",
+      "connectPrompt": "Usa Antwork para conectar mis cuentas de redes sociales. Pregúntame en qué redes publico y dame el enlace para conectar cada una."
     }
   },
   "developersPage": {
