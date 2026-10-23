@@ -1,5 +1,6 @@
-# Use the official Node.js 24 Alpine image as base
-FROM node:24-alpine AS base
+# Pinned to a patch release so a Node upgrade is a reviewed change. 24.22.1 fixes the
+# Brotli RCE (CVE-2026-111497); bump it on each Node security release.
+FROM node:24.22.1-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
