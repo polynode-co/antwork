@@ -1,13 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '@/components/auth/auth-context'
 import { auth } from '@/lib/firebase'
 import { reportHandledError } from '@/lib/error-reporting'
 import { isPermissionDenied } from '@/lib/firestore-errors'
 import { isTransientFirestoreError } from '@/lib/profile-read'
-import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
+import { fetchOwnedAccounts, onAccountsChanged } from '@/lib/socials/workspace-accounts-client'
 
 /**
  * Active social accounts the signed-in user holds across ALL their workspaces.
@@ -45,6 +45,11 @@ export function useOwnerAccountCount() {
   const [revision, setRevision] = useState(0)
 
   const refresh = useCallback(() => setRevision((n) => n + 1), [])
+  // Bumped when another component re-read the accounts: read again from the
+  // shared answer, without a request of our own.
+  const [changed, setChanged] = useState(0)
+  const freshRevision = useRef(0)
+  useEffect(() => onAccountsChanged(() => setChanged((n) => n + 1)), [])
 
   useEffect(() => {
     if (!userId) {
@@ -59,7 +64,12 @@ export function useOwnerAccountCount() {
         // Through the server, which leaves the credentials out: the browser no
         // longer reads `social_accounts` at all.
         if (!user) return
-        const owned = await fetchOwnedAccounts(user)
+        // An explicit `refresh` asks the server again, once; a re-read after
+        // another component's fresh read reuses its answer. Without the ref, a
+        // fresh read would notify this hook, re-run it still fresh, and loop.
+        const fresh = revision > freshRevision.current
+        freshRevision.current = revision
+        const owned = await fetchOwnedAccounts(user, { fresh })
         if (!cancelled) setCount(owned.filter((a) => a.isActive === true).length)
       } catch (error) {
         // Signing out is not a defect. Firebase tears the token down before
@@ -89,7 +99,7 @@ export function useOwnerAccountCount() {
     return () => {
       cancelled = true
     }
-  }, [userId, user, revision])
+  }, [userId, user, revision, changed])
 
   return { count, refresh }
 }

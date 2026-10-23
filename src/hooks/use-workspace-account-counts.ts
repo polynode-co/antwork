@@ -1,12 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '@/components/auth/auth-context'
 import { auth } from '@/lib/firebase'
 import { reportHandledError } from '@/lib/error-reporting'
 import { isPermissionDenied } from '@/lib/firestore-errors'
-import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
+import { fetchOwnedAccounts, onAccountsChanged } from '@/lib/socials/workspace-accounts-client'
 
 /**
  * How many accounts each of the user's workspaces can publish from.
@@ -44,6 +44,11 @@ export function useWorkspaceAccountCounts() {
   const [revision, setRevision] = useState(0)
 
   const refresh = useCallback(() => setRevision((n) => n + 1), [])
+  // Bumped when another component re-read the accounts: read again from the
+  // shared answer, without a request of our own.
+  const [changed, setChanged] = useState(0)
+  const freshRevision = useRef(0)
+  useEffect(() => onAccountsChanged(() => setChanged((n) => n + 1)), [])
 
   useEffect(() => {
     if (!userId) return
@@ -53,7 +58,12 @@ export function useWorkspaceAccountCounts() {
     void (async () => {
       try {
         if (!user) return
-        const owned = await fetchOwnedAccounts(user)
+        // An explicit `refresh` asks the server again, once; a re-read after
+        // another component's fresh read reuses its answer. Without the ref, a
+        // fresh read would notify this hook, re-run it still fresh, and loop.
+        const fresh = revision > freshRevision.current
+        freshRevision.current = revision
+        const owned = await fetchOwnedAccounts(user, { fresh })
 
         const next: Record<string, number> = {}
         owned.forEach((data) => {
@@ -87,7 +97,7 @@ export function useWorkspaceAccountCounts() {
     return () => {
       cancelled = true
     }
-  }, [userId, user, revision])
+  }, [userId, user, revision, changed])
 
   // Signed out is "no answer", not the last user's answer — derived rather than
   // cleared in the effect, so signing out cannot render one person's counts to

@@ -62,7 +62,7 @@ describe('the sidebar carries no price', () => {
 describe('the owner-wide count is one query, asked once', () => {
   it('reads through the server, which leaves the credentials out', () => {
     // The browser no longer reads `social_accounts`; the documents hold tokens.
-    expect(OWNER_COUNT_HOOK).toContain('fetchOwnedAccounts(user)')
+    expect(OWNER_COUNT_HOOK).toContain('fetchOwnedAccounts(user, { fresh })')
     expect(OWNER_COUNT_HOOK).not.toContain("collection(db, 'social_accounts')")
   })
 

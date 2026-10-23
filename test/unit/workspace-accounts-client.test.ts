@@ -1,0 +1,58 @@
+/**
+ * The browser's account reads are shared: one request per key in flight, its
+ * answer reused for a few seconds, and a `fresh` read (after a connect or a
+ * disconnect) reaching every subscriber. A page load used to send each request
+ * four to six times, two Firestore queries apiece.
+ */
+import {
+  fetchOwnedAccounts,
+  fetchWorkspaceAccounts,
+  onAccountsChanged,
+} from '@/lib/socials/workspace-accounts-client'
+
+const fetchMock = jest.fn()
+const user = { uid: 'u1', getIdToken: async () => 'tok' } as never
+
+beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
+  fetchMock.mockReset()
+  fetchMock.mockImplementation(async () => ({ ok: true, json: async () => ({ accounts: [{ id: 'a' }], pending: [] }) }))
+  global.fetch = fetchMock as unknown as typeof fetch
+})
+afterEach(() => jest.useRealTimers())
+
+let n = 0
+const ws = () => `ws-${++n}` // a key no earlier test has warmed
+
+it('sends one request for everyone asking at once, and reuses it briefly', async () => {
+  const id = ws()
+  await Promise.all([fetchWorkspaceAccounts(user, id), fetchWorkspaceAccounts(user, id), fetchWorkspaceAccounts(user, id)])
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+
+  await fetchWorkspaceAccounts(user, id)
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+
+  jest.advanceTimersByTime(11_000)
+  await fetchWorkspaceAccounts(user, id)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+it('asks again when told the accounts changed, and tells the subscribers', async () => {
+  const id = ws()
+  const heard = jest.fn()
+  const off = onAccountsChanged(heard)
+  await fetchWorkspaceAccounts(user, id)
+  await fetchWorkspaceAccounts(user, id, { fresh: true })
+  await Promise.resolve()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(heard).toHaveBeenCalledTimes(1)
+  off()
+})
+
+it('does not keep a failure', async () => {
+  fetchMock.mockImplementationOnce(async () => ({ ok: false, status: 500, json: async () => ({}) }))
+  await expect(fetchOwnedAccounts({ uid: `u-${++n}`, getIdToken: async () => 't' } as never)).rejects.toThrow()
+  const again = { uid: `u-${n}`, getIdToken: async () => 't' } as never
+  await expect(fetchOwnedAccounts(again)).resolves.toEqual([{ id: 'a' }])
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})

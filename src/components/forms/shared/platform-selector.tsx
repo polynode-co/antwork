@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { fetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client'
+import { fetchWorkspaceAccounts, onAccountsChanged } from '@/lib/socials/workspace-accounts-client'
 import type { SocialAccount } from '@/types/database'
 
 // Hook to fetch available social accounts
@@ -29,10 +29,11 @@ export function useSocialAccounts() {
 
     setLoading(true)
 
-    // Through the server, which leaves the OAuth tokens out. Fetched again
-    // whenever the tab comes back into view, which covers the case the old
-    // realtime listener was for: an account connected in another tab or just
-    // back from OAuth (a full redirect, which remounts this anyway).
+    // Through the server, which leaves the OAuth tokens out, from the answer
+    // every component shares (`workspace-accounts-client.ts`). Read again when
+    // the tab comes back into view (an account connected in another tab) and
+    // when another component has just re-read them (a connect or disconnect
+    // here), which covers what the old realtime listener was for.
     let cancelled = false
     const load = async () => {
       if (!user) return
@@ -57,10 +58,12 @@ export function useSocialAccounts() {
       if (document.visibilityState === 'visible') void load()
     }
     document.addEventListener('visibilitychange', onVisible)
+    const unsubscribe = onAccountsChanged(() => void load())
 
     return () => {
       cancelled = true
       document.removeEventListener('visibilitychange', onVisible)
+      unsubscribe()
     }
   }, [workspaceId, userId, user])
 

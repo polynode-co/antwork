@@ -188,7 +188,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // see `PaywallDialog`. Held in state so cleaning the URL does not close it.
   const [paywall, setPaywall] = useState<{ id: string; platform: string } | null>(null);
 
-  const loadSocialAccounts = useCallback(async () => {
+  // Fresh by default: nearly every call follows something that changed the
+  // accounts (a connect, a disconnect, an OAuth return). The first load on
+  // mount passes `fresh: false` and shares the page's request.
+  const loadSocialAccounts = useCallback(async ({ fresh = true }: { fresh?: boolean } = {}) => {
     if (!user?.uid || !currentWorkspace?.id) return;
 
     try {
@@ -197,7 +200,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       // these too, and the documents hold the credentials for every account.
       // `pending` are the accounts waiting on a checkout (`isActive: false`),
       // shown so a user back from Stripe sees what they connected.
-      const { accounts: accountsData, pending } = await fetchWorkspaceAccounts(user, currentWorkspace.id);
+      const { accounts: accountsData, pending } = await fetchWorkspaceAccounts(user, currentWorkspace.id, { fresh });
       setAccounts(accountsData);
       setPendingAccounts(pending);
 
@@ -601,7 +604,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
   useEffect(() => {
     if (currentWorkspace?.id && user?.uid) {
-      loadSocialAccounts();
+      loadSocialAccounts({ fresh: false });
     }
   }, [currentWorkspace?.id, user?.uid, loadSocialAccounts]);
 
