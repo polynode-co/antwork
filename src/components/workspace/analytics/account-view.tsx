@@ -13,7 +13,7 @@ import { keyMetricFor, type KeyMetric } from '@/lib/metrics/key-metric'
 import type { ReachBasis } from '@/lib/metrics/metric-model'
 import { AccountPostsTable } from './account-posts-table'
 import { AllMetrics, HistoryChart, MetricStrip, useSourceLine, type AccountMetric } from './account-history'
-import { AnalyticsPanel, formatChange, formatSigned, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
+import { AnalyticsPanel, formatChange, formatSigned, METRIC_LABEL, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
 import { SlotHeatmapPanel } from './slot-heatmap'
 import { BestTimePanel } from './best-time-panel'
 
@@ -193,7 +193,7 @@ function FormatsPanel({
             const top = averages[0].average || 1
             return (
               <div key={metric} className="flex flex-col gap-[7px]">
-                <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-muted">{label(metric)}</span>
+                <span className={METRIC_LABEL}>{label(metric)}</span>
                 {averages.map((a, i) => (
                   <div key={a.format} className="grid grid-cols-[72px_minmax(0,1fr)_56px_56px] items-center gap-2.5">
                     <span className="font-sans text-[12.5px] text-ink">{tFormat(a.format)}</span>

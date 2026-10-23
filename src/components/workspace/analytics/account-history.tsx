@@ -23,6 +23,7 @@ import {
   useCompact,
   useBarTip,
   useShortDate,
+  METRIC_LABEL,
 } from './analytics-ui'
 
 /** One metric of one account, as the strip, the chart and the multiples use it. */
@@ -74,7 +75,7 @@ export function MetricStrip({
               active ? 'bg-flame-tint shadow-[inset_0_0_0_1px_#FF6D1F]' : 'bg-paper hover:bg-band',
             )}
           >
-            <span className={cn('truncate font-mono text-[9.5px] uppercase tracking-[0.1em]', active ? 'text-flame' : 'text-ink-muted')}>
+            <span className={cn('truncate font-sans text-[12px] font-semibold', active ? 'text-flame' : 'text-ink-soft')}>
               {m.label}
             </span>
             <span className="flex items-baseline gap-2">
@@ -284,7 +285,7 @@ export function AllMetrics({
             >
               <span className="flex items-start justify-between gap-2">
                 <span className="flex flex-col gap-0.5">
-                  <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-muted">{m.label}</span>
+                  <span className={METRIC_LABEL}>{m.label}</span>
                   <span className="font-ibm-plex text-[22px] font-light leading-none text-ink tabular-nums">
                     {m.value === null ? DASH : fmt(m.value, m.key === 'followers' ? undefined : m.key)}
                   </span>

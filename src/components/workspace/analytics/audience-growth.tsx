@@ -82,7 +82,7 @@ export function AudienceGrowth({
       <div className="flex flex-col gap-3.5 px-4 py-[18px] sm:px-5">
         <div className="flex flex-wrap items-end gap-x-7 gap-y-3">
           <div className="flex flex-col gap-0.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">{t('total')}</span>
+            <span className="font-sans text-[13px] font-semibold text-ink-soft">{t('total')}</span>
             <div className="flex items-baseline gap-2.5">
               <span className="font-ibm-plex text-[34px] font-light leading-none tracking-[-0.03em] text-ink tabular-nums">
                 {fmt(total)}

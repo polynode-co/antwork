@@ -15,7 +15,7 @@ import {
 } from '@/lib/metrics/analytics-overview'
 import { keyMetricFor, preferredKeyMetric, rowMetricValue } from '@/lib/metrics/key-metric'
 import { accountTabLabel } from './account-tabs'
-import { AnalyticsPanel, DASH, formatSigned, keyMetricBasis, PlatformLogo, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
+import { AnalyticsPanel, DASH, formatSigned, keyMetricBasis, PlatformLogo, useCompact, useMetricLabel, useShortDate, COLUMN_HEAD } from './analytics-ui'
 
 const CHIP: Record<AccountStatus, string> = {
   live: 'bg-[#E8F3EC] text-ok',
@@ -79,7 +79,7 @@ export function AccountsTable({
   const label = useMetricLabel()
   const kind = useAccountKind()
 
-  const head = 'flex h-[34px] items-center border-r border-rule px-3.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-muted last:border-r-0'
+  const head = `flex h-[38px] items-center border-r border-rule px-3.5 ${COLUMN_HEAD} last:border-r-0`
   const cell = 'flex min-h-[58px] items-center gap-2 border-r border-rule px-3.5 last:border-r-0'
   const cols = 'grid grid-cols-[220px_150px_210px_130px_minmax(180px,1fr)_220px]'
 
@@ -122,7 +122,7 @@ export function AccountsTable({
                   <PlatformLogo platform={account.platform} size={16} />
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="truncate font-sans text-[13.5px] text-ink">{accountTabLabel(account)}</span>
-                    <span className="font-mono text-[10.5px] uppercase text-ink-muted">{kind(account)}</span>
+                    <span className="font-sans text-[12px] text-ink-muted">{kind(account)}</span>
                   </span>
                 </span>
                 <span className={cell}>

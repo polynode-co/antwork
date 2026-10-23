@@ -64,20 +64,25 @@ export function OutcomeTiles({
         const show = (v: number | null) =>
           tile.key === 'followers' ? formatSigned(v, (n) => fmt(n)) : v === null ? null : fmt(v)
         return (
-          <div key={tile.key} className="flex min-w-0 flex-col gap-2.5 bg-paper px-5 pb-4 pt-[18px]">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">{t(`${tile.key}.label`)}</span>
-            <span className="font-sans text-[13px] text-ink-soft">{t(`${tile.key}.question`)}</span>
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <span className="font-ibm-plex text-[34px] font-light leading-none tracking-[-0.03em] text-ink tabular-nums sm:text-[40px]">
+          <div key={tile.key} className="flex min-w-0 flex-col gap-3 bg-paper px-5 pb-4 pt-5">
+            <div className="flex flex-col gap-0.5">
+              <h3 className="font-sans text-[15px] font-semibold leading-tight text-ink">{t(`${tile.key}.label`)}</h3>
+              <span className="font-sans text-[12.5px] text-ink-muted">{t(`${tile.key}.question`)}</span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="font-ibm-plex text-[36px] font-light leading-none tracking-[-0.03em] text-ink tabular-nums sm:text-[42px]">
                 {value}
               </span>
-              {change && (
-                <ChangeText
-                  text={t('vsPrevious', { change, days })}
-                  direction={tile.change}
-                  className="text-[11.5px]"
-                />
-              )}
+              <span className="flex min-h-[20px] flex-wrap items-center gap-1.5">
+                {change ? (
+                  <>
+                    <ChangeText text={change} direction={tile.change} />
+                    <span className="font-sans text-[11.5px] text-ink-muted">{t('vsPrevious', { days })}</span>
+                  </>
+                ) : (
+                  <span className="font-sans text-[11.5px] text-ink-muted">{t('noComparison')}</span>
+                )}
+              </span>
             </div>
             <SparkBars
               values={tile.bars}

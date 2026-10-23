@@ -4,7 +4,7 @@ import * as React from 'react'
 import Image from 'next/image'
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { PanelHeader, panelClass } from '@/components/ui/app-surface'
+import { panelClass } from '@/components/ui/app-surface'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { formatDuration } from '@/lib/metrics/format-duration'
 import type { KeyMetric } from '@/lib/metrics/key-metric'
@@ -23,7 +23,20 @@ export const DASH = '—'
 /** The ghost colour for "the previous window" and for every bar but the newest. */
 export const QUIET_BAR = 'bg-[#E9E3D8]'
 
-/** A ruled panel with the design's `[TITLE]` head and a quiet note on the right. */
+/**
+ * Text styles for the names on the page, so a metric or a column reads before
+ * its number does. They replace 9.5px mono capitals, which were the smallest
+ * text on the page and made every section look the same (2026-10-23).
+ */
+export const METRIC_LABEL = 'font-sans text-[12.5px] font-semibold leading-tight text-ink-soft'
+export const COLUMN_HEAD = 'font-sans text-[12px] font-semibold text-ink-soft'
+
+/**
+ * A ruled panel headed by what it is: a bold title, then one plain sentence on
+ * what it answers or how to read it. The old head was a bracketed 11px mono
+ * label with a fragment on the right, identical on every panel, so no section
+ * could be told apart at a glance.
+ */
 export function AnalyticsPanel({
   title,
   note,
@@ -41,16 +54,13 @@ export function AnalyticsPanel({
 }) {
   return (
     <section className={panelClass(cn('flex min-w-0 flex-col', className))}>
-      <PanelHeader
-        look="landing"
-        title={title}
-        actions={
-          actions ??
-          (note ? (
-            <span className="hidden truncate font-mono text-[10.5px] text-ink-muted sm:inline">{note}</span>
-          ) : undefined)
-        }
-      />
+      <header className="flex items-start justify-between gap-4 border-b border-rule bg-band px-5 py-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="font-sans text-[16px] font-semibold leading-tight tracking-[-0.01em] text-ink">{title}</h2>
+          {note && <p className="font-sans text-[13px] leading-[1.45] text-ink-soft">{note}</p>}
+        </div>
+        {actions && <div className="flex shrink-0 items-center gap-2 pt-0.5">{actions}</div>}
+      </header>
       <div className={cn('flex min-w-0 flex-1 flex-col', bodyClassName)}>{children}</div>
     </section>
   )
@@ -85,7 +95,10 @@ export function formatSigned(value: number | null, fmt: (v: number) => string): 
   return `${value > 0 ? '+' : '−'}${fmt(Math.abs(value))}`
 }
 
-/** A change in the design's mono, green up, red down, muted flat. */
+/**
+ * A change as a tinted pill with its direction drawn: ▲ green, ▼ red, flat
+ * muted. Colour alone was the only signal before, in 11px mono.
+ */
 export function ChangeText({
   text,
   direction,
@@ -96,14 +109,17 @@ export function ChangeText({
   className?: string
 }) {
   if (!text) return null
+  const flat = direction === null || direction === 0
+  const up = !flat && (direction as number) > 0
   return (
     <span
       className={cn(
-        'whitespace-nowrap font-mono text-[11px] tabular-nums',
-        direction === null || direction === 0 ? 'text-ink-muted' : direction > 0 ? 'text-ok' : 'text-danger',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-[3px] px-1.5 py-0.5 font-sans text-[11.5px] font-semibold tabular-nums',
+        flat ? 'bg-band text-ink-muted' : up ? 'bg-[#E8F3EC] text-ok' : 'bg-[#FBEDEA] text-danger',
         className,
       )}
     >
+      {!flat && <span aria-hidden className="text-[8px]">{up ? '▲' : '▼'}</span>}
       {text}
     </span>
   )

@@ -10,7 +10,7 @@ import { KEY_METRIC_RANKING, keyMetricFor, type KeyMetric } from '@/lib/metrics/
 import type { ReachBasis } from '@/lib/metrics/metric-model'
 import { accountTabLabel } from './account-tabs'
 import { useAccountKind } from './accounts-table'
-import { AnalyticsPanel, ChangeText, DASH, formatChange, formatSigned, PlatformLogo, SparkBars, useBarTip, useCompact, useMetricLabel } from './analytics-ui'
+import { AnalyticsPanel, ChangeText, DASH, formatChange, formatSigned, PlatformLogo, SparkBars, useBarTip, useCompact, useMetricLabel, METRIC_LABEL } from './analytics-ui'
 
 interface TrendCell {
   label: string
@@ -108,8 +108,8 @@ export function NetworkTrends({
             <span className="flex items-center gap-2 border-b border-rule p-4 md:w-[200px] md:shrink-0 md:border-b-0 md:border-r">
               <PlatformLogo platform={account.platform} size={16} />
               <span className="flex min-w-0 flex-col">
-                <span className="truncate font-sans text-[13.5px] text-ink">{kind(account)}</span>
-                <span className="truncate font-mono text-[10px] text-ink-muted">{accountTabLabel(account)}</span>
+                <span className="truncate font-sans text-[14px] font-semibold text-ink">{kind(account)}</span>
+                <span className="truncate font-sans text-[12px] text-ink-muted">{accountTabLabel(account)}</span>
               </span>
             </span>
             <span className="grid flex-1 grid-cols-1 sm:grid-cols-3">
@@ -120,7 +120,7 @@ export function NetworkTrends({
                 >
                   <span className="flex items-end justify-between gap-2">
                     <span className="flex flex-col gap-0.5">
-                      <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-muted">{c.label}</span>
+                      <span className={METRIC_LABEL}>{c.label}</span>
                       <span className="font-ibm-plex text-[22px] font-light leading-none text-ink tabular-nums">{c.value}</span>
                     </span>
                     <ChangeText text={formatChange(c.change)} direction={c.change} />
