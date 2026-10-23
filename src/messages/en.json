@@ -10464,11 +10464,7 @@
       "meta": "{platform} · connected",
       "eyebrow": "All set",
       "title": "Now go back to {client}",
-      "body": "{client} can draft and post to {handle} now. Ask it something like this:",
-      "tryLabel": "Try this in {client}",
-      "prompt": "Draft a {platform} post about what I'm working on this week, in the voice of my recent posts.",
-      "copy": "Copy",
-      "copied": "Copied",
+      "body": "{client} can draft and post to {handle} now.",
       "addAnother": "Add another account",
       "freeLeft": "{count, plural, one {# more free} other {# more free}}",
       "close": "You can close this tab.",
@@ -10520,6 +10516,17 @@
         "name": "Bluesky",
         "hint": "Your posts"
       }
+    },
+    "handoff": {
+      "openPost": "Write my first {platform} post in {client}",
+      "openConnect": "Connect my accounts from {client}",
+      "copy": "Copy the prompt for {client}",
+      "copied": "Copied. Paste it in {client}",
+      "connectHint": "Or let {client} walk you through it:",
+      "postPrompt": "Use Antwork to draft my first {platform} post for {handle}. Read my recent posts for the voice, and suggest an idea before you write it.",
+      "postPromptMedia": "Use Antwork to draft my first {platform} post for {handle}. Read my recent posts for the voice, suggest an idea, and ask me for the photo or video it needs.",
+      "postPromptVideo": "Use Antwork to draft my first {platform} post for {handle}. Read my recent posts for the voice, suggest an idea, and ask me for the video it needs.",
+      "connectPrompt": "Use Antwork to connect my social media accounts. Ask me which networks I post on, then give me the link to connect each one."
     }
   },
   "developersPage": {
