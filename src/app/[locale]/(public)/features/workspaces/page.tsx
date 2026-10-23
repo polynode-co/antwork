@@ -112,6 +112,14 @@ const CONTENT = {
         {
           "question": "Can I switch mid-conversation?",
           "answer": "Yes. Tell your assistant which workspace to use; it switches, says so, and re-reads what it needs."
+        },
+        {
+          "question": "Can my team work in a workspace too?",
+          "answer": "Yes. Invite them by email from Workspace settings. Members draft, schedule and publish on the workspace's accounts, from the app or their own AI."
+        },
+        {
+          "question": "Do members cost extra?",
+          "answer": "No. Members are free. The workspace owner pays for its connected accounts, as before, and is the only one who can remove someone."
         }
       ]
     },
@@ -199,6 +207,14 @@ const CONTENT = {
         {
           "question": "¿Puedo cambiar a media conversación?",
           "answer": "Sí. Dile a tu asistente qué espacio usar; cambia, te lo confirma y vuelve a leer lo que necesite."
+        },
+        {
+          "question": "¿Puede mi equipo trabajar en un espacio?",
+          "answer": "Sí. Invítalos por email desde los ajustes del espacio. Los miembros redactan, programan y publican en las cuentas del espacio, desde la app o con su propia IA."
+        },
+        {
+          "question": "¿Los miembros cuestan algo?",
+          "answer": "No. Los miembros son gratis. Quien es titular del espacio paga sus cuentas conectadas, como hasta ahora, y es quien puede quitar a alguien."
         }
       ]
     },

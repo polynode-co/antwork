@@ -512,7 +512,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'invite_member',
     group: 'workspaces',
     label: 'Invite someone to a workspace',
-    web: okNote('Behind the `team-members` flag.', 'POST /api/workspace/[workspaceId]/invites', MEMBERS_SECTION),
+    web: ok('POST /api/workspace/[workspaceId]/invites', MEMBERS_SECTION),
     mcp: absent(TEAM_REASON, TEAM_DECISION),
     api: absent(TEAM_REASON, TEAM_DECISION),
   },

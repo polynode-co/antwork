@@ -41,11 +41,9 @@ const INVITE_ERRORS = ['invalid_email', 'already_member', 'seats_full', 'rate_li
  * pays (`lib/workspaces/invites.ts`), so the owner is the only one who can
  * remove someone; anyone can invite, revoke an invite, or leave.
  *
- * Shown by `WorkspaceIdentityModal` when the rollout flag is on, or when the
- * workspace already has more than one member (a member must always be able to
- * see who else is here, and to leave).
+ * Part of `WorkspaceIdentityModal`, for every workspace.
  */
-export function WorkspaceMembersSection({ canInvite }: { canInvite: boolean }) {
+export function WorkspaceMembersSection() {
   const t = useTranslations('settings.workspace.members')
   const locale = useLocale()
   const router = useRouter()
@@ -225,7 +223,7 @@ export function WorkspaceMembersSection({ canInvite }: { canInvite: boolean }) {
             <button
               type="button"
               onClick={() => sendInvite(invite.email, true)}
-              disabled={!!busy || !canInvite}
+              disabled={!!busy}
               className="shrink-0 font-sans text-[12px] font-semibold text-ink-soft hover:text-ink disabled:opacity-50"
             >
               {t('resend')}
@@ -242,39 +240,37 @@ export function WorkspaceMembersSection({ canInvite }: { canInvite: boolean }) {
         ))}
       </ul>
 
-      {canInvite && (
-        <div className="flex items-center gap-2">
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            onKeyDown={(e) => {
-              // The section sits inside the settings form; Enter invites rather
-              // than saving the workspace.
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                void sendInvite(email)
-              }
-            }}
-            placeholder={t('invitePlaceholder')}
-            aria-label={t('invitePlaceholder')}
-            disabled={!!busy}
-            className="flex-1 min-w-0 px-[13px] py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink transition-colors disabled:opacity-50"
-          />
-          <button
-            type="button"
-            onClick={() => sendInvite(email)}
-            disabled={!!busy || !email.trim()}
-            className={cn(
-              'flex items-center gap-[7px] px-3.5 py-[9px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)]',
-              'font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50'
-            )}
-          >
-            {busy === 'invite' ? <Loader2 className="w-[13px] h-[13px] animate-spin" /> : <UserPlus className="w-[13px] h-[13px]" />}
-            {busy === 'invite' ? t('inviting') : t('inviteButton')}
-          </button>
-        </div>
-      )}
+      <div className="flex items-center gap-2">
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onKeyDown={(e) => {
+            // The section sits inside the settings form; Enter invites rather
+            // than saving the workspace.
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              void sendInvite(email)
+            }
+          }}
+          placeholder={t('invitePlaceholder')}
+          aria-label={t('invitePlaceholder')}
+          disabled={!!busy}
+          className="flex-1 min-w-0 px-[13px] py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink transition-colors disabled:opacity-50"
+        />
+        <button
+          type="button"
+          onClick={() => sendInvite(email)}
+          disabled={!!busy || !email.trim()}
+          className={cn(
+            'flex items-center gap-[7px] px-3.5 py-[9px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)]',
+            'font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50'
+          )}
+        >
+          {busy === 'invite' ? <Loader2 className="w-[13px] h-[13px] animate-spin" /> : <UserPlus className="w-[13px] h-[13px]" />}
+          {busy === 'invite' ? t('inviting') : t('inviteButton')}
+        </button>
+      </div>
 
       <AlertDialog open={!!confirm} onOpenChange={(open) => !busy && !open && setConfirm(null)}>
         <AlertDialogContent>
