@@ -1,23 +1,22 @@
 import type { ScheduledPost } from '@/types/database'
-import type { Pattern, Working } from '@/lib/home/insights'
+import type { Finding, FormatFinding } from '@/lib/metrics/analytics-overview'
 
 /**
  * The 7-day strip on Home: today and the six days after it, each with what
  * goes out (or went out) that day, and for empty days a tip from what has
  * worked. Pure, built from posts the page already holds.
  *
- * What's working used to be its own panel. Its advice is only useful at the
- * moment of deciding what to post, so it now sits on the empty days: a
- * best-weekday pattern on that weekday's empty slot, and the strongest
- * format pattern on the first other empty day. At most two tips, so the
- * strip stays a calendar and does not become a list of advice.
+ * The tips are two of "Do more of this" (`workspaceFindings`), the same
+ * findings the panel under the strip lists, placed where they are acted on:
+ * the best slot on that weekday's empty day, and the format finding on the
+ * first other empty day. At most two, so the strip stays a calendar. They
+ * came from a second engine (`findPatterns`) until 2026-10-23, which could
+ * call a different day "best" than the panel did.
  */
 
-export interface WeekTip {
-  pattern: Pattern
-  /** "best day" for a weekday pattern, otherwise "what works". */
-  type: 'bestDay' | 'works'
-}
+export type WeekTip =
+  | { type: 'bestDay'; weekday: number; bandKey: string; rate: number }
+  | { type: 'works'; finding: FormatFinding }
 
 export interface WeekDay {
   date: Date
@@ -40,10 +39,7 @@ function outAt(p: ScheduledPost): number {
   return at ? new Date(at).getTime() : NaN
 }
 
-/** Kinds that read as advice for one post. Time bands are left to the weekday. */
-const FORMAT_KINDS: ReadonlyArray<Pattern['kind']> = ['video', 'image', 'textOnly', 'short', 'long', 'number', 'question', 'noLink', 'link']
-
-export function buildWeek(posts: ReadonlyArray<ScheduledPost>, working: Working, now = Date.now()): WeekDay[] {
+export function buildWeek(posts: ReadonlyArray<ScheduledPost>, findings: ReadonlyArray<Finding>, now = Date.now()): WeekDay[] {
   const first = startOfDay(now).getTime()
   const days: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(first + i * DAY + 12 * 3_600_000)
@@ -63,19 +59,16 @@ export function buildWeek(posts: ReadonlyArray<ScheduledPost>, working: Working,
   }
   for (const d of days) d.posts.sort((a, b) => outAt(a) - outAt(b))
 
-  if (working.state !== 'patterns') return days
   const empty = days.filter((d) => d.posts.length === 0)
-  const weekday = working.patterns.find((p) => p.kind === 'weekday')
-  if (weekday) {
-    const slot = empty.find((d) => d.date.getDay() === weekday.value)
-    if (slot) slot.tip = { pattern: weekday, type: 'bestDay' }
+  const slot = findings.flatMap((f) => (f.kind === 'insight' && f.insight.kind === 'bestSlot' ? [f.insight] : []))[0]
+  if (slot) {
+    const day = empty.find((d) => d.date.getDay() === slot.weekday)
+    if (day) day.tip = { type: 'bestDay', weekday: slot.weekday, bandKey: slot.bandKey, rate: slot.rate }
   }
-  const format = working.patterns
-    .filter((p) => FORMAT_KINDS.includes(p.kind))
-    .sort((a, b) => b.lift - a.lift)[0]
+  const format = findings.flatMap((f) => (f.kind === 'format' ? [f.finding] : []))[0]
   if (format) {
-    const slot = empty.find((d) => d.tip === null)
-    if (slot) slot.tip = { pattern: format, type: 'works' }
+    const day = empty.find((d) => d.tip === null)
+    if (day) day.tip = { type: 'works', finding: format }
   }
   return days
 }

@@ -1,4 +1,4 @@
-import { buildPulse, findPatterns, postPerformance, MIN_RATED } from '@/lib/home/insights'
+import { buildPulse, postPerformance } from '@/lib/home/insights'
 import type { ScheduledPost } from '@/types/database'
 
 const NOW = new Date('2026-10-09T08:00:00').getTime()
@@ -49,30 +49,5 @@ describe('buildPulse', () => {
     expect(pulse.posts).toMatchObject({ value: 2, previous: 1 })
     expect(pulse.daysPosted.value).toBe(2)
     expect(pulse.reached.series.reduce((a, b) => a + b, 0)).toBe(400)
-  })
-})
-
-describe('findPatterns', () => {
-  it('says learning below the evidence floor', () => {
-    const w = findPatterns(postPerformance([published(1, 9, 100, 5)]), NOW)
-    expect(w).toEqual({ state: 'learning', rated: 1, needed: MIN_RATED - 1 })
-  })
-
-  it('finds an evening window that clearly outperforms', () => {
-    const posts = [
-      ...Array.from({ length: 6 }, (_, i) => published(i + 1, 18, 100, 10)),
-      ...Array.from({ length: 6 }, (_, i) => published(i + 10, 9, 100, 2)),
-    ]
-    const w = findPatterns(postPerformance(posts), NOW)
-    expect(w.state).toBe('patterns')
-    if (w.state !== 'patterns') return
-    const time = w.patterns.find(p => p.kind === 'timeBand')
-    expect(time?.value).toBe(16)
-    expect(time?.lift).toBeCloseTo(5)
-  })
-
-  it('stays quiet when nothing differs', () => {
-    const posts = Array.from({ length: 12 }, (_, i) => published(i + 1, i % 2 ? 9 : 18, 100, 5))
-    expect(findPatterns(postPerformance(posts), NOW).state).toBe('none')
   })
 })

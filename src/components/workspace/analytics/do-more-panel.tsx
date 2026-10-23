@@ -20,10 +20,16 @@ const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 export function DoMorePanel({
   findings,
   workspaceId,
+  layout = 'column',
+  note,
   className,
 }: {
   findings: Finding[]
   workspaceId: string
+  /** `row`: the findings side by side, for a full-width band (Home). */
+  layout?: 'column' | 'row'
+  /** Replaces the panel's sub line. */
+  note?: string
   className?: string
 }) {
   const t = useTranslations('analytics.v2.next')
@@ -104,15 +110,22 @@ export function DoMorePanel({
   }
 
   return (
-    <AnalyticsPanel title={t('title')} note={t('sub')} className={className}>
+    <AnalyticsPanel title={t('title')} note={note ?? t('sub')} className={className}>
       {findings.length === 0 ? (
         <p className="flex-1 px-[18px] py-6 font-sans text-[13px] leading-[1.55] text-ink-muted">{t('empty')}</p>
       ) : (
-        <ol className="flex flex-1 flex-col">
+        <ol className={layout === 'row' ? 'grid flex-1 grid-cols-1 md:grid-cols-3' : 'flex flex-1 flex-col'}>
           {findings.map((finding, i) => {
             const { title, body, cta, href } = describe(finding)
             return (
-              <li key={i} className="flex flex-col gap-1.5 border-b border-rule px-[18px] py-4 last:border-b-0">
+              <li
+                key={i}
+                className={
+                  layout === 'row'
+                    ? 'flex flex-col gap-1.5 border-b border-rule px-[18px] py-4 last:border-b-0 md:border-b-0 md:border-r md:last:border-r-0'
+                    : 'flex flex-col gap-1.5 border-b border-rule px-[18px] py-4 last:border-b-0'
+                }
+              >
                 <div className="flex items-baseline gap-2">
                   <span className="font-mono text-[10.5px] text-flame tabular-nums">{String(i + 1).padStart(2, '0')}</span>
                   <p className="font-sans text-[14px] font-semibold text-ink">{title}</p>

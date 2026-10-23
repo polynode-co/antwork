@@ -27,7 +27,10 @@ import { PageHeader, PageShell } from '@/components/ui/app-page'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { raisedClass } from '@/components/ui/raised-button'
 import { buildNeeds, type Need } from '@/lib/home/overview'
-import { buildPulse, findPatterns, postPerformance } from '@/lib/home/insights'
+import { buildPulse, postPerformance } from '@/lib/home/insights'
+import { assemblePerformance, previousWindowStart } from '@/lib/metrics/performance-core'
+import { workspaceFindings } from '@/lib/metrics/do-more'
+import { DoMorePanel } from '@/components/workspace/analytics/do-more-panel'
 import { buildWeek } from '@/lib/home/week'
 import { PulseSection, type PulseRange } from '@/components/home/insights-panels'
 import { WeekStrip } from '@/components/home/week-strip'
@@ -50,6 +53,9 @@ import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
  *   steps, failures and broken connections all land here, so nothing on Home is dismissed with an X.
  * - This week: what goes out over the next seven days, and the empty days (with
  *   what has worked as tips).
+ * - Do more of this: what to repeat, each with a draft to start from. Moved
+ *   here from Analytics (Iker, 2026-10-23): it is advice for the next post,
+ *   and this is where the next post is decided.
  * - Pulse: is it working.
  *
  * Accounts and per-account detail live in Connections and Analytics. Built
@@ -78,6 +84,7 @@ export default function WorkspaceHomePage() {
   // AI and an account connected, nothing drafted: the next step is asking the
   // AI for a first post, so the item opens it with that prompt in the chat.
   const tNeeds = useTranslations('home.needs')
+  const tNext = useTranslations('analytics.v2.next')
   const tHandoff = useTranslations('firstAccount.handoff')
   const promptAccount = clients?.length
     ? firstPromptAccount({
@@ -111,8 +118,27 @@ export default function WorkspaceHomePage() {
   const [range, setRange] = React.useState<PulseRange>(30)
   const perf = React.useMemo(() => postPerformance(scheduledPosts), [scheduledPosts])
   const pulse = buildPulse(perf, range, now)
-  const working = findPatterns(perf, now)
-  const week = buildWeek(scheduledPosts, working, now)
+  // "Do more of this", from the analytics page's own engine over the last 30
+  // days (and the 30 before, for its trend), built from the posts this page
+  // already holds: one set of findings for the panel and the week's tips, and
+  // still no extra read to open Home.
+  const findings = React.useMemo(() => {
+    // The analytics page's default window to the day: 30 days ending today,
+    // cut at UTC midnight like `parsePerformanceRange`, so both pages state
+    // the same numbers.
+    const to = new Date(now)
+    to.setUTCHours(23, 59, 59, 999)
+    const from = new Date(now - 29 * 86_400_000)
+    from.setUTCHours(0, 0, 0, 0)
+    const since = previousWindowStart(from, to).getTime()
+    const published = scheduledPosts.filter((p) => {
+      if (p.status !== 'published' || p.deletedAt || !p.publishedAt) return false
+      const at = new Date(p.publishedAt).getTime()
+      return at >= since && at <= to.getTime()
+    })
+    return workspaceFindings(assemblePerformance(published, socialAccounts, { from, to, compare: true }))
+  }, [scheduledPosts, socialAccounts, now])
+  const week = buildWeek(scheduledPosts, findings, now)
   const needs = buildNeeds(socialAccounts, scheduledPosts, now, {
     aiSettled,
     emptyWeek: false,
@@ -160,6 +186,10 @@ export default function WorkspaceHomePage() {
           {needs.length > 0 && <NeedsPanel needs={needs} base={base} firstPost={firstPost} />}
 
           <WeekStrip days={week} accounts={socialAccounts} base={base} locale={locale} />
+
+          {socialAccounts.length > 0 && (
+            <DoMorePanel findings={findings} workspaceId={workspaceId} layout="row" note={tNext('subHome')} />
+          )}
 
           {socialAccounts.length > 0 && (
             <PulseSection pulse={pulse} range={range} onRange={setRange} base={base} locale={locale} />
