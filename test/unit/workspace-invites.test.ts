@@ -174,6 +174,17 @@ describe('acceptInvite', () => {
     expect(await acceptInvite({ token: created.token, uid: 'member', email: 'guest@acme.com' })).toEqual({ ok: false, code: 'invalid' })
   })
 
+  it('spends any other invite still pending for the same person once they are in', async () => {
+    const first = await invite()
+    if (!first.ok) throw new Error(first.code)
+    // A second invite for the same address, e.g. sent by someone else before
+    // the first was accepted.
+    store.workspace_invites['dup'] = { ...store.workspace_invites[first.inviteId], tokenHash: 'other' }
+    await acceptInvite({ token: first.token, uid: 'guest', email: 'guest@acme.com' })
+    expect(store.workspace_invites['dup'].status).toBe('revoked')
+    expect((await listMembers('ws', 'owner'))?.invites).toEqual([])
+  })
+
   it('refuses an expired, revoked or unknown token', async () => {
     const created = await invite()
     if (!created.ok) throw new Error(created.code)

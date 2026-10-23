@@ -7,6 +7,7 @@ import { createInvite, revokeInvite } from '@/lib/workspaces/invites';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { teamMembersEnabled } from '@/lib/workspaces/team-flag';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const authResult = await verifyAuthOrRespond(request);
     if (authResult instanceof NextResponse) return authResult;
     userId = authResult.userId;
+
+    // Behind the rollout flag until it is on for everyone.
+    if (!(await teamMembersEnabled(userId))) {
+      return NextResponse.json({ error: 'not_available', code: 'not_available' }, { status: 403 });
+    }
 
     const body = (await request.json().catch(() => {
       // error-reporting: log-only — a malformed body reads as empty and is refused below

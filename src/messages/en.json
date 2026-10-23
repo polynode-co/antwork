@@ -148,7 +148,8 @@
     "account": "Account",
     "apiKeys": "API keys",
     "more": "More",
-    "switchOrSettings": "Switch workspace or open its settings"
+    "switchOrSettings": "Switch workspace or open its settings",
+    "sharedWorkspace": "Shared"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -2662,7 +2663,41 @@
       "deleteShort": "Delete",
       "tagLinksLabel": "Tag my links so I can see where clicks come from",
       "tagLinksHelp": "Adds utm_source and utm_medium to links on your own site when a post publishes. Other sites are never touched, and a post too long to tag publishes unchanged.",
-      "tagLinksNeedsWebsite": "Add your website above first — without it there is no way to tell which links are yours."
+      "tagLinksNeedsWebsite": "Add your website above first — without it there is no way to tell which links are yours.",
+      "members": {
+        "heading": "Members",
+        "helpOwner": "Invite people to draft, schedule and publish here. Members are free; you pay for the workspace's accounts as you do now.",
+        "helpMember": "{owner} owns this workspace and pays for its accounts. Being a member is free.",
+        "you": "You",
+        "owner": "Owner",
+        "invited": "Invited",
+        "invitePlaceholder": "name@company.com",
+        "inviteButton": "Invite",
+        "inviting": "Sending…",
+        "inviteSent": "Invite sent to {email}.",
+        "resend": "Resend",
+        "resent": "Invite sent again to {email}.",
+        "revoke": "Revoke",
+        "revoked": "Invite revoked.",
+        "remove": "Remove",
+        "leave": "Leave",
+        "cancel": "Cancel",
+        "removeTitle": "Remove {name}?",
+        "removeBody": "They lose access to this workspace straight away. Accounts they connected stay connected, billed to you as before.",
+        "leaveTitle": "Leave {workspace}?",
+        "leaveBody": "You lose access straight away. Someone in the workspace can invite you again.",
+        "removed": "{name} was removed.",
+        "left": "You left {workspace}.",
+        "loadError": "Could not load the members.",
+        "errors": {
+          "invalid_email": "That doesn't look like an email address.",
+          "already_member": "They are already a member.",
+          "seats_full": "This workspace has reached 10 members and invites.",
+          "rate_limited": "Too many invites just now. Try again in a few minutes.",
+          "email_failed": "The invite email could not be sent. Try again.",
+          "generic": "Something went wrong. Try again."
+        }
+      }
     },
     "account": {
       "title": "Account Settings",
@@ -10603,5 +10638,19 @@
         "connection_failed": "Couldn't reach Bluesky. Try again in a moment."
       }
     }
+  },
+  "invite": {
+    "title": "Join a workspace",
+    "joining": "Joining the workspace…",
+    "wrongEmailTitle": "This invite is for another email",
+    "wrongEmailBody": "It was sent to {email}. Sign out and sign in with that address to accept it.",
+    "signOut": "Sign out",
+    "expiredTitle": "This invite has expired",
+    "expiredBody": "Invites last 7 days. Ask the person who invited you to send a new one.",
+    "invalidTitle": "This invite is no longer valid",
+    "invalidBody": "It was revoked or already used. Ask the person who invited you to send a new one.",
+    "errorTitle": "Something went wrong",
+    "errorBody": "We could not accept the invite. Reload the page to try again.",
+    "goHome": "Go to Antwork"
   }
 }

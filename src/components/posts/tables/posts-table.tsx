@@ -59,6 +59,7 @@ import {
 } from '../shared/post-groups'
 import { PlatformAvatar } from './platform-avatar'
 import { COLUMN_HEAD, GROUP_LABEL } from '@/components/ui/text-styles'
+import { useWorkspaceMemberNames } from '@/hooks/use-workspace-member-names'
 
 export type PostRow = PostPlatformRow & {
   platformAccounts: Array<{ platform: string; account: SocialAccount | null }>
@@ -481,13 +482,16 @@ function CampaignRow({ cluster, ...handlers }: RowHandlers & { cluster: PostClus
 function MadeBy({ post, compact }: { post: ScheduledPost; compact?: boolean }) {
   const t = useTranslations('posts.madeBy')
   const via = madeByOf(post)
+  // In a shared workspace, also who: the member who wrote it.
+  const names = useWorkspaceMemberNames()
+  const author = names && post.createdBy ? names[post.createdBy] : undefined
   if (!via) {
     return compact ? null : (
       <span className="font-mono text-[11px] text-[#C9C2B7]" aria-hidden>—</span>
     )
   }
   const Icon = via === 'agent' ? Bot : via === 'api' ? Code2 : Monitor
-  return (
+  const line = (
     <span
       className={cn(
         'inline-flex items-center gap-1.5 whitespace-nowrap',
@@ -499,7 +503,17 @@ function MadeBy({ post, compact }: { post: ScheduledPost; compact?: boolean }) {
         aria-hidden
       />
       {t(via)}
+      {author && compact && <span className="truncate"> · {author}</span>}
     </span>
+  )
+  // The column is narrow, so the member's name goes on its own line.
+  return author && !compact ? (
+    <span className="flex flex-col min-w-0">
+      {line}
+      <span className="font-sans text-[12px] text-ink-muted truncate">{author}</span>
+    </span>
+  ) : (
+    line
   )
 }
 

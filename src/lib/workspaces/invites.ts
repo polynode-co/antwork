@@ -158,7 +158,7 @@ export async function acceptInvite(input: {
   if (found.empty) return { ok: false, code: 'invalid' };
   const inviteRef = found.docs[0].ref;
 
-  return db.runTransaction(async (tx) => {
+  const result = await db.runTransaction(async (tx): Promise<AcceptInviteResult> => {
     const inviteSnap = await tx.get(inviteRef);
     const invite = inviteSnap.data() as InviteRecord | undefined;
     if (!invite || invite.status === 'revoked') return { ok: false, code: 'invalid' } as const;
@@ -192,6 +192,22 @@ export async function acceptInvite(input: {
     }
     return { ok: true, workspaceId: invite.workspaceId, alreadyMember } as const;
   });
+
+  // Any other invite still pending for the same person is spent now: they are
+  // in. Left alone it would sit in the Members list as "Invited" beside them.
+  if (result.ok && input.email) {
+    const others = await db
+      .collection(INVITES)
+      .where('workspaceId', '==', result.workspaceId)
+      .where('email', '==', input.email.toLowerCase())
+      .get();
+    await Promise.all(
+      others.docs
+        .filter((d) => d.id !== inviteRef.id && d.get('status') === 'pending')
+        .map((d) => d.ref.update({ status: 'revoked' }))
+    );
+  }
+  return result;
 }
 
 /** Revoke a pending invite. Any member may: they are the people who send them. */

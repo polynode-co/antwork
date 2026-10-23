@@ -148,7 +148,8 @@
     "account": "Cuenta",
     "apiKeys": "Claves de API",
     "more": "Más",
-    "switchOrSettings": "Cambia de espacio o abre sus ajustes"
+    "switchOrSettings": "Cambia de espacio o abre sus ajustes",
+    "sharedWorkspace": "Compartido"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -2662,7 +2663,41 @@
       "deleteShort": "Eliminar",
       "tagLinksLabel": "Etiqueta mis enlaces para ver de dónde vienen los clics",
       "tagLinksHelp": "Añade utm_source y utm_medium a los enlaces de tu propio sitio al publicar. Nunca toca otros sitios, y un post demasiado largo para etiquetar se publica sin cambios.",
-      "tagLinksNeedsWebsite": "Añade tu web arriba primero — sin ella no hay forma de saber qué enlaces son tuyos."
+      "tagLinksNeedsWebsite": "Añade tu web arriba primero — sin ella no hay forma de saber qué enlaces son tuyos.",
+      "members": {
+        "heading": "Miembros",
+        "helpOwner": "Invita a otras personas a redactar, programar y publicar aquí. Los miembros son gratis; tú pagas las cuentas del espacio de trabajo como hasta ahora.",
+        "helpMember": "{owner} es titular de este espacio de trabajo y paga sus cuentas. Ser miembro es gratis.",
+        "you": "Tú",
+        "owner": "Titular",
+        "invited": "Invitación",
+        "invitePlaceholder": "nombre@empresa.com",
+        "inviteButton": "Invitar",
+        "inviting": "Enviando…",
+        "inviteSent": "Invitación enviada a {email}.",
+        "resend": "Reenviar",
+        "resent": "Invitación reenviada a {email}.",
+        "revoke": "Revocar",
+        "revoked": "Invitación revocada.",
+        "remove": "Quitar",
+        "leave": "Salir",
+        "cancel": "Cancelar",
+        "removeTitle": "¿Quitar a {name}?",
+        "removeBody": "Pierde el acceso a este espacio de trabajo al momento. Las cuentas que conectó siguen conectadas y se te siguen cobrando a ti.",
+        "leaveTitle": "¿Salir de {workspace}?",
+        "leaveBody": "Pierdes el acceso al momento. Alguien del espacio de trabajo puede volver a invitarte.",
+        "removed": "Se ha quitado a {name}.",
+        "left": "Has salido de {workspace}.",
+        "loadError": "No se han podido cargar los miembros.",
+        "errors": {
+          "invalid_email": "Eso no parece una dirección de email.",
+          "already_member": "Ya es miembro.",
+          "seats_full": "Este espacio de trabajo ha llegado a 10 miembros e invitaciones.",
+          "rate_limited": "Demasiadas invitaciones ahora mismo. Inténtalo de nuevo en unos minutos.",
+          "email_failed": "No se ha podido enviar el email de invitación. Inténtalo de nuevo.",
+          "generic": "Algo ha fallado. Inténtalo de nuevo."
+        }
+      }
     },
     "account": {
       "title": "Configuración de Cuenta",
@@ -10603,5 +10638,19 @@
         "connection_failed": "No se pudo contactar con Bluesky. Inténtalo de nuevo en un momento."
       }
     }
+  },
+  "invite": {
+    "title": "Únete a un espacio de trabajo",
+    "joining": "Uniéndote al espacio de trabajo…",
+    "wrongEmailTitle": "Esta invitación es para otro email",
+    "wrongEmailBody": "Se envió a {email}. Cierra sesión e inicia sesión con esa dirección para aceptarla.",
+    "signOut": "Cerrar sesión",
+    "expiredTitle": "Esta invitación ha caducado",
+    "expiredBody": "Las invitaciones duran 7 días. Pide a quien te invitó que te envíe otra.",
+    "invalidTitle": "Esta invitación ya no es válida",
+    "invalidBody": "Se revocó o ya se usó. Pide a quien te invitó que te envíe otra.",
+    "errorTitle": "Algo ha fallado",
+    "errorBody": "No hemos podido aceptar la invitación. Recarga la página para intentarlo de nuevo.",
+    "goHome": "Ir a Antwork"
   }
 }

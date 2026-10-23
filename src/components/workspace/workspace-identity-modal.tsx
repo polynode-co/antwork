@@ -28,6 +28,8 @@ import { auth } from '@/lib/firebase'
 import { resolveLocalZone, timezoneOptions, zoneLabel } from '@/lib/timezones'
 import { cn } from '@/lib/utils'
 import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit'
+import { WorkspaceMembersSection } from '@/components/workspace/workspace-members-section'
+import { useTeamMembersEnabled } from '@/hooks/use-team-members-enabled'
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024
 const ALLOWED_LOGO_MIME = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/gif', 'image/webp']
@@ -128,6 +130,11 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const isOwner = !!(user?.uid && currentWorkspace?.ownerId === user.uid)
+  // Inviting is behind the rollout flag. A workspace that already has members
+  // shows the list regardless, so a member can always see who else is here
+  // and leave.
+  const teamEnabled = useTeamMembersEnabled()
+  const showMembers = teamEnabled || (currentWorkspace?.members?.length ?? 0) > 1
 
   // An account must always keep one workspace. Deleting the last one soft-
   // deletes everything in it and then lands the user in a brand-new empty
@@ -616,6 +623,13 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                 {t('timezoneHelp')}
               </p>
             </div>
+
+            {showMembers && open && (
+              <>
+                <div className="h-px w-full bg-rule" />
+                <WorkspaceMembersSection canInvite={teamEnabled} />
+              </>
+            )}
 
             <div className="h-px w-full bg-rule" />
 

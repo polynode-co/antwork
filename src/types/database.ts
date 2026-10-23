@@ -117,9 +117,11 @@ export interface Workspace {
    */
   brandVersion?: number;
   ownerId: string; // User ID who owns this workspace
-  // Read by every Firestore rule and workspace query. There is no way to
-  // invite anyone, so it holds exactly one id: the owner's.
+  // Read by every Firestore rule and workspace query. The owner, plus anyone
+  // who accepted an invite (`lib/workspaces/invites.ts`).
   members: string[];
+  /** When each invited member joined, keyed by uid. Absent for the owner. */
+  memberJoinedAt?: Record<string, Date>;
   createdAt: Date;
   updatedAt: Date;
   // Soft-delete fields

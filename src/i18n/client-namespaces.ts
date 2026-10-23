@@ -94,6 +94,7 @@ export const INTL_SCOPES = {
     'firstAccount',
     'firstRun',
     'home',
+    'invite',
     'media',
     'mediaSelection',
     'navigation',

@@ -167,7 +167,7 @@ function WorkspaceSwitcher({
   const router = useRouter()
   const pathname = useSafePathname()
   const t = useTranslations("navigation")
-  const { userProfile } = useAuth()
+  const { user, userProfile } = useAuth()
   const { currentWorkspace, workspaces, setCurrentWorkspace } = useWorkspace()
 
   const ordered = React.useMemo(() => {
@@ -227,7 +227,13 @@ function WorkspaceSwitcher({
               {/* Shown at zero too, unlike the nav badges. This list is a
                   choice between workspaces, and "nothing is connected here"
                   is the most useful thing a row can say about one. */}
-              {accountCounts && (
+              {/* A workspace someone else owns says so instead: its accounts
+                  are theirs, so the count (of accounts you pay for) reads 0. */}
+              {user && ws.ownerId !== user.uid ? (
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8C857D] shrink-0">
+                  {t("sharedWorkspace")}
+                </span>
+              ) : accountCounts && (
                 <span className="font-mono text-[11px] text-[#8C857D] shrink-0 tabular-nums">
                   {accountCounts[ws.id] ?? 0}
                 </span>
