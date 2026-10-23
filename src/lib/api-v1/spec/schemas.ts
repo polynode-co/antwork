@@ -357,6 +357,8 @@ export const schemas: { [name: string]: JsonSchema } = {
       website: { type: ['string', 'null'] },
       logoUrl: { type: ['string', 'null'] },
       timezone: { type: ['string', 'null'] },
+      preferredTimes: { type: 'array', items: { type: 'string', pattern: '^\\d{2}:\\d{2}$' }, description: 'Preferred posting times, HH:MM in `timezone`.' },
+      tagOutboundLinks: { type: 'boolean', description: "UTM tags on links to the workspace's own website when a post publishes." },
       brandVersion: { type: 'integer', description: 'Bumped when the identity or settings change.' },
       createdAt: isoDate,
       updatedAt: isoDate,

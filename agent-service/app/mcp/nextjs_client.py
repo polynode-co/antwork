@@ -401,3 +401,18 @@ def engagement_history(
     if post_id:
         body["postId"] = post_id
     return _call(url, body, timeout=30)
+
+
+def update_workspace(workspace_id: str, *, actor_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+    """MCP `update_workspace`, written by Next.js.
+
+    `editWorkspace` in `src/lib/workspaces/update-workspace.ts`, the function
+    the web app's identity modal and `PATCH /api/v1/workspaces/{id}` call: the
+    same rules, the same `brandVersion` bump. *fields* uses the route's names
+    (`name`, `website`, `logoUrl`, `timezone`, `preferredTimes`,
+    `tagOutboundLinks`); only the fields passed change. Answers
+    `{updatedFields, workspace}`; a field the rules refuse raises
+    `InternalRefusal` with its code (`invalid_name`, `invalid_website`, …).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/update-workspace"
+    return _call(url, {"actorId": actor_id, **fields}, timeout=20)

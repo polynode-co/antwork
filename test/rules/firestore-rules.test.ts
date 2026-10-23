@@ -243,11 +243,34 @@ describe('users', () => {
 });
 
 describe('workspaces', () => {
-  it('lets a member read and write', async () => {
+  it('lets a member read', async () => {
     await assertSucceeds(getDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`)));
-    await assertSucceeds(
-      updateDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`), { name: 'Renamed' })
-    );
+  });
+
+  // Every edit goes through PATCH /api/workspace/[id] (`editWorkspace`), the
+  // function MCP and the REST API use, so the browser writes nothing here.
+  it('denies a member writing the identity or settings from the client', async () => {
+    for (const patch of [
+      { name: 'Renamed' },
+      { website: 'https://example.com' },
+      { logoUrl: '' },
+      { 'settings.defaultPostingSchedule.timezone': 'Europe/Madrid' },
+      { 'settings.defaultPostingSchedule.preferredTimes': ['09:00'] },
+      { 'settings.tagOutboundLinks': true },
+      { settings: { tagOutboundLinks: true } },
+    ]) {
+      await assertFails(updateDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`), patch));
+      await assertFails(updateDoc(doc(asUser(env, OWNER), `workspaces/${WS}`), patch));
+    }
+  });
+
+  it('denies a member rewriting ownership or membership', async () => {
+    await assertFails(updateDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`), { ownerId: MEMBER }));
+    await assertFails(updateDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`), { members: [MEMBER] }));
+  });
+
+  it('denies deleting a workspace from the client, even the owner', async () => {
+    await assertFails(deleteDoc(doc(asUser(env, OWNER), `workspaces/${WS}`)));
   });
 
   it('denies a non-member reading or writing', async () => {

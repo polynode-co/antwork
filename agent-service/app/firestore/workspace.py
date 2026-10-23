@@ -42,6 +42,16 @@ def update_workspace(workspace_id: str, updates: dict[str, Any]) -> None:
     _cache.pop(f"workspace:{workspace_id}", None)
 
 
+def forget_workspace(workspace_id: str) -> None:
+    """Drop this instance's cached copy of a workspace written elsewhere.
+
+    `update_workspace` drops it itself; a write that went through Next.js
+    (`WORKSPACE_WRITES_VIA_NEXT`) calls this so the next `get_workspace` here
+    reads the saved document, not the one from before the edit.
+    """
+    _cache.pop(f"workspace:{workspace_id}", None)
+
+
 def bump_connections_modified_at(workspace_id: str) -> None:
     """Set `connectionsModifiedAt` to now on a workspace doc.
 

@@ -168,6 +168,10 @@ export interface PublicWorkspace {
   logoUrl: string | null;
   /** The posting timezone set in the workspace, when there is one. */
   timezone: string | null;
+  /** Preferred posting times, `HH:MM` in `timezone`. */
+  preferredTimes: string[];
+  /** Whether links to the workspace's own website get UTM tags when a post publishes. */
+  tagOutboundLinks: boolean;
   /**
    * Bumped whenever the identity (name, website, logo) or settings change, so
    * a caller caching them knows when to refresh.
@@ -187,6 +191,10 @@ export function serializeWorkspace(id: string, data: Record<string, unknown>): P
     website: typeof data.website === 'string' && data.website ? data.website : null,
     logoUrl: typeof data.logoUrl === 'string' && data.logoUrl ? data.logoUrl : null,
     timezone: typeof schedule.timezone === 'string' && schedule.timezone ? schedule.timezone : null,
+    preferredTimes: Array.isArray(schedule.preferredTimes)
+      ? schedule.preferredTimes.filter((t): t is string => typeof t === 'string')
+      : [],
+    tagOutboundLinks: settings.tagOutboundLinks === true,
     brandVersion: typeof data.brandVersion === 'number' ? data.brandVersion : 0,
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),

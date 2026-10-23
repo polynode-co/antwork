@@ -59,6 +59,7 @@ from app.firestore.social_accounts import (
     workspace_has_active_social_account,
 )
 from app.firestore.workspace import (
+    forget_workspace,
     get_connections_modified_at,
     get_workspace,
     get_workspace_daily_metrics,
@@ -6123,6 +6124,60 @@ async def _fetch_recent_posts_for_platforms(
 # ---------------------------------------------------------------------------
 
 
+# `update_workspace` writes through the Next.js `update-workspace` route
+# (`editWorkspace` in `src/lib/workspaces/update-workspace.ts`), the function the
+# web app's identity modal and `PATCH /api/v1/workspaces/{id}` call, instead of
+# validating and writing here. Ships OFF; flip once the route is live on prd.
+WORKSPACE_WRITES_VIA_NEXT = False
+
+
+def _workspace_edit_refusal(payload: dict[str, Any]) -> dict[str, Any]:
+    """The route's refusal, in the sentences `update_workspace` has always used."""
+    code = payload.get("error")
+    value = payload.get("value")
+    if code == "invalid_name":
+        if payload.get("reason") == "empty":
+            return {"error": "Workspace name cannot be empty."}
+        return {"error": "Workspace name must be 60 characters or fewer."}
+    if code == "invalid_website":
+        return {"error": "website must be an https:// URL (or empty to clear it)."}
+    if code == "invalid_logo_url":
+        return {"error": "logo_url must be an https:// URL (or empty to clear it)."}
+    if code == "invalid_preferred_times":
+        return {"error": f"Invalid time format '{value}'. Use HH:MM (e.g. '09:00')."}
+    if code == "invalid_timezone":
+        return {"error": f"Unknown timezone '{value}'. Use an IANA name, e.g. 'Europe/Madrid'."}
+    if code == "no_fields":
+        return {"error": "No fields to update. Provide at least one parameter."}
+    return {"error": payload.get("message") or "Failed to update the workspace."}
+
+
+async def _update_workspace_via_next(wid: str, fields: dict[str, Any]) -> dict[str, Any]:
+    try:
+        saved = await asyncio.to_thread(
+            nextjs_client.update_workspace, wid, actor_id=get_user_id(), fields=fields
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a field the rules refuse; the model is told which.
+        return _workspace_edit_refusal(refusal.payload)
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP update_workspace] route failed for workspace %s: %s", wid, e)
+        return {"error": "Failed to update the workspace."}
+    except Exception:
+        logger.exception("[MCP update_workspace] failed for workspace %s", wid)
+        return {"error": "Failed to update the workspace."}
+    forget_workspace(wid)
+    result: dict[str, Any] = {
+        "success": True,
+        "workspaceId": wid,
+        "updatedFields": saved.get("updatedFields") or [],
+    }
+    if saved.get("workspace"):
+        result["workspace"] = saved["workspace"]
+    return await _stamp_connections(result, wid)
+
+
 @mcp.tool(name="update_workspace", annotations=_annot("Update workspace", destructive=True))
 @requires("write")
 async def update_workspace_tool(
@@ -6157,6 +6212,21 @@ async def update_workspace_tool(
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+
+    if WORKSPACE_WRITES_VIA_NEXT:
+        fields = {
+            key: value
+            for key, value in (
+                ("name", name),
+                ("website", website),
+                ("logoUrl", logo_url),
+                ("timezone", timezone),
+                ("preferredTimes", preferred_times),
+                ("tagOutboundLinks", tag_outbound_links),
+            )
+            if value is not None
+        }
+        return await _update_workspace_via_next(wid, fields)
 
     updates: dict[str, Any] = {}
     updated_fields: list[str] = []

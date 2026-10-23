@@ -204,7 +204,7 @@ describe('PATCH /api/v1/workspaces/{id}', () => {
 
   it.each([
     [{}, 'invalid_body'],
-    [{ timezone: 'Europe/Madrid' }, 'invalid_body'],
+    [{ ownerId: 'user-2' }, 'invalid_body'],
     [{ name: '' }, 'invalid_name'],
     [{ website: 'ftp://a.io' }, 'invalid_website'],
     [{ logoUrl: 'https://localhost/x.png' }, 'invalid_logo_url'],

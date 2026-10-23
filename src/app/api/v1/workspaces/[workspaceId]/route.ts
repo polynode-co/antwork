@@ -1,23 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb } from '@/lib/firebase-admin';
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { serializeWorkspace } from '@/lib/api-v1/serialize';
-import { updateWorkspace, validateIdentity } from '@/lib/workspaces/update-workspace';
-
-const IDENTITY_FIELDS = ['name', 'website', 'logoUrl'] as const;
+import { editWorkspace, WORKSPACE_EDIT_FIELDS } from '@/lib/workspaces/update-workspace';
 
 /**
- * `PATCH /api/v1/workspaces/{id}` — the workspace's identity: `name`,
- * `website`, `logoUrl`. Only the fields sent change; `""` or `null` clears a
- * website or logo.
+ * `PATCH /api/v1/workspaces/{id}` — the workspace's identity (`name`,
+ * `website`, `logoUrl`) and settings (`timezone`, `preferredTimes`,
+ * `tagOutboundLinks`). Only the fields sent change; `""` or `null` clears a
+ * website or logo, `""` clears the timezone.
  *
- * MCP `update_workspace`'s rules (`validateIdentity`) and its write
- * (`updateWorkspace`, which bumps `brandVersion` like every identity edit), so
- * a name the connector refuses is refused here too. Settings (timezone,
- * preferred times, link tagging) are not on this endpoint yet.
+ * `editWorkspace`, the function the web app and MCP `update_workspace` call:
+ * the same rules, and the same write (which bumps `brandVersion`), so an edit
+ * the connector refuses is refused here too.
  *
  * Deleting a workspace is not on the API at all: it cancels every scheduled
  * post in it, and stays a deliberate step in the web app.
@@ -48,22 +45,20 @@ export async function PATCH(
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return apiError(400, 'invalid_request_error', 'invalid_body', 'Body must be a JSON object.', undefined, headers);
     }
-    const unknown = Object.keys(body).find((k) => !(IDENTITY_FIELDS as readonly string[]).includes(k));
+    const fields = WORKSPACE_EDIT_FIELDS.map((f) => `\`${f}\``).join(', ');
+    const unknown = Object.keys(body).find((k) => !(WORKSPACE_EDIT_FIELDS as readonly string[]).includes(k));
     if (unknown) {
-      return apiError(400, 'invalid_request_error', 'invalid_body', `Unknown field \`${unknown}\`. This endpoint takes ${IDENTITY_FIELDS.map((f) => `\`${f}\``).join(', ')}.`, unknown, headers);
-    }
-    if (!IDENTITY_FIELDS.some((f) => body[f] !== undefined)) {
-      return apiError(400, 'invalid_request_error', 'invalid_body', `Send at least one of ${IDENTITY_FIELDS.map((f) => `\`${f}\``).join(', ')}.`, undefined, headers);
+      return apiError(400, 'invalid_request_error', 'invalid_body', `Unknown field \`${unknown}\`. This endpoint takes ${fields}.`, unknown, headers);
     }
 
-    const identity = validateIdentity(body);
-    if (!identity.ok) {
-      return apiError(400, 'invalid_request_error', identity.code, identity.message, identity.param, headers);
+    const result = await editWorkspace(workspaceId, body);
+    if (!result.ok) {
+      if (result.code === 'no_fields') {
+        return apiError(400, 'invalid_request_error', 'invalid_body', `Send at least one of ${fields}.`, undefined, headers);
+      }
+      return apiError(400, 'invalid_request_error', result.code, result.message, result.param, headers);
     }
-
-    await updateWorkspace(workspaceId, identity.updates);
-    const snap = await getAdminDb().collection('workspaces').doc(workspaceId).get();
-    return NextResponse.json(serializeWorkspace(workspaceId, (snap.data() ?? {}) as Record<string, unknown>), { headers });
+    return NextResponse.json(serializeWorkspace(workspaceId, result.data ?? {}), { headers });
   } catch (error) {
     return apiServerError(error, 'api.v1.workspaces.update', ownerId);
   }

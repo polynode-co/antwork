@@ -1,15 +1,12 @@
 import {
   collection,
   doc,
-  updateDoc,
-  deleteField,
   getDoc as firestoreGetDoc,
   getDocs,
   query,
   where,
   orderBy,
   Timestamp,
-  increment,
   setDoc as firestoreSetDoc
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -19,6 +16,16 @@ import {
   ScheduledPost,
   UserHierarchy
 } from '@/types/database';
+
+/** What `updateWorkspace` sends; the server's `editWorkspace` takes the same fields. */
+export interface WorkspaceEdit {
+  name?: string;
+  website?: string;
+  logoUrl?: string;
+  timezone?: string;
+  preferredTimes?: string[];
+  tagOutboundLinks?: boolean;
+}
 
 // Helper to parse Firestore dates (handles various formats including serialized timestamps from Cloud Run)
 function parseFirestoreDate(date: unknown): Date | undefined {
@@ -160,33 +167,35 @@ export class DatabaseService {
 
   // Update operations
   //
-  // `undefined` values in `data` are dropped rather than sent to Firestore:
-  // updateDoc() throws "Unsupported field value: undefined" if any field is
-  // undefined, which used to surface as a generic save failure for e.g. a
-  // brand-new workspace with no logoUrl yet. Pass `deleteFields` to actually
-  // clear a field (e.g. removing the logo) via Firestore's deleteField().
-  static async updateWorkspace(
-    workspaceId: string,
-    data: Partial<Workspace>,
-    deleteFields: (keyof Workspace)[] = []
-  ): Promise<void> {
-    const docRef = doc(db, 'workspaces', workspaceId);
-    const updateData: Record<string, unknown> = {
-      updatedAt: Timestamp.now(),
-      // Bump the brand-version counter so host-memory caches (keyed on
-      // `brandVersion`) invalidate after any meaningful workspace edit.
-      // OAuth-connection writes go through `bump_connections_modified_at`
-      // server-side and skip this bump on purpose.
-      brandVersion: increment(1),
-    };
-    for (const [key, value] of Object.entries(data)) {
-      if (value !== undefined) updateData[key] = value;
-    }
-    for (const field of deleteFields) {
-      updateData[field as string] = deleteField();
-    }
+  // Through the server (`PATCH /api/workspace/[id]` → `editWorkspace`), the
+  // function MCP `update_workspace` and the REST API use too, so every surface
+  // refuses the same input and bumps `brandVersion` the same way. The browser
+  // used to `updateDoc` the workspace itself; firestore.rules now deny that.
+  //
+  // Only the fields passed change; `logoUrl: ''` / `website: ''` clear them.
+  // A refusal throws an Error carrying the server's `code` (`invalid_website`,
+  // …), and a 403 carries `permission-denied`, as the client SDK's did.
+  static async updateWorkspace(workspaceId: string, edit: WorkspaceEdit): Promise<void> {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not signed in');
+    const token = await user.getIdToken();
 
-    await updateDoc(docRef, updateData);
+    const body = Object.fromEntries(Object.entries(edit).filter(([, value]) => value !== undefined));
+    const res = await fetch(`/api/workspace/${workspaceId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok) {
+      // error-reporting: log-only — the body of a non-OK response may not be JSON;
+      // the empty object feeds the message fallback below
+      const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+      const error = new Error(data.error || `Failed to update workspace (${res.status})`) as Error & { code?: string };
+      if (res.status === 403) error.code = 'permission-denied';
+      else if (data.code) error.code = data.code;
+      throw error;
+    }
   }
 
 
@@ -219,7 +228,7 @@ export class DatabaseService {
     }
   }
 
-  /** Reads the refusal code `deleteWorkspace` attaches, if there is one. */
+  /** Reads the refusal code `deleteWorkspace` or `updateWorkspace` attaches, if there is one. */
   static workspaceErrorCode(error: unknown): string | undefined {
     if (typeof error !== 'object' || error === null) return undefined;
     const code = (error as { code?: unknown }).code;

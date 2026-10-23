@@ -30,7 +30,7 @@ export default async function UpdateWorkspacePage({ params }: { params: Promise<
       title: t('sections.request'),
       content: (
         <>
-          <CodeTabs samples={bodySamples('PATCH', '/workspaces/ws_...', { name: 'Acme Studio', logoUrl: '' }, 'workspace')} />
+          <CodeTabs samples={bodySamples('PATCH', '/workspaces/ws_...', { name: 'Acme Studio', logoUrl: '', timezone: 'Europe/Madrid', preferredTimes: ['09:00', '18:00'] }, 'workspace')} />
           <P>{renderInlineCode(t('pages.workspaceUpdate.body', { max: String(WORKSPACE_NAME_MAX_LENGTH) }))}</P>
         </>
       ),
@@ -47,6 +47,8 @@ export default async function UpdateWorkspacePage({ params }: { params: Promise<
   "website": "https://acme.com/",
   "logoUrl": null,
   "timezone": "Europe/Madrid",
+  "preferredTimes": ["09:00", "18:00"],
+  "tagOutboundLinks": false,
   "brandVersion": 5,
   "createdAt": "2026-01-05T09:00:00.000Z",
   "updatedAt": "2026-10-22T10:00:00.000Z"

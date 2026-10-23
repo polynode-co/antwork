@@ -55,6 +55,12 @@ const VERIFY = fs.readFileSync(path.join(ROOT, 'src/lib/api-keys/verify.ts'), 'u
  */
 const UNREACHABLE_FROM_API = new Set(['not_bound'])
 
+/**
+ * `editWorkspace` can refuse an edit with no fields as `no_fields`, but the
+ * v1 PATCH answers that as `invalid_body` (it names the fields it takes).
+ */
+const CODES_NOT_FROM_API = new Set(['no_fields'])
+
 function emittedRejectionReasons(): Set<string> {
   const union = CREATE_POSTS.match(/export type RejectionReason =([\s\S]*?);/)
   if (!union) throw new Error('RejectionReason union not found in create-posts.ts')
@@ -86,7 +92,7 @@ function emittedErrorCodes(reasons: Set<string>): Set<string> {
   ]
   // A create where nothing was accepted answers with the first target's
   // rejection reason as its `code`; those are documented in the reasons table.
-  return new Set(codes.filter(c => !reasons.has(c)))
+  return new Set(codes.filter(c => !reasons.has(c) && !CODES_NOT_FROM_API.has(c)))
 }
 
 describe('/docs/api stays in sync with the deployed API', () => {

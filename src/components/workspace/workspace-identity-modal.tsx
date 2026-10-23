@@ -290,10 +290,9 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       const wid = currentWorkspace.id
 
       let nextLogoUrl = logoUrl
-      // Only the explicit-removal case needs a Firestore field delete; the
-      // "never had a logo, not touching it" case must not send `logoUrl` at
-      // all (DatabaseService.updateWorkspace drops plain `undefined`s).
-      const deleteFields: 'logoUrl'[] = []
+      // `logoUrl` goes out only when it changed: '' clears it, a new upload
+      // replaces it, and an untouched logo is not sent at all.
+      let logoEdit: string | undefined
       if (shouldDelete && logoUrl) {
         try { await StorageService.deleteWorkspaceLogo(logoUrl) } catch (err) {
           // error-reporting: log-only — this is a Firebase Storage delete, not
@@ -303,7 +302,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
           console.warn('[WorkspaceIdentityModal] Failed to delete old logo:', err)
         }
         nextLogoUrl = undefined
-        deleteFields.push('logoUrl')
+        logoEdit = ''
       } else if (pendingFile) {
         if (logoUrl) {
           try { await StorageService.deleteWorkspaceLogo(logoUrl) } catch (err) {
@@ -313,37 +312,18 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
           }
         }
         nextLogoUrl = await StorageService.uploadWorkspaceLogo(wid, pendingFile)
+        logoEdit = nextLogoUrl
       }
 
-      // `settings` is written whole, so it only goes out when the zone actually
-      // changed — an untouched save must not stamp a stale copy of every other
-      // setting over whatever else has written to the doc since it loaded.
-      const timezoneChanged = form.timezone !== savedTimezone
-      const tagLinksChanged = form.tagOutboundLinks !== savedTagLinks
-      const nextSettings =
-        timezoneChanged || tagLinksChanged
-          ? {
-              ...currentWorkspace.settings,
-              tagOutboundLinks: form.tagOutboundLinks,
-              defaultPostingSchedule: {
-                ...currentWorkspace.settings?.defaultPostingSchedule,
-                timezone: form.timezone,
-                preferredTimes:
-                  currentWorkspace.settings?.defaultPostingSchedule?.preferredTimes ?? [],
-              },
-            }
-          : undefined
-
-      await DatabaseService.updateWorkspace(
-        wid,
-        {
-          name: trimmedName,
-          website: normalizedWebsite,
-          logoUrl: nextLogoUrl,
-          settings: nextSettings,
-        },
-        deleteFields
-      )
+      // Settings go out per field and only when changed: the server writes
+      // each by its own path, so a save cannot stamp a stale copy of the rest.
+      await DatabaseService.updateWorkspace(wid, {
+        name: trimmedName,
+        website: normalizedWebsite,
+        logoUrl: logoEdit,
+        timezone: form.timezone !== savedTimezone ? form.timezone : undefined,
+        tagOutboundLinks: form.tagOutboundLinks !== savedTagLinks ? form.tagOutboundLinks : undefined,
+      })
 
       setLogoUrl(nextLogoUrl)
       setLogoPreview(nextLogoUrl || null)
@@ -356,12 +336,16 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       toast.success(t('saveSuccess'))
       onOpenChange(false)
     } catch (error) {
+      // The server refusing the website is the form's own check, answered in
+      // the field; it is not a defect, so it files no $exception.
+      const code = DatabaseService.workspaceErrorCode(error)
+      if (code === 'invalid_website') {
+        setWebsiteError(t('websiteInvalid'))
+        return
+      }
       reportHandledError(error, 'workspace_identity_modal.handle_submit');
       console.error('[WorkspaceIdentityModal] Save failed:', error)
-      const isPermissionError =
-        typeof error === 'object' && error !== null && 'code' in error &&
-        (error as { code?: string }).code === 'permission-denied'
-      toast.error(isPermissionError ? t('savePermissionError') : t('saveError'))
+      toast.error(code === 'permission-denied' ? t('savePermissionError') : t('saveError'))
     } finally {
       setSaving(false)
     }

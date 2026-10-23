@@ -1,0 +1,686 @@
+{
+  "_comment": "MCP update_workspace contract. `expected` is the tool result written by the Python path (WORKSPACE_EDIT_CONTRACT_WRITE=1 pytest agent-service/tests/mcp/test_workspace_writes_via_next.py); `route` is what the Next.js update-workspace route answers for `request` on `store`, written by WORKSPACE_EDIT_CONTRACT_WRITE=1 jest test/unit/internal-update-workspace.test.ts. Both suites hold them.",
+  "actorId": "user-1",
+  "workspaceId": "ws-1",
+  "store": {
+    "ws-1": {
+      "ownerId": "user-1",
+      "members": [
+        "user-1"
+      ],
+      "name": "Old name",
+      "website": "https://old.io",
+      "logoUrl": "https://cdn.old.io/l.png",
+      "brandVersion": 7,
+      "settings": {
+        "defaultPostingSchedule": {
+          "timezone": "Europe/London",
+          "preferredTimes": [
+            "10:00"
+          ]
+        },
+        "tagOutboundLinks": false,
+        "other": "kept"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "rename, trimmed",
+      "args": {
+        "name": "  Acme Studio  "
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-1",
+        "updatedFields": [
+          "name"
+        ],
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme Studio",
+          "website": "https://old.io",
+          "logoUrl": "https://cdn.old.io/l.png",
+          "brandVersion": 8,
+          "timezone": "Europe/London",
+          "preferredTimes": [
+            "10:00"
+          ],
+          "tagOutboundLinks": false
+        }
+      },
+      "request": {
+        "name": "  Acme Studio  "
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "updatedFields": [
+            "name"
+          ],
+          "workspace": {
+            "id": "ws-1",
+            "name": "Acme Studio",
+            "website": "https://old.io",
+            "logoUrl": "https://cdn.old.io/l.png",
+            "brandVersion": 8,
+            "timezone": "Europe/London",
+            "preferredTimes": [
+              "10:00"
+            ],
+            "tagOutboundLinks": false
+          }
+        }
+      }
+    },
+    {
+      "name": "website, bare host gets https",
+      "args": {
+        "website": "acme.com"
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-1",
+        "updatedFields": [
+          "website"
+        ],
+        "workspace": {
+          "id": "ws-1",
+          "name": "Old name",
+          "website": "https://acme.com",
+          "logoUrl": "https://cdn.old.io/l.png",
+          "brandVersion": 8,
+          "timezone": "Europe/London",
+          "preferredTimes": [
+            "10:00"
+          ],
+          "tagOutboundLinks": false
+        }
+      },
+      "request": {
+        "website": "acme.com"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "updatedFields": [
+            "website"
+          ],
+          "workspace": {
+            "id": "ws-1",
+            "name": "Old name",
+            "website": "https://acme.com",
+            "logoUrl": "https://cdn.old.io/l.png",
+            "brandVersion": 8,
+            "timezone": "Europe/London",
+            "preferredTimes": [
+              "10:00"
+            ],
+            "tagOutboundLinks": false
+          }
+        }
+      }
+    },
+    {
+      "name": "clear website, set logo",
+      "args": {
+        "website": "",
+        "logo_url": "https://cdn.acme.com/logo.png"
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-1",
+        "updatedFields": [
+          "website",
+          "logoUrl"
+        ],
+        "workspace": {
+          "id": "ws-1",
+          "name": "Old name",
+          "website": "",
+          "logoUrl": "https://cdn.acme.com/logo.png",
+          "brandVersion": 8,
+          "timezone": "Europe/London",
+          "preferredTimes": [
+            "10:00"
+          ],
+          "tagOutboundLinks": false
+        }
+      },
+      "request": {
+        "website": "",
+        "logoUrl": "https://cdn.acme.com/logo.png"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "updatedFields": [
+            "website",
+            "logoUrl"
+          ],
+          "workspace": {
+            "id": "ws-1",
+            "name": "Old name",
+            "website": "",
+            "logoUrl": "https://cdn.acme.com/logo.png",
+            "brandVersion": 8,
+            "timezone": "Europe/London",
+            "preferredTimes": [
+              "10:00"
+            ],
+            "tagOutboundLinks": false
+          }
+        }
+      }
+    },
+    {
+      "name": "timezone and preferred times",
+      "args": {
+        "timezone": "Europe/Madrid",
+        "preferred_times": [
+          "09:00",
+          "18:00"
+        ]
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-1",
+        "updatedFields": [
+          "timezone",
+          "preferredTimes"
+        ],
+        "workspace": {
+          "id": "ws-1",
+          "name": "Old name",
+          "website": "https://old.io",
+          "logoUrl": "https://cdn.old.io/l.png",
+          "brandVersion": 8,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00",
+            "18:00"
+          ],
+          "tagOutboundLinks": false
+        }
+      },
+      "request": {
+        "timezone": "Europe/Madrid",
+        "preferredTimes": [
+          "09:00",
+          "18:00"
+        ]
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "updatedFields": [
+            "timezone",
+            "preferredTimes"
+          ],
+          "workspace": {
+            "id": "ws-1",
+            "name": "Old name",
+            "website": "https://old.io",
+            "logoUrl": "https://cdn.old.io/l.png",
+            "brandVersion": 8,
+            "timezone": "Europe/Madrid",
+            "preferredTimes": [
+              "09:00",
+              "18:00"
+            ],
+            "tagOutboundLinks": false
+          }
+        }
+      }
+    },
+    {
+      "name": "tag outbound links on",
+      "args": {
+        "tag_outbound_links": true
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-1",
+        "updatedFields": [
+          "tagOutboundLinks"
+        ],
+        "workspace": {
+          "id": "ws-1",
+          "name": "Old name",
+          "website": "https://old.io",
+          "logoUrl": "https://cdn.old.io/l.png",
+          "brandVersion": 8,
+          "timezone": "Europe/London",
+          "preferredTimes": [
+            "10:00"
+          ],
+          "tagOutboundLinks": true
+        }
+      },
+      "request": {
+        "tagOutboundLinks": true
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "updatedFields": [
+            "tagOutboundLinks"
+          ],
+          "workspace": {
+            "id": "ws-1",
+            "name": "Old name",
+            "website": "https://old.io",
+            "logoUrl": "https://cdn.old.io/l.png",
+            "brandVersion": 8,
+            "timezone": "Europe/London",
+            "preferredTimes": [
+              "10:00"
+            ],
+            "tagOutboundLinks": true
+          }
+        }
+      }
+    },
+    {
+      "name": "tag outbound links off",
+      "args": {
+        "tag_outbound_links": false
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-1",
+        "updatedFields": [
+          "tagOutboundLinks"
+        ],
+        "workspace": {
+          "id": "ws-1",
+          "name": "Old name",
+          "website": "https://old.io",
+          "logoUrl": "https://cdn.old.io/l.png",
+          "brandVersion": 8,
+          "timezone": "Europe/London",
+          "preferredTimes": [
+            "10:00"
+          ],
+          "tagOutboundLinks": false
+        }
+      },
+      "request": {
+        "tagOutboundLinks": false
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "updatedFields": [
+            "tagOutboundLinks"
+          ],
+          "workspace": {
+            "id": "ws-1",
+            "name": "Old name",
+            "website": "https://old.io",
+            "logoUrl": "https://cdn.old.io/l.png",
+            "brandVersion": 8,
+            "timezone": "Europe/London",
+            "preferredTimes": [
+              "10:00"
+            ],
+            "tagOutboundLinks": false
+          }
+        }
+      }
+    },
+    {
+      "name": "clear timezone",
+      "args": {
+        "timezone": ""
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-1",
+        "updatedFields": [
+          "timezone"
+        ],
+        "workspace": {
+          "id": "ws-1",
+          "name": "Old name",
+          "website": "https://old.io",
+          "logoUrl": "https://cdn.old.io/l.png",
+          "brandVersion": 8,
+          "timezone": null,
+          "preferredTimes": [
+            "10:00"
+          ],
+          "tagOutboundLinks": false
+        }
+      },
+      "request": {
+        "timezone": ""
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "updatedFields": [
+            "timezone"
+          ],
+          "workspace": {
+            "id": "ws-1",
+            "name": "Old name",
+            "website": "https://old.io",
+            "logoUrl": "https://cdn.old.io/l.png",
+            "brandVersion": 8,
+            "timezone": null,
+            "preferredTimes": [
+              "10:00"
+            ],
+            "tagOutboundLinks": false
+          }
+        }
+      }
+    },
+    {
+      "name": "every field",
+      "args": {
+        "name": "Acme",
+        "website": "https://acme.com/",
+        "logo_url": "",
+        "timezone": "America/New_York",
+        "preferred_times": [],
+        "tag_outbound_links": true
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-1",
+        "updatedFields": [
+          "name",
+          "website",
+          "logoUrl",
+          "timezone",
+          "preferredTimes",
+          "tagOutboundLinks"
+        ],
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com/",
+          "logoUrl": "",
+          "brandVersion": 8,
+          "timezone": "America/New_York",
+          "preferredTimes": [],
+          "tagOutboundLinks": true
+        }
+      },
+      "request": {
+        "name": "Acme",
+        "website": "https://acme.com/",
+        "logoUrl": "",
+        "timezone": "America/New_York",
+        "preferredTimes": [],
+        "tagOutboundLinks": true
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "updatedFields": [
+            "name",
+            "website",
+            "logoUrl",
+            "timezone",
+            "preferredTimes",
+            "tagOutboundLinks"
+          ],
+          "workspace": {
+            "id": "ws-1",
+            "name": "Acme",
+            "website": "https://acme.com/",
+            "logoUrl": "",
+            "brandVersion": 8,
+            "timezone": "America/New_York",
+            "preferredTimes": [],
+            "tagOutboundLinks": true
+          }
+        }
+      }
+    },
+    {
+      "name": "31 emoji are 31 characters",
+      "args": {
+        "name": "🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝"
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-1",
+        "updatedFields": [
+          "name"
+        ],
+        "workspace": {
+          "id": "ws-1",
+          "name": "🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝",
+          "website": "https://old.io",
+          "logoUrl": "https://cdn.old.io/l.png",
+          "brandVersion": 8,
+          "timezone": "Europe/London",
+          "preferredTimes": [
+            "10:00"
+          ],
+          "tagOutboundLinks": false
+        }
+      },
+      "request": {
+        "name": "🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "updatedFields": [
+            "name"
+          ],
+          "workspace": {
+            "id": "ws-1",
+            "name": "🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝🐝",
+            "website": "https://old.io",
+            "logoUrl": "https://cdn.old.io/l.png",
+            "brandVersion": 8,
+            "timezone": "Europe/London",
+            "preferredTimes": [
+              "10:00"
+            ],
+            "tagOutboundLinks": false
+          }
+        }
+      }
+    },
+    {
+      "name": "empty name",
+      "args": {
+        "name": "   "
+      },
+      "expected": {
+        "error": "Workspace name cannot be empty."
+      },
+      "request": {
+        "name": "   "
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "invalid_name",
+          "param": "name",
+          "message": "`name` must be text of 1 to 60 characters.",
+          "reason": "empty"
+        }
+      }
+    },
+    {
+      "name": "name over 60",
+      "args": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "error": "Workspace name must be 60 characters or fewer."
+      },
+      "request": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "invalid_name",
+          "param": "name",
+          "message": "`name` must be text of 1 to 60 characters.",
+          "reason": "too_long"
+        }
+      }
+    },
+    {
+      "name": "http website",
+      "args": {
+        "website": "http://acme.com"
+      },
+      "expected": {
+        "error": "website must be an https:// URL (or empty to clear it)."
+      },
+      "request": {
+        "website": "http://acme.com"
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "invalid_website",
+          "param": "website",
+          "message": "`website` must be an https:// URL, or empty to clear it."
+        }
+      }
+    },
+    {
+      "name": "ftp logo",
+      "args": {
+        "logo_url": "ftp://acme.com/logo.png"
+      },
+      "expected": {
+        "error": "logo_url must be an https:// URL (or empty to clear it)."
+      },
+      "request": {
+        "logoUrl": "ftp://acme.com/logo.png"
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "invalid_logo_url",
+          "param": "logoUrl",
+          "message": "`logoUrl` must be an https:// URL, or empty to clear it."
+        }
+      }
+    },
+    {
+      "name": "logo with no dotted host",
+      "args": {
+        "logo_url": "https://localhost/logo.png"
+      },
+      "expected": {
+        "error": "logo_url must be an https:// URL (or empty to clear it)."
+      },
+      "request": {
+        "logoUrl": "https://localhost/logo.png"
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "invalid_logo_url",
+          "param": "logoUrl",
+          "message": "`logoUrl` must be an https:// URL, or empty to clear it."
+        }
+      }
+    },
+    {
+      "name": "bad time",
+      "args": {
+        "preferred_times": [
+          "09:00",
+          "9:00"
+        ]
+      },
+      "expected": {
+        "error": "Invalid time format '9:00'. Use HH:MM (e.g. '09:00')."
+      },
+      "request": {
+        "preferredTimes": [
+          "09:00",
+          "9:00"
+        ]
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "invalid_preferred_times",
+          "param": "preferredTimes",
+          "message": "Invalid time format '9:00'. Use HH:MM (e.g. '09:00').",
+          "value": "9:00"
+        }
+      }
+    },
+    {
+      "name": "name checked before website",
+      "args": {
+        "name": "",
+        "website": "http://x.io"
+      },
+      "expected": {
+        "error": "Workspace name cannot be empty."
+      },
+      "request": {
+        "name": "",
+        "website": "http://x.io"
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "invalid_name",
+          "param": "name",
+          "message": "`name` must be text of 1 to 60 characters.",
+          "reason": "empty"
+        }
+      }
+    },
+    {
+      "name": "website checked before times",
+      "args": {
+        "website": "http://x.io",
+        "preferred_times": [
+          "nope"
+        ]
+      },
+      "expected": {
+        "error": "website must be an https:// URL (or empty to clear it)."
+      },
+      "request": {
+        "website": "http://x.io",
+        "preferredTimes": [
+          "nope"
+        ]
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "invalid_website",
+          "param": "website",
+          "message": "`website` must be an https:// URL, or empty to clear it."
+        }
+      }
+    },
+    {
+      "name": "no fields",
+      "args": {},
+      "expected": {
+        "error": "No fields to update. Provide at least one parameter."
+      },
+      "request": {},
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "no_fields",
+          "message": "No fields to update. Provide at least one parameter."
+        }
+      }
+    }
+  ]
+}

@@ -49,6 +49,8 @@ export default async function ListWorkspacesPage({ params }: { params: Promise<{
       "website": "https://antwork.io",
       "logoUrl": "https://firebasestorage.googleapis.com/...",
       "timezone": "Europe/Madrid",
+      "preferredTimes": ["09:00"],
+      "tagOutboundLinks": true,
       "brandVersion": 4,
       "createdAt": "2026-01-05T09:00:00.000Z",
       "updatedAt": "2026-10-01T09:00:00.000Z"

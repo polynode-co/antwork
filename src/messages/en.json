@@ -9806,6 +9806,9 @@
         "invalid_name": "`400` — a workspace `name` is missing, empty or longer than 60 characters.",
         "invalid_website": "`400` — `website` is not an https URL.",
         "invalid_logo_url": "`400` — `logoUrl` is not an https URL.",
+        "invalid_timezone": "`400` — `timezone` is not an IANA timezone name such as `Europe/Madrid`.",
+        "invalid_preferred_times": "`400` — `preferredTimes` is not a list of `HH:MM` times.",
+        "invalid_tag_outbound_links": "`400` — `tagOutboundLinks` is not `true` or `false`.",
         "account_under_review": "`403` — the account is under review and cannot create a workspace yet."
       },
       "reasonsTitle": "Why an account was rejected",
@@ -9903,7 +9906,7 @@
         "mediaUpload": "Add a file to the media library from a link.",
         "mediaDelete": "Remove a file from the library.",
         "workspaceCreate": "Create a workspace.",
-        "workspaceUpdate": "Change a workspace's name, website or logo.",
+        "workspaceUpdate": "Change a workspace's name, website, logo or settings.",
         "connectUrls": "Links that connect an account to a workspace."
       },
       "openapiBody": "The whole API is also described as OpenAPI 3.1 at `https://antwork.io/openapi.json`, generated from the same endpoint specs the routes are tested against. Import it into Postman or Insomnia, or generate a client from it."
@@ -10018,9 +10021,9 @@
         "reviewBody": "An account under review answers `403` with `account_under_review` until the review is done."
       },
       "workspaceUpdate": {
-        "subtitle": "Change a workspace's name, website or logo. Only the fields you send change.",
-        "description": "PATCH /api/v1/workspaces/{id}: rename an Antwork workspace or change its website or logo URL.",
-        "body": "Send any of `name` (1 to {max} characters), `website` and `logoUrl`. Both URLs must be `https://`; a bare host gets `https://` added, and `\"\"` or `null` clears the field. Any other field is refused with `invalid_body`. Every change raises `brandVersion`. Needs the `write` scope.",
+        "subtitle": "Change a workspace's name, website, logo or settings. Only the fields you send change.",
+        "description": "PATCH /api/v1/workspaces/{id}: rename an Antwork workspace, change its website or logo URL, or its timezone, preferred posting times and link tagging.",
+        "body": "Send any of `name` (1 to {max} characters), `website` and `logoUrl`. Both URLs must be `https://`; a bare host gets `https://` added, and `\"\"` or `null` clears the field. Settings: `timezone` (an IANA name such as `Europe/Madrid`, `\"\"` clears it), `preferredTimes` (a list of `HH:MM` times) and `tagOutboundLinks` (`true` adds UTM tags to links to the workspace's own website when a post publishes). Any other field is refused with `invalid_body`. Every change raises `brandVersion`. Needs the `write` scope.",
         "deleteBody": "There is no API call that deletes a workspace: it cancels every post scheduled in it, so it stays a deliberate step in the web app. A workspace that is not yours answers `404`."
       },
       "connectUrls": {

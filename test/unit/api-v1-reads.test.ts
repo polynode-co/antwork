@@ -137,7 +137,8 @@ describe('GET /api/v1/workspaces', () => {
     expect(body.workspaces.map((w: { id: string }) => w.id)).toEqual(['ws-1', 'ws-2'])
     expect(body.workspaces[0]).toEqual({
       object: 'workspace', id: 'ws-1', name: 'First', website: 'https://a.io', logoUrl: null,
-      timezone: 'Europe/Madrid', brandVersion: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: null,
+      timezone: 'Europe/Madrid', preferredTimes: [], tagOutboundLinks: false,
+      brandVersion: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: null,
     })
     expect(queries.find((q) => q.collection === 'workspaces')!.wheres[0]).toEqual(['ownerId', '==', 'user-1'])
   })

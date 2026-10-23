@@ -9806,6 +9806,9 @@
         "invalid_name": "`400` — el `name` del espacio falta, está vacío o pasa de 60 caracteres.",
         "invalid_website": "`400` — `website` no es una URL https.",
         "invalid_logo_url": "`400` — `logoUrl` no es una URL https.",
+        "invalid_timezone": "`400` — `timezone` no es un nombre de zona horaria IANA como `Europe/Madrid`.",
+        "invalid_preferred_times": "`400` — `preferredTimes` no es una lista de horas `HH:MM`.",
+        "invalid_tag_outbound_links": "`400` — `tagOutboundLinks` no es `true` ni `false`.",
         "account_under_review": "`403` — la cuenta está en revisión y todavía no puede crear un espacio."
       },
       "reasonsTitle": "Por qué se rechazó una cuenta",
@@ -9903,7 +9906,7 @@
         "mediaUpload": "Añade un archivo a la biblioteca de medios desde un enlace.",
         "mediaDelete": "Quita un archivo de la biblioteca.",
         "workspaceCreate": "Crea un espacio de trabajo.",
-        "workspaceUpdate": "Cambia el nombre, la web o el logo de un espacio.",
+        "workspaceUpdate": "Cambia el nombre, la web, el logo o los ajustes de un espacio.",
         "connectUrls": "Enlaces que conectan una cuenta a un espacio."
       },
       "openapiBody": "Toda la API está descrita también en OpenAPI 3.1 en `https://antwork.io/openapi.json`, generada a partir de las mismas especificaciones de endpoint contra las que se prueban las rutas. Impórtala en Postman o Insomnia, o genera un cliente a partir de ella."
@@ -10018,9 +10021,9 @@
         "reviewBody": "Una cuenta en revisión responde `403` con `account_under_review` hasta que termine la revisión."
       },
       "workspaceUpdate": {
-        "subtitle": "Cambia el nombre, la web o el logo de un espacio. Solo cambia lo que envías.",
-        "description": "PATCH /api/v1/workspaces/{id}: cambia el nombre de un espacio de trabajo de Antwork o la URL de su web o de su logo.",
-        "body": "Envía `name` (de 1 a {max} caracteres), `website` o `logoUrl`, en cualquier combinación. Las dos URL deben ser `https://`; a un dominio suelto se le añade `https://`, y `\"\"` o `null` vacían el campo. Cualquier otro campo se rechaza con `invalid_body`. Cada cambio sube `brandVersion`. Requiere el permiso `write`.",
+        "subtitle": "Cambia el nombre, la web, el logo o los ajustes de un espacio. Solo cambia lo que envías.",
+        "description": "PATCH /api/v1/workspaces/{id}: cambia el nombre de un espacio de trabajo de Antwork la URL de su web o de su logo, o su zona horaria, sus horas preferidas de publicación y el etiquetado de enlaces.",
+        "body": "Envía `name` (de 1 a {max} caracteres), `website` o `logoUrl`, en cualquier combinación. Las dos URL deben ser `https://`; a un dominio suelto se le añade `https://`, y `\"\"` o `null` vacían el campo. Ajustes: `timezone` (un nombre IANA como `Europe/Madrid`; `\"\"` lo vacía), `preferredTimes` (una lista de horas `HH:MM`) y `tagOutboundLinks` (`true` añade etiquetas UTM a los enlaces a la web del propio espacio cuando se publica). Cualquier otro campo se rechaza con `invalid_body`. Cada cambio sube `brandVersion`. Requiere el permiso `write`.",
         "deleteBody": "Ninguna llamada de la API elimina un espacio: cancela todas sus publicaciones programadas, así que sigue siendo un paso deliberado en la web. Un espacio que no es tuyo responde `404`."
       },
       "connectUrls": {

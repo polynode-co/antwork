@@ -51,11 +51,16 @@ service cloud.firestore {
     // Workspaces are the primary organizational unit
     match /workspaces/{workspaceId} {
       allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
-      allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
-      // Creation goes through POST /api/workspaces, which is the only place the
-      // plan's workspace limit can be enforced — rules cannot count documents,
-      // so a client-side create is unbounded by construction.
-      allow create: if false;
+      // No client writes. Every workspace write goes through the server (Admin
+      // SDK, which these rules do not govern):
+      // - create: POST /api/workspaces, the only place the plan's workspace
+      //   limit can be enforced (rules cannot count documents);
+      // - identity and settings: PATCH /api/workspace/[id] → `editWorkspace`,
+      //   the function MCP `update_workspace` and the REST API call. The
+      //   browser's `updateDoc` used to let any member rewrite any field —
+      //   `ownerId`, `members`, `plan` included — and skip the shared rules;
+      // - delete: DELETE /api/workspace/[id], which cancels scheduled posts.
+      allow create, update, delete: if false;
     }
 
     // Posts collection
