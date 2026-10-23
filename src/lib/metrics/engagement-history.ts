@@ -33,7 +33,7 @@ type Cell = number | null
 type Row = Record<string, unknown>
 
 /** BigQuery-style column types, as the MCP tools have always declared them. */
-type ColumnType = 'STRING' | 'INTEGER' | 'DATE' | 'BOOL'
+export type ColumnType = 'STRING' | 'INTEGER' | 'FLOAT' | 'TIMESTAMP' | 'DATE' | 'BOOL'
 
 const CORE_FIELDS = ['likes', 'comments', 'shares', 'impressions'] as const
 /** Python's `_OPTIONAL_METRIC_FIELDS` (`app/firestore/posts.py`). */

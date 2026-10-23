@@ -382,8 +382,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'analytics',
     label: 'Per-post performance metrics',
     web: ok('GET /api/workspace/[workspaceId]/analytics/performance', 'GET /api/posts/[postId]/performance', ANALYTICS_PAGE),
-    mcp: ok('get_performance', 'get_post'),
-    api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
+    mcp: okNote('`get_performance` is buildWorkspacePerformance shaped by `performanceTable` (src/lib/metrics/performance-table.ts) through the internal performance-table route once PERFORMANCE_VIA_NEXT is on; rows carry `goal`.', 'get_performance', 'get_post'),
+    api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
   },
   {
     id: 'engagement_history',

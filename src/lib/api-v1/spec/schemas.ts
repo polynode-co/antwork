@@ -591,6 +591,7 @@ export const schemas: { [name: string]: JsonSchema } = {
             publishedAt: { type: ['string', 'null'] },
             accountId: { type: 'string' },
             campaignId: { type: 'string' },
+            goal: { type: 'string', description: "The post's goal, when it has one." },
             metrics: { type: 'object', additionalProperties: { $ref: 'MetricCell' } },
             engagement: { type: ['number', 'null'] },
             rate: { type: ['number', 'null'] },

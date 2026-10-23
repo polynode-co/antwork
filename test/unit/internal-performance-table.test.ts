@@ -1,0 +1,75 @@
+/**
+ * `performanceTable` behind the internal `performance-table` route: MCP
+ * `get_performance` once `PERFORMANCE_VIA_NEXT` is on.
+ *
+ * `test/fixtures/performance-table-contract.json` holds `buildWorkspacePerformance`
+ * reports and the tool calls. `route` is this route's answer, written here with
+ * `PERFORMANCE_CONTRACT_WRITE=1`; the pytest records the tool result through the
+ * old Python shaping (`expected`) and requires the tool fed `route` to equal it.
+ */
+
+import { readFileSync, writeFileSync } from 'fs'
+import { join } from 'path'
+
+type Doc = Record<string, unknown>
+const FIXTURE_PATH = join(process.cwd(), 'test/fixtures/performance-table-contract.json')
+const fixture = JSON.parse(readFileSync(FIXTURE_PATH, 'utf8')) as {
+  actorId: string
+  workspaceId: string
+  reports: Record<string, Doc>
+  cases: Array<{ name: string; report: string; request: Doc; route?: { status: number; body: Doc } }>
+}
+const RECORD = process.env.PERFORMANCE_CONTRACT_WRITE === '1'
+
+jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
+jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn(async (a: string) => a === 'user-1') }))
+jest.mock('@/lib/api-error', () => ({
+  serverErrorResponse: jest.fn(async () => new Response('{}', { status: 500 })),
+}))
+jest.mock('@/lib/metrics/performance', () => ({ buildWorkspacePerformance: jest.fn() }))
+
+import { POST } from '@/app/api/internal/workspace/[workspaceId]/performance-table/route'
+import { buildWorkspacePerformance } from '@/lib/metrics/performance'
+
+const build = buildWorkspacePerformance as jest.Mock
+const call = (body: unknown) =>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  POST({ json: async () => body } as any, { params: Promise.resolve({ workspaceId: fixture.workspaceId }) })
+
+beforeAll(() => jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-23T15:00:00Z')))
+afterAll(() => {
+  jest.restoreAllMocks()
+  if (RECORD) writeFileSync(FIXTURE_PATH, JSON.stringify(fixture, null, 2) + '\n')
+})
+
+describe('performance-table contract fixture', () => {
+  it.each(fixture.cases.map((c) => [c.name, c] as const))('%s', async (_n, c) => {
+    build.mockResolvedValueOnce(structuredClone(fixture.reports[c.report]))
+    const res = await call({ actorId: fixture.actorId, ...c.request })
+    const answer = { status: res.status, body: (await res.json()) as Doc }
+    const days = c.request.days as number
+    const [wid, query] = build.mock.calls.at(-1)!
+    expect(wid).toBe(fixture.workspaceId)
+    expect(query.limit).toBe(200)
+    expect(query.platform).toBe(c.request.platform)
+    expect(query.from.toISOString()).toBe(new Date(Date.UTC(2026, 9, 23 - (days - 1))).toISOString())
+    if (RECORD) {
+      c.route = answer
+      return
+    }
+    expect(answer).toEqual(c.route)
+  })
+})
+
+describe('performance-table route', () => {
+  it.each([[{ days: 30, limit: 30 }], [{ actorId: 'user-1', days: 0, limit: 30 }], [{ actorId: 'user-1', days: 30, limit: 51 }]])(
+    'refuses %j',
+    async (body) => {
+      expect((await call(body)).status).toBe(400)
+    },
+  )
+
+  it('refuses a non-member', async () => {
+    expect((await call({ actorId: 'x', days: 30, limit: 30 })).status).toBe(403)
+  })
+})

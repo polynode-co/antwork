@@ -4311,6 +4311,10 @@
                 "campaignId": {
                   "type": "string"
                 },
+                "goal": {
+                  "type": "string",
+                  "description": "The post's goal, when it has one."
+                },
                 "metrics": {
                   "type": "object",
                   "additionalProperties": {

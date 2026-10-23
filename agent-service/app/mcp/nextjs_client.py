@@ -486,3 +486,18 @@ def social_accounts(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/social-accounts"
     return _call(url, {"actorId": actor_id}, timeout=20)
+
+
+def performance_table(
+    workspace_id: str, *, actor_id: str, days: int, limit: int, platform: str | None = None
+) -> dict[str, Any]:
+    """MCP `get_performance`'s table, built by Next.js (`performanceTable`).
+
+    `{schema, rows, rowCount, platformTotals, window}`, or for a window with no
+    measured posts `{..., platformTotals: [], message, empty: true}`.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/performance-table"
+    body: dict[str, Any] = {"actorId": actor_id, "days": days, "limit": limit}
+    if platform:
+        body["platform"] = platform
+    return _call(url, body, timeout=30)

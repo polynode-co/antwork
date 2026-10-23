@@ -2547,6 +2547,12 @@ _GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
 ]
 
 
+# `get_performance` takes its table from the Next.js `performance-table` route
+# (`src/lib/metrics/performance-table.ts`) instead of shaping the report here.
+# Ships OFF; flip once the route is live on prd.
+PERFORMANCE_VIA_NEXT = False
+
+
 @mcp.tool(annotations=_annot("Get performance summary", read_only=True))
 @requires("read")
 async def get_performance(
@@ -2579,6 +2585,24 @@ async def get_performance(
         return wid
 
     clamped = min(max(1, limit), 50)
+    if PERFORMANCE_VIA_NEXT:
+        try:
+            table = await asyncio.to_thread(
+                nextjs_client.performance_table,
+                wid,
+                actor_id=get_user_id(),
+                days=min(max(1, days), 365),
+                limit=clamped,
+                platform=platform,
+            )
+        except nextjs_client.InternalRefusal as refusal:
+            # error-reporting: log-only — refusal tier; the payload is the answer.
+            return refusal.payload
+        if table.pop("empty", False):
+            payload = await _stamp_connections(table, wid)
+            return await _with_first_draft_hint(payload, wid)
+        return await _stamp_connections(table, wid)
+
     try:
         report = await asyncio.to_thread(
             nextjs_client.get_performance,

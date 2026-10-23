@@ -24,6 +24,8 @@ export interface PerformanceRow {
   publishedAt: string | null;
   accountId?: string;
   campaignId?: string;
+  /** The post's goal (e.g. "Educate"), when it has one. */
+  goal?: string;
   metrics: Record<CumulativeMetricField, MetricCell>;
   /** likes + comments + shares, null when none of the three was measured. */
   engagement: number | null;
@@ -241,6 +243,7 @@ export async function buildWorkspacePerformance(
         publishedAt: toIso(post.publishedAt),
         accountId: post.accountId,
         campaignId: post.campaignId,
+        goal: typeof post.goal === 'string' && post.goal ? post.goal : undefined,
         metrics,
         engagement,
         rate: rateFor(engagement, reach),
