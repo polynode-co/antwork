@@ -75,6 +75,27 @@ export function isNetworkFailure(error: unknown): boolean {
 }
 
 /**
+ * Set once the page is unloading, which is when the browser cancels its
+ * in-flight fetches.
+ *
+ * `/connect/instagram` sends a signed-out visitor to `/login` by a full
+ * navigation, and the subscription fetch it had started is cancelled on the
+ * way out: a `subscription_context.load / network` 1.7s after landing, twice
+ * for one iOS user on 2026-10-22, for a page nobody was looking at any more.
+ * `pagehide` and not `beforeunload`, which iOS Safari never fires and which a
+ * leave-page prompt can cancel. `pageshow` clears it for a bfcache return.
+ */
+let pageLeaving = false
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    pageLeaving = true
+  })
+  window.addEventListener('pageshow', () => {
+    pageLeaving = false
+  })
+}
+
+/**
  * Why a fetch could not have worked, when the browser already knows.
  *
  * A network failure is not one outcome. A request that dies while the user is
@@ -93,6 +114,7 @@ export function isNetworkFailure(error: unknown): boolean {
  * genuinely deserves attention.
  */
 export function unattendedReason(): string | null {
+  if (pageLeaving) return 'navigating'
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline'
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
     return 'network_hidden'
