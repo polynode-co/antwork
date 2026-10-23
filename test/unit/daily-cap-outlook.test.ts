@@ -4,6 +4,8 @@
  * (`dailyCapOutlook`, `getPostQuotaSnapshot`); the view only decides how they
  * read.
  */
+import { readFileSync } from 'fs'
+import { join } from 'path'
 
 let published = 0
 let scheduled = 0
@@ -18,6 +20,10 @@ function makeQuery() {
   Object.assign(q, {
     where: (field: string, op: string, value: unknown) => {
       mine.push([field, op, value])
+      return q
+    },
+    orderBy: (field: string, direction: string) => {
+      mine.push([field, 'orderBy', direction])
       return q
     },
     count: () => ({
@@ -83,6 +89,25 @@ describe('dailyCapOutlook', () => {
     const ms = (op: string) => (q.find(([k, o]) => k === 'scheduledFor' && o === op)![2] as { toMillis: () => number }).toMillis()
     expect(ms('>=')).toBe(NOW)
     expect(ms('<=')).toBe(NOW + 24 * 60 * 60 * 1000)
+  })
+
+  // A count with no order asks for an ascending scheduledFor index that does
+  // not exist, and fails open on every call.
+  it('asks for an index that firestore.indexes.json declares', async () => {
+    await dailyCapOutlook(X, 'owner', NOW)
+    const q = queries.find((f) => f.some(([k, , v]) => k === 'status' && v === 'scheduled'))!
+    const equalities = q.filter(([, op]) => op === '==').map(([k]) => k)
+    const order = q.find(([, op]) => op === 'orderBy')
+    expect(order).toEqual(['scheduledFor', 'orderBy', 'desc'])
+    const indexes = JSON.parse(readFileSync(join(process.cwd(), 'firestore.indexes.json'), 'utf8')).indexes as Array<{
+      collectionGroup: string
+      fields: Array<{ fieldPath: string; order?: string }>
+    }>
+    const wanted = [...equalities.map((f) => `${f}:ASCENDING`), 'scheduledFor:DESCENDING']
+    const declared = indexes
+      .filter((i) => i.collectionGroup === 'posts')
+      .map((i) => i.fields.map((f) => `${f.fieldPath}:${f.order}`))
+    expect(declared).toContainEqual(wanted)
   })
 
   it('uses the paid cap for a paying owner and never goes below zero', async () => {

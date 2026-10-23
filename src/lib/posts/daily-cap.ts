@@ -412,6 +412,10 @@ export async function countScheduledAhead(
       .where('workspaceId', '==', workspaceId)
       .where('scheduledFor', '>=', Timestamp.fromMillis(now))
       .where('scheduledFor', '<=', Timestamp.fromMillis(now + WINDOW_MS))
+      // The deployed composite index is scheduledFor DESC (committedTimes'
+      // shape); without this order the range asks for an ascending one that
+      // does not exist, and prd answered FAILED_PRECONDITION (2026-10-23).
+      .orderBy('scheduledFor', 'desc')
       .count()
       .get()
     return snap.data().count
