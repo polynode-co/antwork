@@ -9041,12 +9041,8 @@
     },
     "setupComplete": {
       "eyebrow": "Todo listo",
-      "title": "Pide tus primeros borradores para {platform}",
-      "body": "Pégalo en {client}. Lee tus últimas publicaciones de {platform}, redacta tres con tu estilo y te consulta antes de programar nada.",
-      "prompt": "Usa Antwork para leer las últimas publicaciones de mi cuenta de {platform} \"{account}\" y guarda las 3 siguientes como borradores en Antwork, con el mismo estilo. Enséñame los borradores y después programa para esta semana los que apruebe.",
-      "copy": "Copiar prompt",
-      "copied": "Copiado",
-      "open": "Abrir {client}"
+      "title": "Escribe tu primera publicación de {platform}",
+      "body": "{client} lee tus publicaciones recientes de {platform}, propone una idea y la redacta con tu tono, y te consulta antes de publicar nada."
     },
     "claudeSkill": {
       "title": "Añade la skill de Antwork a Claude",
