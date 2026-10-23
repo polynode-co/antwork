@@ -2350,18 +2350,6 @@
         "notYet": "Not measured yet",
         "noDaily": "On your posts, but no daily readings in this window"
       },
-      "growth": {
-        "title": "Audience growth",
-        "sub": "New followers each day, stacked by account. The tallest days are when your posts brought people in.",
-        "total": "Total followers",
-        "change": "{change} in {days} days",
-        "bestDay": "{date}: {change} followers. Your best day in this window.",
-        "bestDayAfter": "{date}: {change} followers, around your post \"{post}\". Your best day in this window.",
-        "noGains": "No new followers counted in this window yet.",
-        "collectingSince": "Counting since {date}.",
-        "notCounted": "Not counted this day",
-        "empty": "Follower counts arrive once a day. The first ones land with tonight’s update."
-      },
       "next": {
         "title": "Do more of this",
         "sub": "Patterns in your best posts this window, each with a draft to start from.",
@@ -2508,7 +2496,8 @@
         "sourceFollowers": "Followers are counted once a day; each bar is the change since the count before.",
         "sourcePlatform": "From {platform}'s own daily figures, including posts made outside Antwork.",
         "sourceMixed": "From {platform}'s own daily figures since {date}, including posts made outside Antwork; earlier days are estimated from your posts.",
-        "sourceEstimated": "Earned per day by posts published through Antwork, from each post’s readings."
+        "sourceEstimated": "Earned per day by posts published through Antwork, from each post’s readings.",
+        "compare": "Compare with previous {days} days"
       },
       "allMetrics": {
         "titleDaily": "Every metric, day by day",
@@ -2519,7 +2508,8 @@
           "day": "day",
           "week": "week",
           "month": "month"
-        }
+        },
+        "subPlain": "Each bar is one {unit}."
       },
       "formats": {
         "title": "What works here",

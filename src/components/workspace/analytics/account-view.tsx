@@ -112,6 +112,8 @@ export function AccountView({
       : (metrics.find((m) => m.pair)?.key ?? 'followers')
   const [selectedKey, setSelectedKey] = React.useState<AccountMetric['key']>(initialKey)
   const [granularity, setGranularity] = React.useState<Granularity>(granularityFor(days.length))
+  // Off by default: this window alone reads as a trend; the previous one is on request.
+  const [compare, setCompare] = React.useState(false)
   // The page keys this view by account and window, so a new account or range
   // starts from its own defaults rather than chasing them in an effect.
 
@@ -132,11 +134,14 @@ export function AccountView({
         publishedDays={publishedDays}
         granularity={granularity}
         onGranularity={setGranularity}
+        compare={compare}
+        onCompare={setCompare}
       />
       <AllMetrics
         metrics={metrics.filter((m) => m.key !== selected.key)}
         days={days}
         granularity={granularity === 'day' && days.length > 14 ? 'week' : granularity}
+        compare={compare}
         onSelect={(key) => {
           setSelectedKey(key)
           window.scrollTo({ top: 0, behavior: 'smooth' })

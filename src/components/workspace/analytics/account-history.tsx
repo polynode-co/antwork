@@ -104,9 +104,12 @@ function niceCeiling(value: number): number {
 }
 
 /**
- * The selected metric's history: this window's buckets in flame beside the
- * same span of the previous window in grey, with a dot under each bucket for
- * every post that went out in it.
+ * The selected metric's history: this window's buckets in flame, with a dot
+ * under each bucket for every post that went out in it. With `compare` on,
+ * each bucket has the same span of the previous window beside it in grey.
+ *
+ * Comparing is off by default: two bars per bucket made every chart read as
+ * a puzzle before it read as a trend (2026-10-23).
  */
 export function HistoryChart({
   metric,
@@ -114,12 +117,18 @@ export function HistoryChart({
   publishedDays,
   granularity,
   onGranularity,
+  compare,
+  onCompare,
+  className,
 }: {
   metric: AccountMetric
   days: string[]
   publishedDays: string[]
   granularity: Granularity
   onGranularity: (g: Granularity) => void
+  compare: boolean
+  onCompare: (on: boolean) => void
+  className?: string
 }) {
   const t = useTranslations('analytics.v2.history')
   const fmt = useCompact()
@@ -128,10 +137,10 @@ export function HistoryChart({
 
   const buckets: Bucket[] = metric.pair ? bucketPair(days, metric.pair.current, metric.pair.previous, granularity) : []
   const posts = postsPerBucket(buckets, publishedDays)
-  const peak = Math.max(0, ...buckets.flatMap((b) => [b.value ?? 0, b.previous ?? 0]))
+  const peak = Math.max(0, ...buckets.flatMap((b) => (compare ? [b.value ?? 0, b.previous ?? 0] : [b.value ?? 0])))
   const top = niceCeiling(peak)
   const ticks = [top, (top * 3) / 4, top / 2, top / 4, 0]
-  const hasData = buckets.some((b) => b.value !== null || b.previous !== null)
+  const hasData = buckets.some((b) => b.value !== null || (compare && b.previous !== null))
   const best = buckets.reduce<Bucket | null>((a, b) => (b.value !== null && (a === null || b.value > (a.value as number)) ? b : a), null)
   const fmtValue = (v: number | null) => fmt(v, metric.key === 'followers' ? undefined : metric.key)
   const labelEvery = Math.max(1, Math.ceil(buckets.length / 5))
@@ -139,29 +148,33 @@ export function HistoryChart({
   return (
     <AnalyticsPanel
       title={t('title', { metric: metric.label })}
+      className={className}
       actions={
-        <div role="group" aria-label={t('granularity')} className="flex items-center gap-3">
-          {GRANULARITIES.map((g) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={granularity === g}
-              onClick={() => onGranularity(g)}
-              className={cn(
-                'font-mono text-[10px] uppercase tracking-[0.08em]',
-                granularity === g ? 'text-ink underline underline-offset-4' : 'text-ink-muted hover:text-ink',
-              )}
-            >
-              {t(g)}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
+          <CompareSwitch on={compare} onChange={onCompare} label={t('compare', { days: days.length })} />
+          <div role="group" aria-label={t('granularity')} className="flex items-center gap-3">
+            {GRANULARITIES.map((g) => (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={granularity === g}
+                onClick={() => onGranularity(g)}
+                className={cn(
+                  'font-mono text-[10px] uppercase tracking-[0.08em]',
+                  granularity === g ? 'text-ink underline underline-offset-4' : 'text-ink-muted hover:text-ink',
+                )}
+              >
+                {t(g)}
+              </button>
+            ))}
+          </div>
         </div>
       }
     >
       <div className="flex flex-col gap-2.5 px-4 pb-4 pt-[18px] sm:px-5">
         <div className="flex flex-wrap items-center gap-x-[18px] gap-y-1.5">
           <Legend swatch="bg-flame" text={metric.label} />
-          <Legend swatch={QUIET_BAR} text={t('previous', { days: days.length })} />
+          {compare && <Legend swatch={QUIET_BAR} text={t('previous', { days: days.length })} />}
           <Legend swatch="bg-ink rounded-full" text={t('posted')} />
         </div>
 
@@ -189,7 +202,9 @@ export function HistoryChart({
                       className="relative flex h-full min-w-0 flex-1 items-end gap-[3px]"
                       onMouseEnter={() => setHovered(i)}
                     >
-                      <span className={cn('flex-1', QUIET_BAR)} style={{ height: `${b.previous === null ? 0 : (Math.max(b.previous, 0) / top) * 100}%` }} />
+                      {compare && (
+                        <span className={cn('flex-1', QUIET_BAR)} style={{ height: `${b.previous === null ? 0 : (Math.max(b.previous, 0) / top) * 100}%` }} />
+                      )}
                       <span
                         className={cn('flex-1', b.value === null ? 'border-t border-dashed border-rule-strong' : 'bg-flame', b.partial && 'opacity-60')}
                         style={{ height: b.value === null ? 2 : `${(Math.max(b.value, 0) / top) * 100}%` }}
@@ -200,7 +215,9 @@ export function HistoryChart({
                             {b.start === b.end ? shortDate(b.start) : `${shortDate(b.start)} – ${shortDate(b.end)}`}
                           </div>
                           <div className="font-sans text-[11px] text-ink">{metric.label}: {fmtValue(b.value)}</div>
-                          <div className="font-sans text-[11px] text-ink-muted">{t('previousShort')}: {fmtValue(b.previous)}</div>
+                          {compare && (
+                            <div className="font-sans text-[11px] text-ink-muted">{t('previousShort')}: {fmtValue(b.previous)}</div>
+                          )}
                           <div className="font-sans text-[11px] text-ink-muted">{t('postsCount', { count: posts[i] })}</div>
                         </ChartTooltip>
                       )}
@@ -240,6 +257,32 @@ export function HistoryChart({
   )
 }
 
+/** A labelled on/off switch: "Compare with previous 30 days". */
+export function CompareSwitch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className="flex items-center gap-2 font-sans text-[12px] font-medium text-ink-soft hover:text-ink"
+    >
+      <span
+        aria-hidden
+        className={cn('relative h-[18px] w-[32px] shrink-0 rounded-full transition-colors', on ? 'bg-ink' : 'bg-rule-strong')}
+      >
+        <span
+          className={cn(
+            'absolute left-0 top-[2px] h-[14px] w-[14px] rounded-full bg-paper shadow-sm transition-transform',
+            on ? 'translate-x-[16px]' : 'translate-x-[2px]',
+          )}
+        />
+      </span>
+      {label}
+    </button>
+  )
+}
+
 function Legend({ swatch, text }: { swatch: string; text: string }) {
   return (
     <span className="flex items-center gap-1.5">
@@ -257,11 +300,14 @@ export function AllMetrics({
   metrics,
   days,
   granularity,
+  compare,
   onSelect,
 }: {
   metrics: AccountMetric[]
   days: string[]
   granularity: Granularity
+  /** The big chart's comparison switch: ghost bars only when it is on. */
+  compare: boolean
   onSelect: (key: AccountMetric['key']) => void
 }) {
   const t = useTranslations('analytics.v2.allMetrics')
@@ -273,7 +319,7 @@ export function AllMetrics({
   return (
     <AnalyticsPanel
       title={t(granularity === 'day' ? 'titleDaily' : granularity === 'month' ? 'titleMonthly' : 'titleWeekly')}
-      note={t('sub', { unit: t(`unit.${granularity}`), days: days.length })}
+      note={t(compare ? 'sub' : 'subPlain', { unit: t(`unit.${granularity}`), days: days.length })}
     >
       {/* Ruled by each cell's own right and bottom edge, clipped at the panel's,
           not by a gap over a grey background: an incomplete last row left a
@@ -301,9 +347,10 @@ export function AllMetrics({
                 {buckets.length ? (
                   <GhostBars
                     buckets={buckets}
+                    compare={compare}
                     tip={(b) => {
                       const show = (v: number | null) => (v === null ? null : fmt(v, m.key === 'followers' ? undefined : m.key))
-                      return barTip(b, show(b.value), show(b.previous))
+                      return barTip(b, show(b.value), compare ? show(b.previous) : undefined)
                     }}
                   />
                 ) : (
