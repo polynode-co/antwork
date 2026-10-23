@@ -101,6 +101,9 @@ const absent = (reason: string, decision: string): SurfaceState => ({
 /** Settings on the API: the composer's `postSettings` table, through `normalizePlatformOptions`. */
 const API_OPTIONS_NOTE = '`options.<platform>` or `posts[].options`, checked against the `postSettings` table the composer and MCP read.'
 
+const MEMBERS_SECTION = 'src/components/workspace/workspace-members-section.tsx'
+const TEAM_REASON = 'Membership decides who acts on accounts the owner pays for, so it changes in the web app only, like a disconnect.'
+const TEAM_DECISION = 'Team collaboration plan (members free, owner pays), approved by Iker 2026-10-23; PRs #2092-#2095'
 const COMMENTING_DECISION = 'CLAUDE.md "Do NOT reintroduce": commenting (/api/posts/comment, first comments)'
 const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
 
@@ -501,6 +504,41 @@ export const CAPABILITIES: readonly Capability[] = [
       'Deleting a workspace cancels every post scheduled in it; it stays a deliberate step in the web app.',
       'REST API parity plan (A7), approved by Iker 2026-10-22; PATCH /api/v1/workspaces/{id} docstring',
     ),
+  },
+
+  // Members are free and the owner pays (src/lib/workspaces/invites.ts), so who
+  // is in a workspace is decided where the bill is: the web app.
+  {
+    id: 'invite_member',
+    group: 'workspaces',
+    label: 'Invite someone to a workspace',
+    web: okNote('Behind the `team-members` flag.', 'POST /api/workspace/[workspaceId]/invites', MEMBERS_SECTION),
+    mcp: absent(TEAM_REASON, TEAM_DECISION),
+    api: absent(TEAM_REASON, TEAM_DECISION),
+  },
+  {
+    id: 'accept_invite',
+    group: 'workspaces',
+    label: 'Join a workspace through an invite',
+    web: ok('POST /api/invites/accept', 'src/app/[locale]/(app)/invite/[token]/page.tsx'),
+    mcp: absent('An invite is accepted from its emailed link, signed in as the invited address.', TEAM_DECISION),
+    api: absent('An invite is accepted from its emailed link, signed in as the invited address.', TEAM_DECISION),
+  },
+  {
+    id: 'list_members',
+    group: 'workspaces',
+    label: "See a workspace's members and pending invites",
+    web: ok('GET /api/workspace/[workspaceId]/members', MEMBERS_SECTION),
+    mcp: okNote('Not the member list: `list_workspaces` says which workspaces are the user\'s own (`isOwner`).', 'list_workspaces'),
+    api: absent(TEAM_REASON, TEAM_DECISION),
+  },
+  {
+    id: 'remove_member',
+    group: 'workspaces',
+    label: 'Remove a member, or leave a workspace',
+    web: okNote('The owner removes; a member leaves. The owner can do neither.', 'DELETE /api/workspace/[workspaceId]/members/[memberId]', MEMBERS_SECTION),
+    mcp: absent(TEAM_REASON, TEAM_DECISION),
+    api: absent(TEAM_REASON, TEAM_DECISION),
   },
 
   // ── Per-platform ────────────────────────────────────────────────────────

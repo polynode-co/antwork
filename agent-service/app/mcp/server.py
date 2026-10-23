@@ -1180,8 +1180,9 @@ async def list_workspaces() -> dict[str, Any]:
     """The user's workspaces, their Antwork account (plan, post quota), and the active workspace's connected accounts.
 
     `isDefault` marks the workspace every tool uses when `workspace_id` is
-    omitted. `account.quota.posts.remaining` is what the plan still allows
-    this cycle.
+    omitted. `isOwner: false` is a workspace the user was invited to; its
+    owner pays for its accounts. `account.quota.posts.remaining` is what the
+    plan still allows this cycle.
     """
     user_id = get_user_id()
     try:
@@ -1199,7 +1200,11 @@ async def list_workspaces() -> dict[str, Any]:
     # No `logoData`: the model reading this cannot render an image, and it
     # used to cost 30-80KB per workspace on every call.
     out = [
-        {**w, "isDefault": (default_wid is not None and w["id"] == default_wid)}
+        {
+            **w,
+            "isDefault": (default_wid is not None and w["id"] == default_wid),
+            "isOwner": w.get("ownerId") == user_id,
+        }
         for w in workspaces
     ]
     result: dict[str, Any] = {

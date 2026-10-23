@@ -151,7 +151,7 @@ async def test_the_workspace_list_is_unchanged_beside_it(monkeypatch, user_doc):
 
     result = await server.list_workspaces()
 
-    assert result["workspaces"] == [{"id": "ws_1", "name": "Mine", "isDefault": True}]
+    assert result["workspaces"] == [{"id": "ws_1", "name": "Mine", "isDefault": True, "isOwner": False}]
     assert result["defaultWorkspaceId"] == "ws_1"
     # One copy of the default: top level, not again inside `account`.
     assert "defaultWorkspaceId" not in result["account"]
