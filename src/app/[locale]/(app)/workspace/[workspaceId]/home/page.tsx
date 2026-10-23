@@ -181,7 +181,9 @@ export default function WorkspaceHomePage() {
       </div>
 
       <div className="flex-1 min-h-0 overflow-auto">
-        <div className="mx-auto w-full max-w-[1180px] px-4 sm:px-8 py-7 flex flex-col gap-7">
+        {/* Full width, left-aligned on the header's padding, like every other
+            workspace page; it was a centred 1180px column. */}
+        <div className="w-full px-4 sm:px-6 md:px-10 py-7 flex flex-col gap-7">
 
           {needs.length > 0 && <NeedsPanel needs={needs} base={base} firstPost={firstPost} />}
 
