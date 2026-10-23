@@ -14,8 +14,8 @@ import type { ReachBasis } from '@/lib/metrics/metric-model'
 import { AccountPostsTable } from './account-posts-table'
 import { AllMetrics, HistoryChart, MetricStrip, useSourceLine, type AccountMetric } from './account-history'
 import { AnalyticsPanel, formatChange, formatSigned, METRIC_LABEL, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
-import { SlotHeatmapPanel } from './slot-heatmap'
-import { BestTimePanel } from './best-time-panel'
+import { TimingHeatmap } from './timing-heatmap'
+import { useBestTimes } from '@/hooks/use-best-times'
 
 /**
  * One account on its own: every metric its platform reports, each one's
@@ -101,11 +101,15 @@ export function AccountView({
           : source('estimated', account.platform),
       }
     })
-    return [followerMetric, ...fieldMetrics]
+    // Reach and what people did first, followers last, as on the overview tiles.
+    return [...fieldMetrics, followerMetric]
   }, [series, fields, rows, account.platform, label, fmt, tReason, t, source, basisOf, shortDate, days])
 
+  // The network's key metric, else the first one with a history; followers only when nothing else has one.
   const initialKey: AccountMetric['key'] =
-    keyMetric && keyMetric !== 'engagement' && metrics.some((m) => m.key === keyMetric && m.pair) ? keyMetric : 'followers'
+    keyMetric && keyMetric !== 'engagement' && metrics.some((m) => m.key === keyMetric && m.pair)
+      ? keyMetric
+      : (metrics.find((m) => m.pair)?.key ?? 'followers')
   const [selectedKey, setSelectedKey] = React.useState<AccountMetric['key']>(initialKey)
   const [granularity, setGranularity] = React.useState<Granularity>(granularityFor(days.length))
   // The page keys this view by account and window, so a new account or range
@@ -114,6 +118,7 @@ export function AccountView({
   const selected = metrics.find((m) => m.key === selectedKey) ?? metrics[0]
   const publishedDays = rows.map((r) => r.publishedAt?.slice(0, 10)).filter((d): d is string => Boolean(d))
   const heatmap = React.useMemo(() => buildSlotHeatmap(rows), [rows])
+  const bestTimes = useBestTimes(workspaceId, account.id)
   const basis = Object.fromEntries(fields.map((f) => [f, basisOf(f)]).filter(([, b]) => b)) as Partial<
     Record<CumulativeMetricField, ReachBasis>
   >
@@ -137,16 +142,16 @@ export function AccountView({
           window.scrollTo({ top: 0, behavior: 'smooth' })
         }}
       />
-      <div className="flex w-full flex-col gap-5 lg:flex-row">
+      <div className="flex w-full flex-col gap-5 lg:flex-row lg:items-start">
         <FormatsPanel rows={rows} keyMetric={keyMetric} follows={fields.includes('follows')} />
-        <SlotHeatmapPanel
+        <TimingHeatmap
           heatmap={heatmap}
+          best={bestTimes}
           title={t('timing.hereTitle')}
           note={t('timing.hereSub')}
-          className="w-full lg:w-[420px] lg:shrink-0"
+          className="w-full lg:w-[520px] lg:shrink-0"
         />
       </div>
-      <BestTimePanel workspaceId={workspaceId} accountId={account.id} />
       <AccountPostsTable
         rows={rows}
         fields={fields}

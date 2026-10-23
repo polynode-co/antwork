@@ -58,9 +58,11 @@ export function MetricStrip({
 }) {
   const fmt = useCompact()
   return (
-    // One ruled row that scrolls sideways when a platform reports more
-    // metrics than fit, rather than wrapping into a ragged second row.
-    <div className="-mx-4 flex overflow-x-auto border-y border-rule scrollbar-hide sm:mx-0 sm:border-x">
+    // A grid that wraps, not one row that scrolls sideways: with a dozen
+    // metrics (Instagram) the cells were squeezed until labels truncated and
+    // the change spilled into the next cell (2026-10-23). Cells stretch to fill
+    // a row, so five metrics span the width instead of leaving a gap.
+    <div className="grid grid-cols-2 border-l border-t border-rule sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
       {metrics.map((m) => {
         const active = m.key === selected
         return (
@@ -71,18 +73,18 @@ export function MetricStrip({
             onClick={() => onSelect(m.key)}
             title={m.reason}
             className={cn(
-              'flex min-w-[132px] flex-1 flex-col gap-1 border-r border-rule px-4 py-3.5 text-left transition-colors last:border-r-0',
-              active ? 'bg-flame-tint shadow-[inset_0_0_0_1px_#FF6D1F]' : 'bg-paper hover:bg-band',
+              'flex min-w-0 flex-col gap-1.5 border-b border-r border-rule px-4 py-3.5 text-left transition-colors',
+              active ? 'bg-flame-tint shadow-[inset_0_0_0_1.5px_#FF6D1F]' : 'bg-paper hover:bg-band',
             )}
           >
-            <span className={cn('truncate font-sans text-[12px] font-semibold', active ? 'text-flame' : 'text-ink-soft')}>
+            <span className={cn('font-sans text-[12.5px] font-semibold leading-tight', active ? 'text-flame' : 'text-ink-soft')}>
               {m.label}
             </span>
-            <span className="flex items-baseline gap-2">
-              <span className="font-ibm-plex text-[26px] font-light leading-none text-ink tabular-nums">
-                {m.value === null ? DASH : fmt(m.value, m.key === 'followers' ? undefined : m.key)}
-              </span>
-              <ChangeText text={m.changeText} direction={m.direction} className="text-[10.5px]" />
+            <span className="font-ibm-plex text-[26px] font-light leading-none text-ink tabular-nums">
+              {m.value === null ? DASH : fmt(m.value, m.key === 'followers' ? undefined : m.key)}
+            </span>
+            <span className="flex min-h-[20px] items-center">
+              <ChangeText text={m.changeText} direction={m.direction} />
             </span>
           </button>
         )
