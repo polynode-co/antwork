@@ -23,11 +23,8 @@ import { Link } from '@/i18n/routing'
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarClock,
-  ChartNoAxesColumn,
   Check,
   Images,
-  PenLine,
   ShieldCheck,
   Smartphone,
   UserCheck,
@@ -35,7 +32,8 @@ import {
 } from 'lucide-react'
 import { CopyButton } from '@/components/docs/copy-button'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
-import { InChatBand } from '@/components/automate/in-chat-points'
+import { AskCards, type AskCardsLabels } from '@/components/automate/ask-cards'
+import { ASK_CARDS } from '@/lib/automate-ask-cards'
 import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
 import { ConnectCta } from '@/components/automate/connect-cta'
 import { raisedButtonClass } from '@/components/ui/raised-button'
@@ -286,15 +284,18 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         }
       />
 
-      {isHeroConnectClient(client) ? (
-        <Band2 eyebrow={t.inChatEyebrow} title={t.inChatTitle(c.name, p.displayName)} alt>
-          <InChatBand
-            proof={proof}
-            tryLabel={t.tryLabel}
-            points={t.inChatPoints(c.name, p.displayName, platformAngle.card.posts, p.media.every((m) => m.type === 'video'), platform)}
-          />
-        </Band2>
-      ) : null}
+      {/* What to say once it is connected, one card per moment: attach and
+          ask, the voice, when it goes out, what came back, a failed post.
+          Replaced "In the chat" and "Things to ask" (2026-10-23). */}
+      <Band2 id="prompts" eyebrow={t.inChatEyebrow} title={t.askTitle} sub={t.askSub(c.name)} alt>
+        <AskCards
+          cards={ASK_CARDS[platform][l]}
+          clientName={c.name}
+          platformName={p.displayName}
+          platformMark={platformMark}
+          labels={t.askCards}
+        />
+      </Band2>
 
       {/* The extractable answer. An AI Overview or a ChatGPT answer lifts a
           passage and reuses it away from the page, so it names every entity it
@@ -441,33 +442,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </>
       )}
 
-      {/* What to ask: three jobs, three prompts each, every one copyable. */}
-      <Band2 id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle(c.name)} sub={t.promptsSub(c.name)} alt>
-        {groups ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {(['create', 'schedule', 'learn'] as const).map((g) => {
-              const Icon = { create: PenLine, schedule: CalendarClock, learn: ChartNoAxesColumn }[g]
-              return (
-                <div key={g} className="flex flex-col gap-2.5">
-                  <span className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-ink">
-                    <Icon aria-hidden="true" className="w-4 h-4 text-flame" strokeWidth={2} />
-                    {t.groupLabel[g]}
-                  </span>
-                  {groups[g].map((prompt) => (
-                    <div
-                      key={prompt}
-                      className="flex items-start gap-2.5 px-3.5 py-3 bg-paper border border-[#D8D3C9] rounded-[6px]"
-                    >
-                      <span className="flex-1 font-sans text-[14px] leading-[21px] text-ink">&ldquo;{prompt}&rdquo;</span>
-                      <CopyButton value={prompt} label={t.copy} copiedLabel={t.copied} iconOnly />
-                    </div>
-                  ))}
-                </div>
-              )
-            })}
-          </div>
-        ) : null}
-      </Band2>
 
       {/* What the platform accepts: a pre-flight check, read from
           platform-rules.json through the same accessors the publisher uses. */}
@@ -903,10 +877,6 @@ const LABELS = {
     stepLabel: (i: number, n: number) => `Step ${i} of ${n}`,
     mergedUrlTitle: 'Paste the URL and authorize',
     videoTitle: (s: number) => `Prefer to watch? The whole setup in ${s} seconds.`,
-    promptsEyebrow: 'What you can ask',
-    promptsSub: (c: string) =>
-      `Copy one into ${c} to try it. ${c} always shows you the post before anything is scheduled or published.`,
-    groupLabel: { create: 'Create', schedule: 'Schedule', learn: 'Learn' },
     acceptsEyebrow: 'Before you post',
     acceptsSub: (c: string) =>
       `${c} checks these before it drafts, so a post does not fail at publish time. They come from the same rules Antwork's publisher enforces.`,
@@ -941,45 +911,26 @@ const LABELS = {
     heroEyebrow: (c: string, p: string) => `${p} connector for ${c}`,
     watchSetup: 'Watch the setup',
     inChatEyebrow: 'In the chat',
-    inChatTitle: (c: string, p: string) => `What posting to ${p} from ${c} looks like`,
-    tryLabel: 'Try',
-    inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean, platform: string) => [
-      {
-        title: 'Say what it is for, attach the media',
-        body: `If you have more than one ${p} account, name the one it is for, and attach the ${videoOnly ? 'video' : 'photo or video'} in the chat. ${p} takes ${posts.charAt(0).toLowerCase() + posts.slice(1)}. If ${c} cannot upload it, the draft comes with a link that opens it in Antwork with the media picker open.`,
-        example: `Post this to our ${p} account, with the ${videoOnly ? 'video' : 'photo'} I attached.`,
+    askTitle: 'Then ask for anything',
+    askSub: (c: string) => `Ask ${c} things like these. It shows you the post before anything is scheduled or published.`,
+    askCards: {
+      kicker: {
+        attach: '1 · Attach and ask',
+        voice: '2 · It sounds like you',
+        when: '3 · You pick the time',
+        privacy: '3 · You pick who sees it',
+        learn: '4 · Ask how it did',
+        rhythm: '4 · Keep a rhythm',
+        fix: '5 · Fix',
       },
-      readBack(platform) === 'none'
-        ? {
-            title: `Show ${c} the voice you want`,
-            body: `${p} does not let Antwork read your past posts yet, so paste a caption or two you like and ${c} writes to match. Change the draft in plain words: shorter, warmer, no hashtags.`,
-            example: 'Here are two captions I like. Write it like those, and shorter.',
-          }
-        : {
-            title: `${c} reads your recent posts first`,
-            body:
-              readBack(platform) === 'linkedin'
-                ? 'Before writing, it reads the recent posts on that account, so the draft matches your tone, length and hashtag habits. A Company Page is read from LinkedIn; a personal profile, from the posts you published through Antwork. Change it in plain words: shorter, warmer, no hashtags.'
-                : 'Before writing, it reads the last 15 posts on that account and how each one performed, so the draft matches your tone, length and hashtag habits. Change it in plain words: shorter, warmer, no hashtags.',
-            example: 'Make it shorter and drop the hashtags.',
-          },
-      {
-        title: 'You choose when it goes out',
-        body: "Say publish now, or give a day and time. Scheduled posts sit in Antwork's calendar, where you can move or cancel them from the chat or the web app.",
-        example: 'Schedule it for Thursday at 6pm.',
+      scheduled: 'Scheduled',
+      fix: {
+        ask: 'My post failed to publish. Find out why and retry it.',
+        caption: 'A failed post comes back with the reason. Retrying it is one message.',
+        failed: (p: string) => `Failed · ${p} timed out`,
+        retried: 'Retried and published',
       },
-      readBack(platform) === 'none'
-        ? {
-            title: 'Check it went out',
-            body: `${c} can tell you whether each post published and, if one failed, why. ${p} view and like counts are not available yet: ${p} is still reviewing the permission.`,
-            example: 'Did my last post go out?',
-          }
-        : {
-            title: 'Ask how it did',
-            body: `Antwork pulls each post's numbers from ${p} every few hours, so ${c} can tell you what worked and what to post next.`,
-            example: 'How did that post do compared with my last five?',
-          },
-    ],
+    } satisfies AskCardsLabels,
     videoBandTitle: (c: string, p: string) => `Watch ${c} connect to ${p}`,
     videoLength: (sec: number) => `The whole setup, in ${sec} seconds`,
     seeSetup: 'See the setup',
@@ -993,7 +944,6 @@ const LABELS = {
       client === 'claude-desktop'
         ? 'On your phone? Add it in the Claude app: Settings, Connectors, Add custom connector. Once added, it is in claude.ai and the desktop app too.'
         : null,
-    promptsTitle: (c: string) => `Things to ask ${c} once it is connected`,
     copy: 'Copy',
     copied: 'Copied',
     urlCopied: (c: string) => `URL copied, paste it in ${c}`,
@@ -1109,10 +1059,6 @@ const LABELS = {
     stepLabel: (i: number, n: number) => `Paso ${i} de ${n}`,
     mergedUrlTitle: 'Pega la URL y autoriza',
     videoTitle: (s: number) => `¿Prefieres verlo? Toda la configuración en ${s} segundos.`,
-    promptsEyebrow: 'Qué puedes pedir',
-    promptsSub: (c: string) =>
-      `Copia uno en ${c} para probarlo. ${c} siempre te enseña la publicación antes de programar o publicar nada.`,
-    groupLabel: { create: 'Crear', schedule: 'Programar', learn: 'Aprender' },
     acceptsEyebrow: 'Antes de publicar',
     acceptsSub: (c: string) =>
       `${c} comprueba esto antes de redactar, para que una publicación no falle al publicarse. Son las mismas reglas que aplica el publicador de Antwork.`,
@@ -1146,45 +1092,26 @@ const LABELS = {
     heroEyebrow: (c: string, p: string) => `Conector de ${p} para ${c}`,
     watchSetup: 'Ver la configuración',
     inChatEyebrow: 'En el chat',
-    inChatTitle: (c: string, p: string) => `Así se publica en ${p} desde ${c}`,
-    tryLabel: 'Prueba',
-    inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean, platform: string) => [
-      {
-        title: 'Di para qué cuenta es y adjunta el contenido',
-        body: `Si tienes más de una cuenta de ${p}, di para cuál es, y adjunta ${videoOnly ? 'el vídeo' : 'la foto o el vídeo'} en el chat. ${p} acepta ${posts.charAt(0).toLowerCase() + posts.slice(1)}. Si ${c} no puede subirlo, el borrador trae un enlace que lo abre en Antwork con el selector de multimedia abierto.`,
-        example: `Publica esto en nuestra cuenta de ${p}, con ${videoOnly ? 'el vídeo' : 'la foto'} que he adjuntado.`,
+    askTitle: 'Y luego, pide lo que quieras',
+    askSub: (c: string) => `Pídele a ${c} cosas como estas. Te enseña la publicación antes de programar o publicar nada.`,
+    askCards: {
+      kicker: {
+        attach: '1 · Adjunta y pide',
+        voice: '2 · Suena a ti',
+        when: '3 · Tú eliges cuándo',
+        privacy: '3 · Tú eliges quién lo ve',
+        learn: '4 · Pregunta cómo fue',
+        rhythm: '4 · Mantén el ritmo',
+        fix: '5 · Arréglalo',
       },
-      readBack(platform) === 'none'
-        ? {
-            title: `Enséñale a ${c} la voz que quieres`,
-            body: `${p} aún no deja que Antwork lea tus publicaciones anteriores, así que pega uno o dos textos que te gusten y ${c} escribe en esa línea. Cambia el borrador con tus palabras: más corto, más cercano, sin hashtags.`,
-            example: 'Estos son dos textos que me gustan. Escríbelo como ellos, y más corto.',
-          }
-        : {
-            title: `${c} lee primero tus publicaciones recientes`,
-            body:
-              readBack(platform) === 'linkedin'
-                ? 'Antes de escribir, lee las publicaciones recientes de esa cuenta, así que el borrador sigue tu tono, tu extensión y tu uso de hashtags. Una Página de empresa se lee de LinkedIn; un perfil personal, de lo que publicaste con Antwork. Cámbialo con tus palabras: más corto, más cercano, sin hashtags.'
-                : 'Antes de escribir, lee las últimas 15 publicaciones de esa cuenta y cómo funcionó cada una, así que el borrador sigue tu tono, tu extensión y tu uso de hashtags. Cámbialo con tus palabras: más corto, más cercano, sin hashtags.',
-            example: 'Hazlo más corto y quita los hashtags.',
-          },
-      {
-        title: 'Tú decides cuándo sale',
-        body: 'Di publícalo ya, o da un día y una hora. Las publicaciones programadas quedan en el calendario de Antwork, donde puedes moverlas o cancelarlas desde el chat o la aplicación web.',
-        example: 'Prográmalo para el jueves a las 18:00.',
+      scheduled: 'Programada',
+      fix: {
+        ask: 'Mi publicación no se ha publicado. Averigua por qué y reinténtalo.',
+        caption: 'Una publicación fallida vuelve con el motivo. Reintentarla es un mensaje.',
+        failed: (p: string) => `Fallida · ${p} no respondió`,
+        retried: 'Reintentada y publicada',
       },
-      readBack(platform) === 'none'
-        ? {
-            title: 'Comprueba que salió',
-            body: `${c} puede decirte si cada publicación salió y, si alguna falló, por qué. Las visualizaciones y los me gusta de ${p} aún no están disponibles: ${p} todavía está revisando el permiso.`,
-            example: '¿Salió mi última publicación?',
-          }
-        : {
-            title: 'Pregunta cómo fue',
-            body: `Antwork trae los números de cada publicación desde ${p} cada pocas horas, así que ${c} puede decirte qué funcionó y qué publicar después.`,
-            example: '¿Qué tal funcionó comparado con mis últimas cinco?',
-          },
-    ],
+    } satisfies AskCardsLabels,
     videoBandTitle: (c: string, p: string) => `Mira cómo se conecta ${c} con ${p}`,
     videoLength: (sec: number) => `Toda la configuración, en ${sec} segundos`,
     seeSetup: 'Ver los pasos',
@@ -1198,7 +1125,6 @@ const LABELS = {
       client === 'claude-desktop'
         ? '¿Desde el móvil? Añádelo en la app de Claude: Ajustes, Conectores, Añadir conector personalizado. Una vez añadido, también está en claude.ai y en la app de escritorio.'
         : null,
-    promptsTitle: (c: string) => `Qué pedirle a ${c} una vez conectado`,
     copy: 'Copiar',
     copied: 'Copiado',
     urlCopied: (c: string) => `URL copiada, pégala en ${c}`,
