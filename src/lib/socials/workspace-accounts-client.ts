@@ -16,8 +16,19 @@ import type { SocialAccount } from '@/types/database'
 const REUSE_MS = 10_000
 
 type Entry<T> = { at: number; promise: Promise<T> }
-const entries = new Map<string, Entry<unknown>>()
-const listeners = new Set<() => void>()
+
+// On `globalThis`, not module scope. Next.js can put a copy of this module in
+// several client chunks, and module-scoped state is then one cache per copy:
+// prd showed four simultaneous identical requests after the first version of
+// this shipped (#2100), from components in different chunks. Same hazard as
+// `instanceof` across chunks.
+const STORE_KEY = '__antworkAccountReads'
+type Store = { entries: Map<string, Entry<unknown>>; listeners: Set<() => void> }
+const store: Store = ((globalThis as Record<string, unknown>)[STORE_KEY] ??= {
+  entries: new Map(),
+  listeners: new Set(),
+}) as Store
+const { entries, listeners } = store
 
 function shared<T>(key: string, fresh: boolean, load: () => Promise<T>): Promise<T> {
   const hit = entries.get(key) as Entry<T> | undefined

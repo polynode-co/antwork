@@ -56,3 +56,14 @@ it('does not keep a failure', async () => {
   await expect(fetchOwnedAccounts(again)).resolves.toEqual([{ id: 'a' }])
   expect(fetchMock).toHaveBeenCalledTimes(2)
 })
+
+it('shares one cache across copies of the module, as Next.js chunks make them', async () => {
+  const id = ws()
+  await fetchWorkspaceAccounts(user, id)
+  let copy: typeof import('@/lib/socials/workspace-accounts-client') | undefined
+  jest.isolateModules(() => {
+    copy = jest.requireActual<typeof import('@/lib/socials/workspace-accounts-client')>('@/lib/socials/workspace-accounts-client')
+  })
+  await copy!.fetchWorkspaceAccounts(user, id)
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})
