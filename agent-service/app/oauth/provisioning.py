@@ -21,11 +21,11 @@ def ensure_default_workspace(user_id: str) -> str:
     signup 2026-09-01 is the shape of it — consent, connect, zero tool calls,
     never seen again.
 
-    The idempotence lives in the app, not here: `provision: true` returns the
-    workspace the account already owns rather than making a second one. There
-    is no invite feature, so owning none and belonging to none are the same
-    question, and asking it in the one place that also answers it removes the
-    race between this call and `/workspace/new` doing the same thing.
+    The idempotence lives in the app, not here: `provision: true` returns a
+    workspace the account already belongs to, owned or joined through an
+    invite, rather than making a second one. Asking it in the one place that
+    also answers it removes the race between this call and `/workspace/new`
+    doing the same thing.
 
     Best-effort: never raises, so it can sit on the OAuth token-exchange path.
     Returns a short status code for logging/aggregation: ``has_workspace`` |

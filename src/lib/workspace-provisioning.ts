@@ -78,15 +78,18 @@ export async function createWorkspaceForUser(
   const website = input.website?.trim() ? normalizeWebsite(input.website.trim()) : undefined;
 
   if (input.provision === true) {
+    // Any workspace they belong to, not only one they own: someone who joined
+    // through an invite already has a workspace, and making them a second,
+    // empty one of their own sends them somewhere other than where they were
+    // invited. Filtered in memory: a person has a handful of workspaces, and
+    // `members` + `isActive` would need a composite index.
     const existing = await adminDb
       .collection('workspaces')
-      .where('ownerId', '==', userId)
-      .where('isActive', '==', true)
-      .limit(1)
+      .where('members', 'array-contains', userId)
       .get();
+    const doc = existing.docs.find((d) => d.get('isActive') !== false);
 
-    if (!existing.empty) {
-      const doc = existing.docs[0];
+    if (doc) {
       return { workspaceId: doc.id, name: doc.get('name') ?? name, adopted: true };
     }
   }
@@ -99,9 +102,8 @@ export async function createWorkspaceForUser(
     name,
     ...(website ? { website } : {}),
     ownerId: userId,
-    // Still an array, and still the only membership record: Firestore rules and
-    // every workspace query read `members`. With no way to invite anyone it
-    // holds exactly one id, the owner's.
+    // The membership record: Firestore rules and every workspace query read
+    // `members`. Starts as the owner; invites add to it.
     members: [userId],
     isActive: true,
     // Monotonic counter bumped by updateWorkspace; surfaced in MCP responses
