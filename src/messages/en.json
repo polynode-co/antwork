@@ -9041,12 +9041,8 @@
     },
     "setupComplete": {
       "eyebrow": "Setup done",
-      "title": "Ask for your first {platform} drafts",
-      "body": "Paste this into {client}. It reads your recent {platform} posts, drafts three in your voice, and checks with you before scheduling anything.",
-      "prompt": "Use Antwork to read the recent posts on my {platform} account \"{account}\" and save the next 3 as drafts in Antwork, in the same voice. Show me the drafts, then schedule the ones I approve for this week.",
-      "copy": "Copy prompt",
-      "copied": "Copied",
-      "open": "Open {client}"
+      "title": "Write your first {platform} post",
+      "body": "{client} reads your recent {platform} posts, suggests an idea and drafts it in your voice, then checks with you before anything goes out."
     },
     "claudeSkill": {
       "title": "Add the Antwork skill to Claude",

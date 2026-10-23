@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { collection, getDocs, query, where } from 'firebase/firestore'
-import { ArrowUpRight, Check, Copy, Plus } from 'lucide-react'
+import { ArrowUpRight, Check, Plus } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { WorkspaceNameField } from '@/components/workspace/workspace-name-field'
@@ -16,16 +16,11 @@ import { AccountPickerModal, isPickerPlatform } from '@/components/connections/a
 import { InstagramAccountCheck, instagramCheckNeeded } from '@/components/socials/instagram-account-check'
 import { useRouter } from '@/i18n/routing'
 import { db } from '@/lib/firebase'
-import { activation, trackEvent } from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
-import { matchMcpClient, type McpClientId } from '@/lib/mcp-install'
-import { aiChatUrl } from '@/lib/ai-chat-url'
-import { raisedButtonClass } from '@/components/ui/raised-button'
-import {
-  firstAccountIntent,
-  firstAccountPromptKey,
-  type FirstAccountIntent,
-} from '@/lib/connections/first-account-prompt'
+import { matchMcpClient } from '@/lib/mcp-install'
+import { firstAccountIntent } from '@/lib/connections/first-account-prompt'
+import { AiHandoff } from '@/components/onboarding/ai-handoff'
 import { includedRemaining, normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { clearPendingConnect, markConnectStarted, takeAbandonedConnect } from '@/lib/connections/pending-connect'
@@ -100,73 +95,6 @@ function Stepper({ done }: { done: boolean }) {
         )
       })}
     </div>
-  )
-}
-
-/**
- * The way back to the AI, with the next step already in the chat.
- *
- * Where the client has a prefill link (`aiChatUrl`) this is that link, labelled
- * with what it will do; it copies too, so a client that drops the prefill is
- * one paste away. Elsewhere (Codex, VS Code, an unknown client) it copies.
- * See `first-account-prompt.ts` for which prompt each state gets.
- */
-function AiHandoff({
-  intent,
-  client,
-  clientId,
-  platformName,
-  handle,
-  variant,
-}: {
-  intent: FirstAccountIntent
-  client: string
-  clientId: McpClientId | undefined
-  platformName: string
-  handle: string
-  variant: 'primary' | 'neutral'
-}) {
-  const t = useTranslations('firstAccount.handoff')
-  const [copied, setCopied] = useState(false)
-  const prompt = t(firstAccountPromptKey(intent), { platform: platformName, handle })
-  const url = clientId ? aiChatUrl(clientId, prompt) : null
-  const platform = intent.kind === 'first_post' ? intent.platform : undefined
-
-  const copy = async (action: 'copy' | 'open_app') => {
-    activation.aiFirstPromptCopied(clientId ?? 'other', {
-      surface: 'first_account',
-      action,
-      ...(platform ? { platform } : {}),
-    })
-    try {
-      await navigator.clipboard.writeText(prompt)
-    } catch {
-      // error-reporting: log-only — the clipboard is permission-gated; with a
-      // link the prompt is already in the chat, without one the label stays.
-      return
-    }
-    if (action === 'copy') {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2400)
-    }
-  }
-
-  const className = raisedButtonClass(variant, 'md', 'justify-center text-center max-w-full')
-  if (url) {
-    return (
-      <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => void copy('open_app')} className={className}>
-        {intent.kind === 'connect'
-          ? t('openConnect', { client })
-          : t('openPost', { platform: platformName, client })}
-        <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden />
-      </a>
-    )
-  }
-  return (
-    <button type="button" onClick={() => void copy('copy')} className={className}>
-      {copied ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
-      {copied ? t('copied', { client }) : t('copy', { client })}
-    </button>
   )
 }
 
@@ -398,6 +326,7 @@ function FirstAccountStep() {
                 platformName={platformName}
                 handle={handle}
                 variant="primary"
+                surface="first_account"
               />
             </div>
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-5 sm:px-9 py-4 bg-band border-t-[1.5px] border-rule-strong">
@@ -527,6 +456,7 @@ function FirstAccountStep() {
                   platformName=""
                   handle=""
                   variant="neutral"
+                  surface="first_account"
                 />
               </div>
               <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-5 sm:px-9 py-4 bg-band border-t-[1.5px] border-rule-strong">
