@@ -525,11 +525,17 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'platforms',
     label: 'Publish to TikTok',
     web: ok('POST /api/posts/create'),
-    mcp: okNote('Drafts over MCP; the privacy level is set by the user at `settingsUrl` before it can send.', 'create_post'),
+    mcp: okNote(
+      "Drafts with create_post; publish_post / schedule_post answer `tiktok_choices_needed` with the creator's live options, and send once the user's answers come back as `tiktok_settings` (or the owner already chose them in the composer).",
+      'create_post',
+      'publish_post',
+      'schedule_post',
+    ),
     api: okNote(
-      'As on MCP: a draft; once the owner picks the audience at `settingsUrl`, /publish or /schedule sends it. Without one it is refused (`tiktok_privacy_required`).',
+      "As on MCP: /publish or /schedule take the user's answers as `tiktokSettings` (keyed by post id on the campaign endpoints), and a `posts[]` entry that goes out takes them in its `options`. Without them the post is refused with `tiktok_choices_needed` and the `tiktokChoices` to ask.",
       'POST /api/v1/posts',
       'POST /api/v1/posts/[postId]/publish',
+      'POST /api/v1/posts/[postId]/schedule',
     ),
   },
   {
@@ -621,13 +627,18 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'platforms',
     label: 'TikTok post settings (privacy level, interactions, disclosure)',
     web: ok('src/components/workspace/compose/use-tiktok-creator-info.ts', COMPOSE_SIDEBAR),
-    mcp: absent(
-      'TikTok requires the creator to pick the audience per post and forbids preselecting it; the model choosing would break that rule. MCP returns `settingsUrl` instead.',
-      'agent-service/app/mcp/platform_options.py module docstring',
+    mcp: okNote(
+      "Chosen by the user for each post, in the chat: publish_post / schedule_post return `tiktok_choices_needed` (creator nickname, privacy options with no default, interactions off with creator-disabled ones marked, disclosure, max duration, the declaration with TikTok's links), and the model sends the user's answers as `tiktok_settings` with `userConsented: true`. Checked against live creator info by src/lib/platforms/tiktok/post-settings.ts and stored on that post only. Not at draft time (create_post / update_post refuse with `tiktok_settings_need_the_creator`).",
+      'publish_post',
+      'schedule_post',
     ),
-    api: absent(
-      "TikTok requires the account owner to choose each post's audience and interaction settings; a server key choosing them breaks that rule as a model would on MCP. `options.tiktok` is refused (`tiktok_settings_need_the_creator`) and the owner sets them at the post's `settingsUrl`. API callers setting the audience (phase B) is not offered.",
-      'API parity plan, TikTok phase A only (Iker, 2026-10-22); normalizePlatformOptions in src/lib/posts/draft-input.ts',
+    api: okNote(
+      "The same per-post choice: `tiktokSettings` on /publish and /schedule (keyed by post id on the campaign endpoints), or a non-draft `posts[]` entry's `options`. Without them, `tiktok_choices_needed` carries `tiktokChoices` for the caller's own UI. Never shared across accounts (`options.tiktok` on the `accounts` form stays refused). Decided by Iker, 2026-10-23.",
+      'POST /api/v1/posts/[postId]/publish',
+      'POST /api/v1/posts/[postId]/schedule',
+      'POST /api/v1/campaigns/[campaignId]/publish',
+      'POST /api/v1/campaigns/[campaignId]/schedule',
+      'POST /api/v1/posts',
     ),
   },
   {

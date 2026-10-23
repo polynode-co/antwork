@@ -76,6 +76,13 @@ _EXPECTED_CODES = frozenset(
         "unsupported_media",
         "video_too_long",
         "tiktok_privacy_required",
+        # A TikTok post sent without the user's choices for it, or with
+        # choices TikTok does not offer: the refusal carries the questions the
+        # model asks the user (`tiktokChoices`), then it calls again. And
+        # TikTok saying the creator cannot post right now (a rate limit, the
+        # day's cap), which the user retries later.
+        "tiktok_choices_needed",
+        "tiktok_creator_unavailable",
         # A plan limit, the same as `post_quota_exceeded` above.
         "workspace_limit_reached",
         # `get_post_context` declining to guess which of several accounts on a

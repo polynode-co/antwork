@@ -26,6 +26,13 @@ export const schemas: { [name: string]: JsonSchema } = {
           code: { type: 'string', description: 'Stable identifier to branch on. See /docs/api/errors.' },
           message: { type: 'string', description: 'For a human reading a log; may change.' },
           param: { type: 'string', description: 'The offending field, when one can be named.' },
+          tiktokChoices: { $ref: 'TikTokChoices' },
+          problems: {
+            type: 'array',
+            items: { type: 'object', properties: { field: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' } } },
+            description: '`tiktok_choices_needed` after settings were sent: what was wrong with each.',
+          },
+          settingsUrl: { type: 'string', description: '`tiktok_choices_needed`: the post in the composer with its settings open.' },
         },
       },
     },
@@ -96,7 +103,11 @@ export const schemas: { [name: string]: JsonSchema } = {
         description: 'LinkedIn company Pages (`{company}`) or Instagram people (`{type: "photo_tag", username, x, y}`).',
       },
       media: { type: 'array', items: { type: 'string' }, description: "Files in this workspace's media library: media ids or URLs." },
-      options: { type: 'object', description: "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`)." },
+      options: {
+        type: 'object',
+        description:
+          "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`). For a TikTok post, the user's choices in the `TikTokSettings` shape.",
+      },
     },
   },
   PostReadiness: {
@@ -129,6 +140,48 @@ export const schemas: { [name: string]: JsonSchema } = {
       editUrl: { type: ['string', 'null'], description: 'The post in the Antwork composer.' },
       settingsUrl: { type: ['string', 'null'], description: 'The post in the composer with its settings open.' },
       retried: { type: 'boolean', description: 'Campaign publish only: a failed post was requeued (its retry).' },
+      tiktokChoices: { $ref: 'TikTokChoices' },
+      problems: { type: 'array', items: { type: 'object' }, description: 'With `tiktok_choices_needed` after settings were sent.' },
+    },
+  },
+  TikTokChoices: {
+    type: 'object',
+    description:
+      'With `tiktok_choices_needed`: what to put in front of the user before a TikTok post goes. Build the UI from it; never pick for the user.',
+    properties: {
+      creator: { type: 'object', properties: { nickname: { type: ['string', 'null'] }, avatarUrl: { type: ['string', 'null'] } } },
+      privacyLevel: {
+        type: 'object',
+        description: 'No default: `default` is always null.',
+        properties: {
+          default: { type: 'null' },
+          options: { type: 'array', items: { type: 'object', properties: { value: { type: 'string' }, label: { type: 'string' } } } },
+          notWithBrandedContent: { type: 'array', items: { type: 'string' } },
+        },
+      },
+      interactions: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { key: { type: 'string' }, label: { type: 'string' }, default: { const: false }, disabledByCreator: { type: 'boolean' } },
+        },
+      },
+      commercialContent: { type: 'object', description: 'Off by default; once on, at least one of `yourBrand` / `brandedContent`, each with the label TikTok shows.' },
+      aiGenerated: { type: 'object' },
+      maxVideoPostDurationSec: { type: ['integer', 'null'] },
+      videoDurationSec: { type: 'number' },
+      declaration: {
+        type: 'object',
+        description: 'Shown, with its links, and agreed to before `userConsented: true` is sent.',
+        properties: {
+          text: { type: 'string' },
+          textWithBrandedContent: { type: 'string' },
+          links: { type: 'object', additionalProperties: { type: 'string' } },
+          requiresConsent: { const: true },
+        },
+      },
+      preview: { type: 'object', properties: { text: { type: 'string' }, mediaUrls: { type: 'array', items: { type: 'string' } } } },
+      nextStep: { type: 'string' },
     },
   },
   PostBatch: {
@@ -194,6 +247,59 @@ export const schemas: { [name: string]: JsonSchema } = {
     required: ['scheduledFor'],
     properties: {
       scheduledFor: { type: 'string', format: 'date-time', description: 'When to publish: in the future, at most 30 days ahead.' },
+      tiktokSettings: { $ref: 'TikTokSettings' },
+    },
+  },
+  PublishBody: {
+    type: 'object',
+    properties: {
+      tiktokSettings: { $ref: 'TikTokSettings' },
+    },
+  },
+  CampaignPublishBody: {
+    type: 'object',
+    properties: {
+      tiktokSettings: {
+        type: 'object',
+        additionalProperties: { $ref: 'TikTokSettings' },
+        description: 'Each TikTok post\'s settings, keyed by post id.',
+      },
+    },
+  },
+  CampaignScheduleBody: {
+    type: 'object',
+    required: ['scheduledFor'],
+    properties: {
+      scheduledFor: { type: 'string', format: 'date-time', description: 'When to publish: in the future, at most 30 days ahead.' },
+      tiktokSettings: {
+        type: 'object',
+        additionalProperties: { $ref: 'TikTokSettings' },
+        description: 'Each TikTok post\'s settings, keyed by post id.',
+      },
+    },
+  },
+  TikTokSettings: {
+    type: 'object',
+    description:
+      'The user\'s own choices for one TikTok post, asked from the `tiktokChoices` of a `tiktok_choices_needed` refusal. ' +
+      'Checked against the creator\'s live options; never chosen for the user or reused from another post.',
+    required: ['privacyLevel', 'allowComment', 'commercialContent', 'userConsented'],
+    properties: {
+      privacyLevel: { type: 'string', description: 'One of `tiktokChoices.privacyLevel.options`. No default.' },
+      allowComment: { type: 'boolean' },
+      allowDuet: { type: 'boolean', description: 'Required for a video.' },
+      allowStitch: { type: 'boolean', description: 'Required for a video.' },
+      commercialContent: {
+        type: 'object',
+        required: ['enabled'],
+        properties: {
+          enabled: { type: 'boolean' },
+          yourBrand: { type: 'boolean', description: 'Labelled "Promotional content".' },
+          brandedContent: { type: 'boolean', description: 'Labelled "Paid partnership". Not with `SELF_ONLY`.' },
+        },
+      },
+      aiGenerated: { type: 'boolean' },
+      userConsented: { const: true, description: 'The user agreed to the declaration in `tiktokChoices.declaration`.' },
     },
   },
   PostDeleted: {

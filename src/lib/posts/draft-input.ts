@@ -198,13 +198,14 @@ export type NormalizedOptions = { patch: Json; newBoardName?: string; boardId?: 
 /** The TikTok refusal, as each caller is told it. Same code everywhere. */
 const TIKTOK_SETTINGS_MESSAGE: Record<OptionsCaller, string> = {
   mcp:
-    'TikTok settings cannot be set from here: TikTok requires the account ' +
-    'owner to choose them per post. The user chooses them in the Antwork ' +
-    "composer: the post's `settingsUrl` opens it with its settings open.",
+    'TikTok settings are not set on a draft: TikTok requires the user to ' +
+    'choose them for each post as it is sent. Ask the user each choice when ' +
+    'they want it out; publish_post and schedule_post take the answers as ' +
+    '`tiktok_settings`.',
   api:
-    'TikTok settings cannot be set through the API: TikTok requires the account owner to choose them ' +
-    'per post. Create the post without `options`; the owner chooses them in the Antwork composer at ' +
-    "the post's `settingsUrl`.",
+    "TikTok settings are the user's choices for one post, given as it is sent: in the `options` of a " +
+    '`posts[]` entry that publishes or is scheduled (not a draft), or as `tiktokSettings` on ' +
+    'POST /api/v1/posts/{id}/publish or /schedule. They are never shared across accounts.',
 };
 
 /**

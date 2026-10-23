@@ -997,12 +997,12 @@
             {
               "name": "publish_post",
               "kind": "destructive",
-              "desc": "Publish one post, several, or a whole campaign now, and wait once for the platforms' answer with the live URLs. A post whose publish failed is retried through the same checks."
+              "desc": "Publish one post, several, or a whole campaign now, and wait once for the platforms' answer with the live URLs. A post whose publish failed is retried through the same checks. A TikTok post first returns the choices TikTok asks of you (audience, interactions, disclosure, its declaration), and goes once you answer them as `tiktok_settings`."
             },
             {
               "name": "schedule_post",
               "kind": "destructive",
-              "desc": "Schedule one post, several, or a whole campaign for a future time. A post that cannot be scheduled is reported on its own and the rest still go."
+              "desc": "Schedule one post, several, or a whole campaign for a future time. A post that cannot be scheduled is reported on its own and the rest still go. TikTok posts take your answers as `tiktok_settings`, as on publish_post."
             }
           ],
           "tab": "Publishing"
@@ -9703,11 +9703,11 @@
         "campaignId": "Groups the posts under one id. Set for you when more than one account is accepted; pass an existing id to add these posts to that group.",
         "posts": "Instead of `accounts`: one entry per post, at most {count}. Each takes `accountId` (required), `text`, `hashtags`, `goal`, `userTags`, `media` and `options`. Name an account twice for two versions on it. Not combined with `accounts`, `text`, `texts`, `media` or `options`."
       },
-      "platformCallout": "The API publishes to {platforms} accounts. TikTok asks the account owner to choose each post's audience, so a TikTok post can be created as a draft (`draft: true`), and publishing or scheduling one is refused with `tiktok_privacy_required` until the owner picks its audience in Antwork, at the draft's `settingsUrl`. `platform_not_available` is no longer returned.",
+      "platformCallout": "The API publishes to {platforms} accounts. A TikTok post takes the user's own choices for it in its `posts[]` entry's `options` (who can see it, each interaction, the commercial content disclosure, and `userConsented: true` once they agreed to TikTok's declaration). A TikTok post to go out without them is rejected with `tiktok_choices_needed`, whose `tiktokChoices` lists the creator's live options, so your UI can ask. `platform_not_available` is no longer returned.",
       "entriesTitle": "One entry per post",
       "entriesBody": "`posts` maps one entry to one post, so each carries its own copy, hashtags, tags, media and settings. Hashtags are added to the text where the platform publishes them (YouTube keeps them as video tags). `userTags` tags a LinkedIn company Page (`{\"company\": \"https://www.linkedin.com/company/acme\"}`, with `@Acme` in the text) or people on Instagram media (`{\"type\": \"photo_tag\", \"username\": \"acme\", \"x\": 0.5, \"y\": 0.5}`). Media must be files in this workspace's library, or the request is refused with `media_not_in_library`. More than one entry makes a campaign.",
       "readinessTitle": "What a post still needs",
-      "readinessBody": "Each created post's entry carries `readiness` and two links into the Antwork composer. `readiness.publishBlocker` is the reason a publish would be refused right now (for a draft: `media_required`, `tiktok_privacy_required`, `pinterest_board_required` and so on), or `null`. `mediaRequired`, `settingsRequired`, `overLimit`, `characterCount` and `characterLimit` say why. `editUrl` opens the post in the composer and `settingsUrl` opens its settings, for what only a person can do, such as picking a TikTok audience. A rejected entry has all three set to `null`."
+      "readinessBody": "Each created post's entry carries `readiness` and two links into the Antwork composer. `readiness.publishBlocker` is the reason a publish would be refused right now (for a draft: `media_required`, `tiktok_privacy_required`, `pinterest_board_required` and so on), or `null`. `mediaRequired`, `settingsRequired`, `overLimit`, `characterCount` and `characterLimit` say why. `editUrl` opens the post in the composer and `settingsUrl` opens its settings. A rejected entry has all three set to `null`."
     },
     "poll": {
       "title": "Checking a post",
@@ -9723,7 +9723,7 @@
         "failed": "`failed` — did not go out. `error` says why."
       },
       "notFoundBody": "A post that does not exist, belongs to someone else or has been deleted answers `404` with `post_not_found`. Needs the `read` scope.",
-      "linksBody": "`editUrl` opens the post in the Antwork web composer and `settingsUrl` opens it with its platform settings showing. Send a person there to fix what the API cannot, like a TikTok audience. A signed-out person signs in and lands on the same page.",
+      "linksBody": "`editUrl` opens the post in the Antwork web composer and `settingsUrl` opens it with its platform settings showing. Send a person there to fix what your integration cannot. A signed-out person signs in and lands on the same page.",
       "readinessBody": "Until it is published, `readiness` says what the post still needs, in the same shape a created `post_result` carries: `characterCount` against `characterLimit`, `overLimit`, `mediaRequired`, `settingsRequired`, and `publishBlocker`, the code a publish would be refused with right now (null when nothing blocks it). Once published it is null."
     },
     "accounts": {
@@ -9735,7 +9735,7 @@
     },
     "options": {
       "title": "Platform options",
-      "intro": "Anything platform-specific goes in `options`, keyed by platform and applied to every account of that platform in the request. These are the settings the Antwork composer offers, with the same values and limits. TikTok's settings are chosen by the account owner in Antwork, so any `options.tiktok` is refused with `tiktok_settings_need_the_creator`.",
+      "intro": "Anything platform-specific goes in `options`, keyed by platform and applied to every account of that platform in the request. These are the settings the Antwork composer offers, with the same values and limits. TikTok's settings are chosen by the user for each post, so a top-level `options.tiktok` is refused with `tiktok_settings_need_the_creator`: send them per post, in `posts[].options`.",
       "none": "accepts no options",
       "headers": {
         "name": "Platform",
@@ -9862,8 +9862,10 @@
         "posting_too_close": "Another post goes out on this X or Threads account within 30 minutes. Space them further apart.",
         "schedule_failed": "The post was created but could not be queued (`failed`). It exists and will not go out.",
         "invalid_option": "A setting in `options` is unknown, has a value the platform does not take, or is for a platform not in the request. In the `accounts` form it refuses the whole request (`400`, with `param`); in `posts` it refuses that post.",
-        "tiktok_settings_need_the_creator": "TikTok settings were sent. TikTok requires the account owner to choose them per post, in Antwork at the post's `settingsUrl`. Send the post without them.",
-        "tiktok_privacy_required": "A TikTok post was to publish or be scheduled with no audience chosen. Create it as a draft; the owner picks the audience at its `settingsUrl`.",
+        "tiktok_settings_need_the_creator": "TikTok settings were sent where they would be shared or kept on a draft edit (`options.tiktok` on the `accounts` form, or `PATCH /posts/{id}`). TikTok requires the user to choose them for each post: send them in that post's `posts[].options`, or as `tiktokSettings` on /publish or /schedule.",
+        "tiktok_privacy_required": "A TikTok post was to publish or be scheduled with no audience chosen, on a path that takes no TikTok settings (the `accounts` form). Send it in the `posts[]` form with its settings, or as a draft and then /publish with `tiktokSettings`.",
+        "tiktok_choices_needed": "A TikTok post was to go out without the user's choices for it, or with choices TikTok does not offer this creator right now. The error (or the `post_result`) carries `tiktokChoices`: the creator's nickname, the privacy options with no default, each interaction (off, and whether the creator disabled it), the disclosure with the labels TikTok shows, the longest video allowed, and the declaration with TikTok's links. Ask the user each one and send their answers with `userConsented: true`; `problems` lists what was wrong with settings you sent.",
+        "tiktok_creator_unavailable": "TikTok says this creator cannot post right now (too many posts in 24 hours, the day's cap, or a token to reconnect). Nothing was posted. Try again later, or reconnect the account if the message says so.",
         "pinterest_board_required": "A Pinterest pin was to publish without a board. Pass `boardId` in the Pinterest options.",
         "unknown_pinterest_board": "`boardId` is not a board on this Pinterest account.",
         "pinterest_board_create_failed": "Pinterest did not create the `newBoardName` board (a name already used, or the account needs reconnecting).",
@@ -10073,7 +10075,7 @@
           "hashtags": "Added to the text where the platform publishes them, as on create; YouTube keeps them as video tags.",
           "goal": "A goal to tag the post with, such as Educate, Engage, Promote or Entertain. Every post read returns it as `goal`.",
           "accountId": "Move the post to another account in its workspace. Its platform follows, and `options` are checked against the new one.",
-          "options": "The post's platform settings, unkeyed (`{\"privacyStatus\": \"unlisted\"}`; Pinterest `{\"boardId\": \"...\"}`). A setting given `null` is removed, and `\"options\": null` removes them all. TikTok's are the owner's to choose (`tiktok_settings_need_the_creator`).",
+          "options": "The post's platform settings, unkeyed (`{\"privacyStatus\": \"unlisted\"}`; Pinterest `{\"boardId\": \"...\"}`). A setting given `null` is removed, and `\"options\": null` removes them all. TikTok's are chosen per send, as `tiktokSettings` on /publish or /schedule (`tiktok_settings_need_the_creator`).",
           "newBoardName": "Pinterest: create a board with this name on the account and pin to it, as the composer's Create board does. Created only once every other check passed; `pinterest_board_create_failed` if Pinterest refuses.",
           "scheduledFor": "On a scheduled post, moves it to this time (at most {days} days ahead) and needs the `publish` scope. On a draft or a failed post it only proposes a time; schedule it with `POST /api/v1/posts/{id}/schedule`.",
           "status": "Only `\"draft\"`: moves a scheduled post back to draft and cancels its queued publish."
@@ -10096,7 +10098,7 @@
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` moves a scheduled post back to draft and cancels its queued publish, the same as `PATCH /api/v1/posts/{id}` with `status: \"draft\"`. It answers `200` with the post at once, and `unscheduled: false` when it was not scheduled. Only `write` is needed, since it takes work out of the queue.",
         "refusalsTitle": "When a post is not sent",
         "refusalsBody": "The reasons are the ones `POST /api/v1/posts` gives per target. A post that breaks a platform rule is a `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); fix it with `PATCH /api/v1/posts/{id}` or at its `editUrl`. When your plan or the account has no room, it is a `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). A published post is a `409` `post_already_published`. Nothing is queued in any of these cases.",
-        "tiktokBody": "TikTok requires the account owner to choose each post's audience. A TikTok post is refused with `tiktok_privacy_required` until the owner picks it at the post's `settingsUrl`; after that, these endpoints send it.",
+        "tiktokBody": "TikTok requires the user to choose each post's settings, from their account's live options, with no defaults. Send the user's answers as `tiktokSettings`: `{privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true}` (keyed by post id on the campaign endpoints). Without them, unless the user already chose them in the composer, the post is refused with `tiktok_choices_needed` and the `tiktokChoices` to ask from. They apply to that one post and are never reused.",
         "campaignsTitle": "Campaigns",
         "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` sends every post of a campaign (the `campaignId` a create returns), each on its own: one refused post does not hold the others back, and a failed one is retried. At most {max} posts per campaign. The answer is the create's batch: a `post_result` per post, `202` when any was accepted, and a `400` with the first reason when none was. Poll each post.",
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` with `{\"scheduledFor\": \"...\"}` schedules them all at one time. A campaign that is not yours answers `404` `campaign_not_found`."

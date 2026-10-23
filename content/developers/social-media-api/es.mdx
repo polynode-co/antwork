@@ -1,7 +1,7 @@
 ---
 title: "API de redes sociales: una clave para publicar en {{platformCount}} redes"
 seoTitle: "API de redes sociales para publicar y programar, frente a Ayrshare, Blotato y Buffer | Antwork"
-description: "Una clave de API de Antwork publica en {{platformList}}, desde la API REST o el endpoint MCP de Antwork. En TikTok, el dueño de la cuenta elige la audiencia de cada publicación en Antwork antes de que salga. Las primeras {{freeAccounts}} cuentas gratis, después {{accountPrice}} por cuenta al mes."
+description: "Una clave de API de Antwork publica en {{platformList}}, desde la API REST o el endpoint MCP de Antwork. En TikTok, el usuario elige la audiencia y los ajustes de cada publicación, que tu código o tu IA le preguntan. Las primeras {{freeAccounts}} cuentas gratis, después {{accountPrice}} por cuenta al mes."
 date: "2026-10-22"
 updated: "2026-10-23"
 author: "Iker G."
@@ -27,12 +27,12 @@ methodology:
   - "Ayrshare, Blotato y Buffer: la página de precios y la documentación de la API de cada proveedor, enlazadas en cada celda"
   - "Revisado el 22 de octubre de 2026; la lista de endpoints, el 23 de octubre de 2026"
 tldr:
-  - "Una clave, dos superficies. Una clave de API de Antwork sirve en la API REST y en el endpoint MCP, y las dos llegan a las {{platformCount}} redes. Una publicación de TikTok sale cuando su dueño elige la audiencia en Antwork, como exige TikTok."
+  - "Una clave, dos superficies. Una clave de API de Antwork sirve en la API REST y en el endpoint MCP, y las dos llegan a las {{platformCount}} redes. Una publicación de TikTok sale con las elecciones del propio usuario, que la API y las herramientas MCP le preguntan, como exige TikTok."
   - "Sin app de plataforma propia. Antwork gestiona las integraciones de Meta, LinkedIn, X, Pinterest, TikTok, Google y Bluesky. Conectas cada cuenta una vez en Antwork y publicas en ella por su id."
   - "Se paga por cuenta conectada. Las primeras {{freeAccounts}} cuentas son gratis y cada una después cuesta {{accountPrice}} al mes. La API no tiene cuota aparte ni contador por llamada."
 faqs:
   - question: "¿Hay una API que publique en todas las redes sociales?"
-    answer: "Con Antwork, una clave cubre {{platformList}}, en la API REST y en el endpoint MCP de Antwork en https://api.antwork.io/mcp. En TikTok, el dueño de la cuenta elige la audiencia de cada publicación en Antwork antes de que salga, algo que TikTok exige a todas las apps."
+    answer: "Con Antwork, una clave cubre {{platformList}}, en la API REST y en el endpoint MCP de Antwork en https://api.antwork.io/mcp. En TikTok, el usuario elige la audiencia y los ajustes de cada publicación antes de que salga, algo que TikTok exige a todas las apps: la API devuelve las opciones actuales de TikTok para que preguntes, y recibe las respuestas."
   - question: "¿Puedo publicar en Instagram por API sin una app de Meta?"
     answer: "Sí. Antwork gestiona la app de Meta: conectas una vez tu cuenta profesional de Instagram y envías POST /api/v1/posts con tu clave de Antwork como token Bearer. Instagram necesita una imagen o un vídeo: súbelo con POST /api/v1/media, desde un enlace público o con una subida de un solo uso de un archivo que tengas, y pasa su id de medio en la publicación."
   - question: "¿Cómo programo una publicación por la API?"
@@ -114,7 +114,7 @@ Omite `scheduledFor` para publicar ya, o envía `"draft": true` para guardarla y
 
 ## TikTok, y la misma clave para agentes
 
-La API REST acepta {{restPlatforms}}. TikTok es la única red en la que una persona sigue en el proceso: TikTok exige que el dueño de la cuenta elija la audiencia de cada publicación, así que tu código crea la publicación de TikTok como borrador y el dueño elige la audiencia en Antwork, en el `settingsUrl` del borrador. Los ajustes de TikTok enviados en `options` se rechazan con `tiktok_settings_need_the_creator`, y hasta que el dueño elija, publicarla o programarla se rechaza con `tiktok_privacy_required`. Después, `POST /posts/{id}/publish` o `/schedule` la envía como cualquier otra. Las herramientas MCP siguen la misma regla.
+La API REST acepta {{restPlatforms}}. TikTok es la única red en la que una persona sigue en el proceso: TikTok exige que el usuario elija la audiencia, las interacciones y la declaración de contenido comercial de cada publicación, sin valores por defecto, y que acepte la declaración de uso de música de TikTok. Envía una publicación de TikTok con `POST /posts/{id}/publish` o `/schedule` y, sin las respuestas del usuario, se rechaza con `tiktok_choices_needed`: `tiktokChoices` lleva el apodo del creador, las opciones de privacidad que TikTok le ofrece ahora, qué interacciones desactivó, las etiquetas de la declaración comercial, el vídeo más largo permitido y la declaración con los enlaces de TikTok. Pregunta al usuario y envía sus respuestas como `tiktokSettings` con `userConsented: true`; se comprueban con las opciones actuales de TikTok y solo valen para esa publicación. Una entrada de `posts[]` que se publica o se programa las recibe en su `options`. Las herramientas MCP funcionan igual, así que tu IA te pregunta en el chat.
 
 Para un agente, envía la misma clave al endpoint MCP de Antwork, al que cualquier cliente MCP o SDK de agentes puede llamar con una cabecera fija:
 

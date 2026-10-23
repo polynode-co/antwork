@@ -3,7 +3,7 @@ import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
-import { loadCampaign, parseScheduledFor, sendCampaign } from '@/lib/api-v1/send';
+import { loadCampaign, parseScheduledFor, readTikTokSettings, sendCampaign } from '@/lib/api-v1/send';
 
 /**
  * `POST /api/v1/campaigns/{id}/schedule` `{scheduledFor}` — schedule every
@@ -35,6 +35,8 @@ export async function POST(
     }
     const when = parseScheduledFor(body);
     if (!when.ok) return apiError(400, 'invalid_request_error', when.code, when.message, 'scheduledFor', headers);
+    const tiktok = readTikTokSettings(body, 'campaign');
+    if (!tiktok.ok) return apiError(400, 'invalid_request_error', 'invalid_option', tiktok.message, 'tiktokSettings', headers);
 
     const { campaignId } = await params;
     const campaign = await loadCampaign(ownerId, campaignId);
@@ -45,7 +47,7 @@ export async function POST(
     }
 
     return await withIdempotency(request, ownerId, { campaignId, action: 'schedule', ...body }, headers, () =>
-      sendCampaign(campaign.snaps, campaignId, { kind: 'schedule', at: when.at }, ownerId!),
+      sendCampaign(campaign.snaps, campaignId, { kind: 'schedule', at: when.at, tiktokSettings: tiktok.settings }, ownerId!),
     );
   } catch (error) {
     return apiServerError(error, 'api.v1.campaigns.schedule', ownerId);

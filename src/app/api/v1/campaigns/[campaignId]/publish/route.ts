@@ -3,7 +3,7 @@ import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
-import { loadCampaign, sendCampaign } from '@/lib/api-v1/send';
+import { loadCampaign, readTikTokSettings, sendCampaign } from '@/lib/api-v1/send';
 
 /**
  * `POST /api/v1/campaigns/{id}/publish` — send every post of a campaign now.
@@ -13,6 +13,7 @@ import { loadCampaign, sendCampaign } from '@/lib/api-v1/send';
  * back. At most 10 posts, as on MCP. The answer is the create's batch: a
  * `post_result` per post, 202 when any was accepted, 400 with the first
  * reason when none was. No wait; poll each post with `GET /api/v1/posts/{id}`.
+ * TikTok posts take their settings in `tiktokSettings`, keyed by post id.
  */
 export async function POST(
   request: NextRequest,
@@ -26,6 +27,13 @@ export async function POST(
     ownerId = auth.principal.ownerId;
     const headers = rateLimitHeaders(auth.rateLimit);
 
+    const body = await request
+      .json()
+      // error-reporting: log-only — no body is a publish with no TikTok settings.
+      .catch(() => null);
+    const tiktok = readTikTokSettings(body, 'campaign');
+    if (!tiktok.ok) return apiError(400, 'invalid_request_error', 'invalid_option', tiktok.message, 'tiktokSettings', headers);
+
     const { campaignId } = await params;
     const campaign = await loadCampaign(ownerId, campaignId);
     if (!campaign.ok) {
@@ -34,8 +42,9 @@ export async function POST(
         : apiError(400, 'invalid_request_error', 'too_many_posts', campaign.message, 'campaignId', headers);
     }
 
-    return await withIdempotency(request, ownerId, { campaignId, action: 'publish' }, headers, () =>
-      sendCampaign(campaign.snaps, campaignId, { kind: 'publish' }, ownerId!),
+    const key = { campaignId, action: 'publish', ...(tiktok.settings ? { tiktokSettings: tiktok.settings } : {}) };
+    return await withIdempotency(request, ownerId, key, headers, () =>
+      sendCampaign(campaign.snaps, campaignId, { kind: 'publish', tiktokSettings: tiktok.settings }, ownerId!),
     );
   } catch (error) {
     return apiServerError(error, 'api.v1.campaigns.publish', ownerId);

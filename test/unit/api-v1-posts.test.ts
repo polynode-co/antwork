@@ -48,6 +48,18 @@ jest.mock('@/lib/media/library', () => ({
     }
   }),
 }))
+jest.mock('@/lib/platforms/tiktok/creator-info-server', () => ({
+  loadTikTokCreatorInfo: jest.fn(async () => ({
+    privacyLevelOptions: ['PUBLIC_TO_EVERYONE', 'SELF_ONLY'],
+    commentDisabled: false,
+    duetDisabled: false,
+    stitchDisabled: false,
+    maxVideoPostDurationSec: 600,
+    nickname: 'Iker on TikTok',
+    avatarUrl: null,
+  })),
+}))
+jest.mock('@/lib/media/media-durations', () => ({ getMediaDurationsByUrl: jest.fn(async () => new Map()) }))
 jest.mock('@/lib/posts/create-posts', () => ({
   // The horizon rule is domain logic, not a collaborator — a mocked version
   // would let the route's 30-day refusal drift from the queue's real limit.
@@ -611,7 +623,7 @@ describe('every platform is on the API (A3)', () => {
 
     expect(res.status).toBe(400)
     expect(json.error).toMatchObject({ code: 'tiktok_settings_need_the_creator', param: 'options.tiktok' })
-    expect(json.error.message).toContain('settingsUrl')
+    expect(json.error.message).toContain('posts[]')
     expect(create).not.toHaveBeenCalled()
   })
 
@@ -751,5 +763,71 @@ describe('the posts[] form', () => {
     const json = await (await post(body)).json()
     expect(json.error).toMatchObject({ code, param })
     expect(create).not.toHaveBeenCalled()
+  })
+})
+
+describe('the posts[] form: a TikTok post that goes out takes the user\'s choices', () => {
+  const ACCOUNTS = new Map([
+    ['acc-tt', { id: 'acc-tt', platform: 'tiktok', workspaceId: 'ws-1', isActive: true, accountName: 'Iker' }],
+  ])
+  const ANSWERS = {
+    privacyLevel: 'PUBLIC_TO_EVERYONE',
+    allowComment: true,
+    allowDuet: false,
+    allowStitch: false,
+    commercialContent: { enabled: false },
+    userConsented: true,
+  }
+
+  beforeEach(() => {
+    loadAccounts.mockResolvedValue(ACCOUNTS)
+    create.mockResolvedValue({
+      posts: [queued('acc-tt', 'tiktok', 'post-tt')],
+      queued: [queued('acc-tt', 'tiktok', 'post-tt')],
+      emptiedAt: null,
+      diagnostics: {},
+    })
+  })
+
+  it('without them, rejects that post with what to ask, before writing it', async () => {
+    const res = await post({ posts: [{ accountId: 'acc-tt', text: 'clip' }] })
+    const json = await res.json()
+    expect(res.status).toBe(400)
+    expect(create).not.toHaveBeenCalled()
+    expect(json.posts[0]).toMatchObject({ status: 'rejected', reason: 'tiktok_choices_needed' })
+    expect(json.posts[0].tiktokChoices).toMatchObject({
+      creator: { nickname: 'Iker on TikTok' },
+      privacyLevel: { default: null },
+      declaration: { requiresConsent: true },
+    })
+    expect(json.posts[0].tiktokChoices.nextStep).toContain('tiktokSettings')
+  })
+
+  it('with valid answers, writes them on that post as the publisher reads them', async () => {
+    const res = await post({ posts: [{ accountId: 'acc-tt', text: 'clip', options: ANSWERS }] })
+    expect(res.status).toBe(202)
+    expect(create.mock.calls[0][0].entries[0].platformMetadata).toEqual({
+      'acc-tt': {
+        privacyLevel: 'PUBLIC_TO_EVERYONE',
+        allowComments: true,
+        allowDuet: false,
+        allowStitch: false,
+        brandedContent: false,
+        brandOrganic: false,
+        aiGenerated: false,
+      },
+    })
+  })
+
+  it('without consent, rejects with the problem named', async () => {
+    const json = await (await post({ posts: [{ accountId: 'acc-tt', text: 'clip', options: { ...ANSWERS, userConsented: false } }] })).json()
+    expect(json.posts[0].reason).toBe('tiktok_choices_needed')
+    expect(json.posts[0].problems).toEqual([expect.objectContaining({ field: 'userConsented', code: 'consent_required' })])
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('a draft takes none, as MCP create_post takes none', async () => {
+    const json = await (await post({ draft: true, posts: [{ accountId: 'acc-tt', text: 'clip', options: ANSWERS }] })).json()
+    expect(json.posts[0].reason).toBe('tiktok_settings_need_the_creator')
   })
 })

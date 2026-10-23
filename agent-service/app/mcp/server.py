@@ -949,10 +949,14 @@ mcp = MCPServer(
         "takes it from the chat, a URL or an upload) before writing captions, "
         "and never draft a series of them with nothing attached. Without a "
         "file in reach, draft one and hand over its `mediaUrl`.\n"
-        "- TikTok's audience is chosen by the user, never for them: after a "
-        "TikTok draft, give its `settingsUrl` in the same reply, since "
-        "schedule_post and publish_post refuse with `tiktok_privacy_required` "
-        "until they have chosen.\n"
+        "- TikTok settings are the user's, per post, never yours: publish_post "
+        "or schedule_post on a TikTok post answers `tiktok_choices_needed`. "
+        "Show the post and the creator nickname, ask each choice in "
+        "`tiktokChoices` (audience, no default; interactions and disclosure "
+        "off unless the user turns them on), show the declaration with its "
+        "links, then call again with `tiktok_settings` once they answer, "
+        "`userConsented: true` only after they agree. Never reuse answers "
+        "from another post.\n"
         "- A Pinterest pin goes to a board: `pinterest_board_id`, from the "
         "account's `boards` in get_post_context.\n\n"
         "Links: every post result carries `editUrl` (the draft in the "
@@ -4523,11 +4527,54 @@ RETRY_QUEUED_MESSAGE = (
 # reached prd (2026-10-22); the old checks go in PR 5.
 GUARDS_VIA_NEXT = True
 
-#: The codes those guards answer with, wherever they run.
+#: The codes those guards answer with, wherever they run. The TikTok two are
+#: the route asking for the user's choices on a TikTok post, or TikTok saying
+#: the creator cannot post right now.
 _GUARD_CODES = frozenset({
     "over_character_limit", "text_required", "media_required",
     "unsupported_media", "video_too_long", "tiktok_privacy_required",
+    "tiktok_choices_needed", "tiktok_creator_unavailable",
 })
+
+
+def _tiktok_settings_by_post(
+    tiktok_settings: dict[str, Any] | None, post_ids: list[str]
+) -> dict[str, dict[str, Any]] | dict[str, Any]:
+    """`tiktok_settings` per post id, or a refusal.
+
+    One post takes the settings themselves; several take them keyed by post
+    id, so each TikTok post carries its own answers. Only routed here: the
+    Next.js route checks them against the creator's live options.
+    """
+    if not tiktok_settings:
+        return {}
+    if not isinstance(tiktok_settings, dict):
+        return {"error": "invalid_arguments", "message": "tiktok_settings must be an object."}
+    if post_ids and set(tiktok_settings) <= set(post_ids) and all(
+        isinstance(v, dict) for v in tiktok_settings.values()
+    ):
+        return {"byPost": tiktok_settings}
+    if len(post_ids) == 1:
+        return {"byPost": {post_ids[0]: tiktok_settings}}
+    return {
+        "error": "invalid_arguments",
+        "message": (
+            "With several posts, tiktok_settings is keyed by post id: "
+            "{\"<post_id>\": {privacyLevel, ...}}, each with that post's own answers."
+        ),
+    }
+
+
+async def _queue_publish(wid: str, post_id: str, settings: dict[str, Any] | None) -> Any:
+    extra = {"tiktok_settings": settings} if settings is not None else {}
+    return await asyncio.to_thread(nextjs_client.publish_post, wid, post_id, **extra)
+
+
+async def _queue_schedule(
+    wid: str, post_id: str, scheduled_for: str, settings: dict[str, Any] | None
+) -> Any:
+    extra = {"tiktok_settings": settings} if settings is not None else {}
+    return await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for, **extra)
 
 
 def _is_guard_refusal(entry: dict[str, Any]) -> bool:
@@ -4749,7 +4796,9 @@ async def _retry_failed(post: dict, wid: str) -> dict[str, Any]:
     }
 
 
-async def _publish_single(post: dict, wid: str) -> dict[str, Any]:
+async def _publish_single(
+    post: dict, wid: str, tiktok_settings: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """publish_post for one post: dispatch, then wait for the platform."""
     post_id = post["id"]
     if post.get("status") == "failed":
@@ -4764,7 +4813,7 @@ async def _publish_single(post: dict, wid: str) -> dict[str, Any]:
         return await _stamp_connections({**refusal, "postId": post_id}, wid)
 
     try:
-        queue_result = await asyncio.to_thread(nextjs_client.publish_post, wid, post_id)
+        queue_result = await _queue_publish(wid, post_id, tiktok_settings)
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — refusal tier. A plan limit declining a
         # request is a product outcome, not a defect; the payload is the answer.
@@ -4805,6 +4854,7 @@ async def publish_post(
     campaign_id: str | None = None,
     post_id: str | None = None,
     workspace_id: str | None = None,
+    tiktok_settings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Publish one post, several, or a whole campaign now, and wait for the platforms to answer (about half a minute).
 
@@ -4813,20 +4863,30 @@ async def publish_post(
     limit, required media and settings, a connected account. One post answers
     with its live `url`; several come back per post in `posts` with
     `publishedCount`, and a post that cannot go is reported on its own while
-    the rest still publish (at most 10 per call).
+    the rest still publish (at most 10 per call). A TikTok post answers
+    `tiktok_choices_needed` until the user has answered each choice; never
+    answer for them.
 
     Args:
         post_ids: The posts to publish.
         campaign_id: Every post of a campaign (from create_campaign) instead.
         post_id: One post; the same as `post_ids=[post_id]`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        tiktok_settings: A TikTok post's settings, as the user answered the
+            `tiktokChoices` a first call returned: {privacyLevel, allowComment,
+            allowDuet, allowStitch, commercialContent: {enabled, yourBrand,
+            brandedContent}, userConsented: true}. Keyed by post id for
+            several posts. Only the user's own answers for this post.
     """
     ids = _dispatch_ids(post_ids, post_id)
     if len(ids) == 1 and not campaign_id:
         target = await _single_target(ids[0], workspace_id)
         if isinstance(target, dict):
             return target
-        return await _publish_single(*target)
+        tiktok = _tiktok_settings_by_post(tiktok_settings, ids)
+        if "error" in tiktok:
+            return tiktok
+        return await _publish_single(*target, tiktok.get("byPost", {}).get(ids[0]))
 
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -4835,6 +4895,10 @@ async def publish_post(
     if isinstance(resolved, dict):
         return resolved
     posts, results = resolved
+    tiktok = _tiktok_settings_by_post(tiktok_settings, [p["id"] for p in posts])
+    if "error" in tiktok:
+        return tiktok
+    tiktok_by_post = tiktok.get("byPost", {})
 
     dispatchable: list[dict] = []
     # In post order: retries and refusals, and a slot (the post id) for each
@@ -4854,7 +4918,7 @@ async def publish_post(
 
     async def _queue(post: dict) -> dict[str, Any]:
         try:
-            await asyncio.to_thread(nextjs_client.publish_post, wid, post["id"])
+            await _queue_publish(wid, post["id"], tiktok_by_post.get(post["id"]))
         except nextjs_client.InternalRefusal as refusal:
             # error-reporting: log-only — refusal tier, same as a single publish.
             return {"postId": post["id"], "status": "refused", **refusal.payload}
@@ -4905,7 +4969,9 @@ async def publish_post(
     return await _stamp_connections(payload, wid)
 
 
-async def _schedule_single(post: dict, wid: str, scheduled_for: str) -> dict[str, Any]:
+async def _schedule_single(
+    post: dict, wid: str, scheduled_for: str, tiktok_settings: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """schedule_post for one post: guards, then the Next.js schedule endpoint."""
     post_id = post["id"]
     # Scheduling a post that cannot publish only moves the failure to a time
@@ -4915,7 +4981,7 @@ async def _schedule_single(post: dict, wid: str, scheduled_for: str) -> dict[str
     if refusal:
         return await _stamp_connections({**refusal, "postId": post_id}, wid)
     try:
-        result = await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for)
+        result = await _queue_schedule(wid, post_id, scheduled_for, tiktok_settings)
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — refusal tier. A plan limit declining a
         # request is a product outcome, not a defect; the payload is the answer.
@@ -4939,6 +5005,7 @@ async def schedule_post(
     campaign_id: str | None = None,
     post_id: str | None = None,
     workspace_id: str | None = None,
+    tiktok_settings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Schedule one post, several, or a whole campaign to publish automatically at `scheduled_for`.
 
@@ -4953,13 +5020,17 @@ async def schedule_post(
         campaign_id: Every post of a campaign (from create_campaign) instead.
         post_id: One post; the same as `post_ids=[post_id]`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        tiktok_settings: As publish_post's.
     """
     ids = _dispatch_ids(post_ids, post_id)
     if len(ids) == 1 and not campaign_id:
         target = await _single_target(ids[0], workspace_id)
         if isinstance(target, dict):
             return target
-        return await _schedule_single(*target, scheduled_for)
+        tiktok = _tiktok_settings_by_post(tiktok_settings, ids)
+        if "error" in tiktok:
+            return tiktok
+        return await _schedule_single(*target, scheduled_for, tiktok.get("byPost", {}).get(ids[0]))
 
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -4968,6 +5039,10 @@ async def schedule_post(
     if isinstance(resolved, dict):
         return resolved
     posts, results = resolved
+    tiktok = _tiktok_settings_by_post(tiktok_settings, [p["id"] for p in posts])
+    if "error" in tiktok:
+        return tiktok
+    tiktok_by_post = tiktok.get("byPost", {})
 
     dispatchable: list[dict] = []
     early: list[dict | str] = []
@@ -4981,7 +5056,7 @@ async def schedule_post(
 
     async def _one(post: dict) -> dict[str, Any]:
         try:
-            await asyncio.to_thread(nextjs_client.schedule_post, wid, post["id"], scheduled_for)
+            await _queue_schedule(wid, post["id"], scheduled_for, tiktok_by_post.get(post["id"]))
         except nextjs_client.InternalRefusal as refusal:
             # error-reporting: log-only — refusal tier. A plan limit declining
             # a request is a product outcome, not a defect.

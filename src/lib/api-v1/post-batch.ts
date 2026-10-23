@@ -21,6 +21,10 @@ export interface PostResultRow {
   settingsUrl: string | null;
   /** Campaign publish: a failed post was requeued (its retry) rather than published fresh. */
   retried?: boolean;
+  /** `tiktok_choices_needed`: what to ask the user for this post. */
+  tiktokChoices?: Record<string, unknown>;
+  /** `tiktok_choices_needed` after settings were sent: what was wrong with them. */
+  problems?: unknown[];
 }
 
 export const rejectedRow = (accountId: string | null, platform: string | null, reason: string, message: string): PostResultRow => ({

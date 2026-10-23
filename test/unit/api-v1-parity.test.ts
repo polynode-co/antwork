@@ -164,6 +164,19 @@ jest.mock('@/lib/platforms/pinterest/boards', () => {
 jest.mock('@/lib/platforms/linkedin/companies', () => ({ findLinkedInCompany: jest.fn() }))
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
 jest.mock('@/lib/api-v1/workspace', () => ({ resolveWorkspace: jest.fn() }))
+// TikTok's creator info, as `fetchTikTokCreatorInfo` parses the public creator
+// in `tiktok-creator-info.json`: both ways in ask TikTok the same question.
+jest.mock('@/lib/platforms/tiktok/creator-info-server', () => ({
+  loadTikTokCreatorInfo: jest.fn(async () => ({
+    privacyLevelOptions: ['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'SELF_ONLY'],
+    commentDisabled: false,
+    duetDisabled: true,
+    stitchDisabled: false,
+    maxVideoPostDurationSec: 600,
+    nickname: 'Antwork',
+    avatarUrl: null,
+  })),
+}))
 
 import { POST as draftsRoute } from '@/app/api/internal/workspace/[workspaceId]/drafts/route'
 import { POST as v1Route } from '@/app/api/v1/posts/route'
@@ -765,6 +778,17 @@ describe('MCP publish_post / schedule_post and the API send endpoints agree', ()
     mode: 'publish' | 'schedule'
     commit?: Commit
     expect: string | null
+    /** The user's TikTok answers: MCP `tiktok_settings`, the API's `tiktokSettings`. */
+    tiktokSettings?: Doc
+  }
+
+  const TIKTOK_ANSWERS = {
+    privacyLevel: 'MUTUAL_FOLLOW_FRIENDS',
+    allowComment: true,
+    allowDuet: false,
+    allowStitch: false,
+    commercialContent: { enabled: true, yourBrand: true },
+    userConsented: true,
   }
 
   const TIKTOK_VIDEO = { accountId: 'acc_tt', content: { text: 'New clip', hashtags: [], mediaUrls: [VIDEO] } }
@@ -772,7 +796,37 @@ describe('MCP publish_post / schedule_post and the API send endpoints agree', ()
   const SEND_CASES: SendCase[] = [
     { name: 'publish a draft', post: { accountId: 'acc_x' }, mode: 'publish', expect: null },
     { name: 'publish over the X limit', post: { accountId: 'acc_x', content: { text: 'a'.repeat(300), mediaUrls: [] } }, mode: 'publish', expect: 'text_too_long' },
-    { name: 'publish TikTok without an audience', post: TIKTOK_VIDEO, mode: 'publish', expect: 'tiktok_privacy_required' },
+    { name: 'publish TikTok without the user\'s choices', post: TIKTOK_VIDEO, mode: 'publish', expect: 'tiktok_choices_needed' },
+    { name: 'publish TikTok with the user\'s choices', post: TIKTOK_VIDEO, mode: 'publish', tiktokSettings: TIKTOK_ANSWERS, expect: null },
+    {
+      name: 'publish TikTok without consent',
+      post: TIKTOK_VIDEO,
+      mode: 'publish',
+      tiktokSettings: { ...TIKTOK_ANSWERS, userConsented: false },
+      expect: 'tiktok_choices_needed',
+    },
+    {
+      name: 'publish TikTok with an interaction the creator disabled',
+      post: TIKTOK_VIDEO,
+      mode: 'publish',
+      tiktokSettings: { ...TIKTOK_ANSWERS, allowDuet: true },
+      expect: 'tiktok_choices_needed',
+    },
+    {
+      name: 'publish TikTok with an audience not offered',
+      post: TIKTOK_VIDEO,
+      mode: 'publish',
+      tiktokSettings: { ...TIKTOK_ANSWERS, privacyLevel: 'FOLLOWER_OF_CREATOR' },
+      expect: 'tiktok_choices_needed',
+    },
+    {
+      name: 'new answers replace what the post held, and nothing else carries',
+      post: { ...TIKTOK_VIDEO, platformMetadata: { acc_tt: { privacyLevel: 'SELF_ONLY', allowStitch: true, brandedContent: true } } },
+      mode: 'publish',
+      tiktokSettings: TIKTOK_ANSWERS,
+      expect: null,
+    },
+    { name: 'TikTok settings on a post for another platform', post: { accountId: 'acc_x' }, mode: 'publish', tiktokSettings: TIKTOK_ANSWERS, expect: 'invalid_option' },
     {
       name: 'publish TikTok once the owner picked the audience',
       post: { ...TIKTOK_VIDEO, platformMetadata: { acc_tt: { privacyLevel: 'PUBLIC_TO_EVERYONE' } } },
@@ -792,7 +846,8 @@ describe('MCP publish_post / schedule_post and the API send endpoints agree', ()
     { name: 'schedule over the X limit', post: { accountId: 'acc_x', content: { text: 'a'.repeat(300), mediaUrls: [] } }, mode: 'schedule', expect: 'text_too_long' },
     { name: 'schedule into a full day (daily cap)', post: { accountId: 'acc_li' }, mode: 'schedule', commit: 'daily_cap', expect: 'daily_cap_reached' },
     { name: 'schedule past the plan (quota)', post: { accountId: 'acc_li' }, mode: 'schedule', commit: 'quota', expect: 'quota_exceeded' },
-    { name: 'schedule TikTok without an audience', post: TIKTOK_VIDEO, mode: 'schedule', expect: 'tiktok_privacy_required' },
+    { name: 'schedule TikTok without the user\'s choices', post: TIKTOK_VIDEO, mode: 'schedule', expect: 'tiktok_choices_needed' },
+    { name: 'schedule TikTok with the user\'s choices', post: TIKTOK_VIDEO, mode: 'schedule', tiktokSettings: TIKTOK_ANSWERS, expect: null },
   ]
 
   /** What a send decides, without the instant a publish picks for itself. */
@@ -804,7 +859,8 @@ describe('MCP publish_post / schedule_post and the API send endpoints agree', ()
   it.each(SEND_CASES.map((c) => [c.name, c] as const))('%s', async (_name, c) => {
     commit = c.commit
     const template = clone(seedPost('p1', JSON.parse(JSON.stringify(c.post))))
-    const agentBody = c.mode === 'schedule' ? { postId: 'p1', scheduledFor: IN_4_DAYS } : { postId: 'p1' }
+    const tiktok = c.tiktokSettings ? { tiktokSettings: c.tiktokSettings } : {}
+    const agentBody = c.mode === 'schedule' ? { postId: 'p1', scheduledFor: IN_4_DAYS, ...tiktok } : { postId: 'p1', ...tiktok }
     const agentRoute = c.mode === 'schedule' ? scheduleRoute : template.status === 'failed' ? retryRoute : publishRoute
     const mcpRes = await agentRoute(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -819,7 +875,7 @@ describe('MCP publish_post / schedule_post and the API send endpoints agree', ()
     const apiRoute = c.mode === 'schedule' ? v1Schedule : v1Publish
     const apiRes = await apiRoute(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      { json: async () => (c.mode === 'schedule' ? { scheduledFor: IN_4_DAYS } : {}), headers: new Headers() } as any,
+      { json: async () => (c.mode === 'schedule' ? { scheduledFor: IN_4_DAYS, ...tiktok } : tiktok), headers: new Headers() } as any,
       { params: Promise.resolve({ postId: 'p1' }) },
     )
     const api = (await apiRes.json()) as Doc
@@ -833,8 +889,30 @@ describe('MCP publish_post / schedule_post and the API send endpoints agree', ()
       expect(mcpRes.status).toBeGreaterThanOrEqual(400)
       expect(agentCode(mcp)).toBe(c.expect)
       expect((api.error as Doc).code).toBe(c.expect)
+      // The same questions and the same problems both ways in; only the
+      // parameter `nextStep` names differs (`tiktok_settings` / `tiktokSettings`).
+      if (c.expect === 'tiktok_choices_needed') {
+        const strip = (choices: Doc) => ({ ...choices, nextStep: undefined })
+        expect(strip((api.error as Doc).tiktokChoices as Doc)).toEqual(strip(mcp.tiktokChoices as Doc))
+        expect((api.error as Doc).problems).toEqual(mcp.problems)
+        expect((mcp.tiktokChoices as Doc).privacyLevel).toMatchObject({ default: null })
+      }
     }
     expect(apiPost).toEqual(mcpPost)
+    if (c.tiktokSettings && c.expect === null && c.post.accountId === 'acc_tt') {
+      // Stored on this post, as the publisher reads it, and nothing kept from before.
+      expect((mcpPost as Doc).platformMetadata).toEqual({
+        acc_tt: {
+          privacyLevel: 'MUTUAL_FOLLOW_FRIENDS',
+          allowComments: true,
+          allowDuet: false,
+          allowStitch: false,
+          brandedContent: false,
+          brandOrganic: true,
+          aiGenerated: false,
+        },
+      })
+    }
   })
 })
 
@@ -873,5 +951,57 @@ describe('a campaign publish answers each post as the agent route answers it', (
     expect(Object.fromEntries(batch.posts.map((r) => [r.id, r.reason]))).toEqual(agent)
     expect(agent).toEqual({ c1: null, c2: 'text_too_long', c3: null })
     expect(batch.posts.find((r) => r.id === 'c3')?.retried).toBe(true)
+  })
+})
+
+describe('a campaign with TikTok posts asks per post', () => {
+  const VIDEO = 'https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fclip.mp4?alt=media&token=t2'
+  const ANSWERS = {
+    privacyLevel: 'PUBLIC_TO_EVERYONE',
+    allowComment: false,
+    allowDuet: false,
+    allowStitch: false,
+    commercialContent: { enabled: false },
+    userConsented: true,
+  }
+
+  it('takes settings keyed by post id; a TikTok post without its own is asked about alone', async () => {
+    ;(commitPost as jest.Mock).mockImplementation(async (input: { postId: string; toStatus: string; deliverAt: Date }) => {
+      Object.assign(posts.get(input.postId)!, { status: input.toStatus, scheduledFor: ts(input.deliverAt) })
+      return { postId: input.postId, quota: {} }
+    })
+    const tt = { accountId: 'acc_tt', campaignId: 'camp-bbbbbbbbbbbb', content: { text: 'clip', hashtags: [], mediaUrls: [VIDEO] } }
+    const seeds: Array<[string, Doc]> = [
+      ['t1', { ...tt, createdAt: { toMillis: () => 1 } }],
+      ['t2', { ...tt, createdAt: { toMillis: () => 2 } }],
+      ['x1', { accountId: 'acc_x', campaignId: 'camp-bbbbbbbbbbbb', createdAt: { toMillis: () => 3 } }],
+    ]
+    const settings = { t1: ANSWERS }
+
+    // The agent's route per post, as MCP `publish_post(campaign_id=…, tiktok_settings={t1: …})` calls it.
+    for (const [id, fields] of seeds) seedPost(id, clone(fields))
+    const agent: Record<string, string | null> = {}
+    for (const [id] of seeds) {
+      const body = { postId: id, ...(id in settings ? { tiktokSettings: settings[id as 't1'] } : {}) }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const res = await publishRoute({ json: async () => body } as any, { params: Promise.resolve({ workspaceId: WID }) })
+      const json = (await res.json()) as Doc
+      agent[id] = res.status < 400 ? null : publicRefusalCode(json as { error: string })
+    }
+
+    posts.clear()
+    for (const [id, fields] of seeds) seedPost(id, clone(fields))
+    const res = await v1PublishCampaign(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { json: async () => ({ tiktokSettings: settings }), headers: new Headers() } as any,
+      { params: Promise.resolve({ campaignId: 'camp-bbbbbbbbbbbb' }) },
+    )
+    expect(res.status).toBe(202)
+    const batch = (await res.json()) as { posts: Doc[] }
+    expect(Object.fromEntries(batch.posts.map((r) => [r.id, r.reason]))).toEqual(agent)
+    expect(agent).toEqual({ t1: null, t2: 'tiktok_choices_needed', x1: null })
+    expect(batch.posts.find((r) => r.id === 't2')?.tiktokChoices).toMatchObject({ creator: { nickname: 'Antwork' } })
+    // t1's answers stay on t1.
+    expect((posts.get('t2')!.platformMetadata as Doc | undefined)?.acc_tt).toBeUndefined()
   })
 })

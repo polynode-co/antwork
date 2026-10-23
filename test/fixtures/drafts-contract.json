@@ -1527,7 +1527,7 @@
               "settingsRequired": {
                 "setting": "privacyLevel",
                 "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
-                "howToFix": "The user chooses who can see it at `settingsUrl`, this post in the Antwork composer with its TikTok settings open. schedule_post and publish_post refuse with `tiktok_privacy_required` until they have.",
+                "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
                 "blocksPublish": true,
                 "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=85cf450f6ab783d00f90&focus=settings"
               },
@@ -1631,7 +1631,7 @@
               "status": "rejected",
               "accountId": "acc_tt",
               "error": "tiktok_settings_need_the_creator",
-              "message": "TikTok settings cannot be set from here: TikTok requires the account owner to choose them per post. The user chooses them in the Antwork composer: the post's `settingsUrl` opens it with its settings open."
+              "message": "TikTok settings are not set on a draft: TikTok requires the user to choose them for each post as it is sent. Ask the user each choice when they want it out; publish_post and schedule_post take the answers as `tiktok_settings`."
             }
           ]
         },
@@ -4694,7 +4694,7 @@
               "settingsRequired": {
                 "setting": "privacyLevel",
                 "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
-                "howToFix": "The user chooses who can see it at `settingsUrl`, this post in the Antwork composer with its TikTok settings open. schedule_post and publish_post refuse with `tiktok_privacy_required` until they have.",
+                "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
                 "blocksPublish": true,
                 "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=bb28373d45c1142bc681&focus=settings"
               },
@@ -5090,7 +5090,7 @@
               "settingsRequired": {
                 "setting": "privacyLevel",
                 "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
-                "howToFix": "The user chooses who can see it at `settingsUrl`, this post in the Antwork composer with its TikTok settings open. schedule_post and publish_post refuse with `tiktok_privacy_required` until they have.",
+                "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
                 "blocksPublish": true,
                 "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=9d4763ade1ca7051718d&focus=settings"
               },

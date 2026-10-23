@@ -720,7 +720,7 @@
       "post": {
         "operationId": "publishCampaign",
         "summary": "Send every post of a campaign now; failed ones are retried.",
-        "description": "Each post of the campaign on its own: one refused post does not hold the others back. At most 10 posts. Answers like POST /posts: a `post_result` per post, 202 when any was accepted, 400 with the first reason when none was. Poll each post with GET /posts/{postId}.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
+        "description": "Each post of the campaign on its own: one refused post does not hold the others back. At most 10 posts. Answers like POST /posts: a `post_result` per post, 202 when any was accepted, 400 with the first reason when none was. Poll each post with GET /posts/{postId}. TikTok posts take the user's choices in `tiktokSettings`, keyed by post id; one without them is rejected with `tiktok_choices_needed` and its `tiktokChoices`.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
         "x-antwork-scope": "publish",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/send-post"
@@ -745,6 +745,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignPublishBody"
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "At least one post was queued.",
@@ -757,8 +767,9 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `too_many_posts`.",
+            "description": "The request was refused. Codes: `invalid_option`, `too_many_posts`.",
             "x-error-codes": [
+              "invalid_option",
               "too_many_posts"
             ],
             "content": {
@@ -872,7 +883,7 @@
       "post": {
         "operationId": "scheduleCampaign",
         "summary": "Schedule every post of a campaign at one time.",
-        "description": "Each post of the campaign on its own: one refused post does not hold the others back. At most 10 posts. Answers like POST /posts: a `post_result` per post, 202 when any was accepted, 400 with the first reason when none was. Poll each post with GET /posts/{postId}.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
+        "description": "Each post of the campaign on its own: one refused post does not hold the others back. At most 10 posts. Answers like POST /posts: a `post_result` per post, 202 when any was accepted, 400 with the first reason when none was. Poll each post with GET /posts/{postId}. TikTok posts take the user's choices in `tiktokSettings`, keyed by post id; one without them is rejected with `tiktok_choices_needed` and its `tiktokChoices`.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
         "x-antwork-scope": "publish",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/send-post"
@@ -902,7 +913,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ScheduleBody"
+                "$ref": "#/components/schemas/CampaignScheduleBody"
               }
             }
           }
@@ -919,9 +930,10 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `too_many_posts`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_option`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `too_many_posts`.",
             "x-error-codes": [
               "invalid_body",
+              "invalid_option",
               "invalid_scheduled_for",
               "scheduled_for_in_past",
               "scheduled_for_too_far",
@@ -1753,7 +1765,7 @@
       "post": {
         "operationId": "createPost",
         "summary": "Create posts, now, scheduled, or as drafts: one per account, or one per entry in `posts`.",
-        "description": "Answers 202 with a per-target array: a target fails alone. Nothing publishes synchronously; poll GET /posts/{postId}. Send `accounts` (one copy fanned out, `options` keyed by platform) or `posts` (one entry per post, each with its own text, hashtags, userTags, media and options; an account named twice is two variants), never both. Every platform is accepted; TikTok settings are the account owner's to choose in Antwork, so a TikTok post publishes only once they do.\n\nScope: `publish`. `write` is enough when `draft` is true.\n\nDocs: https://antwork.io/docs/api/create-post",
+        "description": "Answers 202 with a per-target array: a target fails alone. Nothing publishes synchronously; poll GET /posts/{postId}. Send `accounts` (one copy fanned out, `options` keyed by platform) or `posts` (one entry per post, each with its own text, hashtags, userTags, media and options; an account named twice is two variants), never both. Every platform is accepted. A TikTok post takes the user's choices for it in its `posts[]` entry's `options` (the `TikTokSettings` shape); one to go out without them is rejected with `tiktok_choices_needed` and the `tiktokChoices` to ask.\n\nScope: `publish`. `write` is enough when `draft` is true.\n\nDocs: https://antwork.io/docs/api/create-post",
         "x-antwork-scope": "publish",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/create-post"
@@ -1804,7 +1816,7 @@
                   },
                   "options": {
                     "type": "object",
-                    "description": "Per-platform settings keyed by platform, as the composer offers them (`youtube.privacyStatus`, `pinterest.boardId`, ...). Any `tiktok` key is refused."
+                    "description": "Per-platform settings keyed by platform, as the composer offers them (`youtube.privacyStatus`, `pinterest.boardId`, ...). A `tiktok` key is refused: TikTok settings are chosen per post, in `posts[].options`."
                   },
                   "posts": {
                     "type": "array",
@@ -2515,7 +2527,7 @@
       "post": {
         "operationId": "publishPost",
         "summary": "Send a stored post now; a failed post is retried.",
-        "description": "Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. A failed post is requeued instead (`retried: true`). The checks and refusals are those of POST /posts.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
+        "description": "Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. A failed post is requeued instead (`retried: true`). The checks and refusals are those of POST /posts. A TikTok post takes the user's choices for it in `tiktokSettings`; without them it is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists what to ask.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
         "x-antwork-scope": "publish",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/send-post"
@@ -2540,6 +2552,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishBody"
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "Queued.",
@@ -2552,7 +2574,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `too_many_mentions`, `tiktok_privacy_required`, `pinterest_board_required`.",
+            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `too_many_mentions`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`.",
             "x-error-codes": [
               "account_unresolved",
               "text_too_long",
@@ -2561,6 +2583,9 @@
               "unsupported_media",
               "video_too_long",
               "too_many_mentions",
+              "invalid_option",
+              "tiktok_choices_needed",
+              "tiktok_creator_unavailable",
               "tiktok_privacy_required",
               "pinterest_board_required"
             ],
@@ -2728,7 +2753,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `too_many_mentions`, `tiktok_privacy_required`, `pinterest_board_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `too_many_mentions`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_scheduled_for",
@@ -2741,6 +2766,9 @@
               "unsupported_media",
               "video_too_long",
               "too_many_mentions",
+              "invalid_option",
+              "tiktok_choices_needed",
+              "tiktok_creator_unavailable",
               "tiktok_privacy_required",
               "pinterest_board_required"
             ],
@@ -3749,6 +3777,38 @@
           }
         }
       },
+      "CampaignPublishBody": {
+        "type": "object",
+        "properties": {
+          "tiktokSettings": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TikTokSettings"
+            },
+            "description": "Each TikTok post's settings, keyed by post id."
+          }
+        }
+      },
+      "CampaignScheduleBody": {
+        "type": "object",
+        "required": [
+          "scheduledFor"
+        ],
+        "properties": {
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When to publish: in the future, at most 30 days ahead."
+          },
+          "tiktokSettings": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TikTokSettings"
+            },
+            "description": "Each TikTok post's settings, keyed by post id."
+          }
+        }
+      },
       "ConnectUrls": {
         "type": "object",
         "required": [
@@ -3943,6 +4003,31 @@
               "param": {
                 "type": "string",
                 "description": "The offending field, when one can be named."
+              },
+              "tiktokChoices": {
+                "$ref": "#/components/schemas/TikTokChoices"
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "`tiktok_choices_needed` after settings were sent: what was wrong with each."
+              },
+              "settingsUrl": {
+                "type": "string",
+                "description": "`tiktok_choices_needed`: the post in the composer with its settings open."
               }
             }
           }
@@ -4866,7 +4951,7 @@
           },
           "options": {
             "type": "object",
-            "description": "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`)."
+            "description": "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`). For a TikTok post, the user's choices in the `TikTokSettings` shape."
           }
         }
       },
@@ -5037,6 +5122,16 @@
           "retried": {
             "type": "boolean",
             "description": "Campaign publish only: a failed post was requeued (its retry)."
+          },
+          "tiktokChoices": {
+            "$ref": "#/components/schemas/TikTokChoices"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "With `tiktok_choices_needed` after settings were sent."
           }
         }
       },
@@ -5124,6 +5219,14 @@
           }
         }
       },
+      "PublishBody": {
+        "type": "object",
+        "properties": {
+          "tiktokSettings": {
+            "$ref": "#/components/schemas/TikTokSettings"
+          }
+        }
+      },
       "ScheduleBody": {
         "type": "object",
         "required": [
@@ -5134,6 +5237,9 @@
             "type": "string",
             "format": "date-time",
             "description": "When to publish: in the future, at most 30 days ahead."
+          },
+          "tiktokSettings": {
+            "$ref": "#/components/schemas/TikTokSettings"
           }
         }
       },
@@ -5180,6 +5286,185 @@
           },
           "placeholder": {
             "type": "string"
+          }
+        }
+      },
+      "TikTokChoices": {
+        "type": "object",
+        "description": "With `tiktok_choices_needed`: what to put in front of the user before a TikTok post goes. Build the UI from it; never pick for the user.",
+        "properties": {
+          "creator": {
+            "type": "object",
+            "properties": {
+              "nickname": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "avatarUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "privacyLevel": {
+            "type": "object",
+            "description": "No default: `default` is always null.",
+            "properties": {
+              "default": {
+                "type": "null"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "notWithBrandedContent": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "interactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "default": {
+                  "const": false
+                },
+                "disabledByCreator": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "commercialContent": {
+            "type": "object",
+            "description": "Off by default; once on, at least one of `yourBrand` / `brandedContent`, each with the label TikTok shows."
+          },
+          "aiGenerated": {
+            "type": "object"
+          },
+          "maxVideoPostDurationSec": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "videoDurationSec": {
+            "type": "number"
+          },
+          "declaration": {
+            "type": "object",
+            "description": "Shown, with its links, and agreed to before `userConsented: true` is sent.",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "textWithBrandedContent": {
+                "type": "string"
+              },
+              "links": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "requiresConsent": {
+                "const": true
+              }
+            }
+          },
+          "preview": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "mediaUrls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "nextStep": {
+            "type": "string"
+          }
+        }
+      },
+      "TikTokSettings": {
+        "type": "object",
+        "description": "The user's own choices for one TikTok post, asked from the `tiktokChoices` of a `tiktok_choices_needed` refusal. Checked against the creator's live options; never chosen for the user or reused from another post.",
+        "required": [
+          "privacyLevel",
+          "allowComment",
+          "commercialContent",
+          "userConsented"
+        ],
+        "properties": {
+          "privacyLevel": {
+            "type": "string",
+            "description": "One of `tiktokChoices.privacyLevel.options`. No default."
+          },
+          "allowComment": {
+            "type": "boolean"
+          },
+          "allowDuet": {
+            "type": "boolean",
+            "description": "Required for a video."
+          },
+          "allowStitch": {
+            "type": "boolean",
+            "description": "Required for a video."
+          },
+          "commercialContent": {
+            "type": "object",
+            "required": [
+              "enabled"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "yourBrand": {
+                "type": "boolean",
+                "description": "Labelled \"Promotional content\"."
+              },
+              "brandedContent": {
+                "type": "boolean",
+                "description": "Labelled \"Paid partnership\". Not with `SELF_ONLY`."
+              }
+            }
+          },
+          "aiGenerated": {
+            "type": "boolean"
+          },
+          "userConsented": {
+            "const": true,
+            "description": "The user agreed to the declaration in `tiktokChoices.declaration`."
           }
         }
       },

@@ -25,15 +25,34 @@ export interface SendRefusal {
   status: 400 | 409;
   code: string;
   message: string;
+  /**
+   * `tiktok_choices_needed`: what to ask the user (`tiktokChoices`), the
+   * `problems` with settings that were sent, and the composer's `settingsUrl`.
+   */
+  details?: Record<string, unknown>;
 }
+
+/** The TikTok fields a refusal carries into the API's error body. */
+const TIKTOK_DETAIL_KEYS = ['tiktokChoices', 'problems', 'settingsUrl'] as const;
 
 /** A `dispatchRefusal` / `assessPost` payload (`{error, message}`), as the API answers it. */
 export function guardRefusal(refusal: Record<string, unknown>): SendRefusal {
-  return {
+  const answer: SendRefusal = {
     status: 400,
     code: publicRefusalCode(refusal as { error?: unknown }),
     message: typeof refusal.message === 'string' ? refusal.message : String(refusal.error ?? 'This post cannot be sent.'),
   };
+  if (refusal.tiktokChoices) {
+    answer.details = Object.fromEntries(
+      TIKTOK_DETAIL_KEYS.filter((k) => refusal[k] !== undefined).map((k) => [k, refusal[k]]),
+    );
+  }
+  return answer;
+}
+
+/** A send refusal as the API's error body. */
+export function sendRefusalBody(refusal: SendRefusal): { error: Record<string, unknown> } {
+  return { error: { type: 'invalid_request_error', code: refusal.code, message: refusal.message, ...(refusal.details ?? {}) } };
 }
 
 /** A refusal `commitPost` throws, as the API answers it; null for anything else (rethrow it). */

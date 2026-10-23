@@ -4,7 +4,8 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { postDetail } from '@/lib/api-v1/post-result';
-import { loadOwnPost, parseScheduledFor, sendStoredPost } from '@/lib/api-v1/send';
+import { sendRefusalBody } from '@/lib/api-v1/commit-refusals';
+import { loadOwnPost, parseScheduledFor, readTikTokSettings, sendStoredPost } from '@/lib/api-v1/send';
 
 /**
  * `POST /api/v1/posts/{id}/schedule` `{scheduledFor}` — schedule a stored post.
@@ -37,6 +38,8 @@ export async function POST(
     }
     const when = parseScheduledFor(body);
     if (!when.ok) return apiError(400, 'invalid_request_error', when.code, when.message, 'scheduledFor', headers);
+    const tiktok = readTikTokSettings(body, 'post');
+    if (!tiktok.ok) return apiError(400, 'invalid_request_error', 'invalid_option', tiktok.message, 'tiktokSettings', headers);
 
     const { postId } = await params;
     const snap = await loadOwnPost(postId, ownerId);
@@ -45,11 +48,10 @@ export async function POST(
     }
 
     return await withIdempotency(request, ownerId, { postId, action: 'schedule', ...body }, headers, async () => {
-      const sent = await sendStoredPost(snap, { kind: 'schedule', at: when.at });
+      const sent = await sendStoredPost(snap, { kind: 'schedule', at: when.at, tiktokSettings: tiktok.settings });
       if (!sent.ok) {
         // error-reporting: log-only — a product refusal, answered with its code.
-        const { status, code, message } = sent.refusal;
-        return { status, body: { error: { type: 'invalid_request_error', code, message } } };
+        return { status: sent.refusal.status, body: sendRefusalBody(sent.refusal) };
       }
       const fresh = (await snap.ref.get()).data() as Record<string, unknown>;
       return { status: 202, body: { ...(await postDetail(postId, fresh)), retried: false } };

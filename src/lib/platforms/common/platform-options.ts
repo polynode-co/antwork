@@ -17,8 +17,11 @@ import type { Platform } from './text-validations';
  * tightening a permissive one breaks whoever relied on the permissiveness.
  *
  * TikTok's settings are the exception the table cannot express: TikTok
- * requires the account owner to choose them per post, so any TikTok option is
- * refused with `tiktok_settings_need_the_creator`, as it is on MCP.
+ * requires the user to choose them for each post as it is sent, against the
+ * creator's live options, so they are not `options` here (refused with
+ * `tiktok_settings_need_the_creator`, as on MCP's create_post). They travel
+ * as `tiktokSettings` on a send, or in a sending `posts[]` entry, and are
+ * checked by `src/lib/platforms/tiktok/post-settings.ts`.
  */
 
 const PLATFORMS = Object.keys(rules.platforms) as Platform[];

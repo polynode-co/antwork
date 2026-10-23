@@ -174,7 +174,7 @@ describe('normalizePlatformOptions for the API', () => {
   it('refuses TikTok settings with the code MCP gives, worded for the API', () => {
     const refusal = api('tiktok', { privacyLevel: 'PUBLIC_TO_EVERYONE' })
     expect(refusal).toMatchObject({ error: 'tiktok_settings_need_the_creator' })
-    expect(String((refusal as { message: string }).message)).toContain('settingsUrl')
+    expect(String((refusal as { message: string }).message)).toContain('tiktokSettings')
     expect(String((refusal as { message: string }).message)).not.toContain('platform_options')
   })
 })

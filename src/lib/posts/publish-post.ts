@@ -9,7 +9,10 @@
  *
  * 1. published already: nothing to send;
  * 2. bound to a platform;
- * 3. the dispatch guards (`dispatchRefusal`: over the limit, no text, media
+ * 3. a TikTok post's settings: the user's answers for this post, checked
+ *    against live creator info (`resolveTikTokDispatch`), or
+ *    `tiktok_choices_needed` with everything to ask;
+ * 3b. the dispatch guards (`dispatchRefusal`: over the limit, no text, media
  *    missing or wrong, a video too long, no TikTok audience);
  * 4. a Pinterest pin has a board (an MCP or API draft never passed the
  *    composer's board picker);
@@ -33,6 +36,7 @@ import { isDailyCapRefusal, type DailyCapRefusal } from './daily-cap';
 import { pinterestBoardBlocker } from './pinterest-board-gate';
 import { isPostingGuardRefusal, type PostingGuardRefusal } from './posting-guards';
 import { schedulePostById } from './schedule-post';
+import { resolveTikTokDispatch } from '@/lib/platforms/tiktok/dispatch-settings';
 
 type Json = Record<string, unknown>;
 
@@ -55,23 +59,56 @@ export interface SendInput {
   post: Json;
   workspaceId: string;
   surface: QuotaSurface;
+  /**
+   * A TikTok post's settings as the user answered them for this send (MCP
+   * `tiktok_settings`, the API's `tiktokSettings`). Checked against live
+   * creator info and written to this post only once every check passes.
+   */
+  tiktokSettings?: unknown;
 }
 
-/** Steps 1 to 4: null when the post may be committed. */
-async function sendRefusal(input: SendInput): Promise<SendRefusalKind | null> {
-  const { postId, post, workspaceId } = input;
-  if (post.status === 'published') return { kind: 'published' };
+/** API surfaces word the TikTok next step with the API's field names. */
+function tiktokCaller(surface: QuotaSurface): 'mcp' | 'api' {
+  return String(surface).startsWith('api') ? 'api' : 'mcp';
+}
+
+/**
+ * Steps 1 to 4: a refusal, or the post as it will be committed (with this
+ * send's TikTok settings applied) and the settings to write.
+ */
+async function sendRefusal(
+  input: SendInput
+): Promise<{ refusal: SendRefusalKind } | { refusal: null; platformMetadata: Json | null }> {
+  const { postId, workspaceId } = input;
+  let { post } = input;
+  if (post.status === 'published') return { refusal: { kind: 'published' } };
   const platform = post.platform as string | undefined;
-  if (!platform) return { kind: 'not_bound' };
+  if (!platform) return { refusal: { kind: 'not_bound' } };
+
+  const tiktok = await resolveTikTokDispatch({
+    postId,
+    post,
+    workspaceId,
+    settings: input.tiktokSettings,
+    caller: tiktokCaller(input.surface),
+  });
+  if (!tiktok.ok) return { refusal: { kind: 'dispatch', refusal: tiktok.refusal } };
+  post = tiktok.post;
 
   const guard = await dispatchRefusal(postId, post, workspaceId);
-  if (guard) return { kind: 'dispatch', refusal: guard };
+  if (guard) return { refusal: { kind: 'dispatch', refusal: guard } };
 
   if (platform === 'pinterest' && typeof post.accountId === 'string') {
     const message = await pinterestBoardBlocker(post.accountId, post.platformMetadata);
-    if (message) return { kind: 'pinterest_board', message };
+    if (message) return { refusal: { kind: 'pinterest_board', message } };
   }
-  return null;
+  return { refusal: null, platformMetadata: tiktok.platformMetadata };
+}
+
+/** This send's TikTok settings, on this post, before it is committed. */
+async function writeTikTokSettings(postId: string, platformMetadata: Json | null): Promise<void> {
+  if (!platformMetadata) return;
+  await getAdminDb().collection('posts').doc(postId).update({ platformMetadata, updatedAt: new Date() });
 }
 
 /** `commitPost`'s refusals as an outcome; anything else is rethrown. */
@@ -90,10 +127,11 @@ function commitOutcome(error: unknown): SendOutcome {
  */
 export async function publishPostById(input: SendInput): Promise<SendOutcome> {
   const { postId, post, workspaceId, surface } = input;
-  const refused = await sendRefusal(input);
-  if (refused) return { ok: false, refusal: refused };
+  const checked = await sendRefusal(input);
+  if (checked.refusal) return { ok: false, refusal: checked.refusal };
   const platform = post.platform as string;
   const db = getAdminDb();
+  await writeTikTokSettings(postId, checked.platformMetadata);
 
   // Commit before minting the task, so a refused post never gets a live
   // publish queued behind it.
@@ -155,9 +193,10 @@ export async function publishPostById(input: SendInput): Promise<SendOutcome> {
  */
 export async function scheduleStoredPost(input: SendInput & { at: Date }): Promise<SendOutcome> {
   const { postId, post, workspaceId, surface, at } = input;
-  const refused = await sendRefusal(input);
-  if (refused) return { ok: false, refusal: refused };
+  const checked = await sendRefusal(input);
+  if (checked.refusal) return { ok: false, refusal: checked.refusal };
   const platform = post.platform as string;
+  await writeTikTokSettings(postId, checked.platformMetadata);
   try {
     const { cloudTaskName } = await schedulePostById({
       postId,

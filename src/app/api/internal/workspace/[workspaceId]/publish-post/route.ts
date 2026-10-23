@@ -18,7 +18,8 @@ const PUBLISHED_MESSAGE =
  * sequence `POST /api/v1/posts/{id}/publish` shares; this route keeps the
  * workspace check and the payloads the tools relay.
  *
- * Body: { postId: string }
+ * Body: { postId: string, tiktokSettings?: object } — a TikTok post's choices,
+ * as the user answered them in the chat (MCP `tiktok_settings`).
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId } = await request.json();
+    const { postId, tiktokSettings } = await request.json();
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       post: postData,
       workspaceId: params.workspaceId,
       surface: 'internal_publish',
+      tiktokSettings,
     });
     if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
     const { platform } = outcome;

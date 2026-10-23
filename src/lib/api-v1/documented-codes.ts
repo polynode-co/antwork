@@ -89,6 +89,8 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'unsupported_media',
   'video_too_long',
   'tiktok_privacy_required',
+  'tiktok_choices_needed',
+  'tiktok_creator_unavailable',
   'pinterest_board_required',
   'token_invalid',
   'token_refresh_failed',

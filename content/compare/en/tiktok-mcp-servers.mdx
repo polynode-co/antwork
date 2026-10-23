@@ -44,7 +44,7 @@ faqs:
   - question: "Can Claude or ChatGPT post to TikTok?"
     answer: "Yes, through a TikTok MCP server. Add a hosted server such as Antwork to Claude as a custom connector, or connect Antwork's official app in ChatGPT, sign in with TikTok, and your AI can draft the caption and schedule or publish the video. TikTok requires a video (or photo images, where the server supports them), so the AI needs your media first."
   - question: "Can a TikTok MCP server choose who sees my post?"
-    answer: "TikTok's guidelines say 'Users must manually select the privacy status from a dropdown and there should be no default value', and the chosen level must be one of the options TikTok offers that account. In Antwork you pick it in the post's TikTok settings, which your AI links you to; Upload-Post lets the agent check which privacy levels an account allows before posting."
+    answer: "TikTok's guidelines say 'Users must manually select the privacy status from a dropdown and there should be no default value', and the chosen level must be one of the options TikTok offers that account. In Antwork your AI asks you for it before each post, from the options TikTok offers that account, and cannot answer for you; Upload-Post lets the agent check which privacy levels an account allows before posting."
   - question: "Is there a free TikTok MCP server?"
     answer: "Antwork is free for two connected accounts, with up to 15 TikTok posts a day per account. Upload-Post lets you create an account for free, Composio has a free plan with 100,000 tool calls a month, Postiz can be self-hosted for free, and Buffer and Metricool include their MCP on their Free plans. Open-source servers are free but run on your own TikTok developer app, which posts private-only until audited."
   - question: "Does a TikTok MCP server work with ChatGPT?"
@@ -81,7 +81,7 @@ Every server that publishes uses TikTok's Content Posting API, and its rules dec
 Three practical consequences:
 
 1. **Ask whose app it is.** If the server uses its own audited app, posts can be public. If it uses yours, they are private until you pass the audit.
-2. **Your AI cannot pick the audience silently.** TikTok requires the creator to choose it, every time, from the options TikTok offers that account.
+2. **Your AI cannot pick the audience silently.** TikTok requires the creator to choose it, every time, from the options TikTok offers that account. In Antwork your AI asks you in the chat.
 3. **Direct Post and drafts are different jobs.** Direct Post publishes. Upload sends the video to your TikTok inbox to finish in the app, where you can add a sound.
 
 ## The 12 servers compared
@@ -109,7 +109,7 @@ Three practical consequences:
 
 A hosted MCP server at `https://api.antwork.io/mcp`. You add the URL to your AI app and sign in with TikTok once. Antwork posts through its own TikTok app, which passed TikTok's Direct Post audit on 19 October 2026, so posts go out with the audience you choose, public included. Your AI drafts the caption from the account's recent posts, saves a draft, and publishes or schedules only when you approve. The same connection covers LinkedIn, X, Instagram, Threads, Facebook, YouTube and Pinterest, and one campaign can take a launch to several accounts with a different text for each. It works in Claude, ChatGPT (as an official app), Claude Code, Codex and Cursor. The first 2 accounts are free, with up to 15 TikTok posts a day per account.
 
-<Limits>Video only: no photo carousels, and no drafts sent to your TikTok inbox. As TikTok requires, you pick who can see each post in its TikTok settings in Antwork; your AI cannot set it for you. TikTok post metrics are not available yet.</Limits>
+<Limits>Video only: no photo carousels, and no drafts sent to your TikTok inbox. As TikTok requires, your AI asks you who can see each post, and TikTok's other settings, every time; it cannot set them for you. TikTok post metrics are not available yet.</Limits>
 
 </Vendor>
 

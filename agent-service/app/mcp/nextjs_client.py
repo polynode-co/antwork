@@ -149,16 +149,33 @@ def get_performance(
     return _call(url, payload)
 
 
-def publish_post(workspace_id: str, post_id: str) -> dict[str, Any]:
-    """Call Next.js to publish a post immediately via Cloud Tasks."""
+def publish_post(
+    workspace_id: str, post_id: str, tiktok_settings: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Call Next.js to publish a post immediately via Cloud Tasks.
+
+    `tiktok_settings` is the user's answers for this one TikTok post, passed
+    through untouched: the route checks them (`post-settings.ts`).
+    """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/publish-post"
-    return _call(url, {"postId": post_id})
+    payload: dict[str, Any] = {"postId": post_id}
+    if tiktok_settings is not None:
+        payload["tiktokSettings"] = tiktok_settings
+    return _call(url, payload)
 
 
-def schedule_post(workspace_id: str, post_id: str, scheduled_for: str) -> dict[str, Any]:
-    """Call Next.js to schedule a post via Cloud Tasks."""
+def schedule_post(
+    workspace_id: str,
+    post_id: str,
+    scheduled_for: str,
+    tiktok_settings: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings as `publish_post`)."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/schedule-post"
-    return _call(url, {"postId": post_id, "scheduledFor": scheduled_for})
+    payload: dict[str, Any] = {"postId": post_id, "scheduledFor": scheduled_for}
+    if tiktok_settings is not None:
+        payload["tiktokSettings"] = tiktok_settings
+    return _call(url, payload)
 
 
 def post_metrics(workspace_id: str, post_id: str) -> dict[str, Any]:

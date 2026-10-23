@@ -25,6 +25,10 @@ export const ENGINE_TO_PUBLIC = {
   video_too_long: 'video_too_long',
   too_many_mentions: 'too_many_mentions',
   tiktok_privacy_required: 'tiktok_privacy_required',
+  // A TikTok post sent without the user's choices for it (or with ones TikTok
+  // does not offer), and TikTok saying the creator cannot post right now.
+  tiktok_choices_needed: 'tiktok_choices_needed',
+  tiktok_creator_unavailable: 'tiktok_creator_unavailable',
   pinterest_board_required: 'pinterest_board_required',
   // Draft input: the account, the settings, the board, the tags.
   account_unresolved: 'account_unresolved',

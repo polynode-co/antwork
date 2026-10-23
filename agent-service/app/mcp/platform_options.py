@@ -100,9 +100,10 @@ def normalize(platform: str, options: Any, *, allow_actions: bool = False) -> di
         return {
             "error": "tiktok_settings_need_the_creator",
             "message": (
-                "TikTok settings cannot be set from here: TikTok requires the account "
-                "owner to choose them per post. The user chooses them in the Antwork "
-                "composer: the post's `settingsUrl` opens it with its settings open."
+                "TikTok settings are not set on a draft: TikTok requires the user to "
+                "choose them for each post as it is sent. Ask the user each choice when "
+                "they want it out; publish_post and schedule_post take the answers as "
+                "`tiktok_settings`."
             ),
         }
 

@@ -15,6 +15,9 @@ const SEND_CODES = [
   'unsupported_media',
   'video_too_long',
   'too_many_mentions',
+  'invalid_option',
+  'tiktok_choices_needed',
+  'tiktok_creator_unavailable',
   'tiktok_privacy_required',
   'pinterest_board_required',
   'quota_exceeded',
@@ -40,10 +43,11 @@ export const publishPost: EndpointSpec = {
   path: '/posts/{postId}/publish',
   summary: 'Send a stored post now; a failed post is retried.',
   description:
-    'Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. A failed post is requeued instead (`retried: true`). The checks and refusals are those of POST /posts.',
+    'Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. A failed post is requeued instead (`retried: true`). The checks and refusals are those of POST /posts. A TikTok post takes the user\'s choices for it in `tiktokSettings`; without them it is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists what to ask.',
   scope: 'publish',
   docs: '/docs/api/send-post',
   params: [postId],
+  body: { required: false, schema: { $ref: 'PublishBody' } },
   responses: {
     '202': { description: 'Queued.', schema: { $ref: 'PostSent' } },
   },

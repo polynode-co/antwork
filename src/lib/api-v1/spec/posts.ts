@@ -10,7 +10,7 @@ export const createPost: EndpointSpec = {
     'Answers 202 with a per-target array: a target fails alone. Nothing publishes synchronously; poll GET /posts/{postId}. ' +
     'Send `accounts` (one copy fanned out, `options` keyed by platform) or `posts` (one entry per post, each with its own ' +
     'text, hashtags, userTags, media and options; an account named twice is two variants), never both. Every platform is ' +
-    'accepted; TikTok settings are the account owner\'s to choose in Antwork, so a TikTok post publishes only once they do.',
+    'accepted. A TikTok post takes the user\'s choices for it in its `posts[]` entry\'s `options` (the `TikTokSettings` shape); one to go out without them is rejected with `tiktok_choices_needed` and the `tiktokChoices` to ask.',
   scope: 'publish',
   scopeNote: '`write` is enough when `draft` is true.',
   docs: '/docs/api/create-post',
@@ -33,7 +33,7 @@ export const createPost: EndpointSpec = {
         options: {
           type: 'object',
           description:
-            'Per-platform settings keyed by platform, as the composer offers them (`youtube.privacyStatus`, `pinterest.boardId`, ...). Any `tiktok` key is refused.',
+            'Per-platform settings keyed by platform, as the composer offers them (`youtube.privacyStatus`, `pinterest.boardId`, ...). A `tiktok` key is refused: TikTok settings are chosen per post, in `posts[].options`.',
         },
         posts: {
           type: 'array',

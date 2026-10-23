@@ -2629,7 +2629,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Will my TikTok posts be public?',
           answer:
-            'They can be. Antwork has passed TikTok\'s audit, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so you pick it in Antwork, from the settings link Claude gives you with the draft, before it goes out.',
+            'They can be. Antwork posts through TikTok\'s Direct Post API, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so before it goes out Claude asks you, with the options TikTok offers your account, and never picks for you.',
         },
         {
           question: 'Do I need a TikTok developer account or API key?',
@@ -2639,7 +2639,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'What can I set on a TikTok post?',
           answer:
-            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. You set them in Antwork from the settings link Claude gives you with the draft. Claude cannot choose them for you.',
+            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. Claude asks you each one in the chat every time you post, and shows TikTok\'s music usage declaration for you to agree to; it cannot choose them for you. You can also set them in Antwork.',
         },
         {
           question: 'How long can a TikTok video be?',
@@ -2694,7 +2694,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Serán públicas mis publicaciones de TikTok?',
           answer:
-            'Pueden serlo. Antwork ha pasado la auditoría de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que la eliges en Antwork, desde el enlace de ajustes que te da Claude con el borrador, antes de que salga.',
+            'Pueden serlo. Antwork publica con la API Direct Post de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que antes de que salga Claude te pregunta, con las opciones que TikTok ofrece a tu cuenta, y nunca la elige por ti.',
         },
         {
           question: '¿Necesito una cuenta de desarrollador de TikTok o una clave de API?',
@@ -2704,7 +2704,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Qué puedo ajustar en una publicación de TikTok?',
           answer:
-            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. Los ajustas en Antwork desde el enlace de ajustes que te da Claude con el borrador. Claude no puede elegirlos por ti.',
+            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. Claude te pregunta cada uno en el chat cada vez que publicas, y te muestra la declaración de uso de música de TikTok para que la aceptes; no puede elegirlos por ti. También puedes ajustarlos en Antwork.',
         },
         {
           question: '¿Cuánto puede durar un vídeo de TikTok?',
@@ -3387,15 +3387,15 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: 'How do I schedule TikTok posts from ChatGPT?',
           answer:
             `Attach the video, ask for a caption, and give a day and time, such as "schedule it for Friday at 6pm". ` +
-            `ChatGPT saves the post as a draft in Antwork, you pick who can see it from the settings link it gives ` +
-            `you, and it is scheduled once you confirm. Antwork schedules up to ${MAX_SCHEDULE_DAYS} days ahead and ` +
+            `ChatGPT saves the post as a draft in Antwork, asks you who can see it and TikTok's other settings, ` +
+            `and it is scheduled once you answer and confirm. Antwork schedules up to ${MAX_SCHEDULE_DAYS} days ahead and ` +
             `publishes at that time whether or not the chat is still open; you can move or cancel a scheduled post ` +
             `from the chat or the web app. TikTok's own scheduler, by comparison, reaches 10 days ahead.`,
         },
         {
           question: 'Will my TikTok posts be public?',
           answer:
-            'They can be. Antwork has passed TikTok\'s audit, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so you pick it in Antwork, from the settings link ChatGPT gives you with the draft, before it goes out.',
+            'They can be. Antwork posts through TikTok\'s Direct Post API, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so before it goes out ChatGPT asks you, with the options TikTok offers your account, and never picks for you.',
         },
         {
           question: 'Can I attach the video in ChatGPT?',
@@ -3407,7 +3407,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'What can I set on a TikTok post?',
           answer:
-            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. You set them in Antwork from the settings link ChatGPT gives you with the draft. ChatGPT cannot choose them for you.',
+            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. ChatGPT asks you each one in the chat every time you post, and shows TikTok\'s music usage declaration for you to agree to; it cannot choose them for you. You can also set them in Antwork.',
         },
         {
           question: 'How long can a TikTok video be?',
@@ -3461,15 +3461,15 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: '¿Cómo programo publicaciones de TikTok desde ChatGPT?',
           answer:
             `Adjunta el vídeo, pide un texto y di el día y la hora, por ejemplo "prográmalo para el viernes a las ` +
-            `18:00". ChatGPT guarda la publicación como borrador en Antwork, eliges quién puede verla desde el enlace ` +
-            `de ajustes que te da y se programa cuando lo confirmas. Antwork programa hasta con ${MAX_SCHEDULE_DAYS} ` +
+            `18:00". ChatGPT guarda la publicación como borrador en Antwork, te pregunta quién puede verla y los demás ` +
+            `ajustes de TikTok, y se programa cuando respondes y lo confirmas. Antwork programa hasta con ${MAX_SCHEDULE_DAYS} ` +
             `días de antelación y publica a esa hora aunque el chat ya no esté abierto; puedes mover o cancelar una ` +
             `publicación programada desde el chat o la web. El programador de TikTok, en comparación, llega a 10 días.`,
         },
         {
           question: '¿Serán públicas mis publicaciones de TikTok?',
           answer:
-            'Pueden serlo. Antwork ha pasado la auditoría de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que la eliges en Antwork, desde el enlace de ajustes que te da ChatGPT con el borrador, antes de que salga.',
+            'Pueden serlo. Antwork publica con la API Direct Post de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que antes de que salga ChatGPT te pregunta, con las opciones que TikTok ofrece a tu cuenta, y nunca la elige por ti.',
         },
         {
           question: '¿Puedo adjuntar el vídeo en ChatGPT?',
@@ -3482,7 +3482,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Qué puedo ajustar en una publicación de TikTok?',
           answer:
-            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. Los ajustas en Antwork desde el enlace de ajustes que te da ChatGPT con el borrador. ChatGPT no puede elegirlos por ti.',
+            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. ChatGPT te pregunta cada uno en el chat cada vez que publicas, y te muestra la declaración de uso de música de TikTok para que la aceptes; no puede elegirlos por ti. También puedes ajustarlos en Antwork.',
         },
         {
           question: '¿Cuánto puede durar un vídeo de TikTok?',

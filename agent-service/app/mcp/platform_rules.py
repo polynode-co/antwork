@@ -574,9 +574,10 @@ def draft_settings_notice(
         "setting": "privacyLevel",
         "message": problem["message"],
         "howToFix": (
-            "The user chooses who can see it at `settingsUrl`, this post in the "
-            "Antwork composer with its TikTok settings open. schedule_post and "
-            "publish_post refuse with `tiktok_privacy_required` until they have."
+            "Ask the user before sending: publish_post and schedule_post answer "
+            "`tiktok_choices_needed` with the creator's options, and take the user's "
+            "answers as `tiktok_settings`. The user can also choose them at "
+            "`settingsUrl`, this post in the Antwork composer."
         ),
         "blocksPublish": True,
     }

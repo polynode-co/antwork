@@ -997,12 +997,12 @@
             {
               "name": "publish_post",
               "kind": "destructive",
-              "desc": "Publica ya una publicación, varias o una campaña entera, y espera una sola vez la respuesta de las plataformas con las URLs. Una publicación que falló se reintenta con las mismas comprobaciones."
+              "desc": "Publica ya una publicación, varias o una campaña entera, y espera una sola vez la respuesta de las plataformas con las URLs. Una publicación que falló se reintenta con las mismas comprobaciones. Una publicación de TikTok devuelve primero lo que TikTok te pide elegir (audiencia, interacciones, declaración comercial y su declaración), y sale cuando lo respondes como `tiktok_settings`."
             },
             {
               "name": "schedule_post",
               "kind": "destructive",
-              "desc": "Programa una publicación, varias o una campaña entera para una hora futura. La que no se pueda programar se informa por separado y las demás salen igual."
+              "desc": "Programa una publicación, varias o una campaña entera para una hora futura. La que no se pueda programar se informa por separado y las demás salen igual. Las de TikTok reciben tus respuestas como `tiktok_settings`, igual que en publish_post."
             }
           ],
           "tab": "Publicación"
@@ -9703,11 +9703,11 @@
         "campaignId": "Agrupa las publicaciones bajo un id. Se asigna solo cuando se acepta más de una cuenta; pasa un id existente para añadir estas publicaciones a ese grupo.",
         "posts": "En lugar de `accounts`: una entrada por publicación, como mucho {count}. Cada una admite `accountId` (obligatorio), `text`, `hashtags`, `goal`, `userTags`, `media` y `options`. Nombra una cuenta dos veces para tener dos versiones en ella. No se combina con `accounts`, `text`, `texts`, `media` ni `options`."
       },
-      "platformCallout": "La API publica en cuentas de {platforms}. TikTok pide que el dueño de la cuenta elija la audiencia de cada publicación, así que una publicación de TikTok se puede crear como borrador (`draft: true`), y publicarla o programarla se rechaza con `tiktok_privacy_required` hasta que el dueño elige la audiencia en Antwork, en el `settingsUrl` del borrador. `platform_not_available` ya no se devuelve.",
+      "platformCallout": "La API publica en cuentas de {platforms}. Una publicación de TikTok recibe las elecciones del propio usuario en el `options` de su entrada de `posts[]` (quién puede verla, cada interacción, la declaración de contenido comercial y `userConsented: true` cuando acepta la declaración de TikTok). Una publicación de TikTok que vaya a salir sin ellas se rechaza con `tiktok_choices_needed`, cuyo `tiktokChoices` lista las opciones actuales del creador para que tu interfaz pregunte. `platform_not_available` ya no se devuelve.",
       "entriesTitle": "Una entrada por publicación",
       "entriesBody": "`posts` asigna una entrada a una publicación, así que cada una lleva su propio texto, hashtags, etiquetas, medios y ajustes. Los hashtags se añaden al texto donde la plataforma los publica (YouTube los guarda como etiquetas del vídeo). `userTags` etiqueta una página de empresa de LinkedIn (`{\"company\": \"https://www.linkedin.com/company/acme\"}`, con `@Acme` en el texto) o a personas en medios de Instagram (`{\"type\": \"photo_tag\", \"username\": \"acme\", \"x\": 0.5, \"y\": 0.5}`). Los medios tienen que ser archivos de la biblioteca de este espacio de trabajo; si no, la petición se rechaza con `media_not_in_library`. Más de una entrada forma una campaña.",
       "readinessTitle": "Qué le falta a una publicación",
-      "readinessBody": "La entrada de cada publicación creada lleva `readiness` y dos enlaces al editor de Antwork. `readiness.publishBlocker` es el motivo por el que se rechazaría publicarla ahora mismo (en un borrador: `media_required`, `tiktok_privacy_required`, `pinterest_board_required`, etc.), o `null`. `mediaRequired`, `settingsRequired`, `overLimit`, `characterCount` y `characterLimit` explican por qué. `editUrl` abre la publicación en el editor y `settingsUrl` abre sus ajustes, para lo que solo puede hacer una persona, como elegir la audiencia de TikTok. Una entrada rechazada tiene los tres a `null`."
+      "readinessBody": "La entrada de cada publicación creada lleva `readiness` y dos enlaces al editor de Antwork. `readiness.publishBlocker` es el motivo por el que se rechazaría publicarla ahora mismo (en un borrador: `media_required`, `tiktok_privacy_required`, `pinterest_board_required`, etc.), o `null`. `mediaRequired`, `settingsRequired`, `overLimit`, `characterCount` y `characterLimit` explican por qué. `editUrl` abre la publicación en el editor y `settingsUrl` abre sus ajustes. Una entrada rechazada tiene los tres a `null`."
     },
     "poll": {
       "title": "Consultar una publicación",
@@ -9723,7 +9723,7 @@
         "failed": "`failed` — no se publicó. `error` explica por qué."
       },
       "notFoundBody": "Una publicación que no existe, es de otra persona o se ha eliminado responde `404` con `post_not_found`. Necesita el permiso `read`.",
-      "linksBody": "`editUrl` abre la publicación en el editor web de Antwork y `settingsUrl` la abre con los ajustes de su plataforma a la vista. Manda ahí a una persona para corregir lo que la API no puede, como la audiencia de TikTok. Quien no tenga la sesión iniciada entra y llega a la misma página.",
+      "linksBody": "`editUrl` abre la publicación en el editor web de Antwork y `settingsUrl` la abre con los ajustes de su plataforma a la vista. Manda ahí a una persona para corregir lo que tu integración no puede. Quien no tenga la sesión iniciada entra y llega a la misma página.",
       "readinessBody": "Hasta que se publica, `readiness` dice qué le falta a la publicación, con la misma forma que lleva un `post_result` creado: `characterCount` frente a `characterLimit`, `overLimit`, `mediaRequired`, `settingsRequired` y `publishBlocker`, el código con el que se rechazaría una publicación ahora mismo (null si nada la bloquea). Una vez publicada es null."
     },
     "accounts": {
@@ -9735,7 +9735,7 @@
     },
     "options": {
       "title": "Opciones por plataforma",
-      "intro": "Todo lo específico de una plataforma va en `options`, indexado por plataforma y aplicado a todas las cuentas de esa plataforma en la petición. Son los ajustes que ofrece el editor de Antwork, con los mismos valores y límites. Los ajustes de TikTok los elige el dueño de la cuenta en Antwork, así que cualquier `options.tiktok` se rechaza con `tiktok_settings_need_the_creator`.",
+      "intro": "Todo lo específico de una plataforma va en `options`, indexado por plataforma y aplicado a todas las cuentas de esa plataforma en la petición. Son los ajustes que ofrece el editor de Antwork, con los mismos valores y límites. Los ajustes de TikTok los elige el usuario en cada publicación, así que un `options.tiktok` de nivel superior se rechaza con `tiktok_settings_need_the_creator`: envíalos por publicación, en `posts[].options`.",
       "none": "no acepta opciones",
       "headers": {
         "name": "Plataforma",
@@ -9862,8 +9862,10 @@
         "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 30 minutos de diferencia. Sepáralas más.",
         "schedule_failed": "La publicación se creó pero no se pudo poner en cola (`failed`). Existe y no se enviará.",
         "invalid_option": "Un ajuste de `options` es desconocido, tiene un valor que la plataforma no admite o es de una plataforma que no está en la petición. En la forma `accounts` rechaza toda la petición (`400`, con `param`); en `posts` rechaza esa publicación.",
-        "tiktok_settings_need_the_creator": "Se enviaron ajustes de TikTok. TikTok exige que el dueño de la cuenta los elija en cada publicación, en Antwork, en el `settingsUrl` de la publicación. Envíala sin ellos.",
-        "tiktok_privacy_required": "Una publicación de TikTok iba a publicarse o programarse sin audiencia elegida. Créala como borrador; el dueño elige la audiencia en su `settingsUrl`.",
+        "tiktok_settings_need_the_creator": "Se enviaron ajustes de TikTok donde se compartirían o quedarían en la edición de un borrador (`options.tiktok` en la forma `accounts`, o `PATCH /posts/{id}`). TikTok exige que el usuario los elija en cada publicación: envíalos en el `posts[].options` de esa publicación, o como `tiktokSettings` en /publish o /schedule.",
+        "tiktok_privacy_required": "Una publicación de TikTok iba a publicarse o programarse sin audiencia elegida, por una vía que no admite ajustes de TikTok (la forma `accounts`). Envíala en la forma `posts[]` con sus ajustes, o como borrador y después /publish con `tiktokSettings`.",
+        "tiktok_choices_needed": "Una publicación de TikTok iba a salir sin las elecciones del usuario, o con elecciones que TikTok no ofrece ahora a este creador. El error (o el `post_result`) lleva `tiktokChoices`: el apodo del creador, las opciones de privacidad sin valor por defecto, cada interacción (desactivada, y si el creador la desactivó), la declaración comercial con las etiquetas que muestra TikTok, el vídeo más largo permitido y la declaración con los enlaces de TikTok. Pregunta al usuario cada una y envía sus respuestas con `userConsented: true`; `problems` lista lo que fallaba en los ajustes enviados.",
+        "tiktok_creator_unavailable": "TikTok dice que este creador no puede publicar ahora mismo (demasiadas publicaciones en 24 horas, el límite del día o un token que reconectar). No se publicó nada. Vuelve a intentarlo más tarde, o reconecta la cuenta si el mensaje lo dice.",
         "pinterest_board_required": "Un pin de Pinterest iba a publicarse sin tablero. Indica `boardId` en las opciones de Pinterest.",
         "unknown_pinterest_board": "`boardId` no es un tablero de esta cuenta de Pinterest.",
         "pinterest_board_create_failed": "Pinterest no creó el tablero de `newBoardName` (un nombre ya usado, o la cuenta necesita reconectarse).",
@@ -10073,7 +10075,7 @@
           "hashtags": "Se añaden al texto donde la plataforma los publica, como al crear; YouTube los guarda como etiquetas del vídeo.",
           "goal": "Un objetivo con el que etiquetar la publicación, como Educate, Engage, Promote o Entertain. Toda lectura de la publicación lo devuelve como `goal`.",
           "accountId": "Mueve la publicación a otra cuenta de su espacio de trabajo. Su plataforma cambia con ella y `options` se valida contra la nueva.",
-          "options": "Los ajustes de plataforma de la publicación, sin clave de plataforma (`{\"privacyStatus\": \"unlisted\"}`; en Pinterest `{\"boardId\": \"...\"}`). Un ajuste con `null` se elimina, y `\"options\": null` los elimina todos. Los de TikTok los elige el propietario (`tiktok_settings_need_the_creator`).",
+          "options": "Los ajustes de plataforma de la publicación, sin clave de plataforma (`{\"privacyStatus\": \"unlisted\"}`; en Pinterest `{\"boardId\": \"...\"}`). Un ajuste con `null` se elimina, y `\"options\": null` los elimina todos. Los de TikTok se eligen en cada envío, como `tiktokSettings` en /publish o /schedule (`tiktok_settings_need_the_creator`).",
           "newBoardName": "Pinterest: crea un tablero con este nombre en la cuenta y fija el pin en él, como Crear tablero en el editor. Se crea solo cuando todo lo demás ha pasado; `pinterest_board_create_failed` si Pinterest lo rechaza.",
           "scheduledFor": "En una publicación programada, la mueve a esa hora (como mucho {days} días después) y necesita el permiso `publish`. En un borrador o una fallida solo propone una hora; prográmala con `POST /api/v1/posts/{id}/schedule`.",
           "status": "Solo `\"draft\"`: devuelve una publicación programada a borrador y cancela su publicación en cola."
@@ -10096,7 +10098,7 @@
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` devuelve una publicación programada a borrador y cancela su publicación en cola, igual que `PATCH /api/v1/posts/{id}` con `status: \"draft\"`. Responde `200` con la publicación al momento, y `unscheduled: false` si no estaba programada. Basta con `write`, porque solo saca trabajo de la cola.",
         "refusalsTitle": "Cuando una publicación no se envía",
         "refusalsBody": "Los motivos son los mismos que `POST /api/v1/posts` da por destino. Una publicación que incumple una regla de la plataforma es un `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); corrígela con `PATCH /api/v1/posts/{id}` o en su `editUrl`. Cuando tu plan o la cuenta no tiene hueco, es un `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). Una publicación ya publicada es un `409` `post_already_published`. En ninguno de estos casos se pone nada en cola.",
-        "tiktokBody": "TikTok exige que el propietario de la cuenta elija la audiencia de cada publicación. Una publicación de TikTok se rechaza con `tiktok_privacy_required` hasta que el propietario la elige en el `settingsUrl` de la publicación; después, estos endpoints la envían.",
+        "tiktokBody": "TikTok exige que el usuario elija los ajustes de cada publicación, entre las opciones actuales de su cuenta, sin valores por defecto. Envía sus respuestas como `tiktokSettings`: `{privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true}` (indexado por id de publicación en los endpoints de campaña). Sin ellos, salvo que el usuario ya los eligiera en el editor, la publicación se rechaza con `tiktok_choices_needed` y el `tiktokChoices` del que preguntar. Se aplican a esa publicación y nunca se reutilizan.",
         "campaignsTitle": "Campañas",
         "campaignsBody": "`POST /api/v1/campaigns/{id}/publish` envía todas las publicaciones de una campaña (el `campaignId` que devuelve una creación), cada una por su cuenta: una rechazada no frena a las demás, y una fallida se reintenta. Como mucho {max} publicaciones por campaña. La respuesta es el lote de la creación: un `post_result` por publicación, `202` si se aceptó alguna y un `400` con el primer motivo si no se aceptó ninguna. Consulta cada publicación.",
         "campaignsScheduleBody": "`POST /api/v1/campaigns/{id}/schedule` con `{\"scheduledFor\": \"...\"}` las programa todas a la misma hora. Una campaña que no es tuya responde `404` `campaign_not_found`."

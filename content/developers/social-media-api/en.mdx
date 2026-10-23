@@ -1,7 +1,7 @@
 ---
 title: "Social media API: one key to post to {{platformCount}} networks"
 seoTitle: "Social Media API for Posting and Scheduling, vs Ayrshare, Blotato, Buffer | Antwork"
-description: "One Antwork API key posts to {{platformList}}, from the REST API or Antwork's MCP endpoint. On TikTok the account owner picks each post's audience in Antwork before it publishes. First {{freeAccounts}} accounts free, then {{accountPrice}} per account a month."
+description: "One Antwork API key posts to {{platformList}}, from the REST API or Antwork's MCP endpoint. On TikTok the user chooses each post's audience and settings, which your code or AI asks them. First {{freeAccounts}} accounts free, then {{accountPrice}} per account a month."
 date: "2026-10-22"
 updated: "2026-10-23"
 author: "Iker G."
@@ -27,12 +27,12 @@ methodology:
   - "Ayrshare, Blotato and Buffer: each vendor's own pricing page and API docs, linked in every cell"
   - "Checked on 22 October 2026; the endpoint list on 23 October 2026"
 tldr:
-  - "One key, two surfaces. An Antwork API key works on the REST API and on the MCP endpoint, and both reach all {{platformCount}} networks. A TikTok post publishes once its owner picks the audience in Antwork, as TikTok requires."
+  - "One key, two surfaces. An Antwork API key works on the REST API and on the MCP endpoint, and both reach all {{platformCount}} networks. A TikTok post publishes with the user's own choices for it, which the API and MCP tools ask for, as TikTok requires."
   - "No platform app of yours. Antwork runs the Meta, LinkedIn, X, Pinterest, TikTok, Google and Bluesky integrations. You connect each social account once in Antwork, then post to it by account id."
   - "Priced per connected account. The first {{freeAccounts}} accounts are free and each one after that is {{accountPrice}} a month. The API has no separate fee and no per-call meter."
 faqs:
   - question: "Is there one API that posts to every social network?"
-    answer: "With Antwork, one key covers {{platformList}}, on the REST API and on Antwork's MCP endpoint at https://api.antwork.io/mcp. On TikTok the account owner picks each post's audience in Antwork before it publishes, which TikTok requires of every app."
+    answer: "With Antwork, one key covers {{platformList}}, on the REST API and on Antwork's MCP endpoint at https://api.antwork.io/mcp. On TikTok the user chooses each post's audience and settings before it publishes, which TikTok requires of every app: the API returns TikTok's live options for you to ask, and takes the answers."
   - question: "Can I post to Instagram through an API without a Meta app?"
     answer: "Yes. Antwork runs the Meta app: you connect your Instagram professional account once, then send POST /api/v1/posts with your Antwork key as a Bearer token. Instagram needs an image or video: upload it with POST /api/v1/media, from a public link or as a one-time upload of a file you hold, and pass its media id in the post."
   - question: "How do I schedule a post through the API?"
@@ -114,7 +114,7 @@ Leave out `scheduledFor` to publish now, or send `"draft": true` to save it for 
 
 ## TikTok, and the same key for agents
 
-The REST API takes {{restPlatforms}}. TikTok is the one network where a person stays in the loop: TikTok requires the account owner to choose each post's audience, so your code creates the TikTok post as a draft and the owner picks the audience in Antwork, at the draft's `settingsUrl`. TikTok settings sent in `options` are refused with `tiktok_settings_need_the_creator`, and until the owner has picked, a publish or schedule is refused with `tiktok_privacy_required`. Once they have, `POST /posts/{id}/publish` or `/schedule` sends it like any other post. The MCP tools follow the same rule.
+The REST API takes {{restPlatforms}}. TikTok is the one network where a person stays in the loop: TikTok requires the user to choose each post's audience, interactions and commercial content disclosure, with no defaults, and to agree to TikTok's music usage declaration. Send a TikTok post with `POST /posts/{id}/publish` or `/schedule` and, without the user's answers, it is refused with `tiktok_choices_needed`: `tiktokChoices` carries the creator's nickname, the privacy options TikTok offers them right now, which interactions they disabled, the disclosure labels, the longest video allowed and the declaration with TikTok's links. Ask the user, then send their answers as `tiktokSettings` with `userConsented: true`; they are checked against TikTok's live options and apply to that post only. A `posts[]` entry that publishes or is scheduled takes them in its `options`. The MCP tools work the same way, so your AI asks you in the chat.
 
 For an agent, send the same key to Antwork's MCP endpoint, which any MCP client or agent SDK can call with a static header:
 

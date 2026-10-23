@@ -44,7 +44,7 @@ faqs:
   - question: "¿Pueden Claude o ChatGPT publicar en TikTok?"
     answer: "Sí, con un servidor MCP de TikTok. Añade un servidor alojado como Antwork a Claude como conector personalizado, o conecta la app oficial de Antwork en ChatGPT, inicia sesión con TikTok, y tu IA puede redactar el texto y programar o publicar el vídeo. TikTok exige un vídeo (o fotos, donde el servidor las admite), así que la IA necesita antes tu archivo."
   - question: "¿Puede un servidor MCP de TikTok elegir quién ve mi publicación?"
-    answer: "Las directrices de TikTok dicen 'Users must manually select the privacy status from a dropdown and there should be no default value' (el usuario elige la privacidad a mano, sin valor por defecto), y el nivel elegido debe ser uno de los que TikTok ofrece a esa cuenta. En Antwork lo eliges en los ajustes de TikTok de la publicación, a los que te enlaza tu IA; Upload-Post permite al agente consultar qué niveles de privacidad admite la cuenta antes de publicar."
+    answer: "Las directrices de TikTok dicen 'Users must manually select the privacy status from a dropdown and there should be no default value' (el usuario elige la privacidad a mano, sin valor por defecto), y el nivel elegido debe ser uno de los que TikTok ofrece a esa cuenta. En Antwork tu IA te lo pregunta antes de cada publicación, con las opciones que TikTok ofrece a esa cuenta, y no puede responder por ti; Upload-Post permite al agente consultar qué niveles de privacidad admite la cuenta antes de publicar."
   - question: "¿Hay algún servidor MCP de TikTok gratis?"
     answer: "Antwork es gratis para dos cuentas conectadas, con hasta 15 publicaciones al día por cuenta en TikTok. Upload-Post permite crear una cuenta gratis, Composio tiene un plan gratuito de 100.000 llamadas al mes, Postiz se puede alojar gratis, y Buffer y Metricool incluyen su MCP en sus planes Free. Los servidores de código abierto son gratis, pero usan tu propia app de desarrollador de TikTok, que solo publica en privado hasta que la auditen."
   - question: "¿Funciona un servidor MCP de TikTok con ChatGPT?"
@@ -81,7 +81,7 @@ Todos los servidores que publican usan la Content Posting API de TikTok, y sus r
 Tres consecuencias prácticas:
 
 1. **Pregunta de quién es la app.** Si el servidor usa su propia app auditada, las publicaciones pueden ser públicas. Si usa la tuya, son privadas hasta que superes la auditoría.
-2. **Tu IA no puede elegir la audiencia a escondidas.** TikTok exige que el creador la elija, cada vez, entre las opciones que TikTok ofrece a esa cuenta.
+2. **Tu IA no puede elegir la audiencia a escondidas.** TikTok exige que el creador la elija, cada vez, entre las opciones que TikTok ofrece a esa cuenta. En Antwork tu IA te pregunta en el chat.
 3. **Direct Post y los borradores son trabajos distintos.** Direct Post publica. Upload envía el vídeo a tu bandeja de TikTok para terminarlo en la app, donde puedes añadir un sonido.
 
 ## Los 12 servidores comparados
@@ -109,7 +109,7 @@ Tres consecuencias prácticas:
 
 Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA e inicias sesión con TikTok una vez. Antwork publica con su propia app de TikTok, que superó la auditoría de Direct Post de TikTok el 19 de octubre de 2026, así que las publicaciones salen con la audiencia que elijas, pública incluida. Tu IA redacta el texto a partir de las publicaciones recientes de la cuenta, guarda un borrador y solo publica o programa cuando lo apruebas. La misma conexión cubre LinkedIn, X, Instagram, Threads, Facebook, YouTube y Pinterest, y una campaña lleva un lanzamiento a varias cuentas con un texto distinto para cada una. Funciona en Claude, ChatGPT (como app oficial), Claude Code, Codex y Cursor. Las 2 primeras cuentas son gratis, con hasta 15 publicaciones al día por cuenta en TikTok.
 
-<Limits>Solo vídeo: sin carruseles de fotos y sin borradores enviados a tu bandeja de TikTok. Como exige TikTok, eliges quién ve cada publicación en sus ajustes de TikTok dentro de Antwork; tu IA no puede elegirlo por ti. Las métricas de las publicaciones de TikTok todavía no están disponibles.</Limits>
+<Limits>Solo vídeo: sin carruseles de fotos y sin borradores enviados a tu bandeja de TikTok. Como exige TikTok, tu IA te pregunta quién ve cada publicación, y los demás ajustes de TikTok, cada vez; no puede elegirlos por ti. Las métricas de las publicaciones de TikTok todavía no están disponibles.</Limits>
 
 </Vendor>
 

@@ -22,7 +22,30 @@ import { postDetail, postResultLinks } from './post-result';
 
 type Json = Record<string, unknown>;
 
-export type SendMode = { kind: 'publish' } | { kind: 'schedule'; at: Date };
+export type SendMode = ({ kind: 'publish' } | { kind: 'schedule'; at: Date }) & {
+  /** This post's TikTok settings, as the user answered them (`tiktokSettings`). */
+  tiktokSettings?: unknown;
+};
+
+/**
+ * `tiktokSettings` from a send body. A single-post endpoint takes the settings
+ * themselves; a campaign endpoint takes them keyed by post id, because each
+ * TikTok post is asked about on its own.
+ */
+export function readTikTokSettings(
+  body: unknown,
+  form: 'post' | 'campaign',
+): { ok: true; settings: unknown } | { ok: false; message: string } {
+  const raw = body && typeof body === 'object' && !Array.isArray(body) ? (body as Json).tiktokSettings : undefined;
+  if (raw === undefined || raw === null) return { ok: true, settings: undefined };
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, message: '`tiktokSettings` must be an object.' };
+  }
+  if (form === 'campaign' && Object.values(raw).some((v) => !v || typeof v !== 'object' || Array.isArray(v))) {
+    return { ok: false, message: '`tiktokSettings` on a campaign is keyed by post id: `{"<postId>": {privacyLevel, ...}}`.' };
+  }
+  return { ok: true, settings: raw };
+}
 
 export type SentOutcome = { ok: true; retried: boolean } | { ok: false; refusal: SendRefusal };
 
@@ -63,8 +86,8 @@ export async function sendStoredPost(snap: DocumentSnapshot, mode: SendMode): Pr
 
   const outcome =
     mode.kind === 'publish'
-      ? await publishPostById({ postId, post, workspaceId, surface: 'api_publish' })
-      : await scheduleStoredPost({ postId, post, workspaceId, surface: 'api_schedule', at: mode.at });
+      ? await publishPostById({ postId, post, workspaceId, surface: 'api_publish', tiktokSettings: mode.tiktokSettings })
+      : await scheduleStoredPost({ postId, post, workspaceId, surface: 'api_schedule', at: mode.at, tiktokSettings: mode.tiktokSettings });
   return outcome.ok ? { ok: true, retried: false } : { ok: false, refusal: sendRefusal(outcome.refusal) };
 }
 
@@ -132,6 +155,7 @@ export async function sendCampaign(
   ownerId: string,
 ): Promise<{ status: number; body: unknown }> {
   const rows: PostResultRow[] = [];
+  const perPost = (mode.tiktokSettings ?? {}) as Record<string, unknown>;
   for (const snap of snaps) {
     const post = snap.data() as Json;
     const workspaceId = String(post.workspaceId ?? '');
@@ -143,7 +167,7 @@ export async function sendCampaign(
     };
     let sent: SentOutcome;
     try {
-      sent = await sendStoredPost(snap, mode);
+      sent = await sendStoredPost(snap, { ...mode, tiktokSettings: perPost[snap.id] });
     } catch (error) {
       // One post's Cloud Tasks failure is ours to look at, and must not stop
       // the rest of the campaign.
@@ -171,6 +195,10 @@ export async function sendCampaign(
             readiness: detail.readiness,
             editUrl: detail.editUrl,
             settingsUrl: detail.settingsUrl,
+            ...(sent.refusal.details?.tiktokChoices
+              ? { tiktokChoices: sent.refusal.details.tiktokChoices as Record<string, unknown> }
+              : {}),
+            ...(sent.refusal.details?.problems ? { problems: sent.refusal.details.problems as unknown[] } : {}),
           },
     );
   }

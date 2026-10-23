@@ -4,7 +4,8 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { postDetail } from '@/lib/api-v1/post-result';
-import { loadOwnPost, sendStoredPost } from '@/lib/api-v1/send';
+import { sendRefusalBody } from '@/lib/api-v1/commit-refusals';
+import { loadOwnPost, readTikTokSettings, sendStoredPost } from '@/lib/api-v1/send';
 
 /**
  * `POST /api/v1/posts/{id}/publish` — send a stored post now.
@@ -17,8 +18,10 @@ import { loadOwnPost, sendStoredPost } from '@/lib/api-v1/send';
  *
  * Every refusal is one `POST /api/v1/posts` gives per target, in the same
  * words: the post breaks a platform rule (400), or the plan or the account has
- * no room (409). A TikTok post goes once its owner picked the audience in the
- * composer; until then `tiktok_privacy_required`.
+ * no room (409). A TikTok post takes the user's choices for this post as
+ * `tiktokSettings` (checked against live creator info); without them, and
+ * none chosen in the composer, it is refused with `tiktok_choices_needed` and
+ * everything to ask.
  */
 export async function POST(
   request: NextRequest,
@@ -32,6 +35,14 @@ export async function POST(
     ownerId = auth.principal.ownerId;
     const headers = rateLimitHeaders(auth.rateLimit);
 
+    // The body is optional: only a TikTok post's `tiktokSettings` is read.
+    const body = await request
+      .json()
+      // error-reporting: log-only — no body, or one that will not parse, is a publish with no settings.
+      .catch(() => null);
+    const tiktok = readTikTokSettings(body, 'post');
+    if (!tiktok.ok) return apiError(400, 'invalid_request_error', 'invalid_option', tiktok.message, 'tiktokSettings', headers);
+
     const { postId } = await params;
     const snap = await loadOwnPost(postId, ownerId);
     if (!snap) {
@@ -40,12 +51,12 @@ export async function POST(
 
     // The path is part of the request: one key reused on another post is a
     // different request, not a replay.
-    return await withIdempotency(request, ownerId, { postId, action: 'publish' }, headers, async () => {
-      const sent = await sendStoredPost(snap, { kind: 'publish' });
+    const key = { postId, action: 'publish', ...(tiktok.settings ? { tiktokSettings: tiktok.settings } : {}) };
+    return await withIdempotency(request, ownerId, key, headers, async () => {
+      const sent = await sendStoredPost(snap, { kind: 'publish', tiktokSettings: tiktok.settings });
       if (!sent.ok) {
         // error-reporting: log-only — a product refusal, answered with its code.
-        const { status, code, message } = sent.refusal;
-        return { status, body: { error: { type: 'invalid_request_error', code, message } } };
+        return { status: sent.refusal.status, body: sendRefusalBody(sent.refusal) };
       }
       const fresh = (await snap.ref.get()).data() as Record<string, unknown>;
       return { status: 202, body: { ...(await postDetail(postId, fresh)), retried: sent.retried } };

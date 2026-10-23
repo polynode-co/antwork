@@ -33,6 +33,7 @@ import { parsePostEntries } from '@/lib/api-v1/post-entries';
 import { postReadiness, postResultLinks } from '@/lib/api-v1/post-result';
 import { batchAnswer, rejectedRow, type PostResultRow } from '@/lib/api-v1/post-batch';
 import { publicRefusalCode } from '@/lib/api-v1/refusal-codes';
+import { resolveTikTokEntry } from '@/lib/platforms/tiktok/dispatch-settings';
 import { assertLibraryMedia, createDraftContext, validateBoardChoice } from '@/lib/posts/draft-input';
 import {
   loadDraftAccounts,
@@ -350,7 +351,24 @@ export async function POST(request: NextRequest) {
       const prepared: PreparedDraft[] = [];
       for (const [index, spec] of specs.entries()) {
         const account = accountDocs.get(spec.accountId);
-        const outcome = await prepareDraft(ctx, spec, index, account, 'api');
+        // A TikTok entry's `options` are the user's choices for this post,
+        // checked against live creator info; without them, a post that is to
+        // go out is refused with everything to ask (`tiktok_choices_needed`).
+        const tiktok = await resolveTikTokEntry(spec, account, workspaceId, isDraft);
+        if (tiktok && !tiktok.ok) {
+          rows[index] = {
+            ...rejectedRow(spec.accountId, 'tiktok', publicRefusalCode(tiktok.refusal), String(tiktok.refusal.message ?? tiktok.refusal.error)),
+            ...(tiktok.refusal.tiktokChoices ? { tiktokChoices: tiktok.refusal.tiktokChoices as Record<string, unknown> } : {}),
+            ...(tiktok.refusal.problems ? { problems: tiktok.refusal.problems as unknown[] } : {}),
+          };
+          continue;
+        }
+        const outcome = await prepareDraft(ctx, tiktok ? { ...spec, platformOptions: undefined } : spec, index, account, 'api');
+        if (tiktok?.ok && tiktok.config && !('error' in outcome)) {
+          const platformMetadata = { [spec.accountId]: tiktok.config };
+          outcome.platformMetadata = platformMetadata;
+          outcome.entry = { ...outcome.entry, platformMetadata };
+        }
         if ('error' in outcome) {
           const platform = account && account.workspaceId === workspaceId ? String(account.platform ?? '') || null : null;
           rows[index] = rejectedRow(
@@ -417,10 +435,12 @@ export async function POST(request: NextRequest) {
       .map(ref => resolved.get(ref))
       .filter((t): t is ResolvedTarget => !!t);
 
-    // Every platform is on the API. TikTok's settings are the owner's to
-    // choose, so `options.tiktok` is refused (`tiktok_settings_need_the_creator`)
-    // and a TikTok post can only be a draft until they do: `createPosts`
-    // refuses a TikTok publish without an audience (`tiktok_privacy_required`).
+    // Every platform is on the API. TikTok's settings are the user's choices
+    // for one post, so a top-level `options.tiktok` (shared by every TikTok
+    // account named) is refused (`tiktok_settings_need_the_creator`); they go
+    // per post, in the `posts[]` form or on /publish and /schedule. Here a
+    // TikTok publish has none, and `createPosts` refuses it
+    // (`tiktok_privacy_required`).
     const options = mapPlatformOptions(body.options, targetList);
     if (options.errors.length > 0) {
       return apiError(

@@ -17,7 +17,7 @@ const PUBLISHED_MESSAGE =
  * Internal endpoint called by the agent service (OIDC auth) to schedule a post.
  * Creates Cloud Tasks that execute publishing at the scheduled time.
  *
- * Body: { postId: string, scheduledFor: string (ISO 8601) }
+ * Body: { postId: string, scheduledFor: string (ISO 8601), tiktokSettings?: object }
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, scheduledFor } = await request.json();
+    const { postId, scheduledFor, tiktokSettings } = await request.json();
     if (!postId || !scheduledFor) {
       return NextResponse.json({ error: 'postId and scheduledFor are required' }, { status: 400 });
     }
@@ -104,6 +104,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       post: postData,
       workspaceId: params.workspaceId,
       surface: 'internal_schedule',
+      tiktokSettings,
       at: scheduleDate,
     });
     if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
