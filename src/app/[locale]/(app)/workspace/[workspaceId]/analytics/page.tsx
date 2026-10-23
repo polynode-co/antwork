@@ -216,6 +216,7 @@ export default function AnalyticsPage() {
   // accounts added up. It replaced "Audience growth", a stack of every
   // account's daily follower gains in its own colour that read as noise.
   const [tileKey, setTileKey] = React.useState<TileKey>(SHOWN_TILES[0])
+  // Daily unless the reader picks weekly or monthly.
   const [chartGranularity, setChartGranularity] = React.useState<Granularity | null>(null)
   const [compare, setCompare] = React.useState(false)
   const tileSource = useTileSource()
@@ -444,7 +445,7 @@ export default function AnalyticsPage() {
                       metric={tileMetric}
                       days={days}
                       publishedDays={publishedDays}
-                      granularity={chartGranularity ?? granularity}
+                      granularity={chartGranularity ?? 'day'}
                       onGranularity={setChartGranularity}
                       compare={compare}
                       onCompare={setCompare}

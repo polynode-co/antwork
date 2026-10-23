@@ -199,9 +199,10 @@ export function SparkBars({
 
 /**
  * The hovered bar's line, above the chart. Anchored to the bar, and kept inside
- * the chart at the edges, where a centred label would be cut off.
+ * the chart at the edges, where a centred label would be cut off. Every bar
+ * chart on the page uses it, so a hover reads the same everywhere.
  */
-function BarTip({ text, index, count }: { text: string | undefined; index: number; count: number }) {
+export function BarTip({ text, index, count }: { text: string | undefined; index: number; count: number }) {
   if (!text) return null
   const at = (index + 0.5) / count
   return (
