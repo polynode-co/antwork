@@ -244,8 +244,8 @@ async def test_on_a_post_gone_between_reads_is_not_found(env, monkeypatch):
     assert out == {"error": "Post not found."}
 
 
-def test_the_switch_ships_off():
-    assert server.ENGAGEMENT_HISTORY_VIA_NEXT is False
+def test_the_switch_is_on():
+    assert server.ENGAGEMENT_HISTORY_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_engagement_history_route(monkeypatch):

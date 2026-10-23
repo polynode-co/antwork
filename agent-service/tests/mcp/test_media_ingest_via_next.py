@@ -148,8 +148,8 @@ async def test_on_a_route_failure_reads_as_the_python_failure(env, monkeypatch):
     assert result["error"] == "Failed to upload media."
 
 
-def test_the_switch_ships_off():
-    assert server.MEDIA_INGEST_VIA_NEXT is False
+def test_the_switch_is_on():
+    assert server.MEDIA_INGEST_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_media_ingest_route(monkeypatch):

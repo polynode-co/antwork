@@ -2565,10 +2565,9 @@ _ENGAGEMENT_HISTORY_FIELDS: list[tuple[str, str]] = [
 # `get_engagement_history` reads its tables through the Next.js
 # `engagement-history` route (`src/lib/metrics/engagement-history.ts`), the
 # same function `GET /api/v1/analytics/daily` answers from, instead of
-# `get_workspace_daily_metrics` / `get_post_metrics_history` here. OFF until
-# that route is live on prd: the app and the agent deploy independently. The
-# flip is its own one-line PR.
-ENGAGEMENT_HISTORY_VIA_NEXT = False
+# `get_workspace_daily_metrics` / `get_post_metrics_history` here. ON since
+# 2026-10-23, once that route was live on prd.
+ENGAGEMENT_HISTORY_VIA_NEXT = True
 
 
 @mcp.tool(annotations=_annot("Get engagement history", read_only=True))
@@ -5731,10 +5730,9 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
 # `add_media(url=...)` fetches and stores the link through the Next.js
 # `media-ingest` route (`ingestUrl`, `src/lib/media/ingest-url.ts`), the same
 # store `POST /api/v1/media` uses, instead of `fetch_and_upload_from_url` here.
-# The rate limit and the attach stay here either way. OFF until that route is
-# live on prd: the app and the agent deploy independently. The flip is its own
-# one-line PR.
-MEDIA_INGEST_VIA_NEXT = False
+# The rate limit and the attach stay here either way. ON since 2026-10-23, once
+# that route was live on prd.
+MEDIA_INGEST_VIA_NEXT = True
 
 
 async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[str, Any]:
