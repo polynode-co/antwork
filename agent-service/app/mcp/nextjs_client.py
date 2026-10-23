@@ -416,3 +416,27 @@ def update_workspace(workspace_id: str, *, actor_id: str, fields: dict[str, Any]
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/update-workspace"
     return _call(url, {"actorId": actor_id, **fields}, timeout=20)
+
+
+def list_media(
+    workspace_id: str, *, actor_id: str, media_type: str | None, limit: int, cursor: str | None
+) -> dict[str, Any]:
+    """One page of MCP `list_media`, read by Next.js.
+
+    `listMediaForAgent` in `src/lib/media/library.ts`, the library the web media
+    page and `GET /api/v1/media` read. Answers `{items, nextCursor}`; each
+    item's `url` is the stored one, for the caller to sign.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/list-media"
+    return _call(url, {"actorId": actor_id, "type": media_type, "limit": limit, "cursor": cursor}, timeout=20)
+
+
+def delete_media(workspace_id: str, *, actor_id: str, media_id: str) -> dict[str, Any]:
+    """MCP `delete_media`, by Next.js (`deleteMedia` with the in-use refusal).
+
+    Answers `{deletedMediaId}`. A file that is not this workspace's raises
+    `InternalRefusal` (`media_not_found`); one still on a post raises it with
+    `media_in_use`, `name` and `usedInPosts`.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/delete-media"
+    return _call(url, {"actorId": actor_id, "mediaId": media_id}, timeout=20)

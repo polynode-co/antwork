@@ -1,14 +1,15 @@
-import { FieldPath, Timestamp } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { decodeListCursor, encodeListCursor } from '@/lib/posts/list-posts';
+import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 
 /**
  * The workspace media library: the `media` collection, one doc per file.
  *
  * Every reader and writer of the library goes through here: the web media
  * route (`/api/workspace/[workspaceId]/media`), the public API
- * (`/api/v1/media`), and, once it moves, the MCP server's `list_media` /
- * `delete_media`. Authorization is the caller's job (a member of the
+ * (`/api/v1/media`), and the MCP server's `list_media` / `delete_media`
+ * (the internal `list-media` / `delete-media` routes, `MEDIA_LIBRARY_VIA_NEXT`). Authorization is the caller's job (a member of the
  * workspace on the web, the key's owner on the API); these functions take a
  * workspace id that has already been checked.
  */
@@ -92,6 +93,111 @@ export async function listMediaPage(input: {
   };
 }
 
+/** One library item as MCP `list_media` returns it, before the agent signs `url`. */
+export interface AgentMediaItem {
+  id: string;
+  url: unknown;
+  name: unknown;
+  type: unknown;
+  size: unknown;
+  uploadedAt: string | null;
+}
+
+/**
+ * Workspaces whose library this process has seen with no file missing
+ * `uploadedAt`, so `listMediaForAgent` stops scanning for them. Per instance,
+ * like the agent's `_media_uploaded_at_clean`.
+ */
+const uploadedAtClean = new Set<string>();
+
+/** Tests only: forget which workspaces were found clean. */
+export function resetMediaLibraryScanCache(): void {
+  uploadedAtClean.clear();
+}
+
+/**
+ * One page of the library as MCP `list_media` reads it. Port of the agent's
+ * `get_workspace_media` (`agent-service/app/firestore/posts.py`), kept to its
+ * exact output:
+ *
+ * - newest first, optionally one `type` (compared as given; the agent maps
+ *   `pdf` to `document` before it asks);
+ * - the cursor is a doc id. The page resumes after that doc; an id that is
+ *   gone or in another workspace is ignored and the first page comes back;
+ * - `nextCursor` is the last item's id when the page is full;
+ * - on the first page, files with no `uploadedAt` (which an ordered query
+ *   cannot see) are appended after the ordered ones, and given an
+ *   `uploadedAt` (their `createdAt`, else now) so the next listing orders
+ *   them. A workspace found to have none is not scanned again by this
+ *   process.
+ *
+ * `url` is the stored URL: the agent turns it into a fetchable link
+ * (`ensure_firebase_token`) itself, as that signs with its own identity.
+ */
+export async function listMediaForAgent(input: {
+  workspaceId: string;
+  type?: string | null;
+  limit: number;
+  cursorId?: string | null;
+}): Promise<{ items: AgentMediaItem[]; nextCursor: string | null }> {
+  const db = getAdminDb();
+  let base = db.collection(MEDIA_COLLECTION).where('workspaceId', '==', input.workspaceId) as FirebaseFirestore.Query;
+  if (input.type) base = base.where('type', '==', input.type);
+  let ordered = base.orderBy('uploadedAt', 'desc');
+
+  if (input.cursorId) {
+    try {
+      const cursor = await db.collection(MEDIA_COLLECTION).doc(input.cursorId).get();
+      if (cursor.exists && (cursor.data() ?? {}).workspaceId === input.workspaceId) {
+        ordered = ordered.startAfter(cursor);
+      }
+    } catch {
+      // error-reporting: log-only — a bad cursor falls through to the first
+      // page rather than breaking pagination, as in the agent.
+    }
+  }
+
+  const orderedDocs = (await ordered.limit(input.limit).get()).docs;
+  const nextCursor = orderedDocs.length === input.limit ? orderedDocs[orderedDocs.length - 1].id : null;
+  const docs: FirebaseFirestore.QueryDocumentSnapshot[] = [...orderedDocs];
+
+  if (!input.cursorId && !uploadedAtClean.has(input.workspaceId)) {
+    const seen = new Set(orderedDocs.map((d) => d.id));
+    const extras = (await base.limit(500).get()).docs.filter((d) => !seen.has(d.id) && !(d.data() ?? {}).uploadedAt);
+    if (!extras.length) {
+      uploadedAtClean.add(input.workspaceId);
+    } else {
+      await Promise.all(
+        extras.map(async (d) => {
+          try {
+            await d.ref.update({ uploadedAt: (d.data() ?? {}).createdAt || FieldValue.serverTimestamp() });
+          } catch (error) {
+            // error-reporting: log-only — the backfill is opportunistic and
+            // retries on the next listing.
+            console.warn(`[media-library] uploadedAt backfill failed on ${d.id}:`, error instanceof Error ? error.message : error);
+          }
+        }),
+      );
+      docs.push(...extras);
+    }
+  }
+
+  return {
+    items: docs.map((d) => {
+      const data = (d.data() ?? {}) as Record<string, unknown>;
+      return {
+        id: d.id,
+        url: pyGet(data, 'url', ''),
+        name: pyGet(data, 'name', ''),
+        type: pyGet(data, 'type', ''),
+        size: pyGet(data, 'size', 0),
+        uploadedAt: pythonIsoformat(data.uploadedAt),
+      };
+    }),
+    nextCursor,
+  };
+}
+
 export interface RegisterMediaInput {
   workspaceId: string;
   userId: string;
@@ -149,7 +255,17 @@ export interface PostUsingMedia {
  * Best-effort: a failed lookup returns [] and the delete proceeds, as in
  * Python. The storage blob survives a deleted library doc either way.
  */
-export async function findPostsUsingMedia(workspaceId: string, mediaUrl: string): Promise<PostUsingMedia[]> {
+export async function findPostsUsingMedia(
+  workspaceId: string,
+  mediaUrl: string,
+  options: { formatDate?: (value: unknown) => string | null } = {},
+): Promise<PostUsingMedia[]> {
+  const formatDate =
+    options.formatDate ??
+    ((value: unknown) => {
+      const at = value as { toDate?: () => Date } | undefined;
+      return at?.toDate ? at.toDate().toISOString() : null;
+    });
   if (!workspaceId || !mediaUrl) return [];
   const target = mediaUrl.split('?')[0];
   try {
@@ -160,11 +276,10 @@ export async function findPostsUsingMedia(workspaceId: string, mediaUrl: string)
       const content = (data.content as { mediaUrls?: unknown } | undefined) ?? {};
       const urls = Array.isArray(content.mediaUrls) ? content.mediaUrls : [];
       if (urls.some((u) => String(u).split('?')[0] === target)) {
-        const at = data.scheduledFor as { toDate?: () => Date } | undefined;
         using.push({
           id: doc.id,
           status: String(data.status ?? ''),
-          scheduledFor: at?.toDate ? at.toDate().toISOString() : null,
+          scheduledFor: formatDate(data.scheduledFor),
         });
       }
     }
@@ -198,7 +313,7 @@ export type DeleteMediaResult =
 export async function deleteMedia(
   workspaceId: string,
   mediaId: string,
-  options: { refuseInUse: boolean },
+  options: { refuseInUse: boolean; formatDate?: (value: unknown) => string | null },
 ): Promise<DeleteMediaResult> {
   const ref = getAdminDb().collection(MEDIA_COLLECTION).doc(mediaId);
   const snap = await ref.get();
@@ -207,7 +322,9 @@ export async function deleteMedia(
   if (data.workspaceId !== workspaceId) return { status: 'other_workspace' };
 
   if (options.refuseInUse) {
-    const usedInPosts = await findPostsUsingMedia(workspaceId, String(data.url ?? ''));
+    const usedInPosts = await findPostsUsingMedia(workspaceId, String(data.url ?? ''), {
+      formatDate: options.formatDate,
+    });
     if (usedInPosts.length) return { status: 'in_use', name: String(data.name || 'That file'), usedInPosts };
   }
 

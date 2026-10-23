@@ -1,6 +1,7 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit';
+import { pyGet } from '@/lib/mcp/python-format';
 
 /**
  * The one workspace edit: identity (name, website, logo) and settings
@@ -249,11 +250,6 @@ export interface WorkspaceBlock {
   timezone: unknown;
   preferredTimes: unknown;
   tagOutboundLinks: boolean;
-}
-
-/** Python's `dict.get(key, default)`: the default only when the key is absent. */
-function pyGet(data: Record<string, unknown>, key: string, fallback: unknown): unknown {
-  return key in data ? data[key] : fallback;
 }
 
 export function workspaceBlock(id: string, data: Record<string, unknown>): WorkspaceBlock {

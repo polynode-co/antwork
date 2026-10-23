@@ -95,6 +95,7 @@ from app.mcp.rate_limit import url_fetch_limiter
 from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
     UrlUploadFailure,
+    ensure_firebase_token,
     fetch_and_upload_from_url,
     probe_video_duration_seconds,
     upload_from_url,
@@ -4985,6 +4986,18 @@ async def create_campaign(
     return await _stamp_connections(payload, wid)
 
 
+# `list_media` and `delete_media` read and delete through the Next.js
+# `list-media` / `delete-media` routes (`src/lib/media/library.ts`), the library
+# the web media page and `/api/v1/media` use, instead of `get_workspace_media` /
+# `delete_media_item` here. Ships OFF; flip once the routes are live on prd.
+MEDIA_LIBRARY_VIA_NEXT = False
+
+
+def _signed_media_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The route's items with each stored `url` made fetchable, as `get_workspace_media` did."""
+    return [{**item, "url": ensure_firebase_token(item.get("url") or "")} for item in items]
+
+
 @mcp.tool(annotations=_annot("List media library", read_only=True))
 @requires("read")
 async def list_media(
@@ -5010,13 +5023,33 @@ async def list_media(
     clamped = min(max(1, limit), 100)
     # Normalize aliases: PDFs are stored as "document" in the DB
     normalized_type = "document" if media_type and media_type.lower() in ("pdf", "document") else media_type
-    items, next_cursor = await asyncio.to_thread(
-        get_workspace_media,
-        wid,
-        media_type=normalized_type,
-        limit=clamped,
-        cursor_id=cursor or None,
-    )
+    if MEDIA_LIBRARY_VIA_NEXT:
+        try:
+            page = await asyncio.to_thread(
+                nextjs_client.list_media,
+                wid,
+                actor_id=get_user_id(),
+                media_type=normalized_type or None,
+                limit=clamped,
+                cursor=cursor or None,
+            )
+        except nextjs_client.InternalServerError as e:
+            # error-reporting: log-only — the route reported its own failure.
+            logger.error("[MCP list_media] route failed: %s", e)
+            return {"error": "Failed to list media."}
+        except Exception:
+            logger.exception("[MCP list_media] failed for workspace %s", wid)
+            return {"error": "Failed to list media."}
+        items = await asyncio.to_thread(_signed_media_items, page.get("items") or [])
+        next_cursor = page.get("nextCursor")
+    else:
+        items, next_cursor = await asyncio.to_thread(
+            get_workspace_media,
+            wid,
+            media_type=normalized_type,
+            limit=clamped,
+            cursor_id=cursor or None,
+        )
     return await _stamp_connections(
         {
             "media": items,
@@ -6022,6 +6055,8 @@ async def delete_media(media_id: str, workspace_id: str | None = None) -> dict[s
         media_id: The media item ID to delete.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    if MEDIA_LIBRARY_VIA_NEXT:
+        return await _delete_media_via_next(media_id, workspace_id)
     item = await asyncio.to_thread(
         get_media_by_id, media_id
     )
@@ -6061,6 +6096,37 @@ async def delete_media(media_id: str, workspace_id: str | None = None) -> dict[s
     except Exception as e:
         logger.error("[MCP delete_media] Error: %s", e, exc_info=True)
         return {"error": f"Failed to delete media {media_id}."}
+
+
+async def _delete_media_via_next(media_id: str, workspace_id: str | None) -> dict[str, Any]:
+    user_wid = await resolve_workspace_id(workspace_id)
+    if not user_wid:
+        return {"error": "Media not found."}
+    try:
+        await asyncio.to_thread(
+            nextjs_client.delete_media, user_wid, actor_id=get_user_id(), media_id=media_id
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — not this workspace's file, or still on a post.
+        payload = refusal.payload
+        if payload.get("error") == "media_in_use":
+            in_use = payload.get("usedInPosts") or []
+            return {
+                "error": (
+                    f"{payload.get('name') or 'That file'} is attached to "
+                    f"{len(in_use)} post(s). Remove it from them first, then delete it."
+                ),
+                "usedInPosts": in_use,
+            }
+        return {"error": "Media not found."}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP delete_media] route failed: %s", e)
+        return {"error": f"Failed to delete media {media_id}."}
+    except Exception as e:
+        logger.error("[MCP delete_media] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to delete media {media_id}."}
+    return await _stamp_connections({"success": True, "deletedMediaId": media_id}, user_wid)
 
 
 async def _fetch_recent_posts_for_platforms(
