@@ -791,6 +791,24 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     }
   };
 
+  // One connect at a time. Between the ticket and the provider's page there is
+  // a moment where this page is still on screen, and on iOS a second tap there
+  // starts a second ticket fetch that the departing page then cancels ("Load
+  // failed"). That filed `socials_tab.connect_ticket / network` and showed
+  // "couldn't start" while the first connect was already on its way, a
+  // fraction of a second after the server's `social_connect_started`.
+  // The first-account page guards with `starting`.
+  const connectInFlightRef = useRef(false);
+  useEffect(() => {
+    // Back from the provider through the bfcache restores this page with the
+    // ref still set; without this every connect button would be dead.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) connectInFlightRef.current = false;
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
   const handleConnect = async (
     platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky',
     // Facebook only. The default connect asks for the page scopes alone,
@@ -804,6 +822,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       toast.error(tToasts('mustBeLoggedIn'));
       return;
     }
+    if (connectInFlightRef.current) return;
+    connectInFlightRef.current = true;
 
     const url = new URL(`/api/socials/${platform}/connect`, window.location.origin);
     url.searchParams.set('workspaceId', workspaceId);
@@ -832,6 +852,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     try {
       url.searchParams.set('ticket', await fetchConnectTicket(user, workspaceId));
     } catch (error) {
+      connectInFlightRef.current = false;
       reportClientFailure(error, 'socials_tab.connect_ticket', { platform });
       toast.error(tToasts('connectStartFailed'));
       return;

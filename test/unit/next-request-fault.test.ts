@@ -19,6 +19,20 @@ describe('nextBadRequestReason', () => {
     expect(nextBadRequestReason(error)).toBe('router_state_header_unparseable')
   })
 
+  it('names an RSC request that Next could only answer in plain text', () => {
+    const error = new Error(
+      'Invariant: Expected RSC response, got text/plain. This is a bug in Next.js.'
+    )
+
+    expect(nextBadRequestReason(error)).toBe('rsc_request_got_plain_text')
+  })
+
+  it('still reports the RSC invariant for any other content type', () => {
+    const error = new Error('Invariant: Expected RSC response, got text/html. This is a bug in Next.js.')
+
+    expect(nextBadRequestReason(error)).toBeUndefined()
+  })
+
   it('returns undefined for an ordinary route error, which still reports', () => {
     expect(nextBadRequestReason(new Error('firestore is down'))).toBeUndefined()
   })

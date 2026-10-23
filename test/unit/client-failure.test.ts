@@ -102,6 +102,30 @@ describe('classifyClientFailure', () => {
         })
       })
 
+      it('calls a fetch the unloading page cancelled navigating', () => {
+        // The listener installs at module load, so the module is loaded fresh
+        // against a window that can fire `pagehide`.
+        const g2 = globalThis as { window?: unknown }
+        const fakeWindow = new EventTarget()
+        g2.window = fakeWindow
+        browser('visible', true)
+        try {
+          jest.isolateModules(() => {
+            // eslint-disable-next-line @typescript-eslint/no-require-imports
+            const fresh = require('@/lib/client-failure') as typeof import('@/lib/client-failure')
+            const failed = () => fresh.classifyClientFailure(new TypeError('Load failed'))
+
+            expect(failed().reason).toBe('network')
+            fakeWindow.dispatchEvent(new Event('pagehide'))
+            expect(failed()).toEqual({ reason: 'navigating', report: false })
+            fakeWindow.dispatchEvent(new Event('pageshow'))
+            expect(failed().reason).toBe('network')
+          })
+        } finally {
+          delete g2.window
+        }
+      })
+
       it('leaves a visible, online failure as plain network', () => {
         browser('visible', true)
 
