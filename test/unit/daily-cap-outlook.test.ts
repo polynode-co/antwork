@@ -65,7 +65,7 @@ describe('dailyCapOutlook', () => {
       windowHours: 24,
       tier: 'free',
       publishedLast24h: 4,
-      remaining: DAILY_POST_CAPS.free.x - 4,
+      remaining: DAILY_POST_CAPS.free.x - 7,
       scheduledNext24h: 3,
       leftNext24h: DAILY_POST_CAPS.free.x - 7,
     })

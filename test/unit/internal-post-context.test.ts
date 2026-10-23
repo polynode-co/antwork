@@ -131,10 +131,27 @@ jest.mock('@/lib/platforms/pinterest/boards', () => {
     }),
   }
 })
-jest.mock('@/lib/posts/daily-cap', () => ({
-  ...jest.requireActual('@/lib/posts/daily-cap'),
-  countRecentPublishes: jest.fn(async (accountId: string) => (accountId in ext.counts ? ext.counts[accountId] : 0)),
-}))
+jest.mock('@/lib/posts/daily-cap', () => {
+  const actual = jest.requireActual('@/lib/posts/daily-cap')
+  const count = async (accountId: string) => (accountId in ext.counts ? ext.counts[accountId] : 0)
+  return {
+    ...actual,
+    countRecentPublishes: jest.fn(count),
+    // The fixtures schedule nothing ahead, so the reading is the published count.
+    dailyCapForTier: jest.fn(async (account: { id: string; platform: string; workspaceId?: string }, tier: 'free' | 'paid') => {
+      const limit = actual.DAILY_POST_CAPS[tier][account.platform]
+      if (!limit) return null
+      const used = await count(account.id)
+      const cap: Record<string, unknown> = { limit, windowHours: 24, tier }
+      if (used !== null) {
+        cap.publishedLast24h = used
+        if (account.workspaceId) cap.scheduledNext24h = 0
+        cap.remaining = Math.max(limit - used, 0)
+      }
+      return cap
+    }),
+  }
+})
 jest.mock('@/lib/workspaces/agent-workspace-reads', () => ({
   ...jest.requireActual('@/lib/workspaces/agent-workspace-reads'),
   followerSummariesForAgent: jest.fn(async (ids: string[]) =>

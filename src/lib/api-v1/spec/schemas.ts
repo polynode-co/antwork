@@ -261,12 +261,13 @@ export const schemas: { [name: string]: JsonSchema } = {
           reconnect: { type: 'boolean' },
           dailyPostCap: {
             type: ['object', 'null'],
-            description: "Posts this account may publish per rolling 24 hours on the owner's plan, and what is left. `publishedLast24h` and `remaining` are absent when the count could not be read.",
+            description: "Posts this account may publish per rolling 24 hours on the owner's plan, and what is left. `remaining` subtracts both the posts published in the last 24 hours and those scheduled in the next 24, as the cap check does. `publishedLast24h` and `remaining` are absent when the count could not be read.",
             properties: {
               limit: { type: 'integer' },
               windowHours: { const: 24 },
               tier: { type: 'string', enum: ['free', 'paid'] },
               publishedLast24h: { type: 'integer' },
+              scheduledNext24h: { type: 'integer' },
               remaining: { type: 'integer' },
             },
           },

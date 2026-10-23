@@ -175,8 +175,24 @@ async def test_same_result_with_the_switch_on_and_off(env, monkeypatch, case):
         return
     assert off == case["expected"], "the Python no longer answers what the fixture recorded"
     on, calls = await _run(monkeypatch, case, via_next=True, answer=case["route"]["body"])
-    assert on == off
+    # 2026-10-23: the route's dailyPostCap also counts posts scheduled in the
+    # next 24h (`scheduledNext24h`, `dailyCapForTier`), as the web and the API
+    # do. The old Python path never had it; the fixtures schedule nothing, so
+    # `remaining` agrees. PR 5 deletes this comparison with the old path.
+    assert _without_scheduled(on) == off
     assert calls == [{"wid": case["workspaceId"], "actor": case["userId"], **case["request"]}]
+
+
+def _without_scheduled(value):
+    if isinstance(value, dict):
+        return {
+            k: _without_scheduled(v)
+            for k, v in value.items()
+            if not (k == "scheduledNext24h" and "publishedLast24h" in value)
+        }
+    if isinstance(value, list):
+        return [_without_scheduled(v) for v in value]
+    return value
 
 
 def test_fixture_written():

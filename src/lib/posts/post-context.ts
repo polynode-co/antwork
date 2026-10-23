@@ -6,7 +6,7 @@ import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/comm
 import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
-import { DAILY_POST_CAPS, capTierFromUser, countRecentPublishes } from '@/lib/posts/daily-cap';
+import { capTierFromUser, dailyCapForTier } from '@/lib/posts/daily-cap';
 import { workspaceBlock } from '@/lib/workspaces/update-workspace';
 import { followerSummariesForAgent, workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import type { SocialAccount } from '@/types/database';
@@ -473,15 +473,15 @@ async function capTier(userId: string): Promise<'free' | 'paid'> {
 }
 
 async function dailyCapContext(account: Doc, tier: 'free' | 'paid'): Promise<Doc> {
-  const limit = (DAILY_POST_CAPS[tier] as Record<string, number> | undefined)?.[String(account.platform ?? '')];
-  if (!limit) return {};
-  const used = await countRecentPublishes(String(account.id));
-  const cap: Doc = { limit, windowHours: 24, tier };
-  if (used !== null) {
-    cap.publishedLast24h = used;
-    cap.remaining = Math.max(limit - used, 0);
-  }
-  return { dailyPostCap: cap };
+  const cap = await dailyCapForTier(
+    {
+      id: String(account.id),
+      platform: String(account.platform ?? ''),
+      ...(account.workspaceId ? { workspaceId: String(account.workspaceId) } : {}),
+    },
+    tier,
+  );
+  return cap ? { dailyPostCap: cap } : {};
 }
 
 // ---------------------------------------------------------------------------

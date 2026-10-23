@@ -687,7 +687,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/socials/connected-accounts-list.tsx',
       'src/components/workspace/compose/validation-bar.tsx',
     ),
-    mcp: okNote('`dailyPostCap` per account.', 'get_post_context'),
-    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `remaining`), from the count the cap is enforced with.', 'GET /api/v1/accounts/[accountId]'),
+    mcp: okNote('`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API.', 'get_post_context'),
+    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports.', 'GET /api/v1/accounts/[accountId]'),
   },
 ]

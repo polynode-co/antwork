@@ -210,7 +210,8 @@ describe('GET /api/v1/accounts/{id}', () => {
     const { status, body } = await json(await accountReq('acc-x'))
     expect(status).toBe(200)
     const limit = DAILY_POST_CAPS.free.x
-    expect(body.dailyPostCap).toEqual({ limit, windowHours: 24, tier: 'free', publishedLast24h: 2, remaining: Math.max(limit - 2, 0) })
+    // The mocked count answers 2 for both queries: 2 published, 2 scheduled ahead.
+    expect(body.dailyPostCap).toEqual({ limit, windowHours: 24, tier: 'free', publishedLast24h: 2, scheduledNext24h: 2, remaining: Math.max(limit - 4, 0) })
     expect(countQueries[0].slice(0, 2)).toEqual([['accountId', '==', 'acc-x'], ['status', '==', 'published']])
     expect(body).not.toHaveProperty('recentPosts')
     expect(body).not.toHaveProperty('bestTimes')

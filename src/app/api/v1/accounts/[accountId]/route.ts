@@ -88,7 +88,10 @@ export async function GET(
         extra.reconnect = Boolean(info.reconnect);
       }
     }
-    extra.dailyPostCap = await dailyCapPosition({ id: accountId, platform: account.platform }, ownerId);
+    extra.dailyPostCap = await dailyCapPosition(
+      { id: accountId, platform: account.platform, workspaceId: account.workspaceId },
+      ownerId,
+    );
     if (include.has('recentPosts')) {
       extra.recentPosts = await voiceSamplesFor(account.workspaceId, { ...data, id: accountId });
     }

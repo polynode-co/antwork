@@ -58,7 +58,7 @@ export default async function GetAccountPage({ params }: { params: Promise<{ loc
   "boards": [
     { "id": "1234567890", "name": "Product updates" }
   ],
-  "dailyPostCap": { "limit": ${DAILY_POST_CAPS.free.pinterest}, "windowHours": 24, "tier": "free", "publishedLast24h": 1, "remaining": ${DAILY_POST_CAPS.free.pinterest - 1} }
+  "dailyPostCap": { "limit": ${DAILY_POST_CAPS.free.pinterest}, "windowHours": 24, "tier": "free", "publishedLast24h": 1, "scheduledNext24h": 1, "remaining": ${DAILY_POST_CAPS.free.pinterest - 2} }
 }`}</Pre>
           <P>{renderInlineCode(t('pages.account.boardsBody'))}</P>
           <P>{renderInlineCode(t('pages.account.capBody'))}</P>
