@@ -12,6 +12,7 @@ import {
   percentChange,
   postsPerBucket,
   sparkBuckets,
+  sparkRanges,
   sumSeries,
 } from '@/lib/metrics/analytics-buckets'
 import {
@@ -21,6 +22,7 @@ import {
   formatFinding,
   notMeasured,
   outcomeTiles,
+  SHOWN_TILES,
   whyVsOwnAverage,
 } from '@/lib/metrics/analytics-overview'
 
@@ -350,6 +352,22 @@ describe('bucketing', () => {
     expect(sparkBuckets([])).toEqual([])
   })
 
+  it('names the days under each sparkbar, split exactly as the bars are', () => {
+    const days = Array.from({ length: 30 }, (_, i) => `2026-10-${String(i + 1).padStart(2, '0')}`)
+    const ranges = sparkRanges(days)
+    expect(ranges).toHaveLength(14)
+    expect(ranges[0]).toEqual({ start: '2026-10-01', end: '2026-10-02' })
+    expect(ranges[13].end).toBe('2026-10-30')
+    // Contiguous: every day lands in exactly one bar.
+    for (let i = 1; i < ranges.length; i++) {
+      expect(days.indexOf(ranges[i].start)).toBe(days.indexOf(ranges[i - 1].end) + 1)
+    }
+    expect(sparkRanges(['2026-10-01', '2026-10-02'])).toEqual([
+      { start: '2026-10-01', end: '2026-10-01' },
+      { start: '2026-10-02', end: '2026-10-02' },
+    ])
+  })
+
   it('has no percentage without a positive baseline', () => {
     expect(percentChange(10, 0)).toBeNull()
     expect(percentChange(10, null)).toBeNull()
@@ -393,6 +411,24 @@ describe('outcome tiles', () => {
     // are named, not added.
     expect(reach).toMatchObject({ value: 1200, basis: 'impressions', networks: ['linkedin', 'x'], excluded: ['tiktok'] })
   })
+
+  it('adds likes, comments and shares into one engagement tile', () => {
+    const tiles = outcomeTiles(
+      [
+        series({ accountId: 'li', platform: 'linkedin', metrics: { likes: pair([2, 3]), comments: pair([1, null]) } }),
+        series({ accountId: 'x', platform: 'x', metrics: { shares: pair([4, 0]) } }),
+        series({ accountId: 'ig', platform: 'instagram', metrics: { saves: pair([9, 9]) } }),
+      ],
+      length,
+    )
+    expect(tiles.find((t) => t.key === 'engagement')).toMatchObject({ value: 10, networks: ['linkedin', 'x'] })
+  });
+
+  it('draws views, engagement, followers, then saves and shares; visits stay computed', () => {
+    const tiles = outcomeTiles([series({})], length)
+    expect(SHOWN_TILES).toEqual(['reach', 'engagement', 'followers', 'savesShares'])
+    expect(tiles.map((t) => t.key)).toEqual(expect.arrayContaining([...SHOWN_TILES, 'visits']))
+  });
 
   it('is a dash, not zero, when nothing was measured', () => {
     const tiles = outcomeTiles([series({})], length)

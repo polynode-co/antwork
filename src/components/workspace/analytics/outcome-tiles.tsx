@@ -3,22 +3,38 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
-import type { OutcomeTile } from '@/lib/metrics/analytics-overview'
-import { ChangeText, formatChange, formatSigned, SparkBars, useCompact, useMetricLabel } from './analytics-ui'
+import { SHOWN_TILES, type OutcomeTile } from '@/lib/metrics/analytics-overview'
+import { sparkRanges } from '@/lib/metrics/analytics-buckets'
+import { ChangeText, formatChange, formatSigned, SparkBars, useBarTip, useCompact, useMetricLabel } from './analytics-ui'
 
 const names = (platforms: string[]) => platforms.map(getPlatformDisplayName).join(', ')
 
 /**
- * The four outcomes a one-brand operator posts for: followers, visits to
- * their site, people reached, and content worth keeping. Each tile is what
+ * The outcomes a one-brand operator posts for, left to right as `SHOWN_TILES`:
+ * people reached, engagement, new followers, and content worth keeping. Each
+ * tile is what
  * was EARNED in the window, beside the window before, with the networks it
  * counted named underneath, because "312 visits" reads differently once you
  * know Instagram does not report link clicks.
  */
-export function OutcomeTiles({ tiles, days }: { tiles: OutcomeTile[]; days: number }) {
+export function OutcomeTiles({
+  tiles,
+  days,
+  dayKeys,
+}: {
+  tiles: OutcomeTile[]
+  days: number
+  /** The window's days, YYYY-MM-DD, to name what each bar covers. */
+  dayKeys: string[]
+}) {
   const t = useTranslations('analytics.v2.tiles')
   const fmt = useCompact()
   const label = useMetricLabel()
+  const barTip = useBarTip()
+  const ranges = sparkRanges(dayKeys)
+  const shown = SHOWN_TILES.map((key) => tiles.find((tile) => tile.key === key)).filter(
+    (tile): tile is OutcomeTile => Boolean(tile),
+  )
 
   const source = (tile: OutcomeTile): string => {
     if (tile.networks.length === 0) return t('none')
@@ -28,6 +44,8 @@ export function OutcomeTiles({ tiles, days }: { tiles: OutcomeTile[]; days: numb
         return t('followersOn', { networks: on })
       case 'visits':
         return t('visitsOn', { networks: on })
+      case 'engagement':
+        return t('engagementOn', { networks: on })
       case 'savesShares':
         return t('savesSharesOn', { networks: on })
       case 'reach': {
@@ -39,10 +57,12 @@ export function OutcomeTiles({ tiles, days }: { tiles: OutcomeTile[]; days: numb
 
   return (
     <div className="grid w-full grid-cols-1 gap-px border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-4">
-      {tiles.map((tile) => {
+      {shown.map((tile) => {
         const value =
           tile.key === 'followers' ? (formatSigned(tile.value, (v) => fmt(v)) ?? fmt(null)) : fmt(tile.value)
         const change = formatChange(tile.change)
+        const show = (v: number | null) =>
+          tile.key === 'followers' ? formatSigned(v, (n) => fmt(n)) : v === null ? null : fmt(v)
         return (
           <div key={tile.key} className="flex min-w-0 flex-col gap-2.5 bg-paper px-5 pb-4 pt-[18px]">
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">{t(`${tile.key}.label`)}</span>
@@ -59,7 +79,10 @@ export function OutcomeTiles({ tiles, days }: { tiles: OutcomeTile[]; days: numb
                 />
               )}
             </div>
-            <SparkBars values={tile.bars} />
+            <SparkBars
+              values={tile.bars}
+              tips={tile.bars.map((v, i) => (ranges[i] ? barTip(ranges[i], show(v)) : ''))}
+            />
             <span className="font-sans text-[11.5px] leading-[1.45] text-ink-muted">{source(tile)}</span>
           </div>
         )

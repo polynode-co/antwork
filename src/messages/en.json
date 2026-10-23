@@ -2279,6 +2279,10 @@
           "label": "People reached",
           "question": "How many saw my posts?"
         },
+        "engagement": {
+          "label": "Engagement",
+          "question": "Do people respond to my posts?"
+        },
         "savesShares": {
           "label": "Saves & shares",
           "question": "Is my content worth keeping?"
@@ -2289,6 +2293,7 @@
         "reachOn": "{basis} on {networks}",
         "notAdded": "{networks} count something else, not added",
         "savesSharesOn": "Saves and shares on {networks}",
+        "engagementOn": "Likes, comments and shares on {networks}",
         "none": "No network here reports this yet"
       },
       "metric": {
@@ -2544,6 +2549,11 @@
           "antwork": "Antwork",
           "common": "Research"
         }
+      },
+      "bars": {
+        "value": "{when}: {value}",
+        "notMeasured": "{when}: not measured",
+        "withPrevious": "{line} (before: {previous})"
       }
     }
   },

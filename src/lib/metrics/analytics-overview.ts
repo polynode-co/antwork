@@ -64,7 +64,14 @@ export function fieldBasis(
 /* Outcome tiles                                                               */
 /* -------------------------------------------------------------------------- */
 
-export type TileKey = 'followers' | 'visits' | 'reach' | 'savesShares'
+export type TileKey = 'followers' | 'visits' | 'reach' | 'engagement' | 'savesShares'
+
+/**
+ * The tiles the page draws, left to right: what was seen, what people did with
+ * it, who stayed, what they kept. `visits` is still computed (the page summary
+ * reads it) but not drawn.
+ */
+export const SHOWN_TILES: readonly TileKey[] = ['reach', 'engagement', 'followers', 'savesShares']
 
 export interface OutcomeTile {
   key: TileKey
@@ -115,9 +122,9 @@ function combine(a: SeriesPair | undefined, b: SeriesPair | undefined): SeriesPa
 }
 
 /**
- * The four outcome tiles for a set of accounts.
+ * The outcome tiles for a set of accounts, reach first (see `SHOWN_TILES`).
  *
- * Followers, link clicks and saves + shares are acts that mean the same thing
+ * Followers, engagement, link clicks and saves + shares are acts that mean the same thing
  * on every network, so they add up. Reach does not: an impression, a view and
  * a person reached are different quantities. The reach tile therefore counts
  * only the networks that share the most common measure (the one with the
@@ -134,6 +141,17 @@ export function outcomeTiles(accounts: AccountSeries[], length: { current: numbe
   const visits = tileFrom(
     'visits',
     accounts.flatMap((a) => (a.metrics.linkClicks ? [{ platform: a.platform, pair: a.metrics.linkClicks }] : [])),
+    length,
+  )
+
+  // Likes, comments and shares: the same engagement the trends table and each
+  // account's key metric use (`keyMetricSeries`), acts that add up across networks.
+  const engagement = tileFrom(
+    'engagement',
+    accounts.flatMap((a) => {
+      const pair = keyMetricSeries(a, 'engagement')
+      return pair ? [{ platform: a.platform, pair }] : []
+    }),
     length,
   )
 
@@ -171,7 +189,7 @@ export function outcomeTiles(accounts: AccountSeries[], length: { current: numbe
       })
     : tileFrom('reach', [], length)
 
-  return [followers, visits, reach, savesShares]
+  return [reach, engagement, followers, savesShares, visits]
 }
 
 /* -------------------------------------------------------------------------- */

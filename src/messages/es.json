@@ -2279,6 +2279,10 @@
           "label": "Personas alcanzadas",
           "question": "¿Cuánta gente vio mis publicaciones?"
         },
+        "engagement": {
+          "label": "Interacciones",
+          "question": "¿La gente responde a mis publicaciones?"
+        },
         "savesShares": {
           "label": "Guardados y compartidos",
           "question": "¿Merece la pena guardar mi contenido?"
@@ -2289,6 +2293,7 @@
         "reachOn": "{basis} en {networks}",
         "notAdded": "{networks} miden otra cosa y no se suman",
         "savesSharesOn": "Guardados y compartidos en {networks}",
+        "engagementOn": "Me gusta, comentarios y compartidos en {networks}",
         "none": "Ninguna red de aquí lo mide todavía"
       },
       "metric": {
@@ -2544,6 +2549,11 @@
           "antwork": "Antwork",
           "common": "Estudio"
         }
+      },
+      "bars": {
+        "value": "{when}: {value}",
+        "notMeasured": "{when}: sin medir",
+        "withPrevious": "{line} (antes: {previous})"
       }
     }
   },

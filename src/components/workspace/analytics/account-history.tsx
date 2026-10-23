@@ -21,6 +21,7 @@ import {
   GhostBars,
   QUIET_BAR,
   useCompact,
+  useBarTip,
   useShortDate,
 } from './analytics-ui'
 
@@ -263,6 +264,7 @@ export function AllMetrics({
   const t = useTranslations('analytics.v2.allMetrics')
   const fmt = useCompact()
   const shortDate = useShortDate()
+  const barTip = useBarTip()
   if (metrics.length === 0) return null
 
   return (
@@ -290,7 +292,13 @@ export function AllMetrics({
                 <ChangeText text={m.changeText} direction={m.direction} />
               </span>
               {buckets.length ? (
-                <GhostBars buckets={buckets} />
+                <GhostBars
+                  buckets={buckets}
+                  tip={(b) => {
+                    const show = (v: number | null) => (v === null ? null : fmt(v, m.key === 'followers' ? undefined : m.key))
+                    return barTip(b, show(b.value), show(b.previous))
+                  }}
+                />
               ) : (
                 <span className="flex h-[70px] items-center font-sans text-[11.5px] text-ink-muted">{m.reason}</span>
               )}
