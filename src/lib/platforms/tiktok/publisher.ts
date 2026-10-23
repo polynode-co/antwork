@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshTikTokToken } from './token';
+import { parseTikTokStatusJson, type StatusBody } from './post-url';
 import { planTikTokChunks, TIKTOK_MAX_VIDEO_BYTES } from './chunk-plan';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
@@ -24,6 +25,19 @@ const TIKTOK_ACCESS_TOKEN_REFRESH_AFTER_MS = 20 * 60 * 60 * 1000;
  * TikTok Content Posting API requires video upload
  * Docs: https://developers.tiktok.com/doc/content-posting-api-overview/
  */
+
+/**
+ * The status/fetch body as the poll below reads it: the documented fields plus
+ * the undocumented `video_id` / `post_id` it also tolerates.
+ */
+type PollStatusBody = StatusBody & {
+  status?: string;
+  fail_reason?: string;
+  video_id?: string | number;
+  post_id?: string | number;
+  data?: StatusBody['data'] & { video_id?: string | number; post_id?: string | number };
+};
+
 export async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string; publishId?: string } | undefined> {
   // Refresh before publishing when the 24-hour ACCESS token may be near its
   // end. Judged by `lastSyncAt` (when `refreshTikTokToken` last wrote a token),
@@ -471,8 +485,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
         break;
     }
 
-    const statusData = await statusResponse.json();
-    uploadStatus = statusData.data?.status || statusData.status;
+    // Not `.json()`: the video id is an int64 that a JS number rounds.
+    const statusData = parseTikTokStatusJson(await statusResponse.text()) as PollStatusBody;
+    uploadStatus = statusData.data?.status || statusData.status || null;
 
     console.log(`TikTok upload status (attempt ${attempts}):`, uploadStatus);
       console.log('TikTok status response data:', JSON.stringify(statusData.data, null, 2));
