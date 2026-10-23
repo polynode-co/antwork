@@ -464,3 +464,25 @@ def read_post(workspace_id: str, *, actor_id: str, post_id: str) -> dict[str, An
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-read"
     return _call(url, {"actorId": actor_id, "postId": post_id}, timeout=20)
+
+
+def list_workspaces(user_id: str) -> dict[str, Any]:
+    """MCP `list_workspaces`' reads, by Next.js, in one call.
+
+    `listWorkspacesForAgent` in `src/lib/workspaces/agent-workspace-reads.ts`:
+    `{workspaces, defaultWorkspaceId, account}`, the member workspaces in
+    `get_user_workspaces`' shape, the persisted default, and the account block
+    (profile and quota).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/user/{user_id}/workspaces"
+    return _call(url, {}, timeout=20)
+
+
+def social_accounts(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
+    """MCP `list_social_accounts`' reads, by Next.js: `{accounts, followers}`.
+
+    `accounts` is `get_workspace_social_accounts`' shape with stored avatar
+    URLs; `followers` maps account id to its follower summary.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/social-accounts"
+    return _call(url, {"actorId": actor_id}, timeout=20)

@@ -1144,6 +1144,32 @@ async def _account_summary(user_id: str) -> dict[str, Any]:
     return account
 
 
+# `list_workspaces` and `list_social_accounts` read through the Next.js
+# `user/[id]/workspaces` and `social-accounts` routes
+# (`src/lib/workspaces/agent-workspace-reads.ts`) instead of Firestore here.
+# Ships OFF; flip once the routes are live on prd.
+WORKSPACE_READS_VIA_NEXT = False
+
+
+async def _workspace_list_reads(user_id: str) -> tuple[list[dict], str | None, dict[str, Any]]:
+    """`list_workspaces`' three reads: through Next.js in one call, or here."""
+    if not WORKSPACE_READS_VIA_NEXT:
+        workspaces, default_wid, account = await asyncio.gather(
+            get_user_workspaces(),
+            get_user_default_workspace_id(),
+            _account_summary(user_id),
+        )
+        return workspaces, default_wid, account
+    answer = await asyncio.to_thread(nextjs_client.list_workspaces, user_id)
+    workspaces = answer.get("workspaces") or []
+    # The same list `get_user_workspaces` would read: seeded for this request,
+    # so resolving the active workspace below costs no second read.
+    from app.mcp.context import _workspaces_cache
+
+    _workspaces_cache.set(workspaces)
+    return workspaces, answer.get("defaultWorkspaceId"), answer.get("account") or {"userId": user_id}
+
+
 @mcp.tool(annotations=_annot("List workspaces", read_only=True))
 @requires("read")
 async def list_workspaces() -> dict[str, Any]:
@@ -1154,11 +1180,17 @@ async def list_workspaces() -> dict[str, Any]:
     this cycle.
     """
     user_id = get_user_id()
-    workspaces, default_wid, account = await asyncio.gather(
-        get_user_workspaces(),
-        get_user_default_workspace_id(),
-        _account_summary(user_id),
-    )
+    try:
+        workspaces, default_wid, account = await _workspace_list_reads(user_id)
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP list_workspaces] route failed: %s", e)
+        return {"error": "Failed to list workspaces."}
+    except Exception:
+        if not WORKSPACE_READS_VIA_NEXT:
+            raise
+        logger.exception("[MCP list_workspaces] failed")
+        return {"error": "Failed to list workspaces."}
 
     # No `logoData`: the model reading this cannot render an image, and it
     # used to cost 30-80KB per workspace on every call.
@@ -1569,9 +1601,23 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     if isinstance(wid, dict):
         return wid
 
-    accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid
-    )
+    followers: dict[str, Any] | None = None
+    if WORKSPACE_READS_VIA_NEXT:
+        try:
+            answer = await asyncio.to_thread(nextjs_client.social_accounts, wid, actor_id=get_user_id())
+        except nextjs_client.InternalServerError as e:
+            # error-reporting: log-only — the route reported its own failure.
+            logger.error("[MCP list_social_accounts] route failed: %s", e)
+            return {"error": "Failed to list social accounts."}
+        except Exception:
+            logger.exception("[MCP list_social_accounts] failed for workspace %s", wid)
+            return {"error": "Failed to list social accounts."}
+        accounts = await asyncio.to_thread(_signed_avatars, answer.get("accounts") or [])
+        followers = answer.get("followers") or {}
+    else:
+        accounts = await asyncio.to_thread(
+            get_workspace_social_accounts, wid
+        )
     cache_social_accounts(wid, accounts)
 
     # Attach a per-account reauth URL so the user (or a client) can follow a
@@ -1596,15 +1642,16 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
             acct["reauthUrl"] = url
 
     # From the daily snapshots; no platform is called here.
-    try:
-        followers = await asyncio.to_thread(
-            get_follower_summaries, [a.get("id", "") for a in accounts if a.get("id")]
-        )
-    except Exception:
-        # error-reporting: log-only — best-effort enrichment; the account
-        # list is the answer and stands without follower counts
-        logger.warning("[MCP list_social_accounts] follower summaries unavailable", exc_info=True)
-        followers = {}
+    if followers is None:
+        try:
+            followers = await asyncio.to_thread(
+                get_follower_summaries, [a.get("id", "") for a in accounts if a.get("id")]
+            )
+        except Exception:
+            # error-reporting: log-only — best-effort enrichment; the account
+            # list is the answer and stands without follower counts
+            logger.warning("[MCP list_social_accounts] follower summaries unavailable", exc_info=True)
+            followers = {}
     for acct in accounts:
         if acct.get("id") in followers:
             acct["followers"] = followers[acct["id"]]
@@ -1616,6 +1663,11 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     # no `workspaceAccounts` copy rides along.
     payload = await _stamp_connections(result, wid)
     return await _with_first_draft_hint(payload, wid, has_active_account=bool(accounts))
+
+
+def _signed_avatars(accounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each account's stored avatar URL made fetchable, as `get_workspace_social_accounts` did."""
+    return [{**a, "profileImageUrl": ensure_firebase_token(a.get("profileImageUrl", ""))} for a in accounts]
 
 
 # A connection finishes in the platform's own window, often minutes later or

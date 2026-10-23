@@ -408,7 +408,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'List connected accounts and their health',
     web: ok(CONNECTIONS_PAGE),
-    mcp: ok('list_social_accounts'),
+    mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route once WORKSPACE_READS_VIA_NEXT is on.', 'list_social_accounts'),
     api: okNote('`tokenHealth` per account.', 'GET /api/v1/accounts'),
   },
   {
@@ -453,7 +453,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'workspaces',
     label: 'List workspaces',
     web: ok(SIDEBAR),
-    mcp: ok('list_workspaces'),
+    mcp: okNote('`listWorkspacesForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal user workspaces route once WORKSPACE_READS_VIA_NEXT is on.', 'list_workspaces'),
     api: ok('GET /api/v1/workspaces'),
   },
   {
