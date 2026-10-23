@@ -5,7 +5,7 @@ import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
 /**
  * MCP's workspace reads: `list_workspaces` and `list_social_accounts`, behind
  * the internal `user/[userId]/workspaces` and `workspace/[id]/social-accounts`
- * routes (`WORKSPACE_READS_VIA_NEXT`).
+ * routes.
  *
  * A port of the agent's `_fetch_user_workspaces` / `get_user_default_workspace_id`
  * (`app/mcp/context.py`), `_account_summary` (`server.py`),

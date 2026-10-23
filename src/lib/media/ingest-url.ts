@@ -6,7 +6,7 @@
  * (`fetch_and_upload_from_url`, `store_bytes`, `classify_media_bytes`,
  * `sniff_media_type` in `agent-service/app/storage/firebase_storage.py`), kept
  * to its decisions so the MCP result does not move when the agent calls this
- * instead (`MEDIA_INGEST_VIA_NEXT`):
+ * instead:
  *
  * - **the fetch** is `ssrfSafeFetch`: http(s) on the default port only, every
  *   host and redirect hop resolved and refused unless public, the body capped

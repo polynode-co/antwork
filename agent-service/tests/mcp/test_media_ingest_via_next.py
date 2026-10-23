@@ -59,14 +59,18 @@ def env(monkeypatch):
 
     monkeypatch.setattr(server, "_resolve_wid", wid)
     monkeypatch.setattr(server, "get_post_by_id", POSTS.get)
-    monkeypatch.setattr(server, "append_media_to_post", lambda pid, urls, by: calls["appended"].append((pid, by)))
     monkeypatch.setattr(server, "register_media_record", register)
+
+    def attach(wid, post_ids, media_urls, *, mode, actor_id):
+        calls["appended"].extend((pid, actor_id) for pid in post_ids)
+        return {"attached": list(post_ids), "notAttached": [], "publishBlockers": {}}
+
+    monkeypatch.setattr(nextjs_client, "attach_media", attach)
     monkeypatch.setattr(server, "_measure_video_duration", no_probe)
     server.url_fetch_limiter._hits.clear()
     try:
         yield calls
     finally:
-        monkeypatch.setattr(server, "MEDIA_INGEST_VIA_NEXT", False)
         context._user_id.reset(user)
         context._scopes.reset(scopes)
 
@@ -83,28 +87,13 @@ def _python_store(case):
 
 
 async def _run(monkeypatch, case, *, via_next: bool):
-    monkeypatch.setattr(server, "MEDIA_INGEST_VIA_NEXT", via_next)
-    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: _python_store(case))
     monkeypatch.setattr(nextjs_client, "ingest_media", lambda wid, url, *, actor_id: case["expected"]["body"])
     server.url_fetch_limiter._hits.clear()
     return await server.add_media(url=case["url"], attach_to_post_ids=["p1", "p-live"])
 
 
-@pytest.mark.parametrize("case", FIXTURE["cases"], ids=[c["name"] for c in FIXTURE["cases"]])
-async def test_same_result_with_the_switch_on_and_off(env, monkeypatch, case):
-    off = await _run(monkeypatch, case, via_next=False)
-    on = await _run(monkeypatch, case, via_next=True)
-    assert on == off
-    if "failure" in case["expected"]["body"]:
-        assert on["code"] == case["expected"]["body"]["failure"]["code"]
-    else:
-        assert on["success"] is True and on["attached"] == ["p1"]
-        assert on["type"] == case["expected"]["body"]["type"]
-
-
 async def test_on_calls_the_route_as_the_user_and_still_attaches_here(env, monkeypatch):
     case = FIXTURE["cases"][0]
-    monkeypatch.setattr(server, "MEDIA_INGEST_VIA_NEXT", True)
     seen = []
 
     def ingest(wid, url, *, actor_id):
@@ -112,7 +101,6 @@ async def test_on_calls_the_route_as_the_user_and_still_attaches_here(env, monke
         return case["expected"]["body"]
 
     monkeypatch.setattr(nextjs_client, "ingest_media", ingest)
-    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: pytest.fail("the Python store must not run"))
     await server.add_media(url=case["url"], attach_to_post_ids=["p1"])
     assert seen == [(WID, case["url"], ACTOR)]
     assert env["registered"] == []
@@ -120,7 +108,6 @@ async def test_on_calls_the_route_as_the_user_and_still_attaches_here(env, monke
 
 
 async def test_on_keeps_the_rate_limit_before_any_call(env, monkeypatch):
-    monkeypatch.setattr(server, "MEDIA_INGEST_VIA_NEXT", True)
     monkeypatch.setattr(server.url_fetch_limiter, "retry_after", lambda _uid: 120)
     monkeypatch.setattr(nextjs_client, "ingest_media", lambda *a, **k: pytest.fail("must not call Next.js"))
     result = await server.add_media(url="https://example.com/a.png")
@@ -128,7 +115,6 @@ async def test_on_keeps_the_rate_limit_before_any_call(env, monkeypatch):
 
 
 async def test_on_a_slow_route_reads_as_the_python_timeout(env, monkeypatch):
-    monkeypatch.setattr(server, "MEDIA_INGEST_VIA_NEXT", True)
 
     def slow(*_a, **_k):
         raise httpx.ReadTimeout("slow")
@@ -138,7 +124,6 @@ async def test_on_a_slow_route_reads_as_the_python_timeout(env, monkeypatch):
 
 
 async def test_on_a_route_failure_reads_as_the_python_failure(env, monkeypatch):
-    monkeypatch.setattr(server, "MEDIA_INGEST_VIA_NEXT", True)
 
     def broken(*_a, **_k):
         raise nextjs_client.InternalServerError("Failed to upload media.", 500)
@@ -146,10 +131,6 @@ async def test_on_a_route_failure_reads_as_the_python_failure(env, monkeypatch):
     monkeypatch.setattr(nextjs_client, "ingest_media", broken)
     result = await server.add_media(url="https://example.com/a.png")
     assert result["error"] == "Failed to upload media."
-
-
-def test_the_switch_is_on():
-    assert server.MEDIA_INGEST_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_media_ingest_route(monkeypatch):

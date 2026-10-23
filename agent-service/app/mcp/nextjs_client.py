@@ -128,27 +128,6 @@ def get_post_quota(user_id: str) -> dict[str, Any]:
     return _call(url, {})
 
 
-def get_performance(
-    workspace_id: str,
-    days: int = 30,
-    platform: str | None = None,
-    limit: int = 200,
-) -> dict[str, Any]:
-    """Read per-platform performance from Next.js.
-
-    Served by the app rather than computed here, for the same reason as
-    `get_post_quota`: the metric model — what each platform's numbers mean, and
-    which of them may be added together — lives in one place. Two
-    implementations of "engagement" is exactly what this replaces. The web page
-    and this tool now call the same function.
-    """
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/performance"
-    payload: dict[str, Any] = {"days": days, "limit": limit}
-    if platform:
-        payload["platform"] = platform
-    return _call(url, payload)
-
-
 def publish_post(
     workspace_id: str, post_id: str, tiktok_settings: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -176,68 +155,6 @@ def schedule_post(
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
     return _call(url, payload)
-
-
-def post_metrics(workspace_id: str, post_id: str) -> dict[str, Any]:
-    """Ask Next.js what one post's engagement actually says.
-
-    Same reasoning as `get_performance`: the metric model — which counters a
-    platform can report at all, and which stored zeros are fabrications — lives
-    in one place. This returns already-interpreted cells so `get_post` can
-    report numbers without owning a second copy of that judgement.
-    """
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-metrics"
-    return _call(url, {"postId": post_id})
-
-
-def unschedule_post(workspace_id: str, post_id: str) -> dict[str, Any]:
-    """Call Next.js to move a scheduled post back to draft.
-
-    Goes through Next.js rather than writing the status here because the
-    Cloud Task has to be cancelled in the same breath — a status flip alone
-    leaves the queued publish alive.
-    """
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/unschedule-post"
-    return _call(url, {"postId": post_id})
-
-
-def list_pinterest_boards(workspace_id: str, account_id: str) -> dict[str, Any]:
-    """Read a Pinterest account's boards from Next.js.
-
-    Served by the app because the lookup, pagination and token refresh live
-    next to the publisher that uses the same helper. Raises `InternalRefusal`
-    with `error: "pinterest_boards_unavailable"` when Pinterest refuses.
-    """
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/pinterest-boards"
-    return _call(url, {"accountId": account_id})
-
-
-def find_linkedin_company(workspace_id: str, account_id: str, company: str) -> dict[str, Any]:
-    """Look a LinkedIn Page up through Next.js, to tag it in a LinkedIn post.
-
-    `company` is a Page URL, vanity name, organization URN or id. Returns
-    `{"company": {urn, name, vanityName}}`; raises `InternalRefusal` with
-    `linkedin_company_invalid` / `_not_found` / `_lookup_failed` otherwise.
-    """
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/linkedin-company"
-    return _call(url, {"accountId": account_id, "company": company})
-
-
-def best_times(workspace_id: str, account_ids: list[str]) -> dict[str, Any]:
-    """Best times to post per account, from the Next.js engine (src/lib/best-times)."""
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/best-times"
-    return _call(url, {"accountIds": account_ids})
-
-
-def create_pinterest_board(workspace_id: str, account_id: str, name: str) -> dict[str, Any]:
-    """Create a board on a Pinterest account through Next.js.
-
-    Same helper as the composer's "Create board" dialog. Returns
-    `{"board": {id, name, description}}`; raises `InternalRefusal` with
-    `error: "pinterest_board_create_failed"` when Pinterest refuses.
-    """
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/pinterest-boards/create"
-    return _call(url, {"accountId": account_id, "name": name})
 
 
 def attach_media(

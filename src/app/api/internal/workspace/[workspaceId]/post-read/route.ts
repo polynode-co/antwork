@@ -8,7 +8,7 @@ import { agentReadPost } from '@/lib/posts/agent-post-reads';
  * POST /api/internal/workspace/[workspaceId]/post-read
  *
  * Called by the agent service (OIDC auth) for MCP `get_post` once
- * `POST_READS_VIA_NEXT` is on: `agentReadPost` in
+ *: `agentReadPost` in
  * `src/lib/posts/agent-post-reads.ts`, the post and, when it is published,
  * its metric cells (what `post-metrics` answers) in one call. The agent signs
  * media URLs and adds the links, `platformOptions` and its stamps.

@@ -7,7 +7,7 @@ import { listWorkspacesForAgent } from '@/lib/workspaces/agent-workspace-reads';
  * POST /api/internal/user/[userId]/workspaces
  *
  * Called by the agent service (OIDC auth) for MCP `list_workspaces` once
- * `WORKSPACE_READS_VIA_NEXT` is on: `listWorkspacesForAgent` in
+ *: `listWorkspacesForAgent` in
  * `src/lib/workspaces/agent-workspace-reads.ts`. The user is the one the
  * agent authenticated; a member list is all it reads, as the tool always did.
  *

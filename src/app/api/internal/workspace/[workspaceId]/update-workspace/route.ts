@@ -8,7 +8,7 @@ import { editWorkspace, WORKSPACE_EDIT_FIELDS } from '@/lib/workspaces/update-wo
  * POST /api/internal/workspace/[workspaceId]/update-workspace
  *
  * Called by the agent service (OIDC auth) for MCP `update_workspace` once
- * `WORKSPACE_WRITES_VIA_NEXT` is on. The edit is `editWorkspace`
+ *. The edit is `editWorkspace`
  * (`src/lib/workspaces/update-workspace.ts`), the same function the web's
  * `PATCH /api/workspace/[workspaceId]` and `PATCH /api/v1/workspaces/{id}` call.
  *

@@ -4,7 +4,7 @@ import { postMetricCells, type PostMetricCells } from '@/lib/metrics/post-metric
 
 /**
  * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
- * internal `list-posts` and `post-read` routes (`POST_READS_VIA_NEXT`).
+ * internal `list-posts` and `post-read` routes.
  *
  * A port of the agent's `get_workspace_posts`, `get_post_by_id`,
  * `summarize_platform_metrics` and `_normalize_platform_status`

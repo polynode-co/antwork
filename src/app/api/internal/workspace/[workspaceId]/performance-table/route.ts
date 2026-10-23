@@ -13,7 +13,7 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  * POST /api/internal/workspace/[workspaceId]/performance-table
  *
  * Called by the agent service (OIDC auth) for MCP `get_performance` once
- * `PERFORMANCE_VIA_NEXT` is on: `buildWorkspacePerformance` (what the
+ *: `buildWorkspacePerformance` (what the
  * analytics page and `GET /api/v1/analytics/performance` read) shaped into the
  * tool's table by `performanceTable`. The agent adds its stamps.
  *

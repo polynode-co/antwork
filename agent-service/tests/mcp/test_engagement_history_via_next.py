@@ -29,8 +29,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.firestore import account_metrics, social_accounts, workspace
 from app.firestore import posts as firestore_posts
+from app.firestore import social_accounts, workspace
 from app.mcp import context, nextjs_client, server
 
 FIXTURE_PATH = Path(__file__).resolve().parents[3] / "test/fixtures/engagement-history-contract.json"
@@ -133,11 +133,8 @@ class _Db:
 @pytest.fixture
 def env(monkeypatch):
     db = _Db()
-    for module in (workspace, account_metrics, firestore_posts, social_accounts):
+    for module in (workspace, firestore_posts, social_accounts):
         monkeypatch.setattr(module, "get_db", lambda: db)
-    for module in (workspace, account_metrics, firestore_posts):
-        monkeypatch.setattr(module, "datetime", _Frozen)
-    account_metrics._history_cache.clear()
     monkeypatch.setattr("app.storage.firebase_storage.ensure_firebase_token", lambda url: url)
     monkeypatch.setattr(server, "peek_social_accounts", lambda _wid: None)
     monkeypatch.setattr(server, "cache_social_accounts", lambda _wid, _accounts: None)
@@ -157,7 +154,6 @@ def env(monkeypatch):
     user = context._user_id.set(ACTOR)
     yield
     context._user_id.reset(user)
-    monkeypatch.setattr(server, "ENGAGEMENT_HISTORY_VIA_NEXT", False)
 
 
 def _point_at(monkeypatch, wid):
@@ -170,7 +166,6 @@ def _point_at(monkeypatch, wid):
 
 async def _run(monkeypatch, case, *, via_next: bool, answer=None):
     _point_at(monkeypatch, case["workspaceId"])
-    monkeypatch.setattr(server, "ENGAGEMENT_HISTORY_VIA_NEXT", via_next)
     calls = []
 
     def route(wid, *, actor_id, days, post_id=None):
@@ -195,17 +190,10 @@ CASES = FIXTURE["cases"]
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-async def test_same_result_with_the_switch_on_and_off(env, monkeypatch, case):
-    off, calls = await _run(monkeypatch, case, via_next=False)
-    assert calls == [], "the switch is off: Next.js must not be asked"
-    if RECORD:
-        case["expected"] = off
-        return
-    assert off == case["expected"], "the Python no longer answers what the fixture recorded"
-
+async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
     on, calls = await _run(monkeypatch, case, via_next=True, answer=_expected_answer(case))
-    assert on == off
-    if "post_id" in case["args"] and off.get("error"):
+    assert on == case["expected"], "the tool no longer answers what the fixture recorded"
+    if "post_id" in case["args"] and on.get("error"):
         # The tool's own post check refuses first, as before; the route is not asked.
         assert calls == []
     else:
@@ -243,9 +231,6 @@ async def test_on_a_post_gone_between_reads_is_not_found(env, monkeypatch):
     )
     assert out == {"error": "Post not found."}
 
-
-def test_the_switch_is_on():
-    assert server.ENGAGEMENT_HISTORY_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_engagement_history_route(monkeypatch):

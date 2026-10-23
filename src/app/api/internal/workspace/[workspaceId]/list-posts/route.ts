@@ -14,7 +14,7 @@ const STRING_FIELDS = ['status', 'query', 'platform', 'campaignId', 'dateFrom', 
  * POST /api/internal/workspace/[workspaceId]/list-posts
  *
  * Called by the agent service (OIDC auth) for MCP `list_posts` once
- * `POST_READS_VIA_NEXT` is on: `agentListPosts` in
+ *: `agentListPosts` in
  * `src/lib/posts/agent-post-reads.ts`. The agent signs media URLs, adds the
  * calendar link and its connection stamps.
  *

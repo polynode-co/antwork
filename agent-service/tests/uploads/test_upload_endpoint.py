@@ -91,7 +91,19 @@ def env(monkeypatch, ticket_db):
         (url,) = urls  # one upload is one file
         appended.append((pid, url, by))
 
-    monkeypatch.setattr(server, "append_media_to_post", append)
+    def attach(wid, post_ids, media_urls, *, mode, actor_id):
+        out = {"attached": [], "notAttached": [], "publishBlockers": {}}
+        for pid in post_ids:
+            post = POSTS.get(pid)
+            if not post or post.get("workspaceId") != wid or post.get("status") == "published":
+                reason = "post_already_published" if post and post.get("status") == "published" else "post_not_found"
+                out["notAttached"].append({"postId": pid, "reason": reason, "message": reason})
+            else:
+                append(pid, media_urls, actor_id)
+                out["attached"].append(pid)
+        return out
+
+    monkeypatch.setattr(server.nextjs_client, "attach_media", attach)
 
     async def no_probe(url, mime):
         return None
@@ -142,15 +154,6 @@ class TestStoresAndAttaches:
         assert reasons == {"p-live": "post_already_published", "p-other": "post_not_found"}
         assert [a[0] for a in env["appended"]] == ["p1"]
 
-    def test_says_when_an_attached_post_still_cannot_publish(self, env):
-        # An image on an Instagram post is fine; on TikTok it is not a video.
-        POSTS["p-tt"] = {"id": "p-tt", "workspaceId": WID, "platform": "tiktok", "status": "draft"}
-        try:
-            body = _put(_url(("p1", "p-tt")), PNG).json()
-        finally:
-            del POSTS["p-tt"]
-        assert body["attached"] == ["p1", "p-tt"]
-        assert "p-tt" in body["publishBlockers"] and "p1" not in body["publishBlockers"]
 
     def test_no_posts_is_library_only(self, env):
         body = _put(_url(()), PNG).json()

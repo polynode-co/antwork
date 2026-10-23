@@ -63,13 +63,13 @@ const series = (over: Partial<AccountSeries>): AccountSeries => ({
 /* ------------------------------------------------------------------------ */
 
 describe('per-platform key metric', () => {
-  it('mirrors RANKING in the agent service, platform by platform', () => {
-    // The page and the drafting agent must agree about which post "worked".
-    const py = fs.readFileSync(path.join(process.cwd(), 'agent-service/app/mcp/drafting_performance.py'), 'utf8')
-    const block = py.slice(py.indexOf('RANKING: dict'), py.indexOf('}', py.indexOf('RANKING: dict')))
+  it('mirrors RANKING in the MCP drafting context, platform by platform', () => {
+    // The page and the drafting context must agree about which post "worked".
+    const ts = fs.readFileSync(path.join(process.cwd(), 'src/lib/posts/post-context.ts'), 'utf8')
+    const block = ts.slice(ts.indexOf('const RANKING'), ts.indexOf('};', ts.indexOf('const RANKING')))
     const parsed: Record<string, string[]> = {}
-    for (const match of block.matchAll(/"(\w+)":\s*\(([^)]*)\)/g)) {
-      parsed[match[1]] = [...match[2].matchAll(/"(\w+)"/g)].map((m) => m[1])
+    for (const match of block.matchAll(/(\w+): \[([^\]]*)\]/g)) {
+      parsed[match[1]] = [...match[2].matchAll(/'(\w+)'/g)].map((m) => m[1])
     }
     expect(Object.keys(parsed).length).toBeGreaterThanOrEqual(8)
     expect(Object.fromEntries(Object.entries(KEY_METRIC_RANKING).map(([k, v]) => [k, [...v]]))).toEqual(parsed)

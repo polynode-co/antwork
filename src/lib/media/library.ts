@@ -9,7 +9,7 @@ import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
  * Every reader and writer of the library goes through here: the web media
  * route (`/api/workspace/[workspaceId]/media`), the public API
  * (`/api/v1/media`), and the MCP server's `list_media` / `delete_media`
- * (the internal `list-media` / `delete-media` routes, `MEDIA_LIBRARY_VIA_NEXT`). Authorization is the caller's job (a member of the
+ * (the internal `list-media` / `delete-media` routes). Authorization is the caller's job (a member of the
  * workspace on the web, the key's owner on the API); these functions take a
  * workspace id that has already been checked.
  */

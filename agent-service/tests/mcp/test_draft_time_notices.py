@@ -47,17 +47,6 @@ def _run(coro):
             p.stop()
 
 
-def test_a_tiktok_draft_says_the_audience_is_still_to_choose():
-    result = _run(server.create_post(text="A clip.", account_id="acc-tt"))
-    assert result["settingsRequired"]["setting"] == "privacyLevel"
-
-
-def test_a_tiktok_campaign_row_carries_the_same_notice():
-    result = _run(server.create_campaign(variants=[{"account_id": "acc-tt", "text": "A clip."}]))
-    row = next(r for r in result["posts"] if r.get("accountId") == "acc-tt")
-    assert row["settingsRequired"]["setting"] == "privacyLevel"
-
-
 def test_connection_urls_say_to_wait_for_the_user_not_to_poll():
     with (
         patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),

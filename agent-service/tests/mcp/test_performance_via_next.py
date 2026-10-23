@@ -48,33 +48,21 @@ def env(monkeypatch):
 
 
 async def _run(monkeypatch, case, *, via_next: bool):
-    monkeypatch.setattr(server, "PERFORMANCE_VIA_NEXT", via_next)
     calls = []
-
-    def report(wid, days=30, platform=None, limit=200):
-        calls.append(("report", wid, days, platform, limit))
-        return copy.deepcopy(FIXTURE["reports"][case["report"]])
 
     def table(wid, *, actor_id, days, limit, platform=None):
         calls.append(("table", wid, actor_id, days, limit, platform))
         return copy.deepcopy(case["route"]["body"])
 
-    monkeypatch.setattr(nextjs_client, "get_performance", report)
     monkeypatch.setattr(nextjs_client, "performance_table", table)
     return await server.get_performance(**case["args"]), calls
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-async def test_same_result_with_the_switch_on_and_off(env, monkeypatch, case):
+async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
     assert "route" in case, "run PERFORMANCE_CONTRACT_WRITE=1 jest test/unit/internal-performance-table.test.ts"
-    off, calls = await _run(monkeypatch, case, via_next=False)
-    assert [c[0] for c in calls] == ["report"]
-    if RECORD:
-        case["expected"] = off
-        return
-    assert off == case["expected"]
     on, calls = await _run(monkeypatch, case, via_next=True)
-    assert on == off
+    assert on == case["expected"], "the tool no longer answers what the fixture recorded"
     req = case["request"]
     assert calls == [("table", FIXTURE["workspaceId"], FIXTURE["actorId"], req["days"], req["limit"], req.get("platform"))]
 
@@ -84,9 +72,6 @@ def test_fixture_written():
         FIXTURE_PATH.write_text(json.dumps(FIXTURE, indent=2, ensure_ascii=False) + "\n")
     assert all("expected" in c for c in CASES), "run with PERFORMANCE_CONTRACT_WRITE=1"
 
-
-def test_the_switch_is_on():
-    assert server.PERFORMANCE_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_table_route(monkeypatch):

@@ -135,23 +135,3 @@ async def _upload_with(failure: UrlUploadFailure) -> dict:
         return await server.add_media(url="https://chatgpt.com/c/abc")
 
 
-@pytest.mark.parametrize(
-    ("failure", "needle"),
-    [
-        (UrlUploadFailure("remote_http_error", status=403), "refused"),
-        (UrlUploadFailure("remote_http_error", status=404), "does not exist"),
-        (UrlUploadFailure("not_a_file"), "web page, not a file"),
-        (UrlUploadFailure("unsupported_type"), "not a supported type"),
-        (UrlUploadFailure("too_large", size=12 * 1024 * 1024, max_size=10 * 1024 * 1024), "10 MB"),
-        (UrlUploadFailure("blocked_url"), "not a public internet address"),
-        (UrlUploadFailure("fetch_timeout"), "too long"),
-        (UrlUploadFailure("fetch_failed"), "Could not connect"),
-    ],
-)
-async def test_add_media_url_returns_code_and_actionable_message(media_scope, failure, needle):
-    out = await _upload_with(failure)
-    assert out["code"] == failure.code
-    assert needle in out["error"]
-    assert "Failed to download file from URL" not in out["error"]
-    if failure.status is not None:
-        assert out["httpStatus"] == failure.status

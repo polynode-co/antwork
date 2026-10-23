@@ -4,7 +4,7 @@ import { UNMEASURED_RETRY_PLATFORMS } from '@/lib/metrics/refresh-cadence'
 /**
  * Engagement per day, as the `{schema, rows, rowCount}` tables MCP
  * `get_engagement_history` documents to AI clients. One engine for both doors:
- * `GET /api/v1/analytics/daily` and, once `ENGAGEMENT_HISTORY_VIA_NEXT` is on,
+ * `GET /api/v1/analytics/daily` and,,
  * the agent's tool through `/api/internal/workspace/[workspaceId]/engagement-history`.
  *
  * A port of the agent's Python (`get_workspace_daily_metrics` and

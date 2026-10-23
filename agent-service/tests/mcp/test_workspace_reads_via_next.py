@@ -24,7 +24,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.firestore import account_metrics, social_accounts
+from app.firestore import social_accounts
 from app.mcp import connect_token, context, nextjs_client, server
 
 FIXTURE_PATH = Path(__file__).resolve().parents[3] / "test/fixtures/workspace-reads-contract.json"
@@ -117,11 +117,9 @@ class _Db:
 @pytest.fixture
 def env(monkeypatch):
     db = _Db()
-    for module in (context, social_accounts, account_metrics):
+    for module in (context, social_accounts):
         monkeypatch.setattr(module, "get_db", lambda: db)
     monkeypatch.setattr("app.firestore.client.get_db", lambda: db)
-    monkeypatch.setattr(account_metrics, "datetime", _Frozen)
-    account_metrics._summary_cache.clear()
     monkeypatch.setattr("app.storage.firebase_storage.ensure_firebase_token", _sign)
     monkeypatch.setattr(server, "ensure_firebase_token", _sign)
     monkeypatch.setattr(connect_token, "mint_connect_token", lambda uid, wid, *a, **k: f"tok-{uid}-{wid}")
@@ -146,7 +144,6 @@ def env(monkeypatch):
 
 
 async def _run(monkeypatch, case, *, via_next: bool, answer=None):
-    monkeypatch.setattr(server, "WORKSPACE_READS_VIA_NEXT", via_next)
     context.set_user_context(case["userId"], ["read"])
 
     async def resolve(_w=None):
@@ -169,17 +166,10 @@ async def _run(monkeypatch, case, *, via_next: bool, answer=None):
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-async def test_same_result_with_the_switch_on_and_off(env, monkeypatch, case):
+async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
     assert "route" in case, "run WORKSPACE_READS_CONTRACT_WRITE=1 jest test/unit/internal-workspace-reads.test.ts"
-    off, calls = await _run(monkeypatch, case, via_next=False)
-    assert calls == []
-    if RECORD:
-        case["expected"] = off
-        return
-    assert off == case["expected"], "the Python no longer answers what the fixture recorded"
-
     on, calls = await _run(monkeypatch, case, via_next=True, answer=case["route"]["body"])
-    assert on == off
+    assert on == case["expected"], "the tool no longer answers what the fixture recorded"
     if case["kind"] == "workspaces":
         assert calls == [{"args": [case["userId"]]}]
         assert context._workspaces_cache.get() == case["route"]["body"]["workspaces"]
@@ -200,9 +190,6 @@ async def test_on_a_route_failure_reads_as_a_failure(env, monkeypatch):
         out, _ = await _run(monkeypatch, {"kind": "accounts", "userId": "u1", "activeWorkspace": "ws-a"}, via_next=True, answer=failure)
         assert out == {"error": "Failed to list social accounts."}
 
-
-def test_the_switch_is_on():
-    assert server.WORKSPACE_READS_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_read_routes(monkeypatch):
