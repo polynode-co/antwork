@@ -2523,9 +2523,13 @@
       },
       "formats": {
         "title": "What works here",
-        "sub": "Average result per post, by format.",
-        "posts": "{count, plural, one {# post} other {# posts}}",
-        "empty": "Formats are compared once a few posts have numbers."
+        "sub": "Each format's share of this account's {metric}, and what one post of it earns on average.",
+        "empty": "Formats are compared once a few posts have numbers.",
+        "subPlain": "Each format’s share of what this account earned, and its average per post.",
+        "centreBest": "Works best",
+        "centreFocus": "Format",
+        "perPost": "per post",
+        "legendLine": "{average} avg · {count, plural, one {# post} other {# posts}}"
       },
       "posts": {
         "title": "Every post on this account",
