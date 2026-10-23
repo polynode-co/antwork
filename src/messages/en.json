@@ -2378,7 +2378,8 @@
           "up": "Engagement up {pct}%",
           "down": "Engagement down {pct}%",
           "body": "{current} this window, against {previous} in the one before."
-        }
+        },
+        "subHome": "Patterns in your best posts of the last 30 days, each with a draft to start from."
       },
       "accounts": {
         "title": "Your accounts",
@@ -2559,6 +2560,10 @@
       "byAccount": {
         "title": "By account, this window",
         "titleOn": "By account, {when}"
+      },
+      "toHome": {
+        "body": "What to do more of now lives on Home, beside your week.",
+        "cta": "Open Home"
       }
     }
   },
@@ -10328,62 +10333,6 @@
       "open": "Open the post",
       "prompt": "Using Antwork, draft a new {platform} post for {account} in the style of this post of mine: \"{excerpt}\". Read my recent posts first so it sounds like me, and ask me what the new one should be about."
     },
-    "working": {
-      "title": "What's working",
-      "evidence": "{lift}× the engagement rate, across {n} posts.",
-      "learning": "Learning. {needed, plural, one {# more post with stats} other {# more posts with stats}} and this will show what works for you.",
-      "none": "No clear pattern in your last {rated} posts yet. Nothing stands out by time, format or length.",
-      "askAi": "Ask your AI which topics work",
-      "copied": "Prompt copied. Paste it into Claude or ChatGPT.",
-      "copyFailed": "Couldn't copy. Your browser blocked it.",
-      "aiPrompt": "Using Antwork's get_performance and get_post_context tools, look at my posts from the last 90 days and tell me which topics and angles get the most engagement on each account, with examples. Then suggest three posts I should write next.",
-      "patterns": {
-        "timeBand": {
-          "title": "Posting between {from} and {to}",
-          "cta": "Plan one in that window"
-        },
-        "weekday": {
-          "title": "Posting on {day}s",
-          "cta": "Plan one for {day}"
-        },
-        "video": {
-          "title": "Posts with a video",
-          "cta": "Add a video to the next one"
-        },
-        "image": {
-          "title": "Posts with an image",
-          "cta": "Add an image to the next one"
-        },
-        "textOnly": {
-          "title": "Text-only posts",
-          "cta": "Write a text-only post"
-        },
-        "short": {
-          "title": "Short posts (280 characters or less)",
-          "cta": "Keep the next one short"
-        },
-        "long": {
-          "title": "Longer posts",
-          "cta": "Write a longer one"
-        },
-        "number": {
-          "title": "Posts with a real number",
-          "cta": "Put a number in the next one"
-        },
-        "question": {
-          "title": "Posts that end with a question",
-          "cta": "End the next one with a question"
-        },
-        "noLink": {
-          "title": "Posts without a link",
-          "cta": "Leave the link out next time"
-        },
-        "link": {
-          "title": "Posts with a link",
-          "cta": "Add a link to the next one"
-        }
-      }
-    },
     "week": {
       "title": "This week",
       "summary": "{scheduled, plural, =0 {Nothing scheduled} one {# scheduled} other {# scheduled}} · {empty, plural, =0 {no empty days} one {# empty day} other {# empty days}}",
@@ -10395,7 +10344,8 @@
       "untitled": "Untitled post",
       "tipBestDay": "Your best day",
       "tipWorks": "What works",
-      "tipLift": "{lift}× the engagement"
+      "tipSlot": "{day} {from}:00–{to}:00: {rate} engagement",
+      "tipFormat": "{format} on {network}: {multiple}× the engagement"
     }
   },
   "workspaceSupport": {

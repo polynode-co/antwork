@@ -6,6 +6,8 @@ import { AccountAvatar } from '@/components/workspace/account-avatar'
 import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 import { cn } from '@/lib/utils'
 import type { WeekDay, WeekTip } from '@/lib/home/week'
+import { formatRate, TIME_BANDS } from '@/lib/metrics/analytics-summary'
+import { getPlatformDisplayName } from '@/lib/platform-utils'
 import type { SocialAccount } from '@/types/database'
 
 /**
@@ -107,20 +109,32 @@ export function WeekStrip({
 
 function TipSlot({ tip, base, locale }: { tip: WeekTip; base: string; locale: string }) {
   const t = useTranslations('home.week')
-  const tw = useTranslations('home.working')
-  const { pattern } = tip
+  const tFormat = useTranslations('analytics.v2.formatPlural')
   const day = (d: number) => new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(new Date(2026, 0, 4 + d))
-  const params = { lift: pattern.lift.toFixed(1), n: pattern.n, day: pattern.value !== undefined ? day(pattern.value) : '', from: '', to: '' }
+  // The same claim the "Do more of this" panel makes, in a line that fits a day.
+  let line: string
+  let href = `${base}/compose`
+  if (tip.type === 'bestDay') {
+    const band = TIME_BANDS.find((b) => b.key === tip.bandKey)
+    line = t('tipSlot', {
+      day: day(tip.weekday),
+      from: band ? String(band.startHour).padStart(2, '0') : '',
+      to: band ? String(band.endHour).padStart(2, '0') : '',
+      rate: formatRate(tip.rate),
+    })
+  } else {
+    const f = tip.finding
+    line = t('tipFormat', { format: tFormat(f.format), network: getPlatformDisplayName(f.platform), multiple: f.multiple.toFixed(1) })
+    href = `${base}/compose?postId=${encodeURIComponent(f.bestPostId)}&reuse=true`
+  }
   return (
     <div className="flex-1 min-h-[64px] flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-[4px] border border-flame bg-flame-tint text-center">
       <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-flame">
         {t(tip.type === 'bestDay' ? 'tipBestDay' : 'tipWorks')}
       </span>
-      <span className="font-sans text-[12px] leading-[1.35] text-ink">
-        {tw(`patterns.${pattern.kind}.title`, params)}: {t('tipLift', params)}
-      </span>
+      <span className="font-sans text-[12px] leading-[1.35] text-ink">{line}</span>
       <Link
-        href={`${base}/compose` as never}
+        href={href as never}
         className="mt-0.5 px-3 py-1.5 rounded-[4px] bg-ink font-sans text-[12px] font-semibold text-white hover:opacity-90"
       >
         + {t('draft')}

@@ -9,6 +9,7 @@ import { Anty } from '@/components/brand/anty'
 import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { RangeSegments, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
@@ -16,7 +17,6 @@ import { AccountTabs, accountTabLabel } from '@/components/workspace/analytics/a
 import { OutcomeTiles, useTileSource } from '@/components/workspace/analytics/outcome-tiles'
 import { HistoryChart, type AccountMetric } from '@/components/workspace/analytics/account-history'
 import { AccountBreakdown } from '@/components/workspace/analytics/account-breakdown'
-import { DoMorePanel } from '@/components/workspace/analytics/do-more-panel'
 import { AccountsTable, StatusChip, useAccountKind } from '@/components/workspace/analytics/accounts-table'
 import { NetworkTrends } from '@/components/workspace/analytics/network-trends'
 import { BestPosts } from '@/components/workspace/analytics/best-posts'
@@ -25,15 +25,13 @@ import { NotMeasuredPanel } from '@/components/workspace/analytics/not-measured-
 import { AccountView } from '@/components/workspace/analytics/account-view'
 import { formatChange, keyMetricBasis, useMetricLabel } from '@/components/workspace/analytics/analytics-ui'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
-import { deriveInsights } from '@/lib/metrics/analytics-insights'
-import { buildSlotHeatmap, summariseKpis } from '@/lib/metrics/analytics-summary'
+import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
 import { granularityFor, sumSeries, type Granularity } from '@/lib/metrics/analytics-buckets'
 import {
   accountStatus,
   bestFormatFinding,
   bestPosts,
   buildSummary,
-  doMoreFindings,
   formatFinding,
   keyMetricSeries,
   notMeasured,
@@ -243,12 +241,6 @@ export default function AnalyticsPage() {
 
   const heatmap = React.useMemo(() => buildSlotHeatmap(rows), [rows])
   const format = React.useMemo(() => bestFormatFinding(rows, tabAccounts), [rows, tabAccounts])
-  const findings = React.useMemo(() => {
-    if (!perf) return []
-    const kpis = summariseKpis(perf.platforms)
-    const previous = perf.previous ? summariseKpis(perf.previous) : null
-    return doMoreFindings(format, deriveInsights({ platforms: perf.platforms, rows, kpis, previous, heatmap }), rows)
-  }, [perf, rows, heatmap, format])
   const best = React.useMemo(() => bestPosts(rows, tabAccounts), [rows, tabAccounts])
   const gaps = React.useMemo(
     () => notMeasured(tabAccounts, rows, new Map(tabAccounts.map((a) => [a.id, seriesById.get(a.id)?.followers ?? null]))),
@@ -466,14 +458,18 @@ export default function AnalyticsPage() {
                     />
                   </div>
                 )}
-                {perf && (
-                  <DoMorePanel
-                    findings={findings}
-                    workspaceId={workspaceId ?? ''}
-                    className="w-full lg:w-[400px] lg:shrink-0"
-                  />
-                )}
               </div>
+
+              {/* "Do more of this" moved to Home, where the next post is decided. */}
+              {perf && (
+                <Link
+                  href={`/workspace/${workspaceId}/home` as never}
+                  className="-mt-4 flex items-center justify-between gap-3 border border-rule bg-band px-4 py-3 font-sans text-[13px] text-ink-soft transition-colors hover:bg-[#F3EEE4] md:-mt-6"
+                >
+                  <span>{tv('toHome.body')}</span>
+                  <span className="shrink-0 font-semibold text-ink">{tv('toHome.cta')} →</span>
+                </Link>
+              )}
 
               {perf && (
                 <AccountsTable
