@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch'
 import type { AccountSeries } from '@/lib/metrics/account-series'
 import type { PerformanceAccount, PerformanceRow } from '@/lib/metrics/performance'
-import { granularityFor, percentChange, sumSeries, type Granularity } from '@/lib/metrics/analytics-buckets'
+import { percentChange, sumSeries, type Granularity } from '@/lib/metrics/analytics-buckets'
 import { fieldBasis, supportedFields } from '@/lib/metrics/analytics-overview'
 import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
 import { keyMetricFor } from '@/lib/metrics/key-metric'
@@ -111,7 +111,8 @@ export function AccountView({
       ? keyMetric
       : (metrics.find((m) => m.pair)?.key ?? 'followers')
   const [selectedKey, setSelectedKey] = React.useState<AccountMetric['key']>(initialKey)
-  const [granularity, setGranularity] = React.useState<Granularity>(granularityFor(days.length))
+  // Daily by default, whatever the window; weekly and monthly are a click away.
+  const [granularity, setGranularity] = React.useState<Granularity>('day')
   // Off by default: this window alone reads as a trend; the previous one is on request.
   const [compare, setCompare] = React.useState(false)
   // The page keys this view by account and window, so a new account or range
@@ -140,7 +141,8 @@ export function AccountView({
       <AllMetrics
         metrics={metrics.filter((m) => m.key !== selected.key)}
         days={days}
-        granularity={granularity === 'day' && days.length > 14 ? 'week' : granularity}
+        // The same grain as the big chart, so daily means daily everywhere on the page.
+        granularity={granularity}
         compare={compare}
         onSelect={(key) => {
           setSelectedKey(key)

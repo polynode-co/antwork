@@ -13,9 +13,9 @@ import {
   type Granularity,
 } from '@/lib/metrics/analytics-buckets'
 import type { KeyMetric } from '@/lib/metrics/key-metric'
-import { ChartTooltip } from './chart-tooltip'
 import {
   AnalyticsPanel,
+  BarTip,
   ChangeText,
   DASH,
   GhostBars,
@@ -134,6 +134,7 @@ export function HistoryChart({
   const fmt = useCompact()
   const shortDate = useShortDate()
   const [hovered, setHovered] = React.useState<number | null>(null)
+  const barTip = useBarTip()
 
   const buckets: Bucket[] = metric.pair ? bucketPair(days, metric.pair.current, metric.pair.previous, granularity) : []
   const posts = postsPerBucket(buckets, publishedDays)
@@ -192,14 +193,17 @@ export function HistoryChart({
               </div>
               <div className="flex min-w-0 flex-1 flex-col">
                 <div
-                  className="flex min-h-0 flex-1 items-end border-b border-rule px-2"
+                  className="relative flex min-h-0 flex-1 items-end border-b border-rule px-2"
                   style={{ gap: buckets.length > 40 ? 2 : buckets.length > 20 ? 4 : 10 }}
                   onMouseLeave={() => setHovered(null)}
                 >
                   {buckets.map((b, i) => (
                     <div
                       key={b.start}
-                      className="relative flex h-full min-w-0 flex-1 items-end gap-[3px]"
+                      className={cn(
+                        'flex h-full min-w-0 flex-1 items-end gap-[3px] transition-opacity',
+                        hovered !== null && hovered !== i && 'opacity-40',
+                      )}
                       onMouseEnter={() => setHovered(i)}
                     >
                       {compare && (
@@ -209,20 +213,20 @@ export function HistoryChart({
                         className={cn('flex-1', b.value === null ? 'border-t border-dashed border-rule-strong' : 'bg-flame', b.partial && 'opacity-60')}
                         style={{ height: b.value === null ? 2 : `${(Math.max(b.value, 0) / top) * 100}%` }}
                       />
-                      {hovered === i && (
-                        <ChartTooltip index={i} count={buckets.length}>
-                          <div className="font-mono text-[10px] font-semibold text-ink tabular-nums">
-                            {b.start === b.end ? shortDate(b.start) : `${shortDate(b.start)} – ${shortDate(b.end)}`}
-                          </div>
-                          <div className="font-sans text-[11px] text-ink">{metric.label}: {fmtValue(b.value)}</div>
-                          {compare && (
-                            <div className="font-sans text-[11px] text-ink-muted">{t('previousShort')}: {fmtValue(b.previous)}</div>
-                          )}
-                          <div className="font-sans text-[11px] text-ink-muted">{t('postsCount', { count: posts[i] })}</div>
-                        </ChartTooltip>
-                      )}
                     </div>
                   ))}
+                  {/* The same one-line readout as the every-metric grid, plus the posts that went out. */}
+                  {hovered !== null && buckets[hovered] && (
+                    <BarTip
+                      index={hovered}
+                      count={buckets.length}
+                      text={`${barTip(
+                        buckets[hovered],
+                        buckets[hovered].value === null ? null : fmtValue(buckets[hovered].value),
+                        compare ? (buckets[hovered].previous === null ? null : fmtValue(buckets[hovered].previous)) : undefined,
+                      )} · ${t('postsCount', { count: posts[hovered] })}`}
+                    />
+                  )}
                 </div>
                 <div className="flex h-[18px] px-2 pt-1.5" style={{ gap: buckets.length > 40 ? 2 : buckets.length > 20 ? 4 : 10 }} aria-hidden>
                   {posts.map((n, i) => (
