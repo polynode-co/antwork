@@ -51,9 +51,11 @@ export type Look = 'classic' | 'landing'
 /**
  * Page title row.
  *
- * `look="landing"` is the agentic redesign: a bracketed mono kicker in flame,
- * a light IBM Plex title and a soft one-line lede. Posts, Calendar and
- * Analytics use it; the other pages keep the classic row until they move.
+ * `look="landing"` is the workspace pages' row: a flame kicker, a bold title
+ * and a soft one-line lede. The kicker was a bracketed 11px mono label and the
+ * title light IBM Plex until 2026-10-23, when every workspace page moved to
+ * the analytics page's readable type: names in bold sans, nothing in 11px
+ * capitals that has to be read rather than glanced at.
  *
  * One heading size. The app currently runs 18px (posts, media, socials), 28px
  * (dashboard), 34px (setup sequence), `text-lg` (calendar, compose) — four
@@ -92,7 +94,7 @@ export function PageHeader({
         <h1
           className={
             landing
-              ? 'font-ibm-plex font-light text-[28px] md:text-[34px] leading-[1.08] tracking-[-0.03em] text-ink'
+              ? 'font-sans font-semibold text-[26px] md:text-[30px] leading-[1.1] tracking-[-0.02em] text-ink'
               : 'font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink'
           }
         >
@@ -173,7 +175,7 @@ export function Eyebrow({
 }: {
   children: React.ReactNode
   rule?: boolean
-  /** `landing`: the redesign's bracketed label, `[THIS WEEK · 9 SCHEDULED]`. */
+  /** `landing`: the workspace kicker, "This week · 9 scheduled", in sans. */
   look?: Look
   tone?: 'flame' | 'ink' | 'muted'
   className?: string
@@ -181,8 +183,8 @@ export function Eyebrow({
   const color = tone === 'flame' ? 'text-flame' : tone === 'ink' ? 'text-ink' : 'text-[#8C857D]'
   const label =
     look === 'landing' ? (
-      <span className={cn('font-mono text-[11px] font-medium tracking-[0.14em] uppercase', color, className)}>
-        [{children}]
+      <span className={cn('font-sans text-[13px] font-semibold', color, className)}>
+        {children}
       </span>
     ) : (
       <span className={cn('font-mono text-[11px] font-bold tracking-[0.28em] uppercase', color, className)}>
