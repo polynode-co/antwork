@@ -20,6 +20,9 @@ import { collection, query, where, getDocs, getCountFromServer } from 'firebase/
 import type { SocialAccount } from '@/types/database';
 import { useSubscription } from '@/hooks/use-subscription';
 import { useOwnerAccountCount } from '@/hooks/use-owner-account-count';
+import { useWorkspaceLimits } from '@/hooks/use-workspace-limits';
+import { Link } from '@/i18n/routing';
+import { monthlyQuotaView } from '@/lib/limits/limits-view';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -115,6 +118,11 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const searchParams = useSearchParams();
 
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  // The post quota and each account's daily cap, refetched when the account
+  // list changes (a connect or a disconnect adds or drops a row).
+  const limits = useWorkspaceLimits(workspaceId, accounts.length);
+  const quota = monthlyQuotaView(limits?.posts);
+  const tLimits = useTranslations('socials.limits');
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<{
@@ -1245,7 +1253,19 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               onReauthenticate={handleReauthenticateAccount}
               onUseDifferentAccount={handleUseDifferentAccount}
               onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
+              limits={limits}
             />
+            {quota && (
+              <p className="border-t border-rule bg-band px-4 py-2.5 font-sans text-[12px] text-ink-soft sm:px-5">
+                {quota.kind === 'none'
+                  ? tLimits('noMonthlyLimit')
+                  : tLimits('monthlyUsed', { used: quota.used, limit: quota.limit })}{' '}
+                {tLimits('dailyHint')}{' '}
+                <Link href="/docs/limits" className="underline underline-offset-2 hover:text-ink">
+                  {tLimits('docsLink')}
+                </Link>
+              </p>
+            )}
           </>
         ) : (
           <div className="py-14 text-center">

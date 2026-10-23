@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { AccountHealthPill } from '@/components/socials/account-health-pill';
 import { useWorkspace } from '@/contexts/workspace-context';
+import { dailyCapView, type WorkspaceLimits } from '@/lib/limits/limits-view';
 
 /**
  * The connected accounts, as a list.
@@ -49,6 +50,8 @@ interface ConnectedAccountsListProps {
    */
   onUseDifferentAccount?: (platform: string) => void;
   onRowClick?: (accountId: string) => void;
+  /** Each account's daily cap (`useWorkspaceLimits`); the column stays blank until it lands. */
+  limits?: WorkspaceLimits | null;
 }
 
 const formatDateTime = (date: Date | undefined, locale: string): string => {
@@ -69,6 +72,7 @@ export function ConnectedAccountsList({
   onReauthenticate,
   onUseDifferentAccount,
   onRowClick,
+  limits,
 }: ConnectedAccountsListProps) {
   const locale = useLocale();
   const t = useTranslations('socials.table');
@@ -117,6 +121,7 @@ export function ConnectedAccountsList({
         const stopped =
           account.tokenHealthStatus === 'needs_reconnection' || account.tokenHealthStatus === 'expired';
         const next = nextPostAt.get(account.id);
+        const cap = dailyCapView(limits?.accounts[account.id]);
 
         return (
           <div
@@ -177,6 +182,23 @@ export function ConnectedAccountsList({
                 {next
                   ? next.toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
                   : '—'}
+              </span>
+            </span>
+
+            {/* Daily cap: what is left of the account's rolling 24 hours,
+                counting posts already scheduled, as the server counts them. */}
+            <span className="hidden md:flex w-[120px] shrink-0 flex-col gap-0.5">
+              <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8C857D]">
+                {t('next24h')}
+              </span>
+              <span
+                className={cn(
+                  'font-mono text-[11.5px] tabular-nums',
+                  cap?.level === 'full' ? 'text-danger' : cap?.level === 'low' ? 'text-ink-warm' : 'text-ink-soft'
+                )}
+                title={cap ? t('postsLeftTitle', { left: cap.left, limit: cap.limit }) : undefined}
+              >
+                {cap ? t('postsLeft', { left: cap.left, limit: cap.limit }) : '—'}
               </span>
             </span>
 

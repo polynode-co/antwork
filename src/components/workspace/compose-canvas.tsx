@@ -44,6 +44,7 @@ import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail
 import { attachedMediaTypes } from '@/lib/media/attached-media'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
+import { useWorkspaceLimits } from '@/hooks/use-workspace-limits'
 
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
@@ -310,6 +311,9 @@ export function ComposeCanvas({
   focusRequest,
   onFocusHandled,
 }: ComposeCanvasProps) {
+  // Each account's daily cap, for the validation strip. Refetched when a
+  // send finishes, since that is what moves the counts.
+  const workspaceLimits = useWorkspaceLimits(workspaceId, isPosting)
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
 
@@ -1609,6 +1613,7 @@ export function ComposeCanvas({
                   youtubeConfigs={youtubeConfigs}
                   forkedTexts={forkedTexts}
                   onTailor={isReadOnly ? undefined : handleTailor}
+                  limits={isReadOnly ? null : workspaceLimits}
                 />
               )}
               </div>

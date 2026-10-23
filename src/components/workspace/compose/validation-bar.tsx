@@ -25,6 +25,7 @@ import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useVideoDurations } from '@/hooks/use-video-durations'
+import { dailyCapView, type WorkspaceLimits } from '@/lib/limits/limits-view'
 
 interface ValidationBarProps {
   text?: string // Legacy prop name
@@ -61,6 +62,11 @@ interface ValidationBarProps {
    * and it is a shorter version written for X.
    */
   onTailor?: (accountId: string) => void
+  /**
+   * The workspace's limits (`useWorkspaceLimits`). An account close to or at
+   * its daily cap gets a notice; the server's commit check is what refuses.
+   */
+  limits?: WorkspaceLimits | null
 }
 
 interface PlatformValidation {
@@ -127,6 +133,7 @@ export function ValidationBar({
   youtubeConfigs = STABLE_EMPTY_YOUTUBE_CONFIGS,
   forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
   onTailor,
+  limits,
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
 
@@ -485,10 +492,18 @@ export function ValidationBar({
         if (validation.titleNotice) {
           issues.push({ tone: 'notice', message: validation.titleNotice })
         }
+        // A notice, not an error: the figure is a floor, a post scheduled
+        // later can still fit, and the commit check decides.
+        const cap = dailyCapView(limits?.accounts[validation.platformId])
+        if (cap?.level === 'full') {
+          issues.push({ tone: 'notice', message: t('dailyCapFull', { limit: cap.limit }) })
+        } else if (cap?.level === 'low') {
+          issues.push({ tone: 'notice', message: t('dailyCapLow', { left: cap.left, limit: cap.limit }) })
+        }
         return { validation, issues }
       })
       .filter((entry) => entry.issues.length > 0)
-  }, [uniqueValidations])
+  }, [uniqueValidations, limits, t])
 
   // Don't show validation bar if no platforms are selected
   if (selectedPlatforms.length === 0) {
