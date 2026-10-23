@@ -4075,7 +4075,9 @@
       "editTailored": "Written separately. Click to edit its copy.",
       "mediaCount": "{count} media",
       "tiktokVideoTooLong": "This video is {actual} long. TikTok lets this account post videos up to {max}. Trim it or choose a shorter one.",
-      "tooManyMentions": "Instagram allows {limit} @mentions per caption and this one has {count}. Remove {overBy}."
+      "tooManyMentions": "Instagram allows {limit} @mentions per caption and this one has {count}. Remove {overBy}.",
+      "dailyCapLow": "{left} of {limit} posts left on this account in the next 24 hours, counting the ones already scheduled.",
+      "dailyCapFull": "No posts left on this account in the next 24 hours: published and scheduled posts fill its daily maximum of {limit}. A post sent in that window may be refused; the draft is kept and the refusal names the earliest time it fits."
     },
     "postIdea": {
       "title": "Post Idea",
@@ -4603,7 +4605,10 @@
       "actions": "Actions",
       "voiceProfile": "Voice Profile",
       "nextPost": "Next post",
-      "reconnect": "Reconnect"
+      "reconnect": "Reconnect",
+      "next24h": "Next 24h",
+      "postsLeft": "{left} of {limit} left",
+      "postsLeftTitle": "{left} of {limit} posts left in the next 24 hours, counting published and scheduled posts"
     },
     "accountTypes": {
       "personal": "Personal",
@@ -4872,6 +4877,12 @@
       "notNow": "Not now",
       "ctaFirst": "Continue to {platform}",
       "ctaPaying": "Add and connect"
+    },
+    "limits": {
+      "noMonthlyLimit": "No monthly post limit.",
+      "monthlyUsed": "{used} of {limit} posts this month.",
+      "dailyHint": "Each account has a daily maximum per platform, counted over any 24 hours.",
+      "docsLink": "See the limits"
     }
   },
   "calendarPage": {

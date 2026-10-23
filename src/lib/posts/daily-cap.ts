@@ -367,3 +367,69 @@ export async function dailyCapPosition(
     ...(used !== null ? { publishedLast24h: used, remaining: Math.max(limit - used, 0) } : {}),
   }
 }
+
+/**
+ * Posts already scheduled on this account for the next 24 hours, or null when
+ * the count could not be read. Same index as `committedTimes`. Fails open like
+ * `countRecentPublishes`.
+ */
+export async function countScheduledAhead(
+  accountId: string,
+  workspaceId: string,
+  now = Date.now(),
+): Promise<number | null> {
+  try {
+    const snap = await adminDb
+      .collection('posts')
+      .where('accountId', '==', accountId)
+      .where('status', '==', 'scheduled')
+      .where('workspaceId', '==', workspaceId)
+      .where('scheduledFor', '>=', Timestamp.fromMillis(now))
+      .where('scheduledFor', '<=', Timestamp.fromMillis(now + WINDOW_MS))
+      .count()
+      .get()
+    return snap.data().count
+  } catch (error) {
+    await reportServerError(error, 'commit.daily_cap_scheduled_count')
+    return null
+  }
+}
+
+export interface DailyCapOutlook extends DailyCapPosition {
+  /** Posts already scheduled in the next 24 hours. Absent when unreadable. */
+  scheduledNext24h?: number
+  /**
+   * `limit` minus the posts published in the last 24 hours and those scheduled
+   * in the next 24. A floor, not an estimate: every post that can count
+   * against a new post sent in the next 24 hours is one of the two, so while
+   * this is above zero the commit check has room. Absent when either count is.
+   */
+  leftNext24h?: number
+}
+
+/**
+ * `dailyCapPosition` plus the account's scheduled posts: what the web shows
+ * next to an account ("N of M posts left in the next 24h"). The commit check
+ * (`assertDailyCapRoom`) counts scheduled posts as well as published ones, so
+ * a figure built on published posts alone would read as room the next
+ * schedule then refuses.
+ */
+export async function dailyCapOutlook(
+  account: { id: string; platform: string; workspaceId: string },
+  ownerId: string,
+  now = Date.now(),
+): Promise<DailyCapOutlook | null> {
+  const [position, scheduled] = await Promise.all([
+    dailyCapPosition(account, ownerId, now),
+    countScheduledAhead(account.id, account.workspaceId, now),
+  ])
+  if (!position) return null
+  if (scheduled === null) return position
+  return {
+    ...position,
+    scheduledNext24h: scheduled,
+    ...(position.publishedLast24h !== undefined
+      ? { leftNext24h: Math.max(position.limit - position.publishedLast24h - scheduled, 0) }
+      : {}),
+  }
+}
