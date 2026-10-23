@@ -106,10 +106,9 @@ export function TimingHeatmap({
 
   return (
     <AnalyticsPanel title={title} note={note} className={className}>
-      {/* Grid on the left, where to post next beside it once there is room: the
-          list under the grid made a tall panel that left its neighbour's
-          column empty (2026-10-23). */}
-      <div className="flex flex-col lg:flex-row" onMouseLeave={() => setFocus(null)}>
+      {/* Where to post next under the grid, or beside it on the widest screens,
+          where the panel shares its row with the formats donut and still has room. */}
+      <div className="flex flex-col 2xl:flex-row" onMouseLeave={() => setFocus(null)}>
         <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-5">
           <div className="flex flex-col gap-1" role="grid" aria-label={title}>
             <div className="flex gap-1" role="row">
@@ -178,7 +177,7 @@ export function TimingHeatmap({
         </div>
 
         {best !== undefined && (
-          <div className="flex flex-col gap-2 border-t border-rule px-4 py-4 sm:px-5 lg:w-[360px] lg:shrink-0 lg:border-l lg:border-t-0">
+          <div className="flex flex-col gap-2 border-t border-rule px-4 py-4 sm:px-5 2xl:w-[340px] 2xl:shrink-0 2xl:border-l 2xl:border-t-0">
             <h3 className="font-sans text-[13.5px] font-semibold text-ink">{t('picksTitle')}</h3>
             {!best ? (
               <p className="font-sans text-[12.5px] text-ink-muted">{tBest('loading')}</p>

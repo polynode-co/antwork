@@ -2523,9 +2523,13 @@
       },
       "formats": {
         "title": "Lo que funciona aquí",
-        "sub": "Resultado medio por publicación, según el formato.",
-        "posts": "{count, plural, one {# publicación} other {# publicaciones}}",
-        "empty": "Los formatos se comparan cuando hay unas cuantas publicaciones con números."
+        "sub": "La parte de {metric} de esta cuenta que aporta cada formato, y lo que gana de media una publicación.",
+        "empty": "Los formatos se comparan cuando hay unas cuantas publicaciones con números.",
+        "subPlain": "La parte de lo que ganó esta cuenta que aporta cada formato, y su media por publicación.",
+        "centreBest": "Funciona mejor",
+        "centreFocus": "Formato",
+        "perPost": "por publicación",
+        "legendLine": "{average} de media · {count, plural, one {# publicación} other {# publicaciones}}"
       },
       "posts": {
         "title": "Todas las publicaciones de esta cuenta",

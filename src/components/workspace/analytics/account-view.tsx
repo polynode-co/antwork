@@ -2,19 +2,19 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { cn } from '@/lib/utils'
 import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch'
 import type { AccountSeries } from '@/lib/metrics/account-series'
 import type { PerformanceAccount, PerformanceRow } from '@/lib/metrics/performance'
 import { granularityFor, percentChange, sumSeries, type Granularity } from '@/lib/metrics/analytics-buckets'
-import { fieldBasis, formatAverages, supportedFields } from '@/lib/metrics/analytics-overview'
+import { fieldBasis, supportedFields } from '@/lib/metrics/analytics-overview'
 import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
-import { keyMetricFor, type KeyMetric } from '@/lib/metrics/key-metric'
+import { keyMetricFor } from '@/lib/metrics/key-metric'
 import type { ReachBasis } from '@/lib/metrics/metric-model'
 import { AccountPostsTable } from './account-posts-table'
 import { AllMetrics, HistoryChart, MetricStrip, useSourceLine, type AccountMetric } from './account-history'
-import { AnalyticsPanel, formatChange, formatSigned, METRIC_LABEL, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
+import { formatChange, formatSigned, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
 import { TimingHeatmap } from './timing-heatmap'
+import { FormatsPanel } from './formats-panel'
 import { useBestTimes } from '@/hooks/use-best-times'
 
 /**
@@ -142,10 +142,23 @@ export function AccountView({
           window.scrollTo({ top: 0, behavior: 'smooth' })
         }}
       />
-      {/* Each its own full-width row: side by side, the short formats panel sat
-          beside the tall timing one over a column of blank space. */}
-      <FormatsPanel rows={rows} keyMetric={keyMetric} follows={fields.includes('follows')} />
-      <TimingHeatmap heatmap={heatmap} best={bestTimes} title={t('timing.hereTitle')} note={t('timing.hereSub')} />
+      {/* One row, both panels the same height, so neither leaves blank space
+          under it: when to post, and the formats donut beside it. */}
+      <div className="flex w-full flex-col gap-5 lg:flex-row lg:items-stretch">
+        <TimingHeatmap
+          heatmap={heatmap}
+          best={bestTimes}
+          title={t('timing.hereTitle')}
+          note={t('timing.hereSub')}
+          className="min-w-0 flex-1"
+        />
+        <FormatsPanel
+          rows={rows}
+          keyMetric={keyMetric}
+          follows={fields.includes('follows')}
+          className="w-full lg:w-[380px] lg:shrink-0"
+        />
+      </div>
       <AccountPostsTable
         rows={rows}
         fields={fields}
@@ -158,59 +171,3 @@ export function AccountView({
   )
 }
 
-/**
- * Average per post, by format, for the metric this network is judged by and
- * for follows. A format with no measured post is left out rather than shown
- * at zero.
- */
-function FormatsPanel({
-  rows,
-  keyMetric,
-  follows,
-}: {
-  rows: PerformanceRow[]
-  keyMetric: KeyMetric | null
-  follows: boolean
-}) {
-  const t = useTranslations('analytics.v2.formats')
-  const tFormat = useTranslations('analytics.v2.format')
-  const fmt = useCompact()
-  const label = useMetricLabel()
-
-  const groups = [keyMetric, follows && keyMetric !== 'follows' ? ('follows' as const) : null]
-    .filter((m): m is KeyMetric => Boolean(m))
-    .map((metric) => ({ metric, averages: formatAverages(rows, metric) }))
-    .filter((g) => g.averages.length > 0)
-
-  return (
-    <AnalyticsPanel title={t('title')} note={t('sub')} className="w-full">
-      {groups.length === 0 ? (
-        <p className="px-5 py-8 font-sans text-[13px] leading-[1.5] text-ink-muted">{t('empty')}</p>
-      ) : (
-        <div className="flex flex-col gap-4 px-5 py-[18px]">
-          {groups.map(({ metric, averages }) => {
-            const top = averages[0].average || 1
-            return (
-              <div key={metric} className="flex flex-col gap-[7px]">
-                <span className={METRIC_LABEL}>{label(metric)}</span>
-                {averages.map((a, i) => (
-                  <div key={a.format} className="grid grid-cols-[72px_minmax(0,1fr)_56px_56px] items-center gap-2.5">
-                    <span className="font-sans text-[12.5px] text-ink">{tFormat(a.format)}</span>
-                    <span className="h-2 bg-band">
-                      <span
-                        className={cn('block h-full', i === 0 ? 'bg-flame' : 'bg-[#E9E3D8]')}
-                        style={{ width: `${Math.max((a.average / top) * 100, 2)}%` }}
-                      />
-                    </span>
-                    <span className="text-right font-ibm-plex text-[14px] text-ink tabular-nums">{fmt(a.average, metric)}</span>
-                    <span className="text-right font-mono text-[9.5px] text-ink-muted">{t('posts', { count: a.posts })}</span>
-                  </div>
-                ))}
-              </div>
-            )
-          })}
-        </div>
-      )}
-    </AnalyticsPanel>
-  )
-}
