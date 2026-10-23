@@ -177,7 +177,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'The person typing in the composer is the voice. The bundle exists because on MCP the AI host writes the copy, and Antwork does not generate content.',
       'CLAUDE.md "MCP drafting protocol"; server.py `instructions=` ("The assistant writes the copy")',
     ),
-    mcp: ok('get_post_context'),
+    mcp: okNote('`postContext` (src/lib/posts/post-context.ts), every read in one call through the internal post-context route once CONTEXT_VIA_NEXT is on.', 'get_post_context'),
     api: okNote(
       'Assembled from reads rather than one bundle: GET /api/v1/accounts/{id}?include=recentPosts,bestTimes (the same recent posts as get_post_context, settings, Pinterest boards, `dailyPostCap`), GET /api/v1/workspaces (identity), GET /api/v1/platforms (rules). No `performance.topPosts` ranking; GET /api/v1/analytics/performance has the per-post metrics it ranks.',
       'GET /api/v1/accounts/[accountId]',

@@ -2366,6 +2366,36 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
     return await _with_first_draft_hint(payload, wid, has_active_account=True)
 
 
+# `get_post_context` takes the whole bundle from the Next.js `post-context`
+# route (`src/lib/posts/post-context.ts`): one call instead of the Firestore
+# reads here plus a Next.js hop each for posts, performance, best times and
+# boards. Ships OFF; flip once the route is live on prd.
+CONTEXT_VIA_NEXT = False
+
+
+async def _post_context_via_next(wid: str, *, single_platform: str | None, **selection: Any) -> dict[str, Any]:
+    body = {k: v for k, v in selection.items() if v is not None}
+    try:
+        answer = await asyncio.to_thread(nextjs_client.post_context, wid, actor_id=get_user_id(), **body)
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP get_post_context] route failed: %s", e)
+        return {"error": "Failed to load the drafting context."}
+    except Exception:
+        logger.exception("[MCP get_post_context] failed for workspace %s", wid)
+        return {"error": "Failed to load the drafting context."}
+    result = answer.get("result") or {}
+    if "error" in result:
+        return result
+    if "accounts" not in result:
+        platform = single_platform or (result.get("account") or {}).get("platform") or ""
+        notice = platform_rules.media_first_notice(platform)
+        if notice:
+            result["mediaFirst"] = notice
+    payload = await _stamp_connections(result, wid, has_active_account=True)
+    return await _with_first_draft_hint(payload, wid, has_active_account=True)
+
+
 @mcp.tool(annotations=_annot("Get post-drafting context", read_only=True, open_world=True))
 @requires("read")
 async def get_post_context(
@@ -2406,6 +2436,17 @@ async def get_post_context(
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+
+    if CONTEXT_VIA_NEXT:
+        if account_ids:
+            return await _post_context_via_next(wid, single_platform=None, accountIds=list(account_ids))
+        if platform is not None:
+            err = _validate_platforms([platform])
+            if err:
+                return {"error": err}
+        return await _post_context_via_next(
+            wid, single_platform=platform, platform=platform, accountId=account_id
+        )
 
     if account_ids:
         return await _multi_account_context(wid, account_ids)

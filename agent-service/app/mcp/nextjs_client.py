@@ -501,3 +501,13 @@ def performance_table(
     if platform:
         body["platform"] = platform
     return _call(url, body, timeout=30)
+
+
+def post_context(workspace_id: str, *, actor_id: str, **selection: Any) -> dict[str, Any]:
+    """MCP `get_post_context`'s reads, by Next.js, in one call (`postContext`).
+
+    *selection* is `platform` / `accountId`, or `accountIds`. Answers
+    `{result}`: the bundle, or the error the tool returns as it is.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-context"
+    return _call(url, {"actorId": actor_id, **selection}, timeout=25)

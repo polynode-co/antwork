@@ -1,0 +1,5222 @@
+{
+  "_comment": "MCP get_post_context contract. `externals` are what the platform reads, the performance builder, best times, Pinterest, the daily-cap count and follower summaries answer (mocked on both sides). `route` is the post-context route's answer (POST_CONTEXT_CONTRACT_WRITE=1 jest test/unit/internal-post-context.test.ts); `expected` the tool result through the old Python path (POST_CONTEXT_CONTRACT_WRITE=1 pytest agent-service/tests/mcp/test_post_context_via_next.py).",
+  "now": "2026-10-23T15:00:00Z",
+  "store": {
+    "workspaces": {
+      "ws-1": {
+        "name": "Acme",
+        "website": "https://acme.com",
+        "logoUrl": "",
+        "brandVersion": 3,
+        "members": [
+          "u1"
+        ],
+        "ownerId": "u1",
+        "settings": {
+          "defaultPostingSchedule": {
+            "timezone": "Europe/Madrid",
+            "preferredTimes": [
+              "09:00"
+            ]
+          },
+          "tagOutboundLinks": true
+        }
+      },
+      "ws-2": {
+        "name": "Solo",
+        "members": [
+          "u1"
+        ],
+        "ownerId": "u1"
+      },
+      "ws-3": {
+        "name": "Empty",
+        "members": [
+          "u1"
+        ],
+        "ownerId": "u1"
+      },
+      "ws-4": {
+        "name": "Multi",
+        "members": [
+          "u1"
+        ],
+        "ownerId": "u1"
+      }
+    },
+    "users": {
+      "u1": {
+        "email": "a@x.com"
+      },
+      "u2": {
+        "accountSubscriptionId": "sub_1"
+      }
+    },
+    "social_accounts": {
+      "li-org": {
+        "workspaceId": "ws-1",
+        "platform": "linkedin",
+        "accountName": "Acme Page",
+        "accountHandle": "acme page",
+        "isActive": true,
+        "accountType": "organization",
+        "connectedAt": {
+          "__ts": "2026-09-01T00:00:00Z"
+        }
+      },
+      "ig-1": {
+        "workspaceId": "ws-1",
+        "platform": "instagram",
+        "accountName": "acme.ig",
+        "accountHandle": "acme.ig",
+        "isActive": true,
+        "connectedAt": {
+          "__ts": "2026-09-02T00:00:00Z"
+        }
+      },
+      "x-1": {
+        "workspaceId": "ws-1",
+        "platform": "x",
+        "accountName": "AcmeX",
+        "accountHandle": "acmex",
+        "isActive": true,
+        "connectedAt": {
+          "__ts": "2026-09-03T00:00:00Z"
+        },
+        "tokenHealthStatus": "expiring"
+      },
+      "x-2": {
+        "workspaceId": "ws-1",
+        "platform": "x",
+        "accountName": "AcmeX2",
+        "accountHandle": "acmex2",
+        "isActive": true,
+        "connectedAt": {
+          "__ts": "2026-09-05T00:00:00Z"
+        }
+      },
+      "pin-1": {
+        "workspaceId": "ws-1",
+        "platform": "pinterest",
+        "accountName": "AcmePins",
+        "accountHandle": "acmepins",
+        "isActive": true,
+        "connectedAt": {
+          "__ts": "2026-09-04T00:00:00Z"
+        }
+      },
+      "pin-2": {
+        "workspaceId": "ws-4",
+        "platform": "pinterest",
+        "accountName": "BrokenPins",
+        "accountHandle": "brokenpins",
+        "isActive": true
+      },
+      "li-me": {
+        "workspaceId": "ws-1",
+        "platform": "linkedin",
+        "accountName": "Ann Person",
+        "accountHandle": "ann person",
+        "isActive": true,
+        "connectedAt": {
+          "__ts": "2026-08-01T00:00:00Z"
+        }
+      },
+      "th-1": {
+        "workspaceId": "ws-1",
+        "platform": "threads",
+        "accountName": "acme.threads",
+        "accountHandle": "acme.threads",
+        "isActive": true,
+        "tokenHealthStatus": "needs_reconnection"
+      },
+      "bs-1": {
+        "workspaceId": "ws-1",
+        "platform": "bluesky",
+        "accountName": "acme.bsky",
+        "accountHandle": "acme.bsky",
+        "isActive": true
+      },
+      "fb-off": {
+        "workspaceId": "ws-1",
+        "platform": "facebook",
+        "accountName": "Old page",
+        "accountHandle": "old page",
+        "isActive": false
+      },
+      "solo-tt": {
+        "workspaceId": "ws-2",
+        "platform": "tiktok",
+        "accountName": "solo.tt",
+        "accountHandle": "solo.tt",
+        "isActive": true
+      },
+      "m-yt": {
+        "workspaceId": "ws-4",
+        "platform": "youtube",
+        "accountName": "MultiTube",
+        "accountHandle": "multitube",
+        "isActive": true
+      },
+      "m-li": {
+        "workspaceId": "ws-4",
+        "platform": "linkedin",
+        "accountName": "Multi Page",
+        "accountHandle": "multi page",
+        "isActive": true,
+        "accountType": "organization"
+      },
+      "ghost": {
+        "workspaceId": "ws-9",
+        "platform": "x",
+        "accountName": "Ghost",
+        "accountHandle": "ghost",
+        "isActive": true
+      }
+    },
+    "posts": {
+      "s1": {
+        "workspaceId": "ws-1",
+        "accountId": "li-me",
+        "status": "published",
+        "scheduledFor": {
+          "__ts": "2026-10-20T09:00:00Z"
+        },
+        "platformStatus": {
+          "linkedin": {
+            "status": "success",
+            "postId": "urn:1"
+          }
+        },
+        "content": {
+          "text": "  Personal post one  "
+        },
+        "platformMetrics": {
+          "linkedin": {
+            "metrics": {
+              "likes": 5
+            }
+          }
+        }
+      },
+      "s2": {
+        "workspaceId": "ws-1",
+        "accountId": "li-me",
+        "status": "published",
+        "scheduledFor": {
+          "__ts": "2026-10-18T09:00:00.25Z"
+        },
+        "platformStatus": {
+          "linkedin": {
+            "status": "success",
+            "postId": "urn:2"
+          }
+        },
+        "content": {
+          "text": "Personal post two éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+        }
+      },
+      "s3": {
+        "workspaceId": "ws-1",
+        "accountId": "li-me",
+        "status": "published",
+        "scheduledFor": {
+          "__ts": "2026-10-17T09:00:00Z"
+        },
+        "platformStatus": {
+          "linkedin": {
+            "status": "failed"
+          }
+        },
+        "content": {
+          "text": "failed one"
+        }
+      },
+      "s4": {
+        "workspaceId": "ws-1",
+        "accountId": "li-me",
+        "status": "published",
+        "scheduledFor": {
+          "__ts": "2026-10-16T09:00:00Z"
+        },
+        "platformStatus": {
+          "linkedin": {
+            "status": "success",
+            "postId": "urn:4"
+          }
+        },
+        "content": {
+          "text": "   "
+        }
+      },
+      "s5": {
+        "workspaceId": "ws-1",
+        "accountId": "li-me",
+        "status": "published",
+        "scheduledFor": {
+          "__ts": "2026-10-15T09:00:00Z"
+        },
+        "deletedAt": {
+          "__ts": "2026-10-16T00:00:00Z"
+        },
+        "platformStatus": {
+          "linkedin": {
+            "status": "success",
+            "postId": "urn:5"
+          }
+        },
+        "content": {
+          "text": "deleted"
+        }
+      }
+    }
+  },
+  "externals": {
+    "platformPosts": {
+      "li-org": [
+        {
+          "id": "li-0",
+          "text": "Org update 0",
+          "publishedAt": "2026-10-20T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/0"
+        },
+        {
+          "id": "li-1",
+          "text": "Org update 1",
+          "publishedAt": "2026-10-19T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 1
+          },
+          "mediaType": "text",
+          "permalink": "https://x/1"
+        },
+        {
+          "id": "li-2",
+          "text": "Org update 2",
+          "publishedAt": "2026-10-18T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/2"
+        },
+        {
+          "id": "li-3",
+          "text": "Org update 3",
+          "publishedAt": "2026-10-17T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 3
+          },
+          "mediaType": "text",
+          "permalink": "https://x/3"
+        },
+        {
+          "id": "li-4",
+          "text": "Org update 4",
+          "publishedAt": "2026-10-16T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/4"
+        },
+        {
+          "id": "li-5",
+          "text": "Org update 5",
+          "publishedAt": "2026-10-15T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 5
+          },
+          "mediaType": "text",
+          "permalink": "https://x/5"
+        },
+        {
+          "id": "li-6",
+          "text": "Org update 6",
+          "publishedAt": "2026-10-14T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/6"
+        },
+        {
+          "id": "li-7",
+          "text": "Org update 7",
+          "publishedAt": "2026-10-13T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 7
+          },
+          "mediaType": "text",
+          "permalink": "https://x/7"
+        },
+        {
+          "id": "li-8",
+          "text": "Org update 8",
+          "publishedAt": "2026-10-12T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/8"
+        },
+        {
+          "id": "li-9",
+          "text": "Org update 9",
+          "publishedAt": "2026-10-11T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 9
+          },
+          "mediaType": "text",
+          "permalink": "https://x/9"
+        },
+        {
+          "id": "li-10",
+          "text": "Org update 10",
+          "publishedAt": "2026-10-10T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/10"
+        },
+        {
+          "id": "li-11",
+          "text": "Org update 11",
+          "publishedAt": "2026-10-09T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 11
+          },
+          "mediaType": "text",
+          "permalink": "https://x/11"
+        },
+        {
+          "id": "li-12",
+          "text": "Org update 12",
+          "publishedAt": "2026-10-08T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/12"
+        },
+        {
+          "id": "li-13",
+          "text": "Org update 13",
+          "publishedAt": "2026-10-07T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 13
+          },
+          "mediaType": "text",
+          "permalink": "https://x/13"
+        },
+        {
+          "id": "li-14",
+          "text": "Org update 14",
+          "publishedAt": "2026-10-06T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/14"
+        },
+        {
+          "id": "li-15",
+          "text": "Org update 15",
+          "publishedAt": "2026-10-05T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 15
+          },
+          "mediaType": "text",
+          "permalink": "https://x/15"
+        },
+        {
+          "id": "li-16",
+          "text": "Org update 16",
+          "publishedAt": "2026-10-04T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/16"
+        },
+        {
+          "id": "li-17",
+          "text": "Org update 17",
+          "publishedAt": "2026-10-03T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 17
+          },
+          "mediaType": "text",
+          "permalink": "https://x/17"
+        },
+        {
+          "id": "li-18",
+          "text": "Org update 18",
+          "publishedAt": "2026-10-02T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/18"
+        },
+        {
+          "id": "li-19",
+          "text": "Org update 19",
+          "publishedAt": "2026-10-01T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 19
+          },
+          "mediaType": "text",
+          "permalink": "https://x/19"
+        }
+      ],
+      "ig-1": [
+        {
+          "id": "ig-0",
+          "text": "Reel caption 0",
+          "publishedAt": "2026-10-20T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/0"
+        },
+        {
+          "id": "ig-1",
+          "text": "Reel caption 1",
+          "publishedAt": "2026-10-19T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 1
+          },
+          "mediaType": "text",
+          "permalink": "https://x/1"
+        },
+        {
+          "id": "ig-2",
+          "text": "Reel caption 2",
+          "publishedAt": "2026-10-18T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/2"
+        }
+      ],
+      "x-1": [
+        {
+          "id": "x-0",
+          "text": "Tweet 0",
+          "publishedAt": "2026-10-20T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/0"
+        },
+        {
+          "id": "x-1",
+          "text": "Tweet 1",
+          "publishedAt": "2026-10-19T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 1
+          },
+          "mediaType": "text",
+          "permalink": "https://x/1"
+        },
+        {
+          "id": "x-2",
+          "text": "Tweet 2",
+          "publishedAt": "2026-10-18T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/2"
+        },
+        {
+          "id": "x-3",
+          "text": "Tweet 3",
+          "publishedAt": "2026-10-17T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 3
+          },
+          "mediaType": "text",
+          "permalink": "https://x/3"
+        },
+        {
+          "id": "x-4",
+          "text": "Tweet 4",
+          "publishedAt": "2026-10-16T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/4"
+        },
+        {
+          "id": "x-5",
+          "text": "Tweet 5",
+          "publishedAt": "2026-10-15T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 5
+          },
+          "mediaType": "text",
+          "permalink": "https://x/5"
+        },
+        {
+          "id": "x-6",
+          "text": "Tweet 6",
+          "publishedAt": "2026-10-14T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/6"
+        },
+        {
+          "id": "x-7",
+          "text": "Tweet 7",
+          "publishedAt": "2026-10-13T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 7
+          },
+          "mediaType": "text",
+          "permalink": "https://x/7"
+        },
+        {
+          "id": "x-8",
+          "text": "Tweet 8",
+          "publishedAt": "2026-10-12T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/8"
+        },
+        {
+          "id": "x-9",
+          "text": "Tweet 9",
+          "publishedAt": "2026-10-11T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 9
+          },
+          "mediaType": "text",
+          "permalink": "https://x/9"
+        },
+        {
+          "id": "x-10",
+          "text": "Tweet 10",
+          "publishedAt": "2026-10-10T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/10"
+        },
+        {
+          "id": "x-11",
+          "text": "Tweet 11",
+          "publishedAt": "2026-10-09T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 11
+          },
+          "mediaType": "text",
+          "permalink": "https://x/11"
+        },
+        {
+          "id": "x-12",
+          "text": "Tweet 12",
+          "publishedAt": "2026-10-08T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/12"
+        },
+        {
+          "id": "x-13",
+          "text": "Tweet 13",
+          "publishedAt": "2026-10-07T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 13
+          },
+          "mediaType": "text",
+          "permalink": "https://x/13"
+        },
+        {
+          "id": "x-14",
+          "text": "Tweet 14",
+          "publishedAt": "2026-10-06T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/14"
+        },
+        {
+          "id": "x-15",
+          "text": "Tweet 15",
+          "publishedAt": "2026-10-05T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 15
+          },
+          "mediaType": "text",
+          "permalink": "https://x/15"
+        },
+        {
+          "id": "x-16",
+          "text": "Tweet 16",
+          "publishedAt": "2026-10-04T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/16"
+        },
+        {
+          "id": "x-17",
+          "text": "Tweet 17",
+          "publishedAt": "2026-10-03T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 17
+          },
+          "mediaType": "text",
+          "permalink": "https://x/17"
+        },
+        {
+          "id": "x-18",
+          "text": "Tweet 18",
+          "publishedAt": "2026-10-02T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/18"
+        },
+        {
+          "id": "x-19",
+          "text": "Tweet 19",
+          "publishedAt": "2026-10-01T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 19
+          },
+          "mediaType": "text",
+          "permalink": "https://x/19"
+        }
+      ],
+      "x-2": [
+        {
+          "id": "x2-0",
+          "text": "Tweet two 0",
+          "publishedAt": "2026-10-20T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/0"
+        },
+        {
+          "id": "x2-1",
+          "text": "Tweet two 1",
+          "publishedAt": "2026-10-19T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 1
+          },
+          "mediaType": "text",
+          "permalink": "https://x/1"
+        },
+        {
+          "id": "x2-2",
+          "text": "Tweet two 2",
+          "publishedAt": "2026-10-18T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/2"
+        },
+        {
+          "id": "x2-3",
+          "text": "Tweet two 3",
+          "publishedAt": "2026-10-17T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 3
+          },
+          "mediaType": "text",
+          "permalink": "https://x/3"
+        },
+        {
+          "id": "x2-4",
+          "text": "Tweet two 4",
+          "publishedAt": "2026-10-16T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/4"
+        },
+        {
+          "id": "x2-5",
+          "text": "Tweet two 5",
+          "publishedAt": "2026-10-15T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 5
+          },
+          "mediaType": "text",
+          "permalink": "https://x/5"
+        },
+        {
+          "id": "x2-6",
+          "text": "Tweet two 6",
+          "publishedAt": "2026-10-14T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/6"
+        },
+        {
+          "id": "x2-7",
+          "text": "Tweet two 7",
+          "publishedAt": "2026-10-13T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 7
+          },
+          "mediaType": "text",
+          "permalink": "https://x/7"
+        },
+        {
+          "id": "x2-8",
+          "text": "Tweet two 8",
+          "publishedAt": "2026-10-12T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/8"
+        },
+        {
+          "id": "x2-9",
+          "text": "Tweet two 9",
+          "publishedAt": "2026-10-11T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 9
+          },
+          "mediaType": "text",
+          "permalink": "https://x/9"
+        },
+        {
+          "id": "x2-10",
+          "text": "Tweet two 10",
+          "publishedAt": "2026-10-10T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/10"
+        },
+        {
+          "id": "x2-11",
+          "text": "Tweet two 11",
+          "publishedAt": "2026-10-09T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 11
+          },
+          "mediaType": "text",
+          "permalink": "https://x/11"
+        },
+        {
+          "id": "x2-12",
+          "text": "Tweet two 12",
+          "publishedAt": "2026-10-08T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/12"
+        },
+        {
+          "id": "x2-13",
+          "text": "Tweet two 13",
+          "publishedAt": "2026-10-07T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 13
+          },
+          "mediaType": "text",
+          "permalink": "https://x/13"
+        },
+        {
+          "id": "x2-14",
+          "text": "Tweet two 14",
+          "publishedAt": "2026-10-06T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/14"
+        },
+        {
+          "id": "x2-15",
+          "text": "Tweet two 15",
+          "publishedAt": "2026-10-05T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 15
+          },
+          "mediaType": "text",
+          "permalink": "https://x/15"
+        },
+        {
+          "id": "x2-16",
+          "text": "Tweet two 16",
+          "publishedAt": "2026-10-04T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/16"
+        },
+        {
+          "id": "x2-17",
+          "text": "Tweet two 17",
+          "publishedAt": "2026-10-03T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 17
+          },
+          "mediaType": "text",
+          "permalink": "https://x/17"
+        },
+        {
+          "id": "x2-18",
+          "text": "Tweet two 18",
+          "publishedAt": "2026-10-02T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/18"
+        },
+        {
+          "id": "x2-19",
+          "text": "Tweet two 19",
+          "publishedAt": "2026-10-01T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 19
+          },
+          "mediaType": "text",
+          "permalink": "https://x/19"
+        }
+      ],
+      "pin-1": [],
+      "bs-1": "fail",
+      "solo-tt": [
+        {
+          "id": "tt-0",
+          "text": "Clip 0",
+          "publishedAt": "2026-10-20T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/0"
+        },
+        {
+          "id": "tt-1",
+          "text": "Clip 1",
+          "publishedAt": "2026-10-19T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 1
+          },
+          "mediaType": "text",
+          "permalink": "https://x/1"
+        },
+        {
+          "id": "tt-2",
+          "text": "Clip 2",
+          "publishedAt": "2026-10-18T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/2"
+        },
+        {
+          "id": "tt-3",
+          "text": "Clip 3",
+          "publishedAt": "2026-10-17T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 3
+          },
+          "mediaType": "text",
+          "permalink": "https://x/3"
+        },
+        {
+          "id": "tt-4",
+          "text": "Clip 4",
+          "publishedAt": "2026-10-16T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/4"
+        },
+        {
+          "id": "tt-5",
+          "text": "Clip 5",
+          "publishedAt": "2026-10-15T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 5
+          },
+          "mediaType": "text",
+          "permalink": "https://x/5"
+        },
+        {
+          "id": "tt-6",
+          "text": "Clip 6",
+          "publishedAt": "2026-10-14T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/6"
+        },
+        {
+          "id": "tt-7",
+          "text": "Clip 7",
+          "publishedAt": "2026-10-13T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 7
+          },
+          "mediaType": "text",
+          "permalink": "https://x/7"
+        },
+        {
+          "id": "tt-8",
+          "text": "Clip 8",
+          "publishedAt": "2026-10-12T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/8"
+        },
+        {
+          "id": "tt-9",
+          "text": "Clip 9",
+          "publishedAt": "2026-10-11T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 9
+          },
+          "mediaType": "text",
+          "permalink": "https://x/9"
+        },
+        {
+          "id": "tt-10",
+          "text": "Clip 10",
+          "publishedAt": "2026-10-10T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/10"
+        },
+        {
+          "id": "tt-11",
+          "text": "Clip 11",
+          "publishedAt": "2026-10-09T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 11
+          },
+          "mediaType": "text",
+          "permalink": "https://x/11"
+        },
+        {
+          "id": "tt-12",
+          "text": "Clip 12",
+          "publishedAt": "2026-10-08T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/12"
+        },
+        {
+          "id": "tt-13",
+          "text": "Clip 13",
+          "publishedAt": "2026-10-07T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 13
+          },
+          "mediaType": "text",
+          "permalink": "https://x/13"
+        },
+        {
+          "id": "tt-14",
+          "text": "Clip 14",
+          "publishedAt": "2026-10-06T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/14"
+        },
+        {
+          "id": "tt-15",
+          "text": "Clip 15",
+          "publishedAt": "2026-10-05T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 15
+          },
+          "mediaType": "text",
+          "permalink": "https://x/15"
+        },
+        {
+          "id": "tt-16",
+          "text": "Clip 16",
+          "publishedAt": "2026-10-04T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/16"
+        },
+        {
+          "id": "tt-17",
+          "text": "Clip 17",
+          "publishedAt": "2026-10-03T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 17
+          },
+          "mediaType": "text",
+          "permalink": "https://x/17"
+        },
+        {
+          "id": "tt-18",
+          "text": "Clip 18",
+          "publishedAt": "2026-10-02T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/18"
+        },
+        {
+          "id": "tt-19",
+          "text": "Clip 19",
+          "publishedAt": "2026-10-01T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 19
+          },
+          "mediaType": "text",
+          "permalink": "https://x/19"
+        }
+      ],
+      "m-yt": [
+        {
+          "id": "yt-0",
+          "text": "Video 0",
+          "publishedAt": "2026-10-20T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/0"
+        },
+        {
+          "id": "yt-1",
+          "text": "Video 1",
+          "publishedAt": "2026-10-19T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 1
+          },
+          "mediaType": "text",
+          "permalink": "https://x/1"
+        },
+        {
+          "id": "yt-2",
+          "text": "Video 2",
+          "publishedAt": "2026-10-18T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/2"
+        },
+        {
+          "id": "yt-3",
+          "text": "Video 3",
+          "publishedAt": "2026-10-17T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 3
+          },
+          "mediaType": "text",
+          "permalink": "https://x/3"
+        },
+        {
+          "id": "yt-4",
+          "text": "Video 4",
+          "publishedAt": "2026-10-16T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/4"
+        },
+        {
+          "id": "yt-5",
+          "text": "Video 5",
+          "publishedAt": "2026-10-15T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 5
+          },
+          "mediaType": "text",
+          "permalink": "https://x/5"
+        },
+        {
+          "id": "yt-6",
+          "text": "Video 6",
+          "publishedAt": "2026-10-14T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/6"
+        },
+        {
+          "id": "yt-7",
+          "text": "Video 7",
+          "publishedAt": "2026-10-13T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 7
+          },
+          "mediaType": "text",
+          "permalink": "https://x/7"
+        },
+        {
+          "id": "yt-8",
+          "text": "Video 8",
+          "publishedAt": "2026-10-12T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/8"
+        },
+        {
+          "id": "yt-9",
+          "text": "Video 9",
+          "publishedAt": "2026-10-11T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 9
+          },
+          "mediaType": "text",
+          "permalink": "https://x/9"
+        },
+        {
+          "id": "yt-10",
+          "text": "Video 10",
+          "publishedAt": "2026-10-10T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/10"
+        },
+        {
+          "id": "yt-11",
+          "text": "Video 11",
+          "publishedAt": "2026-10-09T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 11
+          },
+          "mediaType": "text",
+          "permalink": "https://x/11"
+        },
+        {
+          "id": "yt-12",
+          "text": "Video 12",
+          "publishedAt": "2026-10-08T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/12"
+        },
+        {
+          "id": "yt-13",
+          "text": "Video 13",
+          "publishedAt": "2026-10-07T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 13
+          },
+          "mediaType": "text",
+          "permalink": "https://x/13"
+        },
+        {
+          "id": "yt-14",
+          "text": "Video 14",
+          "publishedAt": "2026-10-06T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/14"
+        },
+        {
+          "id": "yt-15",
+          "text": "Video 15",
+          "publishedAt": "2026-10-05T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 15
+          },
+          "mediaType": "text",
+          "permalink": "https://x/15"
+        },
+        {
+          "id": "yt-16",
+          "text": "Video 16",
+          "publishedAt": "2026-10-04T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/16"
+        },
+        {
+          "id": "yt-17",
+          "text": "Video 17",
+          "publishedAt": "2026-10-03T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 17
+          },
+          "mediaType": "text",
+          "permalink": "https://x/17"
+        },
+        {
+          "id": "yt-18",
+          "text": "Video 18",
+          "publishedAt": "2026-10-02T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/18"
+        },
+        {
+          "id": "yt-19",
+          "text": "Video 19",
+          "publishedAt": "2026-10-01T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 19
+          },
+          "mediaType": "text",
+          "permalink": "https://x/19"
+        }
+      ],
+      "m-li": [
+        {
+          "id": "mli-0",
+          "text": "Multi update 0",
+          "publishedAt": "2026-10-20T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/0"
+        },
+        {
+          "id": "mli-1",
+          "text": "Multi update 1",
+          "publishedAt": "2026-10-19T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 1
+          },
+          "mediaType": "text",
+          "permalink": "https://x/1"
+        },
+        {
+          "id": "mli-2",
+          "text": "Multi update 2",
+          "publishedAt": "2026-10-18T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/2"
+        },
+        {
+          "id": "mli-3",
+          "text": "Multi update 3",
+          "publishedAt": "2026-10-17T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 3
+          },
+          "mediaType": "text",
+          "permalink": "https://x/3"
+        },
+        {
+          "id": "mli-4",
+          "text": "Multi update 4",
+          "publishedAt": "2026-10-16T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/4"
+        },
+        {
+          "id": "mli-5",
+          "text": "Multi update 5",
+          "publishedAt": "2026-10-15T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 5
+          },
+          "mediaType": "text",
+          "permalink": "https://x/5"
+        },
+        {
+          "id": "mli-6",
+          "text": "Multi update 6",
+          "publishedAt": "2026-10-14T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/6"
+        },
+        {
+          "id": "mli-7",
+          "text": "Multi update 7",
+          "publishedAt": "2026-10-13T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 7
+          },
+          "mediaType": "text",
+          "permalink": "https://x/7"
+        },
+        {
+          "id": "mli-8",
+          "text": "Multi update 8",
+          "publishedAt": "2026-10-12T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/8"
+        },
+        {
+          "id": "mli-9",
+          "text": "Multi update 9",
+          "publishedAt": "2026-10-11T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 9
+          },
+          "mediaType": "text",
+          "permalink": "https://x/9"
+        },
+        {
+          "id": "mli-10",
+          "text": "Multi update 10",
+          "publishedAt": "2026-10-10T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/10"
+        },
+        {
+          "id": "mli-11",
+          "text": "Multi update 11",
+          "publishedAt": "2026-10-09T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 11
+          },
+          "mediaType": "text",
+          "permalink": "https://x/11"
+        },
+        {
+          "id": "mli-12",
+          "text": "Multi update 12",
+          "publishedAt": "2026-10-08T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/12"
+        },
+        {
+          "id": "mli-13",
+          "text": "Multi update 13",
+          "publishedAt": "2026-10-07T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 13
+          },
+          "mediaType": "text",
+          "permalink": "https://x/13"
+        },
+        {
+          "id": "mli-14",
+          "text": "Multi update 14",
+          "publishedAt": "2026-10-06T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/14"
+        },
+        {
+          "id": "mli-15",
+          "text": "Multi update 15",
+          "publishedAt": "2026-10-05T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 15
+          },
+          "mediaType": "text",
+          "permalink": "https://x/15"
+        },
+        {
+          "id": "mli-16",
+          "text": "Multi update 16",
+          "publishedAt": "2026-10-04T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/16"
+        },
+        {
+          "id": "mli-17",
+          "text": "Multi update 17",
+          "publishedAt": "2026-10-03T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 17
+          },
+          "mediaType": "text",
+          "permalink": "https://x/17"
+        },
+        {
+          "id": "mli-18",
+          "text": "Multi update 18",
+          "publishedAt": "2026-10-02T10:00:00.000Z",
+          "engagementMetrics": null,
+          "mediaType": "text",
+          "permalink": "https://x/18"
+        },
+        {
+          "id": "mli-19",
+          "text": "Multi update 19",
+          "publishedAt": "2026-10-01T10:00:00.000Z",
+          "engagementMetrics": {
+            "likes": 19
+          },
+          "mediaType": "text",
+          "permalink": "https://x/19"
+        }
+      ]
+    },
+    "bestTimes": {
+      "li-org": {
+        "platform": "linkedin",
+        "timezone": "Europe/Madrid",
+        "basedOnPosts": 12,
+        "basis": "yours",
+        "hours": [],
+        "days": [],
+        "top": [
+          {
+            "day": 1,
+            "hour": 9,
+            "score": 1,
+            "basis": "yours"
+          },
+          {
+            "day": 3,
+            "hour": 17,
+            "score": 0.5,
+            "basis": "antwork"
+          },
+          {
+            "day": 9,
+            "hour": 1,
+            "score": 0
+          }
+        ]
+      },
+      "ig-1": {
+        "platform": "instagram",
+        "timezone": "",
+        "basedOnPosts": 0,
+        "basis": "common",
+        "hours": [],
+        "days": [],
+        "top": [
+          {
+            "day": 6,
+            "hour": 20,
+            "score": 1,
+            "basis": "common"
+          }
+        ]
+      }
+    },
+    "boards": {
+      "pin-1": [
+        {
+          "id": "b1",
+          "name": "Recipes",
+          "description": "x"
+        },
+        {
+          "id": "b2",
+          "description": "y"
+        },
+        {
+          "name": "no id"
+        }
+      ],
+      "pin-2": {
+        "error": true,
+        "reconnect": true
+      }
+    },
+    "counts": {
+      "li-org": 2,
+      "ig-1": null,
+      "x-1": 40,
+      "pin-1": 0
+    },
+    "followers": {
+      "li-org": {
+        "count": 130,
+        "asOf": "2026-10-22",
+        "change": 30,
+        "changeSince": "2026-09-25"
+      },
+      "ig-1": {
+        "count": null,
+        "state": "awaiting_permission"
+      }
+    },
+    "report": {
+      "workspaceId": "ws-1",
+      "window": {
+        "from": "2026-07-26",
+        "to": "2026-10-23"
+      },
+      "platforms": [],
+      "accounts": [],
+      "rows": [
+        {
+          "postId": "r1",
+          "accountId": "li-org",
+          "platform": "linkedin",
+          "text": "Top post r1 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+          "publishedAt": "2026-10-01T00:00:00.000Z",
+          "metrics": {
+            "likes": {
+              "state": "measured",
+              "value": 10
+            },
+            "impressions": {
+              "state": "measured",
+              "value": 100,
+              "basis": "impressions"
+            }
+          },
+          "engagement": 10,
+          "degraded": []
+        },
+        {
+          "postId": "r2",
+          "accountId": "li-org",
+          "platform": "linkedin",
+          "text": "Top post r2 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+          "publishedAt": "2026-10-01T00:00:00.000Z",
+          "metrics": {
+            "likes": {
+              "state": "measured",
+              "value": 30
+            },
+            "impressions": {
+              "state": "measured",
+              "value": 50,
+              "basis": "impressions"
+            }
+          },
+          "engagement": 30,
+          "degraded": []
+        },
+        {
+          "postId": "r3",
+          "accountId": "li-org",
+          "platform": "linkedin",
+          "text": "Top post r3 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+          "publishedAt": "2026-10-01T00:00:00.000Z",
+          "metrics": {
+            "likes": {
+              "state": "measured",
+              "value": 30
+            }
+          },
+          "engagement": 30,
+          "degraded": []
+        },
+        {
+          "postId": "r4",
+          "accountId": "ig-1",
+          "platform": "instagram",
+          "text": "Top post r4 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+          "publishedAt": "2026-10-01T00:00:00.000Z",
+          "metrics": {
+            "likes": {
+              "state": "measured",
+              "value": 1
+            },
+            "saves": {
+              "state": "measured",
+              "value": 9
+            }
+          },
+          "engagement": 1,
+          "degraded": []
+        },
+        {
+          "postId": "r5",
+          "accountId": "ig-1",
+          "platform": "instagram",
+          "text": "Top post r5 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+          "publishedAt": "2026-10-01T00:00:00.000Z",
+          "metrics": {
+            "likes": {
+              "state": "measured",
+              "value": 2
+            },
+            "saves": {
+              "state": "measured",
+              "value": 12
+            }
+          },
+          "engagement": 2,
+          "degraded": []
+        },
+        {
+          "postId": "r6",
+          "accountId": "ig-1",
+          "platform": "instagram",
+          "text": "Top post r6 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+          "publishedAt": "2026-10-01T00:00:00.000Z",
+          "metrics": {
+            "likes": {
+              "state": "measured",
+              "value": 3
+            }
+          },
+          "engagement": 3,
+          "degraded": []
+        },
+        {
+          "postId": "r7",
+          "accountId": "m-yt",
+          "platform": "youtube",
+          "text": "Top post r7 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+          "publishedAt": "2026-10-01T00:00:00.000Z",
+          "metrics": {
+            "likes": {
+              "state": "measured",
+              "value": 4
+            }
+          },
+          "engagement": 4,
+          "degraded": []
+        },
+        {
+          "postId": "r8",
+          "accountId": "x-1",
+          "platform": "x",
+          "text": "Top post r8 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+          "publishedAt": "2026-10-01T00:00:00.000Z",
+          "metrics": {},
+          "engagement": null,
+          "degraded": []
+        },
+        {
+          "postId": "r9",
+          "accountId": "bs-1",
+          "platform": "bluesky",
+          "text": "Top post r9 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+          "publishedAt": "2026-10-01T00:00:00.000Z",
+          "metrics": {
+            "likes": {
+              "state": "measured",
+              "value": 2
+            }
+          },
+          "engagement": 2,
+          "degraded": [],
+          "avgWatchTimeSeconds": null
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "linkedin page by platform? ambiguous with the personal profile",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "platform": "linkedin"
+      },
+      "request": {
+        "platform": "linkedin"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "error": "account_ambiguous",
+            "message": "This workspace has 2 active linkedin accounts. Ask the user which one before drafting — do NOT guess. Then retry with that account's id as `account_id`.",
+            "ambiguousAccounts": [
+              {
+                "accountId": "li-org",
+                "accountName": "Acme Page",
+                "accountHandle": "acme page",
+                "accountType": "organization"
+              },
+              {
+                "accountId": "li-me",
+                "accountName": "Ann Person",
+                "accountHandle": "ann person",
+                "accountType": "personal"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "error": "account_ambiguous",
+        "message": "This workspace has 2 active linkedin accounts. Ask the user which one before drafting — do NOT guess. Then retry with that account's id as `account_id`.",
+        "ambiguousAccounts": [
+          {
+            "accountId": "li-org",
+            "accountName": "Acme Page",
+            "accountHandle": "acme page",
+            "accountType": "organization"
+          },
+          {
+            "accountId": "li-me",
+            "accountName": "Ann Person",
+            "accountHandle": "ann person",
+            "accountType": "personal"
+          }
+        ]
+      }
+    },
+    {
+      "name": "linkedin page by id",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_id": "li-org"
+      },
+      "request": {
+        "accountId": "li-org"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "account": {
+              "platform": "linkedin",
+              "accountId": "li-org",
+              "accountName": "Acme Page",
+              "accountHandle": "acme page",
+              "tokenHealthStatus": "healthy",
+              "dailyPostCap": {
+                "limit": 25,
+                "windowHours": 24,
+                "tier": "free",
+                "publishedLast24h": 2,
+                "remaining": 23
+              }
+            },
+            "recentPosts": [
+              {
+                "text": "Org update 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Org update 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 3",
+                "publishedAt": "2026-10-17T10:00:00.000Z",
+                "metrics": {
+                  "likes": 3
+                }
+              },
+              {
+                "text": "Org update 4",
+                "publishedAt": "2026-10-16T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 5",
+                "publishedAt": "2026-10-15T10:00:00.000Z",
+                "metrics": {
+                  "likes": 5
+                }
+              },
+              {
+                "text": "Org update 6",
+                "publishedAt": "2026-10-14T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 7",
+                "publishedAt": "2026-10-13T10:00:00.000Z",
+                "metrics": {
+                  "likes": 7
+                }
+              },
+              {
+                "text": "Org update 8",
+                "publishedAt": "2026-10-12T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 9",
+                "publishedAt": "2026-10-11T10:00:00.000Z",
+                "metrics": {
+                  "likes": 9
+                }
+              },
+              {
+                "text": "Org update 10",
+                "publishedAt": "2026-10-10T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 11",
+                "publishedAt": "2026-10-09T10:00:00.000Z",
+                "metrics": {
+                  "likes": 11
+                }
+              },
+              {
+                "text": "Org update 12",
+                "publishedAt": "2026-10-08T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 13",
+                "publishedAt": "2026-10-07T10:00:00.000Z",
+                "metrics": {
+                  "likes": 13
+                }
+              },
+              {
+                "text": "Org update 14",
+                "publishedAt": "2026-10-06T10:00:00.000Z",
+                "metrics": {}
+              }
+            ],
+            "performance": {
+              "followers": {
+                "count": 130,
+                "asOf": "2026-10-22",
+                "change": 30,
+                "changeSince": "2026-09-25"
+              },
+              "rankedBy": "engagement",
+              "topPosts": [
+                {
+                  "postId": "r2",
+                  "text": "Top post r2 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 30,
+                    "impressions": 50,
+                    "engagement": 30,
+                    "reachBasis": "impressions"
+                  }
+                },
+                {
+                  "postId": "r3",
+                  "text": "Top post r3 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 30,
+                    "engagement": 30
+                  }
+                },
+                {
+                  "postId": "r1",
+                  "text": "Top post r1 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 10,
+                    "impressions": 100,
+                    "engagement": 10,
+                    "reachBasis": "impressions"
+                  }
+                }
+              ],
+              "postsCompared": 3,
+              "windowDays": 90
+            },
+            "bestTimes": {
+              "timezone": "Europe/Madrid",
+              "basedOnPosts": 12,
+              "windows": [
+                {
+                  "day": "Tuesday",
+                  "time": "09:00",
+                  "basis": "yours"
+                },
+                {
+                  "day": "Thursday",
+                  "time": "17:00",
+                  "basis": "antwork"
+                }
+              ],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "account": {
+          "platform": "linkedin",
+          "accountId": "li-org",
+          "accountName": "Acme Page",
+          "accountHandle": "acme page",
+          "tokenHealthStatus": "healthy",
+          "dailyPostCap": {
+            "limit": 25,
+            "windowHours": 24,
+            "tier": "free",
+            "publishedLast24h": 2,
+            "remaining": 23
+          }
+        },
+        "recentPosts": [
+          {
+            "text": "Org update 0",
+            "publishedAt": "2026-10-20T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Org update 1",
+            "publishedAt": "2026-10-19T10:00:00.000Z",
+            "metrics": {
+              "likes": 1
+            }
+          },
+          {
+            "text": "Org update 2",
+            "publishedAt": "2026-10-18T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Org update 3",
+            "publishedAt": "2026-10-17T10:00:00.000Z",
+            "metrics": {
+              "likes": 3
+            }
+          },
+          {
+            "text": "Org update 4",
+            "publishedAt": "2026-10-16T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Org update 5",
+            "publishedAt": "2026-10-15T10:00:00.000Z",
+            "metrics": {
+              "likes": 5
+            }
+          },
+          {
+            "text": "Org update 6",
+            "publishedAt": "2026-10-14T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Org update 7",
+            "publishedAt": "2026-10-13T10:00:00.000Z",
+            "metrics": {
+              "likes": 7
+            }
+          },
+          {
+            "text": "Org update 8",
+            "publishedAt": "2026-10-12T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Org update 9",
+            "publishedAt": "2026-10-11T10:00:00.000Z",
+            "metrics": {
+              "likes": 9
+            }
+          },
+          {
+            "text": "Org update 10",
+            "publishedAt": "2026-10-10T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Org update 11",
+            "publishedAt": "2026-10-09T10:00:00.000Z",
+            "metrics": {
+              "likes": 11
+            }
+          },
+          {
+            "text": "Org update 12",
+            "publishedAt": "2026-10-08T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Org update 13",
+            "publishedAt": "2026-10-07T10:00:00.000Z",
+            "metrics": {
+              "likes": 13
+            }
+          },
+          {
+            "text": "Org update 14",
+            "publishedAt": "2026-10-06T10:00:00.000Z",
+            "metrics": {}
+          }
+        ],
+        "performance": {
+          "followers": {
+            "count": 130,
+            "asOf": "2026-10-22",
+            "change": 30,
+            "changeSince": "2026-09-25"
+          },
+          "rankedBy": "engagement",
+          "topPosts": [
+            {
+              "postId": "r2",
+              "text": "Top post r2 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+              "publishedAt": "2026-10-01T00:00:00.000Z",
+              "metrics": {
+                "likes": 30,
+                "impressions": 50,
+                "engagement": 30,
+                "reachBasis": "impressions"
+              }
+            },
+            {
+              "postId": "r3",
+              "text": "Top post r3 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+              "publishedAt": "2026-10-01T00:00:00.000Z",
+              "metrics": {
+                "likes": 30,
+                "engagement": 30
+              }
+            },
+            {
+              "postId": "r1",
+              "text": "Top post r1 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+              "publishedAt": "2026-10-01T00:00:00.000Z",
+              "metrics": {
+                "likes": 10,
+                "impressions": 100,
+                "engagement": 10,
+                "reachBasis": "impressions"
+              }
+            }
+          ],
+          "postsCompared": 3,
+          "windowDays": 90
+        },
+        "bestTimes": {
+          "timezone": "Europe/Madrid",
+          "basedOnPosts": 12,
+          "windows": [
+            {
+              "day": "Tuesday",
+              "time": "09:00",
+              "basis": "yours"
+            },
+            {
+              "day": "Thursday",
+              "time": "17:00",
+              "basis": "antwork"
+            }
+          ],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        }
+      }
+    },
+    {
+      "name": "instagram by platform and id",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "platform": "instagram",
+        "account_id": "ig-1"
+      },
+      "request": {
+        "platform": "instagram",
+        "accountId": "ig-1"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "account": {
+              "platform": "instagram",
+              "accountId": "ig-1",
+              "accountName": "acme.ig",
+              "accountHandle": "acme.ig",
+              "tokenHealthStatus": "healthy",
+              "dailyPostCap": {
+                "limit": 50,
+                "windowHours": 24,
+                "tier": "free"
+              }
+            },
+            "recentPosts": [
+              {
+                "text": "Reel caption 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Reel caption 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Reel caption 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              }
+            ],
+            "performance": {
+              "followers": {
+                "count": null,
+                "state": "awaiting_permission"
+              },
+              "rankedBy": "saves",
+              "topPosts": [
+                {
+                  "postId": "r5",
+                  "text": "Top post r5 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 2,
+                    "saves": 12,
+                    "engagement": 2
+                  }
+                },
+                {
+                  "postId": "r4",
+                  "text": "Top post r4 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 1,
+                    "saves": 9,
+                    "engagement": 1
+                  }
+                }
+              ],
+              "postsCompared": 2,
+              "windowDays": 90
+            },
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [
+                {
+                  "day": "Sunday",
+                  "time": "20:00",
+                  "basis": "common"
+                }
+              ],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "account": {
+          "platform": "instagram",
+          "accountId": "ig-1",
+          "accountName": "acme.ig",
+          "accountHandle": "acme.ig",
+          "tokenHealthStatus": "healthy",
+          "dailyPostCap": {
+            "limit": 50,
+            "windowHours": 24,
+            "tier": "free"
+          }
+        },
+        "recentPosts": [
+          {
+            "text": "Reel caption 0",
+            "publishedAt": "2026-10-20T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Reel caption 1",
+            "publishedAt": "2026-10-19T10:00:00.000Z",
+            "metrics": {
+              "likes": 1
+            }
+          },
+          {
+            "text": "Reel caption 2",
+            "publishedAt": "2026-10-18T10:00:00.000Z",
+            "metrics": {}
+          }
+        ],
+        "performance": {
+          "followers": {
+            "count": null,
+            "state": "awaiting_permission"
+          },
+          "rankedBy": "saves",
+          "topPosts": [
+            {
+              "postId": "r5",
+              "text": "Top post r5 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+              "publishedAt": "2026-10-01T00:00:00.000Z",
+              "metrics": {
+                "likes": 2,
+                "saves": 12,
+                "engagement": 2
+              }
+            },
+            {
+              "postId": "r4",
+              "text": "Top post r4 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+              "publishedAt": "2026-10-01T00:00:00.000Z",
+              "metrics": {
+                "likes": 1,
+                "saves": 9,
+                "engagement": 1
+              }
+            }
+          ],
+          "postsCompared": 2,
+          "windowDays": 90
+        },
+        "bestTimes": {
+          "timezone": "UTC",
+          "basedOnPosts": 0,
+          "windows": [
+            {
+              "day": "Sunday",
+              "time": "20:00",
+              "basis": "common"
+            }
+          ],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        },
+        "mediaFirst": {
+          "requires": "media",
+          "message": "Instagram only publishes posts with an image or video. Before drafting, ask the user whether they have an image or video for this post (a file, or something already in their Antwork library).",
+          "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
+        }
+      }
+    },
+    {
+      "name": "x by platform: two accounts",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "platform": "x"
+      },
+      "request": {
+        "platform": "x"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "error": "account_ambiguous",
+            "message": "This workspace has 2 active x accounts. Ask the user which one before drafting — do NOT guess. Then retry with that account's id as `account_id`.",
+            "ambiguousAccounts": [
+              {
+                "accountId": "x-2",
+                "accountName": "AcmeX2",
+                "accountHandle": "acmex2",
+                "accountType": "personal"
+              },
+              {
+                "accountId": "x-1",
+                "accountName": "AcmeX",
+                "accountHandle": "acmex",
+                "accountType": "personal"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "error": "account_ambiguous",
+        "message": "This workspace has 2 active x accounts. Ask the user which one before drafting — do NOT guess. Then retry with that account's id as `account_id`.",
+        "ambiguousAccounts": [
+          {
+            "accountId": "x-2",
+            "accountName": "AcmeX2",
+            "accountHandle": "acmex2",
+            "accountType": "personal"
+          },
+          {
+            "accountId": "x-1",
+            "accountName": "AcmeX",
+            "accountHandle": "acmex",
+            "accountType": "personal"
+          }
+        ]
+      }
+    },
+    {
+      "name": "x older account, expiring token, over the cap",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_id": "x-1"
+      },
+      "request": {
+        "accountId": "x-1"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "account": {
+              "platform": "x",
+              "accountId": "x-1",
+              "accountName": "AcmeX",
+              "accountHandle": "acmex",
+              "tokenHealthStatus": "expiring",
+              "dailyPostCap": {
+                "limit": 15,
+                "windowHours": 24,
+                "tier": "free",
+                "publishedLast24h": 40,
+                "remaining": 0
+              }
+            },
+            "recentPosts": [
+              {
+                "text": "Tweet 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Tweet 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet 3",
+                "publishedAt": "2026-10-17T10:00:00.000Z",
+                "metrics": {
+                  "likes": 3
+                }
+              },
+              {
+                "text": "Tweet 4",
+                "publishedAt": "2026-10-16T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet 5",
+                "publishedAt": "2026-10-15T10:00:00.000Z",
+                "metrics": {
+                  "likes": 5
+                }
+              },
+              {
+                "text": "Tweet 6",
+                "publishedAt": "2026-10-14T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet 7",
+                "publishedAt": "2026-10-13T10:00:00.000Z",
+                "metrics": {
+                  "likes": 7
+                }
+              },
+              {
+                "text": "Tweet 8",
+                "publishedAt": "2026-10-12T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet 9",
+                "publishedAt": "2026-10-11T10:00:00.000Z",
+                "metrics": {
+                  "likes": 9
+                }
+              },
+              {
+                "text": "Tweet 10",
+                "publishedAt": "2026-10-10T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet 11",
+                "publishedAt": "2026-10-09T10:00:00.000Z",
+                "metrics": {
+                  "likes": 11
+                }
+              },
+              {
+                "text": "Tweet 12",
+                "publishedAt": "2026-10-08T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet 13",
+                "publishedAt": "2026-10-07T10:00:00.000Z",
+                "metrics": {
+                  "likes": 13
+                }
+              },
+              {
+                "text": "Tweet 14",
+                "publishedAt": "2026-10-06T10:00:00.000Z",
+                "metrics": {}
+              }
+            ],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "account": {
+          "platform": "x",
+          "accountId": "x-1",
+          "accountName": "AcmeX",
+          "accountHandle": "acmex",
+          "tokenHealthStatus": "expiring",
+          "dailyPostCap": {
+            "limit": 15,
+            "windowHours": 24,
+            "tier": "free",
+            "publishedLast24h": 40,
+            "remaining": 0
+          }
+        },
+        "recentPosts": [
+          {
+            "text": "Tweet 0",
+            "publishedAt": "2026-10-20T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Tweet 1",
+            "publishedAt": "2026-10-19T10:00:00.000Z",
+            "metrics": {
+              "likes": 1
+            }
+          },
+          {
+            "text": "Tweet 2",
+            "publishedAt": "2026-10-18T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Tweet 3",
+            "publishedAt": "2026-10-17T10:00:00.000Z",
+            "metrics": {
+              "likes": 3
+            }
+          },
+          {
+            "text": "Tweet 4",
+            "publishedAt": "2026-10-16T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Tweet 5",
+            "publishedAt": "2026-10-15T10:00:00.000Z",
+            "metrics": {
+              "likes": 5
+            }
+          },
+          {
+            "text": "Tweet 6",
+            "publishedAt": "2026-10-14T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Tweet 7",
+            "publishedAt": "2026-10-13T10:00:00.000Z",
+            "metrics": {
+              "likes": 7
+            }
+          },
+          {
+            "text": "Tweet 8",
+            "publishedAt": "2026-10-12T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Tweet 9",
+            "publishedAt": "2026-10-11T10:00:00.000Z",
+            "metrics": {
+              "likes": 9
+            }
+          },
+          {
+            "text": "Tweet 10",
+            "publishedAt": "2026-10-10T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Tweet 11",
+            "publishedAt": "2026-10-09T10:00:00.000Z",
+            "metrics": {
+              "likes": 11
+            }
+          },
+          {
+            "text": "Tweet 12",
+            "publishedAt": "2026-10-08T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Tweet 13",
+            "publishedAt": "2026-10-07T10:00:00.000Z",
+            "metrics": {
+              "likes": 13
+            }
+          },
+          {
+            "text": "Tweet 14",
+            "publishedAt": "2026-10-06T10:00:00.000Z",
+            "metrics": {}
+          }
+        ],
+        "bestTimes": {
+          "timezone": "UTC",
+          "basedOnPosts": 0,
+          "windows": [],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        }
+      }
+    },
+    {
+      "name": "platform with no account",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "platform": "youtube"
+      },
+      "request": {
+        "platform": "youtube"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "error": "No active youtube account in this workspace."
+          }
+        }
+      },
+      "expected": {
+        "error": "No active youtube account in this workspace."
+      }
+    },
+    {
+      "name": "platform and id disagree",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "platform": "x",
+        "account_id": "ig-1"
+      },
+      "request": {
+        "platform": "x",
+        "accountId": "ig-1"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "error": "No active x account 'ig-1' in this workspace."
+          }
+        }
+      },
+      "expected": {
+        "error": "No active x account 'ig-1' in this workspace."
+      }
+    },
+    {
+      "name": "inactive account",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_id": "fb-off"
+      },
+      "request": {
+        "accountId": "fb-off"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "error": "No active account 'fb-off' in this workspace."
+          }
+        }
+      },
+      "expected": {
+        "error": "No active account 'fb-off' in this workspace."
+      }
+    },
+    {
+      "name": "another workspace's account",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_id": "ghost"
+      },
+      "request": {
+        "accountId": "ghost"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "error": "No active account 'ghost' in this workspace."
+          }
+        }
+      },
+      "expected": {
+        "error": "No active account 'ghost' in this workspace."
+      }
+    },
+    {
+      "name": "no arguments, several accounts",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {},
+      "request": {},
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "error": "`get_post_context` needs a `platform`. This workspace has 8 active account(s) across: bluesky, instagram, linkedin, pinterest, threads, x. Retry with one platform key. If that platform has more than one account below, also pass its `accountId`.",
+            "connectedPlatforms": [
+              "bluesky",
+              "instagram",
+              "linkedin",
+              "pinterest",
+              "threads",
+              "x"
+            ],
+            "activeAccounts": [
+              {
+                "platform": "bluesky",
+                "accountId": "bs-1",
+                "accountName": "acme.bsky",
+                "accountHandle": "acme.bsky",
+                "accountType": "personal"
+              },
+              {
+                "platform": "instagram",
+                "accountId": "ig-1",
+                "accountName": "acme.ig",
+                "accountHandle": "acme.ig",
+                "accountType": "personal"
+              },
+              {
+                "platform": "linkedin",
+                "accountId": "li-me",
+                "accountName": "Ann Person",
+                "accountHandle": "ann person",
+                "accountType": "personal"
+              },
+              {
+                "platform": "linkedin",
+                "accountId": "li-org",
+                "accountName": "Acme Page",
+                "accountHandle": "acme page",
+                "accountType": "organization"
+              },
+              {
+                "platform": "pinterest",
+                "accountId": "pin-1",
+                "accountName": "AcmePins",
+                "accountHandle": "acmepins",
+                "accountType": "personal"
+              },
+              {
+                "platform": "threads",
+                "accountId": "th-1",
+                "accountName": "acme.threads",
+                "accountHandle": "acme.threads",
+                "accountType": "personal"
+              },
+              {
+                "platform": "x",
+                "accountId": "x-1",
+                "accountName": "AcmeX",
+                "accountHandle": "acmex",
+                "accountType": "personal"
+              },
+              {
+                "platform": "x",
+                "accountId": "x-2",
+                "accountName": "AcmeX2",
+                "accountHandle": "acmex2",
+                "accountType": "personal"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "error": "`get_post_context` needs a `platform`. This workspace has 8 active account(s) across: bluesky, instagram, linkedin, pinterest, threads, x. Retry with one platform key. If that platform has more than one account below, also pass its `accountId`.",
+        "connectedPlatforms": [
+          "bluesky",
+          "instagram",
+          "linkedin",
+          "pinterest",
+          "threads",
+          "x"
+        ],
+        "activeAccounts": [
+          {
+            "platform": "bluesky",
+            "accountId": "bs-1",
+            "accountName": "acme.bsky",
+            "accountHandle": "acme.bsky",
+            "accountType": "personal"
+          },
+          {
+            "platform": "instagram",
+            "accountId": "ig-1",
+            "accountName": "acme.ig",
+            "accountHandle": "acme.ig",
+            "accountType": "personal"
+          },
+          {
+            "platform": "linkedin",
+            "accountId": "li-me",
+            "accountName": "Ann Person",
+            "accountHandle": "ann person",
+            "accountType": "personal"
+          },
+          {
+            "platform": "linkedin",
+            "accountId": "li-org",
+            "accountName": "Acme Page",
+            "accountHandle": "acme page",
+            "accountType": "organization"
+          },
+          {
+            "platform": "pinterest",
+            "accountId": "pin-1",
+            "accountName": "AcmePins",
+            "accountHandle": "acmepins",
+            "accountType": "personal"
+          },
+          {
+            "platform": "threads",
+            "accountId": "th-1",
+            "accountName": "acme.threads",
+            "accountHandle": "acme.threads",
+            "accountType": "personal"
+          },
+          {
+            "platform": "x",
+            "accountId": "x-1",
+            "accountName": "AcmeX",
+            "accountHandle": "acmex",
+            "accountType": "personal"
+          },
+          {
+            "platform": "x",
+            "accountId": "x-2",
+            "accountName": "AcmeX2",
+            "accountHandle": "acmex2",
+            "accountType": "personal"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no arguments, one account",
+      "workspaceId": "ws-2",
+      "userId": "u1",
+      "args": {},
+      "request": {},
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-2",
+              "name": "Solo",
+              "website": "",
+              "logoUrl": "",
+              "brandVersion": 0,
+              "timezone": null,
+              "preferredTimes": [],
+              "tagOutboundLinks": false
+            },
+            "account": {
+              "platform": "tiktok",
+              "accountId": "solo-tt",
+              "accountName": "solo.tt",
+              "accountHandle": "solo.tt",
+              "tokenHealthStatus": "healthy",
+              "dailyPostCap": {
+                "limit": 15,
+                "windowHours": 24,
+                "tier": "free",
+                "publishedLast24h": 0,
+                "remaining": 15
+              }
+            },
+            "recentPosts": [
+              {
+                "text": "Clip 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Clip 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Clip 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Clip 3",
+                "publishedAt": "2026-10-17T10:00:00.000Z",
+                "metrics": {
+                  "likes": 3
+                }
+              },
+              {
+                "text": "Clip 4",
+                "publishedAt": "2026-10-16T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Clip 5",
+                "publishedAt": "2026-10-15T10:00:00.000Z",
+                "metrics": {
+                  "likes": 5
+                }
+              },
+              {
+                "text": "Clip 6",
+                "publishedAt": "2026-10-14T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Clip 7",
+                "publishedAt": "2026-10-13T10:00:00.000Z",
+                "metrics": {
+                  "likes": 7
+                }
+              },
+              {
+                "text": "Clip 8",
+                "publishedAt": "2026-10-12T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Clip 9",
+                "publishedAt": "2026-10-11T10:00:00.000Z",
+                "metrics": {
+                  "likes": 9
+                }
+              },
+              {
+                "text": "Clip 10",
+                "publishedAt": "2026-10-10T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Clip 11",
+                "publishedAt": "2026-10-09T10:00:00.000Z",
+                "metrics": {
+                  "likes": 11
+                }
+              },
+              {
+                "text": "Clip 12",
+                "publishedAt": "2026-10-08T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Clip 13",
+                "publishedAt": "2026-10-07T10:00:00.000Z",
+                "metrics": {
+                  "likes": 13
+                }
+              },
+              {
+                "text": "Clip 14",
+                "publishedAt": "2026-10-06T10:00:00.000Z",
+                "metrics": {}
+              }
+            ],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-2",
+          "name": "Solo",
+          "website": "",
+          "logoUrl": "",
+          "brandVersion": 0,
+          "timezone": null,
+          "preferredTimes": [],
+          "tagOutboundLinks": false
+        },
+        "account": {
+          "platform": "tiktok",
+          "accountId": "solo-tt",
+          "accountName": "solo.tt",
+          "accountHandle": "solo.tt",
+          "tokenHealthStatus": "healthy",
+          "dailyPostCap": {
+            "limit": 15,
+            "windowHours": 24,
+            "tier": "free",
+            "publishedLast24h": 0,
+            "remaining": 15
+          }
+        },
+        "recentPosts": [
+          {
+            "text": "Clip 0",
+            "publishedAt": "2026-10-20T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Clip 1",
+            "publishedAt": "2026-10-19T10:00:00.000Z",
+            "metrics": {
+              "likes": 1
+            }
+          },
+          {
+            "text": "Clip 2",
+            "publishedAt": "2026-10-18T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Clip 3",
+            "publishedAt": "2026-10-17T10:00:00.000Z",
+            "metrics": {
+              "likes": 3
+            }
+          },
+          {
+            "text": "Clip 4",
+            "publishedAt": "2026-10-16T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Clip 5",
+            "publishedAt": "2026-10-15T10:00:00.000Z",
+            "metrics": {
+              "likes": 5
+            }
+          },
+          {
+            "text": "Clip 6",
+            "publishedAt": "2026-10-14T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Clip 7",
+            "publishedAt": "2026-10-13T10:00:00.000Z",
+            "metrics": {
+              "likes": 7
+            }
+          },
+          {
+            "text": "Clip 8",
+            "publishedAt": "2026-10-12T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Clip 9",
+            "publishedAt": "2026-10-11T10:00:00.000Z",
+            "metrics": {
+              "likes": 9
+            }
+          },
+          {
+            "text": "Clip 10",
+            "publishedAt": "2026-10-10T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Clip 11",
+            "publishedAt": "2026-10-09T10:00:00.000Z",
+            "metrics": {
+              "likes": 11
+            }
+          },
+          {
+            "text": "Clip 12",
+            "publishedAt": "2026-10-08T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Clip 13",
+            "publishedAt": "2026-10-07T10:00:00.000Z",
+            "metrics": {
+              "likes": 13
+            }
+          },
+          {
+            "text": "Clip 14",
+            "publishedAt": "2026-10-06T10:00:00.000Z",
+            "metrics": {}
+          }
+        ],
+        "bestTimes": {
+          "timezone": "UTC",
+          "basedOnPosts": 0,
+          "windows": [],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        },
+        "mediaFirst": {
+          "requires": "video",
+          "message": "TikTok only publishes posts with a video. Before drafting, ask the user whether they have a video for this post (a file, or something already in their Antwork library).",
+          "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
+        }
+      }
+    },
+    {
+      "name": "no arguments, no accounts",
+      "workspaceId": "ws-3",
+      "userId": "u1",
+      "args": {},
+      "request": {},
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "error": "This workspace has no connected social accounts. Ask the user to connect one with `get_connection_urls` before drafting."
+          }
+        }
+      },
+      "expected": {
+        "error": "This workspace has no connected social accounts. Ask the user to connect one with `get_connection_urls` before drafting."
+      }
+    },
+    {
+      "name": "pinterest boards",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_id": "pin-1"
+      },
+      "request": {
+        "accountId": "pin-1"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "account": {
+              "platform": "pinterest",
+              "accountId": "pin-1",
+              "accountName": "AcmePins",
+              "accountHandle": "acmepins",
+              "tokenHealthStatus": "healthy",
+              "boards": [
+                {
+                  "id": "b1",
+                  "name": "Recipes"
+                },
+                {
+                  "id": "b2",
+                  "name": ""
+                }
+              ],
+              "boardInstruction": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on the variant in create_campaign. Without one, the first board is used.",
+              "dailyPostCap": {
+                "limit": 15,
+                "windowHours": 24,
+                "tier": "free",
+                "publishedLast24h": 0,
+                "remaining": 15
+              }
+            },
+            "recentPosts": [],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "account": {
+          "platform": "pinterest",
+          "accountId": "pin-1",
+          "accountName": "AcmePins",
+          "accountHandle": "acmepins",
+          "tokenHealthStatus": "healthy",
+          "boards": [
+            {
+              "id": "b1",
+              "name": "Recipes"
+            },
+            {
+              "id": "b2",
+              "name": ""
+            }
+          ],
+          "boardInstruction": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on the variant in create_campaign. Without one, the first board is used.",
+          "dailyPostCap": {
+            "limit": 15,
+            "windowHours": 24,
+            "tier": "free",
+            "publishedLast24h": 0,
+            "remaining": 15
+          }
+        },
+        "recentPosts": [],
+        "bestTimes": {
+          "timezone": "UTC",
+          "basedOnPosts": 0,
+          "windows": [],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        },
+        "mediaFirst": {
+          "requires": "media",
+          "message": "Pinterest only publishes posts with an image or video. Before drafting, ask the user whether they have an image or video for this post (a file, or something already in their Antwork library).",
+          "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
+        }
+      }
+    },
+    {
+      "name": "pinterest boards refused",
+      "workspaceId": "ws-4",
+      "userId": "u1",
+      "args": {
+        "account_id": "pin-2"
+      },
+      "request": {
+        "accountId": "pin-2"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-4",
+              "name": "Multi",
+              "website": "",
+              "logoUrl": "",
+              "brandVersion": 0,
+              "timezone": null,
+              "preferredTimes": [],
+              "tagOutboundLinks": false
+            },
+            "account": {
+              "platform": "pinterest",
+              "accountId": "pin-2",
+              "accountName": "BrokenPins",
+              "accountHandle": "brokenpins",
+              "tokenHealthStatus": "healthy",
+              "boards": null,
+              "boardInstruction": "Pinterest publishes every pin to a board, and the boards could not be loaded right now. If the user names a board, pass its id as `pinterest_board_id`; otherwise Antwork uses the account's first board.",
+              "boardsError": "Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.",
+              "dailyPostCap": {
+                "limit": 15,
+                "windowHours": 24,
+                "tier": "free",
+                "publishedLast24h": 0,
+                "remaining": 15
+              }
+            },
+            "recentPosts": [],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-4",
+          "name": "Multi",
+          "website": "",
+          "logoUrl": "",
+          "brandVersion": 0,
+          "timezone": null,
+          "preferredTimes": [],
+          "tagOutboundLinks": false
+        },
+        "account": {
+          "platform": "pinterest",
+          "accountId": "pin-2",
+          "accountName": "BrokenPins",
+          "accountHandle": "brokenpins",
+          "tokenHealthStatus": "healthy",
+          "boards": null,
+          "boardInstruction": "Pinterest publishes every pin to a board, and the boards could not be loaded right now. If the user names a board, pass its id as `pinterest_board_id`; otherwise Antwork uses the account's first board.",
+          "boardsError": "Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.",
+          "dailyPostCap": {
+            "limit": 15,
+            "windowHours": 24,
+            "tier": "free",
+            "publishedLast24h": 0,
+            "remaining": 15
+          }
+        },
+        "recentPosts": [],
+        "bestTimes": {
+          "timezone": "UTC",
+          "basedOnPosts": 0,
+          "windows": [],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        },
+        "mediaFirst": {
+          "requires": "media",
+          "message": "Pinterest only publishes posts with an image or video. Before drafting, ask the user whether they have an image or video for this post (a file, or something already in their Antwork library).",
+          "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
+        }
+      }
+    },
+    {
+      "name": "personal linkedin reads what Antwork published",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_id": "li-me"
+      },
+      "request": {
+        "accountId": "li-me"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "account": {
+              "platform": "linkedin",
+              "accountId": "li-me",
+              "accountName": "Ann Person",
+              "accountHandle": "ann person",
+              "tokenHealthStatus": "healthy",
+              "dailyPostCap": {
+                "limit": 25,
+                "windowHours": 24,
+                "tier": "free",
+                "publishedLast24h": 0,
+                "remaining": 25
+              }
+            },
+            "recentPosts": [
+              {
+                "text": "Personal post one",
+                "publishedAt": "2026-10-20T09:00:00+00:00",
+                "metrics": {
+                  "likes": 5
+                }
+              },
+              {
+                "text": "Personal post two éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+                "publishedAt": "2026-10-18T09:00:00.250000+00:00",
+                "metrics": {}
+              }
+            ],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "account": {
+          "platform": "linkedin",
+          "accountId": "li-me",
+          "accountName": "Ann Person",
+          "accountHandle": "ann person",
+          "tokenHealthStatus": "healthy",
+          "dailyPostCap": {
+            "limit": 25,
+            "windowHours": 24,
+            "tier": "free",
+            "publishedLast24h": 0,
+            "remaining": 25
+          }
+        },
+        "recentPosts": [
+          {
+            "text": "Personal post one",
+            "publishedAt": "2026-10-20T09:00:00+00:00",
+            "metrics": {
+              "likes": 5
+            }
+          },
+          {
+            "text": "Personal post two éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+            "publishedAt": "2026-10-18T09:00:00.250000+00:00",
+            "metrics": {}
+          }
+        ],
+        "bestTimes": {
+          "timezone": "UTC",
+          "basedOnPosts": 0,
+          "windows": [],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        }
+      }
+    },
+    {
+      "name": "threads token broken",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_id": "th-1"
+      },
+      "request": {
+        "accountId": "th-1"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "account": {
+              "platform": "threads",
+              "accountId": "th-1",
+              "accountName": "acme.threads",
+              "accountHandle": "acme.threads",
+              "tokenHealthStatus": "needs_reconnection",
+              "dailyPostCap": {
+                "limit": 50,
+                "windowHours": 24,
+                "tier": "free",
+                "publishedLast24h": 0,
+                "remaining": 50
+              }
+            },
+            "recentPosts": [],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "account": {
+          "platform": "threads",
+          "accountId": "th-1",
+          "accountName": "acme.threads",
+          "accountHandle": "acme.threads",
+          "tokenHealthStatus": "needs_reconnection",
+          "dailyPostCap": {
+            "limit": 50,
+            "windowHours": 24,
+            "tier": "free",
+            "publishedLast24h": 0,
+            "remaining": 50
+          }
+        },
+        "recentPosts": [],
+        "bestTimes": {
+          "timezone": "UTC",
+          "basedOnPosts": 0,
+          "windows": [],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        }
+      }
+    },
+    {
+      "name": "bluesky fetch fails",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_id": "bs-1"
+      },
+      "request": {
+        "accountId": "bs-1"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "account": {
+              "platform": "bluesky",
+              "accountId": "bs-1",
+              "accountName": "acme.bsky",
+              "accountHandle": "acme.bsky",
+              "tokenHealthStatus": "healthy",
+              "dailyPostCap": {
+                "limit": 50,
+                "windowHours": 24,
+                "tier": "free",
+                "publishedLast24h": 0,
+                "remaining": 50
+              }
+            },
+            "recentPosts": [],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "account": {
+          "platform": "bluesky",
+          "accountId": "bs-1",
+          "accountName": "acme.bsky",
+          "accountHandle": "acme.bsky",
+          "tokenHealthStatus": "healthy",
+          "dailyPostCap": {
+            "limit": 50,
+            "windowHours": 24,
+            "tier": "free",
+            "publishedLast24h": 0,
+            "remaining": 50
+          }
+        },
+        "recentPosts": [],
+        "bestTimes": {
+          "timezone": "UTC",
+          "basedOnPosts": 0,
+          "windows": [],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        }
+      }
+    },
+    {
+      "name": "paid tier",
+      "workspaceId": "ws-1",
+      "userId": "u2",
+      "args": {
+        "account_id": "ig-1"
+      },
+      "request": {
+        "accountId": "ig-1"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "account": {
+              "platform": "instagram",
+              "accountId": "ig-1",
+              "accountName": "acme.ig",
+              "accountHandle": "acme.ig",
+              "tokenHealthStatus": "healthy",
+              "dailyPostCap": {
+                "limit": 50,
+                "windowHours": 24,
+                "tier": "paid"
+              }
+            },
+            "recentPosts": [
+              {
+                "text": "Reel caption 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Reel caption 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Reel caption 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              }
+            ],
+            "performance": {
+              "followers": {
+                "count": null,
+                "state": "awaiting_permission"
+              },
+              "rankedBy": "saves",
+              "topPosts": [
+                {
+                  "postId": "r5",
+                  "text": "Top post r5 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 2,
+                    "saves": 12,
+                    "engagement": 2
+                  }
+                },
+                {
+                  "postId": "r4",
+                  "text": "Top post r4 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 1,
+                    "saves": 9,
+                    "engagement": 1
+                  }
+                }
+              ],
+              "postsCompared": 2,
+              "windowDays": 90
+            },
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [
+                {
+                  "day": "Sunday",
+                  "time": "20:00",
+                  "basis": "common"
+                }
+              ],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "account": {
+          "platform": "instagram",
+          "accountId": "ig-1",
+          "accountName": "acme.ig",
+          "accountHandle": "acme.ig",
+          "tokenHealthStatus": "healthy",
+          "dailyPostCap": {
+            "limit": 50,
+            "windowHours": 24,
+            "tier": "paid"
+          }
+        },
+        "recentPosts": [
+          {
+            "text": "Reel caption 0",
+            "publishedAt": "2026-10-20T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Reel caption 1",
+            "publishedAt": "2026-10-19T10:00:00.000Z",
+            "metrics": {
+              "likes": 1
+            }
+          },
+          {
+            "text": "Reel caption 2",
+            "publishedAt": "2026-10-18T10:00:00.000Z",
+            "metrics": {}
+          }
+        ],
+        "performance": {
+          "followers": {
+            "count": null,
+            "state": "awaiting_permission"
+          },
+          "rankedBy": "saves",
+          "topPosts": [
+            {
+              "postId": "r5",
+              "text": "Top post r5 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+              "publishedAt": "2026-10-01T00:00:00.000Z",
+              "metrics": {
+                "likes": 2,
+                "saves": 12,
+                "engagement": 2
+              }
+            },
+            {
+              "postId": "r4",
+              "text": "Top post r4 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+              "publishedAt": "2026-10-01T00:00:00.000Z",
+              "metrics": {
+                "likes": 1,
+                "saves": 9,
+                "engagement": 1
+              }
+            }
+          ],
+          "postsCompared": 2,
+          "windowDays": 90
+        },
+        "bestTimes": {
+          "timezone": "UTC",
+          "basedOnPosts": 0,
+          "windows": [
+            {
+              "day": "Sunday",
+              "time": "20:00",
+              "basis": "common"
+            }
+          ],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        },
+        "mediaFirst": {
+          "requires": "media",
+          "message": "Instagram only publishes posts with an image or video. Before drafting, ask the user whether they have an image or video for this post (a file, or something already in their Antwork library).",
+          "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
+        }
+      }
+    },
+    {
+      "name": "several accounts",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_ids": [
+          "li-org",
+          "ig-1",
+          "ig-1",
+          "ghost",
+          "pin-1"
+        ]
+      },
+      "request": {
+        "accountIds": [
+          "li-org",
+          "ig-1",
+          "ig-1",
+          "ghost",
+          "pin-1"
+        ]
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "accounts": [
+              {
+                "platform": "linkedin",
+                "accountId": "li-org",
+                "accountName": "Acme Page",
+                "accountHandle": "acme page",
+                "tokenHealthStatus": "healthy",
+                "dailyPostCap": {
+                  "limit": 25,
+                  "windowHours": 24,
+                  "tier": "free",
+                  "publishedLast24h": 2,
+                  "remaining": 23
+                },
+                "recentPosts": [
+                  {
+                    "text": "Org update 0",
+                    "publishedAt": "2026-10-20T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Org update 1",
+                    "publishedAt": "2026-10-19T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 1
+                    }
+                  },
+                  {
+                    "text": "Org update 2",
+                    "publishedAt": "2026-10-18T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Org update 3",
+                    "publishedAt": "2026-10-17T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 3
+                    }
+                  },
+                  {
+                    "text": "Org update 4",
+                    "publishedAt": "2026-10-16T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Org update 5",
+                    "publishedAt": "2026-10-15T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 5
+                    }
+                  },
+                  {
+                    "text": "Org update 6",
+                    "publishedAt": "2026-10-14T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Org update 7",
+                    "publishedAt": "2026-10-13T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 7
+                    }
+                  }
+                ],
+                "performance": {
+                  "followers": {
+                    "count": 130,
+                    "asOf": "2026-10-22",
+                    "change": 30,
+                    "changeSince": "2026-09-25"
+                  },
+                  "rankedBy": "engagement",
+                  "topPosts": [
+                    {
+                      "postId": "r2",
+                      "text": "Top post r2 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                      "publishedAt": "2026-10-01T00:00:00.000Z",
+                      "metrics": {
+                        "likes": 30,
+                        "impressions": 50,
+                        "engagement": 30,
+                        "reachBasis": "impressions"
+                      }
+                    },
+                    {
+                      "postId": "r3",
+                      "text": "Top post r3 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                      "publishedAt": "2026-10-01T00:00:00.000Z",
+                      "metrics": {
+                        "likes": 30,
+                        "engagement": 30
+                      }
+                    },
+                    {
+                      "postId": "r1",
+                      "text": "Top post r1 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                      "publishedAt": "2026-10-01T00:00:00.000Z",
+                      "metrics": {
+                        "likes": 10,
+                        "impressions": 100,
+                        "engagement": 10,
+                        "reachBasis": "impressions"
+                      }
+                    }
+                  ],
+                  "postsCompared": 3,
+                  "windowDays": 90
+                },
+                "bestTimes": {
+                  "timezone": "Europe/Madrid",
+                  "basedOnPosts": 12,
+                  "windows": [
+                    {
+                      "day": "Tuesday",
+                      "time": "09:00",
+                      "basis": "yours"
+                    },
+                    {
+                      "day": "Thursday",
+                      "time": "17:00",
+                      "basis": "antwork"
+                    }
+                  ],
+                  "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+                }
+              },
+              {
+                "platform": "instagram",
+                "accountId": "ig-1",
+                "accountName": "acme.ig",
+                "accountHandle": "acme.ig",
+                "tokenHealthStatus": "healthy",
+                "dailyPostCap": {
+                  "limit": 50,
+                  "windowHours": 24,
+                  "tier": "free"
+                },
+                "recentPosts": [
+                  {
+                    "text": "Reel caption 0",
+                    "publishedAt": "2026-10-20T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Reel caption 1",
+                    "publishedAt": "2026-10-19T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 1
+                    }
+                  },
+                  {
+                    "text": "Reel caption 2",
+                    "publishedAt": "2026-10-18T10:00:00.000Z",
+                    "metrics": {}
+                  }
+                ],
+                "performance": {
+                  "followers": {
+                    "count": null,
+                    "state": "awaiting_permission"
+                  },
+                  "rankedBy": "saves",
+                  "topPosts": [
+                    {
+                      "postId": "r5",
+                      "text": "Top post r5 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                      "publishedAt": "2026-10-01T00:00:00.000Z",
+                      "metrics": {
+                        "likes": 2,
+                        "saves": 12,
+                        "engagement": 2
+                      }
+                    },
+                    {
+                      "postId": "r4",
+                      "text": "Top post r4 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                      "publishedAt": "2026-10-01T00:00:00.000Z",
+                      "metrics": {
+                        "likes": 1,
+                        "saves": 9,
+                        "engagement": 1
+                      }
+                    }
+                  ],
+                  "postsCompared": 2,
+                  "windowDays": 90
+                },
+                "bestTimes": {
+                  "timezone": "UTC",
+                  "basedOnPosts": 0,
+                  "windows": [
+                    {
+                      "day": "Sunday",
+                      "time": "20:00",
+                      "basis": "common"
+                    }
+                  ],
+                  "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+                }
+              },
+              {
+                "platform": "pinterest",
+                "accountId": "pin-1",
+                "accountName": "AcmePins",
+                "accountHandle": "acmepins",
+                "tokenHealthStatus": "healthy",
+                "boards": [
+                  {
+                    "id": "b1",
+                    "name": "Recipes"
+                  },
+                  {
+                    "id": "b2",
+                    "name": ""
+                  }
+                ],
+                "boardInstruction": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on the variant in create_campaign. Without one, the first board is used.",
+                "dailyPostCap": {
+                  "limit": 15,
+                  "windowHours": 24,
+                  "tier": "free",
+                  "publishedLast24h": 0,
+                  "remaining": 15
+                },
+                "recentPosts": [],
+                "bestTimes": {
+                  "timezone": "UTC",
+                  "basedOnPosts": 0,
+                  "windows": [],
+                  "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+                }
+              }
+            ],
+            "voiceReminder": "Each account's recentPosts are ITS voice. Write a separate variant per account from its own list — never one body reused across them.",
+            "unknownAccountIds": [
+              "ghost"
+            ]
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "accounts": [
+          {
+            "platform": "linkedin",
+            "accountId": "li-org",
+            "accountName": "Acme Page",
+            "accountHandle": "acme page",
+            "tokenHealthStatus": "healthy",
+            "dailyPostCap": {
+              "limit": 25,
+              "windowHours": 24,
+              "tier": "free",
+              "publishedLast24h": 2,
+              "remaining": 23
+            },
+            "recentPosts": [
+              {
+                "text": "Org update 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Org update 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 3",
+                "publishedAt": "2026-10-17T10:00:00.000Z",
+                "metrics": {
+                  "likes": 3
+                }
+              },
+              {
+                "text": "Org update 4",
+                "publishedAt": "2026-10-16T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 5",
+                "publishedAt": "2026-10-15T10:00:00.000Z",
+                "metrics": {
+                  "likes": 5
+                }
+              },
+              {
+                "text": "Org update 6",
+                "publishedAt": "2026-10-14T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Org update 7",
+                "publishedAt": "2026-10-13T10:00:00.000Z",
+                "metrics": {
+                  "likes": 7
+                }
+              }
+            ],
+            "performance": {
+              "followers": {
+                "count": 130,
+                "asOf": "2026-10-22",
+                "change": 30,
+                "changeSince": "2026-09-25"
+              },
+              "rankedBy": "engagement",
+              "topPosts": [
+                {
+                  "postId": "r2",
+                  "text": "Top post r2 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 30,
+                    "impressions": 50,
+                    "engagement": 30,
+                    "reachBasis": "impressions"
+                  }
+                },
+                {
+                  "postId": "r3",
+                  "text": "Top post r3 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 30,
+                    "engagement": 30
+                  }
+                },
+                {
+                  "postId": "r1",
+                  "text": "Top post r1 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 10,
+                    "impressions": 100,
+                    "engagement": 10,
+                    "reachBasis": "impressions"
+                  }
+                }
+              ],
+              "postsCompared": 3,
+              "windowDays": 90
+            },
+            "bestTimes": {
+              "timezone": "Europe/Madrid",
+              "basedOnPosts": 12,
+              "windows": [
+                {
+                  "day": "Tuesday",
+                  "time": "09:00",
+                  "basis": "yours"
+                },
+                {
+                  "day": "Thursday",
+                  "time": "17:00",
+                  "basis": "antwork"
+                }
+              ],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          },
+          {
+            "platform": "instagram",
+            "accountId": "ig-1",
+            "accountName": "acme.ig",
+            "accountHandle": "acme.ig",
+            "tokenHealthStatus": "healthy",
+            "dailyPostCap": {
+              "limit": 50,
+              "windowHours": 24,
+              "tier": "free"
+            },
+            "recentPosts": [
+              {
+                "text": "Reel caption 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Reel caption 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Reel caption 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              }
+            ],
+            "performance": {
+              "followers": {
+                "count": null,
+                "state": "awaiting_permission"
+              },
+              "rankedBy": "saves",
+              "topPosts": [
+                {
+                  "postId": "r5",
+                  "text": "Top post r5 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 2,
+                    "saves": 12,
+                    "engagement": 2
+                  }
+                },
+                {
+                  "postId": "r4",
+                  "text": "Top post r4 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 1,
+                    "saves": 9,
+                    "engagement": 1
+                  }
+                }
+              ],
+              "postsCompared": 2,
+              "windowDays": 90
+            },
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [
+                {
+                  "day": "Sunday",
+                  "time": "20:00",
+                  "basis": "common"
+                }
+              ],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          },
+          {
+            "platform": "pinterest",
+            "accountId": "pin-1",
+            "accountName": "AcmePins",
+            "accountHandle": "acmepins",
+            "tokenHealthStatus": "healthy",
+            "boards": [
+              {
+                "id": "b1",
+                "name": "Recipes"
+              },
+              {
+                "id": "b2",
+                "name": ""
+              }
+            ],
+            "boardInstruction": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on the variant in create_campaign. Without one, the first board is used.",
+            "dailyPostCap": {
+              "limit": 15,
+              "windowHours": 24,
+              "tier": "free",
+              "publishedLast24h": 0,
+              "remaining": 15
+            },
+            "recentPosts": [],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        ],
+        "voiceReminder": "Each account's recentPosts are ITS voice. Write a separate variant per account from its own list — never one body reused across them.",
+        "unknownAccountIds": [
+          "ghost"
+        ]
+      }
+    },
+    {
+      "name": "one account by account_ids",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_ids": [
+          "x-2"
+        ]
+      },
+      "request": {
+        "accountIds": [
+          "x-2"
+        ]
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "accounts": [
+              {
+                "platform": "x",
+                "accountId": "x-2",
+                "accountName": "AcmeX2",
+                "accountHandle": "acmex2",
+                "tokenHealthStatus": "healthy",
+                "dailyPostCap": {
+                  "limit": 15,
+                  "windowHours": 24,
+                  "tier": "free",
+                  "publishedLast24h": 0,
+                  "remaining": 15
+                },
+                "recentPosts": [
+                  {
+                    "text": "Tweet two 0",
+                    "publishedAt": "2026-10-20T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Tweet two 1",
+                    "publishedAt": "2026-10-19T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 1
+                    }
+                  },
+                  {
+                    "text": "Tweet two 2",
+                    "publishedAt": "2026-10-18T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Tweet two 3",
+                    "publishedAt": "2026-10-17T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 3
+                    }
+                  },
+                  {
+                    "text": "Tweet two 4",
+                    "publishedAt": "2026-10-16T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Tweet two 5",
+                    "publishedAt": "2026-10-15T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 5
+                    }
+                  },
+                  {
+                    "text": "Tweet two 6",
+                    "publishedAt": "2026-10-14T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Tweet two 7",
+                    "publishedAt": "2026-10-13T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 7
+                    }
+                  },
+                  {
+                    "text": "Tweet two 8",
+                    "publishedAt": "2026-10-12T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Tweet two 9",
+                    "publishedAt": "2026-10-11T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 9
+                    }
+                  },
+                  {
+                    "text": "Tweet two 10",
+                    "publishedAt": "2026-10-10T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Tweet two 11",
+                    "publishedAt": "2026-10-09T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 11
+                    }
+                  },
+                  {
+                    "text": "Tweet two 12",
+                    "publishedAt": "2026-10-08T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Tweet two 13",
+                    "publishedAt": "2026-10-07T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 13
+                    }
+                  },
+                  {
+                    "text": "Tweet two 14",
+                    "publishedAt": "2026-10-06T10:00:00.000Z",
+                    "metrics": {}
+                  }
+                ],
+                "bestTimes": {
+                  "timezone": "UTC",
+                  "basedOnPosts": 0,
+                  "windows": [],
+                  "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+                }
+              }
+            ],
+            "voiceReminder": "Each account's recentPosts are ITS voice. Write a separate variant per account from its own list — never one body reused across them."
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "accounts": [
+          {
+            "platform": "x",
+            "accountId": "x-2",
+            "accountName": "AcmeX2",
+            "accountHandle": "acmex2",
+            "tokenHealthStatus": "healthy",
+            "dailyPostCap": {
+              "limit": 15,
+              "windowHours": 24,
+              "tier": "free",
+              "publishedLast24h": 0,
+              "remaining": 15
+            },
+            "recentPosts": [
+              {
+                "text": "Tweet two 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet two 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Tweet two 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet two 3",
+                "publishedAt": "2026-10-17T10:00:00.000Z",
+                "metrics": {
+                  "likes": 3
+                }
+              },
+              {
+                "text": "Tweet two 4",
+                "publishedAt": "2026-10-16T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet two 5",
+                "publishedAt": "2026-10-15T10:00:00.000Z",
+                "metrics": {
+                  "likes": 5
+                }
+              },
+              {
+                "text": "Tweet two 6",
+                "publishedAt": "2026-10-14T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet two 7",
+                "publishedAt": "2026-10-13T10:00:00.000Z",
+                "metrics": {
+                  "likes": 7
+                }
+              },
+              {
+                "text": "Tweet two 8",
+                "publishedAt": "2026-10-12T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet two 9",
+                "publishedAt": "2026-10-11T10:00:00.000Z",
+                "metrics": {
+                  "likes": 9
+                }
+              },
+              {
+                "text": "Tweet two 10",
+                "publishedAt": "2026-10-10T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet two 11",
+                "publishedAt": "2026-10-09T10:00:00.000Z",
+                "metrics": {
+                  "likes": 11
+                }
+              },
+              {
+                "text": "Tweet two 12",
+                "publishedAt": "2026-10-08T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Tweet two 13",
+                "publishedAt": "2026-10-07T10:00:00.000Z",
+                "metrics": {
+                  "likes": 13
+                }
+              },
+              {
+                "text": "Tweet two 14",
+                "publishedAt": "2026-10-06T10:00:00.000Z",
+                "metrics": {}
+              }
+            ],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        ],
+        "voiceReminder": "Each account's recentPosts are ITS voice. Write a separate variant per account from its own list — never one body reused across them."
+      }
+    },
+    {
+      "name": "no usable accounts",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_ids": [
+          "ghost",
+          "fb-off"
+        ]
+      },
+      "request": {
+        "accountIds": [
+          "ghost",
+          "fb-off"
+        ]
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "error": "No usable accounts.",
+            "message": "None of those account IDs are active in this workspace. Call list_social_accounts for the current IDs.",
+            "unknownAccountIds": [
+              "ghost",
+              "fb-off"
+            ]
+          }
+        }
+      },
+      "expected": {
+        "error": "No usable accounts.",
+        "message": "None of those account IDs are active in this workspace. Call list_social_accounts for the current IDs.",
+        "unknownAccountIds": [
+          "ghost",
+          "fb-off"
+        ]
+      }
+    },
+    {
+      "name": "multi workspace",
+      "workspaceId": "ws-4",
+      "userId": "u1",
+      "args": {
+        "account_ids": [
+          "m-yt",
+          "m-li",
+          "pin-2"
+        ]
+      },
+      "request": {
+        "accountIds": [
+          "m-yt",
+          "m-li",
+          "pin-2"
+        ]
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-4",
+              "name": "Multi",
+              "website": "",
+              "logoUrl": "",
+              "brandVersion": 0,
+              "timezone": null,
+              "preferredTimes": [],
+              "tagOutboundLinks": false
+            },
+            "accounts": [
+              {
+                "platform": "youtube",
+                "accountId": "m-yt",
+                "accountName": "MultiTube",
+                "accountHandle": "multitube",
+                "tokenHealthStatus": "healthy",
+                "dailyPostCap": {
+                  "limit": 10,
+                  "windowHours": 24,
+                  "tier": "free",
+                  "publishedLast24h": 0,
+                  "remaining": 10
+                },
+                "recentPosts": [
+                  {
+                    "text": "Video 0",
+                    "publishedAt": "2026-10-20T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Video 1",
+                    "publishedAt": "2026-10-19T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 1
+                    }
+                  },
+                  {
+                    "text": "Video 2",
+                    "publishedAt": "2026-10-18T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Video 3",
+                    "publishedAt": "2026-10-17T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 3
+                    }
+                  },
+                  {
+                    "text": "Video 4",
+                    "publishedAt": "2026-10-16T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Video 5",
+                    "publishedAt": "2026-10-15T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 5
+                    }
+                  },
+                  {
+                    "text": "Video 6",
+                    "publishedAt": "2026-10-14T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Video 7",
+                    "publishedAt": "2026-10-13T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 7
+                    }
+                  }
+                ],
+                "bestTimes": {
+                  "timezone": "UTC",
+                  "basedOnPosts": 0,
+                  "windows": [],
+                  "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+                }
+              },
+              {
+                "platform": "linkedin",
+                "accountId": "m-li",
+                "accountName": "Multi Page",
+                "accountHandle": "multi page",
+                "tokenHealthStatus": "healthy",
+                "dailyPostCap": {
+                  "limit": 25,
+                  "windowHours": 24,
+                  "tier": "free",
+                  "publishedLast24h": 0,
+                  "remaining": 25
+                },
+                "recentPosts": [
+                  {
+                    "text": "Multi update 0",
+                    "publishedAt": "2026-10-20T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Multi update 1",
+                    "publishedAt": "2026-10-19T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 1
+                    }
+                  },
+                  {
+                    "text": "Multi update 2",
+                    "publishedAt": "2026-10-18T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Multi update 3",
+                    "publishedAt": "2026-10-17T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 3
+                    }
+                  },
+                  {
+                    "text": "Multi update 4",
+                    "publishedAt": "2026-10-16T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Multi update 5",
+                    "publishedAt": "2026-10-15T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 5
+                    }
+                  },
+                  {
+                    "text": "Multi update 6",
+                    "publishedAt": "2026-10-14T10:00:00.000Z",
+                    "metrics": {}
+                  },
+                  {
+                    "text": "Multi update 7",
+                    "publishedAt": "2026-10-13T10:00:00.000Z",
+                    "metrics": {
+                      "likes": 7
+                    }
+                  }
+                ],
+                "bestTimes": {
+                  "timezone": "UTC",
+                  "basedOnPosts": 0,
+                  "windows": [],
+                  "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+                }
+              },
+              {
+                "platform": "pinterest",
+                "accountId": "pin-2",
+                "accountName": "BrokenPins",
+                "accountHandle": "brokenpins",
+                "tokenHealthStatus": "healthy",
+                "boards": null,
+                "boardInstruction": "Pinterest publishes every pin to a board, and the boards could not be loaded right now. If the user names a board, pass its id as `pinterest_board_id`; otherwise Antwork uses the account's first board.",
+                "boardsError": "Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.",
+                "dailyPostCap": {
+                  "limit": 15,
+                  "windowHours": 24,
+                  "tier": "free",
+                  "publishedLast24h": 0,
+                  "remaining": 15
+                },
+                "recentPosts": [],
+                "bestTimes": {
+                  "timezone": "UTC",
+                  "basedOnPosts": 0,
+                  "windows": [],
+                  "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+                }
+              }
+            ],
+            "voiceReminder": "Each account's recentPosts are ITS voice. Write a separate variant per account from its own list — never one body reused across them."
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-4",
+          "name": "Multi",
+          "website": "",
+          "logoUrl": "",
+          "brandVersion": 0,
+          "timezone": null,
+          "preferredTimes": [],
+          "tagOutboundLinks": false
+        },
+        "accounts": [
+          {
+            "platform": "youtube",
+            "accountId": "m-yt",
+            "accountName": "MultiTube",
+            "accountHandle": "multitube",
+            "tokenHealthStatus": "healthy",
+            "dailyPostCap": {
+              "limit": 10,
+              "windowHours": 24,
+              "tier": "free",
+              "publishedLast24h": 0,
+              "remaining": 10
+            },
+            "recentPosts": [
+              {
+                "text": "Video 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Video 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Video 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Video 3",
+                "publishedAt": "2026-10-17T10:00:00.000Z",
+                "metrics": {
+                  "likes": 3
+                }
+              },
+              {
+                "text": "Video 4",
+                "publishedAt": "2026-10-16T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Video 5",
+                "publishedAt": "2026-10-15T10:00:00.000Z",
+                "metrics": {
+                  "likes": 5
+                }
+              },
+              {
+                "text": "Video 6",
+                "publishedAt": "2026-10-14T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Video 7",
+                "publishedAt": "2026-10-13T10:00:00.000Z",
+                "metrics": {
+                  "likes": 7
+                }
+              }
+            ],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          },
+          {
+            "platform": "linkedin",
+            "accountId": "m-li",
+            "accountName": "Multi Page",
+            "accountHandle": "multi page",
+            "tokenHealthStatus": "healthy",
+            "dailyPostCap": {
+              "limit": 25,
+              "windowHours": 24,
+              "tier": "free",
+              "publishedLast24h": 0,
+              "remaining": 25
+            },
+            "recentPosts": [
+              {
+                "text": "Multi update 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Multi update 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Multi update 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Multi update 3",
+                "publishedAt": "2026-10-17T10:00:00.000Z",
+                "metrics": {
+                  "likes": 3
+                }
+              },
+              {
+                "text": "Multi update 4",
+                "publishedAt": "2026-10-16T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Multi update 5",
+                "publishedAt": "2026-10-15T10:00:00.000Z",
+                "metrics": {
+                  "likes": 5
+                }
+              },
+              {
+                "text": "Multi update 6",
+                "publishedAt": "2026-10-14T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Multi update 7",
+                "publishedAt": "2026-10-13T10:00:00.000Z",
+                "metrics": {
+                  "likes": 7
+                }
+              }
+            ],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          },
+          {
+            "platform": "pinterest",
+            "accountId": "pin-2",
+            "accountName": "BrokenPins",
+            "accountHandle": "brokenpins",
+            "tokenHealthStatus": "healthy",
+            "boards": null,
+            "boardInstruction": "Pinterest publishes every pin to a board, and the boards could not be loaded right now. If the user names a board, pass its id as `pinterest_board_id`; otherwise Antwork uses the account's first board.",
+            "boardsError": "Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.",
+            "dailyPostCap": {
+              "limit": 15,
+              "windowHours": 24,
+              "tier": "free",
+              "publishedLast24h": 0,
+              "remaining": 15
+            },
+            "recentPosts": [],
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        ],
+        "voiceReminder": "Each account's recentPosts are ITS voice. Write a separate variant per account from its own list — never one body reused across them."
+      }
+    },
+    {
+      "name": "empty account_ids falls back to single",
+      "workspaceId": "ws-1",
+      "userId": "u1",
+      "args": {
+        "account_ids": [],
+        "account_id": "ig-1"
+      },
+      "request": {
+        "accountId": "ig-1"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "result": {
+            "workspace": {
+              "id": "ws-1",
+              "name": "Acme",
+              "website": "https://acme.com",
+              "logoUrl": "",
+              "brandVersion": 3,
+              "timezone": "Europe/Madrid",
+              "preferredTimes": [
+                "09:00"
+              ],
+              "tagOutboundLinks": true
+            },
+            "account": {
+              "platform": "instagram",
+              "accountId": "ig-1",
+              "accountName": "acme.ig",
+              "accountHandle": "acme.ig",
+              "tokenHealthStatus": "healthy",
+              "dailyPostCap": {
+                "limit": 50,
+                "windowHours": 24,
+                "tier": "free"
+              }
+            },
+            "recentPosts": [
+              {
+                "text": "Reel caption 0",
+                "publishedAt": "2026-10-20T10:00:00.000Z",
+                "metrics": {}
+              },
+              {
+                "text": "Reel caption 1",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "metrics": {
+                  "likes": 1
+                }
+              },
+              {
+                "text": "Reel caption 2",
+                "publishedAt": "2026-10-18T10:00:00.000Z",
+                "metrics": {}
+              }
+            ],
+            "performance": {
+              "followers": {
+                "count": null,
+                "state": "awaiting_permission"
+              },
+              "rankedBy": "saves",
+              "topPosts": [
+                {
+                  "postId": "r5",
+                  "text": "Top post r5 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 2,
+                    "saves": 12,
+                    "engagement": 2
+                  }
+                },
+                {
+                  "postId": "r4",
+                  "text": "Top post r4 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+                  "publishedAt": "2026-10-01T00:00:00.000Z",
+                  "metrics": {
+                    "likes": 1,
+                    "saves": 9,
+                    "engagement": 1
+                  }
+                }
+              ],
+              "postsCompared": 2,
+              "windowDays": 90
+            },
+            "bestTimes": {
+              "timezone": "UTC",
+              "basedOnPosts": 0,
+              "windows": [
+                {
+                  "day": "Sunday",
+                  "time": "20:00",
+                  "basis": "common"
+                }
+              ],
+              "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspace": {
+          "id": "ws-1",
+          "name": "Acme",
+          "website": "https://acme.com",
+          "logoUrl": "",
+          "brandVersion": 3,
+          "timezone": "Europe/Madrid",
+          "preferredTimes": [
+            "09:00"
+          ],
+          "tagOutboundLinks": true
+        },
+        "account": {
+          "platform": "instagram",
+          "accountId": "ig-1",
+          "accountName": "acme.ig",
+          "accountHandle": "acme.ig",
+          "tokenHealthStatus": "healthy",
+          "dailyPostCap": {
+            "limit": 50,
+            "windowHours": 24,
+            "tier": "free"
+          }
+        },
+        "recentPosts": [
+          {
+            "text": "Reel caption 0",
+            "publishedAt": "2026-10-20T10:00:00.000Z",
+            "metrics": {}
+          },
+          {
+            "text": "Reel caption 1",
+            "publishedAt": "2026-10-19T10:00:00.000Z",
+            "metrics": {
+              "likes": 1
+            }
+          },
+          {
+            "text": "Reel caption 2",
+            "publishedAt": "2026-10-18T10:00:00.000Z",
+            "metrics": {}
+          }
+        ],
+        "performance": {
+          "followers": {
+            "count": null,
+            "state": "awaiting_permission"
+          },
+          "rankedBy": "saves",
+          "topPosts": [
+            {
+              "postId": "r5",
+              "text": "Top post r5 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+              "publishedAt": "2026-10-01T00:00:00.000Z",
+              "metrics": {
+                "likes": 2,
+                "saves": 12,
+                "engagement": 2
+              }
+            },
+            {
+              "postId": "r4",
+              "text": "Top post r4 üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+              "publishedAt": "2026-10-01T00:00:00.000Z",
+              "metrics": {
+                "likes": 1,
+                "saves": 9,
+                "engagement": 1
+              }
+            }
+          ],
+          "postsCompared": 2,
+          "windowDays": 90
+        },
+        "bestTimes": {
+          "timezone": "UTC",
+          "basedOnPosts": 0,
+          "windows": [
+            {
+              "day": "Sunday",
+              "time": "20:00",
+              "basis": "common"
+            }
+          ],
+          "howToUse": "Best windows, best first. Each `basis` says what it rests on (yours: this account's own posts; antwork: Antwork accounts on this network; common: published research). When the user asks to post at their best time, schedule_post at the next of these windows in `timezone`, and say what it is based on."
+        },
+        "mediaFirst": {
+          "requires": "media",
+          "message": "Instagram only publishes posts with an image or video. Before drafting, ask the user whether they have an image or video for this post (a file, or something already in their Antwork library).",
+          "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
+        }
+      }
+    }
+  ]
+}
