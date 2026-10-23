@@ -1202,8 +1202,6 @@ export function ComposeActions({
                 ] as const
                 const brandedNotPrivate =
                   tiktokConfig.brandedContent === true && privacyLevel === 'SELF_ONLY'
-                const anyDisclosure =
-                  tiktokConfig.brandedContent === true || tiktokConfig.brandOrganic === true
 
                 const privacyHint =
                   privacyLevel === 'PUBLIC_TO_EVERYONE' ? t('tooltips.tiktokPrivacyPublic')
@@ -1363,10 +1361,12 @@ export function ComposeActions({
                     )}
 
                     {/* Consent copy TikTok's guidelines require to be shown
-                        before posting. The branded variant names the Branded
-                        Content Policy as well as Music Usage. */}
+                        before posting. Branded content (a paid partnership)
+                        adds the Branded Content Policy; promoting your own
+                        brand keeps the Music Usage wording alone, as TikTok's
+                        guidelines word it (`TIKTOK_DECLARATION`). */}
                     <PlatformOptionNote>
-                      {anyDisclosure ? t('tiktokConsentBranded') : t('tiktokConsent')}
+                      {tiktokConfig.brandedContent === true ? t('tiktokConsentBranded') : t('tiktokConsent')}
                     </PlatformOptionNote>
                   </div>
                 )

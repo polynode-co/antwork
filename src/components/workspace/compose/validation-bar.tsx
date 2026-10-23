@@ -17,6 +17,7 @@ import {
   findMediaMixProblemForUrls
 } from '@/lib/platforms/client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
+import { tiktokConfigProblems } from '@/lib/platforms/tiktok/post-settings'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
@@ -347,32 +348,28 @@ export function ValidationBar({
         configError = t('pinterestBoardRequired')
       }
 
-      // TikTok refuses a post whose privacy_level is not one of the options it
-      // returned for this creator, and there is no default we are allowed to
-      // pick — so an unanswered picker blocks publishing rather than quietly
-      // becoming "public", which is what it used to do.
-      if (platformName === 'tiktok' && !tiktokConfigs[platformId]?.privacyLevel) {
-        configValid = false
-        configError = t('tiktokPrivacyRequired')
-      }
-
-      // Branded content cannot be private (TikTok's Branded Content Policy).
-      if (
-        platformName === 'tiktok' &&
-        tiktokConfigs[platformId]?.brandedContent &&
-        tiktokConfigs[platformId]?.privacyLevel === 'SELF_ONLY'
-      ) {
-        configValid = false
-        configError = t('tiktokBrandedNotPrivate')
-      }
-
-      const maxSec = tiktokMaxDurationSec[platformId]
-      if (platformName === 'tiktok' && maxSec && longestVideoSec > maxSec) {
-        configValid = false
-        configError = t('tiktokVideoTooLong', {
-          max: formatDuration(maxSec),
-          actual: formatDuration(longestVideoSec),
-        })
+      // TikTok's Direct Post rules, from the module every surface checks with
+      // (`post-settings.ts`): an audience chosen (no default), branded content
+      // not private, the video within this creator's cap. The last problem
+      // found is the one shown, as before: the video length, then branded
+      // content, then the audience.
+      if (platformName === 'tiktok') {
+        const maxSec = tiktokMaxDurationSec[platformId]
+        const problems = tiktokConfigProblems(
+          tiktokConfigs[platformId],
+          maxSec ? { maxVideoPostDurationSec: maxSec } : null,
+          { videoDurationSec: longestVideoSec || null },
+        )
+        const shown = problems[problems.length - 1]
+        if (shown) {
+          configValid = false
+          configError =
+            shown.code === 'video_too_long' && maxSec
+              ? t('tiktokVideoTooLong', { max: formatDuration(maxSec), actual: formatDuration(longestVideoSec) })
+              : shown.code === 'branded_not_private'
+                ? t('tiktokBrandedNotPrivate')
+                : t('tiktokPrivacyRequired')
+        }
       }
 
       // Advisory only — deliberately not folded into overallValid.

@@ -14,6 +14,7 @@ import {
   TIKTOK_PRIVACY_LABELS,
   type TikTokPostConfig,
 } from './creator-info';
+import { tiktokConfigProblems } from './post-settings';
 
 const adminDb = getAdminDb();
 
@@ -109,34 +110,21 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   // TikTok post fails for reasons nobody can explain.
   const creatorInfo = await fetchTikTokCreatorInfo(account);
 
-  const privacyLevel = accountMetadata.privacyLevel;
-  if (!privacyLevel) {
-    // Deliberately no default. TikTok's own guidelines require the creator to
-    // choose, from an unpreselected list, every time.
+  // The same rules every surface checks before dispatch (`post-settings.ts`),
+  // now against creator info fetched seconds before the upload: an audience
+  // chosen and still offered, branded content not private. Deliberately no
+  // default for the audience: TikTok makes the creator choose, every time.
+  const problems = tiktokConfigProblems(accountMetadata, creatorInfo);
+  if (problems.length) {
+    const offered = creatorInfo.privacyLevelOptions.map(o => TIKTOK_PRIVACY_LABELS[o] || o).join(', ');
     throw new Error(
-      'This TikTok post has no privacy setting. TikTok requires you to choose who can see each post — ' +
-      `open the post and pick one of: ${creatorInfo.privacyLevelOptions
-        .map(o => TIKTOK_PRIVACY_LABELS[o] || o)
-        .join(', ')}.`
+      problems.map(p => p.message).join(' ') +
+      (problems.some(p => p.code === 'privacy_required' || p.code === 'privacy_not_offered')
+        ? ` Open the post and pick one of: ${offered}.`
+        : '')
     );
   }
-  if (!creatorInfo.privacyLevelOptions.includes(privacyLevel)) {
-    throw new Error(
-      `TikTok will not accept "${TIKTOK_PRIVACY_LABELS[privacyLevel] || privacyLevel}" for ` +
-      `${account.accountName}. Available right now: ${creatorInfo.privacyLevelOptions
-        .map(o => TIKTOK_PRIVACY_LABELS[o] || o)
-        .join(', ')}. This usually means the account switched between public and private.`
-    );
-  }
-
-  // Branded content cannot be private — TikTok's Branded Content Policy, and
-  // the API rejects the combination.
-  if (brandedContent && privacyLevel === 'SELF_ONLY') {
-    throw new Error(
-      'TikTok does not allow branded content to be posted privately. Either turn off the paid-partnership ' +
-      'disclosure or choose an audience other than "Only me".'
-    );
-  }
+  const privacyLevel = accountMetadata.privacyLevel as string;
 
   // Respect what the creator has switched off in their own settings. Sending
   // `disable_comment: false` for a creator who has comments off is a request

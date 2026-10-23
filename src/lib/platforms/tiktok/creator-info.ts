@@ -117,6 +117,12 @@ export async function fetchTikTokCreatorInfo(
         response.status
       );
     }
+    if (code === 'spam_risk_user_banned_from_posting') {
+      throw new TikTokCreatorInfoError(
+        'TikTok is not letting this account post right now. Try again later.',
+        response.status
+      );
+    }
     if (code === 'reached_active_user_cap') {
       throw new TikTokCreatorInfoError(
         'TikTok has capped how many creators can post through this app today. Try again tomorrow.',
