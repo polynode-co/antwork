@@ -397,13 +397,25 @@ const nextConfig = {
       // which was the point of the cut.
       {
         source:
-          '/automate/:client(claude-code|openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
+          '/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
         source:
-          '/:locale(en|es)/automate/:client(claude-code|openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
+          '/:locale(en|es)/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
+        destination: '/:locale/automate/:client',
+        permanent: true,
+      },
+      // Claude Code keeps a leaf for LinkedIn and Instagram (2026-10-23), so
+      // its group lists every other platform, on the rule above.
+      {
+        source: '/automate/:client(claude-code)/:platform(x|threads|tiktok|youtube|facebook|pinterest|bluesky)',
+        destination: '/automate/:client',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/automate/:client(claude-code)/:platform(x|threads|tiktok|youtube|facebook|pinterest|bluesky)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },

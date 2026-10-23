@@ -8595,7 +8595,9 @@
           "chatgptInstagram": "Instagram × ChatGPT",
           "chatgptX": "X × ChatGPT",
           "chatgptFacebook": "Facebook × ChatGPT",
-          "chatgptTiktok": "TikTok × ChatGPT"
+          "chatgptTiktok": "TikTok × ChatGPT",
+          "claudeCodeLinkedin": "LinkedIn × Claude Code",
+          "claudeCodeInstagram": "Instagram × Claude Code"
         },
         "linkedinMcpServers": "LinkedIn MCP",
         "xMcpServers": "X MCP",

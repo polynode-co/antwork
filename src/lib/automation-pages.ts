@@ -323,6 +323,10 @@ export const AUTOMATION_LEAF_PAGES: ReadonlyArray<{ client: McpClientId; platfor
   { client: 'chatgpt', platform: 'x' },
   { client: 'chatgpt', platform: 'facebook' },
   { client: 'chatgpt', platform: 'tiktok' },
+  // Claude Code: `claude code linkedin` 40/mo, `claude code instagram` 30/mo;
+  // ChatGPT answers both with a cited Claude Code setup page (LEAF_ANGLE).
+  { client: 'claude-code', platform: 'linkedin' },
+  { client: 'claude-code', platform: 'instagram' },
 ]
 
 export function hasAutomationLeafPage(client: string, platform: string): boolean {
@@ -3512,6 +3516,197 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         },
       ],
       updated: LEAF_OCT22_UPDATED,
+    },
+  },
+  // Claude Code x LinkedIn and x Instagram, 2026-10-23. `claude code linkedin`
+  // 40/mo and `claude code instagram` 30/mo (US, Google Ads via DataForSEO,
+  // both LOW competition, peaked at 90 and 70 in March). Asked "How do I post
+  // to LinkedIn/Instagram from Claude Code?", ChatGPT answers with a setup and
+  // cites postiz.com/claude-code/<platform> first, then Lemonpost, Blotato and
+  // Digital Javelina: the page shape it cites exists, and every alternative it
+  // offers to Postiz is "register your own developer app". What it does not
+  // say, and these pages do: no API key or developer app at any point, drafts
+  // in the voice of the account's recent posts, files attached straight from
+  // the repo, and (Instagram) the professional-account rule up front.
+  'claude-code/linkedin': {
+    en: {
+      title: 'Post to LinkedIn From Claude Code: MCP Setup, No API Key | Antwork',
+      description:
+        `Yes, Claude Code can post to LinkedIn. Add Antwork with one command, approve LinkedIn once, and Claude Code drafts, schedules and publishes to your profile or Company Page. Free for ${FREE_ACCOUNT_ALLOWANCE} accounts.`,
+      h1: ['Post to LinkedIn from', 'Claude Code', ''],
+      subhead:
+        'Claude Code turns what you shipped (the README, the commits, the release notes) into a LinkedIn post in the voice of your recent ones, shows it to you in the terminal, and schedules or publishes it once you approve.',
+      answer:
+        `Yes. Claude Code can post to LinkedIn through Antwork, a hosted Model Context Protocol (MCP) server. ` +
+        `Run claude mcp add antwork --transport http https://api.antwork.io/mcp, type /mcp in Claude Code to approve ` +
+        `Antwork in the browser, then ask Claude Code to connect LinkedIn and approve it once on LinkedIn's own consent ` +
+        `screen. From then on Claude Code drafts, schedules and publishes posts to your personal profile or a Company ` +
+        `Page you manage, from the terminal. Antwork calls LinkedIn's official API with the scopes you granted, so there ` +
+        `is no API key, no LinkedIn developer app to register and no session cookie to hand over.`,
+      boundary:
+        `Antwork publishes, schedules and reads the engagement on your own LinkedIn posts. It does not comment or reply, ` +
+        `search or scrape profiles, enrich leads, send connection requests or send direct messages.`,
+      native:
+        `Claude Code has no LinkedIn access of its own, and neither Anthropic nor LinkedIn ships a LinkedIn MCP server for ` +
+        `it. The open-source servers on GitHub ask you to register your own LinkedIn developer app and manage its token, ` +
+        `or drive your logged-in browser session, which LinkedIn's User Agreement prohibits. Antwork is hosted on ` +
+        `LinkedIn's official API instead: one command, one browser approval, and its tools appear in Claude Code like any other.`,
+      faq: [
+        {
+          question: 'How do I connect LinkedIn to Claude Code?',
+          answer:
+            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp in your terminal, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect LinkedIn: it returns a link to LinkedIn\'s own consent screen, and once you approve it Claude Code can post to your profile or Company Page. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork-skills and /plugin install antwork-skills@antwork, which connects the server and adds the posting skills in one step.',
+        },
+        {
+          question: 'Can Claude Code write a LinkedIn post from my repository?',
+          answer:
+            'Yes. Claude Code already reads your README, commits and release notes; with Antwork connected it also reads your recent LinkedIn posts, so the draft sounds like you rather than like a changelog. It shows you the draft first and publishes or schedules it only when you ask, as a separate step.',
+        },
+        {
+          question: 'Do I need a LinkedIn API key or developer app?',
+          answer:
+            'No. Antwork is the LinkedIn app: you approve it on LinkedIn\'s consent screen and it posts with the w_member_social scope for your profile and w_organization_social for Company Pages. There is no client ID, secret or token for you to create, paste or rotate.',
+        },
+        {
+          question: 'What do I need to run Claude Code with Antwork?',
+          answer:
+            `Claude Code itself, on a Claude Pro, Max or Team plan or with an Anthropic API key. Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts with no card, so a LinkedIn profile and one more account cost nothing.`,
+        },
+      ],
+      updated: '2026-10-23',
+    },
+    es: {
+      title: 'Publica en LinkedIn desde Claude Code: configuración MCP sin clave de API | Antwork',
+      description:
+        `Sí, Claude Code puede publicar en LinkedIn. Añade Antwork con un comando, aprueba LinkedIn una vez y Claude Code redacta, programa y publica en tu perfil o tu página de empresa. Gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas.`,
+      h1: ['Publica en LinkedIn desde', 'Claude Code', ''],
+      subhead:
+        'Claude Code convierte lo que lanzaste (el README, los commits, las notas de versión) en una publicación de LinkedIn con la voz de tus publicaciones recientes, te la muestra en la terminal y la programa o publica cuando la apruebas.',
+      answer:
+        `Sí. Claude Code puede publicar en LinkedIn a través de Antwork, un servidor de Model Context Protocol (MCP) alojado. ` +
+        `Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, escribe /mcp en Claude Code para aprobar ` +
+        `Antwork en el navegador y después pide a Claude Code que conecte LinkedIn y apruébalo una vez en la propia pantalla de ` +
+        `consentimiento de LinkedIn. A partir de ahí Claude Code redacta, programa y publica en tu perfil personal o en una ` +
+        `página de empresa que gestionas, desde la terminal. Antwork usa la API oficial de LinkedIn con los permisos que concediste, ` +
+        `así que no hay clave de API, ni app de desarrollador de LinkedIn que registrar, ni cookie de sesión que entregar.`,
+      boundary:
+        `Antwork publica, programa y lee el engagement de tus propias publicaciones de LinkedIn. No comenta ni responde, no busca ` +
+        `ni extrae perfiles, no enriquece leads, no envía solicitudes de conexión ni mensajes directos.`,
+      native:
+        `Claude Code no tiene acceso propio a LinkedIn, y ni Anthropic ni LinkedIn ofrecen un servidor MCP de LinkedIn para él. ` +
+        `Los servidores de código abierto de GitHub te piden registrar tu propia app de desarrollador de LinkedIn y gestionar su ` +
+        `token, o manejan tu sesión iniciada en el navegador, algo que el Acuerdo de usuario de LinkedIn prohíbe. Antwork está ` +
+        `alojado sobre la API oficial de LinkedIn: un comando, una aprobación en el navegador, y sus herramientas aparecen en Claude Code como las demás.`,
+      faq: [
+        {
+          question: '¿Cómo conecto LinkedIn a Claude Code?',
+          answer:
+            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp en la terminal, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte LinkedIn: te devuelve un enlace a la propia pantalla de consentimiento de LinkedIn y, al aprobarla, Claude Code puede publicar en tu perfil o tu página de empresa. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork-skills y /plugin install antwork-skills@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
+        },
+        {
+          question: '¿Puede Claude Code escribir una publicación de LinkedIn a partir de mi repositorio?',
+          answer:
+            'Sí. Claude Code ya lee tu README, tus commits y tus notas de versión; con Antwork conectado también lee tus publicaciones recientes de LinkedIn, así que el borrador suena a ti y no a un changelog. Primero te enseña el borrador y solo lo publica o programa cuando se lo pides, como un paso aparte.',
+        },
+        {
+          question: '¿Necesito una clave de API o una app de desarrollador de LinkedIn?',
+          answer:
+            'No. Antwork es la app de LinkedIn: la apruebas en la pantalla de consentimiento de LinkedIn y publica con el permiso w_member_social para tu perfil y w_organization_social para páginas de empresa. No hay client ID, secreto ni token que crear, pegar o renovar.',
+        },
+        {
+          question: '¿Qué necesito para usar Claude Code con Antwork?',
+          answer:
+            `Claude Code, con un plan Claude Pro, Max o Team o con una clave de API de Anthropic. Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales sin tarjeta, así que un perfil de LinkedIn y otra cuenta no cuestan nada.`,
+        },
+      ],
+      updated: '2026-10-23',
+    },
+  },
+  'claude-code/instagram': {
+    en: {
+      title: 'Post to Instagram From Claude Code: MCP Setup, No Meta App | Antwork',
+      description:
+        'Yes, Claude Code can post to Instagram. Add Antwork with one command, connect your Business or Creator account once, and Claude Code captions, schedules and publishes photos, carousels and Reels from the terminal.',
+      h1: ['Post to Instagram from', 'Claude Code', ''],
+      subhead:
+        'Point Claude Code at an image or video in your project. It writes the caption in the voice of your recent posts, attaches the file, and schedules or publishes to your Business or Creator account once you approve.',
+      answer:
+        `Yes. Claude Code can post to Instagram through Antwork, a hosted Model Context Protocol (MCP) server. Run ` +
+        `claude mcp add antwork --transport http https://api.antwork.io/mcp, type /mcp in Claude Code to approve Antwork in ` +
+        `the browser, then ask Claude Code to connect Instagram and approve it once on Instagram's own login screen with a ` +
+        `professional account (Business or Creator). From then on Claude Code captions, schedules and publishes posts, ` +
+        `carousels and Reels, attaching images or video straight from files on your disk. Antwork uses Instagram's official ` +
+        `publishing API, so there is no Meta developer app to create, no access token to generate and no public URL to host your media on.`,
+      boundary:
+        'Antwork publishes and schedules to your own Instagram professional account and reads the engagement on your own posts. It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.',
+      native:
+        'Claude Code cannot publish to Instagram by itself, and neither Anthropic nor Meta ships an Instagram MCP server for it. Doing it yourself means a Meta developer app, an access token you refresh, and hosting every image at a public URL before Instagram will take it. Antwork does that part: one command, one approval on Instagram\'s screen, and the files you point Claude Code at go up as they are.',
+      faq: [
+        {
+          question: 'How do I connect Instagram to Claude Code?',
+          answer:
+            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect Instagram: it returns a link to Instagram\'s own login screen, where you approve your Business or Creator account. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork-skills and /plugin install antwork-skills@antwork, which connects the server and adds the posting skills in one step.',
+        },
+        {
+          question: 'Can Claude Code post an image from my project folder?',
+          answer:
+            'Yes. Name the file (for example ./assets/launch.jpg) and Claude Code uploads it to Antwork and attaches it to the draft; videos work the same way for Reels. You do not need to host the file anywhere first. Claude Code shows you the caption and the media before anything is published.',
+        },
+        {
+          question: 'Can I connect a personal Instagram account?',
+          answer:
+            'No. Instagram only lets third-party apps publish to professional accounts, Business or Creator. Switching an account to Creator is free and done in Instagram\'s own settings, and it keeps your followers and posts.',
+        },
+        {
+          question: 'Do I need a Meta developer app or an access token?',
+          answer:
+            'No. Antwork is the app: you approve it on Instagram\'s login screen and it publishes with the permissions you granted. There is no Meta app review, client secret or long-lived token for you to create or refresh.',
+        },
+      ],
+      updated: '2026-10-23',
+    },
+    es: {
+      title: 'Publica en Instagram desde Claude Code: configuración MCP sin app de Meta | Antwork',
+      description:
+        'Sí, Claude Code puede publicar en Instagram. Añade Antwork con un comando, conecta tu cuenta de Empresa o Creador una vez y Claude Code escribe pies de foto, programa y publica fotos, carruseles y Reels desde la terminal.',
+      h1: ['Publica en Instagram desde', 'Claude Code', ''],
+      subhead:
+        'Indica a Claude Code una imagen o un vídeo de tu proyecto. Escribe el pie de foto con la voz de tus publicaciones recientes, adjunta el archivo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
+      answer:
+        `Sí. Claude Code puede publicar en Instagram a través de Antwork, un servidor de Model Context Protocol (MCP) alojado. ` +
+        `Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, escribe /mcp en Claude Code para aprobar ` +
+        `Antwork en el navegador y después pide a Claude Code que conecte Instagram y apruébalo una vez en la propia pantalla de ` +
+        `inicio de sesión de Instagram con una cuenta profesional (Empresa o Creador). A partir de ahí Claude Code escribe pies de ` +
+        `foto, programa y publica posts, carruseles y Reels, adjuntando imágenes o vídeos directamente desde archivos de tu disco. ` +
+        `Antwork usa la API oficial de publicación de Instagram, así que no hay app de desarrollador de Meta que crear, ni token de ` +
+        `acceso que generar, ni URL pública donde alojar tus archivos.`,
+      boundary:
+        'Antwork publica y programa en tu propia cuenta profesional de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.',
+      native:
+        'Claude Code no puede publicar en Instagram por sí solo, y ni Anthropic ni Meta ofrecen un servidor MCP de Instagram para él. Hacerlo tú mismo implica una app de desarrollador de Meta, un token de acceso que renovar y alojar cada imagen en una URL pública antes de que Instagram la acepte. Antwork se encarga de eso: un comando, una aprobación en la pantalla de Instagram, y los archivos que indicas a Claude Code se suben tal cual.',
+      faq: [
+        {
+          question: '¿Cómo conecto Instagram a Claude Code?',
+          answer:
+            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte Instagram: te devuelve un enlace a la propia pantalla de inicio de sesión de Instagram, donde apruebas tu cuenta de Empresa o Creador. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork-skills y /plugin install antwork-skills@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
+        },
+        {
+          question: '¿Puede Claude Code publicar una imagen de la carpeta de mi proyecto?',
+          answer:
+            'Sí. Indica el archivo (por ejemplo ./assets/launch.jpg) y Claude Code lo sube a Antwork y lo adjunta al borrador; los vídeos funcionan igual para Reels. No necesitas alojar el archivo en ningún sitio antes. Claude Code te muestra el pie de foto y el archivo antes de publicar nada.',
+        },
+        {
+          question: '¿Puedo conectar una cuenta personal de Instagram?',
+          answer:
+            'No. Instagram solo permite que apps de terceros publiquen en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis, se hace en los propios ajustes de Instagram y conserva tus seguidores y publicaciones.',
+        },
+        {
+          question: '¿Necesito una app de desarrollador de Meta o un token de acceso?',
+          answer:
+            'No. Antwork es la app: la apruebas en la pantalla de inicio de sesión de Instagram y publica con los permisos que concediste. No hay revisión de app de Meta, secreto de cliente ni token de larga duración que crear o renovar.',
+        },
+      ],
+      updated: '2026-10-23',
     },
   },
 }
