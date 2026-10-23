@@ -106,74 +106,79 @@ export function TimingHeatmap({
 
   return (
     <AnalyticsPanel title={title} note={note} className={className}>
-      <div className="flex flex-col gap-4 px-4 py-4 sm:px-5" onMouseLeave={() => setFocus(null)}>
-        <div className="flex flex-col gap-1" role="grid" aria-label={title}>
-          <div className="flex gap-1" role="row">
-            <span className="w-11 shrink-0" />
-            {TIME_BANDS.map((band) => (
-              <span
-                key={band.key}
-                role="columnheader"
-                className="flex-1 text-center font-sans text-[11px] font-medium text-ink-muted tabular-nums"
-              >
-                {t('band', { from: String(band.startHour).padStart(2, '0'), to: String(band.endHour).padStart(2, '0') })}
-              </span>
+      {/* Grid on the left, where to post next beside it once there is room: the
+          list under the grid made a tall panel that left its neighbour's
+          column empty (2026-10-23). */}
+      <div className="flex flex-col lg:flex-row" onMouseLeave={() => setFocus(null)}>
+        <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-5">
+          <div className="flex flex-col gap-1" role="grid" aria-label={title}>
+            <div className="flex gap-1" role="row">
+              <span className="w-11 shrink-0" />
+              {TIME_BANDS.map((band) => (
+                <span
+                  key={band.key}
+                  role="columnheader"
+                  className="flex-1 text-center font-sans text-[11px] font-medium text-ink-muted tabular-nums"
+                >
+                  {t('band', { from: String(band.startHour).padStart(2, '0'), to: String(band.endHour).padStart(2, '0') })}
+                </span>
+              ))}
+            </div>
+            {WEEKDAYS.map((weekday) => (
+              <div key={weekday} className="flex items-center gap-1" role="row">
+                <span role="rowheader" className="w-11 shrink-0 font-sans text-[12px] font-semibold text-ink-soft">
+                  {tDay(DAY_KEYS[weekday]).slice(0, 3)}
+                </span>
+                {TIME_BANDS.map((band) => {
+                  const slot = slotAt(weekday, band.key)
+                  const empty = !slot || slot.rate === null
+                  const share = !empty && heatmap.peak ? (slot.rate as number) / heatmap.peak : 0
+                  const best = isBest(weekday, band.key)
+                  const pick = pickAt(weekday, band.key)
+                  const focused = focus?.weekday === weekday && focus.bandKey === band.key
+                  return (
+                    <button
+                      key={band.key}
+                      type="button"
+                      role="gridcell"
+                      aria-label={describe(weekday, band.key)}
+                      onMouseEnter={() => setFocus({ weekday, bandKey: band.key })}
+                      onFocus={() => setFocus({ weekday, bandKey: band.key })}
+                      onClick={() => setFocus({ weekday, bandKey: band.key })}
+                      className={cn(
+                        'relative flex h-[30px] flex-1 items-center justify-center rounded-[2px] outline-none transition-shadow',
+                        empty && 'border border-dashed border-rule bg-[#F4EFE7]',
+                        focused && 'ring-2 ring-ink ring-offset-1 ring-offset-paper',
+                      )}
+                      style={
+                        empty
+                          ? undefined
+                          : { backgroundColor: best ? BEST : RAMP[Math.min(RAMP.length - 1, Math.floor(share * RAMP.length))] }
+                      }
+                    >
+                      {pick && (
+                        <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-ink font-sans text-[10.5px] font-bold text-paper">
+                          {pick.rank}
+                        </span>
+                      )}
+                      {!pick && best && <span className="font-sans text-[10px] font-bold uppercase text-white">{t('best')}</span>}
+                    </button>
+                  )
+                })}
+              </div>
             ))}
           </div>
-          {WEEKDAYS.map((weekday) => (
-            <div key={weekday} className="flex items-center gap-1" role="row">
-              <span role="rowheader" className="w-11 shrink-0 font-sans text-[12px] font-semibold text-ink-soft">
-                {tDay(DAY_KEYS[weekday]).slice(0, 3)}
-              </span>
-              {TIME_BANDS.map((band) => {
-                const slot = slotAt(weekday, band.key)
-                const empty = !slot || slot.rate === null
-                const share = !empty && heatmap.peak ? (slot.rate as number) / heatmap.peak : 0
-                const best = isBest(weekday, band.key)
-                const pick = pickAt(weekday, band.key)
-                const focused = focus?.weekday === weekday && focus.bandKey === band.key
-                return (
-                  <button
-                    key={band.key}
-                    type="button"
-                    role="gridcell"
-                    aria-label={describe(weekday, band.key)}
-                    onMouseEnter={() => setFocus({ weekday, bandKey: band.key })}
-                    onFocus={() => setFocus({ weekday, bandKey: band.key })}
-                    onClick={() => setFocus({ weekday, bandKey: band.key })}
-                    className={cn(
-                      'relative flex h-[30px] flex-1 items-center justify-center rounded-[2px] outline-none transition-shadow',
-                      empty && 'border border-dashed border-rule bg-[#F4EFE7]',
-                      focused && 'ring-2 ring-ink ring-offset-1 ring-offset-paper',
-                    )}
-                    style={
-                      empty
-                        ? undefined
-                        : { backgroundColor: best ? BEST : RAMP[Math.min(RAMP.length - 1, Math.floor(share * RAMP.length))] }
-                    }
-                  >
-                    {pick && (
-                      <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-ink font-sans text-[10.5px] font-bold text-paper">
-                        {pick.rank}
-                      </span>
-                    )}
-                    {!pick && best && <span className="font-sans text-[10px] font-bold uppercase text-white">{t('best')}</span>}
-                  </button>
-                )
-              })}
-            </div>
-          ))}
+
+          {/* The readout: the hovered slot, or the strongest one when nothing is. */}
+          <p aria-live="polite" className="min-h-[40px] rounded-[3px] bg-band px-3 py-2 font-sans text-[13px] leading-[1.45] text-ink">
+            {readout}
+          </p>
+
+          <Legend picks={picks.length > 0} />
         </div>
 
-        {/* The readout: the hovered slot, or the strongest one when nothing is. */}
-        <p aria-live="polite" className="min-h-[40px] rounded-[3px] bg-band px-3 py-2 font-sans text-[13px] leading-[1.45] text-ink">
-          {readout}
-        </p>
-
-        <Legend picks={picks.length > 0} />
-
         {best !== undefined && (
-          <div className="flex flex-col gap-2 border-t border-rule pt-4">
+          <div className="flex flex-col gap-2 border-t border-rule px-4 py-4 sm:px-5 lg:w-[360px] lg:shrink-0 lg:border-l lg:border-t-0">
             <h3 className="font-sans text-[13.5px] font-semibold text-ink">{t('picksTitle')}</h3>
             {!best ? (
               <p className="font-sans text-[12.5px] text-ink-muted">{tBest('loading')}</p>

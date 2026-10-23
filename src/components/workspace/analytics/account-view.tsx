@@ -142,16 +142,10 @@ export function AccountView({
           window.scrollTo({ top: 0, behavior: 'smooth' })
         }}
       />
-      <div className="flex w-full flex-col gap-5 lg:flex-row lg:items-start">
-        <FormatsPanel rows={rows} keyMetric={keyMetric} follows={fields.includes('follows')} />
-        <TimingHeatmap
-          heatmap={heatmap}
-          best={bestTimes}
-          title={t('timing.hereTitle')}
-          note={t('timing.hereSub')}
-          className="w-full lg:w-[520px] lg:shrink-0"
-        />
-      </div>
+      {/* Each its own full-width row: side by side, the short formats panel sat
+          beside the tall timing one over a column of blank space. */}
+      <FormatsPanel rows={rows} keyMetric={keyMetric} follows={fields.includes('follows')} />
+      <TimingHeatmap heatmap={heatmap} best={bestTimes} title={t('timing.hereTitle')} note={t('timing.hereSub')} />
       <AccountPostsTable
         rows={rows}
         fields={fields}
