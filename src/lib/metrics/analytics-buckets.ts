@@ -47,6 +47,18 @@ export function sparkBuckets(values: Series, count = 14): (number | null)[] {
   return out
 }
 
+/** The first and last day each `sparkBuckets` bar covers, split the same way. */
+export function sparkRanges(days: readonly string[], count = 14): Array<{ start: string; end: string }> {
+  const n = Math.min(count, days.length)
+  const out: Array<{ start: string; end: string }> = []
+  for (let i = 0; i < n; i++) {
+    const from = Math.floor((i * days.length) / n)
+    const to = Math.floor(((i + 1) * days.length) / n)
+    out.push({ start: days[from], end: days[to - 1] })
+  }
+  return out
+}
+
 export type Granularity = 'day' | 'week' | 'month'
 
 export interface Bucket {

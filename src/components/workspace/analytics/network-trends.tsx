@@ -10,18 +10,20 @@ import { KEY_METRIC_RANKING, keyMetricFor, type KeyMetric } from '@/lib/metrics/
 import type { ReachBasis } from '@/lib/metrics/metric-model'
 import { accountTabLabel } from './account-tabs'
 import { useAccountKind } from './accounts-table'
-import { AnalyticsPanel, ChangeText, DASH, formatChange, PlatformLogo, SparkBars, useCompact, useMetricLabel } from './analytics-ui'
+import { AnalyticsPanel, ChangeText, DASH, formatChange, formatSigned, PlatformLogo, SparkBars, useBarTip, useCompact, useMetricLabel } from './analytics-ui'
 
 interface TrendCell {
   label: string
   value: string
   change: number | null
   bars: (number | null)[]
+  /** The hovered bar's line, one per bar. */
+  tips: string[]
 }
 
 /**
- * One row per account, three small bar charts each: followers, the reach
- * family the network reports, and the metric that network is judged by. Bars
+ * One row per account, three small bar charts each: the reach family the
+ * network reports, the metric that network is judged by, and followers. Bars
  * are what was earned per bucket; the newest is flame. A row opens the
  * account's own tab.
  */
@@ -44,19 +46,22 @@ export function NetworkTrends({
   const fmt = useCompact()
   const label = useMetricLabel()
   const kind = useAccountKind()
+  const barTip = useBarTip()
 
   const cellFor = (
     pair: SeriesPair | undefined,
     title: string,
     metric?: KeyMetric,
   ): TrendCell => {
-    if (!pair) return { label: title, value: DASH, change: null, bars: [] }
+    if (!pair) return { label: title, value: DASH, change: null, bars: [], tips: [] }
     const value = sumSeries(pair.current)
+    const buckets = bucketPair(days, pair.current, pair.previous, granularity)
     return {
       label: title,
       value: fmt(value, metric),
       change: percentChange(value, sumSeries(pair.previous)),
-      bars: bucketPair(days, pair.current, pair.previous, granularity).map((b) => b.value),
+      bars: buckets.map((b) => b.value),
+      tips: buckets.map((b) => barTip(b, b.value === null ? null : fmt(b.value, metric))),
     }
   }
 
@@ -71,11 +76,14 @@ export function NetworkTrends({
         const net = gains.current.some((v) => v !== null) ? sumSeries(gains.current) : null
         const current = s.followers?.current ?? null
         const start = current !== null && net !== null ? current - net : null
+        const gainBuckets = bucketPair(days, gains.current, gains.previous, granularity)
         const followers: TrendCell = {
           label: t('followers'),
           value: fmt(current),
           change: net !== null && start !== null && start > 0 ? net / start : null,
-          bars: bucketPair(days, gains.current, gains.previous, granularity).map((b) => b.value),
+          bars: gainBuckets.map((b) => b.value),
+          // Bars are gains per bucket, so the line says "+3", not "3".
+          tips: gainBuckets.map((b) => barTip(b, formatSigned(b.value, (v) => fmt(v)))),
         }
         const reach = reachFieldFor(s)
         const reachCell = cellFor(reach ? s.metrics[reach.field] : undefined, label('impressions', reach?.basis as ReachBasis | undefined))
@@ -88,7 +96,7 @@ export function NetworkTrends({
         ].filter((m): m is KeyMetric => Boolean(m) && m !== 'impressions' && m !== 'reach')
         const metric = candidates.find((m) => keyMetricSeries(s, m)) ?? candidates[0]
         const keyCell = cellFor(keyMetricSeries(s, metric), label(metric), metric)
-        const cells = [followers, reachCell, keyCell]
+        const cells = [reachCell, keyCell, followers]
 
         return (
           <button
@@ -118,7 +126,7 @@ export function NetworkTrends({
                     <ChangeText text={formatChange(c.change)} direction={c.change} />
                   </span>
                   {c.bars.length > 0 ? (
-                    <SparkBars values={c.bars} height={38} />
+                    <SparkBars values={c.bars} tips={c.tips} height={38} />
                   ) : (
                     <span className="flex h-[38px] items-end font-sans text-[11px] text-ink-muted">{t('notMeasured')}</span>
                   )}

@@ -236,7 +236,8 @@ export default function AnalyticsPage() {
   const summary: Summary | null = React.useMemo(() => {
     if (!perf && !series.data) return null
     if (!account) {
-      return buildSummary({ followers: tiles?.[0].value ?? null, visits: tiles?.[1].value ?? null, format })
+      const tile = (key: string) => tiles?.find((x) => x.key === key)?.value ?? null
+      return buildSummary({ followers: tile('followers'), visits: tile('visits'), format })
     }
     const metric = keyMetricFor(account.platform, accountRows)
     const pair = metric && accountSeries ? keyMetricSeries(accountSeries, metric) : undefined
@@ -401,7 +402,7 @@ export default function AnalyticsPage() {
                 />
               )}
 
-              {tiles && <OutcomeTiles tiles={tiles} days={span} />}
+              {tiles && <OutcomeTiles tiles={tiles} days={span} dayKeys={days} />}
 
               <div className="flex w-full flex-col gap-5 lg:flex-row">
                 {series.data && (
