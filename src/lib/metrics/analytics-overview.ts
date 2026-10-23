@@ -87,6 +87,8 @@ export interface OutcomeTile {
   /** Relative change, 0-1 fraction. Null without a comparable baseline. */
   change: number | null
   bars: (number | null)[]
+  /** The tile's daily totals, both windows: what the big chart draws when the tile is selected. */
+  pair: SeriesPair
   /** Networks whose numbers are in `value`, in display order, deduplicated. */
   networks: string[]
   /** Reach only: what the counted networks measure. */
@@ -113,6 +115,7 @@ function tileFrom(
     previous: prev,
     change: percentChange(value, prev),
     bars: sparkBuckets(current),
+    pair: { current, previous },
     networks: unique(parts.filter((p) => p.pair.current.some((v) => v !== null)).map((p) => p.platform)),
     ...extra,
   }

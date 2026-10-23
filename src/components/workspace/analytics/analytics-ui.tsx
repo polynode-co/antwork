@@ -242,17 +242,20 @@ export function useBarTip() {
 export function GhostBars({
   buckets,
   tip,
+  compare = true,
   height = 70,
   className,
 }: {
   buckets: Bucket[]
   /** The hovered bucket's line; see `useBarTip`. */
   tip?: (bucket: Bucket) => string
+  /** Draw the previous window's ghost beside each bucket. */
+  compare?: boolean
   height?: number
   className?: string
 }) {
   const [active, setActive] = React.useState<number | null>(null)
-  const peak = Math.max(0, ...buckets.flatMap((b) => [b.value ?? 0, b.previous ?? 0]))
+  const peak = Math.max(0, ...buckets.flatMap((b) => (compare ? [b.value ?? 0, b.previous ?? 0] : [b.value ?? 0])))
   const h = (v: number | null) => (v === null || peak <= 0 ? 0 : Math.max((Math.max(v, 0) / peak) * height, 2))
   return (
     <div className={cn('relative w-full', className)} style={{ height }} onMouseLeave={() => setActive(null)}>
@@ -263,7 +266,7 @@ export function GhostBars({
             className={cn('flex h-full flex-1 items-end gap-px transition-opacity', active !== null && active !== i && 'opacity-40')}
             onMouseEnter={tip ? () => setActive(i) : undefined}
           >
-            <span className={cn('flex-1 opacity-70', QUIET_BAR)} style={{ height: h(b.previous) }} />
+            {compare && <span className={cn('flex-1 opacity-70', QUIET_BAR)} style={{ height: h(b.previous) }} />}
             <span
               className={cn('flex-1', i === buckets.length - 1 ? 'bg-flame' : 'bg-[#CFC6B8]')}
               style={{ height: h(b.value) }}

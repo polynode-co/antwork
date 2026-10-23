@@ -2350,18 +2350,6 @@
         "notYet": "Aún sin medir",
         "noDaily": "En tus publicaciones, pero sin lecturas diarias en este periodo"
       },
-      "growth": {
-        "title": "Crecimiento de la audiencia",
-        "sub": "Seguidores nuevos cada día, apilados por cuenta. Los días más altos son cuando tus publicaciones atrajeron gente.",
-        "total": "Seguidores totales",
-        "change": "{change} en {days} días",
-        "bestDay": "{date}: {change} seguidores. Tu mejor día de este periodo.",
-        "bestDayAfter": "{date}: {change} seguidores, en torno a tu publicación \"{post}\". Tu mejor día de este periodo.",
-        "noGains": "Aún no hay seguidores nuevos contados en este periodo.",
-        "collectingSince": "Contando desde el {date}.",
-        "notCounted": "Ese día no se contó",
-        "empty": "Los seguidores se cuentan una vez al día. Los primeros llegan con la actualización de esta noche."
-      },
       "next": {
         "title": "Haz más de esto",
         "sub": "Patrones de tus mejores publicaciones en este periodo, cada uno con un borrador para empezar.",
@@ -2508,7 +2496,8 @@
         "sourceFollowers": "Los seguidores se cuentan una vez al día; cada barra es el cambio desde el recuento anterior.",
         "sourcePlatform": "Con las cifras diarias de {platform}, incluidas las publicaciones hechas fuera de Antwork.",
         "sourceMixed": "Con las cifras diarias de {platform} desde el {date}, incluidas las publicaciones hechas fuera de Antwork; los días anteriores se estiman a partir de tus publicaciones.",
-        "sourceEstimated": "Lo que ganan cada día las publicaciones hechas con Antwork, según las lecturas de cada una."
+        "sourceEstimated": "Lo que ganan cada día las publicaciones hechas con Antwork, según las lecturas de cada una.",
+        "compare": "Comparar con los {days} días anteriores"
       },
       "allMetrics": {
         "titleDaily": "Todas las métricas, día a día",
@@ -2519,7 +2508,8 @@
           "day": "día",
           "week": "semana",
           "month": "mes"
-        }
+        },
+        "subPlain": "Cada barra es {unit, select, semana {una semana} other {un {unit}}}."
       },
       "formats": {
         "title": "Lo que funciona aquí",

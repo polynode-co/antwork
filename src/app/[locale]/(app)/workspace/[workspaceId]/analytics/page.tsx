@@ -13,8 +13,8 @@ import { useAuth } from '@/components/auth/auth-context'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { RangeSegments, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
 import { AccountTabs, accountTabLabel } from '@/components/workspace/analytics/account-tabs'
-import { OutcomeTiles } from '@/components/workspace/analytics/outcome-tiles'
-import { AudienceGrowth } from '@/components/workspace/analytics/audience-growth'
+import { OutcomeTiles, useTileSource } from '@/components/workspace/analytics/outcome-tiles'
+import { HistoryChart, type AccountMetric } from '@/components/workspace/analytics/account-history'
 import { DoMorePanel } from '@/components/workspace/analytics/do-more-panel'
 import { AccountsTable, StatusChip, useAccountKind } from '@/components/workspace/analytics/accounts-table'
 import { NetworkTrends } from '@/components/workspace/analytics/network-trends'
@@ -22,11 +22,11 @@ import { BestPosts } from '@/components/workspace/analytics/best-posts'
 import { TimingHeatmap } from '@/components/workspace/analytics/timing-heatmap'
 import { NotMeasuredPanel } from '@/components/workspace/analytics/not-measured-panel'
 import { AccountView } from '@/components/workspace/analytics/account-view'
-import { keyMetricBasis, useMetricLabel } from '@/components/workspace/analytics/analytics-ui'
+import { formatChange, keyMetricBasis, useMetricLabel } from '@/components/workspace/analytics/analytics-ui'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
 import { deriveInsights } from '@/lib/metrics/analytics-insights'
 import { buildSlotHeatmap, summariseKpis } from '@/lib/metrics/analytics-summary'
-import { granularityFor, sumSeries } from '@/lib/metrics/analytics-buckets'
+import { granularityFor, sumSeries, type Granularity } from '@/lib/metrics/analytics-buckets'
 import {
   accountStatus,
   bestFormatFinding,
@@ -38,7 +38,9 @@ import {
   notMeasured,
   outcomeTiles,
   rowsByAccount,
+  SHOWN_TILES,
   type Summary,
+  type TileKey,
 } from '@/lib/metrics/analytics-overview'
 import { keyMetricFor } from '@/lib/metrics/key-metric'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
@@ -210,6 +212,33 @@ export default function AnalyticsPage() {
         : null,
     [series.data],
   )
+  // The big chart under the tiles draws the selected tile's history, all
+  // accounts added up. It replaced "Audience growth", a stack of every
+  // account's daily follower gains in its own colour that read as noise.
+  const [tileKey, setTileKey] = React.useState<TileKey>(SHOWN_TILES[0])
+  const [chartGranularity, setChartGranularity] = React.useState<Granularity | null>(null)
+  const [compare, setCompare] = React.useState(false)
+  const tileSource = useTileSource()
+  const tileMetric: AccountMetric | null = React.useMemo(() => {
+    const tile = tiles?.find((x) => x.key === tileKey)
+    if (!tile) return null
+    const signed = tile.key === 'followers'
+    return {
+      // The chart only uses the key to format values; these read as plain counts.
+      key: tile.key === 'followers' ? 'followers' : tile.key === 'engagement' ? 'engagement' : 'reach',
+      label: tv(`tiles.${tile.key}.label`),
+      value: tile.value,
+      changeText: signed ? null : formatChange(tile.change),
+      direction: tile.change,
+      pair: tile.pair.current.some((v) => v !== null) || tile.pair.previous.some((v) => v !== null) ? tile.pair : undefined,
+      source: tileSource(tile),
+    }
+  }, [tiles, tileKey, tv, tileSource])
+  const publishedDays = React.useMemo(
+    () => rows.map((r) => r.publishedAt?.slice(0, 10)).filter((d): d is string => Boolean(d)),
+    [rows],
+  )
+
   const heatmap = React.useMemo(() => buildSlotHeatmap(rows), [rows])
   const format = React.useMemo(() => bestFormatFinding(rows, tabAccounts), [rows, tabAccounts])
   const findings = React.useMemo(() => {
@@ -403,11 +432,24 @@ export default function AnalyticsPage() {
                 />
               )}
 
-              {tiles && <OutcomeTiles tiles={tiles} days={span} dayKeys={days} />}
+              {tiles && (
+                <OutcomeTiles tiles={tiles} days={span} dayKeys={days} selected={tileKey} onSelect={setTileKey} />
+              )}
 
-              <div className="flex w-full flex-col gap-5 lg:flex-row">
-                {series.data && (
-                  <AudienceGrowth series={series.data.accounts} accounts={accounts} days={days} rows={rows} />
+              <div className="flex w-full flex-col gap-5 lg:flex-row lg:items-stretch">
+                {tileMetric && (
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <HistoryChart
+                      className="flex-1"
+                      metric={tileMetric}
+                      days={days}
+                      publishedDays={publishedDays}
+                      granularity={chartGranularity ?? granularity}
+                      onGranularity={setChartGranularity}
+                      compare={compare}
+                      onCompare={setCompare}
+                    />
+                  </div>
                 )}
                 {perf && (
                   <DoMorePanel
