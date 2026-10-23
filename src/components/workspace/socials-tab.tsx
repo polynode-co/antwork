@@ -207,8 +207,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       // The owner-wide total lives in `useOwnerAccountCount`, which counts
       // server-side instead of reading every account document to size the
       // array. The sidebar needs the same number, and two components asking
-      // Firestore the same question twice is how they drifted apart.
-      refreshOwnerAccountCount();
+      // Firestore the same question twice is how they drifted apart. Only
+      // after a change: on the first load the hook has just read it itself.
+      if (fresh) refreshOwnerAccountCount();
     } catch (error) {
       reportHandledError(error, 'socials_tab.load_accounts');
       toast.error(tToasts('loadError'));
