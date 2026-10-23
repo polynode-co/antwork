@@ -8,7 +8,7 @@ import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch
 import type { PerformanceRow } from '@/lib/metrics/performance'
 import { rowMetricValue, type KeyMetric } from '@/lib/metrics/key-metric'
 import type { ReachBasis } from '@/lib/metrics/metric-model'
-import { AnalyticsPanel, DASH, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
+import { AnalyticsPanel, DASH, useCompact, useMetricLabel, useShortDate, COLUMN_HEAD } from './analytics-ui'
 import { usePostPreview } from './use-post-preview'
 
 type SortKey = 'date' | CumulativeMetricField
@@ -85,7 +85,7 @@ export function AccountPostsTable({
           type="button"
           onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : true }))}
           className={cn(
-            'inline-flex items-center gap-1 whitespace-nowrap font-mono text-[9.5px] uppercase tracking-[0.1em]',
+            'inline-flex items-center gap-1 whitespace-nowrap font-sans text-[12px] font-semibold',
             active ? 'text-ink' : 'text-ink-muted hover:text-ink',
           )}
         >
@@ -106,10 +106,10 @@ export function AccountPostsTable({
             <table className="w-full min-w-[760px] border-collapse">
               <thead className="border-b border-rule">
                 <tr>
-                  <th scope="col" className="h-8 px-3 text-left font-mono text-[9.5px] font-normal uppercase tracking-[0.1em] text-ink-muted">
+                  <th scope="col" className={`h-9 px-3 text-left ${COLUMN_HEAD}`}>
                     {t('post')}
                   </th>
-                  <th scope="col" className="h-8 w-[90px] px-3 text-left font-mono text-[9.5px] font-normal uppercase tracking-[0.1em] text-ink-muted">
+                  <th scope="col" className={`h-9 w-[90px] px-3 text-left ${COLUMN_HEAD}`}>
                     {t('format')}
                   </th>
                   {header('date', t('date'), 'w-[80px]')}

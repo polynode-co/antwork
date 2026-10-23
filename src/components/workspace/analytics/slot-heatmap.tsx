@@ -43,14 +43,14 @@ export function SlotHeatmapPanel({
         <div className="flex gap-1">
           <span className="w-11 shrink-0" />
           {TIME_BANDS.map((band) => (
-            <span key={band.key} className="flex-1 text-center font-mono text-[9px] text-ink-muted tabular-nums">
+            <span key={band.key} className="flex-1 text-center font-sans text-[11px] font-medium text-ink-muted tabular-nums">
               {t('band', { from: String(band.startHour).padStart(2, '0'), to: String(band.endHour).padStart(2, '0') })}
             </span>
           ))}
         </div>
         {WEEKDAYS.map((weekday) => (
           <div key={weekday} className="flex items-center gap-1">
-            <span className="w-11 shrink-0 font-mono text-[9.5px] uppercase text-ink-muted">
+            <span className="w-11 shrink-0 font-sans text-[12px] font-semibold text-ink-soft">
               {tDay(DAY_KEYS[weekday]).slice(0, 3)}
             </span>
             {TIME_BANDS.map((band) => {

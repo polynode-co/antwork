@@ -56,7 +56,7 @@ export function NotMeasuredPanel({
   }
 
   return (
-    <AnalyticsPanel title={t('title')} className={className}>
+    <AnalyticsPanel title={t('title')} note={t('sub')} className={className}>
       {gaps.length === 0 ? (
         <p className="flex-1 px-[18px] py-5 font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('none')}</p>
       ) : (

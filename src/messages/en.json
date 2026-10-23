@@ -2287,14 +2287,15 @@
           "label": "Saves & shares",
           "question": "Is my content worth keeping?"
         },
-        "vsPrevious": "{change} vs prev. {days} days",
+        "vsPrevious": "vs previous {days} days",
         "followersOn": "Followers on {networks}",
         "visitsOn": "Link clicks on {networks}",
         "reachOn": "{basis} on {networks}",
         "notAdded": "{networks} count something else, not added",
         "savesSharesOn": "Saves and shares on {networks}",
         "engagementOn": "Likes, comments and shares on {networks}",
-        "none": "No network here reports this yet"
+        "none": "No network here reports this yet",
+        "noComparison": "No earlier period to compare yet"
       },
       "metric": {
         "followers": "Followers",
@@ -2351,7 +2352,7 @@
       },
       "growth": {
         "title": "Audience growth",
-        "sub": "new followers per day",
+        "sub": "New followers each day, stacked by account. The tallest days are when your posts brought people in.",
         "total": "Total followers",
         "change": "{change} in {days} days",
         "bestDay": "{date}: {change} followers. Your best day in this window.",
@@ -2363,7 +2364,7 @@
       },
       "next": {
         "title": "Do more of this",
-        "sub": "from your top posts",
+        "sub": "Patterns in your best posts this window, each with a draft to start from.",
         "empty": "Nothing clears the bar for advice yet. Findings appear once a few posts have numbers to compare.",
         "agentNote": "Your AI agent reads these same rankings before every draft.",
         "draftLikeIt": "Draft one like it",
@@ -2393,7 +2394,7 @@
       },
       "accounts": {
         "title": "Your accounts",
-        "sub": "each judged by what matters on that network",
+        "sub": "Every connected account, each judged by the number that matters most on its network.",
         "account": "Account",
         "followers": "Followers",
         "matters": "What matters here",
@@ -2420,7 +2421,7 @@
       },
       "trends": {
         "title": "How each network is trending",
-        "sub": "{granularity} · click a row to open the account",
+        "sub": "Views, engagement and followers for each account, {granularity}. Click a row to open that account.",
         "day": "daily",
         "week": "weekly",
         "month": "monthly",
@@ -2429,7 +2430,7 @@
       },
       "best": {
         "title": "What worked best",
-        "sub": "compared with each account's own average",
+        "sub": "Your strongest post on each network, measured against that account’s own average.",
         "multiple": "{multiple}× {metric}",
         "most": "Most {metric}",
         "followsStat": "{count, plural, one {+# follower} other {+# followers}}",
@@ -2438,9 +2439,9 @@
       },
       "timing": {
         "title": "When your audience responds",
-        "sub": "engagement rate by posting time",
+        "sub": "Engagement by the day and hour you posted. The darker the cell, the better posts there did.",
         "hereTitle": "Best time here",
-        "hereSub": "by posting time",
+        "hereSub": "Engagement by the day and hour you posted on this account.",
         "band": "{from}–{to}",
         "best": "BEST",
         "cell": "{rate} across {count, plural, one {# post} other {# posts}}",
@@ -2478,7 +2479,8 @@
         },
         "reconnect": {
           "body": "The connection expired. Reconnect it to see stats again."
-        }
+        },
+        "sub": "Accounts whose numbers Antwork can’t read yet, and what unlocks them."
       },
       "history": {
         "title": "{metric} over time",
@@ -2505,7 +2507,7 @@
         "titleDaily": "Every metric, day by day",
         "titleWeekly": "Every metric, week by week",
         "titleMonthly": "Every metric, month by month",
-        "sub": "grey = same {unit}, previous {days} days",
+        "sub": "Each bar is one {unit}. Grey bars are the same {unit} in the previous {days} days.",
         "unit": {
           "day": "day",
           "week": "week",
@@ -2514,7 +2516,7 @@
       },
       "formats": {
         "title": "What works here",
-        "sub": "average per post, by format",
+        "sub": "Average result per post, by format.",
         "posts": "{count, plural, one {# post} other {# posts}}",
         "empty": "Formats are compared once a few posts have numbers."
       },

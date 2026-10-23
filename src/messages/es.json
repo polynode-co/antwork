@@ -2287,14 +2287,15 @@
           "label": "Guardados y compartidos",
           "question": "¿Merece la pena guardar mi contenido?"
         },
-        "vsPrevious": "{change} frente a los {days} días anteriores",
+        "vsPrevious": "frente a los {days} días anteriores",
         "followersOn": "Seguidores en {networks}",
         "visitsOn": "Clics en enlaces en {networks}",
         "reachOn": "{basis} en {networks}",
         "notAdded": "{networks} miden otra cosa y no se suman",
         "savesSharesOn": "Guardados y compartidos en {networks}",
         "engagementOn": "Me gusta, comentarios y compartidos en {networks}",
-        "none": "Ninguna red de aquí lo mide todavía"
+        "none": "Ninguna red de aquí lo mide todavía",
+        "noComparison": "Aún no hay un periodo anterior para comparar"
       },
       "metric": {
         "followers": "Seguidores",
@@ -2351,7 +2352,7 @@
       },
       "growth": {
         "title": "Crecimiento de la audiencia",
-        "sub": "nuevos seguidores por día",
+        "sub": "Seguidores nuevos cada día, apilados por cuenta. Los días más altos son cuando tus publicaciones atrajeron gente.",
         "total": "Seguidores totales",
         "change": "{change} en {days} días",
         "bestDay": "{date}: {change} seguidores. Tu mejor día de este periodo.",
@@ -2363,7 +2364,7 @@
       },
       "next": {
         "title": "Haz más de esto",
-        "sub": "según tus mejores publicaciones",
+        "sub": "Patrones de tus mejores publicaciones en este periodo, cada uno con un borrador para empezar.",
         "empty": "Todavía nada da para un consejo. Aparecerán ideas cuando haya unas cuantas publicaciones con números que comparar.",
         "agentNote": "Tu agente de IA lee esta misma clasificación antes de cada borrador.",
         "draftLikeIt": "Crear uno parecido",
@@ -2393,7 +2394,7 @@
       },
       "accounts": {
         "title": "Tus cuentas",
-        "sub": "cada una medida por lo que importa en su red",
+        "sub": "Cada cuenta conectada, juzgada por la cifra que más importa en su red.",
         "account": "Cuenta",
         "followers": "Seguidores",
         "matters": "Lo que importa aquí",
@@ -2420,7 +2421,7 @@
       },
       "trends": {
         "title": "Cómo evoluciona cada red",
-        "sub": "{granularity} · haz clic en una fila para abrir la cuenta",
+        "sub": "Vistas, interacciones y seguidores de cada cuenta, {granularity}. Haz clic en una fila para abrir esa cuenta.",
         "day": "por días",
         "week": "por semanas",
         "month": "por meses",
@@ -2429,7 +2430,7 @@
       },
       "best": {
         "title": "Lo que mejor funcionó",
-        "sub": "frente a la media de cada cuenta",
+        "sub": "Tu publicación más fuerte en cada red, comparada con la media de esa cuenta.",
         "multiple": "{multiple}× {metric}",
         "most": "Más {metric}",
         "followsStat": "{count, plural, one {+# seguidor} other {+# seguidores}}",
@@ -2438,9 +2439,9 @@
       },
       "timing": {
         "title": "Cuándo responde tu audiencia",
-        "sub": "tasa de interacción según la hora de publicación",
+        "sub": "Interacciones según el día y la hora en que publicaste. Cuanto más oscura la celda, mejor funcionaron ahí.",
         "hereTitle": "Mejor momento aquí",
-        "hereSub": "según la hora de publicación",
+        "hereSub": "Interacciones según el día y la hora en que publicaste en esta cuenta.",
         "band": "{from}–{to}",
         "best": "MEJOR",
         "cell": "{rate} en {count, plural, one {# publicación} other {# publicaciones}}",
@@ -2478,7 +2479,8 @@
         },
         "reconnect": {
           "body": "La conexión caducó. Reconéctala para volver a ver los datos."
-        }
+        },
+        "sub": "Cuentas cuyas cifras Antwork aún no puede leer, y qué las desbloquea."
       },
       "history": {
         "title": "{metric} a lo largo del tiempo",
@@ -2505,7 +2507,7 @@
         "titleDaily": "Todas las métricas, día a día",
         "titleWeekly": "Todas las métricas, semana a semana",
         "titleMonthly": "Todas las métricas, mes a mes",
-        "sub": "gris = mismo {unit}, {days} días anteriores",
+        "sub": "Cada barra es {unit, select, semana {una semana} other {un {unit}}}. Las grises son {unit, select, semana {la misma semana} other {el mismo {unit}}} en los {days} días anteriores.",
         "unit": {
           "day": "día",
           "week": "semana",
@@ -2514,7 +2516,7 @@
       },
       "formats": {
         "title": "Lo que funciona aquí",
-        "sub": "media por publicación, según el formato",
+        "sub": "Resultado medio por publicación, según el formato.",
         "posts": "{count, plural, one {# publicación} other {# publicaciones}}",
         "empty": "Los formatos se comparan cuando hay unas cuantas publicaciones con números."
       },
