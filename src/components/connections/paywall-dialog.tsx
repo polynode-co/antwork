@@ -3,8 +3,6 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { reportHandledError } from '@/lib/error-reporting';
@@ -21,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client';
 
 interface OwnedAccount {
   id: string;
@@ -88,22 +87,15 @@ export function PaywallDialog({
 
   // Owner-wide, not this workspace: the allowance is per user, and a user's
   // other accounts can be in other workspaces. Read
-  // owner-wide. Same
-  // `(ownerId, isActive)` query `useOwnerAccountCount` counts with, so no new
-  // index; a handful of documents, read once when the dialog opens.
+  // through the server, without credentials; a handful of documents, read once
+  // when the dialog opens.
   useEffect(() => {
     if (!open || !user?.uid) return;
     let cancelled = false;
-    getDocs(
-      query(
-        collection(db, 'social_accounts'),
-        where('ownerId', '==', user.uid),
-        where('isActive', '==', true)
-      )
-    )
-      .then((snap) => {
+    fetchOwnedAccounts(user)
+      .then((accounts) => {
         if (cancelled) return;
-        setOwned(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as OwnedAccount));
+        setOwned(accounts.filter((a) => a.isActive === true) as unknown as OwnedAccount[]);
       })
       .catch((error) => {
         reportHandledError(error, 'paywall_dialog.load_accounts');
@@ -112,7 +104,7 @@ export function PaywallDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, user?.uid]);
+  }, [open, user]);
 
   const workspaceName = (id?: string) => workspaces.find((w) => w.id === id)?.name;
 

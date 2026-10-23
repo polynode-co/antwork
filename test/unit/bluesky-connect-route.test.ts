@@ -3,11 +3,15 @@
  * and only the session is ever written.
  */
 const added: Array<Record<string, unknown>> = []
+/** Who owns `ws1`. The connecting user, `u1`, unless a test makes them a member. */
+const workspaceOwner = { id: 'u1' }
 const workspaceUpdate = jest.fn()
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
     collection: (name: string) => {
-      if (name === 'workspaces') return { doc: () => ({ update: workspaceUpdate }) }
+      if (name === 'workspaces') {
+        return { doc: () => ({ update: workspaceUpdate, get: async () => ({ exists: true, data: () => ({ ownerId: workspaceOwner.id }) }) }) }
+      }
       const query = {
         where: () => query,
         limit: () => query,
@@ -134,5 +138,16 @@ describe('POST /api/socials/bluesky/callback', () => {
     expect(JSON.stringify(doc)).not.toContain(APP_PASSWORD)
     expect(workspaceUpdate).toHaveBeenCalledWith(expect.objectContaining({ 'settings.socialMediaConnections.bluesky': true }))
     expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ platform: 'bluesky', userId: 'u1' }))
+  })
+
+  it("bills a member's connection to the workspace owner, and records who connected it", async () => {
+    workspaceOwner.id = 'owner-1'
+    try {
+      await POST(request({ state: 'good', identifier: 'me.bsky.social', appPassword: APP_PASSWORD }))
+      expect(added).toHaveLength(1)
+      expect(added[0]).toMatchObject({ ownerId: 'owner-1', connectedBy: 'u1' })
+    } finally {
+      workspaceOwner.id = 'u1'
+    }
   })
 })

@@ -3,7 +3,8 @@ import { NextRequest } from 'next/server'
 const verify = jest.fn()
 const member = jest.fn()
 jest.mock('@/lib/firebase-admin', () => ({ verifyIdToken: (...a: unknown[]) => verify(...a) }))
-jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: (...a: unknown[]) => member(...a) }))
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId), isWorkspaceMember: (...a: unknown[]) => member(...a) }))
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async () => new Response('{}', { status: 500 })),
 }))

@@ -9,6 +9,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { commitRefusal, guardRefusal, sendRefusal, type SendRefusal } from './commit-refusals';
 import { batchAnswer, type PostResultRow } from './post-batch';
 import { postDetail, postResultLinks } from './post-result';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 /**
  * Sending stored posts from the API: `POST /api/v1/posts/{id}/publish` and
@@ -49,11 +50,12 @@ export function readTikTokSettings(
 
 export type SentOutcome = { ok: true; retried: boolean } | { ok: false; refusal: SendRefusal };
 
-/** The caller's post, or null: another owner's, a deleted one and none all read as missing. */
+/** A post in one of the caller's workspaces, or null: anyone else's, a deleted one and none all read as missing. */
 export async function loadOwnPost(postId: string, ownerId: string): Promise<DocumentSnapshot | null> {
   const snap = await getAdminDb().collection('posts').doc(postId).get();
   const data = snap.exists ? (snap.data() as Json) : undefined;
-  if (!data || data.ownerId !== ownerId || data.deletedAt) return null;
+  if (!data || data.deletedAt) return null;
+  if (!(await isWorkspaceMember(ownerId, typeof data.workspaceId === 'string' ? data.workspaceId : undefined))) return null;
   return snap;
 }
 

@@ -299,9 +299,10 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
     const { cloudTaskName } = await schedulePostById({
       postId,
       workspaceId: workspaceId as string,
-      // The web commits on the actor's plan, as it always has; the agent and
-      // the API on the post owner's, as the schedule-post route does.
-      ownerId: surface === 'web' ? actorId : ((post.ownerId as string | undefined) ?? actorId),
+      // Every surface commits on the post owner's plan: the workspace owner,
+      // who pays for members' posts too. The web used to use the actor, which
+      // was the same person before workspaces had members.
+      ownerId: (post.ownerId as string | undefined) ?? actorId,
       at,
       platform,
       surface: UPDATE_QUOTA_SURFACE[surface],

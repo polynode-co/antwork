@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { findLinkedInCompany } from '@/lib/platforms/linkedin/companies';
 import type { SocialAccount } from '@/types/database';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
     if (!accountDoc.exists) {
       return NextResponse.json({ error: 'Social account not found' }, { status: 404 });
     }
-    if (data?.workspaceId !== workspaceId || data?.ownerId !== authResult.userId) {
+    if (data?.workspaceId !== workspaceId || !(await isWorkspaceMember(authResult.userId, workspaceId))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
     if (data?.platform !== 'linkedin') {

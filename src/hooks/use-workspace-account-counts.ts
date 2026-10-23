@@ -1,12 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { collection, getDocs, query, where } from 'firebase/firestore'
 
 import { useAuth } from '@/components/auth/auth-context'
-import { auth, db } from '@/lib/firebase'
+import { auth } from '@/lib/firebase'
 import { reportHandledError } from '@/lib/error-reporting'
 import { isPermissionDenied } from '@/lib/firestore-errors'
+import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
 
 /**
  * How many accounts each of the user's workspaces can publish from.
@@ -52,17 +52,12 @@ export function useWorkspaceAccountCounts() {
 
     void (async () => {
       try {
-        const snapshot = await getDocs(
-          query(
-            collection(db, 'social_accounts'),
-            where('ownerId', '==', userId),
-            where('isActive', '==', true)
-          )
-        )
+        if (!user) return
+        const owned = await fetchOwnedAccounts(user)
 
         const next: Record<string, number> = {}
-        snapshot.forEach((doc) => {
-          const data = doc.data()
+        owned.forEach((data) => {
+          if (data.isActive !== true) return
           // Same exclusion `useSocialAccounts` makes: an account needing
           // reconnection is still connected, but it cannot be published to.
           if (data.tokenHealthStatus === 'needs_reconnection') return
@@ -92,7 +87,7 @@ export function useWorkspaceAccountCounts() {
     return () => {
       cancelled = true
     }
-  }, [userId, revision])
+  }, [userId, user, revision])
 
   // Signed out is "no answer", not the last user's answer — derived rather than
   // cleared in the effect, so signing out cannot render one person's counts to

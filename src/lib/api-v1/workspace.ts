@@ -28,6 +28,16 @@ function usable(row: WorkspaceRow): boolean {
   return row.data.isActive !== false && !row.data.deletedAt;
 }
 
+/**
+ * The owner or a member of the workspace `data` describes: the test
+ * `isWorkspaceMember` makes, for a document the caller already read. An API key
+ * belongs to a person, so it reaches every workspace that person belongs to.
+ */
+export function belongsTo(data: Record<string, unknown> | undefined, uid: string): boolean {
+  if (!data) return false;
+  return data.ownerId === uid || (Array.isArray(data.members) && data.members.includes(uid));
+}
+
 export async function resolveWorkspace(
   ownerId: string,
   explicit?: unknown,
@@ -40,7 +50,7 @@ export async function resolveWorkspace(
 
     // A workspace someone else owns answers exactly as one that does not
     // exist. The alternative confirms the ID to whoever guessed it.
-    if (!data || data.ownerId !== ownerId || !usable({ id: explicit, data })) {
+    if (!data || !belongsTo(data, ownerId) || !usable({ id: explicit, data })) {
       return {
         ok: false,
         code: 'workspace_not_found',
@@ -52,7 +62,7 @@ export async function resolveWorkspace(
 
   // Filtered in memory rather than with a second `where`, which would need a
   // composite index for a query returning a handful of rows.
-  const snap = await adminDb.collection('workspaces').where('ownerId', '==', ownerId).get();
+  const snap = await adminDb.collection('workspaces').where('members', 'array-contains', ownerId).get();
   const rows = snap.docs
     .map(d => ({ id: d.id, data: d.data() as Record<string, unknown> }))
     .filter(usable);
@@ -69,9 +79,9 @@ export async function resolveWorkspace(
   };
 }
 
-/** Every usable workspace the owner has, oldest first: the order they were made in. */
+/** Every usable workspace the caller owns or belongs to, oldest first: the order they were made in. */
 export async function listWorkspaces(ownerId: string): Promise<Array<{ id: string; data: Record<string, unknown> }>> {
-  const snap = await getAdminDb().collection('workspaces').where('ownerId', '==', ownerId).get();
+  const snap = await getAdminDb().collection('workspaces').where('members', 'array-contains', ownerId).get();
   const millis = (v: unknown) => (v as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
   return snap.docs
     .map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> }))

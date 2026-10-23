@@ -496,6 +496,26 @@ export class AccountCeilingReachedError extends SocialAccountLimitReachedError {
 }
 
 /**
+ * A member tried to connect an account past the owner's free allowance.
+ *
+ * Members are free and the owner pays, so an addition that costs money is the
+ * owner's decision: refused with its own code rather than turned into a charge
+ * on someone else's card. The owner connects it, or frees a slot.
+ */
+export class OwnerMustApproveError extends SocialAccountLimitReachedError {
+  readonly code = 'owner_must_approve';
+
+  constructor(used: number, limit: number) {
+    super(
+      used,
+      limit,
+      'This workspace has used its free accounts. Ask the workspace owner to add this one: it would be billed to them.'
+    );
+    this.name = 'OwnerMustApproveError';
+  }
+}
+
+/**
  * Is this the plan refusal?
  *
  * Deliberately NOT `instanceof`. The module that throws and the module that
@@ -563,7 +583,13 @@ export async function checkSocialAccountLimit(
    * routes are all platform-specific and it is the breakdown that says which
    * connection walked someone into the price.
    */
-  platform?: string
+  platform?: string,
+  /**
+   * Who is connecting, when it is not `userId`: a member of a workspace
+   * `userId` owns and pays for. A member is never sold an account; past the
+   * allowance they get `OwnerMustApproveError` instead of a purchase.
+   */
+  actorId?: string
 ): Promise<void> {
   const adminDb = getAdminDb();
 
@@ -618,6 +644,9 @@ export async function checkSocialAccountLimit(
   // to open a checkout rather than show an error. Signalled with a distinct
   // error type so a caller that has NOT been taught about billing keeps failing
   // closed instead of silently letting the account through.
+  if (usageBilled && actorId && actorId !== userId) {
+    throw new OwnerMustApproveError(currentCount, limit);
+  }
   if (usageBilled) {
     // Recorded BEFORE the throw, and not via `recordQuotaOutcome`.
     //

@@ -9,6 +9,7 @@ import { createDraftContext, fetchBoards, platformSettingFields } from '@/lib/po
 import { dailyCapPosition } from '@/lib/posts/daily-cap';
 import { voiceSamplesFor } from '@/lib/posts/voice-samples';
 import { bestTimesFor } from '@/lib/best-times/server';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 /** What `include` may ask for: the parts of MCP `get_post_context` that cost a read. */
 const INCLUDES = ['recentPosts', 'bestTimes'] as const;
@@ -62,7 +63,7 @@ export async function GET(
     const { accountId } = await params;
     const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
     const data = snap.exists ? (snap.data() as Record<string, unknown>) : undefined;
-    if (!data || data.ownerId !== ownerId) {
+    if (!data || !(await isWorkspaceMember(ownerId, String(data.workspaceId ?? '')))) {
       return apiError(
         404,
         'invalid_request_error',

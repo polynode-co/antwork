@@ -1,13 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { collection, getCountFromServer, query, where } from 'firebase/firestore'
 
 import { useAuth } from '@/components/auth/auth-context'
-import { auth, db } from '@/lib/firebase'
+import { auth } from '@/lib/firebase'
 import { reportHandledError } from '@/lib/error-reporting'
 import { isPermissionDenied } from '@/lib/firestore-errors'
-import { isTransientFirestoreError, readWithRetry } from '@/lib/profile-read'
+import { isTransientFirestoreError } from '@/lib/profile-read'
+import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
 
 /**
  * Active social accounts the signed-in user holds across ALL their workspaces.
@@ -56,20 +56,11 @@ export function useOwnerAccountCount() {
 
     void (async () => {
       try {
-        // Retried while Firestore is unreachable, as the profile read is: a
-        // phone that drops signal or backgrounds the tab comes back
-        // `unavailable`, and without a retry the count stayed null (the billing
-        // line blank) until a reload.
-        const snapshot = await readWithRetry(() =>
-          getCountFromServer(
-            query(
-              collection(db, 'social_accounts'),
-              where('ownerId', '==', userId),
-              where('isActive', '==', true)
-            )
-          )
-        )
-        if (!cancelled) setCount(snapshot.data().count)
+        // Through the server, which leaves the credentials out: the browser no
+        // longer reads `social_accounts` at all.
+        if (!user) return
+        const owned = await fetchOwnedAccounts(user)
+        if (!cancelled) setCount(owned.filter((a) => a.isActive === true).length)
       } catch (error) {
         // Signing out is not a defect. Firebase tears the token down before
         // React re-runs this effect, so a read already in flight comes back
@@ -80,11 +71,10 @@ export function useOwnerAccountCount() {
         // two seconds after a user signed out mid-session.
         if (cancelled || (isPermissionDenied(error) && !auth.currentUser)) return
 
-        // Still unreachable after the retries: the network, not a line of ours.
-        // Log tier (prd, 2026-10-13: one Android tab on Connections, five
-        // minutes idle, "Connection failed."). The next mount or `refresh` reads
-        // again.
-        if (isTransientFirestoreError(error)) {
+        // The network, not a line of ours. Log tier (prd, 2026-10-13: one
+        // Android tab on Connections, five minutes idle, "Connection failed.").
+        // The next mount or `refresh` reads again.
+        if (error instanceof TypeError || isTransientFirestoreError(error)) {
           console.warn('[owner_account_count] Firestore unreachable; count left unset', error)
           return
         }
@@ -99,7 +89,7 @@ export function useOwnerAccountCount() {
     return () => {
       cancelled = true
     }
-  }, [userId, revision])
+  }, [userId, user, revision])
 
   return { count, refresh }
 }

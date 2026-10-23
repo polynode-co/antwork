@@ -48,6 +48,11 @@ let postsQuery: unknown[][]
 let publishCount: number | Error
 let countQueries: unknown[][]
 
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
+  // Access is workspace membership: user-1 belongs to ws-1, nothing else.
+  isWorkspaceMember: jest.fn(async (uid?: string, wid?: string) => uid === 'user-1' && ['ws-1'].includes(String(wid))),
+}))
 jest.mock('@/lib/firebase-admin', () => {
   const db = {
     collection: (name: string) => {

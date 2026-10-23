@@ -29,7 +29,7 @@ import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post'
 import { validateTokensForScheduledDate } from '@/lib/services/token-validation-service'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
-import { isWorkspaceMember } from '@/lib/workspace-access'
+import { isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access'
 
 const ACCOUNTS: Record<string, { platform: string; accountName: string; workspaceId: string }> = {
   'acc-li': { platform: 'linkedin', accountName: 'Iker on LinkedIn', workspaceId: 'ws-1' },
@@ -76,7 +76,10 @@ jest.mock('@/lib/api-auth', () => ({
   verifyAuthAndSubscription: jest.fn(async () => ({ userId: 'user-1' })),
 }))
 
-jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn(async () => true) }))
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
+  isWorkspaceMember: jest.fn(async () => true),
+}))
 
 jest.mock('@/lib/posts/commit-post', () => {
   class PostQuotaExceededError extends Error {
@@ -514,5 +517,18 @@ describe('the dispatch guards (dispatch-guards.ts), after the checks above', () 
       base({ accountIds: ['acc-tt'], content: { text: 'Launch clip', mediaUrls: [VIDEO] }, status: 'draft', isDraft: true }),
     )
     expect(res.status).toBe(200)
+  })
+})
+
+describe('a member posting in a workspace someone else owns', () => {
+  it('bills the workspace owner and records the member as the author', async () => {
+    // Members are free: the post carries the owner's quota, and `createdBy`
+    // says who wrote it.
+    ;(workspaceBillingOwner as jest.Mock).mockResolvedValueOnce('owner-1')
+    const res = await post(base({ accountId: 'acc-li' }))
+
+    expect(res.status).toBe(200)
+    expect(commitPost).toHaveBeenCalledWith(expect.objectContaining({ ownerId: 'owner-1' }))
+    expect(committed[0]).toMatchObject({ ownerId: 'owner-1', createdBy: 'user-1', updatedBy: 'user-1' })
   })
 })

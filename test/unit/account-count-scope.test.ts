@@ -60,18 +60,19 @@ describe('the sidebar carries no price', () => {
 })
 
 describe('the owner-wide count is one query, asked once', () => {
-  it('counts server-side rather than reading every account', () => {
-    expect(OWNER_COUNT_HOOK).toContain('getCountFromServer')
+  it('reads through the server, which leaves the credentials out', () => {
+    // The browser no longer reads `social_accounts`; the documents hold tokens.
+    expect(OWNER_COUNT_HOOK).toContain('fetchOwnedAccounts(user)')
+    expect(OWNER_COUNT_HOOK).not.toContain("collection(db, 'social_accounts')")
   })
 
   it('counts every active account, including ones needing reconnection', () => {
     // `useSocialAccounts` drops `needs_reconnection` so it cannot be picked as
     // a publish target. Those accounts are still connected and still billed.
-    // Exactly two filters. A third would be either the workspace scope this
-    // fixes or a health filter that undercounts the bill.
-    expect(OWNER_COUNT_HOOK.match(/where\(/g)).toHaveLength(2)
-    expect(OWNER_COUNT_HOOK).toContain("where('ownerId', '==', userId)")
-    expect(OWNER_COUNT_HOOK).toContain("where('isActive', '==', true)")
+    // One filter. Another would be either the workspace scope this fixes or a
+    // health filter that undercounts the bill.
+    expect(OWNER_COUNT_HOOK).toContain('owned.filter((a) => a.isActive === true).length')
+    expect(OWNER_COUNT_HOOK).not.toMatch(/\.tokenHealthStatus/)
   })
 
   it('is the only owner-wide account query left', () => {

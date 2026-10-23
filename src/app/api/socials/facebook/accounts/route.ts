@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Verify the authenticated user owns this session
-    if (sessionData?.userId !== authenticatedUserId) {
+    if ((sessionData?.actorId ?? sessionData?.userId) !== authenticatedUserId) {
       return NextResponse.json(
         { error: 'Unauthorized - session does not belong to authenticated user' },
         { status: 403 }

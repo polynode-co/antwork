@@ -146,6 +146,7 @@ jest.mock('firebase-admin/firestore', () => ({
   FieldValue: { delete: () => DELETE, serverTimestamp: () => ({ __timestamp: 'server' }) },
 }))
 jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
   isWorkspaceMember: jest.fn(async (actor: string, wid: string) => actor === 'u1' && wid === 'ws1'),
 }))
 jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))

@@ -7,6 +7,7 @@ import { postDetail } from '@/lib/api-v1/post-result';
 import { attachMedia } from '@/lib/posts/attach-media';
 import { resolveMediaRefs } from '@/lib/media/library';
 import { editRefusal } from '@/lib/posts/update-post';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 /** Files one post can carry, whatever the platform: the largest carousel (Instagram, 10) with room. */
 const MAX_POST_MEDIA = 20;
@@ -55,7 +56,7 @@ export async function PUT(
     const { postId } = await params;
     const snap = await getAdminDb().collection('posts').doc(postId).get();
     const post = snap.exists ? (snap.data() as Json) : undefined;
-    if (!post || post.ownerId !== ownerId || post.deletedAt) {
+    if (!post || post.deletedAt || !(await isWorkspaceMember(ownerId, String(post.workspaceId ?? '')))) {
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`, undefined, headers);
     }
     // The same rule as PATCH: once any platform has it, a change would not reach it.

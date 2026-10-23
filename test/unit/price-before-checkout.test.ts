@@ -81,7 +81,7 @@ describe('the price is stated before the card form', () => {
     // And it must count what the SERVER counts. `isActive` and the billable set
     // disagree about an account whose token has died, and the quote came in
     // under the invoice.
-    expect(SELECT_PAGE).toContain('isBillableAccount(doc.data())')
+    expect(SELECT_PAGE).toContain('isBillableAccount(account)')
     expect(SELECT_PAGE).not.toContain("where('isActive', '==', true)")
   })
 

@@ -4,6 +4,7 @@ import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { deleteMedia, getMedia } from '@/lib/media/library';
+import { belongsTo } from '@/lib/api-v1/workspace';
 
 /**
  * `DELETE /api/v1/media/{id}` — remove a file from the media library.
@@ -35,7 +36,7 @@ export async function DELETE(
     const workspaceId = typeof media?.workspaceId === 'string' ? media.workspaceId : '';
     if (!workspaceId) return notFound();
     const ws = await getAdminDb().collection('workspaces').doc(workspaceId).get();
-    if (!ws.exists || ws.data()?.ownerId !== ownerId) return notFound();
+    if (!ws.exists || !belongsTo(ws.data(), ownerId ?? '')) return notFound();
 
     const result = await deleteMedia(workspaceId, mediaId, { refuseInUse: true });
     if (result.status === 'not_found' || result.status === 'other_workspace') return notFound();

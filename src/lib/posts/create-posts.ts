@@ -27,6 +27,7 @@ import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import type { QuotaSurface } from '@/lib/quota-helpers';
+import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -183,7 +184,10 @@ export interface CreatePostsDiagnostics {
 }
 
 export interface CreatePostsInput {
-  /** The authenticated principal. Owns the posts and carries the quota. */
+  /**
+   * The authenticated principal, recorded as `createdBy`. The posts' `ownerId`
+   * and quota are the workspace owner's (`workspaceBillingOwner`).
+   */
   ownerId: string;
   workspaceId: string;
   /**
@@ -378,6 +382,8 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     createdVia,
     surface,
   } = input;
+  // Members are free: a post counts against the workspace owner's quota.
+  const billingOwnerId = await workspaceBillingOwner(workspaceId, ownerId);
 
   const entries: CreatePostEntry[] = input.entries ?? entriesFromTargets(input.targets ?? [], input.texts);
   const targets = entries.map(e => e.ref);
@@ -757,7 +763,8 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
 
     const postData: Record<string, unknown> = {
       workspaceId,
-      ownerId,
+      // The workspace owner pays and carries the quota; `createdBy` is who wrote it.
+      ownerId: billingOwnerId,
       content: targetContent,
       scheduledFor: Timestamp.fromDate(scheduledDate),
       status: status || 'scheduled',
@@ -811,7 +818,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
 
     try {
       const committed = await commitPost({
-        ownerId,
+        ownerId: billingOwnerId,
         workspaceId,
         toStatus: 'scheduled',
         deliverAt: scheduledDate,

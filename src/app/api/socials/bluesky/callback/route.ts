@@ -30,6 +30,7 @@ import {
   type BlueskySession,
 } from '@/lib/platforms/bluesky/api';
 import { sessionTokenFields } from '@/lib/platforms/bluesky/token';
+import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -96,7 +97,11 @@ export async function POST(request: NextRequest) {
 
   const claims = verifyConnectState<StateClaims>(typeof body.state === 'string' ? body.state : null);
   if (!claims?.userId || !claims.workspaceId) return refuse('state_expired', 401);
-  const { userId, workspaceId } = claims;
+  const { userId: actorId, workspaceId } = claims;
+  // Members are free: the workspace owner pays for every account, so billing,
+  // the allowance and the duplicate checks run as the owner. The signed-in
+  // member who connected it is `connectedBy`.
+  const userId = await workspaceBillingOwner(workspaceId, actorId);
 
   const identifier = typeof body.identifier === 'string' ? normalizeIdentifier(body.identifier) : '';
   const appPassword = typeof body.appPassword === 'string' ? body.appPassword.trim() : '';
@@ -135,7 +140,7 @@ export async function POST(request: NextRequest) {
   if (session.active === false) return fail('account_unavailable', 403);
 
   try {
-    await saveBlueskyAccount({ userId, workspaceId, session, pdsUrl, reauthAccountId: claims.reauthAccountId });
+    await saveBlueskyAccount({ userId, actorId, workspaceId, session, pdsUrl, reauthAccountId: claims.reauthAccountId });
   } catch (error) {
     if (error instanceof AccountCheckoutNeeded) {
       return asJsonRedirect(
@@ -193,6 +198,7 @@ async function readProfile(did: string): Promise<ProfileView> {
 
 async function saveBlueskyAccount(input: {
   userId: string;
+  actorId: string;
   workspaceId: string;
   session: BlueskySession;
   pdsUrl: string;
@@ -205,6 +211,7 @@ async function saveBlueskyAccount(input: {
   const account: Record<string, unknown> = {
     workspaceId,
     ownerId: userId,
+    connectedBy: input.actorId,
     platform: 'bluesky',
     accountId: session.did,
     accountName: profile.displayName?.trim() || session.handle,
@@ -242,14 +249,14 @@ async function saveBlueskyAccount(input: {
   if (!updateDocId) {
     const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
     try {
-      await checkSocialAccountLimit(userId, 1, 'bluesky');
+      await checkSocialAccountLimit(userId, 1, 'bluesky', input.actorId);
     } catch (error) {
       if (isAccountPaymentRequired(error)) throw new AccountCheckoutNeeded(account);
       throw error;
     }
     await db.collection('social_accounts').add({ ...account, ...newAccountBillingFields() });
   } else {
-    if (await reconnectRequiresPayment({ userId, existingAccountId: updateDocId, platform: 'bluesky' })) {
+    if (await reconnectRequiresPayment({ userId, actorId: input.actorId, existingAccountId: updateDocId, platform: 'bluesky' })) {
       throw new AccountCheckoutNeeded(account, updateDocId);
     }
     await db

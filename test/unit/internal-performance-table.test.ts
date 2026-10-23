@@ -22,7 +22,8 @@ const fixture = JSON.parse(readFileSync(FIXTURE_PATH, 'utf8')) as {
 const RECORD = process.env.PERFORMANCE_CONTRACT_WRITE === '1'
 
 jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
-jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn(async (a: string) => a === 'user-1') }))
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId), isWorkspaceMember: jest.fn(async (a: string) => a === 'user-1') }))
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async () => new Response('{}', { status: 500 })),
 }))

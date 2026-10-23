@@ -73,7 +73,8 @@ jest.mock('@/services/cloud-tasks-service', () => ({
   },
 }));
 
-jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn().mockResolvedValue(true) }));
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId), isWorkspaceMember: jest.fn().mockResolvedValue(true) }));
 
 describe('deletePostWithCascade engagement history', () => {
   beforeEach(() => {

@@ -114,7 +114,7 @@ export function ConnectedAccountsList({
         const handle = account.accountHandle?.replace(/^@/, '');
         const canRefresh =
           Boolean(onRefresh) &&
-          Boolean(account.refreshToken) &&
+          Boolean(account.hasRefreshToken) &&
           account.platform !== 'facebook' &&
           account.platform !== 'threads';
         const canSwitch = Boolean(onUseDifferentAccount) && offersAccountSwitch(account.platform);

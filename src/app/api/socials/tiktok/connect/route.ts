@@ -33,7 +33,6 @@ export async function GET(request: NextRequest) {
       const activeAccountsSnapshot = await adminDb
         .collection('social_accounts')
         .where('workspaceId', '==', workspaceId)
-        .where('ownerId', '==', userId)
         .where('isActive', '==', true)
         .get();
 

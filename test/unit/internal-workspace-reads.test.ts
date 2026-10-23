@@ -100,6 +100,7 @@ function query(coll: string, filters: Filter[] = [], order?: [string, string], l
 
 jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
 jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
   isWorkspaceMember: jest.fn(async (actor: string, wid: string) =>
     ((store.workspaces[wid]?.members as string[] | undefined) ?? []).includes(actor),
   ),

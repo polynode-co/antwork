@@ -23,3 +23,19 @@ export async function isWorkspaceMember(
     (Array.isArray(data?.members) && data.members.includes(userId))
   );
 }
+
+/**
+ * Who pays for a workspace: its owner. Members are free, so every billing and
+ * quota record a member's action creates (a connected account, a post) is
+ * written with `ownerId` = this uid, and the member goes in `connectedBy` /
+ * `createdBy`. Falls back to `actorId` for a workspace that cannot be read,
+ * which is the single-member case every caller already handled.
+ */
+export async function workspaceBillingOwner(
+  workspaceId: string,
+  actorId: string
+): Promise<string> {
+  const doc = await getAdminDb().collection('workspaces').doc(workspaceId).get();
+  const ownerId = doc.data()?.ownerId;
+  return typeof ownerId === 'string' && ownerId ? ownerId : actorId;
+}

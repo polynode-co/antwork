@@ -54,7 +54,8 @@ jest.mock('firebase-admin/firestore', () => ({
   },
 }))
 jest.mock('@/lib/api-auth', () => ({ verifyAuthOrRespond: jest.fn() }))
-jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn() }))
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId), isWorkspaceMember: jest.fn() }))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
 jest.mock('@/lib/api-error', () => ({

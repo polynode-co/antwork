@@ -14,6 +14,7 @@ import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import { createDraftContext, NEW_BOARD_KEY, type DraftAccount } from '@/lib/posts/draft-input';
 import { createEditBoard, prepareEdit } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost } from '@/lib/posts/update-post';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 /**
  * `GET /api/v1/posts/{id}` — the poll target.
@@ -43,7 +44,7 @@ export async function GET(
 
     // Soft-deleted posts are gone as far as the API is concerned. The document
     // survives for analytics; that is not the caller's concern.
-    if (!data || data.ownerId !== ownerId || data.deletedAt) {
+    if (!data || data.deletedAt || !(await isWorkspaceMember(ownerId, String(data.workspaceId ?? '')))) {
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`);
     }
 
@@ -91,7 +92,7 @@ export async function DELETE(
 
     // Ownership is checked here rather than left to the helper, so a post
     // belonging to someone else is indistinguishable from one that is gone.
-    if (!data || data.ownerId !== ownerId || data.deletedAt) {
+    if (!data || data.deletedAt || !(await isWorkspaceMember(ownerId, String(data.workspaceId ?? '')))) {
       return apiError(
         404,
         'invalid_request_error',
@@ -238,7 +239,7 @@ export async function PATCH(
     const db = getAdminDb();
     const snap = await db.collection('posts').doc(postId).get();
     const post = snap.exists ? (snap.data() as Json) : undefined;
-    if (!post || post.ownerId !== ownerId || post.deletedAt) {
+    if (!post || post.deletedAt || !(await isWorkspaceMember(ownerId, String(post.workspaceId ?? '')))) {
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`, undefined, headers);
     }
     const notEditable = editRefusal(post);

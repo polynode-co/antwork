@@ -26,7 +26,8 @@ jest.mock('firebase-admin/firestore', () => ({
 jest.mock('@/lib/api-auth', () => ({
   verifyAuthAndSubscription: jest.fn(async () => ({ userId: 'user-1' })),
 }))
-jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn(async () => member) }))
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId), isWorkspaceMember: jest.fn(async () => member) }))
 jest.mock('@/lib/posts/commit-post', () => ({
   commitPost: jest.fn(),
   PostQuotaExceededError: class extends Error {},

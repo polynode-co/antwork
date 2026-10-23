@@ -37,6 +37,11 @@ jest.mock('firebase-admin/firestore', () => ({
     now: () => ({ toDate: () => new Date() }),
   },
 }))
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
+  // Access is workspace membership: user-1 belongs to ws-1, nothing else.
+  isWorkspaceMember: jest.fn(async (uid?: string, wid?: string) => uid === 'user-1' && ['ws-1'].includes(String(wid))),
+}))
 jest.mock('@/lib/firebase-admin', () => {
   const makeQuery = (collection: string) => {
     const rec = { collection, wheres: [] as unknown[][], orders: [] as unknown[][] } as (typeof queries)[number]
@@ -140,7 +145,8 @@ describe('GET /api/v1/workspaces', () => {
       timezone: 'Europe/Madrid', preferredTimes: [], tagOutboundLinks: false,
       brandVersion: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: null,
     })
-    expect(queries.find((q) => q.collection === 'workspaces')!.wheres[0]).toEqual(['ownerId', '==', 'user-1'])
+    // Every workspace the key's person belongs to, owned or invited into.
+    expect(queries.find((q) => q.collection === 'workspaces')!.wheres[0]).toEqual(['members', 'array-contains', 'user-1'])
   })
 })
 
@@ -266,7 +272,7 @@ describe('GET /api/v1/posts filters', () => {
       post('p1', { createdAt: ts('2026-10-01T00:00:01Z') }),
       post('p2', { createdAt: ts('2026-10-01T00:00:03Z') }),
       post('p3', { createdAt: ts('2026-10-01T00:00:02Z'), status: 'scheduled' }),
-      post('theirs', { ownerId: 'user-2', createdAt: ts('2026-10-01T00:00:09Z') }),
+      post('theirs', { ownerId: 'user-2', workspaceId: 'ws-other', createdAt: ts('2026-10-01T00:00:09Z') }),
       post('gone', { deletedAt: ts('2026-10-02T00:00:00Z') }),
     ]
     const first = (await json(await list('?campaignId=c1&limit=2'))).body
@@ -281,7 +287,7 @@ describe('GET /api/v1/posts filters', () => {
   })
 
   it('returns nothing for a campaign id that is someone else\'s', async () => {
-    queryRows.posts = [post('theirs', { ownerId: 'user-2' })]
+    queryRows.posts = [post('theirs', { ownerId: 'user-2', workspaceId: 'ws-other' })]
     const { status, body } = await json(await list('?campaignId=c1'))
     expect(status).toBe(200)
     expect(body.posts).toEqual([])

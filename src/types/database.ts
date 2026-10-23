@@ -308,7 +308,10 @@ export interface ScheduledPost {
 export interface SocialAccount {
   id: string;
   workspaceId: string; // Workspace ID this account belongs to
-  ownerId: string; // User ID who owns this account
+  // The workspace owner, who pays for the account. Not who connected it:
+  // members are free, so an account a member connects is billed to the owner.
+  ownerId: string;
+  connectedBy?: string; // User ID of the member who last connected it (absent before teams)
   platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky';
   accountId: string; // Platform-specific account ID (Page ID for Facebook, Instagram User ID, etc.)
   accountName: string; // Display name on the platform
@@ -352,6 +355,8 @@ export interface SocialAccount {
   lastSyncAt?: Date;
   accessToken?: string; // Encrypted
   refreshToken?: string; // Encrypted
+  /** Set by `publicSocialAccount` in place of the token, which the browser never receives. */
+  hasRefreshToken?: boolean;
   expiresAt?: Date;
   /**
    * When the REFRESH token dies, for platforms where it has a life of its own.

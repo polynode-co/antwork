@@ -4,7 +4,6 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { collection, getDocs, query, where } from 'firebase/firestore'
 import { ArrowUpRight, Check, Plus } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -15,7 +14,6 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AccountPickerModal, isPickerPlatform } from '@/components/connections/account-picker-modal'
 import { InstagramAccountCheck, instagramCheckNeeded } from '@/components/socials/instagram-account-check'
 import { useRouter } from '@/i18n/routing'
-import { db } from '@/lib/firebase'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { matchMcpClient } from '@/lib/mcp-install'
@@ -35,6 +33,7 @@ import {
   markFirstAccountSetup,
   parseSetupClient,
 } from '@/lib/connections/first-account-setup'
+import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
 
 /**
  * "Where should <client> post?" — the tab the consent page opens for an account
@@ -166,10 +165,10 @@ function FirstAccountStep() {
   useEffect(() => {
     if (!fromConsent || connected || hasPicker || !user?.uid) return
     let cancelled = false
-    void getDocs(query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid)))
-      .then((snap) => {
+    void fetchOwnedAccounts(user)
+      .then((accounts) => {
         if (cancelled) return
-        const existing = snap.docs.map((d) => d.data()).find((d) => isBillableAccount(d))
+        const existing = accounts.find((d) => isBillableAccount(d))
         const platform = parseConnectIntent(typeof existing?.platform === 'string' ? existing.platform : null)
         if (platform) router.replace(firstAccountPath(client, platform))
       })
@@ -180,7 +179,7 @@ function FirstAccountStep() {
     return () => {
       cancelled = true
     }
-  }, [fromConsent, connected, hasPicker, user?.uid, client, router])
+  }, [fromConsent, connected, hasPicker, user, client, router])
 
   // Re-armed on every visit to the list, so a second "Add another account"
   // comes back here too. The connected screen is the end: it clears it.
@@ -217,9 +216,9 @@ function FirstAccountStep() {
   useEffect(() => {
     if (!user?.uid || !connected) return
     let cancelled = false
-    void getDocs(query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid)))
-      .then((snap) => {
-        if (!cancelled) setBillable(snap.docs.filter((d) => isBillableAccount(d.data())).length)
+    void fetchOwnedAccounts(user)
+      .then((accounts) => {
+        if (!cancelled) setBillable(accounts.filter((d) => isBillableAccount(d)).length)
       })
       .catch(() => {
         // error-reporting: log-only — this only words a hint; without it the
@@ -228,7 +227,7 @@ function FirstAccountStep() {
     return () => {
       cancelled = true
     }
-  }, [user?.uid, connected, socialAccounts.length])
+  }, [user, connected, socialAccounts.length])
   const freeLeft = billable === null ? null : includedRemaining(billable, allowance)
 
   // This route is outside `/workspace/<id>`, so nothing else selects one. /home

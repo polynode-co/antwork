@@ -67,6 +67,7 @@ import {
   rememberDisconnect,
 } from '@/lib/socials/switch-account';
 import { GROUP_LABEL } from '@/components/ui/text-styles';
+import { fetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client';
 
 /**
  * The name to put in a sign-in message. `getPlatformDisplayName` says "YouTube
@@ -192,49 +193,13 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
     try {
       setAccountsLoading(true);
-      const accountsRef = collection(db, 'social_accounts');
-
-      const workspaceQuery = query(
-        accountsRef,
-        where('workspaceId', '==', currentWorkspace.id),
-        where('ownerId', '==', user.uid),
-        where('isActive', '==', true)
-      );
-      const workspaceSnapshot = await getDocs(workspaceQuery);
-
-      const accountsData: SocialAccount[] = [];
-      workspaceSnapshot.docs.forEach((docSnap) => {
-        const data = docSnap.data();
-        const account = {
-          id: docSnap.id,
-          ...data,
-          connectedAt: data.connectedAt?.toDate(),
-          lastSyncAt: data.lastSyncAt?.toDate(),
-          expiresAt: data.expiresAt?.toDate(),
-        } as SocialAccount;
-        accountsData.push(account);
-      });
-
+      // Through the server, which leaves the OAuth tokens out: a member reads
+      // these too, and the documents hold the credentials for every account.
+      // `pending` are the accounts waiting on a checkout (`isActive: false`),
+      // shown so a user back from Stripe sees what they connected.
+      const { accounts: accountsData, pending } = await fetchWorkspaceAccounts(user, currentWorkspace.id);
       setAccounts(accountsData);
-
-      // Accounts waiting on a checkout are `isActive: false`, so the query above
-      // cannot see them. Without this they are invisible: the user connected
-      // something, was sent to Stripe, came back, and nothing on the page
-      // acknowledges it exists.
-      //
-      // Keyed on (ownerId, billingState) so it uses the index that already
-      // exists; the workspace filter happens here rather than in the query.
-      const pendingQuery = query(
-        accountsRef,
-        where('ownerId', '==', user.uid),
-        where('billingState', '==', 'pending_payment')
-      );
-      const pendingSnapshot = await getDocs(pendingQuery);
-      setPendingAccounts(
-        pendingSnapshot.docs
-          .map((d) => ({ id: d.id, ...d.data() }) as SocialAccount)
-          .filter((a) => a.workspaceId === currentWorkspace.id)
-      );
+      setPendingAccounts(pending);
 
       // The owner-wide total lives in `useOwnerAccountCount`, which counts
       // server-side instead of reading every account document to size the
@@ -247,7 +212,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     } finally {
       setAccountsLoading(false);
     }
-  }, [user?.uid, currentWorkspace?.id, tToasts, refreshOwnerAccountCount]);
+  }, [user, currentWorkspace?.id, tToasts, refreshOwnerAccountCount]);
 
   // Set below, once `handleUseDifferentAccount` exists. The success toast is
   // built inside the OAuth-callback effect, and its button is clicked long
@@ -485,6 +450,11 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               }),
               { duration: 10000 }
             );
+            break;
+          // A member connecting past the owner's free allowance. The owner
+          // pays, so adding a paid account is theirs to do.
+          case 'owner_must_approve':
+            toast.error(tErrorToasts('ownerMustApprove'), { duration: 10000 });
             break;
           // Closing the Stripe tab is a decision, not a failure. It arrives
           // here because `cancel_url` is a redirect back to this page, and

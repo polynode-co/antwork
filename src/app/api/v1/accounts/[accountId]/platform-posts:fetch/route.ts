@@ -5,6 +5,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { PLATFORM_POSTS_DEFAULT, PLATFORM_POSTS_MAX, platformReadLimited } from '@/lib/api-v1/platform-read-limit';
 import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 /** Token states the publisher refuses; the platform would refuse the read too. */
 const BROKEN_TOKEN = new Set(['expired', 'needs_reconnection']);
@@ -61,7 +62,7 @@ export async function POST(
 
     const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
     const data = snap.exists ? (snap.data() as Record<string, unknown>) : undefined;
-    if (!data || data.ownerId !== ownerId) {
+    if (!data || !(await isWorkspaceMember(ownerId, String(data.workspaceId ?? '')))) {
       return apiError(404, 'invalid_request_error', 'account_not_found', `No social account \`${accountId}\` on this account.`, undefined, headers);
     }
     const platform = String(data.platform ?? '');

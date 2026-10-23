@@ -49,6 +49,11 @@ jest.mock('@/lib/api-v1/idempotency', () => ({
 }))
 
 let docs: Record<string, Record<string, unknown> | undefined>
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
+  // Access is workspace membership: user-1 belongs to ws-1, nothing else.
+  isWorkspaceMember: jest.fn(async (uid?: string, wid?: string) => uid === 'user-1' && ['ws-1'].includes(String(wid))),
+}))
 jest.mock('@/lib/firebase-admin', () => {
   const doc = (id: string) => {
     const ref: Record<string, unknown> = {}
@@ -108,7 +113,7 @@ describe('POST /api/v1/posts/{id}/publish', () => {
   })
 
   it("is 404 for another owner's post, a deleted one, or none", async () => {
-    docs = { theirs: post({ ownerId: 'u2' }), gone: post({ deletedAt: new Date() }) }
+    docs = { theirs: post({ ownerId: 'u2', workspaceId: 'ws-2' }), gone: post({ deletedAt: new Date() }) }
     for (const id of ['theirs', 'gone', 'nope']) {
       const res = await publish(req(), byPost(id))
       expect(res.status).toBe(404)
@@ -192,7 +197,7 @@ describe('POST /api/v1/posts/{id}/unschedule', () => {
   })
 
   it('is 409 once published, 404 for another owner', async () => {
-    docs = { live: post({ status: 'published' }), theirs: post({ ownerId: 'u2', status: 'scheduled' }) }
+    docs = { live: post({ status: 'published' }), theirs: post({ ownerId: 'u2', workspaceId: 'ws-2', status: 'scheduled' }) }
     expect((await unschedule(req(), byPost('live'))).status).toBe(409)
     expect((await unschedule(req(), byPost('theirs'))).status).toBe(404)
   })

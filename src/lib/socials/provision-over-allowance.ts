@@ -268,6 +268,8 @@ export async function provisionPaidAccount(input: {
  */
 export async function gateReconnect(input: {
   userId: string;
+  /** The member reconnecting, when not the owner. See `checkSocialAccountLimit`. */
+  actorId?: string;
   workspaceId: string;
   platform: string;
   accountFields: Record<string, unknown>;
@@ -330,6 +332,8 @@ export async function gateReconnect(input: {
  */
 export async function reconnectRequiresPayment(input: {
   userId: string;
+  /** The member reconnecting, when not the owner. See `checkSocialAccountLimit`. */
+  actorId?: string;
   existingAccountId: string;
   platform: string;
 }): Promise<boolean> {
@@ -343,7 +347,7 @@ export async function reconnectRequiresPayment(input: {
   if (isBillableAccount(existing.data())) return false;
 
   try {
-    await checkSocialAccountLimit(input.userId, 1, input.platform);
+    await checkSocialAccountLimit(input.userId, 1, input.platform, input.actorId);
     return false;
   } catch (error) {
     if (isAccountPaymentRequired(error)) return true;

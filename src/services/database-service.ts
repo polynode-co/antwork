@@ -267,9 +267,11 @@ export class DatabaseService {
   // Firestore rules deny client writes to `posts`.
 
   static async getDraftPost(userId: string, workspaceId: string): Promise<ScheduledPost | null> {
+    // The caller's own latest draft: `createdBy`, not `ownerId`, which is the
+    // workspace owner who pays for every post in it, members' included.
     const q = query(
       collection(db, 'posts'),
-      where('ownerId', '==', userId),
+      where('createdBy', '==', userId),
       where('workspaceId', '==', workspaceId),
       where('status', '==', 'draft')
     );

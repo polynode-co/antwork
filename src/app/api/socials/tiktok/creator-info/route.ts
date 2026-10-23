@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { TikTokCreatorInfoError } from '@/lib/platforms/tiktok/creator-info';
 import { loadTikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info-server';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 /**
  * The creator's current TikTok posting options, for the compose sidebar.
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
 
     const accountData = accountDoc.data();
 
-    if (accountData?.workspaceId !== workspaceId || accountData?.ownerId !== userId) {
+    if (accountData?.workspaceId !== workspaceId || !(await isWorkspaceMember(userId, workspaceId))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 

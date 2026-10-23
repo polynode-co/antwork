@@ -447,8 +447,11 @@ describe('posts', () => {
 });
 
 describe('social_accounts', () => {
-  it('lets the owner read their account', async () => {
-    await assertSucceeds(
+  // The documents hold OAuth tokens and rules cannot hide fields, so nobody
+  // reads them from a browser, the owner included. The app reads through
+  // /api/workspace/[id]/social-accounts and /api/socials/owned, without them.
+  it('denies the owner reading their account', async () => {
+    await assertFails(
       getDoc(doc(asUser(env, OWNER), 'social_accounts/acct_1'))
     );
   });
@@ -467,9 +470,8 @@ describe('social_accounts', () => {
     );
   });
 
-  // Deliberate and worth stating: access is by ownerId, NOT workspace
-  // membership. A colleague in the same workspace cannot read another member's
-  // OAuth tokens.
+  // A member sees the workspace's accounts through the server, never the
+  // documents, so they never hold the owner's tokens.
   it('denies a workspace member reading an account they do not own', async () => {
     await assertFails(
       getDoc(doc(asUser(env, MEMBER), 'social_accounts/acct_1'))

@@ -5,6 +5,7 @@ import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards';
 import type { SocialAccount } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ async function loadOwnedPinterestAccount(
   }
 
   const accountData = accountDoc.data();
-  if (accountData?.workspaceId !== workspaceId || accountData?.ownerId !== userId) {
+  if (accountData?.workspaceId !== workspaceId || !(await isWorkspaceMember(userId, workspaceId))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
   }
   if (accountData?.platform !== 'pinterest') {

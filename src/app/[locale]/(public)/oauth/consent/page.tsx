@@ -6,8 +6,6 @@ import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { Link } from '@/i18n/routing'
 import { useLocale, useTranslations } from 'next-intl'
-import { collection, getDocs, query, where } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { useSubscription } from '@/hooks/use-subscription'
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
@@ -23,6 +21,7 @@ import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
 import { type FoundVia } from '@/lib/onboarding-questionnaire'
 import { FoundViaSelect } from '@/components/onboarding/found-via-select'
 import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy, Unlink, Gift } from 'lucide-react'
+import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
 
 interface ScopeInfo {
   /** Message key under `oauthConsent.scopes` for the label and description. */
@@ -176,13 +175,12 @@ export default function OAuthConsentPage() {
   // returns to click Allow must not be answered from the first read (see
   // `FROM_CONSENT_PARAM`).
   useEffect(() => {
-    const uid = user?.uid
-    if (!uid) return
+    if (!user) return
     let cancelled = false
     const check = () => {
-      getDocs(query(collection(db, 'social_accounts'), where('ownerId', '==', uid)))
-        .then((snap) => {
-          if (!cancelled) setHasAccounts(snap.docs.some((d) => isBillableAccount(d.data())))
+      fetchOwnedAccounts(user)
+        .then((accounts) => {
+          if (!cancelled) setHasAccounts(accounts.some((d) => isBillableAccount(d)))
         })
         .catch(() => {
           // error-reporting: log-only — unknown reads as "has accounts", which
@@ -201,7 +199,7 @@ export default function OAuthConsentPage() {
       window.removeEventListener('focus', check)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [user?.uid])
+  }, [user])
   const needsFirstAccount = hasAccounts === false
   // The step is a second tab, which only works where tabs are real. On a phone
   // it took over the connector's sign-in view and Claude never got the hand-back

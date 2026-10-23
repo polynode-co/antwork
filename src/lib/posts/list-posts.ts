@@ -1,5 +1,7 @@
 import { FieldPath, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { isWorkspaceMember } from '@/lib/workspace-access';
+import { belongsTo } from '@/lib/api-v1/workspace';
 
 /**
  * One page of an owner's posts, filtered only in ways a Firestore index can
@@ -94,12 +96,12 @@ export async function listPosts(input: ListPostsInput): Promise<ListPostsResult>
     return { ok: false, code: 'invalid_filter', message: '`from` is after `to`.', param: 'from' };
   }
 
-  // A workspace or account named in a filter must be the owner's, and one that
-  // is not answers exactly as one that does not exist.
+  // A workspace or account named in a filter must be one the caller belongs
+  // to, and one that is not answers exactly as one that does not exist.
   if (filters.workspaceId) {
     const ws = await db.collection('workspaces').doc(filters.workspaceId).get();
     const data = ws.exists ? (ws.data() as Record<string, unknown>) : undefined;
-    if (!data || data.ownerId !== ownerId || data.isActive === false || data.deletedAt) {
+    if (!data || !belongsTo(data, ownerId) || data.isActive === false || data.deletedAt) {
       return notFound('workspace_not_found', filters.workspaceId, 'workspaceId');
     }
   }
@@ -107,7 +109,9 @@ export async function listPosts(input: ListPostsInput): Promise<ListPostsResult>
   if (filters.accountId) {
     const acc = await db.collection('social_accounts').doc(filters.accountId).get();
     const data = acc.exists ? (acc.data() as Record<string, unknown>) : undefined;
-    if (!data || data.ownerId !== ownerId) return notFound('account_not_found', filters.accountId, 'accountId');
+    if (!data || !(await isWorkspaceMember(ownerId, String(data.workspaceId ?? '')))) {
+      return notFound('account_not_found', filters.accountId, 'accountId');
+    }
     accountWorkspaceId = String(data.workspaceId ?? '');
     if (filters.workspaceId && filters.workspaceId !== accountWorkspaceId) {
       return {
@@ -154,6 +158,9 @@ export async function listPosts(input: ListPostsInput): Promise<ListPostsResult>
         param: filters.from ? 'from' : 'to',
       };
     }
+    // Unfiltered: every post billed to the caller, which is every post in the
+    // workspaces they own, members' included. A member who owns none names the
+    // workspace with `workspaceId`.
     query = db.collection('posts').where('ownerId', '==', ownerId);
     if (filters.status) query = query.where('status', '==', filters.status);
     order = 'createdAt';
@@ -205,9 +212,14 @@ async function listCampaign(
     return (!filters.from || at >= filters.from.getTime()) && (!filters.to || at <= filters.to.getTime());
   };
 
-  const all = snap.docs
-    .map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> }))
-    .filter((r) => r.data.ownerId === ownerId && !r.data.deletedAt)
+  // A campaign lives in one workspace, so this is one membership read.
+  const rows = snap.docs.map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> }));
+  const workspaceIds = [...new Set(rows.map((r) => String(r.data.workspaceId ?? '')))];
+  const mine = new Set<string>();
+  for (const wid of workspaceIds) if (await isWorkspaceMember(ownerId, wid)) mine.add(wid);
+
+  const all = rows
+    .filter((r) => mine.has(String(r.data.workspaceId ?? '')) && !r.data.deletedAt)
     .filter((r) => !filters.status || r.data.status === filters.status)
     .filter((r) => !filters.workspaceId || r.data.workspaceId === filters.workspaceId)
     .filter((r) => !filters.accountId || r.data.accountId === filters.accountId)

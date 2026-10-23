@@ -99,9 +99,12 @@ service cloud.firestore {
     // Social accounts now belong directly to workspaces
     // Note: Server-side API routes use Firebase Admin SDK which bypasses these rules
     match /social_accounts/{accountId} {
-      // Allow owner to read their own social accounts (important for onboarding flow)
-      allow read: if isAuthenticated() && 
-        request.auth.uid == resource.data.ownerId;
+      // No client reads. The documents hold every platform's OAuth tokens and
+      // rules cannot hide fields, so an owner read shipped their tokens to the
+      // browser, and a member read would have shipped the owner's to everyone
+      // they invite. The browser reads through GET /api/workspace/[id]/social-accounts
+      // and GET /api/socials/owned, which leave the credentials out.
+      allow read: if false;
 
       // Server only (Admin SDK). Every create, update and delete goes through an
       // API route: connect callbacks, disconnect, billing, token refresh. A

@@ -44,6 +44,11 @@ jest.mock('@/lib/api-v1/idempotency', () => ({
 
 let posts: Record<string, Record<string, unknown>>
 let media: Record<string, Record<string, unknown>>
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
+  // Access is workspace membership: user-1 belongs to ws-1 and ws-2, nothing else.
+  isWorkspaceMember: jest.fn(async (uid?: string, wid?: string) => uid === 'user-1' && ['ws-1', 'ws-2'].includes(String(wid))),
+}))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
     collection: (name: string) => ({

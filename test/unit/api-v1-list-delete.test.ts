@@ -38,6 +38,11 @@ let docs: Record<string, Record<string, unknown> | undefined>
 let recorded: { wheres: unknown[][]; orders: unknown[][]; startAfter?: unknown[]; limit?: number }
 
 jest.mock('firebase-admin/firestore', () => ({ FieldPath: { documentId: () => '__name__' }, Timestamp: { fromMillis: (m: number) => ({ __millis: m }), fromDate: (d: Date) => ({ toDate: () => d, toMillis: () => d.getTime() }), now: () => ({ toDate: () => new Date() }), } }))
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
+  // Access is workspace membership: user-1 belongs to ws-1, nothing else.
+  isWorkspaceMember: jest.fn(async (uid?: string, wid?: string) => uid === 'user-1' && ['ws-1'].includes(String(wid))),
+}))
 jest.mock('@/lib/firebase-admin', () => {
   const makeQuery = () => {
     const q: Record<string, unknown> = {}
@@ -278,7 +283,7 @@ describe('deleting', () => {
   })
 
   it('404s on another owner\'s post rather than 403', async () => {
-    docs.p2 = { ownerId: 'someone-else', status: 'scheduled' }
+    docs.p2 = { ownerId: 'someone-else', workspaceId: 'ws-2', status: 'scheduled' }
 
     const res = await del('p2')
     expect(res.status).toBe(404)

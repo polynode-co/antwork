@@ -76,13 +76,13 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // An account filter is checked against the owner, like every other id:
-    // someone else's account answers 404 rather than an empty report.
+    // The workspace was resolved by membership above, so an account in it is
+    // the caller's to report on; anything else answers 404, not an empty report.
     const accountId = params.get('accountId') || undefined;
     if (accountId) {
       const acc = await getAdminDb().collection('social_accounts').doc(accountId).get();
       const data = acc.exists ? (acc.data() as Record<string, unknown>) : undefined;
-      if (!data || data.ownerId !== ownerId || data.workspaceId !== workspace.workspaceId) {
+      if (!data || data.workspaceId !== workspace.workspaceId) {
         return apiError(404, 'invalid_request_error', 'account_not_found', `No social account \`${accountId}\` in this workspace.`, 'accountId', headers);
       }
     }
