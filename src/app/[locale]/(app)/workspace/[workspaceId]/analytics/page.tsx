@@ -19,7 +19,7 @@ import { DoMorePanel } from '@/components/workspace/analytics/do-more-panel'
 import { AccountsTable, StatusChip, useAccountKind } from '@/components/workspace/analytics/accounts-table'
 import { NetworkTrends } from '@/components/workspace/analytics/network-trends'
 import { BestPosts } from '@/components/workspace/analytics/best-posts'
-import { SlotHeatmapPanel } from '@/components/workspace/analytics/slot-heatmap'
+import { TimingHeatmap } from '@/components/workspace/analytics/timing-heatmap'
 import { NotMeasuredPanel } from '@/components/workspace/analytics/not-measured-panel'
 import { AccountView } from '@/components/workspace/analytics/account-view'
 import { keyMetricBasis, useMetricLabel } from '@/components/workspace/analytics/analytics-ui'
@@ -453,7 +453,7 @@ export default function AnalyticsPage() {
 
               {perf && (
                 <div className="flex w-full flex-col gap-5 lg:flex-row">
-                  <SlotHeatmapPanel
+                  <TimingHeatmap
                     heatmap={heatmap}
                     title={tv('timing.title')}
                     note={tv('timing.sub')}

@@ -2440,14 +2440,21 @@
       "timing": {
         "title": "Cuándo responde tu audiencia",
         "sub": "Interacciones según el día y la hora en que publicaste. Cuanto más oscura la celda, mejor funcionaron ahí.",
-        "hereTitle": "Mejor momento aquí",
-        "hereSub": "Interacciones según el día y la hora en que publicaste en esta cuenta.",
+        "hereTitle": "Cuándo publicar",
+        "hereSub": "Interacciones según el día y la hora en que publicaste en esta cuenta, con los tres próximos momentos para publicar numerados en la cuadrícula.",
         "band": "{from}–{to}",
         "best": "MEJOR",
-        "cell": "{rate} en {count, plural, one {# publicación} other {# publicaciones}}",
-        "cellEmpty": "No has publicado en esta franja.",
         "note": "El {day} de {from}:00 a {to}:00 es tu franja más fuerte: {rate} de interacción en {count, plural, one {# publicación} other {# publicaciones}}.",
-        "noBest": "Ninguna franja tiene aún {min} publicaciones, así que ninguna se marca como la mejor."
+        "noBest": "Ninguna franja tiene aún {min} publicaciones, así que ninguna se marca como la mejor.",
+        "span": "{from}:00–{to}:00",
+        "cellInfo": "{where}: {rate} de interacción en {count, plural, one {# publicación} other {# publicaciones}}.",
+        "cellInfoEmpty": "{where}: aún no has publicado aquí.",
+        "pickInfo": "Momento sugerido n.º {rank}: {time} ({basis}).",
+        "picksTitle": "Dónde publicar después",
+        "legendLow": "Menos",
+        "legendHigh": "Más interacción",
+        "legendEmpty": "Sin publicaciones",
+        "legendPick": "Momento sugerido"
       },
       "gaps": {
         "title": "Aún sin medir",
@@ -2540,8 +2547,6 @@
         "series": "No se pudieron cargar los números diarios, así que los gráficos están ocultos. Vuelve a intentarlo en un momento."
       },
       "bestTime": {
-        "title": "Mejores horas para publicar",
-        "note": "Cuándo debería publicar esta cuenta",
         "loading": "Calculando tus mejores horas…",
         "basedOn": "Basado en {count, plural, =1 {1 de tus publicaciones} other {# de tus publicaciones}}, combinado con las cuentas de Antwork en esta red cuando tienen datos suficientes, o con estudios publicados.",
         "noPostsYet": "Aún no hay publicaciones medidas: vienen de las cuentas de Antwork en esta red cuando tienen datos suficientes, o de estudios publicados.",

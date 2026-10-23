@@ -2440,14 +2440,21 @@
       "timing": {
         "title": "When your audience responds",
         "sub": "Engagement by the day and hour you posted. The darker the cell, the better posts there did.",
-        "hereTitle": "Best time here",
-        "hereSub": "Engagement by the day and hour you posted on this account.",
+        "hereTitle": "When to post",
+        "hereSub": "Engagement by the day and time you posted on this account, with the three times to post next numbered on the grid.",
         "band": "{from}–{to}",
         "best": "BEST",
-        "cell": "{rate} across {count, plural, one {# post} other {# posts}}",
-        "cellEmpty": "You have not published in this slot.",
         "note": "{day} {from}:00 to {to}:00 is your strongest slot: {rate} engagement across {count, plural, one {# post} other {# posts}}.",
-        "noBest": "No slot has {min} posts yet, so none is called best."
+        "noBest": "No slot has {min} posts yet, so none is called best.",
+        "span": "{from}:00–{to}:00",
+        "cellInfo": "{where}: {rate} engagement across {count, plural, one {# post} other {# posts}}.",
+        "cellInfoEmpty": "{where}: you haven’t posted here yet.",
+        "pickInfo": "Suggested time #{rank}: {time} ({basis}).",
+        "picksTitle": "Where to post next",
+        "legendLow": "Lower",
+        "legendHigh": "Higher engagement",
+        "legendEmpty": "No posts yet",
+        "legendPick": "Suggested time"
       },
       "gaps": {
         "title": "Not measured yet",
@@ -2540,8 +2547,6 @@
         "series": "Daily numbers could not load, so the charts are hidden. Try again in a moment."
       },
       "bestTime": {
-        "title": "Best times to post",
-        "note": "Where this account should post next",
         "loading": "Working out your best times…",
         "basedOn": "Based on {count, plural, =1 {1 of your posts} other {# of your posts}}, blended with Antwork accounts on this network where they have enough data, else published research.",
         "noPostsYet": "No measured posts yet: these come from Antwork accounts on this network where they have enough data, else published research.",

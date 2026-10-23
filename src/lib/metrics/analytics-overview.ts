@@ -57,6 +57,13 @@ export function fieldBasis(
 ): ReachBasis | undefined {
   if (field !== 'impressions' && field !== 'reach') return undefined
   if (exact?.field === field) return EXACT_BASIS[platform]
+  // A platform whose posts cannot report impressions still has the field when
+  // its own daily figure fills it: a Facebook Page's `page_media_view`. Then it
+  // counts what that figure counts. Falling through to `reachBasisFor` called
+  // it reach, and the account showed two "Reach" columns (2026-10-23).
+  if (field === 'impressions' && EXACT_BASIS[platform] && !capabilityFor(platform, 'impressions')?.supported) {
+    return EXACT_BASIS[platform]
+  }
   return field === 'reach' ? 'reach' : reachBasisFor(platform)
 }
 

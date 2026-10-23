@@ -196,7 +196,7 @@ export const TIME_BANDS = [
 /** Monday-first, matching the calendar and the design's M T W T F S S. */
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0] as const;
 
-interface HeatSlot {
+export interface HeatSlot {
   weekday: number;
   bandKey: string;
   /** Mean engagement rate of the posts in this slot, null when there are none. */

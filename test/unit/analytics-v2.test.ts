@@ -19,6 +19,7 @@ import {
   accountStatus,
   bestPosts,
   buildSummary,
+  fieldBasis,
   formatFinding,
   notMeasured,
   outcomeTiles,
@@ -433,5 +434,19 @@ describe('outcome tiles', () => {
   it('is a dash, not zero, when nothing was measured', () => {
     const tiles = outcomeTiles([series({})], length)
     expect(tiles.every((t) => t.value === null && t.change === null)).toBe(true)
+  })
+})
+
+describe('fieldBasis', () => {
+  it("names a Facebook Page's daily views as views, not a second reach", () => {
+    // Page posts have reach only; `impressions` on a Facebook account is the
+    // Page's own `page_media_view`. It read "Reach" twice (2026-10-23).
+    expect(fieldBasis('facebook', 'impressions', undefined)).toBe('views')
+    expect(fieldBasis('facebook', 'reach', undefined)).toBe('reach')
+  })
+
+  it('leaves platforms whose posts report impressions as they were', () => {
+    expect(fieldBasis('instagram', 'impressions', undefined)).toBe('views')
+    expect(fieldBasis('x', 'impressions', undefined)).toBe('impressions')
   })
 })
