@@ -89,6 +89,8 @@ export interface OutcomeTile {
   bars: (number | null)[]
   /** The tile's daily totals, both windows: what the big chart draws when the tile is selected. */
   pair: SeriesPair
+  /** Each account added into `pair`, for the by-account breakdown. Reach: only the accounts it counted. */
+  parts: TilePart[]
   /** Networks whose numbers are in `value`, in display order, deduplicated. */
   networks: string[]
   /** Reach only: what the counted networks measure. */
@@ -99,9 +101,16 @@ export interface OutcomeTile {
 
 const unique = (list: string[]) => [...new Set(list)]
 
+/** One account's share of a tile: its own daily series for the tile's measure. */
+export interface TilePart {
+  accountId: string
+  platform: string
+  pair: SeriesPair
+}
+
 function tileFrom(
   key: TileKey,
-  parts: Array<{ platform: string; pair: SeriesPair }>,
+  parts: TilePart[],
   length: { current: number; previous: number },
   extra: Partial<OutcomeTile> = {},
 ): OutcomeTile {
@@ -116,6 +125,7 @@ function tileFrom(
     change: percentChange(value, prev),
     bars: sparkBuckets(current),
     pair: { current, previous },
+    parts,
     networks: unique(parts.filter((p) => p.pair.current.some((v) => v !== null)).map((p) => p.platform)),
     ...extra,
   }
@@ -144,13 +154,13 @@ function combine(a: SeriesPair | undefined, b: SeriesPair | undefined): SeriesPa
 export function outcomeTiles(accounts: AccountSeries[], length: { current: number; previous: number }): OutcomeTile[] {
   const followers = tileFrom(
     'followers',
-    accounts.map((a) => ({ platform: a.platform, pair: a.followerGains })),
+    accounts.map((a) => ({ accountId: a.accountId, platform: a.platform, pair: a.followerGains })),
     length,
   )
 
   const visits = tileFrom(
     'visits',
-    accounts.flatMap((a) => (a.metrics.linkClicks ? [{ platform: a.platform, pair: a.metrics.linkClicks }] : [])),
+    accounts.flatMap((a) => (a.metrics.linkClicks ? [{ accountId: a.accountId, platform: a.platform, pair: a.metrics.linkClicks }] : [])),
     length,
   )
 
@@ -160,7 +170,7 @@ export function outcomeTiles(accounts: AccountSeries[], length: { current: numbe
     'engagement',
     accounts.flatMap((a) => {
       const pair = keyMetricSeries(a, 'engagement')
-      return pair ? [{ platform: a.platform, pair }] : []
+      return pair ? [{ accountId: a.accountId, platform: a.platform, pair }] : []
     }),
     length,
   )
@@ -169,18 +179,18 @@ export function outcomeTiles(accounts: AccountSeries[], length: { current: numbe
     'savesShares',
     accounts.flatMap((a) => {
       const pair = combine(a.metrics.saves, a.metrics.shares)
-      return pair ? [{ platform: a.platform, pair }] : []
+      return pair ? [{ accountId: a.accountId, platform: a.platform, pair }] : []
     }),
     length,
   )
 
-  const byBasis = new Map<ReachBasis, Array<{ platform: string; pair: SeriesPair }>>()
+  const byBasis = new Map<ReachBasis, TilePart[]>()
   for (const account of accounts) {
     const reach = reachFieldFor(account)
     const pair = reach ? account.metrics[reach.field] : undefined
     if (!reach || !pair) continue
     const list = byBasis.get(reach.basis) ?? []
-    list.push({ platform: account.platform, pair })
+    list.push({ accountId: account.accountId, platform: account.platform, pair })
     byBasis.set(reach.basis, list)
   }
   const groups = [...byBasis.entries()].map(([basis, parts]) => ({

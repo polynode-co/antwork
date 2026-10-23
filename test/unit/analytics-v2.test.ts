@@ -413,6 +413,19 @@ describe('outcome tiles', () => {
     expect(reach).toMatchObject({ value: 1200, basis: 'impressions', networks: ['linkedin', 'x'], excluded: ['tiktok'] })
   })
 
+  it('keeps each account it added up, for the by-account list', () => {
+    const tiles = outcomeTiles(
+      [
+        series({ accountId: 'li', platform: 'linkedin', metrics: { likes: pair([2, 3]) } }),
+        series({ accountId: 'x', platform: 'x', metrics: { shares: pair([4, 0]) } }),
+      ],
+      length,
+    )
+    const engagement = tiles.find((t) => t.key === 'engagement')!
+    expect(engagement.parts.map((p) => p.accountId)).toEqual(['li', 'x'])
+    expect(engagement.parts[0].pair.current).toEqual([2, 3])
+  });
+
   it('adds likes, comments and shares into one engagement tile', () => {
     const tiles = outcomeTiles(
       [
