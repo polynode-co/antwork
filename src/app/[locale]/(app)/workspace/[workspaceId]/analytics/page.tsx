@@ -361,8 +361,9 @@ export default function AnalyticsPage() {
   const granularity = granularityFor(days.length)
 
   return (
-    // More air between sections than the app default, so each reads as its own block.
-    <PageShell className="gap-8 md:gap-10">
+    // More air between sections than the app default, so each reads as its own
+    // block; full width like the other workspace pages, not PageShell's 1280px.
+    <PageShell className="max-w-none gap-8 md:gap-10">
       <PageHeader
         look="landing"
         eyebrow={
