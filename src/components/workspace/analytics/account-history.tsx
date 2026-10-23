@@ -275,45 +275,50 @@ export function AllMetrics({
       title={t(granularity === 'day' ? 'titleDaily' : granularity === 'month' ? 'titleMonthly' : 'titleWeekly')}
       note={t('sub', { unit: t(`unit.${granularity}`), days: days.length })}
     >
-      <div className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2 lg:grid-cols-3">
-        {metrics.map((m) => {
-          const buckets = m.pair ? bucketPair(days, m.pair.current, m.pair.previous, granularity) : []
-          return (
-            <button
-              key={m.key}
-              type="button"
-              onClick={() => onSelect(m.key)}
-              className="flex min-w-0 flex-col gap-2.5 bg-paper px-[18px] py-4 text-left transition-colors hover:bg-band"
-            >
-              <span className="flex items-start justify-between gap-2">
-                <span className="flex flex-col gap-0.5">
-                  <span className={METRIC_LABEL}>{m.label}</span>
-                  <span className="font-ibm-plex text-[22px] font-light leading-none text-ink tabular-nums">
-                    {m.value === null ? DASH : fmt(m.value, m.key === 'followers' ? undefined : m.key)}
+      {/* Ruled by each cell's own right and bottom edge, clipped at the panel's,
+          not by a gap over a grey background: an incomplete last row left a
+          grey block where the missing cells would be. */}
+      <div className="overflow-hidden">
+        <div className="-mb-px -mr-px grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          {metrics.map((m) => {
+            const buckets = m.pair ? bucketPair(days, m.pair.current, m.pair.previous, granularity) : []
+            return (
+              <button
+                key={m.key}
+                type="button"
+                onClick={() => onSelect(m.key)}
+                className="flex min-w-0 flex-col gap-2.5 border-b border-r border-rule bg-paper px-[18px] py-4 text-left transition-colors hover:bg-band"
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <span className="flex flex-col gap-0.5">
+                    <span className={METRIC_LABEL}>{m.label}</span>
+                    <span className="font-ibm-plex text-[22px] font-light leading-none text-ink tabular-nums">
+                      {m.value === null ? DASH : fmt(m.value, m.key === 'followers' ? undefined : m.key)}
+                    </span>
                   </span>
+                  <ChangeText text={m.changeText} direction={m.direction} />
                 </span>
-                <ChangeText text={m.changeText} direction={m.direction} />
-              </span>
-              {buckets.length ? (
-                <GhostBars
-                  buckets={buckets}
-                  tip={(b) => {
-                    const show = (v: number | null) => (v === null ? null : fmt(v, m.key === 'followers' ? undefined : m.key))
-                    return barTip(b, show(b.value), show(b.previous))
-                  }}
-                />
-              ) : (
-                <span className="flex h-[70px] items-center font-sans text-[11.5px] text-ink-muted">{m.reason}</span>
-              )}
-              {buckets.length > 0 && (
-                <span className="flex justify-between font-mono text-[9px] uppercase text-ink-muted">
-                  <span>{shortDate(days[0])}</span>
-                  <span>{shortDate(days[days.length - 1])}</span>
-                </span>
-              )}
-            </button>
-          )
-        })}
+                {buckets.length ? (
+                  <GhostBars
+                    buckets={buckets}
+                    tip={(b) => {
+                      const show = (v: number | null) => (v === null ? null : fmt(v, m.key === 'followers' ? undefined : m.key))
+                      return barTip(b, show(b.value), show(b.previous))
+                    }}
+                  />
+                ) : (
+                  <span className="flex h-[70px] items-center font-sans text-[11.5px] text-ink-muted">{m.reason}</span>
+                )}
+                {buckets.length > 0 && (
+                  <span className="flex justify-between font-mono text-[9px] uppercase text-ink-muted">
+                    <span>{shortDate(days[0])}</span>
+                    <span>{shortDate(days[days.length - 1])}</span>
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
       </div>
     </AnalyticsPanel>
   )
