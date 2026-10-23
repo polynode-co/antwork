@@ -81,6 +81,13 @@ export const EVENTS = {
   // named after its first account's handle automatically (#1720); this counts
   // the people who give it their brand's real name instead.
   WORKSPACE_RENAMED: 'workspace_renamed',
+  // Team members (members are free; the owner pays). `workspace_id` and
+  // `is_owner` on each. Sent → accepted is the invite funnel; removed and left
+  // are the two ways out.
+  WORKSPACE_INVITE_SENT: 'workspace_invite_sent',
+  WORKSPACE_INVITE_ACCEPTED: 'workspace_invite_accepted',
+  WORKSPACE_MEMBER_REMOVED: 'workspace_member_removed',
+  WORKSPACE_LEFT: 'workspace_left',
   // "Draft one like this" on Home's recent posts, the imported posts of a
   // connected account. `target` is where it opened (claude, chatgpt or
   // compose); `rank` is the post's position, best first.

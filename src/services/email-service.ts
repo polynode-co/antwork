@@ -6,6 +6,7 @@ import {
   renderDataDeletionNotification,
   renderDataDeletionVerification,
 } from '@/lib/emails/data-deletion';
+import { renderWorkspaceInvite, type WorkspaceInviteInput } from '@/lib/emails/workspace-invite';
 
 export interface NewUserNotificationData {
   email: string;
@@ -212,6 +213,25 @@ export class EmailService {
     // a bad key or an unverified domain would otherwise look like success.
     if (error) {
       throw new Error(`Resend refused the contact message: ${error.message}`);
+    }
+  }
+
+  /**
+   * A workspace invitation. Throws when Resend refuses it, so the invite route
+   * can say the email did not go rather than report an invite nobody received.
+   */
+  static async sendWorkspaceInvite(to: string, data: WorkspaceInviteInput): Promise<void> {
+    const email = renderWorkspaceInvite(data);
+    const { error } = await this.getResendClient().emails.send({
+      from: this.fromEmail,
+      replyTo: this.replyToEmail,
+      to,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+    });
+    if (error) {
+      throw new Error(`Resend refused the workspace invite: ${error.message}`);
     }
   }
 
