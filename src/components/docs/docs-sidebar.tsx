@@ -98,18 +98,26 @@ function HelpCard() {
 }
 
 /**
- * The rail. Sticky under the top bar, full height, scrolling on its own when
- * the tree is taller than the window. It returns the sticky element itself:
- * its containing block has to be the full-height column, or it unpins after
- * its own height.
+ * The rail. Sticky under the top bar and full height. It returns the sticky
+ * element itself: its containing block has to be the full-height column, or it
+ * unpins after its own height.
+ *
+ * Only the tree scrolls; the help card is pinned under it. With the whole rail
+ * scrolling, its bottom edge cut the tree mid-link, which nobody saw while that
+ * edge was the bottom of the window but everyone did once the footer pushed the
+ * rail up ("Performance" sliced in half above the footer, 2026-10-23). Now the
+ * rail always ends on the card, and the tree fades into it instead of being cut.
  */
 export function DocsSidebarRail({ sections }: DocsSidebarProps) {
   const pathname = usePathname()
   return (
-    <div className="sticky top-[60px] h-[calc(100vh-60px)] overflow-y-auto flex flex-col gap-[22px] px-4 py-7">
-      <NavTree sections={sections} pathname={pathname} onNavigate={() => {}} />
-      <span className="flex-1" />
-      <HelpCard />
+    <div className="sticky top-[60px] h-[calc(100vh-60px)] flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-7 pb-10 [mask-image:linear-gradient(to_bottom,#000_calc(100%-32px),transparent)]">
+        <NavTree sections={sections} pathname={pathname} onNavigate={() => {}} />
+      </div>
+      <div className="shrink-0 px-4 pb-5 pt-1">
+        <HelpCard />
+      </div>
     </div>
   )
 }
