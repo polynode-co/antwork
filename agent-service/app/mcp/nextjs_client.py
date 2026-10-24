@@ -118,15 +118,24 @@ def notify_signup(user_id: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def publish_post(
-    workspace_id: str, post_id: str, tiktok_settings: dict[str, Any] | None = None
+    workspace_id: str,
+    post_id: str,
+    tiktok_settings: dict[str, Any] | None = None,
+    *,
+    actor_id: str | None = None,
 ) -> dict[str, Any]:
     """Call Next.js to publish a post immediately via Cloud Tasks.
 
     `tiktok_settings` is the user's answers for this one TikTok post, passed
-    through untouched: the route checks them (`post-settings.ts`).
+    through untouched: the route checks them (`post-settings.ts`). With
+    *actor_id* the route first checks the post's account can publish
+    (`accountDispatchRefusal`), its reconnect links signed for the actor, and
+    refuses `account_needs_reconnect` / `account_pending_payment`.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/publish-post"
     payload: dict[str, Any] = {"postId": post_id}
+    if actor_id:
+        payload["actorId"] = actor_id
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
     return _call(url, payload)
@@ -137,10 +146,14 @@ def schedule_post(
     post_id: str,
     scheduled_for: str,
     tiktok_settings: dict[str, Any] | None = None,
+    *,
+    actor_id: str | None = None,
 ) -> dict[str, Any]:
-    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings as `publish_post`)."""
+    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings and actor as `publish_post`)."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/schedule-post"
     payload: dict[str, Any] = {"postId": post_id, "scheduledFor": scheduled_for}
+    if actor_id:
+        payload["actorId"] = actor_id
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
     return _call(url, payload)
@@ -220,10 +233,13 @@ def update_post(workspace_id: str, post_id: str, *, actor_id: str, **fields: Any
     return _call(url, payload, timeout=20)
 
 
-def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:
-    """Call Next.js to retry a failed post via Cloud Tasks."""
+def retry_post(workspace_id: str, post_id: str, *, actor_id: str | None = None) -> dict[str, Any]:
+    """Call Next.js to retry a failed post via Cloud Tasks (actor as `publish_post`)."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/retry-post"
-    return _call(url, {"postId": post_id})
+    payload: dict[str, Any] = {"postId": post_id}
+    if actor_id:
+        payload["actorId"] = actor_id
+    return _call(url, payload)
 
 
 def delete_post(

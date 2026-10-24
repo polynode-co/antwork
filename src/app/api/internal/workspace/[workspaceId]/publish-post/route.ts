@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { serverErrorResponse } from '@/lib/api-error';
 import { publishPostById } from '@/lib/posts/publish-post';
 import { agentSendRefusal } from '@/lib/posts/send-refusal-payload';
+import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 
 const adminDb = getAdminDb();
 
@@ -18,8 +19,10 @@ const PUBLISHED_MESSAGE =
  * sequence `POST /api/v1/posts/{id}/publish` shares; this route keeps the
  * workspace check and the payloads the tools relay.
  *
- * Body: { postId: string, tiktokSettings?: object } — a TikTok post's choices,
- * as the user answered them in the chat (MCP `tiktok_settings`).
+ * Body: { postId: string, actorId?: string, tiktokSettings?: object } — a
+ * TikTok post's choices, as the user answered them in the chat (MCP
+ * `tiktok_settings`). With `actorId`, the account check (`accountDispatchRefusal`)
+ * runs first, its reconnect links signed for the actor.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;
@@ -29,7 +32,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, tiktokSettings } = await request.json();
+    const { postId, actorId, tiktokSettings } = await request.json();
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
@@ -43,6 +46,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (postData.workspaceId !== params.workspaceId) {
       return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
     }
+
+    const accountRefusal = await accountGuard(params.workspaceId, postData, actorId, 'publish');
+    if (accountRefusal) return accountRefusal;
 
     const outcome = await publishPostById({
       postId,
@@ -66,4 +72,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       workspaceId: params.workspaceId,
     });
   }
+}
+
+/** The account check, first, when the agent names who is acting. */
+async function accountGuard(workspaceId: string, post: Record<string, unknown>, actorId: unknown, verb: string) {
+  if (typeof actorId !== 'string' || !actorId) return null;
+  const refusal = await accountDispatchRefusal(workspaceId, postAccountId(post), actorId, verb);
+  // error-reporting: log-only — the account cannot post: a product refusal the model relays with its link.
+  return refusal ? NextResponse.json(refusal, { status: 409 }) : null;
 }

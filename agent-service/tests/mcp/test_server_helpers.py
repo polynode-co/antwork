@@ -19,16 +19,6 @@ class TestValidatePlatforms:
         assert "myspace" in msg
 
 
-class TestPostAccountId:
-    def test_extracts_non_empty_string(self):
-        assert server._post_account_id({"accountId": "acc-1"}) == "acc-1"
-
-    def test_missing_empty_or_non_string_is_none(self):
-        assert server._post_account_id({}) is None
-        assert server._post_account_id({"accountId": ""}) is None
-        assert server._post_account_id({"accountId": 123}) is None
-
-
 class TestChatGptFileUrlGuard:
     """`download_url` is a tool argument, so it is attacker-adjacent input.
 

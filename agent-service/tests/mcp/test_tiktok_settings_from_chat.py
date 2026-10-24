@@ -71,7 +71,6 @@ def _run(tool, posts: dict[str, dict], route, **kwargs):
         patch.object(server, "resolve_workspace_id", side_effect=lambda _w: WID),
         patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
         patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
-        patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
         patch.object(server, "_wait_for_publish_completion", side_effect=_wait_one),
         patch.object(server, "_wait_for_campaign_completion", side_effect=_wait_all),
         patch.object(server.nextjs_client, "publish_post", side_effect=route),

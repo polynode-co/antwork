@@ -87,7 +87,6 @@ def drafts():
         patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
         patch.object(server, "create_draft_post", side_effect=_create_draft_post),
         patch.object(server, "get_user_id", return_value="user-1"),
-        patch.object(server, "_check_account_health", side_effect=lambda *_a: []),
         patch.object(server, "_stamp_connections", side_effect=lambda payload, *_a, **_k: payload),
         patch("app.firestore.social_accounts.get_social_account", side_effect=ACCOUNTS.get),
         patch.object(server.analytics, "capture_async"),
@@ -179,7 +178,6 @@ class TestPublishBatch:
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "publish_post", return_value={"success": True}),
             patch.object(server, "_wait_for_campaign_completion", side_effect=_fake_wait),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
@@ -201,7 +199,6 @@ class TestPublishBatch:
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_workspace_posts", return_value=listed),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "publish_post", return_value={"success": True}),
             patch.object(server, "_wait_for_campaign_completion", side_effect=_fake_wait),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
@@ -217,10 +214,12 @@ class TestPublishBatch:
             "post-2": {"id": "post-2", "workspaceId": WID, "platform": "x", "text": "b" * 400},
         }
 
-        async def _guards(post, _wid, **_k):
-            if post["id"] == "post-2":
-                return {"error": "over_character_limit"}
-            return None
+        def _route(_wid, post_id, **_k):
+            # The route's guards refuse post-2 (the account check, then the
+            # post's own) and queue post-1.
+            if post_id == "post-2":
+                raise server.nextjs_client.InternalRefusal({"error": "over_character_limit"})
+            return {"success": True}
 
         async def _fake_wait(post_platforms, **_kwargs):
             return {"post-1": {"linkedin": {"status": "success", "publishedUrl": "https://li/1"}}}
@@ -228,8 +227,7 @@ class TestPublishBatch:
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=_guards),
-            patch.object(server.nextjs_client, "publish_post", return_value={"success": True}),
+            patch.object(server.nextjs_client, "publish_post", side_effect=_route),
             patch.object(server, "_wait_for_campaign_completion", side_effect=_fake_wait),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
         ):
@@ -255,7 +253,6 @@ class TestPublishBatch:
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "publish_post", side_effect=_raise),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
         ):
@@ -277,7 +274,6 @@ class TestPublishBatch:
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "publish_post", return_value={"success": True}),
             patch.object(server.nextjs_client, "retry_post", return_value={"success": True}),
             patch.object(server, "_wait_for_campaign_completion", side_effect=_fake_wait),
@@ -318,7 +314,6 @@ class TestPublishSingle:
             self.POST,
             post_id="post-1",
             patches={
-                "_campaign_dispatch_guards": {"side_effect": lambda *_a, **_k: None},
                 "_wait_for_publish_completion": {"side_effect": _wait},
             },
             nextjs={"publish_post": {"return_value": {"success": True}}},
@@ -332,9 +327,9 @@ class TestPublishSingle:
         result = self._run(
             self.POST,
             post_ids=["post-1"],
-            patches={
-                "_campaign_dispatch_guards": {
-                    "side_effect": lambda *_a, **_k: {"error": "media_required"}
+            nextjs={
+                "publish_post": {
+                    "side_effect": server.nextjs_client.InternalRefusal({"error": "media_required"})
                 },
             },
         )
@@ -347,11 +342,10 @@ class TestPublishSingle:
         result = self._run(
             {**self.POST, "status": "failed"},
             post_id="post-1",
-            patches={"_campaign_dispatch_guards": {"side_effect": lambda *_a, **_k: None}},
             nextjs={
-                "publish_post": {"side_effect": lambda _w, pid: published.append(pid)},
+                "publish_post": {"side_effect": lambda _w, pid, **_k: published.append(pid)},
                 "retry_post": {
-                    "side_effect": lambda _w, pid: retried.append(pid)
+                    "side_effect": lambda _w, pid, **_k: retried.append(pid)
                     or {"success": True, "scheduledFor": "2026-10-16T10:01:00Z"}
                 },
             },
@@ -362,23 +356,22 @@ class TestPublishSingle:
 
     def test_a_retry_runs_the_same_guards_as_a_publish(self):
         # retry_failed_post checked platform rules only, so a retry against a
-        # dead token queued a task that could only fail again.
-        retried: list[str] = []
-        seen_verbs: list[str] = []
+        # dead token queued a task that could only fail again. The retry route
+        # runs the account check first, signed for whoever is acting.
+        sent: list[dict] = []
 
-        async def _guards(_post, _wid, *, verb):
-            seen_verbs.append(verb)
-            return {"error": "account_needs_reconnect", "issues": []}
+        def _retry(_w, pid, **kwargs):
+            sent.append({"postId": pid, **kwargs})
+            raise server.nextjs_client.InternalRefusal({"error": "account_needs_reconnect", "issues": []})
 
         result = self._run(
             {**self.POST, "status": "failed"},
             post_id="post-1",
-            patches={"_campaign_dispatch_guards": {"side_effect": _guards}},
-            nextjs={"retry_post": {"side_effect": lambda _w, pid: retried.append(pid)}},
+            nextjs={"retry_post": {"side_effect": _retry}},
         )
         assert result["error"] == "account_needs_reconnect"
-        assert retried == []
-        assert seen_verbs == ["retry"]
+        assert result["postId"] == "post-1"
+        assert sent == [{"postId": "post-1", "actor_id": "test-user"}]
 
 
 class TestScheduleBatch:
@@ -390,7 +383,6 @@ class TestScheduleBatch:
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "schedule_post", return_value={"success": True}),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
         ):
@@ -410,7 +402,6 @@ class TestScheduleBatch:
         with (
             patch.object(server, "get_post_by_id", side_effect=lambda _p: dict(post)),
             patch.object(server, "resolve_workspace_id", side_effect=lambda _w: WID),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "schedule_post", return_value={"success": True, "postId": "post-1"}),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
         ):

@@ -11,8 +11,9 @@
  * post created scheduled or published now all refuse here, before quota or
  * Cloud Tasks, what the platform would reject later.
  *
- * Account health (a dead token, an unpaid account) is not here: the agent
- * checks it itself, because its refusal mints reconnect links.
+ * Account health (a dead token, an unpaid account) is not here: it is
+ * `accountDispatchRefusal` (`account-guard.ts`), which the agent's routes run
+ * first, because its refusal carries reconnect links signed for the actor.
  */
 
 import { assessPost, type MediaLookups, type ReadinessPost } from './post-readiness';

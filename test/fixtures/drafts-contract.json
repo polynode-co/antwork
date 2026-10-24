@@ -253,7 +253,10 @@
               "charactersRemaining": 248,
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_x": []
+          }
         },
         "writes": [
           {
@@ -333,7 +336,10 @@
               "characterLimitWarning": "This text is 330 characters — 50 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_x": []
+          }
         },
         "writes": [
           {
@@ -416,7 +422,10 @@
               "charactersRemaining": 2955,
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_li": []
+          }
         },
         "writes": [
           {
@@ -667,7 +676,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_yt": []
+          }
         },
         "writes": [
           {
@@ -909,7 +921,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_yt": []
+          }
         },
         "writes": [
           {
@@ -1159,7 +1174,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_yt_used": []
+          }
         },
         "writes": [
           {
@@ -1395,7 +1413,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_yt": []
+          }
         },
         "writes": [
           {
@@ -1557,7 +1578,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_tt": []
+          }
         },
         "writes": [
           {
@@ -1749,7 +1773,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_pin": []
+          }
         },
         "writes": [
           {
@@ -1908,7 +1935,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_pin": []
+          }
         },
         "writes": [
           {
@@ -2109,7 +2139,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_pin_used": []
+          }
         },
         "writes": [
           {
@@ -2252,7 +2285,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_pin_empty": []
+          }
         },
         "writes": [
           {
@@ -2395,7 +2431,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_pin_down": []
+          }
         },
         "writes": [
           {
@@ -2542,7 +2581,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_pin_down": []
+          }
         },
         "writes": [
           {
@@ -2720,7 +2762,10 @@
               ],
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_li": []
+          }
         },
         "writes": [
           {
@@ -2828,7 +2873,10 @@
               ],
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_li": []
+          }
         },
         "writes": [
           {
@@ -3080,7 +3128,10 @@
               },
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_li": []
+          }
         },
         "writes": [
           {
@@ -3169,7 +3220,10 @@
               },
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_li": []
+          }
         },
         "writes": [
           {
@@ -3272,7 +3326,10 @@
               },
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_fb": []
+          }
         },
         "writes": [
           {
@@ -3442,7 +3499,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_ig": []
+          }
         },
         "writes": [
           {
@@ -3645,7 +3705,10 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_ig": []
+          }
         },
         "writes": [
           {
@@ -3723,7 +3786,10 @@
               "charactersRemaining": 260,
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_bsky": []
+          }
         },
         "writes": [
           {
@@ -3911,7 +3977,10 @@
               "goal": "Educate",
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_x": []
+          }
         },
         "writes": [
           {
@@ -4049,7 +4118,10 @@
               "charactersRemaining": 2986,
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_li": []
+          }
         },
         "writes": [
           {
@@ -4294,7 +4366,10 @@
               "error": "linkedin_company_not_in_text",
               "message": "Tagging \"Acme Inc.\" needs \"@Acme Inc.\" in the text where the link should go. Add it and call again with the same user_tags."
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_li": []
+          }
         },
         "writes": [
           {
@@ -4382,7 +4457,18 @@
               "charactersRemaining": 2986,
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_stale": [
+              {
+                "issue": "needs_reconnect",
+                "accountId": "acc_stale",
+                "platform": "linkedin",
+                "reauthUrl": "https://antwork.io/reauth/acc_stale",
+                "message": "Reconnect LinkedIn."
+              }
+            ]
+          }
         },
         "writes": [
           {
@@ -4806,7 +4892,13 @@
               },
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_x": [],
+            "acc_ig": [],
+            "acc_tt": [],
+            "acc_pin": []
+          }
         },
         "writes": [
           {
@@ -5272,7 +5364,11 @@
               },
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_tt": [],
+            "acc_yt": []
+          }
         },
         "writes": [
           {
@@ -5896,7 +5992,17 @@
               "charactersRemaining": 2980,
               "blocked": false
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_x": [],
+            "acc_li": [],
+            "acc_bsky": [],
+            "acc_threads": [],
+            "acc_fb": [],
+            "acc_ig": [],
+            "acc_yt": [],
+            "acc_pin": []
+          }
         },
         "writes": [
           {
@@ -6567,7 +6673,11 @@
               },
               "blocked": true
             }
-          ]
+          ],
+          "accountWarnings": {
+            "acc_pin": [],
+            "acc_pin_used": []
+          }
         },
         "writes": [
           {
@@ -6728,7 +6838,8 @@
               "accountId": "acc_off",
               "error": "Social account 'acc_off' not found in this workspace, or it has been disconnected. Call list_social_accounts to find the right account ID."
             }
-          ]
+          ],
+          "accountWarnings": {}
         },
         "writes": [],
         "postCreated": []

@@ -96,6 +96,10 @@ describe('billingState durability', () => {
       // checkout before expiring the older ones. Changes the session id only,
       // never the state.
       'src/lib/billing/account-subscription.ts',
+      // The agent's dispatch check, ported: reads `pending_payment` to refuse a
+      // send with the checkout link instead of a reconnect, and reports the
+      // state it read. Names no state to write.
+      'src/lib/posts/account-guard.ts',
     ]
     const referencing = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) =>
       readFileSync(join(process.cwd(), p), 'utf8').includes('billingState')

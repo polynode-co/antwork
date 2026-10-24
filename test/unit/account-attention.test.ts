@@ -201,11 +201,13 @@ describe('every publish gate asks the same question', () => {
   })
 
   it('both MCP gates ask it too', () => {
+    // The dispatch check, run by the agent's routes since 2026-10-24.
+    expect(read('src/lib/posts/account-guard.ts')).toContain('tokenCanPublish(')
     const server = read('agent-service/app/mcp/server.py')
     expect(server).toContain('def _token_can_publish')
-    // Pre-flight health, and the voice-context filter that silently dropped an
-    // expiring account out of the posts a draft is supposed to sound like.
-    expect((server.match(/_token_can_publish\(/g) ?? []).length).toBeGreaterThanOrEqual(3)
+    // The voice-context filter that silently dropped an expiring account out
+    // of the posts a draft is supposed to sound like.
+    expect((server.match(/_token_can_publish\(/g) ?? []).length).toBeGreaterThanOrEqual(2)
     expect(server).not.toContain('tokenHealthStatus") in ("healthy", None)')
   })
 
