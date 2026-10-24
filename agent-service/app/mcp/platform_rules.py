@@ -77,6 +77,10 @@ PLATFORM_MEDIA_RULES: dict[str, dict] = _derive_media_rules()
 # posts over 280 chars instead of guessing whether the limit applies.
 PLATFORM_CHAR_LIMITS: dict[str, int] = dict(_RULES["textLimits"])
 
+# The lower limit a post with media is held to (Telegram: a 1024-character
+# caption against 4096 for text alone). Enforced by the Next.js engine.
+PLATFORM_CAPTION_LIMITS: dict[str, int] = dict(_RULES.get("captionLimits", {}))
+
 # The platform key set, which server.py also kept its own copy of.
 VALID_PLATFORMS: frozenset[str] = frozenset(PLATFORM_MEDIA_RULES)
 

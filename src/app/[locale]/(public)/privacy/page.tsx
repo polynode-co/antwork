@@ -72,6 +72,7 @@ export default async function PrivacyPolicyPage({
     { name: 'Threads', url: 'https://www.threads.net/privacy' },
     { name: 'TikTok', url: 'https://www.tiktok.com/legal/privacy-policy' },
     { name: 'Bluesky', url: 'https://bsky.social/about/support/privacy-policy' },
+    { name: 'Telegram', url: 'https://telegram.org/privacy' },
     { name: 'Google Cloud (hosting, authentication and database)', url: 'https://policies.google.com/privacy' },
     { name: 'PostHog (product analytics and session recording)', url: 'https://posthog.com/privacy' },
     { name: 'Stripe', url: 'https://stripe.com/privacy' },

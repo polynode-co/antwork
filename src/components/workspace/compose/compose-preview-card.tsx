@@ -513,6 +513,31 @@ function MastodonCard({ account, name, handle, text, media, t }: CardProps) {
   )
 }
 
+/**
+ * A Telegram channel post: the channel speaks, not a person, so there is no
+ * handle line; media above the caption, an album as a grid, and the view
+ * count Telegram shows under every channel post.
+ */
+function TelegramCard({ account, name, text, media, t }: CardProps) {
+  return (
+    <div className="flex gap-2 bg-[#DCE7EF] px-3 py-3">
+      <PreviewAvatar account={account} size={34} className="self-end" />
+      <div className="flex flex-col min-w-0 max-w-[88%] rounded-[12px] rounded-bl-[4px] bg-white overflow-hidden text-[#000000]">
+        {media.length > 0 && <MediaGrid media={media} single="aspect-[4/3]" gap="gap-[2px]" />}
+        <div className="flex flex-col gap-1 px-2.5 pt-1.5 pb-1.5">
+          <span className="truncate font-sans text-[13px] font-semibold text-[#3390EC]">{name}</span>
+          {text ? (
+            <p className="whitespace-pre-wrap break-words font-sans text-[13.5px] leading-[18px]">{text}</p>
+          ) : (
+            <EmptyText t={t} className="font-sans text-[13.5px]" />
+          )}
+          <span className="self-end font-sans text-[11px] text-[#8E9AA6]">{t('previewNow')}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function TikTokCard({ account, name, handle, text, media, t }: CardProps) {
   return (
     // 9:16 is the frame the video fills. Without one there is nothing to fill
@@ -795,6 +820,9 @@ export function ComposePreviewCard({
       break
     case 'mastodon':
       card = <MastodonCard {...props} />
+      break
+    case 'telegram':
+      card = <TelegramCard {...props} />
       break
     default:
       card = <LinkedInCard {...props} />

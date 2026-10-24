@@ -7,6 +7,7 @@ import { hasRefreshTokenCeiling } from '@/lib/socials/refresh-token-ceiling';
 import { isBlueskyAccessExpired, pdsUrlFor } from '@/lib/platforms/bluesky/token';
 import { isWebhookAlive } from '@/lib/platforms/discord/api';
 import { instanceUrlFor, tokenFor, verifyCredentials } from '@/lib/platforms/mastodon/api';
+import { checkChannelAccess } from '@/lib/platforms/telegram/api';
 
 const adminDb = getAdminDb();
 
@@ -206,6 +207,8 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
     isHealthy: false,
     tokenHealthStatus: 'needs_reconnection',
   };
+
+  if (account.platform === 'telegram') return judgeTelegramHealth(account, result);
   
   // Check if account has access token
   if (!account.accessToken) {
@@ -309,6 +312,32 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
   result.isHealthy = true;
   result.lastSuccessfulCall = new Date();
   
+  return result;
+}
+
+/**
+ * A Telegram channel has no token of its own: it publishes through Antwork's
+ * bot. Healthy is "the bot is still an administrator there with Post
+ * messages", asked of Telegram (`getChat` + `getChatMember`). The bot losing
+ * the channel, its admin role or the right is `needs_reconnection`, which
+ * only the channel owner can fix. A Telegram outage or our own token failing
+ * is not the account's fault, so it leaves the account healthy.
+ */
+async function judgeTelegramHealth(account: SocialAccount, result: HealthCheckResult): Promise<HealthCheckResult> {
+  try {
+    const access = await checkChannelAccess(account.accountId);
+    if (!access.ok) {
+      result.error = `Telegram bot cannot post to the channel: ${access.problem}`;
+      return result;
+    }
+  } catch (error) {
+    // error-reporting: log-only — Telegram or our bot token failing says
+    // nothing about this channel; the next publish finds out either way
+    console.warn(`[health] Telegram probe failed for ${account.id}:`, error instanceof Error ? error.message : error);
+  }
+  result.isHealthy = true;
+  result.tokenHealthStatus = 'healthy';
+  result.lastSuccessfulCall = new Date();
   return result;
 }
 

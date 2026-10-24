@@ -47,6 +47,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   bluesky: 'Bluesky',
   discord: 'Discord',
   mastodon: 'Mastodon',
+  telegram: 'Telegram',
 }
 
 function getPublishedPlatforms(status: ScheduledPost['platformStatus']): string[] {

@@ -275,7 +275,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       text: text ?? null,
       hashtags: tags ?? null,
       pinterestBoardId: boardId ?? null,
-      ...charLimitInfo(platform, freshText),
+      ...charLimitInfo(
+        platform,
+        freshText,
+        Array.isArray(freshContent.mediaUrls) && freshContent.mediaUrls.length > 0,
+      ),
     };
     const blocker = await publishBlockers(readiness);
     if (blocker) response.publishBlocker = blocker;

@@ -21,7 +21,8 @@ export type Platform =
   | 'pinterest'
   | 'bluesky'
   | 'discord'
-  | 'mastodon';
+  | 'mastodon'
+  | 'telegram';
 
 /**
  * Maximum character limits for text content per platform.
@@ -39,6 +40,21 @@ export type Platform =
  * every platform (a no-op for the ones that count code points).
  */
 export const PLATFORM_TEXT_LIMITS: Record<Platform, number> = rules.textLimits;
+
+/**
+ * A lower limit that applies when the post carries media, keyed by platform.
+ *
+ * Telegram only: a text message takes 4096 characters, but a photo, video or
+ * album caption 1024. The text is never split into a caption plus a follow-up
+ * message, so a post with media is held to the caption limit everywhere the
+ * text limit is checked.
+ */
+export const CAPTION_LIMITS: Partial<Record<Platform, number>> = rules.captionLimits;
+
+/** The limit the post's text is held to: the caption limit when it has media. */
+export function textLimitFor(platform: Platform, hasMedia = false): number {
+  return (hasMedia ? CAPTION_LIMITS[platform] : undefined) ?? PLATFORM_TEXT_LIMITS[platform];
+}
 
 /**
  * Platforms whose post title is DERIVED from the post body, and the cap that
@@ -105,10 +121,15 @@ export function validateTextForPlatform(
    * (Mastodon's `max_characters`, stored on the account at connect). Only the
    * publisher passes it; drafts are held to the static limit.
    */
-  accountLimit?: number
+  accountLimit?: number,
+  options: { hasMedia?: boolean } = {}
 ): TextValidationResult {
   const textToValidate = text?.trim() || '';
-  const maxLength = accountLimit && accountLimit > 0 ? accountLimit : PLATFORM_TEXT_LIMITS[platform];
+  // A server's own limit (Mastodon) wins; otherwise the static one, which a
+  // caption on media can lower (Telegram's 1024).
+  const staticLimit = textLimitFor(platform, options.hasMedia);
+  const maxLength = accountLimit && accountLimit > 0 ? accountLimit : staticLimit;
+  const isCaptionLimit = maxLength === staticLimit && staticLimit < PLATFORM_TEXT_LIMITS[platform];
   // Weighted for X, plain code points everywhere else — see weighted-count.ts.
   // Routing it through here means the compose bar, posts/create, posts/update
   // and the publishers all get the right number without changing a call site.
@@ -118,7 +139,10 @@ export function validateTextForPlatform(
 
   let error: string | undefined;
   if (!valid) {
-    error = `${platform.charAt(0).toUpperCase() + platform.slice(1)} posts must be at most ${maxLength} characters long. Your post is ${characterCount} characters.`;
+    const name = platform.charAt(0).toUpperCase() + platform.slice(1);
+    error = isCaptionLimit
+      ? `${name} captions on a post with media must be at most ${maxLength} characters long. Your post is ${characterCount} characters.`
+      : `${name} posts must be at most ${maxLength} characters long. Your post is ${characterCount} characters.`;
   }
 
   return {
@@ -167,9 +191,10 @@ export function getPlatformTextLimit(platform: Platform): number {
 export function assertTextValidForPlatform(
   platform: Platform,
   text: string | null | undefined,
-  accountLimit?: number
+  accountLimit?: number,
+  options: { hasMedia?: boolean } = {}
 ): void {
-  const validation = validateTextForPlatform(platform, text, accountLimit);
+  const validation = validateTextForPlatform(platform, text, accountLimit, options);
   if (!validation.valid) {
     throw new Error(validation.error || `Text exceeds ${platform} character limit`);
   }

@@ -29,6 +29,8 @@ export function getPlatformLogo(platform: string): string | null {
       return '/discord-logo.svg'
     case 'mastodon':
       return '/mastodon-logo.svg'
+    case 'telegram':
+      return '/telegram-logo.svg'
     default:
       return null
   }
@@ -68,6 +70,8 @@ export function getPlatformDisplayName(platform: string): string {
       return 'Discord'
     case 'mastodon':
       return 'Mastodon'
+    case 'telegram':
+      return 'Telegram'
     default:
       return platform
   }
@@ -110,6 +114,8 @@ export function getPlatformIconAsset(
       return { src: '/discord-logo.svg' }
     case 'mastodon':
       return { src: '/mastodon-logo.svg' }
+    case 'telegram':
+      return { src: '/telegram-logo.svg' }
     default:
       return { src: '' }
   }

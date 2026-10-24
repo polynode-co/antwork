@@ -2,7 +2,7 @@ import { CloudTasksClient } from '@google-cloud/tasks';
 
 const client = new CloudTasksClient();
 
-const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon'] as const;
+const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram'] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
 
 /**

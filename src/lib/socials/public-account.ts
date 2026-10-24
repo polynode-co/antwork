@@ -4,7 +4,9 @@
  * The documents hold every platform's OAuth tokens, and Firestore rules cannot
  * hide fields, so the browser no longer reads the collection at all. Any key
  * ending in Token, Jwt, Secret or Password is dropped (`accessToken`,
- * `refreshToken`, `mainAccessToken`, Bluesky's `accessJwt`/`refreshJwt`);
+ * `refreshToken`, `mainAccessToken`, Bluesky's `accessJwt`/`refreshJwt`).
+ * Telegram channels hold no credential at all: they publish through Antwork's
+ * bot, whose token is the server's `TELEGRAM_BOT_TOKEN` and never stored here.
  * `tokenHealthStatus` and `refreshTokenExpiresAt` end otherwise and stay.
  * Timestamps become ISO strings, which `toBrowserAccount` turns back into Dates.
  */

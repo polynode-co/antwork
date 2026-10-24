@@ -19,6 +19,7 @@ export type SocialPlatform =
   | 'bluesky'
   | 'discord'
   | 'mastodon'
+  | 'telegram'
 
 export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string }> = {
   linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
@@ -32,6 +33,7 @@ export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string
   bluesky: { name: 'Bluesky', logo: '/bluesky-logo.svg' },
   discord: { name: 'Discord', logo: '/discord-logo.svg' },
   mastodon: { name: 'Mastodon', logo: '/mastodon-logo.svg' },
+  telegram: { name: 'Telegram', logo: '/telegram-logo.svg' },
 }
 
 /** The order the picker draws them in — the design's row, left to right. */
@@ -47,6 +49,7 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
   'bluesky',
   'discord',
   'mastodon',
+  'telegram',
 ]
 
 /**
@@ -82,6 +85,8 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
  *               Webhooks on the server can create.
  *   mastodon  — asks which server the account lives on before the server's
  *               own login (`/connect/mastodon/server`).
+ *   telegram  — a channel (not a group) with Antwork's bot added as an admin
+ *               with Post messages; the connect form checks both.
  *
  * linkedin and x are absent deliberately: an account is the only requirement,
  * and both need nothing more.
@@ -100,6 +105,7 @@ export const PLATFORMS_WITH_REQUIREMENT: SocialPlatform[] = [
   'bluesky',
   'discord',
   'mastodon',
+  'telegram',
 ]
 
 export function hasRequirement(platform: SocialPlatform): boolean {

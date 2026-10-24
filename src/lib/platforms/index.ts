@@ -61,6 +61,7 @@ export { publishToPinterest } from './pinterest/publisher';
 export { publishToBluesky } from './bluesky/publisher';
 export { publishToDiscord } from './discord/publisher';
 export { publishToMastodon } from './mastodon/publisher';
+export { publishToTelegram } from './telegram/publisher';
 
 // Platform deleters (server-only - use firebase-admin)
 export { deleteFromLinkedIn } from './linkedin/deleter';
@@ -74,6 +75,7 @@ export { deleteFromPinterest } from './pinterest/deleter';
 export { deleteFromBluesky } from './bluesky/deleter';
 export { deleteFromDiscord } from './discord/deleter';
 export { deleteFromMastodon } from './mastodon/deleter';
+export { deleteFromTelegram } from './telegram/deleter';
 
 // Platform-specific utilities
 export { getPinterestApiBaseUrl } from './pinterest/token';

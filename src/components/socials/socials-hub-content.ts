@@ -58,16 +58,16 @@ export const HUB = {
   meta: {
     title: { en: 'Free Social Media Scheduler for ChatGPT & Claude | Antwork', es: 'Programador de redes sociales gratis para ChatGPT y Claude | Antwork' },
     description: {
-      en: 'Schedule posts to LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest and Bluesky from ChatGPT or Claude. A draft per account, you approve each one. Free for {free} accounts.',
-      es: 'Programa posts en LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest y Bluesky desde ChatGPT o Claude. Un borrador por cuenta y tú apruebas cada uno. Gratis para {free} cuentas.',
+      en: 'Schedule posts to LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky and Telegram from ChatGPT or Claude. A draft per account, you approve each one. Free for {free} accounts.',
+      es: 'Programa posts en LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky y Telegram desde ChatGPT o Claude. Un borrador por cuenta y tú apruebas cada uno. Gratis para {free} cuentas.',
     },
   },
   crumb: { en: 'Socials', es: 'Redes sociales' },
   pill: { en: 'Social media scheduler', es: 'Programador de redes sociales' },
   h1: { en: 'The free social media scheduler that works inside ChatGPT and Claude.', es: 'El programador de redes sociales gratis que funciona dentro de ChatGPT y Claude.' },
   lede: {
-    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest and Bluesky go out on schedule.',
-    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest y Bluesky salen a su hora.',
+    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky and Telegram go out on schedule.',
+    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky y Telegram salen a su hora.',
   },
   chatFrom: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
   chat: {

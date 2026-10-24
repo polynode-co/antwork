@@ -31,7 +31,7 @@ import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
-export const SUPPORTED_PLATFORMS: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon'];
+export const SUPPORTED_PLATFORMS: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram'];
 
 /**
  * Fan-out, at the action layer only. Lifted out of `/api/posts/create` so more
@@ -591,7 +591,8 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         continue;
       }
 
-      const validation = validateTextForPlatform(platform, postText);
+      // With media, Telegram's limit is the 1024-character caption one.
+      const validation = validateTextForPlatform(platform, postText, undefined, { hasMedia: mediaFor(target).length > 0 });
       if (!validation.valid) {
         const message = `${displayName}: ${validation.error || `Text exceeds ${platform} character limit`}`;
         diagnostics.textValidationErrors.push(message);

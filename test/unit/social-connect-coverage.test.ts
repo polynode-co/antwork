@@ -30,6 +30,7 @@ const PLATFORMS = [
   'bluesky',
   'discord',
   'mastodon',
+  'telegram',
 ] as const
 
 /** Platforms whose accounts are chosen in a picker after the OAuth callback. */

@@ -7,6 +7,7 @@ import { fetchFacebookFollowers } from './facebook/followers';
 import { fetchInstagramFollowers } from './instagram/followers';
 import { fetchLinkedInOrgFollowers } from './linkedin/followers';
 import { fetchPinterestFollowers } from './pinterest/followers';
+import { fetchTelegramFollowers } from './telegram/followers';
 import { fetchThreadsFollowers } from './threads/followers';
 import { fetchTikTokFollowers } from './tiktok/followers';
 import { fetchXFollowers } from './x/followers';
@@ -23,6 +24,7 @@ import { fetchYouTubeFollowers } from './youtube/followers';
  *   pinterest  `/v5/user_account` `follower_count`
  *   bluesky    `app.bsky.actor.getProfile` `followersCount` (public AppView)
  *   mastodon   `verify_credentials` `followers_count` (the account's server)
+ *   telegram   `getChatMemberCount` on the channel, by Antwork's bot
  *   linkedin   pages: `networkSizes`; profiles: not read (scope we lack)
  *   tiktok     `/v2/user/info/` `follower_count` (`user.info.stats`:
  *              only accounts whose owner is asked for it)
@@ -45,6 +47,7 @@ export const FOLLOWER_FETCHERS: Record<SocialAccount['platform'], FollowerFetche
   // A webhook posts into a channel; it has no audience of its own to count.
   discord: null,
   mastodon: fetchMastodonFollowers,
+  telegram: fetchTelegramFollowers,
 };
 
 /**

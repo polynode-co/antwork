@@ -235,6 +235,15 @@ export function parsePlatformError(
   else if (platform === 'mastodon' && (statusCode === 413 || (statusCode === 422 && lowerError.includes('file size')))) {
     actionableAdvice = 'Your Mastodon server refused this media file as too large. Use a smaller image or a shorter video.';
   }
+  // Before the 403 auth branch: on Telegram there is no user token to
+  // expire. A 403 is Antwork's bot losing the channel (removed, demoted, or
+  // the channel gone), which the channel owner fixes by adding it back.
+  else if (platform === 'telegram' && statusCode === 403) {
+    actionableAdvice = "Antwork's bot can no longer post to this Telegram channel. Add the bot back to the channel as an administrator with the Post messages right, then reconnect the channel in Antwork.";
+  }
+  else if (platform === 'telegram' && lowerError.includes('too big')) {
+    actionableAdvice = 'Telegram refused this file as too large. Bots can send photos up to 10 MB and videos up to 50 MB.';
+  }
   // Rate limiting (429) - check before authentication errors
   else if (statusCode === 429 || lowerError.includes('rate limit')) {
     actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;

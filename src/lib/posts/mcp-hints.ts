@@ -50,10 +50,10 @@ export const TIKTOK_PRIVACY_DRAFT_FIX_HINT =
   'answers as `tiktok_settings`. The user can also choose them at ' +
   '`settingsUrl`, this post in the Antwork composer.';
 
-export function characterLimitWarning(platform: string, count: number, limit: number): string {
+export function characterLimitWarning(platform: string, count: number, limit: number, caption = false): string {
   return (
     `This text is ${count} characters — ${count - limit} over ${platform}'s ` +
-    `${limit}-character limit. Trim it before publishing or scheduling; ` +
+    `${limit}-character ${caption ? 'caption limit for a post with media' : 'limit'}. Trim it before publishing or scheduling; ` +
     `${platform} will reject it as-is.`
   );
 }
