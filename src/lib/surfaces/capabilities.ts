@@ -430,9 +430,9 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'Connect a new account',
     web: ok(CONNECTIONS_PAGE),
-    mcp: okNote('Returns per-platform connect links; OAuth finishes in the browser.', 'get_connection_urls'),
+    mcp: okNote('Per-platform links from `buildConnectLinks` (src/lib/connections/connect-links.ts) through the internal connect-urls route; OAuth finishes in the browser.', 'get_connection_urls'),
     api: okNote(
-      'Per-platform links signed by the TS mintConnectToken (same token as MCP); OAuth finishes in the browser.',
+      'Per-platform links from `buildConnectLinks`, the builder MCP uses, signed for the key owner; OAuth finishes in the browser.',
       'GET /api/v1/workspaces/[workspaceId]/connect-urls',
     ),
   },

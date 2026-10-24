@@ -18,11 +18,10 @@ describe('connect: coming soon', () => {
     expect(route).toContain("isConnectComingSoon('tiktok', userId) && !reauthenticate")
   })
 
-  it('the MCP connect list holds the same platforms', () => {
+  it('the MCP and API connect links come from the one builder, which reads this list', () => {
+    const builder = readFileSync(join(process.cwd(), 'src/lib/connections/connect-links.ts'), 'utf8')
+    expect(builder).toContain('isConnectComingSoon(p, userId)')
     const server = readFileSync(join(process.cwd(), 'agent-service/app/mcp/server.py'), 'utf8')
-    const block = server.match(/^COMING_SOON_PLATFORMS[^=]*= \{([^}]*)\}/m)
-    expect(block).not.toBeNull()
-    const keys = [...block![1].matchAll(/^\s+"([a-z]+)":/gm)].map((m) => m[1])
-    expect(keys).toEqual([...COMING_SOON_PLATFORMS])
+    expect(server).not.toMatch(/^COMING_SOON_PLATFORMS/m)
   })
 })

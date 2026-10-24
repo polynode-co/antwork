@@ -1262,9 +1262,6 @@ CONNECT_WAIT_NEXT_STEP = (
 )
 
 
-COMING_SOON_PLATFORMS: dict[str, str] = {}
-
-
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True))
 @requires("read")
 async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]:
@@ -1278,53 +1275,34 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    from urllib.parse import urlencode
-
-    from app.config import NEXTJS_PUBLIC_URL
-    from app.mcp.connect_token import mint_connect_token
-
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
 
-    user_id = get_user_id()
-    base = NEXTJS_PUBLIC_URL.rstrip("/")
-
-    # Sign the (user, workspace) pair so Next.js can trust the values without
-    # a Firebase session. Single token reused for every platform — the connect
-    # routes verify it inside the same 15-minute window.
+    # Built by the app (`buildConnectLinks`), the builder the REST API's
+    # connect-urls answers from: the links, signed for this user, the platforms
+    # held from new connects, and the account requirements.
     try:
-        mcp_token = mint_connect_token(user_id, wid)
-    except RuntimeError as e:
-        logger.error("[MCP get_connection_urls] %s", e, exc_info=True)
-        return {"error": str(e)}
+        answer = await asyncio.to_thread(nextjs_client.connect_urls, wid, actor_id=get_user_id())
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP get_connection_urls] route failed: %s", e)
+        return {"error": "Failed to build connection URLs."}
+    except Exception:
+        logger.exception("[MCP get_connection_urls] failed for workspace %s", wid)
+        return {"error": "Failed to build connection URLs."}
 
-    platforms = ["linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest", "bluesky"]
-    qs = urlencode({"workspaceId": wid, "userId": user_id, "mcpToken": mcp_token})
-    urls = {
-        # `/connect/<platform>` is a page that forwards to the platform's
-        # login at once on a computer and, on a phone, offers to open the link
-        # in the real browser: these links open inside the assistant app's own
-        # browser, which is not logged in to Instagram (prd, 2026-10-20).
-        p: f"{base}/connect/{p}?{qs}" for p in platforms if p not in COMING_SOON_PLATFORMS
-    }
-
-    accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid
-    )
+    # The active accounts ride along, so the stamp below reads none.
+    accounts = await asyncio.to_thread(_signed_avatars, answer.get("accounts") or [])
     cache_social_accounts(wid, accounts)
-    connected = {a["platform"] for a in accounts}
 
     return await _stamp_connections(
         {
-            "connectionUrls": urls,
-            "alreadyConnected": sorted(connected),
-            "notConnected": sorted(set(urls) - connected),
-            "comingSoon": COMING_SOON_PLATFORMS,
-            # What an account has to be for its connect to succeed, as facts.
-            "requirements": {
-                p: note for p, note in platform_rules.CONNECT_REQUIREMENTS.items() if p in urls
-            },
+            "connectionUrls": answer.get("urls") or {},
+            "alreadyConnected": answer.get("alreadyConnected") or [],
+            "notConnected": answer.get("notConnected") or [],
+            "comingSoon": answer.get("comingSoon") or {},
+            "requirements": answer.get("requirements") or {},
             "workspaceId": wid,
             "nextStep": CONNECT_WAIT_NEXT_STEP,
         },

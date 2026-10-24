@@ -51,8 +51,7 @@ def test_connection_urls_say_to_wait_for_the_user_not_to_poll():
     with (
         patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
         patch.object(server, "get_user_id", return_value="user-1"),
-        patch("app.mcp.connect_token.mint_connect_token", return_value="tok"),
-        patch.object(server, "get_workspace_social_accounts", return_value=[]),
+        patch.object(server.nextjs_client, "connect_urls", return_value={"urls": {}, "accounts": []}),
         patch.object(server, "cache_social_accounts"),
         patch.object(server, "_stamp_connections", side_effect=lambda payload, *_a, **_k: payload),
     ):
