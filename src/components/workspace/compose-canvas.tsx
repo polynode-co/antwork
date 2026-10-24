@@ -44,7 +44,7 @@ import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail
 import { attachedMediaTypes } from '@/lib/media/attached-media'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
-import type { ServerReadiness } from './compose/server-readiness'
+import type { LiveReadiness } from './compose/server-readiness'
 
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
@@ -87,12 +87,13 @@ interface ComposeCanvasProps {
   draftPost?: ScheduledPost | null
   onDraftUpdate?: (updates: Partial<ScheduledPost>) => Promise<void>
   /**
-   * accountId -> the server's readiness for that account's saved draft, while
-   * it is current: the draft phase, which the validation bar shows in place
-   * of its own checks, and the send verdict, its only source for empty text,
-   * the Pinterest board, TikTok's paid-partnership rule and the daily cap.
+   * accountId -> the server's newest answer that applies to the post on
+   * screen (the live check or a draft save, `server-readiness.ts`): the draft
+   * phase, which the validation bar shows in place of its own checks, and the
+   * send verdict, its only source for empty text, the Pinterest board,
+   * TikTok's rules and the daily cap.
    */
-  serverReadiness?: Record<string, ServerReadiness>
+  serverReadiness?: Record<string, LiveReadiness>
   // Compose page specific props
   mode?: 'compose' | 'review'
   availableDrafts?: ScheduledPost[]
@@ -267,9 +268,9 @@ export function ComposeCanvas({
   showDraftSelection = false,
   onSaveDraft,
   isSavingDraft = false,
-  onPostNow,
+  onPostNow: onPostNowProp,
   isPosting = false,
-  onSchedule,
+  onSchedule: onScheduleProp,
   publishMode = 'now',
   scheduledDate = '',
   scheduledTime = '',
@@ -491,6 +492,27 @@ export function ComposeCanvas({
   const [activeAccount, setActiveAccount] = React.useState<string | null>(null)
   const [isContentValid, setIsContentValid] = React.useState(true)
   const [platformValidations, setPlatformValidations] = React.useState<Record<string, boolean>>({})
+  // The bar's message while a selected account breaks a TikTok rule only the
+  // publisher refuses (`ValidationBar`'s `onSendBlockChange`). The buttons are
+  // disabled for it; these wrappers stop every other way in (the phone's
+  // schedule sheet, a stale click) with the same message.
+  const [sendBlockedReason, setSendBlockedReason] = React.useState<string | null>(null)
+  const sendBlockedReasonRef = React.useRef(sendBlockedReason)
+  sendBlockedReasonRef.current = sendBlockedReason
+  const onPostNow = React.useMemo(() => onPostNowProp && (async () => {
+    if (sendBlockedReasonRef.current) {
+      toast.error(sendBlockedReasonRef.current)
+      return
+    }
+    await onPostNowProp()
+  }), [onPostNowProp])
+  const onSchedule = React.useMemo(() => onScheduleProp && (async () => {
+    if (sendBlockedReasonRef.current) {
+      toast.error(sendBlockedReasonRef.current)
+      return
+    }
+    await onScheduleProp()
+  }), [onScheduleProp])
 
   // Stable callback for validation changes - avoids infinite re-render loops
   // from inline arrow functions that create new references every render
@@ -1618,6 +1640,7 @@ export function ComposeCanvas({
                   forkedTexts={forkedTexts}
                   onTailor={isReadOnly ? undefined : handleTailor}
                   serverReadiness={serverReadiness}
+                  onSendBlockChange={setSendBlockedReason}
                 />
               )}
               </div>
@@ -1709,6 +1732,7 @@ export function ComposeCanvas({
           canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
           isContentValid={mode === 'compose' ? isContentValid : true}
           platformValidations={platformValidations}
+          sendBlockedReason={mode === 'compose' ? sendBlockedReason : null}
           reviewDecision={reviewDecision}
           onApprove={onApprove}
           onMarkAsDraft={onMarkAsDraft}
@@ -1728,6 +1752,7 @@ export function ComposeCanvas({
             editPlatforms={editPlatforms}
             accounts={socialAccounts}
             blocked={mobileBlocked}
+            sendBlockedReason={sendBlockedReason}
             isPosting={isPosting}
             onSchedule={
               onSchedule
@@ -1868,6 +1893,7 @@ export function ComposeCanvas({
                   canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
                   isContentValid={true}
                   platformValidations={platformValidations}
+                  sendBlockedReason={mode === 'compose' ? sendBlockedReason : null}
                   reviewDecision={reviewDecision}
                   onApprove={onApprove}
                   onMarkAsDraft={onMarkAsDraft}

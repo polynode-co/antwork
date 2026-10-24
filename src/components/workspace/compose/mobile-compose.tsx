@@ -80,6 +80,7 @@ export function MobileComposeBar({
   editPlatforms,
   accounts,
   blocked,
+  sendBlockedReason = null,
   isPosting,
   onSchedule,
   onPostNow,
@@ -88,6 +89,11 @@ export function MobileComposeBar({
   editPlatforms: string[]
   accounts: SocialAccount[]
   blocked: BlockedTarget[]
+  /**
+   * A TikTok rule only the publisher refuses (the validation bar's
+   * `onSendBlockChange`): Schedule and Post are disabled, for every account.
+   */
+  sendBlockedReason?: string | null
   isPosting: boolean
   onSchedule?: () => void
   onPostNow?: () => void
@@ -115,7 +121,9 @@ export function MobileComposeBar({
 
   return (
     <div data-mobile-compose-bar className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink">
-      {blocked.length > 0 && sendable.length > 0 && (
+      {sendBlockedReason ? (
+        <span role="status" className="font-sans text-[12px] text-danger">{sendBlockedReason}</span>
+      ) : blocked.length > 0 && sendable.length > 0 && (
         <span className="font-sans text-[12px] text-ink-muted">{t('partialNote', { count: blocked.length })}</span>
       )}
       <div className="flex gap-2.5">
@@ -133,7 +141,7 @@ export function MobileComposeBar({
             <button
               type="button"
               onClick={onSchedule}
-              disabled={!hasTargets}
+              disabled={!hasTargets || Boolean(sendBlockedReason)}
               className={raisedClass('neutral', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold disabled:opacity-45')}
             >
               <CalendarClock className="w-4 h-4" />
@@ -145,7 +153,7 @@ export function MobileComposeBar({
           <button
             type="button"
             onClick={onPostNow}
-            disabled={isPosting || !hasTargets || sendable.length === 0}
+            disabled={isPosting || !hasTargets || sendable.length === 0 || Boolean(sendBlockedReason)}
             className={raisedClass('primary', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold disabled:opacity-45')}
           >
             <Send className="w-4 h-4" />

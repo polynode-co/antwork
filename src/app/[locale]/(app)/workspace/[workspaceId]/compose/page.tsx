@@ -43,9 +43,11 @@ import {
 } from '@/components/workspace/compose/draft-saver'
 import {
   liveReadiness,
+  recordAnswer,
   recordSavedReadiness,
-  type SavedReadiness,
+  type AnswerBook,
 } from '@/components/workspace/compose/server-readiness'
+import { createPostChecker } from '@/components/workspace/compose/post-checker'
 import { selectionForLoadedPost } from '@/components/workspace/compose/loaded-selection'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
@@ -563,9 +565,12 @@ export default function ComposePage() {
    * shows; a save that lands moves the "saved" clock, silent ones included.
    */
   const [saveStatus, setSaveStatus] = useState<DraftSaverStatus>('idle')
-  // postId -> the readiness the last save of it was answered with, and the
-  // state it judged. The validation bar shows it while that state is current.
-  const [savedReadiness, setSavedReadiness] = useState<Record<string, SavedReadiness>>({})
+  // accountId -> the server's latest answers (draft saves and live checks),
+  // each with the state it judged. The validation bar shows the one that
+  // applies to the post on screen (`server-readiness.ts`).
+  const [serverAnswers, setServerAnswers] = useState<AnswerBook>({})
+  const serverAnswersRef = React.useRef(serverAnswers)
+  serverAnswersRef.current = serverAnswers
   const [draftSaver] = useState(() => createDraftSaver({
     // The signed-in user at send time, as DatabaseService reads it.
     getToken: async () => {
@@ -577,8 +582,20 @@ export default function ComposePage() {
       setSaveStatus(status)
       if (status === 'saved') setLastSavedAt(Date.now())
     },
-    onSaved: (req, result) => setSavedReadiness(prev => recordSavedReadiness(prev, req, result)),
+    onSaved: (req, result) => setServerAnswers(prev => recordSavedReadiness(prev, req, result)),
   }))
+  // The live check: typing does not save, so the post on screen is sent to
+  // the read-only `/api/posts/check` once the user pauses (`post-checker.ts`).
+  const [postChecker] = useState(() => createPostChecker({
+    getToken: async () => {
+      const current = firebaseAuth.currentUser
+      if (!current) throw new Error('Not signed in')
+      return current.getIdToken()
+    },
+    onAnswers: (answers) => setServerAnswers(prev =>
+      answers.reduce((book, answer) => recordAnswer(book, answer.draft, answer.readiness), prev)),
+  }))
+  useEffect(() => () => postChecker.cancel(), [postChecker])
   // The id a brand-new draft's first save is created under, minted on that
   // save. Kept until the save succeeds, so a retried or doubled first save
   // lands on the same document instead of making a second draft.
@@ -1897,28 +1914,26 @@ export default function ComposePage() {
   }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, userTags, draftId, workspaceId, user?.uid, publishMode, scheduledDate, scheduledTime])
 
   /**
-   * accountId -> the readiness the server answered this account's last save
-   * with, while the composer still shows the post that save sent. The same
-   * targets and payload the silent save writes (`autosaveExisting`), so an
-   * account matches exactly when its last save is current; the validation bar
-   * uses its own checks for the rest (`server-readiness.ts`).
+   * Every selected account's post as the composer would send it now: the
+   * same payload the draft save writes (`buildTargetDraftPayload`, forks only
+   * across several targets, as the saves do), time excluded. Null while a
+   * file is still uploading: its URL is not in the payload yet, so a verdict
+   * would say the media is missing.
    */
-  const serverReadiness = useMemo(() => {
-    const targets: { accountId: string | undefined; postId: string }[] = campaignEdit
-      ? planCampaignSave(campaignEdit, selectedPlatforms).update
-      : (draftId ? [{ accountId: selectedPlatforms[0], postId: draftId }] : [])
-    if (targets.length === 0) return undefined
+  const checkTargets = useMemo(() => {
+    if (mediaFiles.some(f => !f.firebaseUrl)) return null
     const platformMetadata = buildPlatformMetadata(selectedPlatforms)
     const mediaUrls = [
       ...workspaceMediaUrls,
       ...mediaFiles.map(f => f.firebaseUrl).filter((url): url is string => !!url),
     ]
-    return liveReadiness(savedReadiness, targets.map(target => ({
-      ...target,
+    const forks = campaignEdit || selectedPlatforms.length > 1 ? forkedTexts : undefined
+    return selectedPlatforms.map(accountId => ({
+      accountId,
       draft: toWireDraft(buildTargetDraftPayload({
-        accountId: target.accountId,
+        accountId,
         text: content,
-        forkedTexts: campaignEdit ? forkedTexts : undefined,
+        forkedTexts: forks,
         mediaUrls,
         // Not part of the comparison.
         scheduledFor: new Date(0),
@@ -1926,8 +1941,37 @@ export default function ComposePage() {
         userTags,
         socialAccounts,
       })),
-    })))
-  }, [savedReadiness, campaignEdit, selectedPlatforms, draftId, buildPlatformMetadata, workspaceMediaUrls, mediaFiles, content, forkedTexts, userTags, socialAccounts])
+    }))
+  }, [campaignEdit, selectedPlatforms, buildPlatformMetadata, workspaceMediaUrls, mediaFiles, content, forkedTexts, userTags, socialAccounts])
+
+  /**
+   * accountId -> the server's newest answer that applies to that account's
+   * post as it is now: exactly (`textCurrent`), or with only its text moved,
+   * in which case the bar uses the verdicts that do not read the text
+   * (`server-readiness.ts`).
+   */
+  const serverReadiness = useMemo(
+    () => (checkTargets && checkTargets.length > 0 ? liveReadiness(serverAnswers, checkTargets) : undefined),
+    [serverAnswers, checkTargets],
+  )
+
+  // Ask the engine about the post on screen, ~600 ms after the last change.
+  // Not for a state the page already has an exact answer for (a save just
+  // answered it), not while a file uploads, not for a scheduled post (read
+  // only until it is unscheduled).
+  useEffect(() => {
+    if (!workspaceId || !checkTargets || checkTargets.length === 0 || loadedPostStatus === 'scheduled') {
+      postChecker.cancel()
+      return
+    }
+    // Asked now and again when the debounce ends: a save that lands in
+    // between (the silent save after a media change) answers this state.
+    const answered = () => {
+      const live = liveReadiness(serverAnswersRef.current, checkTargets)
+      return checkTargets.every(target => live[target.accountId]?.textCurrent)
+    }
+    postChecker.request(workspaceId, checkTargets, { answered })
+  }, [workspaceId, checkTargets, loadedPostStatus, postChecker])
 
   // Handle draft update callback
   const handleDraftUpdate = React.useCallback(async (updates: Partial<ScheduledPost>) => {

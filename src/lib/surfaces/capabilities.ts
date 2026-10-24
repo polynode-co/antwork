@@ -168,7 +168,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Character-limit and required-media feedback before sending',
     web: okNote(
-      'Each draft save answers with assessPost\'s draft phase and `publish` (`publishVerdict`: the dispatch guards, the Pinterest board, the TikTok creator\'s rules, the daily cap), which the validation strip shows while the saved state is on screen.',
+      'Live: about 600 ms after each change the composer sends the post on screen, saved or not, to the read-only POST /api/posts/check, which answers per account with assessPost\'s draft phase and `publish` (`publishVerdict`: the dispatch guards, the Pinterest board, the TikTok creator\'s rules, the daily cap), as each draft save also does. The validation strip shows the newest answer for the state on screen; TikTok\'s publisher-only rules (paid partnership as "Only me", a video over the creator\'s cap) disable Post and Schedule.',
+      'POST /api/posts/check',
       'src/components/workspace/compose/validation-bar.tsx',
       'src/lib/posts/publish-verdict.ts',
     ),
@@ -735,7 +736,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'limits',
     label: "See an account's daily post cap and what is left today",
     web: okNote(
-      '`dailyCapOutlook`: `dailyCapPosition` plus the posts scheduled in the next 24 hours, which the commit check also counts. A column on the Connections list; in the composer\'s validation strip, a notice when an account is close to or at its cap, from the draft save\'s send verdict (`publishVerdict`, same `dailyCapOutlook`).',
+      '`dailyCapOutlook`: `dailyCapPosition` plus the posts scheduled in the next 24 hours, which the commit check also counts. A column on the Connections list; in the composer\'s validation strip, a notice when an account is close to or at its cap, from the composer\'s live send verdict (POST /api/posts/check and the draft save: `publishVerdict`, same `dailyCapOutlook`).',
       'GET /api/workspace/[workspaceId]/limits',
       'src/components/socials/connected-accounts-list.tsx',
       'src/lib/posts/publish-verdict.ts',

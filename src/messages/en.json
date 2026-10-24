@@ -4104,6 +4104,7 @@
       "pinterestNoBoards": "This Pinterest account has no boards, and a pin needs one. Create a board in the sidebar.",
       "tiktokPrivacyRequired": "TikTok requires you to choose who can see this post. Pick an audience in the sidebar.",
       "tiktokBrandedNotPrivate": "TikTok does not allow paid partnership content to be posted privately.",
+      "sendBlocked": "Fix {platform} before sending: {problem}",
       "titleTruncated": "{platform} builds the video title from the first {limit} characters of your post, so it will be titled “{title}”.",
       "blocksPublishing": "Blocks publishing",
       "worthKnowing": "Worth knowing",

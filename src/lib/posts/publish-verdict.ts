@@ -5,11 +5,13 @@ import { longestVideo } from '@/lib/platforms/tiktok/dispatch-settings';
 import { tiktokConfigProblems } from '@/lib/platforms/tiktok/post-settings';
 import { dailyCapOutlook, type DailyCapOutlook } from './daily-cap';
 import { dispatchRefusal } from './dispatch-guards';
+import type { MediaLookups } from './post-readiness';
 import { PINTEREST_BOARD_REQUIRED, pinterestBoardBlocker } from './pinterest-board-gate';
 
 /**
  * "If this draft were sent now, what would stop it?" The publish-phase half of
- * the composer's draft-save answer (`/api/posts/draft`), next to `assessPost`'s
+ * the composer's answers (`composer-verdict.ts`: the draft save, and the
+ * read-only `/api/posts/check` for the state on screen), next to `assessPost`'s
  * draft phase. Nothing here refuses the save: the draft is already written,
  * and an empty, boardless or over-cap draft is still a draft.
  *
@@ -138,18 +140,21 @@ async function tiktokPart(
  * nothing can send.
  */
 export async function publishVerdict(input: {
-  postId: string;
+  /** Null for a post never saved (`/api/posts/check`); it only names links. */
+  postId: string | null;
   workspaceId: string;
   ownerId: string;
   post: Json;
+  /** Library reads shared with the draft phase of the same request. */
+  lookups?: MediaLookups;
 }): Promise<PublishVerdict | null> {
-  const { postId, workspaceId, ownerId, post } = input;
+  const { postId, workspaceId, ownerId, post, lookups } = input;
   const accountId = typeof post.accountId === 'string' ? post.accountId : '';
   const platform = typeof post.platform === 'string' ? post.platform.toLowerCase() : '';
   if (!accountId || !platform) return null;
 
   const [refusal, boardMessage, tiktok, dailyCap] = await Promise.all([
-    orNull('dispatch guards', () => dispatchRefusal(postId, post, workspaceId)),
+    orNull('dispatch guards', () => dispatchRefusal(postId, post, workspaceId, lookups)),
     platform === 'pinterest'
       ? orNull('pinterest board', () => pinterestBoardBlocker(accountId, post.platformMetadata))
       : Promise.resolve(null),

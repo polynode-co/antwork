@@ -4120,6 +4120,7 @@
       "pinterestNoBoards": "Esta cuenta de Pinterest no tiene tableros, y un pin necesita uno. Crea un tablero en la barra lateral.",
       "tiktokPrivacyRequired": "TikTok necesita que elijas quién puede ver esta publicación. Elige un público en la barra lateral.",
       "tiktokBrandedNotPrivate": "TikTok no permite publicar contenido de colaboración pagada en privado.",
+      "sendBlocked": "Corrige {platform} antes de enviar: {problem}",
       "titleTruncated": "{platform} crea el título del vídeo con los primeros {limit} caracteres de tu publicación, así que se titulará “{title}”.",
       "blocksPublishing": "Impide publicar",
       "worthKnowing": "Conviene saber",

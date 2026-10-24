@@ -71,6 +71,8 @@ interface ComposeSidebarProps {
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
   isContentValid?: boolean
   platformValidations?: Record<string, boolean> // Per-platform validation status (accountId -> isValid)
+  /** Post and Schedule stay disabled while set (`ComposeActions`). */
+  sendBlockedReason?: string | null
   // Review mode props
   reviewDecision?: 'approve' | 'draft' | 'discard' | null
   onApprove?: () => void
@@ -162,6 +164,7 @@ export function ComposeSidebar({
   canSelectPlatform,
   isContentValid = true,
   platformValidations = {},
+  sendBlockedReason = null,
   // Review mode props
   reviewDecision,
   onApprove,
@@ -539,6 +542,7 @@ export function ComposeSidebar({
               canSelectPlatform={canSelectPlatform}
               isContentValid={isContentValid}
               platformValidations={platformValidations}
+              sendBlockedReason={sendBlockedReason}
               reviewDecision={reviewDecision}
               onApprove={onApprove}
               onMarkAsDraft={onMarkAsDraft}

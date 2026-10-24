@@ -1,7 +1,8 @@
 /**
- * The validation bar shows the server's readiness for a saved draft while the
- * composer still shows the post that save sent (`server-readiness.ts`), and
- * the save queue hands every landed save to the page (`onSaved`).
+ * The validation bar shows the server's newest answer that applies to the
+ * post on screen (`server-readiness.ts`): from a draft save or the live check,
+ * exactly, or with only the text moved (then only the verdicts that do not
+ * read the text). The save queue hands every landed save to the page.
  */
 
 jest.mock('@/lib/error-reporting', () => ({
@@ -17,9 +18,12 @@ import { createDraftSaver, type DraftSaveRequest, type WireDraft } from '@/compo
 import {
   liveReadiness,
   readinessState,
+  recordAnswer,
   recordSavedReadiness,
-  type SavedReadiness,
+  type AnswerBook,
+  type ServerReadiness,
 } from '@/components/workspace/compose/server-readiness'
+import { publishVerdictView } from '@/components/workspace/compose/publish-verdict-view'
 
 const readiness = (overLimit: boolean): DraftAssessment => ({
   chars: {
@@ -35,58 +39,88 @@ const readiness = (overLimit: boolean): DraftAssessment => ({
   blocked: false,
 })
 
-const draft = (text: string, mediaUrls: string[] = [], scheduledFor = '2026-11-02T10:00:00.000Z'): WireDraft => ({
+const draft = (
+  text: string,
+  mediaUrls: string[] = [],
+  scheduledFor = '2026-11-02T10:00:00.000Z',
+  platformMetadata?: Record<string, unknown>,
+): WireDraft => ({
   content: { text, mediaUrls },
   accountId: 'acc-x',
   scheduledFor,
+  ...(platformMetadata ? { platformMetadata } : {}),
 })
 const update = (d: WireDraft, postId = 'p1'): DraftSaveRequest => ({ kind: 'update', postId, draft: d })
+const target = (d: WireDraft) => ({ accountId: d.accountId, draft: d })
 
 describe('server readiness', () => {
-  it('applies to the account while its post is the one saved', () => {
-    const saved = recordSavedReadiness({}, update(draft('hello')), {
+  it("applies to the account while its post is the one the answer judged", () => {
+    const book = recordSavedReadiness({}, update(draft('hello')), {
       ok: true, postId: 'p1', created: false, readiness: readiness(false), publish: null,
     })
     // The time is not part of the state: it moves without changing a verdict.
-    const live = liveReadiness(saved, [
-      { accountId: 'acc-x', postId: 'p1', draft: draft('hello', [], '2030-01-01T00:00:00.000Z') },
-    ])
-    expect(live['acc-x']).toEqual({ ...readiness(false), publish: null })
+    const live = liveReadiness(book, [target(draft('hello', [], '2030-01-01T00:00:00.000Z'))])
+    expect(live['acc-x']).toEqual({ ...readiness(false), publish: null, textCurrent: true })
   })
 
-  it('carries the send verdict with the draft phase, for the same state', () => {
+  it('keeps the non-text verdicts while only the text moved, without the text ones', () => {
     const publish: PublishVerdict = {
-      blockers: [{ code: 'text_required' }],
+      blockers: [{ code: 'text_required' }, { code: 'tiktok_branded_not_private' }],
       dailyCap: { limit: 15, windowHours: 24, tier: 'free', publishedLast24h: 15, scheduledNext24h: 0, remaining: 0, leftNext24h: 0 },
       tiktokVideoChecked: false,
     }
-    const saved = recordSavedReadiness({}, update(draft('')), {
-      ok: true, postId: 'p1', created: false, readiness: readiness(false), publish,
-    })
-    expect(liveReadiness(saved, [{ accountId: 'acc-x', postId: 'p1', draft: draft('') }])['acc-x'].publish).toEqual(publish)
-    // Typed since: the verdict was for the empty post, so it no longer applies.
-    expect(liveReadiness(saved, [{ accountId: 'acc-x', postId: 'p1', draft: draft('hi') }])).toEqual({})
+    const book = recordAnswer({}, draft(''), { ...readiness(false), publish })
+    expect(liveReadiness(book, [target(draft(''))])['acc-x'].publish).toEqual(publish)
+    // Typed since: the empty-text verdict no longer applies, the TikTok rule does.
+    const typed = liveReadiness(book, [target(draft('hi'))])['acc-x']
+    expect(typed.textCurrent).toBe(false)
+    expect(typed.publish?.blockers).toEqual([{ code: 'tiktok_branded_not_private' }])
+    expect(typed.publish?.dailyCap?.remaining).toBe(0)
   })
 
-  it('falls back once the text or the media moved past the save', () => {
-    const saved = recordSavedReadiness({}, update(draft('hello')), {
-      ok: true, postId: 'p1', created: false, readiness: readiness(false), publish: null,
-    })
-    expect(liveReadiness(saved, [{ accountId: 'acc-x', postId: 'p1', draft: draft('hello!') }])).toEqual({})
-    expect(
-      liveReadiness(saved, [{ accountId: 'acc-x', postId: 'p1', draft: draft('hello', ['https://s/a.png']) }]),
-    ).toEqual({})
+  it('matches nothing once the media or the options moved', () => {
+    const book = recordAnswer({}, draft('hello'), { ...readiness(false), publish: null })
+    expect(liveReadiness(book, [target(draft('hello', ['https://s/a.png']))])).toEqual({})
+    expect(liveReadiness(book, [target(draft('hello', [], undefined, { 'acc-x': { privacyLevel: 'SELF_ONLY' } }))])).toEqual({})
+    expect(liveReadiness(book, [{ accountId: 'acc-y', draft: { ...draft('hello'), accountId: 'acc-y' } }])).toEqual({})
   })
 
-  it('drops an answer whose readiness failed, and keys by the post the server named', () => {
-    let saved: Record<string, SavedReadiness> = {}
+  it('uses the answer for the exact state even when a later one judged other text', () => {
+    let book: AnswerBook = {}
+    book = recordAnswer(book, draft('ab'), { ...readiness(false), publish: null })
+    // A save sent before the check lands after it, for older text.
+    book = recordAnswer(book, draft('a'), { ...readiness(true), publish: null })
+    expect(liveReadiness(book, [target(draft('ab'))])['acc-x'].chars.overLimit).toBeUndefined()
+    expect(liveReadiness(book, [target(draft('a'))])['acc-x'].chars.overLimit).toBe(true)
+  })
+
+  it('keeps a few answers per account and ignores one with nothing judged', () => {
+    let book: AnswerBook = {}
+    for (const text of ['1', '2', '3', '4', '5']) {
+      book = recordAnswer(book, draft(text), { ...readiness(false), publish: null })
+    }
+    expect(book['acc-x'].map((a) => a.state)).toEqual(['5', '4', '3', '2'].map((t) => readinessState(draft(t))))
+    expect(recordAnswer(book, draft('6'), null)).toBe(book)
+    expect(recordAnswer(book, { ...draft('6'), accountId: undefined }, { ...readiness(false), publish: null })).toBe(book)
+  })
+
+  it('a draft save answer with no readiness records nothing', () => {
     const create: DraftSaveRequest = { kind: 'create', workspaceId: 'w', requestId: 'req-12345678', draft: draft('a') }
-    saved = recordSavedReadiness(saved, create, { ok: true, postId: 'new1', created: true, readiness: readiness(true), publish: null })
-    expect(saved.new1.state).toBe(readinessState(draft('a')))
-    saved = recordSavedReadiness(saved, update(draft('a'), 'new1'), {
-      ok: true, postId: 'new1', created: false, readiness: null, publish: null,
-    })
-    expect(saved).toEqual({})
+    const book = recordSavedReadiness({}, create, { ok: true, postId: 'new1', created: true, readiness: null, publish: null })
+    expect(book).toEqual({})
+  })
+
+  it("holds TikTok's paid-partnership block through typing, and drops it when the options change", () => {
+    const blocked: ServerReadiness = {
+      ...readiness(false),
+      publish: { blockers: [{ code: 'tiktok_branded_not_private' }], dailyCap: null, tiktokVideoChecked: false },
+    }
+    const options = { 'acc-x': { privacyLevel: 'SELF_ONLY', brandedContent: true } }
+    const book = recordAnswer({}, draft('a', [], undefined, options), blocked)
+    const view = (d: WireDraft) => publishVerdictView(liveReadiness(book, [target(d)])['acc-x']?.publish).tiktok
+    expect(view(draft('a', [], undefined, options))).toEqual({ code: 'branded_not_private' })
+    expect(view(draft('a longer caption', [], undefined, options))).toEqual({ code: 'branded_not_private' })
+    expect(view(draft('a', [], undefined, { 'acc-x': { privacyLevel: 'PUBLIC_TO_EVERYONE', brandedContent: true } }))).toBeNull()
   })
 
   it('hands the page the newest state of a coalesced burst with its answer', async () => {
