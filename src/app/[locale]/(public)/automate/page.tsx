@@ -197,6 +197,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
           { href: '/docs/mcp', label: t.linkDocs },
           { href: '/socials', label: t.linkSocials },
           { href: '/automate/whatsapp', label: t.linkWhatsApp },
+          { href: '/automate/telegram', label: t.linkTelegram },
           { href: '/docs/skills', label: t.linkSkills },
         ]}
       />
@@ -275,6 +276,7 @@ const LABELS = {
     linkDocs: 'Connection reference',
     linkSocials: 'All platforms',
     linkWhatsApp: 'Post from WhatsApp',
+    linkTelegram: 'Post from Telegram',
     linkSkills: 'Open-source agent skills',
     ctaTitle: 'Your agent already writes. Let it post.',
     ctaBody:
@@ -328,6 +330,7 @@ const LABELS = {
     linkDocs: 'Referencia de conexión',
     linkSocials: 'Todas las plataformas',
     linkWhatsApp: 'Publica desde WhatsApp',
+    linkTelegram: 'Publica desde Telegram',
     linkSkills: 'Skills de agente de código abierto',
     ctaTitle: 'Tu agente ya escribe. Deja que publique.',
     ctaBody:
