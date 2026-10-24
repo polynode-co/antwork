@@ -6,8 +6,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access';
 import { createPosts } from '@/lib/posts/create-posts';
 import { updatePost, type UpdateRefusal } from '@/lib/posts/update-post';
-import { assessPost, type DraftAssessment } from '@/lib/posts/post-readiness';
-import { publishVerdict, type PublishVerdict } from '@/lib/posts/publish-verdict';
+import { composerAnswers, parseComposerDraft, type ComposerDraft } from '@/lib/posts/composer-verdict';
 
 /**
  * The composer's single-account draft saves: the Save draft button, save
@@ -30,8 +29,9 @@ import { publishVerdict, type PublishVerdict } from '@/lib/posts/publish-verdict
  * a send of the saved state now (`publishVerdict`: the dispatch guards, the
  * Pinterest board, the TikTok creator's rules, the daily cap). The composer's
  * validation bar shows both while the post on screen is the one saved
- * (`compose/server-readiness.ts`). `publish` is this route's alone: MCP and
- * the REST API answer with their own refusals when they send.
+ * (`compose/server-readiness.ts`); `/api/posts/check` gives the same answers
+ * for a state not saved (`composer-verdict.ts`). `publish` is the composer's
+ * alone: MCP and the REST API answer with their own refusals when they send.
  *
  * Concurrency: last write wins, as it did when the browser wrote directly.
  * The browser sends one save per post at a time, newest state last
@@ -42,93 +42,11 @@ import { publishVerdict, type PublishVerdict } from '@/lib/posts/publish-verdict
 
 type Json = Record<string, unknown>;
 
-interface DraftBody {
-  content: Json & { text: string; mediaUrls: string[] };
-  accountId?: string;
-  scheduledFor: Date;
-  platformMetadata?: Json;
-}
-
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
-
-const isObject = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The draft's document id: one per user and request id, so a retry finds it. */
 function composerDraftId(userId: string, requestId: string): string {
   return createHash('sha256').update(`web:${userId}:${requestId}`).digest('hex').slice(0, 20);
-}
-
-function parseDraft(raw: unknown): DraftBody | string {
-  if (!isObject(raw)) return 'draft is required';
-  const content = raw.content;
-  if (!isObject(content)) return 'draft.content is required';
-  const text = content.text ?? '';
-  if (typeof text !== 'string') return 'draft.content.text must be a string';
-  const mediaUrls = content.mediaUrls ?? [];
-  if (!Array.isArray(mediaUrls) || mediaUrls.some((u) => typeof u !== 'string')) {
-    return 'draft.content.mediaUrls must be a list of URLs';
-  }
-  if (content.userTags !== undefined && !Array.isArray(content.userTags)) {
-    return 'draft.content.userTags must be a list';
-  }
-  if (raw.accountId !== undefined && raw.accountId !== null && typeof raw.accountId !== 'string') {
-    return 'draft.accountId must be a string';
-  }
-  const scheduledFor = new Date(String(raw.scheduledFor ?? ''));
-  if (Number.isNaN(scheduledFor.getTime())) return 'draft.scheduledFor must be a date';
-  if (raw.platformMetadata !== undefined && !isObject(raw.platformMetadata)) {
-    return 'draft.platformMetadata must be an object';
-  }
-  return {
-    content: { ...content, text, mediaUrls: mediaUrls as string[] },
-    ...(typeof raw.accountId === 'string' && raw.accountId ? { accountId: raw.accountId } : {}),
-    scheduledFor,
-    ...(raw.platformMetadata !== undefined ? { platformMetadata: raw.platformMetadata as Json } : {}),
-  };
-}
-
-/** Readiness never fails a save: it is advice, and the draft is already written. */
-async function readinessOf(postId: string, workspaceId: string, post: Json): Promise<DraftAssessment | null> {
-  try {
-    const content = isObject(post.content) ? post.content : {};
-    return await assessPost(
-      {
-        id: postId,
-        workspaceId,
-        platform: (post.platform as string | undefined) ?? null,
-        accountId: (post.accountId as string | undefined) ?? null,
-        content: content as DraftBody['content'],
-        userTags: content.userTags,
-        platformMetadata: post.platformMetadata,
-      },
-      { phase: 'draft', workspaceId },
-    );
-  } catch (error) {
-    // error-reporting: log-only — readiness is advice on a draft that is
-    // already saved; the composer's own validation bar still runs.
-    console.warn('[posts/draft] readiness failed:', error);
-    return null;
-  }
-}
-
-/** The same: advice, so a failure answers null and the save stands. */
-async function publishOf(
-  postId: string,
-  workspaceId: string,
-  ownerOf: () => Promise<string>,
-  post: Json,
-): Promise<PublishVerdict | null> {
-  // Nothing sends a post bound to no account, so there is nothing to judge.
-  if (!post.accountId) return null;
-  try {
-    return await publishVerdict({ postId, workspaceId, ownerId: await ownerOf(), post });
-  } catch (error) {
-    // error-reporting: log-only — the draft is saved; the send runs every
-    // one of these checks again and answers for itself.
-    console.warn('[posts/draft] publish verdict failed:', error);
-    return null;
-  }
 }
 
 /** The stored post's owner, whose tier sets its daily cap. */
@@ -137,14 +55,9 @@ function storedOwner(post: Json, actorId: string): () => Promise<string> {
   return async () => ownerId;
 }
 
-/** Both answers for the saved state, read side by side. */
-async function answersFor(postId: string, workspaceId: string, ownerOf: () => Promise<string>, post: Json) {
-  const [readiness, publish] = await Promise.all([
-    readinessOf(postId, workspaceId, post),
-    publishOf(postId, workspaceId, ownerOf, post),
-  ]);
-  return { readiness, publish };
-}
+/** Both answers for the saved state. */
+const answersFor = (postId: string, workspaceId: string, ownerOf: () => Promise<string>, post: Json) =>
+  composerAnswers({ postId, workspaceId, ownerOf, post });
 
 /** The account the draft is bound to, when it is one of this workspace's. */
 async function accountIn(workspaceId: unknown, accountId: string | undefined) {
@@ -176,7 +89,7 @@ function refusalResponse(refusal: Exclude<UpdateRefusal, { kind: 'schedule_faile
  * Replace a draft's composer-owned fields. Shared by PUT and by a POST whose
  * draft already exists (a retried first save).
  */
-async function replaceDraft(postId: string, userId: string, post: Json, draft: DraftBody) {
+async function replaceDraft(postId: string, userId: string, post: Json, draft: ComposerDraft) {
   // A scheduled post is read-only in the composer until it is unscheduled
   // (`/api/posts/disapprove`, which cancels its Cloud Task). Writing `draft`
   // over it here would unschedule it as a side effect of a silent save.
@@ -201,7 +114,7 @@ async function replaceDraft(postId: string, userId: string, post: Json, draft: D
 }
 
 /** The post as it reads after `replaceDraft`, for readiness, without a second read. */
-function afterReplace(post: Json, draft: DraftBody, account?: { id: string; platform: string }): Json {
+function afterReplace(post: Json, draft: ComposerDraft, account?: { id: string; platform: string }): Json {
   return {
     ...post,
     content: draft.content,
@@ -227,7 +140,7 @@ export async function POST(request: NextRequest) {
     if (typeof requestId !== 'string' || !REQUEST_ID.test(requestId)) {
       return NextResponse.json({ error: 'requestId is required', code: 'invalid_arguments' }, { status: 400 });
     }
-    const draft = parseDraft(body?.draft);
+    const draft = parseComposerDraft(body?.draft);
     if (typeof draft === 'string') {
       return NextResponse.json({ error: draft, code: 'invalid_arguments' }, { status: 400 });
     }
@@ -300,7 +213,7 @@ export async function PUT(request: NextRequest) {
     if (typeof postId !== 'string' || !postId || postId.includes('/')) {
       return NextResponse.json({ error: 'postId is required', code: 'invalid_arguments' }, { status: 400 });
     }
-    const draft = parseDraft(body?.draft);
+    const draft = parseComposerDraft(body?.draft);
     if (typeof draft === 'string') {
       return NextResponse.json({ error: draft, code: 'invalid_arguments' }, { status: 400 });
     }

@@ -8,7 +8,9 @@ import { dailyCapView, type DailyCapView } from '@/lib/limits/limits-view'
  *
  * These four have no client rule behind them any more: empty text, the
  * Pinterest board, TikTok's paid-partnership and creator-cap rules, the daily
- * cap. Without a verdict (a post not saved yet, or edited since its save) the
+ * cap. The verdict is live: the composer checks the post on screen shortly
+ * after each change (`/api/posts/check`), and keeps the non-text verdicts
+ * while the user types (`server-readiness.ts`). Until the first answer the
  * bar says nothing about them, except the TikTok cap (see `tiktokVideoChecked`).
  *
  * Pure, so the bar's reading is tested without rendering it.

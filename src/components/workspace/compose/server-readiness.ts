@@ -3,16 +3,30 @@ import type { PublishVerdict } from '@/lib/posts/publish-verdict'
 import type { DraftSaveRequest, DraftSaveResult, WireDraft } from './draft-saver'
 
 /**
- * The server's readiness for what the composer saved, held against what the
+ * The server's verdicts on the composer's posts, held against what the
  * composer shows now.
  *
- * Every draft save answers with `assessPost`'s draft-phase readiness, the same
- * engine MCP and the REST API refuse with, and `publish`, what would stop a
- * send of that state now (`publish-verdict.ts`). The validation bar shows both
- * for an account while the account's post, as the composer would save it now,
- * is the post the answer judged. Between an edit and the answer to the save it
- * triggers, the two differ and the bar falls back to its own checks; once the
- * answer lands, the server's verdict is what it shows.
+ * Two sources answer with the same pair, `assessPost`'s draft phase and
+ * `publish` (what would stop a send now, `publish-verdict.ts`):
+ *
+ * - every draft save (`/api/posts/draft`), for the state it wrote;
+ * - the live check (`/api/posts/check`, `post-checker.ts`), for the state on
+ *   screen about 600 ms after the last change, saved or not.
+ *
+ * Answers are kept per account with the state they judged; the newest few, so
+ * one that lands late (a save sent before a check) cannot push out a fresher
+ * one. The validation bar uses, per account, the newest answer whose state is
+ * the post as the composer would send it now:
+ *
+ * - **the whole state matches**: every verdict applies;
+ * - **only the text (or its mention tags) moved**: the verdicts that do not
+ *   read the text still apply (media, the TikTok audience and rules, the
+ *   Pinterest board, the daily cap), so they hold steady while the user types
+ *   and the next check catches up. The text verdicts (characters, empty text,
+ *   mentions, the YouTube title) are left to the bar's own count until then.
+ *
+ * Anything else (another account, other media, other options) matches
+ * nothing, and the bar shows no server verdict until the next answer.
  *
  * Pure, so the matching is tested without a composer.
  */
@@ -23,11 +37,31 @@ export type ServerReadiness = DraftAssessment & {
   publish: PublishVerdict | null
 }
 
-/** One save's answer and the state it was given for. */
-export interface SavedReadiness {
+/** An answer that applies to the post on screen. */
+export type LiveReadiness = ServerReadiness & {
+  /**
+   * The answer judged this exact text. False: it judged other text with the
+   * same account, media and options, and its text verdicts are not to be used.
+   */
+  textCurrent: boolean
+}
+
+/** One answer and the state it was given for. */
+export interface StateAnswer {
   state: string
+  /** The state without the text: what the non-text verdicts read. */
+  settings: string
   readiness: ServerReadiness
 }
+
+/** accountId -> its answers, newest first. */
+export type AnswerBook = Record<string, StateAnswer[]>
+
+/** Answers kept per account. */
+const KEEP = 4
+
+/** Send-verdict codes that read the text; dropped from an answer for other text. */
+const TEXT_BLOCKERS = new Set(['text_required', 'over_character_limit'])
 
 /**
  * What readiness depends on: the account, the content and the account's
@@ -42,41 +76,81 @@ export function readinessState(draft: WireDraft): string {
   })
 }
 
-/** postId -> the latest answer. A save whose readiness failed drops the old one. */
+/** `readinessState` without the text and its mention tags. */
+export function settingsState(draft: WireDraft): string {
+  return JSON.stringify({
+    accountId: draft.accountId ?? null,
+    mediaUrls: draft.content.mediaUrls,
+    platformMetadata: draft.platformMetadata ?? null,
+  })
+}
+
+/** The book with `readiness` recorded as the newest answer for `draft`'s account. */
+export function recordAnswer(
+  book: AnswerBook,
+  draft: WireDraft,
+  readiness: ServerReadiness | null,
+): AnswerBook {
+  const accountId = draft.accountId
+  // No account: nothing is shown for it. No readiness: nothing was judged.
+  if (!accountId || !readiness) return book
+  const state = readinessState(draft)
+  const kept = (book[accountId] ?? []).filter((answer) => answer.state !== state)
+  return {
+    ...book,
+    [accountId]: [{ state, settings: settingsState(draft), readiness }, ...kept].slice(0, KEEP),
+  }
+}
+
+/** A landed draft save's answer, for the state it sent. */
 export function recordSavedReadiness(
-  saved: Record<string, SavedReadiness>,
+  book: AnswerBook,
   req: DraftSaveRequest,
   result: Extract<DraftSaveResult, { ok: true }>,
-): Record<string, SavedReadiness> {
-  const next = { ...saved }
-  if (result.readiness) {
-    next[result.postId] = {
-      state: readinessState(req.draft),
-      readiness: { ...result.readiness, publish: result.publish ?? null },
-    }
-  } else {
-    delete next[result.postId]
-  }
-  return next
+): AnswerBook {
+  return recordAnswer(
+    book,
+    req.draft,
+    result.readiness ? { ...result.readiness, publish: result.publish ?? null } : null,
+  )
 }
 
 export interface ReadinessTarget {
   accountId: string | undefined
-  postId: string
-  /** The post as the composer would save it now. */
+  /** The post as the composer would send it now. */
   draft: WireDraft
 }
 
-/** accountId -> the server's readiness, for each target whose saved state is current. */
+/** The answer with the verdicts that read the text taken out. */
+function withoutTextVerdicts(readiness: ServerReadiness): LiveReadiness {
+  return {
+    ...readiness,
+    publish: readiness.publish
+      ? { ...readiness.publish, blockers: readiness.publish.blockers.filter((b) => !TEXT_BLOCKERS.has(b.code)) }
+      : null,
+    textCurrent: false,
+  }
+}
+
+/** accountId -> the newest answer that applies to the target as it is now. */
 export function liveReadiness(
-  saved: Record<string, SavedReadiness>,
+  book: AnswerBook,
   targets: readonly ReadinessTarget[],
-): Record<string, ServerReadiness> {
-  const live: Record<string, ServerReadiness> = {}
+): Record<string, LiveReadiness> {
+  const live: Record<string, LiveReadiness> = {}
   for (const target of targets) {
-    const entry = saved[target.postId]
-    if (!entry || !target.accountId) continue
-    if (entry.state === readinessState(target.draft)) live[target.accountId] = entry.readiness
+    if (!target.accountId) continue
+    const answers = book[target.accountId]
+    if (!answers?.length) continue
+    const state = readinessState(target.draft)
+    const exact = answers.find((answer) => answer.state === state)
+    if (exact) {
+      live[target.accountId] = { ...exact.readiness, textCurrent: true }
+      continue
+    }
+    const settings = settingsState(target.draft)
+    const sameSettings = answers.find((answer) => answer.settings === settings)
+    if (sameSettings) live[target.accountId] = withoutTextVerdicts(sameSettings.readiness)
   }
   return live
 }

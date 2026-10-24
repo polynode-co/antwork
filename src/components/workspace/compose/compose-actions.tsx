@@ -103,6 +103,12 @@ interface ComposeActionsProps {
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
   isContentValid?: boolean
   platformValidations?: Record<string, boolean> // Per-platform validation status (accountId -> isValid)
+  /**
+   * The validation bar's message while a selected account breaks a TikTok
+   * rule only the publisher refuses (`ValidationBar`'s `onSendBlockChange`).
+   * Post and Schedule are disabled, for every account, until it is fixed.
+   */
+  sendBlockedReason?: string | null
   // Review mode props
   reviewDecision?: 'approve' | 'draft' | 'discard' | null
   onApprove?: () => void
@@ -180,6 +186,7 @@ export function ComposeActions({
   canSelectPlatform: _canSelectPlatform,
   isContentValid = true,
   platformValidations = {},
+  sendBlockedReason = null,
   // Review mode props
   reviewDecision,
   onApprove,
@@ -1583,11 +1590,12 @@ export function ComposeActions({
             // selected, one bad variant excludes that account and the rest
             // still send — the label says how many, so it is not a surprise.
             const nothingSendable = editPlatforms.length === 0 || sendableAccounts.length === 0
-            const isDisabled = isReadOnly || noAccounts || !scheduledDate || !scheduledTime || isSavingDraft || nothingSendable
+            const isDisabled = isReadOnly || noAccounts || !scheduledDate || !scheduledTime || isSavingDraft || nothingSendable || Boolean(sendBlockedReason)
             const getDisabledReason = () => {
               if (isReadOnly) return t('disabledReasons.postIsScheduled')
               if (noAccounts) return t('disabledReasons.noAccountsConnected')
               if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
+              if (sendBlockedReason) return sendBlockedReason
               if (nothingSendable) {
                 if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
                 return t('disabledReasons.contentValidationFailed')
@@ -1635,12 +1643,13 @@ export function ComposeActions({
           {onPostNow && publishMode === 'now' && (() => {
             const noAccounts = socialAccounts.length === 0
             const nothingSendable = editPlatforms.length === 0 || sendableAccounts.length === 0
-            const isDisabled = isReadOnly || noAccounts || isPosting || isSavingDraft || nothingSendable
+            const isDisabled = isReadOnly || noAccounts || isPosting || isSavingDraft || nothingSendable || Boolean(sendBlockedReason)
             const getDisabledReason = () => {
               if (isReadOnly) return t('disabledReasons.postIsScheduled')
               if (noAccounts) return t('disabledReasons.noAccountsConnected')
               if (isPosting) return t('disabledReasons.currentlyPosting')
               if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
+              if (sendBlockedReason) return sendBlockedReason
               if (nothingSendable) {
                 if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
                 return t('disabledReasons.contentValidationFailed')

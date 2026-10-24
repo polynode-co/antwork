@@ -3,7 +3,9 @@
  * (`publish-verdict.ts`, read by `publish-verdict-view.ts`): empty text, the
  * Pinterest board, TikTok's paid-partnership rule and creator cap, the daily
  * cap. The bar's own copies of those rules are gone; only the TikTok cap keeps
- * a browser measure, for what the server could not measure.
+ * a browser measure, for a video whose length the library does not hold. The
+ * verdict is live (`/api/posts/check`), and TikTok's publisher-only rules
+ * block Post and Schedule.
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'
@@ -102,5 +104,47 @@ describe('the validation bar reads the send verdict, not its own rules', () => {
 
   it("keeps the TikTok cap's browser measure only where the server did not measure", () => {
     expect(bar).toContain('!send.tiktokVideoChecked && maxSec > 0 && longestVideoSec > 0')
+  })
+})
+
+describe('the live verdict reaches the bar and the send buttons', () => {
+  const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
+  const bar = read('src/components/workspace/compose/validation-bar.tsx')
+  const actions = read('src/components/workspace/compose/compose-actions.tsx')
+  const mobile = read('src/components/workspace/compose/mobile-compose.tsx')
+  const canvas = read('src/components/workspace/compose-canvas.tsx')
+  const sidebar = read('src/components/workspace/compose/compose-sidebar.tsx')
+  const page = read('src/app/[locale]/(app)/workspace/[workspaceId]/compose/page.tsx')
+
+  it("has no client copy of the TikTok audience rule: the audience is the server's", () => {
+    expect(bar).not.toContain('tiktokConfigProblems(tiktokConfigs[platformId], null)')
+    expect(bar).toContain('const privacyMissing = Boolean(server?.settingsRequired)')
+  })
+
+  it('uses the text verdicts only from an answer for this exact text', () => {
+    expect(bar).toContain('const textServer = server?.textCurrent ? server : undefined')
+    expect(bar).toContain('textValidation.valid = !textServer.chars.overLimit')
+  })
+
+  it("blocks Post and Schedule while TikTok's publisher-only rules stand", () => {
+    expect(bar).toContain('sendBlock = Boolean(tooLong || send.tiktok)')
+    expect(bar).toContain("t('sendBlocked'")
+    // Both desktop buttons, with the bar's message as the reason.
+    expect(actions.match(/nothingSendable \|\| Boolean\(sendBlockedReason\)/g)).toHaveLength(2)
+    expect(actions.match(/if \(sendBlockedReason\) return sendBlockedReason/g)).toHaveLength(2)
+    // The phone's bar, both buttons.
+    expect(mobile).toContain('disabled={!hasTargets || Boolean(sendBlockedReason)}')
+    expect(mobile).toContain('sendable.length === 0 || Boolean(sendBlockedReason)}')
+    // Wired from the bar, through the rail, and every other way in is guarded.
+    expect(canvas).toContain('onSendBlockChange={setSendBlockedReason}')
+    expect(canvas).toContain('toast.error(sendBlockedReasonRef.current)')
+    expect(canvas).toContain('sendBlockedReason={sendBlockedReason}')
+    expect(sidebar).toContain('sendBlockedReason={sendBlockedReason}')
+  })
+
+  it('the page checks the post on screen, not only what was saved', () => {
+    expect(page).toContain('createPostChecker(')
+    expect(page).toContain('postChecker.request(workspaceId, checkTargets, { answered })')
+    expect(page).toContain('liveReadiness(serverAnswers, checkTargets)')
   })
 })
