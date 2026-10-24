@@ -101,24 +101,6 @@ def _char_limit_sentence() -> str:
 
 VALID_STATUSES = {"draft", "scheduled"}
 
-# The states in which an account genuinely cannot publish.
-#
-# NOT the complement of "healthy". `expiring_soon` means the token still works
-# and will need attention later — worth telling the user, not a reason to refuse
-# a post. Both gates below used to test for exactly "healthy", which refused a
-# real LinkedIn post on 2026-08-31 with 24.7 days left on the token, and dropped
-# expiring accounts out of the voice context that drafts are built from.
-#
-# Mirrors `tokenCanPublish` in src/lib/socials/account-attention.ts. The two are
-# small enough to state twice; the alternative is another generated file.
-_CANNOT_PUBLISH = {"expired", "needs_reconnection"}
-
-
-def _token_can_publish(health: str | None) -> bool:
-    """True unless the token is actually broken. Absent means healthy."""
-    return (health or "healthy") not in _CANNOT_PUBLISH
-
-
 def _normalize_hashtags(hashtags: list[str] | str | None) -> list[str] | None:
     """Accept the two shapes models actually send, return the one we store.
 
@@ -1180,26 +1162,6 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     )
 
 
-def _fetch_unsupported_reason(account: dict) -> str | None:
-    """Return a human-readable reason an account can't be fetched, or None.
-
-    Some platforms gate the "list this account's own published posts" API
-    behind scopes that aren't available to standard apps. When that's the
-    case we want to surface a clear explanation rather than silently
-    returning empty posts — the LLM then tells the user *why* instead of
-    misreporting "no posts."
-    """
-    platform = account.get("platform", "")
-    account_type = account.get("accountType", "")
-    if platform == "linkedin" and account_type != "organization":
-        return (
-            "LinkedIn doesn't expose an API for personal accounts to read "
-            "their own posts (the r_member_social scope is closed). Only "
-            "LinkedIn Organization pages can be fetched this way."
-        )
-    return None
-
-
 @mcp.tool(annotations=_annot("Fetch recent posts from social platforms", read_only=True, open_world=True))
 @requires("read")
 async def fetch_platform_posts(
@@ -1233,67 +1195,33 @@ async def fetch_platform_posts(
 
     max_posts = min(max(1, max_posts), 25)
 
-    accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid
-    )
-    cache_social_accounts(wid, accounts)
-    if platform:
-        accounts = [a for a in accounts if a.get("platform") == platform]
-    if account_id:
-        accounts = [a for a in accounts if a.get("id") == account_id]
-
-    if not accounts:
-        if account_id:
-            return {"error": f"No connected account found with id {account_id}."}
-        if platform:
-            return {"error": f"No connected {platform} account found."}
-        return {"error": "No social accounts connected."}
-
-    # Split unfetchable accounts (e.g. LinkedIn personal) up front so we
-    # don't burn a platform API call on something that will return [] —
-    # the LLM gets a clear `unsupportedReason` per affected account instead.
-    fetchable: list[dict] = []
-    unsupported_by_id: dict[str, str] = {}
-    for account in accounts:
-        reason = _fetch_unsupported_reason(account)
-        if reason:
-            unsupported_by_id[account.get("id", "")] = reason
-        else:
-            fetchable.append(account)
-
-    target_platforms = list({a["platform"] for a in fetchable})
-    fetched = (
-        await _fetch_recent_posts_for_platforms(
-            wid, fetchable, target_platforms, max_posts_per_account=max_posts
+    # Selected, read and merged by the app (`fetchWorkspacePlatformPosts`):
+    # one entry per account, each read by the `fetchPlatformPosts` the REST
+    # API uses, LinkedIn personal profiles marked `unsupported`, accounts whose
+    # token cannot publish left unasked.
+    body = {"platform": platform, "accountId": account_id, "maxPosts": max_posts}
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.platform_posts,
+            wid,
+            actor_id=get_user_id(),
+            **{k: v for k, v in body.items() if v is not None},
         )
-        if fetchable
-        else {}
-    )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — nothing connected matches; the model is told which.
+        return {"error": refusal.payload.get("message") or "No social accounts connected."}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP fetch_platform_posts] route failed: %s", e)
+        return {"error": "Failed to fetch platform posts."}
+    except Exception:
+        logger.exception("[MCP fetch_platform_posts] failed for workspace %s", wid)
+        return {"error": "Failed to fetch platform posts."}
 
-    accounts_result = []
-    total = 0
-    for account in accounts:
-        aid = account.get("id", "")
-        entry: dict[str, Any] = {
-            "accountId": aid,
-            "platform": account.get("platform", ""),
-            "accountName": account.get("accountName", ""),
-            "accountHandle": account.get("accountHandle", ""),
-        }
-        if aid in unsupported_by_id:
-            entry["unsupported"] = True
-            entry["unsupportedReason"] = unsupported_by_id[aid]
-            entry["posts"] = []
-            entry["postCount"] = 0
-        else:
-            posts = fetched.get(aid, [])
-            entry["posts"] = posts
-            entry["postCount"] = len(posts)
-            total += len(posts)
-        accounts_result.append(entry)
-
+    # The active accounts ride along, so the stamp below reads none.
+    cache_social_accounts(wid, await asyncio.to_thread(_signed_avatars, answer.get("activeAccounts") or []))
     payload = await _stamp_connections(
-        {"accounts": accounts_result, "totalPosts": total, "workspaceId": wid},
+        {"accounts": answer.get("accounts") or [], "totalPosts": answer.get("totalPosts", 0), "workspaceId": wid},
         wid,
     )
     return await _with_first_draft_hint(payload, wid)
@@ -3930,62 +3858,6 @@ async def _delete_media_via_next(media_id: str, workspace_id: str | None) -> dic
         logger.error("[MCP delete_media] Error: %s", e, exc_info=True)
         return {"error": f"Failed to delete media {media_id}."}
     return await _stamp_connections({"success": True, "deletedMediaId": media_id}, user_wid)
-
-
-async def _fetch_recent_posts_for_platforms(
-    workspace_id: str,
-    accounts: list[dict],
-    target_platforms: list[str],
-    max_posts_per_account: int = 5,
-) -> dict[str, list[dict]]:
-    """Fetch recent posts from connected accounts matching target platforms.
-
-    Returns {account_id: [posts]} — keyed by account so workspaces with
-    multiple accounts on the same platform (e.g., two LinkedIn accounts)
-    don't collapse into one entry. Failures are logged and skipped.
-    """
-    from app.mcp import post_cache
-
-    matching = [
-        a for a in accounts
-        if a.get("platform") in target_platforms
-        and a.get("id")
-        and _token_can_publish(a.get("tokenHealthStatus"))
-    ]
-    if not matching:
-        return {}
-
-    result: dict[str, list[dict]] = {}
-
-    async def _fetch_one(account: dict) -> None:
-        platform = account["platform"]
-        account_id = account["id"]
-
-        cached = post_cache.get(workspace_id, account_id, min_count=max_posts_per_account)
-        if cached is not None:
-            result[account_id] = cached
-            return
-
-        try:
-            posts = await asyncio.to_thread(
-                nextjs_client.fetch_posts,
-                workspace_id,
-                account_id,
-                platform,
-                max_posts_per_account,
-            )
-            post_cache.put(workspace_id, account_id, posts)
-            result[account_id] = posts
-        except Exception as e:
-            # error-reporting: log-only — per-account and best-effort; the
-            # other accounts still return, and the cache retries next call.
-            logger.warning(
-                "[MCP] Failed to fetch recent %s posts for account %s: %s",
-                platform, account_id, e,
-            )
-
-    await asyncio.gather(*[_fetch_one(a) for a in matching])
-    return result
 
 
 # ---------------------------------------------------------------------------

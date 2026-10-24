@@ -7,8 +7,9 @@ import { ensureValidToken } from '@/lib/platforms/common/token-utils'
  * An account's recent posts, read back from the platform itself (not only the
  * ones Antwork published), with metrics and permalinks.
  *
- * One function for every door: the agent's internal `fetch-posts` route
- * (MCP `fetch_platform_posts` and `get_post_context`'s voice samples) and
+ * One function for every door: MCP `fetch_platform_posts`
+ * (`fetchWorkspacePlatformPosts`, the internal `platform-posts` route),
+ * `get_post_context`'s voice samples and
  * `POST /api/v1/accounts/{id}/platform-posts:fetch`.
  *
  * Each call spends the account owner's platform API quota. X also bills
@@ -124,7 +125,7 @@ export async function fetchPlatformPosts(input: {
 /**
  * Why an account cannot be read back at all, or null. LinkedIn closed
  * `r_member_social`, so a personal profile cannot list its own posts; only
- * organization pages can. Port of the agent's `_fetch_unsupported_reason`,
+ * organization pages can. Ported from the agent (its copy is gone),
  * same sentence.
  */
 export function fetchUnsupportedReason(account: Record<string, unknown>): string | null {

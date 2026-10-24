@@ -3,7 +3,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 
 /**
  * Loaders for each platform's token refresher and post fetcher, shared by the
- * agent's `fetch-posts` route and Home's recent-posts import. Dynamic imports,
+ * `fetchPlatformPosts` and Home's recent-posts import. Dynamic imports,
  * so a caller only pulls in the platform it is reading.
  */
 export async function getRefreshFn(

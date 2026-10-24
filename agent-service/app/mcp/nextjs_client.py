@@ -267,23 +267,17 @@ def delete_post(
     return _call(url, payload)
 
 
-def fetch_posts(
-    workspace_id: str,
-    social_account_id: str,
-    platform: str,
-    max_posts: int = 5,
-) -> list[dict[str, Any]]:
-    """Fetch recent posts from a platform via the Next.js internal endpoint.
+def platform_posts(workspace_id: str, *, actor_id: str, **selection: Any) -> dict[str, Any]:
+    """MCP `fetch_platform_posts`, read and merged by Next.js.
 
-    Returns a list of post dicts with text, publishedAt, engagementMetrics, etc.
+    `fetchWorkspacePlatformPosts` in `src/lib/platforms/common/workspace-platform-posts.ts`:
+    *selection* is `platform?`, `accountId?`, `maxPosts`. Answers `{accounts,
+    totalPosts, activeAccounts}`; nothing matching is an `InternalRefusal`
+    `no_connected_account` whose `message` the tool returns. 25s: one platform
+    read per account, in parallel.
     """
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/fetch-posts"
-    data = _call(url, {
-        "socialAccountId": social_account_id,
-        "platform": platform,
-        "maxPosts": max_posts,
-    })
-    return data.get("posts", [])
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/platform-posts"
+    return _call(url, {"actorId": actor_id, **selection}, timeout=25)
 
 
 def create_workspace(
