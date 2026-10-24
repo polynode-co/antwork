@@ -292,6 +292,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         <FaqAccordion items={faq} />
         <p className="flex flex-wrap gap-x-5 gap-y-1.5 pt-2 font-sans text-[13.5px] text-ink-soft">
           {[
+            { href: '/automate/telegram', label: t.linkTelegram },
             { href: '/automate', label: t.linkIndex },
             { href: '/socials', label: t.linkSocials },
             { href: '/docs/mcp', label: t.linkDocs },
@@ -526,6 +527,7 @@ const LABELS = {
         answer: 'Antwork is free for 2 social accounts, with no card. Each assistant has its own terms.',
       },
     ],
+    linkTelegram: 'Post from Telegram',
     linkIndex: 'Every AI app that works with Antwork',
     linkSocials: 'Posting rules per network',
     linkDocs: 'MCP server docs',
@@ -672,6 +674,7 @@ const LABELS = {
         answer: 'Antwork es gratis para 2 cuentas sociales, sin tarjeta. Cada asistente tiene sus propias condiciones.',
       },
     ],
+    linkTelegram: 'Publica desde Telegram',
     linkIndex: 'Todas las apps de IA que funcionan con Antwork',
     linkSocials: 'Reglas de publicación por red',
     linkDocs: 'Documentación del servidor MCP',
