@@ -18,6 +18,7 @@ export const CONNECT_PLATFORMS = [
   'youtube',
   'pinterest',
   'bluesky',
+  'discord',
 ] as const
 
 export type ConnectPlatform = (typeof CONNECT_PLATFORMS)[number]

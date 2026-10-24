@@ -1664,7 +1664,7 @@
       },
       "request": null,
       "expected": {
-        "error": "Invalid platforms: {'myspace'}. Valid: ['bluesky', 'facebook', 'instagram', 'linkedin', 'pinterest', 'threads', 'tiktok', 'x', 'youtube']"
+        "error": "Invalid platforms: {'myspace'}. Valid: ['bluesky', 'discord', 'facebook', 'instagram', 'linkedin', 'pinterest', 'threads', 'tiktok', 'x', 'youtube']"
       },
       "expectedCache": null
     }

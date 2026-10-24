@@ -53,6 +53,7 @@ export const PLATFORM_ROWS: LinkRow[] = [
   platformRow('youtube', 'YouTube'),
   platformRow('pinterest', 'Pinterest'),
   platformRow('bluesky', 'Bluesky'),
+  platformRow('discord', 'Discord'),
 ]
 
 /**

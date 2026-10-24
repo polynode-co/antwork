@@ -101,6 +101,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
         // document through `resolveReauthTargetDoc`, like an OAuth callback.
         connectUrl = `${baseUrl}/api/socials/bluesky/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
         break;
+      case 'discord':
+        // Lands on the webhook form; its submit writes onto this document
+        // through `resolveReauthTargetDoc`, like Bluesky's.
+        connectUrl = `${baseUrl}/api/socials/discord/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
+        break;
       default:
         return NextResponse.json(
           { error: `Reauthentication not supported for ${platform}` },

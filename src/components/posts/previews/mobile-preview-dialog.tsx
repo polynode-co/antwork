@@ -13,6 +13,7 @@ import {
   YouTubePreview,
   PinterestPreview,
   BlueskyPreview,
+  DiscordPreview,
   TikTokPreview
 } from '@/components/posts/previews/platform-previews'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -172,6 +173,8 @@ export function MobilePreviewDialog({
         return <PinterestPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'bluesky':
         return <BlueskyPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+      case 'discord':
+        return <DiscordPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'tiktok':
         return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'instagram':

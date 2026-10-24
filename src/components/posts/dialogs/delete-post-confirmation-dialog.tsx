@@ -45,6 +45,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   tiktok: 'TikTok',
   pinterest: 'Pinterest',
   bluesky: 'Bluesky',
+  discord: 'Discord',
 }
 
 function getPublishedPlatforms(status: ScheduledPost['platformStatus']): string[] {

@@ -42,6 +42,9 @@ export const MOCK_CONTENT = {
   bluesky: {
     text: "Shipped the thing I said I'd ship. Writing up what broke along the way next 🦋",
   },
+  discord: {
+    text: "New build is live 🎉 Changelog and download links are in the thread below.",
+  },
   tiktok: {
     text: "the finale of this trend=me 😊 #foryou #foryoupage",
     videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
@@ -112,6 +115,8 @@ export function getMockContent(platform: string) {
       return MOCK_CONTENT.pinterest
     case 'bluesky':
       return MOCK_CONTENT.bluesky
+    case 'discord':
+      return MOCK_CONTENT.discord
     case 'tiktok':
       return MOCK_CONTENT.tiktok
     default:

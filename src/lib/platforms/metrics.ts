@@ -24,6 +24,10 @@ export type MetricsFetcher = (
 
 /**
  * Platforms that support metrics fetching.
+ *
+ * Discord is absent on purpose: Discord counts no views at all, and reading
+ * reactions back off each webhook message was left out of v1, so its posts
+ * carry no metrics rather than zeros.
  */
 export const METRICS_SUPPORTED_PLATFORMS = ['x', 'instagram', 'facebook', 'linkedin', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky'] as const;
 

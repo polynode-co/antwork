@@ -93,7 +93,8 @@
           "youtube": "https://antwork.io/connect/youtube?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
           "tiktok": "https://antwork.io/connect/tiktok?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
           "pinterest": "https://antwork.io/connect/pinterest?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
-          "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A"
+          "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+          "discord": "https://antwork.io/connect/discord?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A"
         },
         "alreadyConnected": [
           "instagram",
@@ -101,6 +102,7 @@
         ],
         "notConnected": [
           "bluesky",
+          "discord",
           "facebook",
           "pinterest",
           "threads",
@@ -111,7 +113,8 @@
         "comingSoon": {},
         "requirements": {
           "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
-          "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
+          "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work.",
+          "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles."
         },
         "workspaceId": "ws-a",
         "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find."
@@ -163,7 +166,8 @@
             "youtube": "https://antwork.io/connect/youtube?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
             "tiktok": "https://antwork.io/connect/tiktok?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
             "pinterest": "https://antwork.io/connect/pinterest?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
-            "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A"
+            "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+            "discord": "https://antwork.io/connect/discord?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A"
           },
           "alreadyConnected": [
             "instagram",
@@ -171,6 +175,7 @@
           ],
           "notConnected": [
             "bluesky",
+            "discord",
             "facebook",
             "pinterest",
             "threads",
@@ -181,7 +186,8 @@
           "comingSoon": {},
           "requirements": {
             "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
-            "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
+            "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work.",
+            "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles."
           },
           "expiresAt": "2026-10-24T10:15:00.000Z",
           "accounts": [
@@ -236,7 +242,8 @@
           "youtube": "https://antwork.io/connect/youtube?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
           "tiktok": "https://antwork.io/connect/tiktok?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
           "pinterest": "https://antwork.io/connect/pinterest?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
-          "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w"
+          "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+          "discord": "https://antwork.io/connect/discord?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w"
         },
         "alreadyConnected": [
           "instagram",
@@ -244,6 +251,7 @@
         ],
         "notConnected": [
           "bluesky",
+          "discord",
           "facebook",
           "pinterest",
           "threads",
@@ -254,7 +262,8 @@
         "comingSoon": {},
         "requirements": {
           "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
-          "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
+          "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work.",
+          "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles."
         },
         "workspaceId": "ws-a",
         "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find."
@@ -306,7 +315,8 @@
             "youtube": "https://antwork.io/connect/youtube?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
             "tiktok": "https://antwork.io/connect/tiktok?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
             "pinterest": "https://antwork.io/connect/pinterest?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
-            "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w"
+            "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+            "discord": "https://antwork.io/connect/discord?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w"
           },
           "alreadyConnected": [
             "instagram",
@@ -314,6 +324,7 @@
           ],
           "notConnected": [
             "bluesky",
+            "discord",
             "facebook",
             "pinterest",
             "threads",
@@ -324,7 +335,8 @@
           "comingSoon": {},
           "requirements": {
             "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
-            "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
+            "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work.",
+            "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles."
           },
           "expiresAt": "2026-10-24T10:15:00.000Z",
           "accounts": [
@@ -379,11 +391,13 @@
           "youtube": "https://antwork.io/connect/youtube?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
           "tiktok": "https://antwork.io/connect/tiktok?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
           "pinterest": "https://antwork.io/connect/pinterest?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
-          "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8"
+          "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+          "discord": "https://antwork.io/connect/discord?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8"
         },
         "alreadyConnected": [],
         "notConnected": [
           "bluesky",
+          "discord",
           "facebook",
           "instagram",
           "linkedin",
@@ -396,7 +410,8 @@
         "comingSoon": {},
         "requirements": {
           "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
-          "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
+          "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work.",
+          "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles."
         },
         "workspaceId": "ws-empty",
         "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find."
@@ -414,11 +429,13 @@
             "youtube": "https://antwork.io/connect/youtube?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
             "tiktok": "https://antwork.io/connect/tiktok?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
             "pinterest": "https://antwork.io/connect/pinterest?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
-            "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8"
+            "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+            "discord": "https://antwork.io/connect/discord?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8"
           },
           "alreadyConnected": [],
           "notConnected": [
             "bluesky",
+            "discord",
             "facebook",
             "instagram",
             "linkedin",
@@ -431,7 +448,8 @@
           "comingSoon": {},
           "requirements": {
             "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
-            "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
+            "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work.",
+            "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles."
           },
           "expiresAt": "2026-10-24T10:15:00.000Z",
           "accounts": []

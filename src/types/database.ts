@@ -140,6 +140,7 @@ export interface Workspace {
       tiktok?: boolean;
       pinterest?: boolean;
       bluesky?: boolean;
+      discord?: boolean;
     };
     // Selected social accounts for posting (account IDs from social_accounts collection)
     selectedSocialAccounts?: {
@@ -152,6 +153,7 @@ export interface Workspace {
       tiktok?: string[];
       pinterest?: string[];
       bluesky?: string[];
+      discord?: string[];
     };
     defaultPostingSchedule?: {
       timezone: string;
@@ -180,7 +182,7 @@ export interface UserTag {
   /** Platform-specific identifier. LinkedIn URN (urn:li:person:xxx or urn:li:organization:xxx), Instagram username, etc. */
   platformId?: string;
   /** Which platform this tag applies to. If omitted, applies to all platforms on the post. */
-  platform?: 'linkedin' | 'instagram' | 'x' | 'facebook' | 'threads' | 'tiktok' | 'youtube' | 'pinterest' | 'bluesky';
+  platform?: 'linkedin' | 'instagram' | 'x' | 'facebook' | 'threads' | 'tiktok' | 'youtube' | 'pinterest' | 'bluesky' | 'discord';
   /** Tag type — mention inserts @name in text, photo_tag tags user in image (Instagram only) */
   type?: 'mention' | 'photo_tag';
   /** Position coordinates for Instagram photo tags (0.0 to 1.0) */
@@ -209,7 +211,7 @@ export interface ScheduledPost {
    * by its Firestore ID. `platform` is derived from the account at write time.
    */
   accountId?: string;
-  platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky';
+  platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord';
   /** Optional opaque grouping ID for related drafts (cross-account variants of one idea). */
   campaignId?: string;
   status: 'draft' | 'scheduled' | 'published' | 'failed';
@@ -267,6 +269,7 @@ export interface ScheduledPost {
     tiktok?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     pinterest?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     bluesky?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    discord?: 'success' | 'failed' | PlatformError | PlatformSuccess;
   };
   // Per-platform engagement metrics (likes, comments, shares, impressions)
   platformMetrics?: {
@@ -279,6 +282,7 @@ export interface ScheduledPost {
     tiktok?: PlatformMetrics;
     pinterest?: PlatformMetrics;
     bluesky?: PlatformMetrics;
+    discord?: PlatformMetrics;
   };
   metricsUpdatedAt?: Date;
   // Soft-delete marker for published posts whose analytics we want to preserve.
@@ -297,6 +301,7 @@ export interface ScheduledPost {
     tiktok?: Date;
     pinterest?: Date;
     bluesky?: Date;
+    discord?: Date;
   };
   // Platform-specific metadata (e.g., Pinterest board IDs per account)
   platformMetadata?: {
@@ -314,7 +319,7 @@ export interface SocialAccount {
   // members are free, so an account a member connects is billed to the owner.
   ownerId: string;
   connectedBy?: string; // User ID of the member who last connected it (absent before teams)
-  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky';
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord';
   accountId: string; // Platform-specific account ID (Page ID for Facebook, Instagram User ID, etc.)
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle
@@ -397,6 +402,13 @@ export interface SocialAccount {
    * self-hosted PDS works. `accountId` is the DID, `accountHandle` the handle.
    */
   pdsUrl?: string;
+  /**
+   * Discord only: the channel and server the webhook posts into, read from
+   * the webhook at connect and used to build message links. `accountId` is the
+   * webhook id and `accessToken` its token (the secret half of the URL).
+   */
+  discordChannelId?: string;
+  discordGuildId?: string;
   // The voice-profile fields (voiceAnalysis, voiceProfileStatus,
   // voicePostCount, lastVoiceSyncAt, voiceGenerationStartedAt) were dropped
   // from this type when the extraction pipeline was removed. The data is left

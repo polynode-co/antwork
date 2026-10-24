@@ -19,7 +19,8 @@ export type Platform =
   | 'youtube' 
   | 'tiktok' 
   | 'pinterest'
-  | 'bluesky';
+  | 'bluesky'
+  | 'discord';
 
 /**
  * Maximum character limits for text content per platform.

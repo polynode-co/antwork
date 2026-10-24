@@ -60,11 +60,13 @@ describe('social connect outcomes', () => {
   // Bluesky has no provider screen to come back from: its "callback" is our own
   // app-password form's submit, which answers JSON codes and counts each one
   // through `captureSocialConnectFailed` (see the test below it).
-  const OAUTH_PLATFORMS = PLATFORMS.filter((p) => p !== 'bluesky')
+  // Discord's is the same shape: our own webhook-URL form.
+  const FORM_PLATFORMS = ['bluesky', 'discord']
+  const OAUTH_PLATFORMS = PLATFORMS.filter((p) => !FORM_PLATFORMS.includes(p))
 
-  it('bluesky counts every refusal it answers', () => {
-    const source = callback('bluesky')
-    expect(source).toContain("captureSocialConnectFailed({ userId, workspaceId, platform: 'bluesky', reason: code })")
+  it.each(FORM_PLATFORMS)('%s counts every refusal it answers', (platform) => {
+    const source = callback(platform)
+    expect(source).toContain(`captureSocialConnectFailed({ userId, workspaceId, platform: '${platform}', reason: code })`)
     // Every refusal after the state is verified goes through `fail`, which counts it.
     const afterState = source.slice(source.indexOf('const fail = async'))
     expect(afterState).not.toMatch(/return refuse\('(?!connection_failed)/)
