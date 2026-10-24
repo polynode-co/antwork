@@ -27,6 +27,8 @@ export const KEY_METRIC_RANKING: Record<string, readonly KeyMetric[]> = {
   threads: ['engagement', 'impressions'],
   // No views or impressions exist on Bluesky; likes, replies and reposts are all there is.
   bluesky: ['engagement'],
+  // Mastodon has no views either: favourites, replies and boosts.
+  mastodon: ['engagement'],
 }
 
 /** A ranking needs something to compare against, the same floor as the agent's. */

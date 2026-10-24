@@ -39,7 +39,7 @@ const PICKERS = ['linkedin', 'facebook', 'youtube'].map(
 
 describe('reconnect gate coverage', () => {
   it('finds every callback that writes an account', () => {
-    expect(CALLBACKS.length).toBe(10)
+    expect(CALLBACKS.length).toBe(11)
   })
 
   it.each(CALLBACKS.map(([p, s]) => [p, s]))(

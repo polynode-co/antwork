@@ -230,6 +230,11 @@ export function parsePlatformError(
   else if (platform === 'discord' && (statusCode === 413 || lowerError.includes('[40005]') || lowerError.includes('request entity too large'))) {
     actionableAdvice = 'Discord refused these attachments as too large. Keep each file under 10 MB, or attach fewer files.';
   }
+  // A file over the server's own limit (each Mastodon server sets its own):
+  // 413 from the web server, or 422 "File file size must be less than …".
+  else if (platform === 'mastodon' && (statusCode === 413 || (statusCode === 422 && lowerError.includes('file size')))) {
+    actionableAdvice = 'Your Mastodon server refused this media file as too large. Use a smaller image or a shorter video.';
+  }
   // Rate limiting (429) - check before authentication errors
   else if (statusCode === 429 || lowerError.includes('rate limit')) {
     actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;

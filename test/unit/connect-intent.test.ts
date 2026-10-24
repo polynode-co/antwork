@@ -4,7 +4,8 @@ import { welcomeEn, welcomeEs } from '@/lib/emails/lifecycle/welcome'
 describe('connect intent', () => {
   it('accepts only platforms that have a connect route', () => {
     for (const p of CONNECT_PLATFORMS) expect(parseConnectIntent(p)).toBe(p)
-    expect(parseConnectIntent('mastodon')).toBeNull()
+    expect(parseConnectIntent('mastodon')).toBe('mastodon')
+    expect(parseConnectIntent('reddit')).toBeNull()
     expect(parseConnectIntent('../admin')).toBeNull()
     expect(parseConnectIntent(null)).toBeNull()
   })

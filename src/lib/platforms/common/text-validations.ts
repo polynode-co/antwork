@@ -20,7 +20,8 @@ export type Platform =
   | 'tiktok' 
   | 'pinterest'
   | 'bluesky'
-  | 'discord';
+  | 'discord'
+  | 'mastodon';
 
 /**
  * Maximum character limits for text content per platform.
@@ -98,10 +99,16 @@ export interface TextValidationResult {
  */
 export function validateTextForPlatform(
   platform: Platform,
-  text: string | null | undefined
+  text: string | null | undefined,
+  /**
+   * The account's own limit, where the platform lets each server set one
+   * (Mastodon's `max_characters`, stored on the account at connect). Only the
+   * publisher passes it; drafts are held to the static limit.
+   */
+  accountLimit?: number
 ): TextValidationResult {
   const textToValidate = text?.trim() || '';
-  const maxLength = PLATFORM_TEXT_LIMITS[platform];
+  const maxLength = accountLimit && accountLimit > 0 ? accountLimit : PLATFORM_TEXT_LIMITS[platform];
   // Weighted for X, plain code points everywhere else — see weighted-count.ts.
   // Routing it through here means the compose bar, posts/create, posts/update
   // and the publishers all get the right number without changing a call site.
@@ -159,9 +166,10 @@ export function getPlatformTextLimit(platform: Platform): number {
  */
 export function assertTextValidForPlatform(
   platform: Platform,
-  text: string | null | undefined
+  text: string | null | undefined,
+  accountLimit?: number
 ): void {
-  const validation = validateTextForPlatform(platform, text);
+  const validation = validateTextForPlatform(platform, text, accountLimit);
   if (!validation.valid) {
     throw new Error(validation.error || `Text exceeds ${platform} character limit`);
   }

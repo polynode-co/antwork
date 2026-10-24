@@ -158,6 +158,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Mastodon OAuth clients, one per server (`platforms/mastodon/oauth.ts`)
+    match /mastodon_apps/{host} {
+      // Server-only, both ways. Each holds Antwork's client secret on one
+      // Mastodon server; the catch-all below would deny it too, written out
+      // so the next rule added here finds an explicit "no".
+      allow read, write: if false;
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

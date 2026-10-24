@@ -80,6 +80,13 @@ export function constructPlatformUrl(
       // https://discord.com/channels/{guild}/{channel}/{message}, from the ids
       // the connect route read off the webhook.
       return messageUrl(account.discordGuildId, account.discordChannelId, postId) ?? undefined;
+    case 'mastodon': {
+      // https://{server}/@{name}/{statusId}. The publisher stores the status's
+      // own `url`; this is the fallback for a post that has only its id.
+      if (!account.instanceUrl) return undefined;
+      const name = (account.accountHandle || '').replace(/^@/, '').split('@')[0];
+      return name ? `${account.instanceUrl}/@${name}/${postId}` : undefined;
+    }
     
     default:
       return undefined;

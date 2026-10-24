@@ -151,15 +151,46 @@ function emojiClusterLength(cps: number[], i: number): number {
 const GRAPHEME_COUNTED = new Set<string>(rules.graphemeCounted as string[]);
 
 /**
- * Whether `platform` counts by something other than characters: weight (X)
- * or graphemes (Bluesky).
+ * Platforms that count graphemes but bill every link at a flat length:
+ * Mastodon's 500 (`StatusLengthValidator`). Mastodon also counts a remote
+ * mention, `@name@server.social`, as just `@name`.
+ *
+ * Only scheme-qualified links get the flat rate there (its extractor runs
+ * with `extract_url_without_protocol: false`), so a bare `antwork.io` is
+ * counted letter by letter. Trailing punctuation is left out of the link and
+ * counted, which can only over-count by a character, never let a post through
+ * the server refuses.
+ */
+const GRAPHEME_URL_LENGTH = rules.graphemeUrlLength as Record<string, number>;
+const SCHEMED_URL = /https?:\/\/[^\s<>"']+/gi;
+const TRAILING_PUNCTUATION = /[.,:;!?)\]}'"]+$/;
+const REMOTE_MENTION = /(?<![=/\w])@([a-z0-9_]+(?:[a-z0-9_.-]+[a-z0-9_]+)?)@[\w.-]+\w/gi;
+
+/** `text` as Mastodon measures it: each link as `urlLength` x's, remote mentions without their server. */
+function mastodonCountable(text: string, urlLength: number): string {
+  const placeholder = 'x'.repeat(urlLength);
+  return text
+    .replace(SCHEMED_URL, (url) => {
+      const tail = url.match(TRAILING_PUNCTUATION)?.[0] ?? '';
+      return placeholder + tail;
+    })
+    .replace(REMOTE_MENTION, '@$1');
+}
+
+/**
+ * Whether `platform` counts by something other than characters: weight (X),
+ * graphemes (Bluesky) or graphemes with flat-rate links (Mastodon).
  *
  * For these a plain `.length` is not a bound in either direction — a long URL
  * costs 23 on X, a family emoji is eleven UTF-16 units and one grapheme on
  * Bluesky — so nothing should hard-cap their text by `.length`.
  */
 export function hasWeightedCount(platform: string): boolean {
-  return Object.prototype.hasOwnProperty.call(CONFIG, platform) || GRAPHEME_COUNTED.has(platform);
+  return (
+    Object.prototype.hasOwnProperty.call(CONFIG, platform) ||
+    GRAPHEME_COUNTED.has(platform) ||
+    Object.prototype.hasOwnProperty.call(GRAPHEME_URL_LENGTH, platform)
+  );
 }
 
 const COMBINING_MARK = /\p{M}/u;
@@ -205,7 +236,8 @@ export function graphemeLength(text: string | null | undefined): number {
 /**
  * Weighted length of `text` for `platform`.
  *
- * Bluesky counts graphemes (`graphemeLength`). Platforms without either config
+ * Bluesky counts graphemes (`graphemeLength`); Mastodon graphemes with every
+ * link at 23 (`mastodonCountable`). Platforms without any of these configs
  * count code points, which is what every caller assumed all along — so this is
  * safe to use everywhere, not just for X.
  * Note it counts CODE POINTS, not UTF-16 units, so an astral character outside
@@ -217,6 +249,11 @@ export function weightedLength(platform: string, text: string | null | undefined
 
   if (GRAPHEME_COUNTED.has(platform)) {
     return graphemeLength(source);
+  }
+
+  const urlLength = GRAPHEME_URL_LENGTH[platform];
+  if (urlLength !== undefined) {
+    return graphemeLength(mastodonCountable(source, urlLength));
   }
 
   if (!config) {

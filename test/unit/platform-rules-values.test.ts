@@ -189,6 +189,7 @@ describe('text limits', () => {
       pinterest: 800, // the pin DESCRIPTION cap; the title cap is 100
       bluesky: 300, // GRAPHEMES, not characters; see bluesky-grapheme-count.test.ts
       discord: 2000, // message `content`; discord.com/developers/docs/resources/webhook#execute-webhook
+      mastodon: 500, // the default; each server sets its own (mastodon-count.test.ts)
     })
   })
 })

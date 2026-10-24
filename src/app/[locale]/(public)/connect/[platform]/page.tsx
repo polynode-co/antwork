@@ -16,7 +16,7 @@ import {
 } from '@/components/socials/instagram-account-check';
 import { Link } from '@/i18n/routing';
 
-const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord']);
+const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon']);
 
 /**
  * Where a connect link from an AI assistant lands before the platform's login.

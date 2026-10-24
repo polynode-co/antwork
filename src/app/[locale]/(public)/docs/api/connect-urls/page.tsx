@@ -48,7 +48,7 @@ export default async function ConnectUrlsPage({ params }: { params: Promise<{ lo
     "...": "one per platform"
   },
   "alreadyConnected": ["linkedin"],
-  "notConnected": ["bluesky", "facebook", "instagram", "pinterest", "threads", "tiktok", "x", "youtube"],
+  "notConnected": ["bluesky", "facebook", "instagram", "mastodon", "pinterest", "threads", "tiktok", "x", "youtube"],
   "requirements": { "instagram": "Instagram connects only a Professional account ..." },
   "expiresAt": "2026-10-22T10:15:00.000Z"
 }`}</Pre>

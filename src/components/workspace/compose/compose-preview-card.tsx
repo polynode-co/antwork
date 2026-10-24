@@ -19,6 +19,7 @@ import {
   Plus,
   Repeat2,
   Send,
+  Star,
   ThumbsUp,
   Upload,
 } from 'lucide-react'
@@ -117,8 +118,8 @@ function PreviewMedia({ url, className, showPlay }: { url: string; className?: s
  *
  * The platforms cut by lines on the reader's screen, not by a published
  * character count, so these are approximations of a phone feed. They exist so
- * the author can see whether the hook lands before the cut; X, Threads and
- * Bluesky (and Discord) show the whole post and have none.
+ * the author can see whether the hook lands before the cut; X, Threads,
+ * Bluesky, Mastodon and Discord show the whole post and have none.
  */
 const FOLD_AT: Partial<Record<string, number>> = {
   instagram: 125,
@@ -480,6 +481,38 @@ function DiscordCard({ account, name, text, media, t }: CardProps) {
   )
 }
 
+function MastodonCard({ account, name, handle, text, media, t }: CardProps) {
+  return (
+    <div className="flex gap-2.5 bg-white px-3.5 pt-3 pb-1.5 text-[#282C37]">
+      <PreviewAvatar account={account} size={40} />
+      <div className="flex flex-col flex-1 min-w-0 gap-1.5">
+        <div className="flex items-center gap-1 min-w-0 font-sans text-[13.5px]">
+          <span className="truncate font-semibold">{name}</span>
+          <span className="truncate text-[#606984]">
+            {[handle ? `@${handle.replace(/^@/, '')}` : null, t('previewNow')].filter(Boolean).join(' · ')}
+          </span>
+          <Globe className="w-3.5 h-3.5 ml-auto shrink-0 text-[#606984]" aria-hidden />
+        </div>
+        {text ? (
+          <p className="whitespace-pre-wrap break-words font-sans text-[13.5px] leading-[19px]">{text}</p>
+        ) : (
+          <EmptyText t={t} className="font-sans text-[13.5px]" />
+        )}
+        {media.length > 0 && (
+          <div className="rounded-[8px] overflow-hidden">
+            <MediaGrid media={media} single="aspect-video" gap="gap-1" />
+          </div>
+        )}
+        <div className="flex items-center justify-between max-w-[260px] py-1.5 text-[#606984]" aria-hidden>
+          {[MessageCircle, Repeat2, Star, Bookmark, Ellipsis].map((Icon, i) => (
+            <Icon key={i} className="w-4 h-4" />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function TikTokCard({ account, name, handle, text, media, t }: CardProps) {
   return (
     // 9:16 is the frame the video fills. Without one there is nothing to fill
@@ -759,6 +792,9 @@ export function ComposePreviewCard({
       break
     case 'discord':
       card = <DiscordCard {...props} />
+      break
+    case 'mastodon':
+      card = <MastodonCard {...props} />
       break
     default:
       card = <LinkedInCard {...props} />

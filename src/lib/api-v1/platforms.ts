@@ -23,7 +23,12 @@ const DERIVED_TITLE_LIMITS = rules.derivedTitleLimits as Record<string, number>;
 const DAILY_CAPS = rules.dailyPostCaps as Record<'free' | 'paid', Record<string, number>>;
 const MENTIONS = rules.mentions as Record<string, { links: string; maxPerPost?: number }>;
 const GRAPHEME_COUNTED = rules.graphemeCounted as string[];
-const WEIGHTED = Object.keys(rules.textCounting as Record<string, unknown>);
+// Mastodon is graphemes with every link at 23: a link's flat cost is what
+// `weighted` tells a caller to account for.
+const WEIGHTED = [
+  ...Object.keys(rules.textCounting as Record<string, unknown>),
+  ...Object.keys(rules.graphemeUrlLength as Record<string, unknown>),
+];
 
 export interface PublicPlatformMedia {
   extensions: string[];
@@ -41,7 +46,7 @@ export interface PublicPlatform {
   text: {
     limit: number | null;
     required: boolean;
-    /** `weighted`: X's count (a link is 23, most emoji 2). `graphemes`: what a person sees as one character. */
+    /** `weighted`: a link is 23 (X: most emoji 2 as well; Mastodon: graphemes otherwise). `graphemes`: what a person sees as one character. */
     counting: 'weighted' | 'graphemes' | 'characters';
   };
   media: {
