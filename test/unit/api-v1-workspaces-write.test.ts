@@ -233,10 +233,10 @@ describe('validateIdentity matches MCP update_workspace', () => {
 
 describe('GET /api/v1/workspaces/{id}/connect-urls', () => {
   it('returns a link per platform carrying a token that verifies as this owner on this workspace', async () => {
-    queryRows.social_accounts = [
-      { id: 'a1', data: { workspaceId: 'ws-1', platform: 'linkedin' } },
-      { id: 'a2', data: { workspaceId: 'ws-1', platform: 'x', isActive: false } },
-    ]
+    // The active accounts (the shared builder's `isActive == true` query; this
+    // mock answers it as given). Which accounts count is held in
+    // internal-connect-urls.test.ts.
+    queryRows.social_accounts = [{ id: 'a1', data: { workspaceId: 'ws-1', platform: 'linkedin', isActive: true } }]
     const { status, body } = await json(await connect('ws-1'))
     expect(status).toBe(200)
     expect(Object.keys(body.urls).sort()).toEqual(

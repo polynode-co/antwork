@@ -416,6 +416,18 @@ def set_default_workspace(
     return _call(url, {"workspaceId": workspace_id, "onlyIfUnset": only_if_unset}, timeout=10)
 
 
+def connect_urls(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
+    """MCP `get_connection_urls`' links, built by Next.js.
+
+    `buildConnectLinks` in `src/lib/connections/connect-links.ts`, the builder
+    `GET /api/v1/workspaces/{id}/connect-urls` answers from: `{urls,
+    alreadyConnected, notConnected, comingSoon, requirements, expiresAt,
+    accounts}`, the links signed for *actor_id*, the accounts unsigned.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/connect-urls"
+    return _call(url, {"actorId": actor_id}, timeout=20)
+
+
 def social_accounts(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
     """MCP `list_social_accounts`' reads, by Next.js: `{accounts, followers}`.
 

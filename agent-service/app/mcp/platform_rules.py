@@ -81,14 +81,6 @@ PLATFORM_CHAR_LIMITS: dict[str, int] = dict(_RULES["textLimits"])
 VALID_PLATFORMS: frozenset[str] = frozenset(PLATFORM_MEDIA_RULES)
 
 
-#: What a platform's account has to be before its connect can succeed, as a
-#: fact per platform. Instagram only: Business Login for Instagram refuses a
-#: personal account on Instagram's own screen, so the user never comes back to
-#: our callback to hear why. `get_connection_urls` returns these beside the
-#: links so the model can say it before the user clicks.
-CONNECT_REQUIREMENTS: dict[str, str] = dict(_RULES.get("connectRequirements", {}))
-
-
 def _media_word(requires: str) -> str:
     return "a video" if requires == "video" else "an image or video"
 
