@@ -121,6 +121,10 @@ export const EVENTS = {
   AI_FIRST_PROMPT_COPIED: 'ai_first_prompt_copied',
   // A new account was held at its first workspace by the signup gate (`lib/signup-gate.ts`). `reason`: disposable_email | ip_velocity.
   SIGNUP_HELD: 'signup_held',
+  // A heads-up to Iker (new signup, held signup, deletion request,
+  // testimonial). The PostHog workflow "Admin notices" emails it; see
+  // `src/lib/admin-notice.ts`. Captured person-less, on one fixed id.
+  ADMIN_NOTICE: 'admin_notice',
   // The intent half of the pair below, emitted by the connect route just before
   // it hands the user to the provider's consent screen.
   //

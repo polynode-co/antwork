@@ -76,7 +76,8 @@ describe('every lifecycle email', () => {
     '%s carries the brand shell',
     (_key, email) => {
       expect(email.html).toContain('https://antwork.io/icon-192.png')
-      expect(email.html).toContain('https://antwork.io/iker-avatar.png')
+      // The signature, except on the heads-ups addressed to Iker himself.
+      if (email.key !== 'admin-notice') expect(email.html).toContain('https://antwork.io/iker-avatar.png')
     }
   )
 

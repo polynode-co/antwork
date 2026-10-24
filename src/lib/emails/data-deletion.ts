@@ -1,8 +1,9 @@
 /**
- * The three data-deletion emails: the verification we send the requester, the
- * confirmation once it is done, and the notification to ourselves.
+ * The two data-deletion emails to the requester: the verification, and the
+ * confirmation once it is done. The notification to ourselves is an admin
+ * notice now (`src/lib/admin-notice.ts`).
  *
- * All three were hand-rolled HTML inside `email-service.ts` — a green heading
+ * They, and the admin notification, were hand-rolled HTML inside `email-service.ts` — a green heading
  * here, a red one there, an amber warning box, a `#FFC700` button in a gold the
  * product no longer uses. They are also the emails a platform reviewer reads
  * when auditing our data-deletion flow, so they are worth looking deliberate.
@@ -15,7 +16,6 @@
 
 import {
   emailButton,
-  emailCode,
   emailHeading,
   emailMetaRow,
   emailNotice,
@@ -29,7 +29,7 @@ import {
 import { surfaceColors } from '@/lib/colors';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
 
-const { ink, inkSoft, inkMuted } = surfaceColors;
+const { ink, inkSoft } = surfaceColors;
 
 const SANS =
   "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -136,74 +136,3 @@ export function renderDataDeletionConfirmation(data: DeletionConfirmationInput):
   });
 }
 
-export interface DeletionNotificationInput {
-  requestorEmail: string;
-  userId: string | null;
-  confirmationCode: string;
-  accounts: Array<{
-    platform: string;
-    accountName: string;
-    accountHandle: string;
-    appScopedUserId?: string;
-    accountId: string;
-  }>;
-}
-
-/**
- * Our own copy. Internal, but HTML: it carries a table of accounts that is
- * unreadable as a paragraph, and it is the email we work from when processing a
- * request by hand.
- */
-export function renderDataDeletionNotification(data: DeletionNotificationInput): string {
-  const accounts = data.accounts
-    .map((account) => {
-      const appScopedId = account.appScopedUserId
-        ? emailMetaRow('App-scoped user ID', escapeHtml(account.appScopedUserId))
-        : '';
-      return emailPanel(
-        [
-          `<p style="margin:0 0 10px;font-family:${SANS};font-size:13px;font-weight:600;color:${ink};">${escapeHtml(getPlatformDisplayName(account.platform))}</p>`,
-          emailMetaRow(
-            'Account',
-            `${escapeHtml(account.accountName)} (@${escapeHtml(account.accountHandle)})`,
-          ),
-          emailMetaRow('Account ID', escapeHtml(account.accountId)),
-          appScopedId,
-        ].join(''),
-      );
-    })
-    .join('');
-
-  const body = [
-    emailHeading('Data deletion request'),
-    emailText('A user has requested deletion of their social media account data.'),
-    emailPanel(
-      [
-        emailMetaRow('Requestor', escapeHtml(data.requestorEmail)),
-        data.userId ? emailMetaRow('User ID', escapeHtml(data.userId)) : '',
-        emailMetaRow('Confirmation code', escapeHtml(data.confirmationCode)),
-        emailMetaRow('Accounts to delete', String(data.accounts.length)),
-      ].join(''),
-      { label: 'Request' },
-    ),
-    `<div style="margin:0 0 12px;font-family:${SANS};font-size:13px;font-weight:600;color:${ink};">Connected accounts</div>`,
-    accounts,
-    emailNotice(
-      '<strong style="color:' +
-        ink +
-        ';font-weight:600;">Action required.</strong> Deletion is not automatic — review and process this request by hand.',
-      { tone: 'danger' },
-    ),
-    emailCode(`node scripts/process-deletion-request.js ${escapeHtml(data.confirmationCode)}`),
-    emailText(
-      `Or POST to the processing route with an <code style="font-family:ui-monospace,monospace;">x-admin-token</code> header.`,
-      { last: true },
-    ),
-    `<p style="margin:24px 0 0;font-family:${SANS};font-size:12px;color:${inkMuted};">Automated notification from Antwork's data deletion system.</p>`,
-  ].join('\n');
-
-  return emailShell({
-    preheader: `${data.requestorEmail} — ${data.accounts.length} account(s) to delete.`,
-    body,
-  });
-}

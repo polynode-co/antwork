@@ -4,7 +4,7 @@ import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
 import { log } from '@/lib/log'
-import { EmailService } from '@/services/email-service'
+import { sendAdminNotice } from '@/lib/admin-notice'
 
 /**
  * The signup gate: decides whether a brand-new account may get its first
@@ -120,11 +120,20 @@ export async function checkNewSignup(userId: string, ip: string | null, now = Da
   await checkRef.set({ status: 'held', reason, at: Timestamp.fromMillis(now), ...(ipHash ? { ipHash } : {}) })
   // A product event, not an `$exception`: the gate did its job.
   await captureServer(userId, EVENTS.SIGNUP_HELD, { reason, path: ip ? 'web' : 'mcp' })
-  await EmailService.sendSignupHeldNotification({
-    userId,
-    email: authUser.email ?? null,
-    displayName: authUser.displayName ?? null,
-    reason,
+  await sendAdminNotice({
+    kind: 'signup_held',
+    subject: `⏸️ Signup held - ${authUser.email ?? userId}`,
+    lines: [
+      ['Reason', reason],
+      ['Email', authUser.email],
+      ['Name', authUser.displayName],
+      ['User ID', userId],
+    ],
+    body: [
+      'The signup gate held a new account at its first workspace. It has no workspace, so it cannot connect accounts or post.',
+      `To release it, set status to "passed" on Firestore signup_checks/${userId}; their next visit creates the workspace.`,
+      'To block it, disable the user in Firebase Auth.',
+    ].join('\n'),
   })
   log.info('signup held', { event: 'signup_held', reason })
   return { held: true, reason }
