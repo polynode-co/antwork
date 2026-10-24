@@ -5870,7 +5870,7 @@
             },
             {
               "question": "¿Puede Antwork medir esto por mí?",
-              "answer": "Sí. Antwork registra la interacción de cada publicación que publica en las doce redes y reporta la tasa a lo largo del tiempo allí donde la red comparte impresiones (Bluesky y Mastodon no comparten ninguna), así que lees una tendencia en lugar de recalcular publicación a publicación."
+              "answer": "Sí. Antwork registra la interacción de cada publicación que publica en una red que la reporta (todas salvo Discord y Telegram) y reporta la tasa a lo largo del tiempo allí donde la red comparte impresiones (Bluesky y Mastodon no comparten ninguna), así que lees una tendencia en lugar de recalcular publicación a publicación."
             }
           ]
         }
@@ -5878,7 +5878,7 @@
       "cta": {
         "bottom": {
           "title": "Deja de recalcularlo a mano.",
-          "description": "Antwork mide la interacción de cada publicación que publica, en las doce redes, y reporta la tasa como tendencia allí donde la red comparte impresiones. Dos cuentas gratis, sin tarjeta.",
+          "description": "Antwork mide la interacción de cada publicación que publica en una red que la reporta, y reporta la tasa como tendencia allí donde la red comparte impresiones. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
