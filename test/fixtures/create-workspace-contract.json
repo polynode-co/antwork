@@ -1,25 +1,5 @@
 {
-  "_comment": "MCP create_workspace against createWorkspaceForUser (src/lib/workspace-provisioning.ts) behind the internal user/[userId]/workspace route. `quota` is each user's workspace allowance (getWorkspaceQuota). `request` is the body the tool sends. `expected` (the tool's answer) was recorded on 2026-10-24 through the old Python checks (name, then the quota pre-check, then the create), before they were deleted; `route` is the route's answer to `request`, written by test/unit/internal-create-workspace.test.ts with CREATE_WORKSPACE_CONTRACT_WRITE=1. The pytest requires the tool fed `route` to answer `expected`.",
-  "quota": {
-    "u1": {
-      "plan": "pro",
-      "used": 0,
-      "limit": null,
-      "remaining": null
-    },
-    "u2": {
-      "plan": "free",
-      "used": 1,
-      "limit": 1,
-      "remaining": 0
-    },
-    "u4": {
-      "plan": "free",
-      "used": 1,
-      "limit": 2,
-      "remaining": 1
-    }
-  },
+  "_comment": "MCP create_workspace against createWorkspaceForUser (src/lib/workspace-provisioning.ts) behind the internal user/[userId]/workspace route. `request` is the body the tool sends. `expected` (the tool's answer) was recorded on 2026-10-24 through the old Python name checks, before they were deleted; `route` is the route's answer to `request`, written by test/unit/internal-create-workspace.test.ts with CREATE_WORKSPACE_CONTRACT_WRITE=1. The pytest requires the tool fed `route` to answer `expected`.",
   "cases": [
     {
       "name": "creates a named workspace",
@@ -34,6 +14,13 @@
         "success": true,
         "workspaceId": "ws-new",
         "name": "Second brand"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "workspaceId": "ws-new",
+          "name": "Second brand"
+        }
       }
     },
     {
@@ -49,6 +36,13 @@
         "success": true,
         "workspaceId": "ws-new",
         "name": "Padded"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "workspaceId": "ws-new",
+          "name": "Padded"
+        }
       }
     },
     {
@@ -62,6 +56,13 @@
       },
       "expected": {
         "error": "Workspace name is required."
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "name_required",
+          "message": "A workspace name is required"
+        }
       }
     },
     {
@@ -75,6 +76,13 @@
       },
       "expected": {
         "error": "Workspace name is required."
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "name_required",
+          "message": "A workspace name is required"
+        }
       }
     },
     {
@@ -90,6 +98,13 @@
         "success": true,
         "workspaceId": "ws-new",
         "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "workspaceId": "ws-new",
+          "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
       }
     },
     {
@@ -103,38 +118,13 @@
       },
       "expected": {
         "error": "Workspace name must be 60 characters or fewer."
-      }
-    },
-    {
-      "name": "a capped plan at its allowance is refused",
-      "userId": "u2",
-      "args": {
-        "name": "Another"
       },
-      "request": {
-        "name": "Another"
-      },
-      "expected": {
-        "error": "workspace_limit_reached",
-        "message": "The free plan includes 1 workspace, and 1 is in use. Tell the user they need to upgrade to run a second brand or client space.",
-        "used": 1,
-        "limit": 1,
-        "upgradeUrl": "https://antwork.io/pricing?ref=mcp_quota"
-      }
-    },
-    {
-      "name": "a capped plan with room creates",
-      "userId": "u4",
-      "args": {
-        "name": "Room left"
-      },
-      "request": {
-        "name": "Room left"
-      },
-      "expected": {
-        "success": true,
-        "workspaceId": "ws-new",
-        "name": "Room left"
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "workspace_name_too_long",
+          "message": "Workspace name must be 60 characters or fewer"
+        }
       }
     }
   ]

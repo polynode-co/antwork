@@ -20,6 +20,10 @@ import { workspaceNameTooLong } from '@/lib/workspace-name-limit';
  *
  * `provision: true` is the idempotent first-workspace path — an account that
  * already owns one gets that one back, `adopted: true`.
+ *
+ * A named create is refused with a machine code the tool words for the model
+ * (`InternalRefusal` on the agent side), never a bare error it would retry:
+ * 400 `name_required` / `workspace_name_too_long`, 403 `account_under_review`.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ userId: string }> }) {
   const params = await props.params;
@@ -36,11 +40,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
     const name = typeof body.name === 'string' && body.name.trim() ? body.name.trim() : null;
     provision = body.provision === true;
     if (!name && !provision) {
-      return NextResponse.json({ error: 'A workspace name is required' }, { status: 400 });
+      return NextResponse.json({ error: 'name_required', message: 'A workspace name is required' }, { status: 400 });
     }
     const tooLong = workspaceNameTooLong(name);
     if (tooLong) {
-      return NextResponse.json(tooLong, { status: 400 });
+      return NextResponse.json({ error: tooLong.code, message: tooLong.error }, { status: 400 });
     }
 
     const result = await createWorkspaceForUser({
@@ -60,7 +64,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
     if (isSignupHeldError(error)) {
       return provision
         ? NextResponse.json({ held: true, workspaceId: null, adopted: false })
-        : NextResponse.json({ error: 'Account is being reviewed', code: 'SIGNUP_HELD' }, { status: 403 });
+        : NextResponse.json(
+            {
+              error: 'account_under_review',
+              message: 'This account is being reviewed and cannot create a workspace yet.',
+            },
+            { status: 403 }
+          );
     }
     return serverErrorResponse(error, 'api.internal.workspace_create', {
       distinctId: params.userId,

@@ -124,14 +124,6 @@ def env(monkeypatch):
     monkeypatch.setattr(server, "ensure_firebase_token", _sign)
     monkeypatch.setattr(connect_token, "mint_connect_token", lambda uid, wid, *a, **k: f"tok-{uid}-{wid}")
 
-    def quota(user_id):
-        q = FIXTURE["quota"].get(user_id)
-        if q is None:
-            raise nextjs_client.InternalServerError("quota unavailable", 500)
-        return copy.deepcopy(q)
-
-    monkeypatch.setattr(nextjs_client, "get_post_quota", quota)
-
     async def stamp(payload, _wid, **_kwargs):
         return payload
 

@@ -117,17 +117,6 @@ def notify_signup(user_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     return _call(url, payload, timeout=10)
 
 
-def get_post_quota(user_id: str) -> dict[str, Any]:
-    """Read a user's post-quota position from Next.js.
-
-    Served by the app rather than computed here on purpose: the limits and the
-    counting rule live in one place, and a number shown to the user that can
-    drift from the number the enforcement uses is worse than no number.
-    """
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/user/{user_id}/quota"
-    return _call(url, {})
-
-
 def publish_post(
     workspace_id: str, post_id: str, tiktok_settings: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -286,9 +275,9 @@ def create_workspace(
 ) -> dict[str, Any]:
     """Ask Next.js to create a workspace for a user.
 
-    Served by the app rather than written here for the same reason as
-    `get_post_quota`: a workspace document has one shape, and it is the one the
-    browser writes. The Python copy of this write is gone.
+    Served by the app rather than written here: a workspace document has one
+    shape, and `createWorkspaceForUser` owns it, with the name rules, the
+    plan's workspace allowance and the signup gate. The Python copy of this write is gone.
 
     *provision* is the idempotent first-workspace path — an account that already
     owns one gets it back with ``adopted: true`` instead of a second — and takes

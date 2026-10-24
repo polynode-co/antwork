@@ -56,7 +56,9 @@ describe('workspace name limit', () => {
   ])('the %s route refuses 61 characters before creating anything', async (_name, call) => {
     const res = await call({ name: 'a'.repeat(61) })
     expect(res.status).toBe(400)
-    expect((await res.json()).code).toBe('workspace_name_too_long')
+    // The browser's body carries `code`; the agent's route answers a machine code in `error`.
+    const body = await res.json()
+    expect(body.code ?? body.error).toBe('workspace_name_too_long')
     expect(createWorkspaceForUser).not.toHaveBeenCalled()
   })
 
