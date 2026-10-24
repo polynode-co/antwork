@@ -528,6 +528,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           {[
             { href: '/automate', label: t.linkIndex },
             { href: '/socials', label: t.linkSocials },
+            // The three assistants that answer in WhatsApp link to the page
+            // that compares them.
+            ...(client === 'muse' || client === 'openclaw' || client === 'hermes'
+              ? [{ href: '/automate/whatsapp', label: t.linkWhatsApp }]
+              : []),
             { href: '/docs/mcp', label: t.linkClientDocs },
             { href: '/docs/skills', label: t.linkSkills },
           ].map((lnk) => (
@@ -859,6 +864,7 @@ const LABELS = {
               : 'A config snippet',
     linkIndex: 'All AI apps',
     linkSocials: 'All platforms',
+    linkWhatsApp: 'Post from WhatsApp',
     linkClientDocs: 'MCP server reference',
     linkSkills: 'Open-source agent skills',
     ctaTitle: (c: string) => `All your social media, from ${c}.`,
@@ -1049,6 +1055,7 @@ const LABELS = {
               : 'Un fragmento de configuración',
     linkIndex: 'Todas las apps de IA',
     linkSocials: 'Todas las plataformas',
+    linkWhatsApp: 'Publica desde WhatsApp',
     linkClientDocs: 'Referencia del servidor MCP',
     linkSkills: 'Skills de agente de código abierto',
     ctaTitle: (c: string) => `Todas tus redes sociales, desde ${c}.`,
