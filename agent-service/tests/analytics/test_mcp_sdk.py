@@ -366,6 +366,7 @@ class TestInstallSource:
     def test_unknown_values_collapse_to_other(self):
         assert mcp_sdk.install_source(b"Antwork-Skills ") == "antwork-skills"
         assert mcp_sdk.install_source("something-else") == "other"
+        assert mcp_sdk.install_source(b"cursor-plugin") == "cursor-plugin"
         assert mcp_sdk.install_source(b"") is None
         assert mcp_sdk.install_source(None) is None
 
