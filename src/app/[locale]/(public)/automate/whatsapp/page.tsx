@@ -1,7 +1,7 @@
 import React from 'react'
 import { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
-import { ArrowRight, Check, LayoutGrid, MessageCircle, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, LayoutGrid, MessageCircle, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import { generatePageMetadata, breadcrumbStructuredData, faqStructuredData, siteConfig } from '@/lib/seo'
@@ -23,9 +23,10 @@ export const revalidate = 3600
  * `/automate/whatsapp` — Antwork from a WhatsApp chat.
  *
  * WhatsApp is not an AI client, so this is not a `/automate/<client>` hub: it
- * routes to the three assistants that both live in WhatsApp and take Antwork's
- * MCP server, and says what each costs you in setup. Antwork has no WhatsApp
- * number of its own; nothing here implies one.
+ * routes to the assistants that live in WhatsApp and can use Antwork, and says
+ * what each costs you in setup. Three take Antwork's MCP server; Instinct has
+ * no connector and drives Antwork's web app in its own browser instead. Antwork
+ * has no WhatsApp number of its own; nothing here implies one.
  *
  * Sources, read 2026-10-24, and nothing claimed beyond them:
  *   - Muse: Meta offers it in the app, on the web and in WhatsApp (US, Canada),
@@ -38,10 +39,22 @@ export const revalidate = 3600
  *     features/mcp. Baileys bridge, a dedicated number recommended for bot
  *     mode, unofficial with "a small risk" of restrictions; the gateway reloads
  *     MCP servers but never opens a browser, so OAuth runs from a terminal.
+ *   - Instinct: run end to end by us from WhatsApp on 2026-10-24. It said it
+ *     cannot register an MCP server, signed in to antwork.io in its browser
+ *     with an email sign-in link pasted into the chat unopened, then read the
+ *     account's posts, saved drafts on two accounts and attached media. Private
+ *     beta (waitlist or invite), per its own replies and instinct.com.
+ *
+ * The WhatsApp mark is simple-icons' glyph (simple-icons@13.21.0) in
+ * WhatsApp green, at public/whatsapp-logo.svg.
  */
 
-const ROUTES = ['muse', 'openclaw', 'hermes'] as const satisfies readonly McpClientId[]
-type Route = (typeof ROUTES)[number]
+/** The assistants that reach Antwork over its MCP server, each with a hub. */
+const CONNECTOR_ROUTES = ['muse', 'openclaw', 'hermes'] as const satisfies readonly McpClientId[]
+type Route = (typeof CONNECTOR_ROUTES)[number] | 'instinct'
+
+const WHATSAPP_MARK = { src: '/whatsapp-logo.svg', invert: false }
+const INSTINCT_URL = 'https://instinct.com'
 
 type PageParams = { locale: string }
 
@@ -73,10 +86,33 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   // Counted from the rules file rather than typed, like every number here.
   const platformCount = Object.keys(PLATFORM_TEXT_LIMITS).length
 
-  const routes = ROUTES.map((id) => {
-    const facts = getClientFacts(id)
-    return { id, name: facts.name, mark: getClientMark(id), install: facts.install, copy: t.routes[id] }
-  })
+  const routes: {
+    id: Route
+    name: string
+    mark: ReturnType<typeof getClientMark>
+    /** The URL or command step 1 needs, with Copy; none for Instinct. */
+    value: string | null
+    href: string
+    external: boolean
+    copy: RouteCopy
+  }[] = [
+    ...CONNECTOR_ROUTES.map((id) => {
+      const facts = getClientFacts(id)
+      return {
+        id,
+        name: facts.name,
+        mark: getClientMark(id),
+        // Muse takes the URL; the two self-hosted agents take a command.
+        value: id === 'muse' ? ANTWORK_MCP_URL : facts.install,
+        href: `/automate/${id}`,
+        external: false,
+        copy: t.routes[id],
+      }
+    }),
+    // No hub and no connector: it uses the web app, so its card has no value
+    // to copy and links out to Instinct itself.
+    { id: 'instinct', name: 'Instinct', mark: null, value: null, href: INSTINCT_URL, external: true, copy: t.routes.instinct },
+  ]
   const faq = t.faq(platformCount)
 
   return (
@@ -91,11 +127,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         lede={t.lede}
         fine={t.fine}
         mark={
-          <span className="flex items-center gap-2">
-            {routes.map((r) => (
-              <Mark key={r.id} mark={r.mark} label={r.name} size="md" />
-            ))}
-          </span>
+          <Mark mark={WHATSAPP_MARK} label="WhatsApp" size="lg" />
         }
         cta={{
           href: '#assistants',
@@ -105,7 +137,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         aside={<WhatsAppProof t={t} />}
       />
 
-      {/* The extractable answer: it names the three routes and the protocol,
+      {/* The extractable answer: it names the routes and the protocol,
           so it survives being lifted into an AI answer away from the page. */}
       <Band eyebrow={t.shortAnswer} title={t.shortQuestion} alt>
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 p-6 md:p-8 bg-paper border-[1.5px] border-ink rounded-[6px] shadow-[0_4px_0_0_theme(colors.lift)]">
@@ -133,7 +165,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {/* The routing job: one card per assistant, each with its setup in three
           lines and the way into its full guide. */}
       <Band id="assistants" eyebrow={t.routesEyebrow} title={t.routesTitle} sub={t.routesSub}>
-        <ul className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {routes.map((r) => (
             <li key={r.id} className="flex flex-col gap-4 p-6 bg-paper border border-[#D8D3C9] rounded-[6px]">
               <span className="flex items-center gap-2.5">
@@ -156,19 +188,37 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               </ol>
               {/* The value the first step needs, with Copy: the URL Muse takes,
                   or the command for the two self-hosted agents. */}
-              <span className="flex items-center gap-2 pl-3 pr-2 py-2 bg-band border border-rule rounded-[4px]">
-                <span className="flex-1 min-w-0 break-all font-mono text-[11.5px] leading-[17px] text-ink">
-                  {r.id === 'muse' ? ANTWORK_MCP_URL : r.install}
+              {r.value ? (
+                <span className="flex items-center gap-2 pl-3 pr-2 py-2 bg-band border border-rule rounded-[4px]">
+                  <span className="flex-1 min-w-0 break-all font-mono text-[11.5px] leading-[17px] text-ink">{r.value}</span>
+                  <CopyButton value={r.value} label={t.copy} copiedLabel={t.copied} iconOnly />
                 </span>
-                <CopyButton value={r.id === 'muse' ? ANTWORK_MCP_URL : r.install} label={t.copy} copiedLabel={t.copied} iconOnly />
-              </span>
-              <Link
-                href={`/automate/${r.id}` as never}
-                className="mt-auto inline-flex items-center gap-1.5 font-sans text-[13.5px] font-semibold text-flame hover:text-ink transition-colors"
-              >
-                {t.fullGuide(r.name)}
-                <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
-              </Link>
+              ) : null}
+              {r.copy.note ? (
+                <p className="flex items-start gap-2 font-sans text-[13px] leading-[20px] text-ink-soft">
+                  <TriangleAlert aria-hidden="true" className="w-[15px] h-[15px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
+                  {r.copy.note}
+                </p>
+              ) : null}
+              {r.external ? (
+                <a
+                  href={r.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-auto inline-flex items-center gap-1.5 font-sans text-[13.5px] font-semibold text-flame hover:text-ink transition-colors"
+                >
+                  {t.visit(r.name)}
+                  <ArrowUpRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
+                </a>
+              ) : (
+                <Link
+                  href={r.href as never}
+                  className="mt-auto inline-flex items-center gap-1.5 font-sans text-[13.5px] font-semibold text-flame hover:text-ink transition-colors"
+                >
+                  {t.fullGuide(r.name)}
+                  <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
+                </Link>
+              )}
             </li>
           ))}
         </ul>
@@ -192,10 +242,10 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           ))}
         </div>
         <div className="hidden md:block overflow-x-auto">
-          <table className="w-full min-w-[700px] border-separate border-spacing-0 border-[1.5px] border-ink rounded-[6px] overflow-hidden bg-paper text-left">
+          <table className="w-full min-w-[860px] border-separate border-spacing-0 border-[1.5px] border-ink rounded-[6px] overflow-hidden bg-paper text-left">
             <thead>
               <tr>
-                <th className="w-[200px] bg-ink px-[18px] py-3.5" />
+                <th className="w-[170px] bg-ink px-[18px] py-3.5" />
                 {routes.map((r) => (
                   <th key={r.id} scope="col" className="px-[18px] py-3.5 bg-ink font-sans text-[13.5px] font-bold text-white">
                     {r.name}
@@ -341,7 +391,7 @@ function WhatsAppProof({ t }: { t: Labels }) {
 /* Locale-static copy                                                          */
 /* -------------------------------------------------------------------------- */
 
-type RouteCopy = { tag: string; who: string; steps: string[] }
+type RouteCopy = { tag: string; who: string; steps: string[]; note?: string }
 
 // This cluster keeps its strings local, like the hubs and leaves: every one is
 // written around assistant names only this route knows.
@@ -349,30 +399,30 @@ const LABELS = {
   en: {
     metaTitle: 'Post to Instagram, TikTok and LinkedIn from WhatsApp | Antwork',
     metaDescription:
-      'Draft, schedule and publish social posts from a WhatsApp chat: connect Antwork to Meta Muse, OpenClaw or Hermes Agent, the AI assistants that live in WhatsApp.',
+      'Draft, schedule and publish social posts from a WhatsApp chat with Meta Muse, OpenClaw, Hermes Agent or Instinct, the AI assistants that live in WhatsApp.',
     crumb: 'Automate',
-    contextNote: 'Three assistants, one connector',
+    contextNote: 'Four assistants, one account',
     heroEyebrow: 'Antwork in WhatsApp',
     h1: 'Post to social media from WhatsApp',
     lede:
-      'WhatsApp cannot post to Instagram or LinkedIn on its own. Three AI assistants that live in WhatsApp can, once you connect them to Antwork: text one, and it drafts, schedules and publishes to your accounts.',
+      'WhatsApp cannot post to Instagram or LinkedIn on its own. Four AI assistants that live in WhatsApp can, through Antwork: text one, and it drafts, schedules and publishes to your accounts.',
     fine: 'Free for 2 social accounts. No card, no API key.',
     pickAssistant: 'Pick your assistant',
-    compareLink: 'Compare the three',
+    compareLink: 'Compare them',
     shortAnswer: 'Short answer',
     shortQuestion: 'Can I post to social media from WhatsApp?',
     yesLine: 'Yes, through an AI assistant you chat with in WhatsApp.',
     answer: (n: number) =>
-      `Antwork has no WhatsApp number of its own. Instead, it is an MCP server that AI assistants connect to, and three of them answer you in WhatsApp: Meta Muse, OpenClaw and Hermes Agent. Connect one to Antwork once, and from then on a WhatsApp message is enough to draft, schedule or publish to any of the ${n} networks Antwork supports, with each post written for its own account.`,
+      `Antwork has no WhatsApp number of its own. Instead, AI assistants that answer you in WhatsApp use it for you. Meta Muse, OpenClaw and Hermes Agent connect to Antwork's MCP server; Instinct signs in to Antwork's web app in its own browser. Set one up once, and from then on a WhatsApp message is enough to draft, schedule or publish to any of the ${n} networks Antwork supports, with each post written for its own account.`,
     facts: [
       { title: 'You chat, the assistant posts', body: 'Your assistant reads your recent posts, writes the draft and sends it through Antwork.' },
-      { title: 'Every network, one connector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest and Bluesky.' },
+      { title: 'Every network, one Antwork account', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest and Bluesky.' },
       { title: 'Nothing goes out unasked', body: 'Drafts stay drafts. Scheduling or publishing is a separate step you ask for.' },
     ],
     routesEyebrow: 'The assistants',
-    routesTitle: 'Three ways to reach Antwork from WhatsApp',
+    routesTitle: 'Four ways to reach Antwork from WhatsApp',
     routesSub:
-      'Muse needs no install. OpenClaw and Hermes Agent run on your own computer or server and link to WhatsApp like WhatsApp Web does.',
+      'Muse and Instinct need no install. OpenClaw and Hermes Agent run on your own computer or server and link to WhatsApp like WhatsApp Web does.',
     routes: {
       muse: {
         tag: 'Easiest',
@@ -401,21 +451,33 @@ const LABELS = {
           'Start hermes gateway and message it from WhatsApp.',
         ],
       },
+      instinct: {
+        tag: 'Uses the web app',
+        who: 'A personal assistant you text in WhatsApp. It has no connector for Antwork, so it signs in to antwork.io in its own browser and works the app like you would. Private beta, by invite.',
+        steps: [
+          'Text Instinct: "Sign in to antwork.io with" and your email.',
+          'When the sign-in email arrives, copy the link and paste it into the chat without opening it. It works once.',
+          'Ask for a post. It drafts in the Antwork composer and saves it as a draft.',
+        ],
+        note: 'That link signs Instinct in as you, with everything your account can do, until the session ends. Slower than a connector: it clicks through the app.',
+      },
     } satisfies Record<Route, RouteCopy>,
     fullGuide: (name: string) => `Full ${name} guide`,
+    visit: (name: string) => `Visit ${name}`,
     copy: 'Copy',
     copied: 'Copied',
     compareEyebrow: 'Side by side',
     compareTitle: 'Which one to pick',
     compareRows: [
-      ['Runs on', "Meta's cloud", 'Your computer or server', 'Your computer or server'],
-      ['You install', 'Nothing', 'OpenClaw and its WhatsApp plugin', 'Hermes Agent (Node.js 18+ for WhatsApp)'],
-      ['WhatsApp link', "Muse's own WhatsApp chat", 'Linked device, by QR code', 'Linked device, by QR code'],
-      ['Number', 'Your own', 'A separate number recommended', 'A dedicated number recommended for bot mode'],
-      ['Available', 'US and Canada', 'Anywhere', 'Anywhere'],
+      ['Reaches Antwork', 'Connector (MCP)', 'Connector (MCP)', 'Connector (MCP)', 'The web app, in its browser'],
+      ['Runs on', "Meta's cloud", 'Your computer or server', 'Your computer or server', "Instinct's cloud"],
+      ['You install', 'Nothing', 'OpenClaw and its WhatsApp plugin', 'Hermes Agent (Node.js 18+ for WhatsApp)', 'Nothing'],
+      ['WhatsApp link', "Muse's own WhatsApp chat", 'Linked device, by QR code', 'Linked device, by QR code', "Instinct's own WhatsApp chat"],
+      ['Number', 'Your own', 'A separate number recommended', 'A dedicated number recommended for bot mode', 'Your own'],
+      ['Available', 'US and Canada', 'Anywhere', 'Anywhere', 'Private beta, by invite'],
     ] as string[][],
     bridgeNote:
-      "OpenClaw and Hermes Agent link to WhatsApp the way WhatsApp Web does, not through Meta's Business API. Hermes' own docs call that unofficial, with a small risk of account restrictions, and recommend a dedicated number. Muse is Meta's own assistant, so it has no such caveat.",
+      "OpenClaw and Hermes Agent link to WhatsApp the way WhatsApp Web does, not through Meta's Business API. Hermes' own docs call that unofficial, with a small risk of account restrictions, and recommend a dedicated number. Muse and Instinct have their own WhatsApp chats, so they have no such caveat.",
     promptsEyebrow: 'What to send',
     promptsTitle: 'Things to text your assistant',
     promptsSub: 'Plain messages. Your assistant picks the Antwork tools.',
@@ -436,6 +498,11 @@ const LABELS = {
           'No. You message your assistant, and your assistant talks to Antwork. That keeps the writing with the AI you already use and the publishing with Antwork.',
       },
       {
+        question: 'Why does Instinct need a sign-in link?',
+        answer:
+          "Instinct cannot add Antwork as a connector, so it uses Antwork's web app in its own browser, and that browser has to sign in. The link from Antwork's sign-in email does it once; open it yourself first and it is spent, so Instinct asks for a new one.",
+      },
+      {
         question: 'Which networks can I post to from WhatsApp?',
         answer: `All ${n} that Antwork supports: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest and Bluesky.`,
       },
@@ -452,7 +519,7 @@ const LABELS = {
       {
         question: 'Do I need an API key?',
         answer:
-          "No. Each assistant registers itself with Antwork and you sign in on Antwork's own consent page. You can revoke it any time from Settings, then Connected apps, in Antwork.",
+          "No. Muse, OpenClaw and Hermes Agent register themselves with Antwork and you sign in on Antwork's own consent page; you can revoke them any time from Settings, then Connected apps, in Antwork. Instinct signs in with an email link instead.",
       },
       {
         question: 'What does it cost?',
@@ -463,7 +530,7 @@ const LABELS = {
     linkSocials: 'Posting rules per network',
     linkDocs: 'MCP server docs',
     ctaTitle: 'Text your first post',
-    ctaBody: 'Connect one assistant to Antwork once, then post from any WhatsApp chat with it.',
+    ctaBody: 'Set up one assistant with Antwork once, then post from any WhatsApp chat with it.',
     proof: {
       ask: 'Post on Instagram about the new autumn menu. Friday at 7pm.',
       reply: 'Here is a draft in the voice of your recent posts:',
@@ -478,30 +545,30 @@ const LABELS = {
   es: {
     metaTitle: 'Publica en Instagram, TikTok y LinkedIn desde WhatsApp | Antwork',
     metaDescription:
-      'Redacta, programa y publica en redes sociales desde un chat de WhatsApp: conecta Antwork a Meta Muse, OpenClaw o Hermes Agent, los asistentes de IA que viven en WhatsApp.',
+      'Redacta, programa y publica en redes sociales desde un chat de WhatsApp con Meta Muse, OpenClaw, Hermes Agent o Instinct, los asistentes de IA que viven en WhatsApp.',
     crumb: 'Automatiza',
-    contextNote: 'Tres asistentes, un conector',
+    contextNote: 'Cuatro asistentes, una cuenta',
     heroEyebrow: 'Antwork en WhatsApp',
     h1: 'Publica en redes sociales desde WhatsApp',
     lede:
-      'WhatsApp no puede publicar en Instagram ni en LinkedIn por sí solo. Tres asistentes de IA que viven en WhatsApp sí pueden, en cuanto los conectas a Antwork: les escribes y redactan, programan y publican en tus cuentas.',
+      'WhatsApp no puede publicar en Instagram ni en LinkedIn por sí solo. Cuatro asistentes de IA que viven en WhatsApp sí pueden, a través de Antwork: les escribes y redactan, programan y publican en tus cuentas.',
     fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
     pickAssistant: 'Elige tu asistente',
-    compareLink: 'Compara los tres',
+    compareLink: 'Compáralos',
     shortAnswer: 'Respuesta corta',
     shortQuestion: '¿Puedo publicar en redes sociales desde WhatsApp?',
     yesLine: 'Sí, a través de un asistente de IA con el que hablas en WhatsApp.',
     answer: (n: number) =>
-      `Antwork no tiene un número de WhatsApp propio. Es un servidor MCP al que se conectan los asistentes de IA, y tres de ellos te responden en WhatsApp: Meta Muse, OpenClaw y Hermes Agent. Conecta uno a Antwork una vez y, a partir de ahí, basta un mensaje de WhatsApp para redactar, programar o publicar en cualquiera de las ${n} redes que admite Antwork, con cada publicación escrita para su propia cuenta.`,
+      `Antwork no tiene un número de WhatsApp propio. Son los asistentes de IA que te responden en WhatsApp los que lo usan por ti. Meta Muse, OpenClaw y Hermes Agent se conectan al servidor MCP de Antwork; Instinct inicia sesión en la app web de Antwork desde su propio navegador. Configura uno una vez y, a partir de ahí, basta un mensaje de WhatsApp para redactar, programar o publicar en cualquiera de las ${n} redes que admite Antwork, con cada publicación escrita para su propia cuenta.`,
     facts: [
       { title: 'Tú escribes, el asistente publica', body: 'Tu asistente lee tus publicaciones recientes, escribe el borrador y lo envía a través de Antwork.' },
-      { title: 'Todas las redes, un conector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest y Bluesky.' },
+      { title: 'Todas las redes, una cuenta de Antwork', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest y Bluesky.' },
       { title: 'Nada sale sin que lo pidas', body: 'Los borradores se quedan como borradores. Programar o publicar es un paso aparte que tú pides.' },
     ],
     routesEyebrow: 'Los asistentes',
-    routesTitle: 'Tres formas de llegar a Antwork desde WhatsApp',
+    routesTitle: 'Cuatro formas de llegar a Antwork desde WhatsApp',
     routesSub:
-      'Muse no necesita instalación. OpenClaw y Hermes Agent se ejecutan en tu propio ordenador o servidor y se vinculan a WhatsApp como lo hace WhatsApp Web.',
+      'Muse e Instinct no necesitan instalación. OpenClaw y Hermes Agent se ejecutan en tu propio ordenador o servidor y se vinculan a WhatsApp como lo hace WhatsApp Web.',
     routes: {
       muse: {
         tag: 'La más fácil',
@@ -530,21 +597,33 @@ const LABELS = {
           'Arranca hermes gateway y escríbele desde WhatsApp.',
         ],
       },
+      instinct: {
+        tag: 'Usa la app web',
+        who: 'Un asistente personal al que escribes por WhatsApp. No tiene conector para Antwork, así que inicia sesión en antwork.io desde su propio navegador y usa la app como lo harías tú. Beta privada, por invitación.',
+        steps: [
+          'Escribe a Instinct: "Inicia sesión en antwork.io con" y tu email.',
+          'Cuando llegue el email de inicio de sesión, copia el enlace y pégalo en el chat sin abrirlo. Solo funciona una vez.',
+          'Pídele una publicación. La redacta en el editor de Antwork y la guarda como borrador.',
+        ],
+        note: 'Ese enlace inicia la sesión de Instinct como tú, con todo lo que puede hacer tu cuenta, hasta que la sesión termine. Más lento que un conector: va haciendo clic por la app.',
+      },
     } satisfies Record<Route, RouteCopy>,
     fullGuide: (name: string) => `Guía completa de ${name}`,
+    visit: (name: string) => `Visitar ${name}`,
     copy: 'Copiar',
     copied: 'Copiado',
     compareEyebrow: 'Lado a lado',
     compareTitle: 'Cuál elegir',
     compareRows: [
-      ['Se ejecuta en', 'La nube de Meta', 'Tu ordenador o servidor', 'Tu ordenador o servidor'],
-      ['Instalas', 'Nada', 'OpenClaw y su plugin de WhatsApp', 'Hermes Agent (Node.js 18+ para WhatsApp)'],
-      ['Vínculo con WhatsApp', 'El chat de Muse en WhatsApp', 'Dispositivo vinculado, por código QR', 'Dispositivo vinculado, por código QR'],
-      ['Número', 'El tuyo', 'Se recomienda un número aparte', 'Se recomienda un número dedicado en modo bot'],
-      ['Disponible', 'Estados Unidos y Canadá', 'En cualquier sitio', 'En cualquier sitio'],
+      ['Llega a Antwork', 'Conector (MCP)', 'Conector (MCP)', 'Conector (MCP)', 'La app web, en su navegador'],
+      ['Se ejecuta en', 'La nube de Meta', 'Tu ordenador o servidor', 'Tu ordenador o servidor', 'La nube de Instinct'],
+      ['Instalas', 'Nada', 'OpenClaw y su plugin de WhatsApp', 'Hermes Agent (Node.js 18+ para WhatsApp)', 'Nada'],
+      ['Vínculo con WhatsApp', 'El chat de Muse en WhatsApp', 'Dispositivo vinculado, por código QR', 'Dispositivo vinculado, por código QR', 'El chat de Instinct en WhatsApp'],
+      ['Número', 'El tuyo', 'Se recomienda un número aparte', 'Se recomienda un número dedicado en modo bot', 'El tuyo'],
+      ['Disponible', 'Estados Unidos y Canadá', 'En cualquier sitio', 'En cualquier sitio', 'Beta privada, por invitación'],
     ] as string[][],
     bridgeNote:
-      'OpenClaw y Hermes Agent se vinculan a WhatsApp como lo hace WhatsApp Web, no a través de la Business API de Meta. La propia documentación de Hermes lo llama no oficial, con un pequeño riesgo de restricciones en la cuenta, y recomienda un número dedicado. Muse es el asistente de Meta, así que no tiene esa salvedad.',
+      'OpenClaw y Hermes Agent se vinculan a WhatsApp como lo hace WhatsApp Web, no a través de la Business API de Meta. La propia documentación de Hermes lo llama no oficial, con un pequeño riesgo de restricciones en la cuenta, y recomienda un número dedicado. Muse e Instinct tienen su propio chat de WhatsApp, así que no tienen esa salvedad.',
     promptsEyebrow: 'Qué enviar',
     promptsTitle: 'Mensajes para tu asistente',
     promptsSub: 'Mensajes normales. Tu asistente elige las herramientas de Antwork.',
@@ -565,6 +644,11 @@ const LABELS = {
           'No. Escribes a tu asistente y tu asistente habla con Antwork. Así la redacción se queda en la IA que ya usas y la publicación en Antwork.',
       },
       {
+        question: '¿Por qué Instinct necesita un enlace de inicio de sesión?',
+        answer:
+          'Instinct no puede añadir Antwork como conector, así que usa la app web de Antwork en su propio navegador, y ese navegador tiene que iniciar sesión. El enlace del email de inicio de sesión de Antwork lo hace una vez; si lo abres tú antes, queda gastado e Instinct te pedirá uno nuevo.',
+      },
+      {
         question: '¿En qué redes puedo publicar desde WhatsApp?',
         answer: `En las ${n} que admite Antwork: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest y Bluesky.`,
       },
@@ -581,7 +665,7 @@ const LABELS = {
       {
         question: '¿Necesito una clave de API?',
         answer:
-          'No. Cada asistente se registra en Antwork y tú inicias sesión en la propia página de consentimiento de Antwork. Puedes revocarlo cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+          'No. Muse, OpenClaw y Hermes Agent se registran en Antwork y tú inicias sesión en la propia página de consentimiento de Antwork; puedes revocarlos cuando quieras desde Ajustes, luego Apps conectadas, en Antwork. Instinct inicia sesión con un enlace por email.',
       },
       {
         question: '¿Cuánto cuesta?',
@@ -592,7 +676,7 @@ const LABELS = {
     linkSocials: 'Reglas de publicación por red',
     linkDocs: 'Documentación del servidor MCP',
     ctaTitle: 'Envía tu primera publicación por WhatsApp',
-    ctaBody: 'Conecta un asistente a Antwork una vez y publica desde cualquier chat de WhatsApp con él.',
+    ctaBody: 'Configura un asistente con Antwork una vez y publica desde cualquier chat de WhatsApp con él.',
     proof: {
       ask: 'Publica en Instagram sobre el nuevo menú de otoño. El viernes a las 19:00.',
       reply: 'Aquí tienes un borrador con el tono de tus publicaciones recientes:',
