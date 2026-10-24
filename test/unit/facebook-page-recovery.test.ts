@@ -40,14 +40,19 @@ describe('Facebook no-Pages recovery', () => {
     expect(FACEBOOK_PAGE_RECOVERY).toBe('facebook_page_guide')
   })
 
-  it('makes business access the primary retry', () => {
+  it('retries with business access only', () => {
     // A plain retry re-sends the grant Meta already holds and comes back with
-    // the same zero Pages.
+    // the same zero Pages, so it would only loop.
     const panel = read('src/components/socials/facebook-page-recovery.tsx')
     const primary = panel.slice(panel.indexOf("raisedButtonClass('primary'"))
     expect(primary.slice(0, 200)).toContain('onRetry({ businessAccess: true })')
-    const neutral = panel.slice(panel.indexOf("raisedButtonClass('neutral'"))
-    expect(neutral.slice(0, 200)).toContain('onRetry({ businessAccess: false })')
+    expect(panel).not.toContain('businessAccess: false')
+  })
+
+  it('records business access on the connect-started event', () => {
+    expect(connect).toMatch(/captureSocialConnectStarted\(\{[\s\S]*?businessAccess,/)
+    const analytics = read('src/lib/social-connect-analytics.ts')
+    expect(analytics).toContain('business_access: true')
   })
 
   it('states the next account price before the platform login, not only the tooltip', () => {
@@ -70,7 +75,6 @@ describe('Facebook no-Pages recovery', () => {
         r.hasPage.body,
         r.business.title,
         r.business.body,
-        r.business.action,
         r.retry,
         r.dismiss,
         messages.socials.platforms.facebook.chipNote,
