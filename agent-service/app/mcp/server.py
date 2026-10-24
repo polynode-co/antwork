@@ -594,124 +594,6 @@ async def _pending_payment_accounts(wid: str) -> list[dict[str, Any]]:
     return pending
 
 
-async def _check_account_health(wid: str, account_id: str | None) -> list[dict]:
-    """Pre-flight health check for a single-account post.
-
-    Returns:
-      - `[]` if the account is connected to the workspace and the token is healthy.
-      - One issue dict otherwise:
-          `{issue, accountId?, platform?, accountName?, accountHandle?,
-            tokenHealthStatus?, reauthUrl?, message}`
-        where `issue` is "needs_reconnect", "pending_payment" or
-        "account_not_connected". The LLM surfaces `message` + `reauthUrl`
-        (or `resumeCheckoutUrl`) to the user.
-
-    Single-account model: every post binds to exactly one account via
-    post.accountId. Callers extract that ID and pass it here; we don't peek
-    at the post.
-    """
-    if not account_id:
-        return [{
-            "issue": "account_not_connected",
-            "message": (
-                "Post has no target account. Bind it to a connected account "
-                "via update_post(account_id=…) before publishing."
-            ),
-        }]
-
-    from app.firestore.social_accounts import get_social_account
-    from app.mcp.connect_token import mint_connect_token
-
-    account = await asyncio.to_thread(get_social_account, account_id)
-    if (
-        account
-        and account.get("workspaceId") == wid
-        and account.get("billingState") == "pending_payment"
-    ):
-        # Parked past the allowance, not broken: reconnecting would not help,
-        # finishing the checkout does.
-        return [{
-            "accountId": account_id,
-            "platform": account.get("platform", ""),
-            "accountName": account.get("accountName", ""),
-            "accountHandle": account.get("accountHandle", ""),
-            "issue": "pending_payment",
-            "billingState": "pending_payment",
-            "resumeCheckoutUrl": _build_resume_checkout_url(wid),
-            "message": PENDING_PAYMENT_MESSAGE,
-        }]
-    if not account or account.get("workspaceId") != wid or not account.get("isActive"):
-        return [{
-            "accountId": account_id,
-            "issue": "account_not_connected",
-            "message": (
-                f"Social account '{account_id}' is not connected to this "
-                "workspace. Pick a different account or use get_connection_urls."
-            ),
-        }]
-
-    health = account.get("tokenHealthStatus") or "healthy"
-    if _token_can_publish(health):
-        return []
-
-    user_id = get_user_id()
-    try:
-        mcp_token = mint_connect_token(user_id, wid)
-    except RuntimeError:
-        # Reported, not swallowed. The only way this raises is
-        # `MCP_CONNECT_SECRET` being unset, which is our deployment and not the
-        # user's input — and the consequence is invisible from the outside:
-        # every connect and re-auth URL silently becomes None, so the user is
-        # told to reconnect an account and given no link to do it with.
-        logger.exception("[MCP] connect-token minting failed for workspace %s", wid)
-        mcp_token = None
-
-    plat = account.get("platform", "")
-    name = account.get("accountName", "") or account.get("accountHandle", "") or account_id
-    return [{
-        "accountId": account_id,
-        "platform": plat,
-        "accountName": account.get("accountName", ""),
-        "accountHandle": account.get("accountHandle", ""),
-        "issue": "needs_reconnect",
-        "tokenHealthStatus": health,
-        "reauthUrl": _build_reauth_url(wid, user_id, plat, account_id, mcp_token),
-        "message": (
-            f"The {plat} account \"{name}\" needs to be reconnected before "
-            "posting. Share the reauthUrl with the user."
-        ),
-    }]
-
-
-def _pending_payment_refusal(issues: list[dict], verb: str) -> dict[str, Any] | None:
-    """The refusal for a post whose account is waiting on payment, else None.
-
-    Its own code rather than `account_needs_reconnect`: a reconnect does not
-    help an account that is parked until checkout completes, and telling the
-    user to reconnect sends them through OAuth only to be parked again.
-    """
-    pending = [i for i in issues if i.get("issue") == "pending_payment"]
-    if not pending:
-        return None
-    return {
-        "error": "account_pending_payment",
-        "message": (
-            f"Cannot {verb}: the target account was connected beyond the free "
-            "account allowance and is waiting on payment. Tell the user and "
-            "share the resumeCheckoutUrl so they can finish checkout, then try "
-            "again."
-        ),
-        "resumeCheckoutUrl": pending[0].get("resumeCheckoutUrl"),
-        "issues": issues,
-    }
-
-
-def _post_account_id(post: dict) -> str | None:
-    """Extract a post's bound social-account doc ID."""
-    aid = post.get("accountId")
-    return aid if isinstance(aid, str) and aid else None
-
-
 # ---------------------------------------------------------------------------
 # MCP Server instance
 # ---------------------------------------------------------------------------
@@ -1860,20 +1742,16 @@ async def _draft_posts_via_next(
         logger.error("[MCP draft] Error: %s", e, exc_info=True)
         return failed
 
-    health: dict[str, list[dict]] = {}
+    # Soft-warn (don't block) when an account cannot publish: the route names
+    # what keeps each new draft's account from it (`draftAccountWarnings`),
+    # and the model surfaces the reconnect prompt now.
+    health: dict[str, list[dict]] = answer.get("accountWarnings") or {}
     out: list[dict[str, Any]] = []
     for spec, row in zip(specs, answer.get("posts") or []):
         if row.get("status") != "created":
             out.append({k: v for k, v in row.items() if k not in ("status", "accountId")})
             continue
         account_id = row["accountId"]
-        if account_id not in health:
-            # Soft-warn (don't block) when the account is unhealthy, as
-            # `_draft_one_post` does: the model surfaces the reconnect prompt now.
-            issues = await _check_account_health(wid, account_id)
-            health[account_id] = [
-                i for i in issues if i.get("issue") in ("needs_reconnect", "pending_payment")
-            ]
         out.append(
             _draft_result_from_row(
                 wid,
@@ -1882,7 +1760,7 @@ async def _draft_posts_via_next(
                 scheduled_for=scheduled_for,
                 campaign_id=campaign_id,
                 media_urls=media_urls,
-                needs_reconnect=health[account_id],
+                needs_reconnect=health.get(account_id) or [],
             )
         )
     return out
@@ -2116,19 +1994,12 @@ async def _update_post_via_next(
     """`update_post` through the Next.js `update-post` route.
 
     The tool keeps what is about the call: the post lookup, the scope it
-    already checked, the account rebind's refusal, and the account health a
-    schedule needs (a read that mints reconnect links). The route folds the
+    already checked and the account rebind's refusal. The route checks the
+    account a schedule goes out on (`accountDispatchRefusal`), folds the
     hashtags, checks the board and the settings, creates a `newBoardName`
     board, runs the dispatch guards, writes, and schedules or unschedules;
     this maps its answer onto the result the tool has always returned.
     """
-    if reschedule:
-        health = await _account_health_refusal(
-            wid, account_id or _post_account_id(post), verb="schedule"
-        )
-        if health:
-            return await _stamp_connections({**health, "postId": post_id}, wid)
-
     failed = {"error": "Failed to update post."}
     try:
         answer = await asyncio.to_thread(
@@ -2540,6 +2411,8 @@ _GUARD_CODES = frozenset({
     "over_character_limit", "text_required", "media_required",
     "unsupported_media", "video_too_long", "tiktok_privacy_required",
     "tiktok_choices_needed", "tiktok_creator_unavailable",
+    # The account check (`accountDispatchRefusal`), first in every dispatch route.
+    "account_needs_reconnect", "account_pending_payment",
 })
 
 
@@ -2573,50 +2446,22 @@ def _tiktok_settings_by_post(
 
 async def _queue_publish(wid: str, post_id: str, settings: dict[str, Any] | None) -> Any:
     extra = {"tiktok_settings": settings} if settings is not None else {}
-    return await asyncio.to_thread(nextjs_client.publish_post, wid, post_id, **extra)
+    return await asyncio.to_thread(
+        nextjs_client.publish_post, wid, post_id, actor_id=get_user_id(), **extra
+    )
 
 
 async def _queue_schedule(
     wid: str, post_id: str, scheduled_for: str, settings: dict[str, Any] | None
 ) -> Any:
     extra = {"tiktok_settings": settings} if settings is not None else {}
-    return await asyncio.to_thread(nextjs_client.schedule_post, wid, post_id, scheduled_for, **extra)
+    return await asyncio.to_thread(
+        nextjs_client.schedule_post, wid, post_id, scheduled_for, actor_id=get_user_id(), **extra
+    )
 
 
 def _is_guard_refusal(entry: dict[str, Any]) -> bool:
     return entry.get("status") == "refused" and entry.get("error") in _GUARD_CODES
-
-
-async def _campaign_dispatch_guards(post: dict, wid: str, *, verb: str) -> dict | None:
-    """The check every dispatch runs here first: can the target account post?
-
-    The checks on the post itself (character limit, text, media, video length,
-    TikTok audience) run in the Next.js publish-post / schedule-post /
-    retry-post routes (`dispatch-guards.ts`) and come back as `InternalRefusal`.
-    Returns a ready-to-return refusal, or None when the post can go.
-    """
-    return await _account_health_refusal(wid, _post_account_id(post), verb=verb)
-
-
-async def _account_health_refusal(wid: str, account_id: str | None, *, verb: str) -> dict | None:
-    """The dispatch guard that stays in the agent: can the target account post?
-
-    A read that mints reconnect links, so it is the MCP layer's. The checks on
-    the post itself run in Next.js once the switches move them there.
-    """
-    health_issues = await _check_account_health(wid, account_id)
-    if pending_refusal := _pending_payment_refusal(health_issues, verb):
-        return pending_refusal
-    if health_issues:
-        return {
-            "error": "account_needs_reconnect",
-            "message": (
-                f"Cannot {verb}: the target account is missing or needs to be "
-                "reconnected. The reauthUrl in `issues` fixes it."
-            ),
-            "issues": health_issues,
-        }
-    return None
 
 
 def _place_guard_refusals(
@@ -2762,11 +2607,8 @@ async def _retry_failed(post: dict, wid: str) -> dict[str, Any]:
     Task), so there is nothing to wait for here.
     """
     post_id = post["id"]
-    refusal = await _campaign_dispatch_guards(post, wid, verb="retry")
-    if refusal:
-        return {**refusal, "postId": post_id}
     try:
-        queued = await asyncio.to_thread(nextjs_client.retry_post, wid, post_id)
+        queued = await asyncio.to_thread(nextjs_client.retry_post, wid, post_id, actor_id=get_user_id())
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — refusal tier. A plan limit declining a
         # request is a product outcome, not a defect; the payload is the answer.
@@ -2791,14 +2633,10 @@ async def _publish_single(
     if post.get("status") == "failed":
         return await _stamp_connections(await _retry_failed(post, wid), wid)
 
-    # Refuse what the platform is guaranteed to reject — over the limit, no
-    # copy, missing media, a dead token. The internal publish route does not
-    # check these, so without this the post queues, fails inside a Cloud Task,
-    # and the model reports a success it never got.
-    refusal = await _campaign_dispatch_guards(post, wid, verb="publish")
-    if refusal:
-        return await _stamp_connections({**refusal, "postId": post_id}, wid)
-
+    # The route refuses what the platform is guaranteed to reject (a dead
+    # token or an unpaid account first, then over the limit, no copy, missing
+    # media) before anything queues, so the model never reports a success it
+    # did not get.
     try:
         queue_result = await _queue_publish(wid, post_id, tiktok_settings)
     except nextjs_client.InternalRefusal as refusal:
@@ -2896,10 +2734,6 @@ async def publish_post(
         if post.get("status") == "failed":
             early.append(await _retry_failed(post, wid))
             continue
-        refusal = await _campaign_dispatch_guards(post, wid, verb="publish")
-        if refusal:
-            early.append({"postId": post["id"], "status": "refused", **refusal})
-            continue
         dispatchable.append(post)
         early.append(post["id"])
 
@@ -2962,11 +2796,9 @@ async def _schedule_single(
     """schedule_post for one post: guards, then the Next.js schedule endpoint."""
     post_id = post["id"]
     # Scheduling a post that cannot publish only moves the failure to a time
-    # when nobody is watching. The token could still die before the time; the
-    # check catches the common "scheduling to the broken account" case.
-    refusal = await _campaign_dispatch_guards(post, wid, verb="schedule")
-    if refusal:
-        return await _stamp_connections({**refusal, "postId": post_id}, wid)
+    # when nobody is watching, so the route checks the account first. The
+    # token could still die before the time; the check catches the common
+    # "scheduling to the broken account" case.
     try:
         result = await _queue_schedule(wid, post_id, scheduled_for, tiktok_settings)
     except nextjs_client.InternalRefusal as refusal:
@@ -3034,10 +2866,6 @@ async def schedule_post(
     dispatchable: list[dict] = []
     early: list[dict | str] = []
     for post in posts:
-        refusal = await _campaign_dispatch_guards(post, wid, verb="schedule")
-        if refusal:
-            early.append({"postId": post["id"], "status": "refused", **refusal})
-            continue
         dispatchable.append(post)
         early.append(post["id"])
 

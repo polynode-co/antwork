@@ -142,7 +142,6 @@ def drafting(public_url):
         patch.object(server, "_resolve_wid", side_effect=lambda _w: "ws1"),
         patch.object(server, "create_draft_post", side_effect=lambda **_k: "p1"),
         patch.object(server, "get_user_id", return_value="u1"),
-        patch.object(server, "_check_account_health", side_effect=lambda *_a: []),
         patch.object(server, "_stamp_connections", side_effect=lambda payload, *_a, **_k: payload),
         patch("app.firestore.social_accounts.get_social_account", side_effect=ACCOUNTS.get),
         patch.object(server.post_defaults, "defaults_for", return_value={}),

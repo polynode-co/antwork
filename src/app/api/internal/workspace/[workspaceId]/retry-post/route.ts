@@ -7,6 +7,7 @@ import { PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-
 import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
+import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 
 const adminDb = getAdminDb();
 
@@ -24,7 +25,9 @@ const NOT_FAILED_MESSAGES: Record<string, string> = {
  * Internal endpoint called by the agent service (OIDC auth) to retry a failed post.
  * Clears platform errors and reschedules via Cloud Tasks (1 minute from now).
  *
- * Body: { postId: string }
+ * Body: { postId: string, actorId?: string } — with `actorId`, the account
+ * check (`accountDispatchRefusal`) runs first, its reconnect links signed for
+ * the actor.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;
@@ -33,7 +36,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId } = await request.json();
+    const { postId, actorId } = await request.json();
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
@@ -46,6 +49,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const postData = postDoc.data()!;
     if (postData.workspaceId !== params.workspaceId) {
       return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
+    }
+
+    if (typeof actorId === 'string' && actorId) {
+      const accountRefusal = await accountDispatchRefusal(params.workspaceId, postAccountId(postData), actorId, 'retry');
+      // error-reporting: log-only — the account cannot post: a product refusal the model relays with its link.
+      if (accountRefusal) return NextResponse.json(accountRefusal, { status: 409 });
     }
 
     // A machine code, not a sentence: the agent turns a coded refusal into an

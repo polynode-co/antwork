@@ -603,25 +603,35 @@
         }
       },
       "stale_ok": {
-        "status": 200,
+        "status": 409,
         "body": {
-          "success": true,
-          "postId": "stale_ok",
-          "platform": "linkedin",
-          "message": "Post queued for immediate publishing"
+          "error": "account_needs_reconnect",
+          "message": "Cannot publish: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "issues": [
+            {
+              "issue": "needs_reconnect",
+              "accountId": "acc_stale",
+              "platform": "linkedin",
+              "reauthUrl": "https://antwork.io/reauth/acc_stale",
+              "message": "Reconnect LinkedIn."
+            }
+          ]
         }
       },
       "stale_over": {
-        "status": 400,
+        "status": 409,
         "body": {
-          "error": "over_character_limit",
-          "message": "This text is 3100 characters — 100 over linkedin's 3000-character limit. Trim it before publishing or scheduling; linkedin will reject it as-is.",
-          "characterCount": 3100,
-          "characterLimit": 3000,
-          "charactersRemaining": -100,
-          "overLimit": true,
-          "characterLimitWarning": "This text is 3100 characters — 100 over linkedin's 3000-character limit. Trim it before publishing or scheduling; linkedin will reject it as-is.",
-          "postId": "stale_over"
+          "error": "account_needs_reconnect",
+          "message": "Cannot publish: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "issues": [
+            {
+              "issue": "needs_reconnect",
+              "accountId": "acc_stale",
+              "platform": "linkedin",
+              "reauthUrl": "https://antwork.io/reauth/acc_stale",
+              "message": "Reconnect LinkedIn."
+            }
+          ]
         }
       }
     },
@@ -728,25 +738,35 @@
         }
       },
       "stale_ok": {
-        "status": 200,
+        "status": 409,
         "body": {
-          "success": true,
-          "postId": "stale_ok",
-          "scheduledFor": "2026-11-05T10:00:00.000Z",
-          "platform": "linkedin"
+          "error": "account_needs_reconnect",
+          "message": "Cannot schedule: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "issues": [
+            {
+              "issue": "needs_reconnect",
+              "accountId": "acc_stale",
+              "platform": "linkedin",
+              "reauthUrl": "https://antwork.io/reauth/acc_stale",
+              "message": "Reconnect LinkedIn."
+            }
+          ]
         }
       },
       "stale_over": {
-        "status": 400,
+        "status": 409,
         "body": {
-          "error": "over_character_limit",
-          "message": "This text is 3100 characters — 100 over linkedin's 3000-character limit. Trim it before publishing or scheduling; linkedin will reject it as-is.",
-          "characterCount": 3100,
-          "characterLimit": 3000,
-          "charactersRemaining": -100,
-          "overLimit": true,
-          "characterLimitWarning": "This text is 3100 characters — 100 over linkedin's 3000-character limit. Trim it before publishing or scheduling; linkedin will reject it as-is.",
-          "postId": "stale_over"
+          "error": "account_needs_reconnect",
+          "message": "Cannot schedule: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "issues": [
+            {
+              "issue": "needs_reconnect",
+              "accountId": "acc_stale",
+              "platform": "linkedin",
+              "reauthUrl": "https://antwork.io/reauth/acc_stale",
+              "message": "Reconnect LinkedIn."
+            }
+          ]
         }
       }
     },

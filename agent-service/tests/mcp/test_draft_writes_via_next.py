@@ -175,11 +175,6 @@ def env(monkeypatch):
     monkeypatch.setattr(server, "_resolve_wid", _async(WID))
     monkeypatch.setattr(server, "_stamp_connections", lambda result, _wid: _async(result)())
 
-    async def _health(wid, account_id):
-        assert wid == WID
-        return copy.deepcopy(STORE["health"].get(account_id, []))
-
-    monkeypatch.setattr(server, "_check_account_health", _health)
 
     async def _capture(**kwargs):
         events.append(kwargs)

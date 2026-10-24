@@ -8,6 +8,8 @@ Pending payment: an account connected past the free allowance is parked as
 `billingState: pending_payment` with `isActive: false`. Every active-only list
 dropped it, and the publish guard called it "not connected", so a user who had
 just connected an account was told it did not exist and given no way to pay.
+The dispatch guard's side is `accountDispatchRefusal` in Next.js now
+(`test/unit/account-guard.test.ts`); the stamp's side is here.
 """
 
 from __future__ import annotations
@@ -47,58 +49,6 @@ def test_no_token_still_means_no_link():
 
 
 # --- Pending payment --------------------------------------------------------
-
-
-PENDING_DOC = {
-    "workspaceId": "ws1",
-    "platform": "linkedin",
-    "accountName": "Third account",
-    "accountHandle": "third",
-    "isActive": False,
-    "billingState": "pending_payment",
-}
-
-
-async def test_health_check_names_pending_payment_with_the_resume_link(monkeypatch):
-    monkeypatch.setattr(social_accounts, "get_social_account", lambda _id: dict(PENDING_DOC))
-
-    issues = await server._check_account_health("ws1", "acc3")
-
-    assert len(issues) == 1
-    issue = issues[0]
-    assert issue["issue"] == "pending_payment"
-    assert issue["billingState"] == "pending_payment"
-    assert issue["resumeCheckoutUrl"].endswith("/workspace/ws1/connections")
-    assert "reauthUrl" not in issue
-
-
-async def test_an_inactive_account_that_is_not_pending_is_still_not_connected(monkeypatch):
-    doc = {**PENDING_DOC, "billingState": "released"}
-    monkeypatch.setattr(social_accounts, "get_social_account", lambda _id: doc)
-
-    issues = await server._check_account_health("ws1", "acc3")
-
-    assert issues[0]["issue"] == "account_not_connected"
-
-
-async def test_another_workspaces_pending_account_is_not_disclosed(monkeypatch):
-    doc = {**PENDING_DOC, "workspaceId": "other"}
-    monkeypatch.setattr(social_accounts, "get_social_account", lambda _id: doc)
-
-    issues = await server._check_account_health("ws1", "acc3")
-
-    assert issues[0]["issue"] == "account_not_connected"
-
-
-def test_publish_refusal_has_its_own_code():
-    issues = [{"issue": "pending_payment", "resumeCheckoutUrl": "https://x/y"}]
-
-    refusal = server._pending_payment_refusal(issues, "publish")
-
-    assert refusal is not None
-    assert refusal["error"] == "account_pending_payment"
-    assert refusal["resumeCheckoutUrl"] == "https://x/y"
-    assert server._pending_payment_refusal([{"issue": "needs_reconnect"}], "publish") is None
 
 
 @pytest.fixture

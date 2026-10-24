@@ -25,6 +25,7 @@ interface Store {
   media: Doc[]
   pinterestBoards: Record<string, Array<{ id: string; name: string }> | 'auth'>
   linkedinCompanies: Record<string, Doc>
+  health: Record<string, Doc[]>
 }
 interface Case {
   name: string
@@ -131,6 +132,18 @@ jest.mock('@/lib/platforms/pinterest/boards', () => {
   return { ...actual, listPinterestBoards: jest.fn() }
 })
 jest.mock('@/lib/platforms/linkedin/companies', () => ({ findLinkedInCompany: jest.fn() }))
+
+// The soft warning beside each new draft answers from the store's `health`;
+// the check itself is held to the agent's in account-guard.test.ts.
+jest.mock('@/lib/posts/account-guard', () => {
+  const actual = jest.requireActual('@/lib/posts/account-guard')
+  return {
+    ...actual,
+    draftAccountWarnings: jest.fn(async (_wid: string, ids: string[]) =>
+      Object.fromEntries([...new Set(ids)].map((id) => [id, actual.draftWarnings(JSON.parse(JSON.stringify(store.health[id] ?? [])))])),
+    ),
+  }
+})
 
 import { POST } from '@/app/api/internal/workspace/[workspaceId]/drafts/route'
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth'

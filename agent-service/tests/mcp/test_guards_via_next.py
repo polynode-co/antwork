@@ -3,7 +3,8 @@
 `GUARDS_VIA_NEXT` stops the tools running their own copy of the post checks
 (character limit, text, media, video length, TikTok audience) and leaves them to
 the publish-post / schedule-post / retry-post routes (`dispatch-guards.ts`),
-whose refusal comes back as `InternalRefusal`. Account health stays here. It
+whose refusal comes back as `InternalRefusal`. Account health followed on
+2026-10-24 (`accountDispatchRefusal`, first in each route). It
 ships OFF; this file proves flipping it changes nothing the model sees except
 the differences named below.
 
@@ -46,8 +47,8 @@ EXPECTED_DIFFERENCES = {
     # Bug 3 (PR 0): a video's length rounds like the composer (150.5s reads
     # 2:31, not 2:30) in the `video_too_long` sentence.
     "bug3",
-    # Account health runs here, before the route checks the post, so an
-    # account to reconnect is reported before a problem with the post.
+    # Account health runs first (here then, in the routes since 2026-10-24),
+    # so an account to reconnect is reported before a problem with the post.
     "health_first",
 }
 
@@ -141,11 +142,6 @@ def env(monkeypatch):
 
     monkeypatch.setattr(server, "_stamp_connections", _stamp)
 
-    async def _health(wid, account_id):
-        assert wid == WID
-        return copy.deepcopy(STORE["health"].get(account_id, []))
-
-    monkeypatch.setattr(server, "_check_account_health", _health)
 
     async def _wait_one(post_id, platforms, timeout_seconds):
         return {"complete": True, "platformStatus": {p: {"status": "success", "url": f"https://live/{post_id}"} for p in platforms}}

@@ -18,7 +18,7 @@ interface Fixture {
   workspaceId: string
   now: string
   scheduledFor: string
-  store: { posts: Record<string, Doc>; media: Doc[] }
+  store: { posts: Record<string, Doc>; media: Doc[]; health: Record<string, Doc[]> }
   answers?: Record<string, Record<string, { status: number; body: Doc }>>
 }
 
@@ -77,6 +77,19 @@ jest.mock('@/services/cloud-tasks-service', () => ({
   CloudTasksService: { schedulePost: jest.fn(async () => 'tasks/new'), cancelScheduledPost: jest.fn(async () => true) },
 }))
 
+// The account check runs first in every route; its own contract is
+// account-guard.test.ts. Here it answers from the store's `health`, the issues
+// the agent's tests have always used.
+jest.mock('@/lib/posts/account-guard', () => {
+  const actual = jest.requireActual('@/lib/posts/account-guard')
+  return {
+    ...actual,
+    accountDispatchRefusal: jest.fn(async (_wid: string, accountId: string | null, _actor: string, verb: string) =>
+      actual.refusalFromIssues(JSON.parse(JSON.stringify(fixture.store.health[accountId ?? ''] ?? [])), verb),
+    ),
+  }
+})
+
 import { POST as publishPost } from '@/app/api/internal/workspace/[workspaceId]/publish-post/route'
 import { POST as schedulePost } from '@/app/api/internal/workspace/[workspaceId]/schedule-post/route'
 import { POST as retryPost } from '@/app/api/internal/workspace/[workspaceId]/retry-post/route'
@@ -92,13 +105,13 @@ beforeEach(() => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Route = (r: any, p: any) => Promise<Response>
 const ROUTES: Record<string, { route: Route; body: (postId: string) => Doc; applies: (post: Doc) => boolean }> = {
-  'publish-post': { route: publishPost, body: (postId) => ({ postId }), applies: (p) => p.status !== 'failed' },
+  'publish-post': { route: publishPost, body: (postId) => ({ postId, actorId: 'u1' }), applies: (p) => p.status !== 'failed' },
   'schedule-post': {
     route: schedulePost,
-    body: (postId) => ({ postId, scheduledFor: fixture.scheduledFor }),
+    body: (postId) => ({ postId, actorId: 'u1', scheduledFor: fixture.scheduledFor }),
     applies: (p) => p.status !== 'failed',
   },
-  'retry-post': { route: retryPost, body: (postId) => ({ postId }), applies: (p) => p.status === 'failed' },
+  'retry-post': { route: retryPost, body: (postId) => ({ postId, actorId: 'u1' }), applies: (p) => p.status === 'failed' },
 }
 
 const cases = Object.entries(ROUTES).flatMap(([name, r]) =>

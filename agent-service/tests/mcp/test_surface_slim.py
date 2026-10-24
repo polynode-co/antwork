@@ -87,7 +87,6 @@ def _create_post(**kwargs):
         patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
         patch.object(server, "create_draft_post", return_value="post-1"),
         patch.object(server, "get_user_id", return_value="user-1"),
-        patch.object(server, "_check_account_health", side_effect=lambda *_a: []),
         patch.object(server, "_stamp_connections", side_effect=_passthrough),
         patch("app.firestore.social_accounts.get_social_account", side_effect={"acc-x": X_ACCOUNT}.get),
         patch.object(server.analytics, "capture_async"),

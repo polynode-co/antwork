@@ -353,6 +353,19 @@ describe('POST /api/internal/workspace/[workspaceId]/update-post', () => {
     expect(createPinterestBoard).not.toHaveBeenCalled()
   })
 
+  it('scheduling first checks the account it goes out on, and refuses with the guard flag before writing', async () => {
+    store.accounts.acc_stale = { ...store.accounts.acc_stale, tokenHealthStatus: 'expired' }
+    process.env.MCP_CONNECT_SECRET = 'test-secret'
+    const before = JSON.stringify(dump(store.posts.p_stale_draft))
+    const res = await call(WID, { actorId: 'u1', postId: 'p_stale_draft', status: 'scheduled', scheduledFor: '2026-11-05T10:00:00Z' })
+    const body = (await res.json()) as { refused: Doc; guard?: boolean }
+    expect(body.guard).toBe(true)
+    expect(body.refused).toMatchObject({ error: 'account_needs_reconnect', postId: 'p_stale_draft' })
+    expect((body.refused.issues as Doc[])[0]).toMatchObject({ issue: 'needs_reconnect', accountId: 'acc_stale' })
+    expect(JSON.stringify(dump(store.posts.p_stale_draft))).toBe(before)
+    expect(CloudTasksService.schedulePost).not.toHaveBeenCalled()
+  })
+
   it('every refusal code the route answers is one the agent expects', () => {
     const source = readFileSync(join(process.cwd(), 'agent-service/app/analytics/mcp_results.py'), 'utf8')
     const codes = new Set<string>()

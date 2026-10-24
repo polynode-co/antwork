@@ -4,6 +4,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { scheduleStoredPost } from '@/lib/posts/publish-post';
 import { agentSendRefusal } from '@/lib/posts/send-refusal-payload';
+import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 
 const adminDb = getAdminDb();
@@ -17,7 +18,9 @@ const PUBLISHED_MESSAGE =
  * Internal endpoint called by the agent service (OIDC auth) to schedule a post.
  * Creates Cloud Tasks that execute publishing at the scheduled time.
  *
- * Body: { postId: string, scheduledFor: string (ISO 8601), tiktokSettings?: object }
+ * Body: { postId: string, scheduledFor: string (ISO 8601), actorId?: string, tiktokSettings?: object }
+ * With `actorId`, the account check (`accountDispatchRefusal`) runs before
+ * the time is checked, its reconnect links signed for the actor.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;
@@ -26,9 +29,27 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, scheduledFor, tiktokSettings } = await request.json();
+    const { postId, scheduledFor, actorId, tiktokSettings } = await request.json();
     if (!postId || !scheduledFor) {
       return NextResponse.json({ error: 'postId and scheduledFor are required' }, { status: 400 });
+    }
+
+    const postDoc = await adminDb.collection('posts').doc(postId).get();
+    if (!postDoc.exists) {
+      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+    }
+
+    const postData = postDoc.data()!;
+    if (postData.workspaceId !== params.workspaceId) {
+      return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
+    }
+
+    // First, as the agent checked it before calling here: an account that
+    // cannot post makes every other answer moot.
+    if (typeof actorId === 'string' && actorId) {
+      const accountRefusal = await accountDispatchRefusal(params.workspaceId, postAccountId(postData), actorId, 'schedule');
+      // error-reporting: log-only — the account cannot post: a product refusal the model relays with its link.
+      if (accountRefusal) return NextResponse.json(accountRefusal, { status: 409 });
     }
 
     // Both date refusals carry a machine code, like `schedule_too_far` below.
@@ -85,16 +106,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         },
         { status: 400 }
       );
-    }
-
-    const postDoc = await adminDb.collection('posts').doc(postId).get();
-    if (!postDoc.exists) {
-      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
-    }
-
-    const postData = postDoc.data()!;
-    if (postData.workspaceId !== params.workspaceId) {
-      return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
     }
 
     // The checks every dispatch shares, then commit, mint the task, replace

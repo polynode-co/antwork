@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
@@ -188,6 +189,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const snap = await db.collection('posts').doc(postId).get();
     const post = snap.exists ? (snap.data() ?? {}) : null;
     if (!post || post.deletedAt || post.workspaceId !== workspaceId) return refused({ error: 'Post not found.' });
+    // Scheduling it: can the account it will go out on post? First, as the
+    // agent checked it before calling here.
+    if (body.status === 'scheduled') {
+      const accountId = typeof body.accountId === 'string' && body.accountId ? body.accountId : postAccountId(post);
+      const accountRefusal = await accountDispatchRefusal(workspaceId, accountId, actorId, 'schedule');
+      if (accountRefusal) return refused({ ...accountRefusal, postId }, true);
+    }
     // Before anything below can change Pinterest.
     const notEditable = editRefusal(post);
     if (notEditable) return mcpRefusal(notEditable, postId);

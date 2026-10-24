@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { draftAccountWarnings } from '@/lib/posts/account-guard';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -104,7 +105,9 @@ async function describeDraft(
  *
  * Body: { ownerId, requestId, campaignId?, mediaUrls?, scheduledFor?, firstMustSucceed?,
  *         drafts: [{ accountId, text, hashtags?, goal?, userTags?, pinterestBoardId?, platformOptions? }] }
- * 200:  { campaignId?, createdCount, posts: [{ status: 'created', postId, … } | { status: 'rejected', accountId, error, … }] }
+ * 200:  { campaignId?, createdCount, posts: [{ status: 'created', postId, … } | { status: 'rejected', accountId, error, … }],
+ *         accountWarnings: { [accountId]: issues } } — per new draft's account, what keeps it from
+ *         publishing (`draftAccountWarnings`), empty when nothing does.
  *
  * A draft fails alone, as a `rejected` row. `firstMustSucceed` (create_post
  * with variants) writes nothing when the first is refused, as the tool never
@@ -206,10 +209,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       }
     }
 
+    // Per account of a new draft, what keeps it from publishing (a dead token,
+    // an unpaid account): named beside the draft, which is still saved.
+    const created = rows.filter((r) => r.status === 'created');
+    const accountWarnings = await draftAccountWarnings(
+      workspaceId,
+      created.map((r) => r.accountId as string),
+      ownerId
+    );
+
     return NextResponse.json({
       ...(campaignId ? { campaignId } : {}),
-      createdCount: rows.filter((r) => r.status === 'created').length,
+      createdCount: created.length,
       posts: rows,
+      accountWarnings,
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.create_drafts', {

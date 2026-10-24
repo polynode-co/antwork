@@ -205,11 +205,6 @@ def env(monkeypatch):
 
     monkeypatch.setattr(server, "_stamp_connections", _stamp)
 
-    async def _health(wid, account_id):
-        assert wid == WID
-        return copy.deepcopy(STORE["health"].get(account_id, []))
-
-    monkeypatch.setattr(server, "_check_account_health", _health)
 
     # The old schedule-post / unschedule-post routes, as the switch-off path
     # called them. A refusal the route recorded for this case is what they said.
