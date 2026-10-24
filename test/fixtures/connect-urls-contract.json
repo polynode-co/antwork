@@ -1,0 +1,267 @@
+{
+  "_comment": "MCP get_connection_urls against buildConnectLinks (src/lib/connections/connect-links.ts) behind the internal workspace/[id]/connect-urls route, the builder GET /api/v1/workspaces/{id}/connect-urls answers from too. `now` freezes the clock and `secret` is MCP_CONNECT_SECRET, so the tokens are byte-identical on both sides. `expected` (the tool's answer, stamps stubbed) and `expectedCache` (the accounts it leaves for the connection stamps, avatars signed) were recorded on 2026-10-24 through the old Python builder, before it was deleted. `route` is the route's answer, written by test/unit/internal-connect-urls.test.ts with CONNECT_URLS_CONTRACT_WRITE=1; the pytest requires the tool fed `route` to answer `expected` and cache `expectedCache`.",
+  "now": "2026-10-24T10:00:00.000Z",
+  "secret": "contract-secret",
+  "appUrl": "https://antwork.io",
+  "store": {
+    "workspaces": {
+      "ws-a": {
+        "name": "Acme",
+        "ownerId": "u1",
+        "members": [
+          "u1",
+          "u2"
+        ],
+        "isActive": true
+      },
+      "ws-empty": {
+        "name": "Empty",
+        "ownerId": "u1",
+        "members": [
+          "u1"
+        ],
+        "isActive": true
+      }
+    },
+    "social_accounts": {
+      "acc-li": {
+        "workspaceId": "ws-a",
+        "platform": "linkedin",
+        "accountName": "Ann",
+        "accountHandle": "ann",
+        "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/a.png?alt=media",
+        "tokenHealthStatus": "healthy",
+        "isActive": true,
+        "connectedAt": {
+          "__ts": "2026-09-01T08:00:00.000Z"
+        }
+      },
+      "acc-ig": {
+        "workspaceId": "ws-a",
+        "platform": "instagram",
+        "accountName": "Acme IG",
+        "accountHandle": "acme",
+        "profileImageUrl": "https://cdn.example.com/ig.png",
+        "accountType": "business",
+        "tokenHealthStatus": "expired",
+        "isActive": true,
+        "expiresAt": {
+          "__ts": "2026-10-20T00:00:00.000Z"
+        }
+      },
+      "acc-ig2": {
+        "workspaceId": "ws-a",
+        "platform": "instagram",
+        "accountName": "Second IG",
+        "accountHandle": "acme2",
+        "isActive": true
+      },
+      "acc-x-off": {
+        "workspaceId": "ws-a",
+        "platform": "x",
+        "accountName": "Gone",
+        "accountHandle": "gone",
+        "isActive": false
+      },
+      "acc-th-unset": {
+        "workspaceId": "ws-a",
+        "platform": "threads",
+        "accountName": "No flag",
+        "accountHandle": "noflag"
+      },
+      "acc-other": {
+        "workspaceId": "ws-z",
+        "platform": "bluesky",
+        "accountName": "Elsewhere",
+        "accountHandle": "else",
+        "isActive": true
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a workspace with accounts",
+      "userId": "u1",
+      "workspaceId": "ws-a",
+      "expected": {
+        "connectionUrls": {
+          "linkedin": "https://antwork.io/connect/linkedin?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+          "x": "https://antwork.io/connect/x?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+          "facebook": "https://antwork.io/connect/facebook?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+          "instagram": "https://antwork.io/connect/instagram?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+          "threads": "https://antwork.io/connect/threads?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+          "youtube": "https://antwork.io/connect/youtube?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+          "tiktok": "https://antwork.io/connect/tiktok?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+          "pinterest": "https://antwork.io/connect/pinterest?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+          "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A"
+        },
+        "alreadyConnected": [
+          "instagram",
+          "linkedin"
+        ],
+        "notConnected": [
+          "bluesky",
+          "facebook",
+          "pinterest",
+          "threads",
+          "tiktok",
+          "x",
+          "youtube"
+        ],
+        "comingSoon": {},
+        "requirements": {
+          "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
+          "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
+        },
+        "workspaceId": "ws-a",
+        "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find."
+      },
+      "expectedCache": [
+        {
+          "id": "acc-ig",
+          "platform": "instagram",
+          "accountName": "Acme IG",
+          "accountHandle": "acme",
+          "accountType": "business",
+          "profileImageUrl": "https://cdn.example.com/ig.png",
+          "tokenHealthStatus": "expired",
+          "expiresAt": "2026-10-20T00:00:00+00:00",
+          "connectedAt": null
+        },
+        {
+          "id": "acc-ig2",
+          "platform": "instagram",
+          "accountName": "Second IG",
+          "accountHandle": "acme2",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li",
+          "platform": "linkedin",
+          "accountName": "Ann",
+          "accountHandle": "ann",
+          "accountType": "personal",
+          "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/a.png?alt=media&sig=test",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": "2026-09-01T08:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "name": "a member who is not the owner gets links signed for them",
+      "userId": "u2",
+      "workspaceId": "ws-a",
+      "expected": {
+        "connectionUrls": {
+          "linkedin": "https://antwork.io/connect/linkedin?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+          "x": "https://antwork.io/connect/x?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+          "facebook": "https://antwork.io/connect/facebook?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+          "instagram": "https://antwork.io/connect/instagram?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+          "threads": "https://antwork.io/connect/threads?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+          "youtube": "https://antwork.io/connect/youtube?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+          "tiktok": "https://antwork.io/connect/tiktok?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+          "pinterest": "https://antwork.io/connect/pinterest?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+          "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w"
+        },
+        "alreadyConnected": [
+          "instagram",
+          "linkedin"
+        ],
+        "notConnected": [
+          "bluesky",
+          "facebook",
+          "pinterest",
+          "threads",
+          "tiktok",
+          "x",
+          "youtube"
+        ],
+        "comingSoon": {},
+        "requirements": {
+          "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
+          "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
+        },
+        "workspaceId": "ws-a",
+        "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find."
+      },
+      "expectedCache": [
+        {
+          "id": "acc-ig",
+          "platform": "instagram",
+          "accountName": "Acme IG",
+          "accountHandle": "acme",
+          "accountType": "business",
+          "profileImageUrl": "https://cdn.example.com/ig.png",
+          "tokenHealthStatus": "expired",
+          "expiresAt": "2026-10-20T00:00:00+00:00",
+          "connectedAt": null
+        },
+        {
+          "id": "acc-ig2",
+          "platform": "instagram",
+          "accountName": "Second IG",
+          "accountHandle": "acme2",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li",
+          "platform": "linkedin",
+          "accountName": "Ann",
+          "accountHandle": "ann",
+          "accountType": "personal",
+          "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/a.png?alt=media&sig=test",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": "2026-09-01T08:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "name": "a workspace with nothing connected",
+      "userId": "u1",
+      "workspaceId": "ws-empty",
+      "expected": {
+        "connectionUrls": {
+          "linkedin": "https://antwork.io/connect/linkedin?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+          "x": "https://antwork.io/connect/x?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+          "facebook": "https://antwork.io/connect/facebook?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+          "instagram": "https://antwork.io/connect/instagram?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+          "threads": "https://antwork.io/connect/threads?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+          "youtube": "https://antwork.io/connect/youtube?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+          "tiktok": "https://antwork.io/connect/tiktok?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+          "pinterest": "https://antwork.io/connect/pinterest?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+          "bluesky": "https://antwork.io/connect/bluesky?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8"
+        },
+        "alreadyConnected": [],
+        "notConnected": [
+          "bluesky",
+          "facebook",
+          "instagram",
+          "linkedin",
+          "pinterest",
+          "threads",
+          "tiktok",
+          "x",
+          "youtube"
+        ],
+        "comingSoon": {},
+        "requirements": {
+          "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
+          "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
+        },
+        "workspaceId": "ws-empty",
+        "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find."
+      },
+      "expectedCache": []
+    }
+  ]
+}
