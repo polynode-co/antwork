@@ -18,3 +18,20 @@ export function generateDeletionConfirmationCode(identifier: string): string {
   const random = crypto.randomBytes(8).toString('hex');
   return `user_${identifier}_${timestamp}_${random}`;
 }
+
+/**
+ * Whether `code` could name a stored deletion request at all.
+ *
+ * `/data-deletion-status?id=` is public, so scanners fill it with XSS payloads
+ * (`<img/src=…>`, `http://…`). Any value with a `/` is read by Firestore as a
+ * multi-segment path and `doc()` throws, which the page used to report as an
+ * `$exception` (a web scanner sends plenty). A code we minted never
+ * contains one, and Firestore could not have stored such an id, so these are
+ * not-found, not errors. The checks mirror Firestore's document-id rules.
+ */
+export function isPossibleDeletionConfirmationCode(code: string): boolean {
+  if (!code || code.includes('/')) return false;
+  if (code === '.' || code === '..') return false;
+  if (/^__.*__$/.test(code)) return false;
+  return Buffer.byteLength(code, 'utf8') <= 1500;
+}

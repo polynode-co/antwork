@@ -99,6 +99,8 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
   } catch (err) {
     // Reported: a compliance surface. The page says "unable to fetch" and the
     // user has no other way to learn the state of their deletion request.
+    // A malformed `id` (scanner payloads) never reaches here: the service
+    // returns not-found for it before Firestore can throw.
     //
     // `reportServerError`, not `reportHandledError`: this file has no
     // `'use client'`, so it renders on the server, and the client reporter is
