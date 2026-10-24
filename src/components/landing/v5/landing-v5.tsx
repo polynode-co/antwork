@@ -26,15 +26,8 @@ import { ORBIT_PLATFORMS as PLATFORMS, ORBIT_PLATFORM_NAMES as PLATFORM_NAMES, n
 import { LandingPricingCalculator } from './pricing-calculator'
 import { Appear, RevealScope, Typed } from './motion'
 
-const AGENTS = [
-  { logo: '/claude-logo.png', name: 'Claude', href: '/automate/claude' },
-  { logo: '/claude-code-bot-icon.png', name: 'Claude Code', href: '/automate/claude-code' },
-  { logo: '/mcp-clients/chatgpt-logo.png', name: 'ChatGPT', href: '/automate/chatgpt' },
-  { logo: '/mcp-clients/codex-logo.png', name: 'Codex', href: '/automate/codex' },
-  { logo: '/cursor-logo.png', name: 'Cursor', href: '/automate/cursor' },
-  { logo: '/mcp-clients/gemini-logo.png', name: 'Gemini CLI', href: '/automate/gemini-cli' },
-  { logo: '/openclaw-logo.png', name: 'OpenClaw', href: '/automate/openclaw' },
-]
+// The strip under the prompt names the same agents as the orbit rings.
+const AGENTS = orbitAgents()
 
 const LABEL = 'font-mono text-[11px] font-medium uppercase tracking-[0.14em]'
 const H2 = 'font-ibm-plex font-light text-[36px] md:text-[54px] leading-[1.08] tracking-[-0.03em] text-ink'
@@ -189,7 +182,7 @@ export function LandingV5({ locale }: { locale: string }) {
             <div className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 sm:gap-x-6">
               <span className="w-full text-[13px] text-ink-soft sm:w-auto">{t(C.worksWith)}</span>
               {AGENTS.map((a) => (
-                <Link key={a.name} href={a.href as never} className="group flex items-center gap-[7px]">
+                <Link key={a.key} href={a.href as never} className="group flex items-center gap-[7px]">
                   <Image src={a.logo} alt="" width={18} height={18} className="h-[18px] w-[18px] object-contain" />
                   <span className="text-[14px] font-semibold text-ink group-hover:text-flame">{a.name}</span>
                 </Link>
