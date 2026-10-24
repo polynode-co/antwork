@@ -160,7 +160,8 @@ describe('GET /api/v1/platforms', () => {
     const pinterest = body.platforms.find((p: { id: string }) => p.id === 'pinterest')
     expect(pinterest.settings.map((f: { key: string }) => f.key)).toEqual(['pinTitle', 'link'])
     expect(body.platforms.find((p: { id: string }) => p.id === 'bluesky').text.counting).toBe('graphemes')
-    expect(body.platforms).toHaveLength(9)
+    expect(body.platforms.find((p: { id: string }) => p.id === 'discord').text.limit).toBe(2000)
+    expect(body.platforms).toHaveLength(10)
   })
 })
 

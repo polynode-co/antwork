@@ -547,6 +547,57 @@
       "canMixImageAndVideo": false,
       "canMixDocumentWithMedia": false,
       "maxTotalItems": 4
+    },
+    "discord": {
+      "platform": "discord",
+      "displayName": "Discord",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".gif",
+            ".webp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp"
+          ],
+          "maxSizeBytes": 10485760,
+          "maxSizeHuman": "10 MB",
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "video"
+          ],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4",
+            ".mov",
+            ".webm"
+          ],
+          "mimeTypes": [
+            "video/mp4",
+            "video/quicktime",
+            "video/webm"
+          ],
+          "maxSizeBytes": 10485760,
+          "maxSizeHuman": "10 MB",
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "image"
+          ],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": true,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 10
     }
   },
   "textLimits": {
@@ -558,7 +609,8 @@
     "youtube": 5000,
     "tiktok": 2200,
     "pinterest": 800,
-    "bluesky": 300
+    "bluesky": 300,
+    "discord": 2000
   },
   "derivedTitleLimits": {
     "youtube": 100
@@ -616,7 +668,8 @@
       "tiktok": 15,
       "pinterest": 15,
       "youtube": 10,
-      "bluesky": 50
+      "bluesky": 50,
+      "discord": 50
     },
     "paid": {
       "x": 50,
@@ -627,12 +680,14 @@
       "tiktok": 25,
       "pinterest": 25,
       "youtube": 25,
-      "bluesky": 150
+      "bluesky": 150,
+      "discord": 150
     }
   },
   "connectRequirements": {
     "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
-    "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work."
+    "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work.",
+    "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles."
   },
   "mentions": {
     "x": {
@@ -662,6 +717,9 @@
     },
     "bluesky": {
       "links": "handle"
+    },
+    "discord": {
+      "links": "none"
     }
   },
   "postSettings": {

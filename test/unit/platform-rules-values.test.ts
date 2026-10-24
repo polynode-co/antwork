@@ -188,6 +188,7 @@ describe('text limits', () => {
       tiktok: 2200, // was 4000, which was never a TikTok number
       pinterest: 800, // the pin DESCRIPTION cap; the title cap is 100
       bluesky: 300, // GRAPHEMES, not characters; see bluesky-grapheme-count.test.ts
+      discord: 2000, // message `content`; discord.com/developers/docs/resources/webhook#execute-webhook
     })
   })
 })

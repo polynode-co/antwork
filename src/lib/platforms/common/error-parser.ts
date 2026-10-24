@@ -224,6 +224,12 @@ export function parsePlatformError(
   else if (platform === 'bluesky' && (statusCode === 413 || lowerError.includes('blobtoolarge') || lowerError.includes('payloadtoolarge'))) {
     actionableAdvice = 'Bluesky refused this media file as too large. Use a smaller image, or a video under 100 MB.';
   }
+  // Discord's "Request entity too large" (40005). The publisher refuses any
+  // file over 10 MB before sending, so this is several files over the
+  // request's total, or a server whose limit is lower than we assume.
+  else if (platform === 'discord' && (statusCode === 413 || lowerError.includes('[40005]') || lowerError.includes('request entity too large'))) {
+    actionableAdvice = 'Discord refused these attachments as too large. Keep each file under 10 MB, or attach fewer files.';
+  }
   // Rate limiting (429) - check before authentication errors
   else if (statusCode === 429 || lowerError.includes('rate limit')) {
     actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;

@@ -25,6 +25,8 @@ export function getPlatformLogo(platform: string): string | null {
       return '/pinterest-logo.svg'
     case 'bluesky':
       return '/bluesky-logo.svg'
+    case 'discord':
+      return '/discord-logo.svg'
     default:
       return null
   }
@@ -60,6 +62,8 @@ export function getPlatformDisplayName(platform: string): string {
       return 'Pinterest'
     case 'bluesky':
       return 'Bluesky'
+    case 'discord':
+      return 'Discord'
     default:
       return platform
   }
@@ -98,6 +102,8 @@ export function getPlatformIconAsset(
       return { src: '/pinterest-logo.svg' }
     case 'bluesky':
       return { src: '/bluesky-logo.svg' }
+    case 'discord':
+      return { src: '/discord-logo.svg' }
     default:
       return { src: '' }
   }

@@ -40,6 +40,8 @@ export const FOLLOWER_FETCHERS: Record<SocialAccount['platform'], FollowerFetche
   linkedin: fetchLinkedInOrgFollowers,
   tiktok: fetchTikTokFollowers,
   bluesky: fetchBlueskyFollowers,
+  // A webhook posts into a channel; it has no audience of its own to count.
+  discord: null,
 };
 
 /**

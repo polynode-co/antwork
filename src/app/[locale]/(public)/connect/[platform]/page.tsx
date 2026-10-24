@@ -16,7 +16,7 @@ import {
 } from '@/components/socials/instagram-account-check';
 import { Link } from '@/i18n/routing';
 
-const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky']);
+const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord']);
 
 /**
  * Where a connect link from an AI assistant lands before the platform's login.
@@ -69,9 +69,9 @@ export default function ConnectHandoffPage() {
     if (!connectUrl || igCheck !== 'done') return;
     const ua = navigator.userAgent || '';
     const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
-    // Bluesky signs in on our own form, not a platform login that a phone's
-    // in-app browser is logged out of, so there is nothing to hand off.
-    const offerHandoff = isMobile && platform !== 'bluesky';
+    // Bluesky and Discord connect on our own form, not a platform login that
+    // a phone's in-app browser is logged out of, so there is nothing to hand off.
+    const offerHandoff = isMobile && platform !== 'bluesky' && platform !== 'discord';
     setMobile(offerHandoff);
     trackEvent(EVENTS.CONNECT_LINK_OPENED, {
       platform,

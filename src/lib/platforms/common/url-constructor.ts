@@ -1,6 +1,7 @@
 import type { SocialAccount } from '@/types/database';
 import { tiktokVideoUrl } from '../tiktok/post-url';
 import { decodePostId, postWebUrl } from '../bluesky/post-uri';
+import { messageUrl } from '../discord/api';
 
 /**
  * Construct platform-specific URLs from post IDs and account information
@@ -74,6 +75,11 @@ export function constructPlatformUrl(
       // https://bsky.app/profile/{handle}/post/{rkey}. The stored id is
       // `<at-uri>|<cid>`; the rkey is the uri's last segment.
       return postWebUrl(account.accountHandle, decodePostId(postId).uri) ?? undefined;
+
+    case 'discord':
+      // https://discord.com/channels/{guild}/{channel}/{message}, from the ids
+      // the connect route read off the webhook.
+      return messageUrl(account.discordGuildId, account.discordChannelId, postId) ?? undefined;
     
     default:
       return undefined;

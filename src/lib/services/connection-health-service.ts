@@ -5,6 +5,7 @@ import type { SocialAccount } from '@/types/database';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { hasRefreshTokenCeiling } from '@/lib/socials/refresh-token-ceiling';
 import { isBlueskyAccessExpired, pdsUrlFor } from '@/lib/platforms/bluesky/token';
+import { isWebhookAlive } from '@/lib/platforms/discord/api';
 
 const adminDb = getAdminDb();
 
@@ -160,6 +161,11 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         return response.ok;
       }
 
+      case 'discord':
+        // `GET` on the webhook itself. Only Discord's 401/404 (deleted, or
+        // its URL reset) reads as dead; a 5xx or a blip reads as alive.
+        return await isWebhookAlive({ id: account.accountId, token: account.accessToken });
+
       default:
         console.warn(`No health check endpoint defined for platform: ${account.platform} [accountId: ${account.id}]`);
         return true; // Assume healthy if we don't know how to check
@@ -253,6 +259,13 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
       return result;
     }
 
+    // A Discord probe fails only on a definite "this webhook is gone", and
+    // nothing refreshes a webhook: only a new URL brings it back.
+    if (account.platform === 'discord') {
+      result.tokenHealthStatus = 'needs_reconnection';
+      return result;
+    }
+
     // For other platforms, determine status based on expiration date
     if (daysUntilExpiry <= expiringSoonThresholdDays(account.platform)) {
       result.tokenHealthStatus = 'expiring_soon';
@@ -271,7 +284,10 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
   // working page on day 365 and blocked its publishing, which is the 60-day
   // bug the callback fixed, moved to a year. The probe that just passed is
   // the only real signal.
-  if (account.platform === 'facebook') {
+  //
+  // And Discord: a webhook never expires, so its `expiresAt` is a placeholder
+  // the connect route writes far out; the probe is the whole answer.
+  if (account.platform === 'facebook' || account.platform === 'discord') {
     result.tokenHealthStatus = 'healthy';
   } else if (isActuallyExpired) {
     result.tokenHealthStatus = 'expired';

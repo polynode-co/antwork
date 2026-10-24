@@ -1276,7 +1276,7 @@ async def get_post_context(
 
     Args:
         platform: "linkedin", "x", "facebook", "instagram", "threads",
-            "tiktok", "youtube", "pinterest" or "bluesky". Implied by `account_id`.
+            "tiktok", "youtube", "pinterest", "bluesky" or "discord". Implied by `account_id`.
             With neither, the error lists the connected platforms and accounts.
         account_ids: Several accounts at once (a campaign): an `accounts`
             list, each with its own recent posts (fewer per account).
@@ -1721,7 +1721,7 @@ async def create_post(
     `pinterestBoard`.
 
     Args:
-        text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube and Bluesky (full handle, e.g. @name.bsky.social); on Facebook and Pinterest it stays plain text; on LinkedIn it links only with `user_tags`.
+        text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube and Bluesky (full handle, e.g. @name.bsky.social); on Facebook, Pinterest and Discord it stays plain text; on LinkedIn it links only with `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".

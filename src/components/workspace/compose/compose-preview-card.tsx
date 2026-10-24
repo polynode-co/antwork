@@ -118,7 +118,7 @@ function PreviewMedia({ url, className, showPlay }: { url: string; className?: s
  * The platforms cut by lines on the reader's screen, not by a published
  * character count, so these are approximations of a phone feed. They exist so
  * the author can see whether the hook lands before the cut; X, Threads and
- * Bluesky show the whole post and have none.
+ * Bluesky (and Discord) show the whole post and have none.
  */
 const FOLD_AT: Partial<Record<string, number>> = {
   instagram: 125,
@@ -450,6 +450,36 @@ function BlueskyCard({ account, name, handle, text, media, t }: CardProps) {
   )
 }
 
+/**
+ * A webhook message in a channel: the webhook's name and avatar, Discord's APP
+ * tag, the text, then the attachments. Discord shows the whole message, so
+ * there is no fold.
+ */
+function DiscordCard({ account, name, text, media, t }: CardProps) {
+  return (
+    <div className="flex gap-3 bg-[#313338] px-3.5 py-3 text-[#DBDEE1]">
+      <PreviewAvatar account={account} size={40} />
+      <div className="flex flex-col flex-1 min-w-0 gap-1">
+        <div className="flex items-center gap-1.5 min-w-0 font-sans text-[14px]">
+          <span className="truncate font-medium text-white">{name}</span>
+          <span className="shrink-0 rounded-[3px] bg-[#5865F2] px-1 text-[10px] font-semibold leading-[15px] text-white">APP</span>
+          <span className="truncate text-[12px] text-[#949BA4]">{t('previewNow')}</span>
+        </div>
+        {text ? (
+          <p className="whitespace-pre-wrap break-words font-sans text-[14px] leading-[20px]">{text}</p>
+        ) : (
+          <EmptyText t={t} className="font-sans text-[14px] text-[#949BA4]" />
+        )}
+        {media.length > 0 && (
+          <div className="max-w-[320px] rounded-[8px] overflow-hidden pt-1">
+            <MediaGrid media={media} single="aspect-[4/3]" gap="gap-1" />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function TikTokCard({ account, name, handle, text, media, t }: CardProps) {
   return (
     // 9:16 is the frame the video fills. Without one there is nothing to fill
@@ -726,6 +756,9 @@ export function ComposePreviewCard({
       break
     case 'bluesky':
       card = <BlueskyCard {...props} />
+      break
+    case 'discord':
+      card = <DiscordCard {...props} />
       break
     default:
       card = <LinkedInCard {...props} />

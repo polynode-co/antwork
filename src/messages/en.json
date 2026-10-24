@@ -1776,7 +1776,8 @@
         "instagram": "Instagram",
         "tiktok": "TikTok",
         "pinterest": "Pinterest",
-        "bluesky": "Bluesky"
+        "bluesky": "Bluesky",
+        "discord": "Discord"
       },
       "statuses": {
         "published": "Published",
@@ -4610,6 +4611,10 @@
         "description": "Connect your Bluesky account",
         "requirement": "Signs in with an app password you create in Bluesky settings, not your main password."
       },
+      "discord": {
+        "description": "Connect a Discord channel",
+        "requirement": "Connects one channel through a webhook, which needs the Manage Webhooks permission on the server."
+      },
       "accountLimitReached": "Account limit reached. Upgrade your plan to connect more accounts.",
       "accountLimitAction": "See billing",
       "comingSoon": "Coming soon",
@@ -4710,6 +4715,7 @@
         "tiktok": "TikTok connected",
         "pinterest": "Pinterest connected",
         "bluesky": "Bluesky connected",
+        "discord": "Discord connected",
         "default": "Account connected",
         "addedToSubscription": "Account connected. It has been added to your subscription — no checkout needed.",
         "billingStarted": "Payment complete. Your accounts are being activated and will be ready in a moment."
@@ -4724,6 +4730,7 @@
         "tiktok": "TikTok wasn't connected",
         "pinterest": "Pinterest wasn't connected",
         "bluesky": "Bluesky wasn't connected",
+        "discord": "Discord wasn't connected",
         "default": "The account wasn't connected"
       },
       "configMissing": {
@@ -4966,7 +4973,8 @@
       "instagram": "Instagram",
       "tiktok": "TikTok",
       "pinterest": "Pinterest",
-      "bluesky": "Bluesky"
+      "bluesky": "Bluesky",
+      "discord": "Discord"
     },
     "toasts": {
       "cannotReschedulePast": "Cannot reschedule to a past time.",
@@ -5445,7 +5453,7 @@
         "subtitle": "Antwork doesn't run a writing model of its own. It gives the AI you already trust the context and the publishing.",
         "items": [
           {
-            "title": "Nine platforms, one request",
+            "title": "Ten platforms, one request",
             "description": "One idea becomes a separate draft for each account you pick, each written for that platform and its character limit."
           },
           {
@@ -5533,7 +5541,7 @@
       },
       "hero": {
         "title": "Social Media Scheduler & Content Calendar",
-        "subtitle": "Schedule posts to nine platforms from your AI or from the web, at the times you choose, and see the whole calendar in one place.",
+        "subtitle": "Schedule posts to ten platforms from your AI or from the web, at the times you choose, and see the whole calendar in one place.",
         "cta": "Connect your AI"
       },
       "demo": {
@@ -5566,7 +5574,7 @@
         "subtitle": "The parts that matter once you're posting every week.",
         "items": [
           {
-            "title": "Nine platforms, one queue",
+            "title": "Ten platforms, one queue",
             "description": "LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Pinterest and Bluesky, scheduled from the same place."
           },
           {
@@ -5626,7 +5634,7 @@
           },
           {
             "question": "Is there a free social media scheduling tool?",
-            "answer": "Yes, and it is not a trial. Your first 2 social accounts are free forever, with no monthly post cap and every feature included: multi-platform scheduling, the content calendar, analytics and publishing across all 9 supported platforms. No card. Every account after the first two is $5 a month, and disconnecting one drops the bill."
+            "answer": "Yes, and it is not a trial. Your first 2 social accounts are free forever, with no monthly post cap and every feature included: multi-platform scheduling, the content calendar, analytics and publishing across all 10 supported platforms. No card. Every account after the first two is $5 a month, and disconnecting one drops the bill."
           },
           {
             "question": "How does social media automation save time?",
@@ -5711,7 +5719,7 @@
       },
       "cta": {
         "title": "The tools tell you when. Antwork does it.",
-        "description": "Draft, schedule and publish to all nine platforms from inside the AI assistant you already work in. Two accounts free, no card.",
+        "description": "Draft, schedule and publish to all ten platforms from inside the AI assistant you already work in. Two accounts free, no card.",
         "ctaText": "Start free"
       },
       "moreFreeTools": {
@@ -5846,7 +5854,7 @@
             },
             {
               "question": "Can Antwork track this for me?",
-              "answer": "Yes. Antwork records engagement on every post it publishes across all nine networks and reports the rate over time wherever the network shares impressions (Bluesky shares none), so you are reading a trend rather than recalculating one post at a time."
+              "answer": "Yes. Antwork records engagement on every post it publishes across all ten networks and reports the rate over time wherever the network shares impressions (Bluesky shares none), so you are reading a trend rather than recalculating one post at a time."
             }
           ]
         }
@@ -5854,7 +5862,7 @@
       "cta": {
         "bottom": {
           "title": "Stop recalculating it by hand.",
-          "description": "Antwork measures engagement on every post it publishes, on all nine networks, and reports the rate as a trend wherever the network shares impressions. Two accounts free, no card.",
+          "description": "Antwork measures engagement on every post it publishes, on all ten networks, and reports the rate as a trend wherever the network shares impressions. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6058,7 +6066,7 @@
       "cta": {
         "bottom": {
           "title": "Write it once. Let your AI fit it everywhere.",
-          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all nine networks, from the assistant you already work in. Two accounts free, no card.",
+          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all ten networks, from the assistant you already work in. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6150,7 +6158,7 @@
       "cta": {
         "bottom": {
           "title": "A styled bio is one line. The posting is the work.",
-          "description": "Antwork drafts in your own voice and publishes to all nine networks from inside the AI assistant you already use. Two accounts free, no card.",
+          "description": "Antwork drafts in your own voice and publishes to all ten networks from inside the AI assistant you already use. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6289,7 +6297,7 @@
       "cta": {
         "bottom": {
           "title": "Right size, right platform, without the checklist.",
-          "description": "Antwork publishes to all nine networks from inside your AI assistant, so the sizing is one less thing to remember. Two accounts free, no card.",
+          "description": "Antwork publishes to all ten networks from inside your AI assistant, so the sizing is one less thing to remember. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6938,7 +6946,8 @@
           "twitter": "X (Twitter)",
           "pinterest": "Pinterest",
           "threads": "Threads",
-          "bluesky": "Bluesky"
+          "bluesky": "Bluesky",
+          "discord": "Discord"
         }
       },
       "hub": {
@@ -8193,7 +8202,7 @@
       "cta": {
         "bottom": {
           "title": "Hashtags are the easy part. Let your AI write the post.",
-          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all nine networks. Two accounts free, no card.",
+          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all ten networks. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -8660,7 +8669,7 @@
       "worksWithNote": "Any MCP-compatible client. {platforms} platforms.",
       "builtBy": "Built by Iker",
       "signIn": "Sign in",
-      "description": "Antwork is the AI social media manager that works inside Claude, Claude Code and ChatGPT. Your AI drafts with you, schedules and publishes to nine networks, and you approve every post.",
+      "description": "Antwork is the AI social media manager that works inside Claude, Claude Code and ChatGPT. Your AI drafts with you, schedules and publishes to ten networks, and you approve every post.",
       "watermark": "You've finally made it down here.",
       "worksWithAi": "Works with your AI",
       "postsTo": "Posts to",
@@ -9216,7 +9225,7 @@
         "sourceValue": "Derived"
       },
       "tocHelp": {
-        "title": "One page, nine platforms",
+        "title": "One page, ten platforms",
         "body": "Every number here is read at build time from the rules the publisher enforces, so this page cannot disagree with what a post is actually checked against."
       }
     },
@@ -9248,7 +9257,8 @@
         "youtube": "Antwork uploads video to your channel, long-form or Shorts. There is no Shorts flag in the API: YouTube classifies from duration and aspect ratio, so a vertical video under three minutes is filed as a Short and anything longer is a regular video.",
         "tiktok": "One video per post, and text alone will not publish.",
         "pinterest": "One image or video per pin, and the only platform with a minimum resolution rather than just a maximum.",
-        "bluesky": "Counts its 300 characters as graphemes, so an emoji is one, and a post carries up to four images, one video or a link card, never a mix."
+        "bluesky": "Counts its 300 characters as graphemes, so an emoji is one, and a post carries up to four images, one video or a link card, never a mix.",
+        "discord": "Posts into one channel through its webhook: up to 2,000 characters and ten images or videos, each up to 10 MB. Posts never ping @everyone, @here or roles."
       }
     },
     "table": {
@@ -9302,7 +9312,7 @@
       "platforms": {
         "name": "Platforms",
         "lede": "What each platform accepts: character limits, media formats, file sizes and duration ceilings. Read from the rules the publisher enforces.",
-        "meta": "Nine platforms · derived, never typed"
+        "meta": "Ten platforms · derived, never typed"
       },
       "limits": {
         "name": "Limits",
@@ -9686,11 +9696,11 @@
   "docsApi": {
     "meta": {
       "title": "REST API",
-      "description": "Post to your accounts on all nine networks Antwork supports from your own server with an API key: create, edit, publish and schedule posts and campaigns, upload media, manage workspaces, and read accounts and analytics."
+      "description": "Post to your accounts on all ten networks Antwork supports from your own server with an API key: create, edit, publish and schedule posts and campaigns, upload media, manage workspaces, and read accounts and analytics."
     },
     "hero": {
       "title": "REST API",
-      "subtitle": "Create, edit, send and track posts on your connected accounts, on all nine networks Antwork supports, from a server, with an API key. The same engine as the Antwork MCP tools: posts and campaigns, media, workspaces, accounts and analytics.",
+      "subtitle": "Create, edit, send and track posts on your connected accounts, on all ten networks Antwork supports, from a server, with an API key. The same engine as the Antwork MCP tools: posts and campaigns, media, workspaces, accounts and analytics.",
       "docsCrumb": "Docs",
       "copy": "Copy",
       "copied": "Copied"
@@ -10547,6 +10557,10 @@
       "bluesky": {
         "name": "Bluesky",
         "hint": "Your posts"
+      },
+      "discord": {
+        "name": "Discord",
+        "hint": "Your channel"
       }
     },
     "handoff": {
@@ -10649,6 +10663,27 @@
         "pds_not_allowed": "Antwork can't reach the server this account lives on.",
         "rate_limited": "Bluesky is limiting sign-in attempts. Wait a minute and try again.",
         "connection_failed": "Couldn't reach Bluesky. Try again in a moment."
+      }
+    },
+    "discord": {
+      "title": "Connect a Discord channel",
+      "intro": "Discord connects one channel through a webhook: a link that lets Antwork post there, and nothing else. You need the Manage Webhooks permission on the server.",
+      "step1": "In Discord, open the server's Server Settings, then Integrations, then Webhooks.",
+      "step2": "Click New Webhook, give it the name and avatar your posts should show, and pick the channel.",
+      "step3": "Click Copy Webhook URL and paste it below.",
+      "openHelp": "Discord's guide to webhooks",
+      "urlLabel": "Webhook URL",
+      "submit": "Connect Discord",
+      "submitting": "Connecting…",
+      "storedNote": "Anyone with this URL can post to the channel, so Antwork stores it like a password and never shows it again. Deleting the webhook in Discord disconnects Antwork.",
+      "errors": {
+        "invalid_request": "Paste the webhook URL.",
+        "state_expired": "This connect link has expired. Start connecting Discord again from Antwork.",
+        "not_webhook_url": "That isn't a Discord webhook URL. It starts with https://discord.com/api/webhooks/ and comes from Copy Webhook URL.",
+        "webhook_not_found": "Discord doesn't know this webhook. It may have been deleted or its URL reset; copy the URL again.",
+        "unsupported_webhook": "This webhook can't be posted to with its URL. Create a new webhook in Server Settings, then Integrations, then Webhooks.",
+        "rate_limited": "Discord is limiting requests. Wait a minute and try again.",
+        "connection_failed": "Couldn't reach Discord. Try again in a moment."
       }
     }
   },
