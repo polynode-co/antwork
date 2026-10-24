@@ -302,7 +302,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Schedule or reschedule an existing post (one, several, a campaign)',
     web: ok('PUT /api/posts/update', 'src/components/posts/dialogs/schedule-post-modal.tsx', CALENDAR_PAGE),
     mcp: okNote('`post_id`, `post_ids` or `campaign_id`. The route checks the account first (`accountDispatchRefusal`, src/lib/posts/account-guard.ts): a dead token or an unpaid account is refused with its link.', 'schedule_post'),
-    api: okNote('One post, or a campaign (at most 10); 202, poll GET. PATCH /api/v1/posts/{id} `scheduledFor` also moves a scheduled post. No account check before queueing (`accountDispatchRefusal` is the agent routes\' only); a dead token fails at publish time.', 'POST /api/v1/posts/[postId]/schedule', 'POST /api/v1/campaigns/[campaignId]/schedule'),
+    api: okNote('One post, or a campaign (at most 10); 202, poll GET. PATCH /api/v1/posts/{id} `scheduledFor` also moves a scheduled post. The account check runs first, as on MCP (`accountIssues`): a dead token is `token_invalid`, an account waiting on payment `account_pending_payment`, both 409.', 'POST /api/v1/posts/[postId]/schedule', 'POST /api/v1/campaigns/[campaignId]/schedule'),
   },
   {
     id: 'publish_existing',
@@ -310,7 +310,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish an existing draft now (one, several, a campaign)',
     web: ok(COMPOSE),
     mcp: okNote('`post_id`, `post_ids` or `campaign_id`; waits up to 25s. The account check runs first, as for schedule_post.', 'publish_post'),
-    api: okNote('One post, or a campaign (at most 10); 202 and no wait, poll GET (MCP waits up to 25s). No account check before queueing, as for schedule.', 'POST /api/v1/posts/[postId]/publish', 'POST /api/v1/campaigns/[campaignId]/publish'),
+    api: okNote('One post, or a campaign (at most 10); 202 and no wait, poll GET (MCP waits up to 25s). The account check runs first, as for schedule.', 'POST /api/v1/posts/[postId]/publish', 'POST /api/v1/campaigns/[campaignId]/publish'),
   },
   {
     id: 'unschedule',

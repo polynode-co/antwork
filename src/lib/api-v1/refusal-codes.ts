@@ -41,6 +41,10 @@ export const ENGINE_TO_PUBLIC = {
   linkedin_company_invalid: 'linkedin_company_invalid',
   linkedin_company_not_found: 'linkedin_company_not_found',
   linkedin_company_lookup_failed: 'linkedin_company_lookup_failed',
+  // The account guard (`account-guard.ts`): a dead token is the name the
+  // create already gives it; an account waiting on payment has its own.
+  account_needs_reconnect: 'token_invalid',
+  account_pending_payment: 'account_pending_payment',
   // The commit's plan refusal, as the agent's routes word it.
   post_quota_exceeded: 'quota_exceeded',
   // Edit only: `newBoardName` on PATCH /posts/{id}, which Pinterest refused.

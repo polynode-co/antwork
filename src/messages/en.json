@@ -9900,6 +9900,7 @@
         "video_too_long": "The video is longer than the platform allows.",
         "token_invalid": "The account's connection has expired. Reconnect it in Antwork.",
         "token_refresh_failed": "The connection could not be refreshed. Reconnect it in Antwork.",
+        "account_pending_payment": "The account was connected beyond the plan's free account allowance and waits on payment. It cannot post until checkout is finished in Antwork (`connectionsUrl`).",
         "quota_exceeded": "Your plan's post allowance for this cycle is used up.",
         "daily_cap_reached": "This account's daily maximum is already reached in the 24 hours around the requested time. Schedule it later or spread the posts out.",
         "schedule_queue_full": "This account already has the most posts Antwork queues for one account (100 on free, 1,000 on paid). Schedule more once some have published.",

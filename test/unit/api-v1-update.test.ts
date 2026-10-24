@@ -20,6 +20,7 @@ import { attachMedia } from '@/lib/posts/attach-media'
 import { withIdempotency } from '@/lib/api-v1/idempotency'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 import { reportServerError } from '@/lib/server-error-reporting'
+import { accountIssues } from '@/lib/posts/account-guard'
 
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
@@ -29,6 +30,10 @@ jest.mock('@/lib/posts/update-post', () => ({
   updatePost: jest.fn(),
 }))
 jest.mock('@/lib/posts/attach-media', () => ({ attachMedia: jest.fn() }))
+jest.mock('@/lib/posts/account-guard', () => ({
+  accountIssues: jest.fn(async () => []),
+  resumeCheckoutUrl: (w: string) => `https://antwork.io/workspace/${w}/connections`,
+}))
 jest.mock('@/lib/api-v1/post-result', () => ({
   postDetail: jest.fn(async (id: string, data: Record<string, unknown>) => ({ object: 'post', id, status: data.status, readiness: null })),
 }))
@@ -188,6 +193,23 @@ describe('PATCH /api/v1/posts/{id}', () => {
     auth.mockResolvedValue({ ok: true, principal: principal(['write', 'publish']), rateLimit: RATE })
     expect((await patch({ scheduledFor: later })).status).toBe(200)
     expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ scheduledFor: new Date(later) }))
+  })
+
+  it("checks the account before moving a scheduled post, and writes nothing when it can't post", async () => {
+    auth.mockResolvedValue({ ok: true, principal: principal(['write', 'publish']), rateLimit: RATE })
+    docs.p1 = post({ status: 'scheduled', scheduledFor: ts(IN_TWO_DAYS) })
+    const later = new Date(IN_TWO_DAYS.getTime() + 3600000).toISOString()
+    ;(accountIssues as jest.Mock).mockResolvedValueOnce([{ issue: 'needs_reconnect', accountName: 'Acme', message: 'm' }])
+    const calls = update.mock.calls.length
+    const res = await patch({ scheduledFor: later })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toMatchObject({ code: 'token_invalid', connectionsUrl: expect.stringContaining('/connections') })
+    expect(update.mock.calls.length).toBe(calls)
+
+    // A text edit is not a send: no account check.
+    ;(accountIssues as jest.Mock).mockClear()
+    expect((await patch({ text: 'x' })).status).toBe(200)
+    expect(accountIssues).not.toHaveBeenCalled()
   })
 
   it.each([

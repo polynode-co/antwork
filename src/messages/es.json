@@ -9900,6 +9900,7 @@
         "video_too_long": "El vídeo es más largo de lo que permite la plataforma.",
         "token_invalid": "La conexión de la cuenta ha caducado. Vuelve a conectarla en Antwork.",
         "token_refresh_failed": "No se pudo renovar la conexión. Vuelve a conectarla en Antwork.",
+        "account_pending_payment": "La cuenta se conectó por encima de las cuentas gratuitas del plan y espera el pago. No puede publicar hasta terminar el pago en Antwork (`connectionsUrl`).",
         "quota_exceeded": "Has agotado las publicaciones de tu plan en este ciclo.",
         "daily_cap_reached": "Esta cuenta ya alcanza su máximo diario en las 24 horas alrededor de la hora pedida. Prográmala más tarde o reparte las publicaciones.",
         "schedule_queue_full": "Esta cuenta ya tiene el máximo de publicaciones que Antwork pone en cola por cuenta (100 en el plan gratuito, 1.000 en el de pago). Programa más cuando se hayan publicado algunas.",

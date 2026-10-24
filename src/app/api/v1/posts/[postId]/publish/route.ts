@@ -53,7 +53,7 @@ export async function POST(
     // different request, not a replay.
     const key = { postId, action: 'publish', ...(tiktok.settings ? { tiktokSettings: tiktok.settings } : {}) };
     return await withIdempotency(request, ownerId, key, headers, async () => {
-      const sent = await sendStoredPost(snap, { kind: 'publish', tiktokSettings: tiktok.settings });
+      const sent = await sendStoredPost(snap, { kind: 'publish', tiktokSettings: tiktok.settings, actorId: ownerId! });
       if (!sent.ok) {
         // error-reporting: log-only — a product refusal, answered with its code.
         return { status: sent.refusal.status, body: sendRefusalBody(sent.refusal) };

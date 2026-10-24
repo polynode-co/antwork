@@ -2,6 +2,7 @@ import { PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { dailyCapCode, dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import type { SendRefusalKind } from '@/lib/posts/publish-post';
+import { resumeCheckoutUrl, type AccountIssue } from '@/lib/posts/account-guard';
 import { publicRefusalCode } from './refusal-codes';
 
 /**
@@ -48,6 +49,42 @@ export function guardRefusal(refusal: Record<string, unknown>): SendRefusal {
     );
   }
   return answer;
+}
+
+/**
+ * `accountIssues`' answer for a post's account, as the API answers it; null
+ * when the account can post. The same check MCP's send runs first
+ * (`account-guard.ts`), in the API's own words: the agent's sentences name
+ * MCP tools, and its `reauthUrl` is a signed handoff for a chat. A program
+ * gets the Connections page instead, where the user fixes it.
+ */
+export function accountRefusal(issues: AccountIssue[], workspaceId: string): SendRefusal | null {
+  const issue = issues[0];
+  if (!issue) return null;
+  const connectionsUrl = resumeCheckoutUrl(workspaceId);
+  const name = String(issue.accountName || issue.accountHandle || issue.accountId || 'This account');
+  switch (issue.issue) {
+    case 'pending_payment':
+      return {
+        status: 409,
+        code: 'account_pending_payment',
+        message: `${name} was connected beyond the plan's free account allowance and is waiting on payment. It cannot post until checkout is finished in Antwork.`,
+        details: { connectionsUrl },
+      };
+    case 'needs_reconnect':
+      return {
+        status: 409,
+        code: 'token_invalid',
+        message: `${name}'s connection has expired. Reconnect it in Antwork before sending.`,
+        details: { connectionsUrl },
+      };
+    case 'account_not_connected':
+      return {
+        status: 400,
+        code: 'account_unresolved',
+        message: 'This post\'s account is not connected to its workspace any more; set another with PATCH /api/v1/posts/{id}.',
+      };
+  }
 }
 
 /** A send refusal as the API's error body. */

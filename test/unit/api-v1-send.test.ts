@@ -23,6 +23,7 @@ import { requeueFailedPost } from '@/lib/posts/retry-post'
 import { dispatchRefusal } from '@/lib/posts/dispatch-guards'
 import { unschedulePostById } from '@/lib/posts/unschedule-post'
 import { listPosts } from '@/lib/posts/list-posts'
+import { accountIssues } from '@/lib/posts/account-guard'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 import { reportServerError } from '@/lib/server-error-reporting'
 
@@ -31,6 +32,10 @@ jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(as
 jest.mock('@/lib/posts/publish-post', () => ({ publishPostById: jest.fn(), scheduleStoredPost: jest.fn() }))
 jest.mock('@/lib/posts/retry-post', () => ({ requeueFailedPost: jest.fn() }))
 jest.mock('@/lib/posts/dispatch-guards', () => ({ dispatchRefusal: jest.fn(async () => null) }))
+jest.mock('@/lib/posts/account-guard', () => ({
+  accountIssues: jest.fn(async () => []),
+  resumeCheckoutUrl: (w: string) => `https://antwork.io/workspace/${w}/connections`,
+}))
 jest.mock('@/lib/posts/unschedule-post', () => ({ unschedulePostById: jest.fn() }))
 jest.mock('@/lib/posts/list-posts', () => ({ listPosts: jest.fn() }))
 jest.mock('@/lib/api-v1/post-result', () => ({
@@ -69,6 +74,7 @@ const scheduleOne = scheduleStoredPost as jest.Mock
 const requeue = requeueFailedPost as jest.Mock
 const guard = dispatchRefusal as jest.Mock
 const list = listPosts as jest.Mock
+const issues = accountIssues as jest.Mock
 
 const RATE = {
   allowed: true, limit: 10000, remaining: 9999,
@@ -94,6 +100,34 @@ beforeEach(() => {
   publishOne.mockResolvedValue({ ok: true, platform: 'x', at: new Date(), cloudTaskName: 't' })
   scheduleOne.mockResolvedValue({ ok: true, platform: 'x', at: new Date(SOON), cloudTaskName: 't' })
   requeue.mockResolvedValue({ scheduledFor: new Date(), platform: 'x' })
+})
+
+describe('the account check before a send', () => {
+  it.each([
+    [{ issue: 'needs_reconnect', accountName: 'Acme', message: 'm' }, 409, 'token_invalid'],
+    [{ issue: 'pending_payment', accountName: 'Acme', message: 'm' }, 409, 'account_pending_payment'],
+    [{ issue: 'account_not_connected', message: 'm' }, 400, 'account_unresolved'],
+  ])('refuses %o as %i %s before anything is queued, on publish and schedule', async (issue, status, code) => {
+    issues.mockResolvedValue([issue])
+    for (const res of [await publish(req(), byPost('p1')), await schedule(req({ scheduledFor: SOON }), byPost('p1'))]) {
+      expect(res.status).toBe(status)
+      const body = await res.json()
+      expect(body.error.code).toBe(code)
+      expect(body.error.message).not.toMatch(/update_post|get_connection_urls|reauthUrl/)
+      if (status === 409) expect(body.error.connectionsUrl).toBe('https://antwork.io/workspace/ws-1/connections')
+    }
+    expect(issues).toHaveBeenCalledWith('ws-1', 'acc-x', 'user-1')
+    expect(publishOne).not.toHaveBeenCalled()
+    expect(scheduleOne).not.toHaveBeenCalled()
+    issues.mockResolvedValue([])
+  })
+
+  it('also stops the retry of a failed post', async () => {
+    docs.p1 = post({ status: 'failed' })
+    issues.mockResolvedValueOnce([{ issue: 'needs_reconnect', message: 'm' }])
+    expect((await publish(req(), byPost('p1'))).status).toBe(409)
+    expect(requeue).not.toHaveBeenCalled()
+  })
 })
 
 describe('POST /api/v1/posts/{id}/publish', () => {

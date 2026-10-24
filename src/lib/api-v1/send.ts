@@ -6,7 +6,8 @@ import { publishPostById, scheduleStoredPost } from '@/lib/posts/publish-post';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { listPosts } from '@/lib/posts/list-posts';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { commitRefusal, guardRefusal, sendRefusal, type SendRefusal } from './commit-refusals';
+import { accountIssues } from '@/lib/posts/account-guard';
+import { accountRefusal, commitRefusal, guardRefusal, sendRefusal, type SendRefusal } from './commit-refusals';
 import { batchAnswer, type PostResultRow } from './post-batch';
 import { postDetail, postResultLinks } from './post-result';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -26,6 +27,8 @@ type Json = Record<string, unknown>;
 export type SendMode = ({ kind: 'publish' } | { kind: 'schedule'; at: Date }) & {
   /** This post's TikTok settings, as the user answered them (`tiktokSettings`). */
   tiktokSettings?: unknown;
+  /** The key's owner, who is sending: the account check signs nothing for them, but needs who acts. */
+  actorId: string;
 };
 
 /**
@@ -69,6 +72,14 @@ export async function sendStoredPost(snap: DocumentSnapshot, mode: SendMode): Pr
   const postId = snap.id;
   const post = snap.data() as Json;
   const workspaceId = String(post.workspaceId ?? '');
+
+  // The account first, as MCP's send does: a dead token or an account waiting
+  // on payment would otherwise be queued and fail at publish time. A post with
+  // no account is left to the engine's own `not_bound` answer below.
+  if (post.platform && typeof post.accountId === 'string' && post.accountId) {
+    const refused = accountRefusal(await accountIssues(workspaceId, post.accountId, mode.actorId), workspaceId);
+    if (refused) return { ok: false, refusal: refused };
+  }
 
   if (mode.kind === 'publish' && post.status === 'failed') {
     if (!post.platform) return { ok: false, refusal: sendRefusal({ kind: 'not_bound' }) };

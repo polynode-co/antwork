@@ -2316,10 +2316,12 @@
             }
           },
           "409": {
-            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
+            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
             "x-error-codes": [
               "post_already_published",
               "post_not_editable",
+              "token_invalid",
+              "account_pending_payment",
               "quota_exceeded",
               "daily_cap_reached",
               "schedule_queue_full",
@@ -2641,9 +2643,11 @@
             }
           },
           "409": {
-            "description": "Conflict. Codes: `post_already_published`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
+            "description": "Conflict. Codes: `post_already_published`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
             "x-error-codes": [
               "post_already_published",
+              "token_invalid",
+              "account_pending_payment",
               "quota_exceeded",
               "daily_cap_reached",
               "schedule_queue_full",
@@ -2824,9 +2828,11 @@
             }
           },
           "409": {
-            "description": "Conflict. Codes: `post_already_published`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
+            "description": "Conflict. Codes: `post_already_published`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
             "x-error-codes": [
               "post_already_published",
+              "token_invalid",
+              "account_pending_payment",
               "quota_exceeded",
               "daily_cap_reached",
               "schedule_queue_full",
