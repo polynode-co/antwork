@@ -1,0 +1,66 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
+import { serverErrorResponse } from '@/lib/api-error';
+import { isWorkspaceMember } from '@/lib/workspace-access';
+import { fetchWorkspacePlatformPosts } from '@/lib/platforms/common/workspace-platform-posts';
+
+/**
+ * POST /api/internal/workspace/[workspaceId]/platform-posts
+ *
+ * Called by the agent service (OIDC auth) for MCP `fetch_platform_posts`:
+ * `fetchWorkspacePlatformPosts` (`src/lib/platforms/common/workspace-platform-posts.ts`),
+ * one entry per account, each read by the `fetchPlatformPosts` the REST API
+ * uses. `activeAccounts` rides along so the agent's connection stamps reuse
+ * it; the agent signs their avatars.
+ *
+ * Body: { actorId, platform?, accountId?, maxPosts }
+ * 200:  { accounts: [{accountId, platform, accountName, accountHandle, unsupported?, unsupportedReason?, posts, postCount}],
+ *         totalPosts, activeAccounts }
+ * 404:  { error: 'no_connected_account', message } — nothing matches; the tool returns `message`.
+ */
+export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const { workspaceId } = await props.params;
+  if (!(await verifyGoogleOidcRequest())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    const { actorId, platform, accountId, maxPosts } = body;
+    if (typeof actorId !== 'string' || !actorId) {
+      // error-reporting: log-only — a malformed request from the agent, refused with a code.
+      return NextResponse.json({ error: 'invalid_arguments', message: 'actorId is required.' }, { status: 400 });
+    }
+    if (
+      (platform !== undefined && typeof platform !== 'string') ||
+      (accountId !== undefined && typeof accountId !== 'string') ||
+      typeof maxPosts !== 'number' ||
+      !Number.isInteger(maxPosts) ||
+      maxPosts < 1
+    ) {
+      // error-reporting: log-only — a malformed request from the agent, refused with a code.
+      return NextResponse.json(
+        { error: 'invalid_arguments', message: 'platform and accountId are strings; maxPosts a positive integer.' },
+        { status: 400 }
+      );
+    }
+    if (!(await isWorkspaceMember(actorId, workspaceId))) {
+      return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
+    }
+
+    const result = await fetchWorkspacePlatformPosts(workspaceId, {
+      platform: platform || undefined,
+      accountId: accountId || undefined,
+      maxPosts,
+    });
+    if (!result.ok) {
+      // error-reporting: log-only — nothing connected matches; the model is told which.
+      return NextResponse.json({ error: 'no_connected_account', message: result.message }, { status: 404 });
+    }
+    return NextResponse.json({ accounts: result.entries, totalPosts: result.totalPosts, activeAccounts: result.accounts });
+  } catch (error) {
+    return serverErrorResponse(error, 'api.internal.platform_posts', {
+      body: { error: 'Failed to fetch platform posts.' },
+      workspaceId,
+    });
+  }
+}

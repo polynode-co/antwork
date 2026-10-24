@@ -1,7 +1,6 @@
 /**
  * Per-account caches of posts read back from a platform: Home's recent posts
- * (`recent-posts-store.ts`) and the drafting reads (the internal `fetch-posts`
- * route). Both hold the account's own post text, so they go when the account
+ * (`recent-posts-store.ts`) and the drafting reads (`fetchPlatformPosts`). Both hold the account's own post text, so they go when the account
  * is deleted, not only when they expire.
  */
 export const ACCOUNT_POST_CACHE_COLLECTIONS = ['account_recent_posts', 'account_draft_posts'] as const

@@ -378,7 +378,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Read what an account already published on the platform (outside Antwork)',
     web: okNote('Home\'s "Your recent posts".', 'GET /api/workspace/[workspaceId]/recent-posts'),
-    mcp: okNote('Through the agent\'s internal `fetch-posts` route, the same `fetchPlatformPosts` as the API.', 'fetch_platform_posts'),
+    mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API.', 'fetch_platform_posts'),
     api: okNote('One account per call; its own per-key limit (10 per 10 minutes) because it spends the platform quota.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
   },
 
