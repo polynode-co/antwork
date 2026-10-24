@@ -963,6 +963,13 @@ export function ComposeCanvas({
     }
   }, [editContent, mode, onContentChange])
 
+  // Read, not depended on, by the sync below: depending on them would make a
+  // date picked in the canvas re-run the sync and snap back to the draft's.
+  const editDateRef = React.useRef(editDate)
+  editDateRef.current = editDate
+  const editTimeRef = React.useRef(editTime)
+  editTimeRef.current = editTime
+
   // Track previous draftPost.id to detect when a new draft is loaded
   const prevDraftPostIdRef = React.useRef<string | undefined>(undefined)
   
@@ -1009,11 +1016,19 @@ export function ComposeCanvas({
         setKeptMediaUrls(draftMediaUrls)
       }
       
+      // Only when the value moved. This effect runs on every keystroke (the
+      // parent rebuilds draftPost, scheduledFor included, as each character
+      // lands), and an unconditional set queued one more synchronous render
+      // per keystroke while typing fast. Past 50 in a row React threw
+      // "Maximum update depth exceeded" and dropped that keystroke: a letter
+      // about 50 characters into every fast-typed post (2026-10-24).
       if (draftPost.scheduledFor) {
-        setEditDate(draftPost.scheduledFor.toISOString().split('T')[0])
+        const date = draftPost.scheduledFor.toISOString().split('T')[0]
         const hours = draftPost.scheduledFor.getHours().toString().padStart(2, '0')
         const minutes = draftPost.scheduledFor.getMinutes().toString().padStart(2, '0')
-        setEditTime(`${hours}:${minutes}`)
+        const time = `${hours}:${minutes}`
+        if (date !== editDateRef.current) setEditDate(date)
+        if (time !== editTimeRef.current) setEditTime(time)
       }
       
     }
