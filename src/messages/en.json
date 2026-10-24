@@ -4885,8 +4885,7 @@
       },
       "business": {
         "title": "Page in a Meta Business portfolio?",
-        "body": "We need business access to see it.",
-        "action": "Try with business access"
+        "body": "Connecting again asks Facebook for business access, which lets us see it."
       },
       "retry": "Connect Facebook again",
       "dismiss": "Dismiss"

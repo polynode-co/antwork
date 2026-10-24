@@ -4885,8 +4885,7 @@
       },
       "business": {
         "title": "¿Tu Página está en un portfolio empresarial de Meta?",
-        "body": "Necesitamos acceso empresarial para verla.",
-        "action": "Reintentar con acceso empresarial"
+        "body": "Al volver a conectar pedimos a Facebook acceso empresarial, que nos permite verla."
       },
       "retry": "Volver a conectar Facebook",
       "dismiss": "Cerrar"

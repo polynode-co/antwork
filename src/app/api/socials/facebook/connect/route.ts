@@ -122,6 +122,10 @@ export async function GET(request: NextRequest) {
     isReconnect: reauthenticate,
     surface,
     switchAccount,
+    // Whether Meta was asked for `business_management`. The no-Pages panel's
+    // retry asks for it; without this on the event, a retry that loops on
+    // zero Pages cannot be told from one that escalated.
+    businessAccess,
     // A retry from the no-Pages panel. Allowlisted: the value lands in an
     // event property and nothing else may put arbitrary text there.
     recovery: searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY ? FACEBOOK_PAGE_RECOVERY : undefined,
