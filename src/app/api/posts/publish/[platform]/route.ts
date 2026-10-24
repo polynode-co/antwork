@@ -26,6 +26,7 @@ import {
   isThreadsContainerNotReady,
   googleQuotaKind,
   isTikTokUnauditedClient,
+  isInstagramActionBlocked,
 } from '@/lib/platforms';
 import { isTextRequired } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
@@ -713,9 +714,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // A 403 TikTok gives an unaudited client, not about the user's token. Without the
       // exclusion it reads as `token_invalid` and tells them to reconnect.
       const isTikTokUnaudited = platform === 'tiktok' && isTikTokUnauditedClient(publishError.message);
+      // Instagram's block on the account (`isInstagramActionBlocked`): a 403
+      // that is not about the token. Permanent for this post (no retry, which
+      // would extend the block), never a reconnect.
+      const isInstagramBlocked = platform === 'instagram' && isInstagramActionBlocked(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
-        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && quotaKind === null;
+        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && quotaKind === null;
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
       // Our own pre-flight refusal (e.g. video too long). Deterministic: it

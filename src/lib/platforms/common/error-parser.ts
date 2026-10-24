@@ -155,6 +155,18 @@ export function isThreadsContainerNotReady(message: string): boolean {
   return message.includes('4279009')
 }
 
+/**
+ * Instagram blocking an action on the account: 403, code 4, subcode 2207051,
+ * "Application request limit reached" with a localised "action blocked to
+ * protect our community". A restriction Instagram puts
+ * on an account it thinks is posting too fast or looks automated, not our
+ * app's rate limit and not the token: it read as an auth failure and told the
+ * user to reconnect a healthy account. Retrying while blocked extends it.
+ */
+export function isInstagramActionBlocked(message: string): boolean {
+  return message.includes('2207051')
+}
+
 export function isTikTokUnauditedClient(message: string): boolean {
   return message.toLowerCase().includes('unaudited_client_can_only_post_to_private_accounts');
 }
@@ -208,6 +220,10 @@ export function parsePlatformError(
   // would be read as a bad media file on a post that may have none.
   else if (platform === 'threads' && isThreadsContainerNotReady(errorMessage)) {
     actionableAdvice = "Threads wasn't ready to publish this post yet. This is temporary, and the post will be retried automatically.";
+  }
+  // Before the 403 auth branch, for the reason on `isInstagramActionBlocked`.
+  else if (platform === 'instagram' && isInstagramActionBlocked(errorMessage)) {
+    actionableAdvice = 'Instagram is limiting what this account can do right now (it says the action is blocked to protect its community). Your connection is fine, so reconnecting will not help. Open Instagram to check for a notice, and try again in a few hours: posting again while blocked can extend it.';
   }
   // TikTok-specific rate limiting errors (check BEFORE generic 403 auth errors)
   else if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {
