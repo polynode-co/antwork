@@ -969,56 +969,42 @@ async def set_default_workspace(workspace_id: str | None = None) -> dict[str, An
         workspace_id: Workspace ID or name. Null or empty clears the default.
     """
     user_id = get_user_id()
-    from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP
 
-    from app.firestore.client import get_db
-
-    # Clear path
+    # Written by the app (`setDefaultWorkspace`), the one writer of the field.
     if workspace_id is None or (isinstance(workspace_id, str) and not workspace_id.strip()):
         try:
-            await asyncio.to_thread(
-                lambda: get_db().collection("users").document(user_id).set(
-                    {
-                        "defaultWorkspaceId": DELETE_FIELD,
-                        "defaultWorkspaceSwitchedAt": SERVER_TIMESTAMP,
-                        "updatedAt": SERVER_TIMESTAMP,
-                    },
-                    merge=True,
-                )
-            )
-        except Exception as e:
-            logger.error("[MCP set_default_workspace clear] write failed: %s", e, exc_info=True)
+            await asyncio.to_thread(nextjs_client.set_default_workspace, user_id, None)
+        except nextjs_client.InternalServerError as e:
+            # error-reporting: log-only — the route reported its own failure.
+            logger.error("[MCP set_default_workspace clear] route failed: %s", e)
+            return {"error": "Couldn't clear default workspace. Please try again."}
+        except Exception:
+            logger.exception("[MCP set_default_workspace clear] write failed")
             return {"error": "Couldn't clear default workspace. Please try again."}
         return {"success": True, "cleared": True}
 
-    # Set path
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
         return {"error": "Workspace not found or access denied."}
 
     try:
-        await asyncio.to_thread(
-            lambda: get_db().collection("users").document(user_id).set(
-                {
-                    "defaultWorkspaceId": wid,
-                    # Bumped on every set so workspace-scoped tools can surface
-                    # the switch to the LLM via the `activeWorkspace.switchedAt`
-                    # stamp + `recentWorkspaceSwitch` notice.
-                    "defaultWorkspaceSwitchedAt": SERVER_TIMESTAMP,
-                    "updatedAt": SERVER_TIMESTAMP,
-                },
-                merge=True,
-            )
-        )
-    except Exception as e:
-        logger.error("[MCP set_default_workspace] write failed: %s", e, exc_info=True)
+        answer = await asyncio.to_thread(nextjs_client.set_default_workspace, user_id, wid)
+    except nextjs_client.InternalRefusal:
+        # error-reporting: log-only — the user left the workspace since it was resolved.
+        return {"error": "Workspace not found or access denied."}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP set_default_workspace] route failed: %s", e)
+        return {"error": "Couldn't save default workspace. Please try again."}
+    except Exception:
+        logger.exception("[MCP set_default_workspace] write failed")
         return {"error": "Couldn't save default workspace. Please try again."}
 
-    name = next((w["name"] for w in await get_user_workspaces() if w["id"] == wid), "")
     # The full stamp: a switch is when the model needs the new workspace's
-    # accounts and the workspace list.
+    # accounts and the workspace list. Its `switchedAt` is the stamp the route
+    # just bumped.
     return await _stamp_connections(
-        {"success": True, "workspaceId": wid, "name": name}, wid, full=True
+        {"success": True, "workspaceId": wid, "name": answer.get("name", "")}, wid, full=True
     )
 
 

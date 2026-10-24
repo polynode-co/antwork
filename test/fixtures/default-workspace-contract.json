@@ -1,5 +1,5 @@
 {
-  "_comment": "MCP set_default_workspace and resolve_workspace_id's auto-promotion, against setDefaultWorkspace (src/lib/workspaces/default-workspace.ts). `request` is the call the tool makes (null: none). `expected` (the tool's answer) and `userAfter` (the user document it leaves) were recorded through the old Python write on 2026-10-24, before it was deleted. `route` and `routeUserAfter` are the internal route's answer to `request` and the document it leaves, written by test/unit/internal-default-workspace.test.ts with DEFAULT_WORKSPACE_CONTRACT_WRITE=1; the jest requires routeUserAfter == userAfter, the pytest requires the tool fed `route` to answer `expected`. `<now>` stands for the write time.",
+  "_comment": "MCP set_default_workspace and resolve_workspace_id's auto-promotion, against setDefaultWorkspace (src/lib/workspaces/default-workspace.ts). `request` is the call the tool makes (null: none); `promotesFirst` means resolve_workspace_id's auto-promotion (onlyIfUnset) goes first, as the Python write did. `expected` (the tool's answer) and `userAfter` (the user document it leaves) were recorded through the old Python write on 2026-10-24, before it was deleted. `route` and `routeUserAfter` are the internal route's answer to `request` and the document it leaves, written by test/unit/internal-default-workspace.test.ts with DEFAULT_WORKSPACE_CONTRACT_WRITE=1; the jest requires routeUserAfter == userAfter, the pytest requires the tool fed `route` to answer `expected`. `<now>` stands for the write time.",
   "store": {
     "users": {
       "u1": {
@@ -77,6 +77,21 @@
         "defaultWorkspaceId": "ws-b",
         "defaultWorkspaceSwitchedAt": "<now>",
         "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": false,
+          "changed": true,
+          "workspaceId": "ws-b",
+          "name": "Beta"
+        }
+      },
+      "routeUserAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceId": "ws-b",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
       }
     },
     {
@@ -96,6 +111,21 @@
         "name": "Acme"
       },
       "userAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceId": "ws-a",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": false,
+          "changed": true,
+          "workspaceId": "ws-a",
+          "name": "Acme"
+        }
+      },
+      "routeUserAfter": {
         "email": "a@x.com",
         "defaultWorkspaceId": "ws-a",
         "defaultWorkspaceSwitchedAt": "<now>",
@@ -123,7 +153,23 @@
         "defaultWorkspaceId": "ws-d",
         "defaultWorkspaceSwitchedAt": "<now>",
         "updatedAt": "<now>"
-      }
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": false,
+          "changed": true,
+          "workspaceId": "ws-d",
+          "name": "Delta"
+        }
+      },
+      "routeUserAfter": {
+        "email": "b@x.com",
+        "defaultWorkspaceId": "ws-d",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "promotesFirst": true
     },
     {
       "name": "set on an account without a user document",
@@ -142,6 +188,20 @@
         "name": "Solo"
       },
       "userAfter": {
+        "defaultWorkspaceId": "ws-e",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": false,
+          "changed": true,
+          "workspaceId": "ws-e",
+          "name": "Solo"
+        }
+      },
+      "routeUserAfter": {
         "defaultWorkspaceId": "ws-e",
         "defaultWorkspaceSwitchedAt": "<now>",
         "updatedAt": "<now>"
@@ -166,6 +226,17 @@
         "email": "a@x.com",
         "defaultWorkspaceSwitchedAt": "<now>",
         "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": true
+        }
+      },
+      "routeUserAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
       }
     },
     {
@@ -184,6 +255,17 @@
         "cleared": true
       },
       "userAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": true
+        }
+      },
+      "routeUserAfter": {
         "email": "a@x.com",
         "defaultWorkspaceSwitchedAt": "<now>",
         "updatedAt": "<now>"
@@ -218,6 +300,21 @@
       },
       "expected": "ws-d",
       "userAfter": {
+        "email": "b@x.com",
+        "defaultWorkspaceId": "ws-d",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": false,
+          "changed": true,
+          "workspaceId": "ws-d",
+          "name": "Delta"
+        }
+      },
+      "routeUserAfter": {
         "email": "b@x.com",
         "defaultWorkspaceId": "ws-d",
         "defaultWorkspaceSwitchedAt": "<now>",

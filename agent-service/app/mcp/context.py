@@ -154,31 +154,20 @@ async def get_default_workspace_switched_at() -> int | None:
 
 
 def _persist_default_workspace_sync(user_id: str, workspace_id: str) -> None:
-    """Best-effort write of defaultWorkspaceId. Logs and swallows errors.
+    """Best-effort auto-promotion of *workspace_id* to the account's default.
 
-    Used by `resolve_workspace_id` for opportunistic auto-promotion.
-    Failure to persist is non-fatal — the per-request tool call still
-    succeeds; we just lose the "stick" effect for the next conversation.
+    Written by the app (`setDefaultWorkspace`, `only_if_unset`), so a default
+    the user chose in the meantime is never overridden. Failure is non-fatal:
+    the tool call still succeeds; only the "stick" effect for the next
+    conversation is lost, and `resolve_workspace_id` tries again then.
     """
-    from datetime import datetime, timezone
+    from app.mcp import nextjs_client
+
     try:
-        now = datetime.now(tz=timezone.utc)
-        get_db().collection("users").document(user_id).set(
-            {
-                "defaultWorkspaceId": workspace_id,
-                "defaultWorkspaceSwitchedAt": now,
-                "updatedAt": now,
-            },
-            merge=True,
-        )
+        nextjs_client.set_default_workspace(user_id, workspace_id, only_if_unset=True)
     except Exception:
         # error-reporting: log-only — the tool call this runs alongside has
-        # already succeeded; losing the write only costs the "stick" effect for
-        # the next conversation, which `resolve_workspace_id` recomputes anyway.
-        #
-        # Now actually logged. The docstring said "logs and swallows" while the
-        # body was a bare `pass`, so a user whose default silently never stuck
-        # left no trace at all.
+        # already succeeded; losing the write only costs the "stick" effect.
         logger.warning(
             "failed to persist defaultWorkspaceId for user %s", user_id, exc_info=False
         )

@@ -412,6 +412,21 @@ def list_workspaces(user_id: str) -> dict[str, Any]:
     return _call(url, {}, timeout=20)
 
 
+def set_default_workspace(
+    user_id: str, workspace_id: str | None, *, only_if_unset: bool = False
+) -> dict[str, Any]:
+    """Point the account's default workspace at *workspace_id*, or clear it (None).
+
+    `setDefaultWorkspace` in `src/lib/workspaces/default-workspace.ts`, the one
+    writer of `users/<uid>.defaultWorkspaceId` and `defaultWorkspaceSwitchedAt`.
+    *only_if_unset* is the auto-promotion: an existing default is left alone.
+    Answers `{cleared: true}` or `{cleared: false, changed, workspaceId, name?}`;
+    a workspace the user is not in is an `InternalRefusal` `workspace_not_found`.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/user/{user_id}/default-workspace"
+    return _call(url, {"workspaceId": workspace_id, "onlyIfUnset": only_if_unset}, timeout=10)
+
+
 def social_accounts(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
     """MCP `list_social_accounts`' reads, by Next.js: `{accounts, followers}`.
 
