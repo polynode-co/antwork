@@ -167,7 +167,11 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'validation',
     group: 'drafting',
     label: 'Character-limit and required-media feedback before sending',
-    web: ok('src/components/workspace/compose/validation-bar.tsx'),
+    web: okNote(
+      'Each draft save answers with assessPost\'s draft phase and `publish` (`publishVerdict`: the dispatch guards, the Pinterest board, the TikTok creator\'s rules, the daily cap), which the validation strip shows while the saved state is on screen.',
+      'src/components/workspace/compose/validation-bar.tsx',
+      'src/lib/posts/publish-verdict.ts',
+    ),
     mcp: okNote('`overLimit`, `mediaRequired` on the draft result.', 'create_post', 'create_campaign'),
     api: okNote(
       'Refused per target, with a reason; each created post, and GET /api/v1/posts/{id} until published, carries `readiness` (characters, `mediaRequired`, `settingsRequired`, `publishBlocker`) from assessPost.',
@@ -731,9 +735,10 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'limits',
     label: "See an account's daily post cap and what is left today",
     web: okNote(
-      '`dailyCapOutlook`: `dailyCapPosition` plus the posts scheduled in the next 24 hours, which the commit check also counts. A column on the Connections list, and a notice in the composer\'s validation strip when an account is close to or at its cap.',
+      '`dailyCapOutlook`: `dailyCapPosition` plus the posts scheduled in the next 24 hours, which the commit check also counts. A column on the Connections list; in the composer\'s validation strip, a notice when an account is close to or at its cap, from the draft save\'s send verdict (`publishVerdict`, same `dailyCapOutlook`).',
       'GET /api/workspace/[workspaceId]/limits',
       'src/components/socials/connected-accounts-list.tsx',
+      'src/lib/posts/publish-verdict.ts',
       'src/components/workspace/compose/validation-bar.tsx',
     ),
     mcp: okNote('`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API.', 'get_post_context'),

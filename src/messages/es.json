@@ -4117,7 +4117,7 @@
       "unsupportedMedia": "{platform} no puede publicar este tipo de archivo. Quítalo o adjunta uno que {platform} acepte.",
       "unknownPlatform": "Plataforma desconocida",
       "characterLimitExceeded": "Recorta {overBy} caracteres. {platform} permite {maxLength} y esta publicación tiene {characterCount}.",
-      "pinterestBoardRequired": "Pinterest necesita un tablero. Selecciona o crea uno en la barra lateral.",
+      "pinterestNoBoards": "Esta cuenta de Pinterest no tiene tableros, y un pin necesita uno. Crea un tablero en la barra lateral.",
       "tiktokPrivacyRequired": "TikTok necesita que elijas quién puede ver esta publicación. Elige un público en la barra lateral.",
       "tiktokBrandedNotPrivate": "TikTok no permite publicar contenido de colaboración pagada en privado.",
       "titleTruncated": "{platform} crea el título del vídeo con los primeros {limit} caracteres de tu publicación, así que se titulará “{title}”.",

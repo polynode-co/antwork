@@ -58,7 +58,7 @@ function postContent(post: Json): { text: string; mediaUrls: string[] } {
 }
 
 /** The longest recorded length of the post's videos, when the library knows it. */
-async function longestVideo(workspaceId: string, mediaUrls: string[]): Promise<number | null> {
+export async function longestVideo(workspaceId: string, mediaUrls: string[]): Promise<number | null> {
   const videos = mediaUrls.filter((u) => detectMediaTypeFromUrl(u) !== 'image');
   if (!videos.length) return null;
   const durations = await getMediaDurationsByUrl(workspaceId, videos);

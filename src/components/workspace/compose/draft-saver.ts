@@ -1,5 +1,6 @@
 import { ApiResponseError } from '@/lib/client-failure'
 import type { DraftAssessment } from '@/lib/posts/post-readiness'
+import type { PublishVerdict } from '@/lib/posts/publish-verdict'
 import type { TargetDraftPayload } from './draft-payload'
 
 /**
@@ -39,7 +40,14 @@ export type DraftSaveRequest =
   | { kind: 'update'; postId: string; draft: WireDraft }
 
 export type DraftSaveResult =
-  | { ok: true; postId: string; created: boolean; readiness: DraftAssessment | null }
+  | {
+      ok: true
+      postId: string
+      created: boolean
+      readiness: DraftAssessment | null
+      /** What would stop a send of this state now (`publish-verdict.ts`). */
+      publish: PublishVerdict | null
+    }
   | { ok: false; reason: 'gone' | 'refused' | 'unavailable'; error: Error }
 
 export type DraftSaverStatus = 'idle' | 'saving' | 'retrying' | 'saved' | 'failed'
@@ -167,11 +175,12 @@ export function createDraftSaver(options: DraftSaverOptions) {
       postId?: string
       created?: boolean
       readiness?: DraftAssessment | null
+      publish?: PublishVerdict | null
       error?: string
       code?: string
     }
     if (res.ok && typeof body.postId === 'string') {
-      return { ok: true, postId: body.postId, created: Boolean(body.created), readiness: body.readiness ?? null }
+      return { ok: true, postId: body.postId, created: Boolean(body.created), readiness: body.readiness ?? null, publish: body.publish ?? null }
     }
     const error = new ApiResponseError(
       body.error || `Failed to save draft (${res.status})`,

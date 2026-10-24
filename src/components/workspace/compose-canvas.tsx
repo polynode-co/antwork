@@ -44,8 +44,7 @@ import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail
 import { attachedMediaTypes } from '@/lib/media/attached-media'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
-import { useWorkspaceLimits } from '@/hooks/use-workspace-limits'
-import type { DraftAssessment } from '@/lib/posts/post-readiness'
+import type { ServerReadiness } from './compose/server-readiness'
 
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
@@ -89,9 +88,11 @@ interface ComposeCanvasProps {
   onDraftUpdate?: (updates: Partial<ScheduledPost>) => Promise<void>
   /**
    * accountId -> the server's readiness for that account's saved draft, while
-   * it is current. The validation bar shows it in place of its own checks.
+   * it is current: the draft phase, which the validation bar shows in place
+   * of its own checks, and the send verdict, its only source for empty text,
+   * the Pinterest board, TikTok's paid-partnership rule and the daily cap.
    */
-  serverReadiness?: Record<string, DraftAssessment>
+  serverReadiness?: Record<string, ServerReadiness>
   // Compose page specific props
   mode?: 'compose' | 'review'
   availableDrafts?: ScheduledPost[]
@@ -318,9 +319,6 @@ export function ComposeCanvas({
   focusRequest,
   onFocusHandled,
 }: ComposeCanvasProps) {
-  // Each account's daily cap, for the validation strip. Refetched when a
-  // send finishes, since that is what moves the counts.
-  const workspaceLimits = useWorkspaceLimits(workspaceId, isPosting)
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
 
@@ -1614,13 +1612,11 @@ export function ComposeCanvas({
                   socialAccounts={socialAccounts}
                   onValidationChange={handleValidationChange}
                   onPlatformValidationsChange={setPlatformValidations}
-                  pinterestBoardIds={pinterestBoardIds}
                   tiktokConfigs={tiktokConfigs}
                   tiktokMaxDurationSec={tiktokMaxDurations}
                   youtubeConfigs={youtubeConfigs}
                   forkedTexts={forkedTexts}
                   onTailor={isReadOnly ? undefined : handleTailor}
-                  limits={isReadOnly ? null : workspaceLimits}
                   serverReadiness={serverReadiness}
                 />
               )}

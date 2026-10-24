@@ -12,6 +12,7 @@ jest.mock('@/lib/error-reporting', () => ({
 jest.mock('@/lib/analytics', () => ({ trackEvent: jest.fn() }))
 
 import type { DraftAssessment } from '@/lib/posts/post-readiness'
+import type { PublishVerdict } from '@/lib/posts/publish-verdict'
 import { createDraftSaver, type DraftSaveRequest, type WireDraft } from '@/components/workspace/compose/draft-saver'
 import {
   liveReadiness,
@@ -44,18 +45,32 @@ const update = (d: WireDraft, postId = 'p1'): DraftSaveRequest => ({ kind: 'upda
 describe('server readiness', () => {
   it('applies to the account while its post is the one saved', () => {
     const saved = recordSavedReadiness({}, update(draft('hello')), {
-      ok: true, postId: 'p1', created: false, readiness: readiness(false),
+      ok: true, postId: 'p1', created: false, readiness: readiness(false), publish: null,
     })
     // The time is not part of the state: it moves without changing a verdict.
     const live = liveReadiness(saved, [
       { accountId: 'acc-x', postId: 'p1', draft: draft('hello', [], '2030-01-01T00:00:00.000Z') },
     ])
-    expect(live['acc-x']).toEqual(readiness(false))
+    expect(live['acc-x']).toEqual({ ...readiness(false), publish: null })
+  })
+
+  it('carries the send verdict with the draft phase, for the same state', () => {
+    const publish: PublishVerdict = {
+      blockers: [{ code: 'text_required' }],
+      dailyCap: { limit: 15, windowHours: 24, tier: 'free', publishedLast24h: 15, scheduledNext24h: 0, remaining: 0, leftNext24h: 0 },
+      tiktokVideoChecked: false,
+    }
+    const saved = recordSavedReadiness({}, update(draft('')), {
+      ok: true, postId: 'p1', created: false, readiness: readiness(false), publish,
+    })
+    expect(liveReadiness(saved, [{ accountId: 'acc-x', postId: 'p1', draft: draft('') }])['acc-x'].publish).toEqual(publish)
+    // Typed since: the verdict was for the empty post, so it no longer applies.
+    expect(liveReadiness(saved, [{ accountId: 'acc-x', postId: 'p1', draft: draft('hi') }])).toEqual({})
   })
 
   it('falls back once the text or the media moved past the save', () => {
     const saved = recordSavedReadiness({}, update(draft('hello')), {
-      ok: true, postId: 'p1', created: false, readiness: readiness(false),
+      ok: true, postId: 'p1', created: false, readiness: readiness(false), publish: null,
     })
     expect(liveReadiness(saved, [{ accountId: 'acc-x', postId: 'p1', draft: draft('hello!') }])).toEqual({})
     expect(
@@ -66,10 +81,10 @@ describe('server readiness', () => {
   it('drops an answer whose readiness failed, and keys by the post the server named', () => {
     let saved: Record<string, SavedReadiness> = {}
     const create: DraftSaveRequest = { kind: 'create', workspaceId: 'w', requestId: 'req-12345678', draft: draft('a') }
-    saved = recordSavedReadiness(saved, create, { ok: true, postId: 'new1', created: true, readiness: readiness(true) })
+    saved = recordSavedReadiness(saved, create, { ok: true, postId: 'new1', created: true, readiness: readiness(true), publish: null })
     expect(saved.new1.state).toBe(readinessState(draft('a')))
     saved = recordSavedReadiness(saved, update(draft('a'), 'new1'), {
-      ok: true, postId: 'new1', created: false, readiness: null,
+      ok: true, postId: 'new1', created: false, readiness: null, publish: null,
     })
     expect(saved).toEqual({})
   })
@@ -97,5 +112,7 @@ describe('server readiness', () => {
     expect(onSaved).toHaveBeenCalledTimes(2)
     expect(onSaved.mock.calls[1][0].draft.content.text).toBe('abc')
     expect(onSaved.mock.calls[1][1].readiness.chars.overLimit).toBe(true)
+    // An answer from before the send verdict existed reads as "no verdict".
+    expect(onSaved.mock.calls[1][1].publish).toBeNull()
   })
 })

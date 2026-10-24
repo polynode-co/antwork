@@ -12,7 +12,6 @@ import {
   getPlatformSpecs,
   isMediaRequired,
   getRequiredMediaTypes,
-  isTextRequired,
   detectMediaTypeFromPath,
   findMediaMixProblemForUrls
 } from '@/lib/platforms/client'
@@ -26,8 +25,8 @@ import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useVideoDurations } from '@/hooks/use-video-durations'
-import { dailyCapView, type WorkspaceLimits } from '@/lib/limits/limits-view'
-import type { DraftAssessment } from '@/lib/posts/post-readiness'
+import type { ServerReadiness } from './server-readiness'
+import { publishVerdictView } from './publish-verdict-view'
 
 interface ValidationBarProps {
   text?: string // Legacy prop name
@@ -38,14 +37,14 @@ interface ValidationBarProps {
   onValidationChange?: (hasErrors: boolean) => void // Callback to report validation status
   onPlatformValidationsChange?: (validations: Record<string, boolean>) => void // Callback to report per-platform validation (accountId -> isValid)
   className?: string
-  // Pinterest board validation
-  pinterestBoardIds?: Record<string, string> // accountId -> boardId
   // TikTok requires an explicit privacy choice per post; see the check below.
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
   /**
    * Longest video each TikTok creator may post, in seconds (accountId -> cap),
    * from TikTok's creator info. TikTok's sharing guidelines require a video over
-   * the cap to be stopped here, before Post, not refused after it.
+   * the cap to be stopped here, before Post, not refused after it, so this
+   * check stays in the browser for what the server could not judge: a post not
+   * saved yet, and a video whose length the library does not hold.
    */
   tiktokMaxDurationSec?: Record<string, number>
   // YouTube's derived-title notice is only true while the title IS derived.
@@ -65,22 +64,24 @@ interface ValidationBarProps {
    */
   onTailor?: (accountId: string) => void
   /**
-   * The workspace's limits (`useWorkspaceLimits`). An account close to or at
-   * its daily cap gets a notice; the server's commit check is what refuses.
-   */
-  limits?: WorkspaceLimits | null
-  /**
    * accountId -> the readiness the server answered this account's last draft
-   * save with (`assessPost`, draft phase: the engine MCP and the API refuse
-   * with), present only while the composer still shows the post that save
-   * sent (`server-readiness.ts`). Where it is present, its verdict on the
-   * character limit, the media, the @mentions, the TikTok audience and the
-   * YouTube title replaces the checks below, which only cover the moment
-   * between an edit and its save's answer, and posts not saved yet. The
-   * server's messages are written for the model, so the bar keeps its own
+   * save with, present only while the composer still shows the post that save
+   * sent (`server-readiness.ts`). Two answers from the engine MCP and the API
+   * refuse with:
+   *
+   * - the draft phase (`assessPost`): its verdict on the character limit, the
+   *   media, the @mentions, the TikTok audience and the YouTube title replaces
+   *   the checks below, which only cover the moment between an edit and its
+   *   save's answer, and posts not saved yet;
+   * - `publish`, what would stop a send now (`publish-verdict.ts`): empty
+   *   text, a Pinterest account with no board, TikTok's paid-partnership rule
+   *   and creator cap, the daily cap. These come only from the server; the bar
+   *   has no rule of its own for them (but see `tiktokMaxDurationSec`).
+   *
+   * The server's messages are written for the model, so the bar keeps its own
    * wording and takes the verdict and the numbers.
    */
-  serverReadiness?: Record<string, DraftAssessment>
+  serverReadiness?: Record<string, ServerReadiness>
 }
 
 interface PlatformValidation {
@@ -125,13 +126,11 @@ function PlatformMark({ platform, label }: { platform: string; label?: string })
 }
 
 // Stable defaults to avoid infinite re-render loops from useMemo dependency changes
-const STABLE_EMPTY_RECORD: Record<string, string> = {}
-const STABLE_EMPTY_BOARD_IDS: Record<string, string> = {}
 const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const STABLE_EMPTY_TIKTOK_CONFIGS: Record<string, TikTokPostConfig> = {}
 const STABLE_EMPTY_DURATION_CAPS: Record<string, number> = {}
 const STABLE_EMPTY_YOUTUBE_CONFIGS: Record<string, YouTubePostConfig> = {}
-const STABLE_EMPTY_READINESS: Record<string, DraftAssessment> = {}
+const STABLE_EMPTY_READINESS: Record<string, ServerReadiness> = {}
 
 export function ValidationBar({
   text,
@@ -142,13 +141,11 @@ export function ValidationBar({
   onValidationChange,
   onPlatformValidationsChange,
   className,
-  pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
   tiktokConfigs = STABLE_EMPTY_TIKTOK_CONFIGS,
   tiktokMaxDurationSec = STABLE_EMPTY_DURATION_CAPS,
   youtubeConfigs = STABLE_EMPTY_YOUTUBE_CONFIGS,
   forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
   onTailor,
-  limits,
   serverReadiness = STABLE_EMPTY_READINESS,
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
@@ -260,13 +257,12 @@ export function ValidationBar({
       // shared 1,500-character version still passes on LinkedIn.
       const platformText = forkedTexts[platformId] ?? textToValidate
 
-      // Empty text blocks every platform except the caption-optional ones
-      // (TikTok), which publish a video with no caption.
-      const textIsEmpty = !platformText || platformText.trim().length === 0
-
       // The server's answer for this account's saved post, when it is the
-      // post on screen. Its verdicts win over the client checks below.
+      // post on screen. Its verdicts win over the client checks below, and
+      // its send verdict is the only source for empty text, the Pinterest
+      // board, TikTok's paid-partnership rule and the daily cap.
       const server = serverReadiness[platformId]
+      const send = publishVerdictView(server?.publish)
 
       // Validate text
       const textValidation = validateTextForPlatform(platformName, platformText)
@@ -276,9 +272,10 @@ export function ValidationBar({
         textValidation.valid = !server.chars.overLimit
       }
 
-      // The draft phase does not judge empty text (it saves), so this one
-      // stays the client's, from the shared rules (`captionOptional`).
-      if (textIsEmpty && isTextRequired(platformName)) {
+      // Empty text is the send verdict's (`text_required`, the dispatch
+      // guard): the draft phase saves it. Caption-optional platforms (TikTok)
+      // never get it.
+      if (send.textRequired) {
         textValidation.valid = false
         textValidation.error = t('postTextRequired')
       } else if (!textValidation.valid) {
@@ -390,39 +387,45 @@ export function ValidationBar({
       let configValid = true
       let configError: string | undefined
 
-      if (platformName === 'pinterest' && !pinterestBoardIds[platformId]) {
+      // A pin needs a board. The composer picks the first one for the
+      // author, so the send refuses only an account with none
+      // (`pinterestBoardBlocker`), and so does this.
+      if (send.pinterestNoBoard) {
         configValid = false
-        configError = t('pinterestBoardRequired')
+        configError = t('pinterestNoBoards')
       }
 
-      // TikTok's Direct Post rules, from the module every surface checks with
-      // (`post-settings.ts`): an audience chosen (no default), branded content
-      // not private, the video within this creator's cap. The last problem
-      // found is the one shown, as before: the video length, then branded
-      // content, then the audience.
+      // TikTok's Direct Post rules. One problem is shown: the video's length,
+      // then paid partnership posted privately, then the audience.
       if (platformName === 'tiktok') {
+        // The audience: the server's `settingsRequired` when it answered, the
+        // shared rule (`post-settings.ts`) until then.
+        const privacyMissing = server
+          ? Boolean(server.settingsRequired)
+          : tiktokConfigProblems(tiktokConfigs[platformId], null).some((p) => p.code === 'privacy_required')
+        // The creator's cap: the server's measure when it made one. TikTok
+        // requires the video stopped before Post, so where the server could
+        // not measure (not saved yet, a length the library lacks) the browser
+        // measures the file against the cap the Options panel fetched.
         const maxSec = tiktokMaxDurationSec[platformId]
-        const clientProblems = tiktokConfigProblems(
-          tiktokConfigs[platformId],
-          maxSec ? { maxVideoPostDurationSec: maxSec } : null,
-          { videoDurationSec: longestVideoSec || null },
-        )
-        // The audience is the server's call when it answered (its
-        // `settingsRequired`); the creator's cap and branded content are not
-        // in its draft answer, so they stay here. The audience is shown last.
-        const problems = server
-          ? clientProblems.filter((p) => p.code !== 'privacy_required')
-          : clientProblems
-        const shown = problems[problems.length - 1]?.code
-          ?? (server?.settingsRequired ? 'privacy_required' : undefined)
-        if (shown) {
+        const clientTooLong = !send.tiktokVideoChecked && maxSec > 0 && longestVideoSec > 0 &&
+          tiktokConfigProblems(
+            tiktokConfigs[platformId],
+            { maxVideoPostDurationSec: maxSec },
+            { videoDurationSec: longestVideoSec },
+          ).some((p) => p.code === 'video_too_long')
+        const tooLong = send.tiktok?.code === 'video_too_long'
+          ? { max: send.tiktok.maxSeconds, actual: send.tiktok.actualSeconds }
+          : clientTooLong
+            ? { max: maxSec, actual: longestVideoSec }
+            : null
+        if (tooLong || send.tiktok || privacyMissing) {
           configValid = false
-          configError =
-            shown === 'video_too_long' && maxSec
-              ? t('tiktokVideoTooLong', { max: formatDuration(maxSec), actual: formatDuration(longestVideoSec) })
-              : shown === 'branded_not_private'
-                ? t('tiktokBrandedNotPrivate')
-                : t('tiktokPrivacyRequired')
+          configError = tooLong
+            ? t('tiktokVideoTooLong', { max: formatDuration(tooLong.max), actual: formatDuration(tooLong.actual) })
+            : send.tiktok?.code === 'branded_not_private'
+              ? t('tiktokBrandedNotPrivate')
+              : t('tiktokPrivacyRequired')
         }
       }
 
@@ -472,7 +475,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs, serverReadiness])
+  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs, serverReadiness])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 
@@ -549,8 +552,9 @@ export function ValidationBar({
           issues.push({ tone: 'notice', message: validation.titleNotice })
         }
         // A notice, not an error: the figure is a floor, a post scheduled
-        // later can still fit, and the commit check decides.
-        const cap = dailyCapView(limits?.accounts[validation.platformId])
+        // later can still fit, and the commit check decides. The server's
+        // reading, from the send verdict on this account's saved post.
+        const cap = publishVerdictView(serverReadiness[validation.platformId]?.publish).dailyCap
         if (cap?.level === 'full') {
           issues.push({ tone: 'notice', message: t('dailyCapFull', { limit: cap.limit }) })
         } else if (cap?.level === 'low') {
@@ -559,7 +563,7 @@ export function ValidationBar({
         return { validation, issues }
       })
       .filter((entry) => entry.issues.length > 0)
-  }, [uniqueValidations, limits, t])
+  }, [uniqueValidations, serverReadiness, t])
 
   // Don't show validation bar if no platforms are selected
   if (selectedPlatforms.length === 0) {
