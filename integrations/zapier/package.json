@@ -1,0 +1,24 @@
+{
+  "name": "antwork-zapier",
+  "version": "1.0.0",
+  "description": "Private Zapier integration for Antwork, built on the public REST API (https://antwork.io/api/v1).",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "test": "jest --runInBand"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "zapier-platform-core": "19.2.1"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nock": "^14.0.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "rootDir": "."
+  }
+}
