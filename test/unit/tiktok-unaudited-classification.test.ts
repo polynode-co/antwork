@@ -43,6 +43,6 @@ describe("TikTok's unaudited-client refusal", () => {
   })
 
   it('is kept out of the publish route\'s auth error, so it is not token_invalid', () => {
-    expect(PUBLISH).toMatch(/!isTikTokRateLimit && !isTikTokUnaudited && quotaKind === null/)
+    expect(PUBLISH).toMatch(/!isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && quotaKind === null/)
   })
 })
