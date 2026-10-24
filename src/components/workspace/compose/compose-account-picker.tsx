@@ -123,14 +123,18 @@ export function ComposeAccountPicker({
               {/* The username, on hover or focus: the picture alone is what
                   lets a row hold twelve accounts. Anchored to the avatar's left
                   edge, not centred, so the first one in a row is not cut off by
-                  the scrolling column. */}
+                  the scrolling column. Out of layout (`hidden`) until shown,
+                  not just transparent: a transparent one still widened the
+                  scrolling column, so a click on the composer slid it sideways
+                  and cut off "Post to" (prd, 2026-10-24). Capped and truncated
+                  for the same reason while it is showing. */}
               <span
                 role="tooltip"
                 className={cn(
-                  'pointer-events-none absolute left-0 top-[calc(100%+6px)] z-20 whitespace-nowrap',
+                  'pointer-events-none absolute left-0 top-[calc(100%+6px)] z-20 max-w-[200px] truncate',
                   'rounded-[4px] bg-ink px-[9px] py-[5px] shadow-[0_2px_6px_rgba(0,0,0,0.2)]',
                   'font-sans text-[11px] font-semibold text-white',
-                  'opacity-0 transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100'
+                  'hidden group-hover:block group-has-[:focus-visible]:block'
                 )}
               >
                 {username}

@@ -112,18 +112,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setScheduledPosts([]);
 
     if (workspace && user?.uid) {
+      // Loading from the same tick the posts are cleared. It used to be set
+      // only after the profile write below, so for that whole round trip a
+      // page saw a workspace, zero posts and no load in flight, and drew its
+      // "your posts will show up here" empty state over a full workspace
+      // (reported 2026-10-24).
+      setPostsLoading(true);
+      // Save the last workspace ID to user profile for redirect after sign-in.
+      // Not awaited: the posts do not depend on it.
+      updateUserProfile({ lastWorkspaceId: workspace.id }).catch((profileError) => {
+        // error-reporting: log-only — losing the remembered workspace only
+        // costs a redirect on the next visit.
+        console.error('Error updating last workspace ID:', profileError);
+      });
       try {
-        // Save the last workspace ID to user profile for redirect after sign-in
-        try {
-          await updateUserProfile({ lastWorkspaceId: workspace.id });
-        } catch (profileError) {
-          // error-reporting: log-only — losing the remembered workspace only
-          // costs a redirect on the next visit.
-          console.error('Error updating last workspace ID:', profileError);
-        }
-
-        setPostsLoading(true);
-
         // Fetch all posts for this workspace
         const allPosts = await DatabaseService.getScheduledPostsByWorkspace(workspace.id);
         setScheduledPosts(allPosts);

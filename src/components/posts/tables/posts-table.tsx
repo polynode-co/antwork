@@ -190,14 +190,17 @@ export function PostsTable({
 
 const HEAD_LABEL = COLUMN_HEAD
 // Shared by the head, the rows and the skeletons, so the columns line up.
-// Account and Made by only get columns of their own from `lg`; below it they
-// ride under the post text, where a phone has the width for them.
+// Account gets a column of its own from `xl`, Made by and Performance from
+// `2xl`; narrower, they ride under the post text. The breakpoints are the
+// viewport's, and the app sidebar takes ~220px of it: with all six fixed
+// columns (814px) on from `lg`/`xl`, a 1280px window left the post text about
+// 40px wide (prd, 2026-10-24). These thresholds keep it near 300px.
 const COL = {
   when: 'sm:w-[200px] shrink-0',
-  account: 'hidden lg:flex lg:w-[180px] shrink-0 min-w-0',
-  madeBy: 'hidden lg:flex lg:w-[104px] shrink-0',
+  account: 'hidden xl:flex xl:w-[180px] shrink-0 min-w-0',
+  madeBy: 'hidden 2xl:flex 2xl:w-[104px] shrink-0',
   state: 'sm:w-[116px] shrink-0',
-  perf: 'hidden xl:flex xl:w-[150px] shrink-0',
+  perf: 'hidden 2xl:flex 2xl:w-[150px] shrink-0',
   actions: 'w-[64px] shrink-0',
 }
 
@@ -314,11 +317,11 @@ function Row({
           <PostText post={post} />
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 empty:hidden">
             {first && (
-              <span className="lg:hidden inline-flex min-w-0">
+              <span className="xl:hidden inline-flex min-w-0">
                 <AccountMark platform={first.platform} account={first.account} />
               </span>
             )}
-            <span className="lg:hidden inline-flex">
+            <span className="2xl:hidden inline-flex">
               <MadeBy post={post} compact />
             </span>
             <MediaCount post={post} onOpen={onOpenMedia} />
@@ -426,7 +429,7 @@ function CampaignRow({ cluster, ...handlers }: RowHandlers & { cluster: PostClus
               {tailored && <Tag>{t('campaignTailored')}</Tag>}
             </span>
             <PostText post={lead.post} lines={1} />
-            <div className="lg:hidden flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <div className="xl:hidden flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               <AccountStack rows={rows} />
               <MediaCount post={lead.post} onOpen={onOpenMedia} />
             </div>
