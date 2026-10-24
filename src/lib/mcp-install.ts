@@ -25,6 +25,7 @@ export type McpClientId =
   | 'windsurf'
   | 'codex'
   | 'gemini-cli'
+  | 'antigravity'
   | 'openclaw'
   | 'hermes'
   | 'grok'
@@ -399,6 +400,29 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       learnMoreUrl: '/automate/gemini-cli',
     },
   },
+  {
+    // Antigravity CLI (`agy`), which replaced Gemini CLI for personal Google
+    // accounts on 2026-06-18; Workspace accounts sign in too. Run end to end by
+    // us on 2026-10-24 with 1.4.7: `agy mcp add` writes `serverUrl` to
+    // ~/.gemini/config/mcp_config.json, the server shows "Unauthorized [Auth
+    // Needed]" in /mcp until Authenticate, and DCR registers it as "Google
+    // Antigravity" (matched by the "Antigravity" substring). Documented on the
+    // Gemini CLI page rather than its own, so it stays off the grid.
+    id: 'antigravity',
+    name: 'Antigravity',
+    logo: '/mcp-clients/antigravity-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.antigravity.step1',
+      'aiNative.mcpInstall.antigravity.step2',
+      'aiNative.mcpInstall.antigravity.step3',
+    ],
+    install: {
+      kind: 'command',
+      command: `agy mcp add ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}`,
+      descriptionKey: 'aiNative.mcpInstall.antigravity.description',
+    },
+    hideFromInstallGrid: true,
+  },
 ]
 
 /** The clients offered as cards: the install grid and the logo strips that
@@ -421,7 +445,7 @@ const SURFACE_CLIENT: Record<string, McpClientId> = {
   cursor: 'cursor',
   vscode: 'vscode',
   gemini_cli: 'gemini-cli',
-  antigravity_cli: 'gemini-cli',
+  antigravity_cli: 'antigravity',
   openclaw: 'openclaw',
 }
 

@@ -19,8 +19,9 @@ from app.analytics.client_surface import client_surface
         ("ChatGPT", "chatgpt"),
         ("Antwork CLI", "antwork_cli"),
         ("gemini-cli-mcp-client", "gemini_cli"),
-        # Not yet seen in prd: the handshake name Antigravity CLI sends is
-        # assumed to carry "antigravity", and must not fall through to gemini.
+        # Antigravity CLI 1.4.7.
+        ("antigravity-client", "antigravity_cli"),
+        # Must not fall through to gemini if a later build names both.
         ("antigravity-gemini-mcp", "antigravity_cli"),
         ("vellum-assistant", "other"),
         (None, "unknown"),
