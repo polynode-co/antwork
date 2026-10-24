@@ -23,6 +23,9 @@ _SURFACES: tuple[tuple[str, str], ...] = (
     ("cursor", "cursor"),
     ("visualstudiocode", "vscode"),
     ("vscode", "vscode"),
+    # Antigravity CLI replaced Gemini CLI for personal Google accounts on
+    # 2026-06-18; checked first in case its handshake name also says Gemini.
+    ("antigravity", "antigravity_cli"),
     ("gemini", "gemini_cli"),
     ("openclaw", "openclaw"),
     ("claudeios", "claude_mobile"),

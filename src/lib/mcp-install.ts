@@ -390,6 +390,14 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       command: `gemini mcp add --scope user --transport http ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL} --skip-trust`,
       descriptionKey: 'aiNative.mcpInstall.geminiCli.description',
     },
+    // Since 2026-06-18 Gemini CLI serves only API-key, Vertex and Code Assist
+    // Standard/Enterprise users; personal Google accounts were moved to
+    // Antigravity CLI, which takes the server in its /mcp manager instead.
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.geminiCli.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.geminiCli.prereqDetail',
+      learnMoreUrl: '/automate/gemini-cli',
+    },
   },
 ]
 
@@ -413,6 +421,7 @@ const SURFACE_CLIENT: Record<string, McpClientId> = {
   cursor: 'cursor',
   vscode: 'vscode',
   gemini_cli: 'gemini-cli',
+  antigravity_cli: 'gemini-cli',
   openclaw: 'openclaw',
 }
 

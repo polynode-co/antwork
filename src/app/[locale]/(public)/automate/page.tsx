@@ -66,8 +66,8 @@ export async function generateMetadata({
       ? 'Automatiza tus redes desde la IA que ya usas | Antwork'
       : 'Automate your socials from the AI you already use | Antwork',
     description: isEs
-      ? 'Conecta Antwork a Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code o Gemini CLI y publica en nueve plataformas sin salir del chat.'
-      : 'Connect Antwork to Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code or Gemini CLI and post to nine platforms without leaving the chat.',
+      ? 'Conecta Antwork a Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code, Gemini CLI o Antigravity CLI y publica en nueve plataformas sin salir del chat.'
+      : 'Connect Antwork to Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code, Gemini CLI or Antigravity CLI and post to nine platforms without leaving the chat.',
     type: 'docs',
     path: '/automate',
     noIndex: isDev,
