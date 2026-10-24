@@ -1092,7 +1092,7 @@
             {
               "id": "gemini-cli-not-loading",
               "title": "Gemini CLI: \"added to project settings\", or Antwork shows as Disabled",
-              "body": "Without `--scope user` the server is saved only for the folder you ran the command in, and from your home folder it isn't saved at all. Gemini also disables MCP servers in folders you haven't trusted. Run the command below, start `gemini`, trust the folder when asked, then run `/mcp auth antwork` and approve the sign-in. If `gemini` says your account has moved, it is a personal Google account: since 18 June 2026 those use Antigravity CLI, where you type `/mcp`, add Antwork with \"serverUrl\": \"{url}\" and click Authenticate.",
+              "body": "Without `--scope user` the server is saved only for the folder you ran the command in, and from your home folder it isn't saved at all. Gemini also disables MCP servers in folders you haven't trusted. Run the command below, start `gemini`, trust the folder when asked, then run `/mcp auth antwork` and approve the sign-in. If `gemini` says your account has moved, it is a personal Google account: since 18 June 2026 those use Antigravity CLI. Run `agy mcp add antwork {url}`, start `agy`, type `/mcp`, select antwork and choose Authenticate.",
               "command": "gemini"
             },
             {
@@ -8753,7 +8753,7 @@
       "transport": "Streamable HTTP · OAuth 2.1 · No API key",
       "listeningFor": "Listening for {name} to connect…",
       "troubleshoot": "Troubleshoot",
-      "stalledBodyGeminiCli": "On a personal Google account, Gemini CLI is now Antigravity CLI (since 18 June 2026): type /mcp in agy, add Antwork's server address and click Authenticate. With an API key or Code Assist, Gemini CLI usually stalls for one of two reasons. The server was added without --scope user, so it was saved nowhere (run the command below again, it is safe to repeat). Or the folder is not trusted, and Gemini disables MCP servers there. Then start gemini, trust the folder, and run /mcp auth antwork. Antwork keeps listening, and this panel updates the moment it connects."
+      "stalledBodyGeminiCli": "On a personal Google account, Gemini CLI is now Antigravity CLI (since 18 June 2026): run agy mcp add antwork with Antwork's server address, then in agy type /mcp, select antwork and choose Authenticate. With an API key or Code Assist, Gemini CLI usually stalls for one of two reasons. The server was added without --scope user, so it was saved nowhere (run the command below again, it is safe to repeat). Or the folder is not trusted, and Gemini disables MCP servers there. Then start gemini, trust the folder, and run /mcp auth antwork. Antwork keeps listening, and this panel updates the moment it connects."
     },
     "setupPrompt": {
       "eyebrow": "AI NOT IN THE LIST",
@@ -8823,13 +8823,19 @@
         "step2": "Paste this snippet inside the mcpServers object.",
         "description": "mcpServers config"
       },
+      "antigravity": {
+        "step1": "Run this command in your terminal. It adds Antwork to ~/.gemini/config/mcp_config.json for every folder.",
+        "step2": "Start agy and type /mcp. Antwork shows Auth Needed until you sign in: select it, press Enter and choose Authenticate.",
+        "description": "Adds Antwork as an HTTP MCP server",
+        "step3": "Approve Antwork in your browser. If Antigravity asks for a code, paste the one the browser shows."
+      },
       "geminiCli": {
         "step1": "Run this command in your terminal. --scope user makes Antwork available in every folder.",
         "step2": "Start gemini. If it asks whether to trust the folder, choose trust: Gemini disables MCP servers in untrusted folders.",
         "description": "Adds Antwork as an HTTP MCP server",
         "step3": "Run /mcp auth antwork inside Gemini and approve the sign-in in your browser.",
         "prereqLabel": "Gemini API key or Code Assist",
-        "prereqDetail": "On a personal Google account, Gemini CLI became Antigravity CLI on 18 June 2026. There, type /mcp in agy and add Antwork's server address instead of running this command."
+        "prereqDetail": "On a personal Google account, Gemini CLI became Antigravity CLI on 18 June 2026. There, run agy mcp add antwork with Antwork's server address instead, then authenticate it in /mcp."
       },
       "openclaw": {
         "step1": "Run this command in your terminal.",

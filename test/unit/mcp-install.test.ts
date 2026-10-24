@@ -36,6 +36,19 @@ describe('matchMcpClient', () => {
   });
 });
 
+describe('Antigravity CLI', () => {
+  // Its DCR registration name, seen on the consent screen on 2026-10-24.
+  it('is matched from the name it registers with', () => {
+    expect(matchMcpClient('Google Antigravity')?.id).toBe('antigravity');
+  });
+
+  it('adds the server with agy mcp add, name before URL', () => {
+    const agy = MCP_CLIENTS.find((c) => c.id === 'antigravity');
+    const command = agy?.install.kind === 'command' ? agy.install.command : '';
+    expect(command).toMatch(/^agy mcp add antwork https:\/\/\S+$/);
+  });
+});
+
 describe('Gemini CLI install command', () => {
   // Without `--scope user`, `gemini mcp add` run from the home directory
   // reports success and persists nothing, so the server never loads and never
