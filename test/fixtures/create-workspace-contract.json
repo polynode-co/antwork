@@ -1,0 +1,141 @@
+{
+  "_comment": "MCP create_workspace against createWorkspaceForUser (src/lib/workspace-provisioning.ts) behind the internal user/[userId]/workspace route. `quota` is each user's workspace allowance (getWorkspaceQuota). `request` is the body the tool sends. `expected` (the tool's answer) was recorded on 2026-10-24 through the old Python checks (name, then the quota pre-check, then the create), before they were deleted; `route` is the route's answer to `request`, written by test/unit/internal-create-workspace.test.ts with CREATE_WORKSPACE_CONTRACT_WRITE=1. The pytest requires the tool fed `route` to answer `expected`.",
+  "quota": {
+    "u1": {
+      "plan": "pro",
+      "used": 0,
+      "limit": null,
+      "remaining": null
+    },
+    "u2": {
+      "plan": "free",
+      "used": 1,
+      "limit": 1,
+      "remaining": 0
+    },
+    "u4": {
+      "plan": "free",
+      "used": 1,
+      "limit": 2,
+      "remaining": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "creates a named workspace",
+      "userId": "u1",
+      "args": {
+        "name": "Second brand"
+      },
+      "request": {
+        "name": "Second brand"
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-new",
+        "name": "Second brand"
+      }
+    },
+    {
+      "name": "trims the name",
+      "userId": "u1",
+      "args": {
+        "name": "  Padded  "
+      },
+      "request": {
+        "name": "  Padded  "
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-new",
+        "name": "Padded"
+      }
+    },
+    {
+      "name": "a blank name is refused",
+      "userId": "u1",
+      "args": {
+        "name": "   "
+      },
+      "request": {
+        "name": "   "
+      },
+      "expected": {
+        "error": "Workspace name is required."
+      }
+    },
+    {
+      "name": "an empty name is refused",
+      "userId": "u1",
+      "args": {
+        "name": ""
+      },
+      "request": {
+        "name": ""
+      },
+      "expected": {
+        "error": "Workspace name is required."
+      }
+    },
+    {
+      "name": "60 characters is accepted",
+      "userId": "u1",
+      "args": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "request": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-new",
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "name": "61 characters is refused",
+      "userId": "u1",
+      "args": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "request": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "error": "Workspace name must be 60 characters or fewer."
+      }
+    },
+    {
+      "name": "a capped plan at its allowance is refused",
+      "userId": "u2",
+      "args": {
+        "name": "Another"
+      },
+      "request": {
+        "name": "Another"
+      },
+      "expected": {
+        "error": "workspace_limit_reached",
+        "message": "The free plan includes 1 workspace, and 1 is in use. Tell the user they need to upgrade to run a second brand or client space.",
+        "used": 1,
+        "limit": 1,
+        "upgradeUrl": "https://antwork.io/pricing?ref=mcp_quota"
+      }
+    },
+    {
+      "name": "a capped plan with room creates",
+      "userId": "u4",
+      "args": {
+        "name": "Room left"
+      },
+      "request": {
+        "name": "Room left"
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-new",
+        "name": "Room left"
+      }
+    }
+  ]
+}
