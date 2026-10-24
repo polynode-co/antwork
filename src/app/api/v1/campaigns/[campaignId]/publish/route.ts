@@ -44,7 +44,7 @@ export async function POST(
 
     const key = { campaignId, action: 'publish', ...(tiktok.settings ? { tiktokSettings: tiktok.settings } : {}) };
     return await withIdempotency(request, ownerId, key, headers, () =>
-      sendCampaign(campaign.snaps, campaignId, { kind: 'publish', tiktokSettings: tiktok.settings }, ownerId!),
+      sendCampaign(campaign.snaps, campaignId, { kind: 'publish', tiktokSettings: tiktok.settings, actorId: ownerId! }, ownerId!),
     );
   } catch (error) {
     return apiServerError(error, 'api.v1.campaigns.publish', ownerId);

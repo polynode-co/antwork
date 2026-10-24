@@ -71,6 +71,8 @@ export const updatePost: EndpointSpec = {
     'too_many_mentions',
     'tiktok_privacy_required',
     'pinterest_board_required',
+    'token_invalid',
+    'account_pending_payment',
     'quota_exceeded',
     'daily_cap_reached',
     'schedule_queue_full',
@@ -83,6 +85,8 @@ export const updatePost: EndpointSpec = {
   statuses: {
     post_already_published: 409,
     post_not_editable: 409,
+    token_invalid: 409,
+    account_pending_payment: 409,
     quota_exceeded: 409,
     daily_cap_reached: 409,
     schedule_queue_full: 409,

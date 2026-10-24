@@ -48,7 +48,7 @@ export async function POST(
     }
 
     return await withIdempotency(request, ownerId, { postId, action: 'schedule', ...body }, headers, async () => {
-      const sent = await sendStoredPost(snap, { kind: 'schedule', at: when.at, tiktokSettings: tiktok.settings });
+      const sent = await sendStoredPost(snap, { kind: 'schedule', at: when.at, tiktokSettings: tiktok.settings, actorId: ownerId! });
       if (!sent.ok) {
         // error-reporting: log-only — a product refusal, answered with its code.
         return { status: sent.refusal.status, body: sendRefusalBody(sent.refusal) };

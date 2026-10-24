@@ -14,8 +14,9 @@ import { reportServerError } from '@/lib/server-error-reporting';
  * (`agent-service/app/mcp/server.py`, deleted 2026-10-24), kept to their exact
  * output (`test/fixtures/account-guard-contract.json`): the agent passes the
  * refusal to the model unchanged. Not part of `dispatchRefusal`: its answer
- * carries links signed for the person acting (`reauthUrl`), and the REST API's
- * send does not refuse on account health yet.
+ * carries links signed for the person acting (`reauthUrl`). The REST API's
+ * send runs `accountIssues` too, in its own words (`accountRefusal` in
+ * `src/lib/api-v1/commit-refusals.ts`).
  */
 
 type Json = Record<string, unknown>;

@@ -7,7 +7,8 @@ import { deletePostWithCascade } from '@/lib/posts/delete-post';
 import { postDetail } from '@/lib/api-v1/post-result';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { publicRefusalCode } from '@/lib/api-v1/refusal-codes';
-import { commitRefusal, guardRefusal } from '@/lib/api-v1/commit-refusals';
+import { accountRefusal, commitRefusal, guardRefusal, sendRefusalBody } from '@/lib/api-v1/commit-refusals';
+import { accountIssues } from '@/lib/posts/account-guard';
 import { hasScope } from '@/lib/api-keys/types';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
@@ -334,6 +335,17 @@ export async function PATCH(
       const own: Json = { ...(merge[edit.targetAccountId] ?? {}) };
       for (const key of Object.keys(isObject(stored) ? stored : {})) if (!(key in own)) own[key] = null;
       if (Object.keys(own).length) edit = { ...edit, platformMetadata: { merge: { ...merge, [edit.targetAccountId]: own } } };
+    }
+
+    // A new time re-sends the post, so its account is checked first, as on
+    // /schedule and as MCP's update_post does when it schedules. Nothing is
+    // written when it is refused.
+    if (reschedules) {
+      const refused = accountRefusal(await accountIssues(workspaceId, edit.targetAccountId, ownerId!), workspaceId);
+      if (refused) {
+        // error-reporting: log-only — the account cannot post; answered with its code.
+        return NextResponse.json(sendRefusalBody(refused), { status: refused.status, headers });
+      }
     }
 
     // The path is part of the request: one key reused on another post is a

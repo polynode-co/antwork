@@ -47,7 +47,7 @@ export async function POST(
     }
 
     return await withIdempotency(request, ownerId, { campaignId, action: 'schedule', ...body }, headers, () =>
-      sendCampaign(campaign.snaps, campaignId, { kind: 'schedule', at: when.at, tiktokSettings: tiktok.settings }, ownerId!),
+      sendCampaign(campaign.snaps, campaignId, { kind: 'schedule', at: when.at, tiktokSettings: tiktok.settings, actorId: ownerId! }, ownerId!),
     );
   } catch (error) {
     return apiServerError(error, 'api.v1.campaigns.schedule', ownerId);

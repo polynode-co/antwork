@@ -94,6 +94,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'pinterest_board_required',
   'token_invalid',
   'token_refresh_failed',
+  'account_pending_payment',
   'quota_exceeded',
   'daily_cap_reached',
   'schedule_queue_full',
