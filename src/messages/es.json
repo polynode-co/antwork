@@ -8856,6 +8856,12 @@
         "step2": "En Muse (la app, la web o WhatsApp), envía \"Add my Antwork connector:\" seguido de la URL. Si tu Muse tiene Ajustes, luego Conectores, puedes usar Add custom connector ahí.",
         "step3": "Muse te responde con un enlace de inicio de sesión. Inicia sesión en Antwork y aprueba la conexión. No hay ninguna clave de API que copiar. Después pide a Muse que conecte tu LinkedIn.",
         "description": "La URL del servidor MCP que le das a Muse"
+      },
+      "grokBot": {
+        "step1": "Copia la URL del servidor MCP de abajo.",
+        "step2": "Envíala a tu Grok Bot: \"Connect Antwork: \" seguido de la URL. Busca Antwork en su catálogo y después te pide añadirlo como conector. Di que sí.",
+        "step3": "Inicia sesión en la tarjeta de Antwork que te muestra y aprueba la conexión. La pantalla de consentimiento nombra a Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor. Después pídele una publicación.",
+        "description": "La URL del servidor MCP que le das a Grok Bot"
       }
     },
     "pricingPage": {

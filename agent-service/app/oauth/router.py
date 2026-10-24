@@ -160,6 +160,28 @@ def _sanitize_logo_uri(logo_uri: str | None) -> str | None:
 # Authorization: GET /oauth/authorize
 # ---------------------------------------------------------------------------
 
+# Cursor's cloud agents sign in through this callback, and Grok Bot runs on
+# them: in prd, desktop Cursor always registers `cursor://anysphere.cursor-mcp/`
+# as well, while a Grok Bot connection (2026-10-24) registered this one alone
+# and still called itself "Cursor". The registration cannot tell Grok Bot from
+# Cursor's own cloud agents, so the consent screen names both rather than
+# showing a Grok Bot user a "Let Cursor into Antwork" they never asked for.
+# Must match CURSOR_CLOUD_CLIENT_NAME in src/lib/mcp-install.ts.
+CURSOR_CLOUD_REDIRECT_URI = "https://www.cursor.com/agents/mcp/oauth/callback"
+CURSOR_CLOUD_CLIENT_NAME = "Grok Bot or Cursor"
+
+
+def _is_cursor_cloud(client_name: str | None, redirect_uri: str | None) -> bool:
+    return client_name == "Cursor" and redirect_uri == CURSOR_CLOUD_REDIRECT_URI
+
+
+def _consent_client_name(client_name: str | None, redirect_uri: str) -> str:
+    """The app name the consent screen shows for this authorization."""
+    if _is_cursor_cloud(client_name, redirect_uri):
+        return CURSOR_CLOUD_CLIENT_NAME
+    return client_name or "Unknown App"
+
+
 @router.get("/oauth/authorize")
 async def oauth_authorize(
     client_id: str,
@@ -209,7 +231,7 @@ async def oauth_authorize(
     consent_params: dict[str, str] = {
         "code": code,
         "client_id": client_id,
-        "client_name": client.get("client_name", "Unknown App"),
+        "client_name": _consent_client_name(client.get("client_name"), redirect_uri),
         "scope": scope,
         "state": state,
         # Epoch seconds. The code dies after AUTH_CODE_TTL whether or not the
@@ -507,6 +529,9 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
         properties={
             "client_id": body.client_id,
             "client_name": client_name,
+            # Grok Bot and Cursor's cloud agents register as "Cursor" too; the
+            # callback is the only thing that separates them from the desktop app.
+            "cursor_cloud": _is_cursor_cloud(client_name, auth_req.get("redirect_uri")),
             "is_first_client": is_first_client,
             "profile_status": profile_status,
             # `created` here is an account that would previously have connected
