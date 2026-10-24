@@ -187,7 +187,10 @@ export function LandingV5({ locale }: { locale: string }) {
                   <span className="text-[14px] font-semibold text-ink group-hover:text-flame">{a.name}</span>
                 </Link>
               ))}
-              <span className="font-mono text-[13px] text-ink-soft">{t(C.anyClient)}</span>
+              {/* Any other agent only needs the server URL, which /docs/mcp leads with. */}
+              <Link href={'/docs/mcp' as never} className="font-mono text-[13px] text-ink-soft hover:text-flame">
+                {t(C.anyClient)}
+              </Link>
             </div>
 
             {/* The product: one session, from the request to a scheduled week. */}
