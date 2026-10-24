@@ -87,7 +87,8 @@ TOOL_CALL_EVENT = "$mcp_tool_call"
 # query string would break sign-in. Client-supplied, so anything off this list
 # collapses to "other" instead of minting a property value per caller.
 INSTALL_SOURCE_HEADER = b"x-antwork-install"
-KNOWN_INSTALL_SOURCES = frozenset({"antwork-skills", "clawhub"})
+# `cursor-plugin` is the Cursor plugin in antwork-skills (`mcp.json`).
+KNOWN_INSTALL_SOURCES = frozenset({"antwork-skills", "clawhub", "cursor-plugin"})
 
 
 def install_source(raw: bytes | str | None) -> str | None:
