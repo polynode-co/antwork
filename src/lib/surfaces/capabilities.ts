@@ -467,7 +467,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'workspaces',
     label: 'Choose the workspace to act in',
     web: okNote('The sidebar switcher.', SIDEBAR),
-    mcp: okNote('Account-wide default, any client; `workspace_id` overrides per call.', 'set_default_workspace'),
+    mcp: okNote('Account-wide default, any client; `workspace_id` overrides per call. Written by `setDefaultWorkspace` (src/lib/workspaces/default-workspace.ts) through the internal default-workspace route.', 'set_default_workspace'),
     api: okNote('Per request: `workspaceId` in the body or query.', 'POST /api/v1/posts', 'GET /api/v1/accounts'),
   },
   {
