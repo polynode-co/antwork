@@ -23,6 +23,12 @@ from app.analytics.client_surface import client_surface
         ("antigravity-client", "antigravity_cli"),
         # Must not fall through to gemini if a later build names both.
         ("antigravity-gemini-mcp", "antigravity_cli"),
+        # Not yet seen in prd: assumed handshake names for Perplexity and
+        # Mistral Vibe (formerly Le Chat).
+        ("perplexity-mcp-client", "perplexity"),
+        ("Perplexity", "perplexity"),
+        ("mistral-vibe", "mistral"),
+        ("Le Chat", "mistral"),
         ("vellum-assistant", "other"),
         (None, "unknown"),
         ("", "unknown"),

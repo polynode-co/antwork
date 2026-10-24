@@ -325,3 +325,44 @@ describe('Grok Bot', () => {
     expect(JSON.stringify(CLIENT_ANGLE['grok-bot'])).not.toContain('—')
   })
 })
+
+describe('Perplexity and Mistral Vibe (Le Chat)', () => {
+  // Hubs built from the vendors' docs (2026-10-24) and nothing more until each
+  // flow has been run end to end: no leaf pages and no in-app install card.
+  it.each([
+    ['perplexity', 'perplexity', 'https://www.perplexity.ai/computer/plugins'],
+    ['le-chat', 'le-chat', 'https://chat.mistral.ai'],
+  ] as const)('%s has a hub at /automate/%s that opens %s with the URL to paste', (client, slug, deeplinkUrl) => {
+    expect(automationClients()).toContain(client)
+    expect(automationSlug(client)).toBe(slug)
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE[client][locale]
+      expect(angle.lede.length).toBeGreaterThan(0)
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.prerequisite).toBeTruthy()
+      expect(angle.faq?.length).toBeGreaterThan(0)
+    }
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === client)).toEqual([])
+    const meta = MCP_CLIENTS.find((c) => c.id === client)!
+    expect(meta.install).toMatchObject({ kind: 'deeplink-copy', deeplinkUrl, clipboardValue: ANTWORK_MCP_URL })
+    expect(getClientFacts(client).install).toBe(ANTWORK_MCP_URL)
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain(client)
+    expect(JSON.stringify(CLIENT_ANGLE[client])).not.toContain('—')
+  })
+
+  it('names the consent screen for either Mistral registration name', () => {
+    // DCR names are not known yet; Le Chat was renamed Vibe on 2026-08-12.
+    for (const name of ['Mistral Vibe', 'Le Chat', 'Mistral AI', 'mistral']) {
+      expect(matchMcpClient(name)?.id).toBe('le-chat')
+    }
+    expect(matchMcpClient('Perplexity')?.id).toBe('perplexity')
+    expect(matchMcpClient('Perplexity Computer')?.id).toBe('perplexity')
+    // The longer name still wins across aliases.
+    expect(matchMcpClient('Claude Code')?.id).toBe('claude-code')
+  })
+
+  it('tells Le Chat readers it is now Vibe', () => {
+    expect(CLIENT_ANGLE['le-chat'].en.lede).toContain('Le Chat')
+    expect(CLIENT_ANGLE['le-chat'].es.lede).toContain('Le Chat')
+  })
+})

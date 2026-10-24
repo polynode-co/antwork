@@ -119,6 +119,8 @@ What it covers, all under https://antwork.io/api/v1:
 - VS Code: https://antwork.io/automate/vscode
 - Windsurf: https://antwork.io/automate/windsurf
 - Gemini CLI and Antigravity CLI: https://antwork.io/automate/gemini-cli
+- Perplexity: https://antwork.io/automate/perplexity (a custom remote connector on the Plugins page, OAuth sign-in)
+- Mistral Vibe, formerly Le Chat: https://antwork.io/automate/le-chat (a custom MCP connector on the Connectors page, OAuth sign-in; admin-only)
 
 Each client hub links to a page per platform, covering what that platform enforces and what only it can do.
 

@@ -8893,6 +8893,25 @@
         "step2": "Send it to your Grok Bot: \"Connect Antwork: \" followed by the URL. It looks for Antwork in its catalog, then asks to add it as a connector. Say yes.",
         "step3": "Sign in on the Antwork card it shows and approve the connection. The consent screen names Grok Bot or Cursor, because Grok Bot connects through Cursor. Then ask it for a post.",
         "description": "The MCP server URL to give Grok Bot"
+      },
+      "perplexity": {
+        "step1": "Click Connect and we'll open Perplexity's Plugins page with the MCP URL copied to your clipboard. If you don't see Plugins, use Customize, then Connectors.",
+        "step2": "Click Add custom, then Connector, then Add MCP connector, and choose Remote. Name it Antwork, paste the URL as the MCP Server URL, choose OAuth and Streamable HTTP, tick the acknowledgement and click Add.",
+        "step3": "Click the Antwork card to sign in to Antwork and approve the connection. There is no API key to copy. Then ask Perplexity to connect your LinkedIn.",
+        "buttonLabel": "Connect to Perplexity",
+        "urlLabel": "MCP Server URL",
+        "prereqLabel": "Enterprise members need their admin to allow custom connectors",
+        "prereqDetail": "In an Enterprise organization, an admin has to turn on Allow members to add custom connectors first. It is off by default."
+      },
+      "leChat": {
+        "step1": "Click Connect and we'll open Mistral Vibe (formerly Le Chat) at chat.mistral.ai with the MCP URL copied to your clipboard. Open the Connectors page, click + Add Connector and switch to Custom MCP Connector.",
+        "step2": "Enter antwork as the Connector name, paste the URL as the Server URL and click Connect.",
+        "step3": "Vibe detects OAuth and sends you to Antwork: sign in and approve the connection. There is no API key to copy. Then ask Vibe to connect your LinkedIn.",
+        "buttonLabel": "Connect to Mistral Vibe",
+        "nameLabel": "Connector name",
+        "urlLabel": "Server URL",
+        "prereqLabel": "Only an admin can add connectors",
+        "prereqDetail": "On Free, Pro and Student plans the account owner is the admin. In a team, ask your admin to add Antwork."
       }
     },
     "pricingPage": {

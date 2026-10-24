@@ -27,6 +27,8 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 - [Automate with VS Code](https://antwork.io/automate/vscode): One-click install into Copilot chat's MCP servers
 - [Automate with Windsurf](https://antwork.io/automate/windsurf): A config snippet pasted into the raw MCP settings
 - [Automate with Gemini CLI and Antigravity CLI](https://antwork.io/automate/gemini-cli): Personal Google accounts use Antigravity CLI since 2026-06-18: agy mcp add antwork https://api.antwork.io/mcp, then Authenticate in /mcp; Gemini CLI with an API key or Code Assist takes one command plus /mcp auth
+- [Automate with Perplexity](https://antwork.io/automate/perplexity): A custom remote connector: Plugins, Add custom, Connector, Add MCP connector, Remote; paste https://api.antwork.io/mcp, choose OAuth, then sign in on Antwork's consent page
+- [Automate with Mistral Vibe (formerly Le Chat)](https://antwork.io/automate/le-chat): A custom MCP connector: Connectors, + Add Connector, Custom MCP Connector; paste https://api.antwork.io/mcp, click Connect and approve the OAuth sign-in. Adding connectors is admin-only (the account owner on Free, Pro and Student)
 
 Step-by-step guides for the most asked-for pairs:
 

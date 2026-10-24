@@ -8893,6 +8893,25 @@
         "step2": "Envíala a tu Grok Bot: \"Connect Antwork: \" seguido de la URL. Busca Antwork en su catálogo y después te pide añadirlo como conector. Di que sí.",
         "step3": "Inicia sesión en la tarjeta de Antwork que te muestra y aprueba la conexión. La pantalla de consentimiento nombra a Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor. Después pídele una publicación.",
         "description": "La URL del servidor MCP que le das a Grok Bot"
+      },
+      "perplexity": {
+        "step1": "Pulsa Conectar y abriremos la página de Plugins de Perplexity con la URL MCP copiada en tu portapapeles. Si no ves Plugins, usa Customize y luego Connectors.",
+        "step2": "Pulsa Add custom, luego Connector, luego Add MCP connector, y elige Remote. Llámalo Antwork, pega la URL como MCP Server URL, elige OAuth y Streamable HTTP, marca la casilla de confirmación y pulsa Add.",
+        "step3": "Pulsa la tarjeta de Antwork para iniciar sesión en Antwork y aprobar la conexión. No hay ninguna clave de API que copiar. Después pide a Perplexity que conecte tu LinkedIn.",
+        "buttonLabel": "Conectar con Perplexity",
+        "urlLabel": "MCP Server URL",
+        "prereqLabel": "En Enterprise, el administrador tiene que permitir conectores personalizados",
+        "prereqDetail": "En una organización Enterprise, un administrador tiene que activar antes Allow members to add custom connectors. Viene desactivado."
+      },
+      "leChat": {
+        "step1": "Pulsa Conectar y abriremos Mistral Vibe (antes Le Chat) en chat.mistral.ai con la URL MCP copiada en tu portapapeles. Abre la página Connectors, pulsa + Add Connector y cambia a Custom MCP Connector.",
+        "step2": "Introduce antwork como Connector name, pega la URL como Server URL y pulsa Connect.",
+        "step3": "Vibe detecta OAuth y te lleva a Antwork: inicia sesión y aprueba la conexión. No hay ninguna clave de API que copiar. Después pide a Vibe que conecte tu LinkedIn.",
+        "buttonLabel": "Conectar con Mistral Vibe",
+        "nameLabel": "Connector name",
+        "urlLabel": "Server URL",
+        "prereqLabel": "Solo un administrador puede añadir conectores",
+        "prereqDetail": "En los planes Free, Pro y Student el titular de la cuenta es el administrador. En un equipo, pide a tu administrador que añada Antwork."
       }
     },
     "pricingPage": {
