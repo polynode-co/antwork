@@ -10,10 +10,14 @@
  *
  * Errors carry an HTTP-ish status in parentheses because `parsePlatformError`
  * reads it out of the message and the publish route classifies by it:
- *   - 403 means "reconnect" there. Telegram answers 403 when the bot was
- *     removed from the channel, and 400 when it is still in but lost its
- *     rights or the chat is gone; all of those are fixed by the user re-adding
- *     the bot, so they are reported as 403.
+ *   - 401 means "this connection is dead": the route answers "reconnect" and
+ *     flags the account at once. Telegram answers 403 when the bot was removed
+ *     from the channel, and 400 when it is still in but lost its rights or the
+ *     chat is gone; all of those are fixed only by the user re-adding the bot,
+ *     so they are reported as 401. As 403 they only failed the post and left
+ *     the account reading Healthy until the 03:00 check (live test,
+ *     2026-10-24): the route keeps 403 unflagged because elsewhere it can mean
+ *     a missing scope.
  *   - 401 from Telegram means OUR token was refused. That is a defect of ours,
  *     not of the user's connection, so the message carries no status: the
  *     account is not flagged, the task retries, and the publish route files it
@@ -61,8 +65,8 @@ export function isLostChannelAccess(description: string): boolean {
 }
 
 function reportedStatus(code: number, description: string): number {
-  if (code === 403) return 403;
-  if (code === 400 && isLostChannelAccess(description)) return 403;
+  if (code === 403) return 401;
+  if (code === 400 && isLostChannelAccess(description)) return 401;
   return code;
 }
 

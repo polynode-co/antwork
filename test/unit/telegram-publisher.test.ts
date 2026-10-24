@@ -163,13 +163,15 @@ describe('publishToTelegram', () => {
     )
     const kicked = await publishToTelegram(account, post('hi')).catch((e) => e)
     const parsed = parsePlatformError(kicked, 'telegram', 'Acme News')
-    expect(parsed.statusCode).toBe(403)
+    // 401, so the publish route flags the account at once (a 403 is left
+    // unflagged there, and the account read Healthy until 03:00).
+    expect(parsed.statusCode).toBe(401)
     expect(parsed.actionableAdvice).toContain('administrator')
 
     fetchMock.mockImplementationOnce(async () =>
       new Response(JSON.stringify({ ok: false, error_code: 400, description: 'Bad Request: need administrator rights in the channel chat' }), { status: 400 }),
     )
-    expect(parsePlatformError(await publishToTelegram(account, post('hi')).catch((e) => e), 'telegram').statusCode).toBe(403)
+    expect(parsePlatformError(await publishToTelegram(account, post('hi')).catch((e) => e), 'telegram').statusCode).toBe(401)
 
     fetchMock.mockImplementationOnce(async () =>
       new Response(JSON.stringify({ ok: false, error_code: 401, description: 'Unauthorized' }), { status: 401 }),
