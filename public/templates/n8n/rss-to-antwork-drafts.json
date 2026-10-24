@@ -1,0 +1,110 @@
+{
+  "name": "RSS to Antwork drafts",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## RSS to Antwork drafts\n\nEach new item in the feed becomes one draft post in Antwork. Nothing is published: you review and publish the drafts in Antwork.\n\nBefore you activate it:\n1. **RSS Feed Trigger**: set Feed URL to your feed.\n2. **AI Agent**: attach any chat model to its Chat Model input. In the System Message, change the platform or set your account id.\n3. **Antwork (MCP Client Tool)**: create an MCP OAuth2 credential (keep Use Dynamic Client Registration on) and sign in to Antwork. For unattended runs you can use Bearer Auth with an Antwork API key (Settings, then Developer) instead.\n\nTools to Include is limited to get_post_context and create_post, so the agent can draft but cannot schedule or publish.\n\nSetup guide: https://antwork.io/automate/n8n",
+        "height": 520,
+        "width": 460,
+        "color": 7
+      },
+      "id": "5b0c4a7e-1f2d-4c3b-9a8e-0d1e2f3a4b01",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "feedUrl": "https://example.com/feed.xml"
+      },
+      "id": "5b0c4a7e-1f2d-4c3b-9a8e-0d1e2f3a4b02",
+      "name": "RSS Feed Trigger",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=New item from the feed. Draft one post about it.\n\nTitle: {{ $json.title }}\nLink: {{ $json.link }}\nSummary: {{ $json.contentSnippet }}",
+        "options": {
+          "systemMessage": "You turn new RSS items into social post drafts in Antwork.\n\nFor each item:\n1. Call get_post_context with platform \"linkedin\" to read the target account and its recent posts. Those posts are the account's voice: match their length, hooks, emoji and hashtag habits. If the workspace has several LinkedIn accounts, or you post somewhere else, replace platform with account_id \"<your account id>\".\n2. Write one post about the item in that voice, within the platform's character limit, with the item's link.\n3. Call create_post with that text and account_id set to the account id get_post_context returned. This saves a draft and publishes nothing.\n\nNever call schedule_post or publish_post. Publishing is a human step in Antwork. Reply with the draft's editUrl."
+        }
+      },
+      "id": "5b0c4a7e-1f2d-4c3b-9a8e-0d1e2f3a4b03",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://api.antwork.io/mcp",
+        "serverTransport": "httpStreamable",
+        "authentication": "mcpOAuth2Api",
+        "include": "selected",
+        "includeTools": [
+          "get_post_context",
+          "create_post"
+        ],
+        "options": {}
+      },
+      "id": "5b0c4a7e-1f2d-4c3b-9a8e-0d1e2f3a4b04",
+      "name": "Antwork",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        420,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "RSS Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Antwork": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

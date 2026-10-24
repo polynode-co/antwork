@@ -8893,6 +8893,18 @@
         "step2": "Envíala a tu Grok Bot: \"Connect Antwork: \" seguido de la URL. Busca Antwork en su catálogo y después te pide añadirlo como conector. Di que sí.",
         "step3": "Inicia sesión en la tarjeta de Antwork que te muestra y aprueba la conexión. La pantalla de consentimiento nombra a Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor. Después pídele una publicación.",
         "description": "La URL del servidor MCP que le das a Grok Bot"
+      },
+      "n8n": {
+        "step1": "Copia la URL del servidor MCP de abajo.",
+        "step2": "En n8n, añade un MCP Client Tool a tu nodo AI Agent. Pega la URL en Endpoint y elige HTTP Streamable en Server Transport.",
+        "step3": "En Authentication elige MCP OAuth2 con Use Dynamic Client Registration activado, inicia sesión en Antwork y aprueba la conexión. El flujo guarda borradores; tú los publicas desde Antwork.",
+        "description": "La URL del servidor MCP para el campo Endpoint del nodo"
+      },
+      "make": {
+        "step1": "En Antwork, abre Ajustes, luego Desarrollador, y crea una clave de API. Cópiala, solo se muestra una vez. Copia también la URL del servidor MCP de abajo.",
+        "step2": "En tu escenario de Make, añade un módulo MCP Client y pulsa Create a connection. En MCP Server elige + New MCP Server, pega la URL en URL y la clave en API Key / Access token, y pulsa Save.",
+        "step3": "Usa Call a tool con create_post para guardar un borrador. El escenario guarda borradores; tú los publicas desde Antwork.",
+        "description": "La URL del servidor MCP para el campo URL de Make"
       }
     },
     "pricingPage": {

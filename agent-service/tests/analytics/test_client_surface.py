@@ -23,6 +23,13 @@ from app.analytics.client_surface import client_surface
         ("antigravity-client", "antigravity_cli"),
         # Must not fall through to gemini if a later build names both.
         ("antigravity-gemini-mcp", "antigravity_cli"),
+        # Make's MCP Client app.
+        ("make-app-mcp-client", "make"),
+        # Any handshake naming n8n.
+        ("n8n-mcp-client-tool", "n8n"),
+        ("n8n", "n8n"),
+        # The needle is "makeapp", not "make": unrelated names stay other.
+        ("makerkit-agent", "other"),
         ("vellum-assistant", "other"),
         (None, "unknown"),
         ("", "unknown"),

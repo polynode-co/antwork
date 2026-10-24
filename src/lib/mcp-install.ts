@@ -31,6 +31,8 @@ export type McpClientId =
   | 'grok'
   | 'muse'
   | 'grok-bot'
+  | 'n8n'
+  | 'make'
 
 export type InstallMethod =
   | { kind: 'deeplink'; url: string; labelKey: string }
@@ -328,6 +330,53 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     hideFromInstallGrid: true,
   },
   {
+    // n8n's MCP Client Tool node, a tool sub-node of the AI Agent node. Field
+    // labels are from the node's own source (Endpoint, Server Transport with
+    // "HTTP Streamable", Authentication with "MCP OAuth2" / "Bearer Auth"),
+    // because the docs page still shows the v1 "SSE Endpoint" field. The MCP
+    // OAuth2 credential has "Use Dynamic Client Registration" on by default,
+    // which our /oauth/register accepts. Sources (2026-10-24):
+    // https://docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolmcp/
+    // https://docs.n8n.io/integrations/builtin/credentials/mcp/
+    // github.com/n8n-io/n8n packages/@n8n/nodes-langchain/nodes/mcp/McpClientTool/McpClientTool.node.ts
+    // github.com/n8n-io/n8n packages/@n8n/nodes-langchain/nodes/mcp/shared/descriptions.ts
+    id: 'n8n',
+    name: 'n8n',
+    logo: '/mcp-clients/n8n-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.n8n.step1',
+      'aiNative.mcpInstall.n8n.step2',
+      'aiNative.mcpInstall.n8n.step3',
+    ],
+    install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.n8n.description' },
+    attachInstallAfterStep: 1,
+    // Built from n8n's docs and source, not yet run end to end by us: it gets
+    // its /automate page but no install card until someone has connected.
+    hideFromInstallGrid: true,
+  },
+  {
+    // Make's MCP Client app (open beta): a connection with MCP Server set to
+    // "+ New MCP Server", the URL, and the "API Key / Access token" field; the
+    // modules are "Call a tool" and "Execute an action with AI". Make's docs do
+    // not say how the key is sent; a connection that registers as
+    // `make-app-mcp-client` authenticates with an Antwork API key, which
+    // /mcp accepts as a Bearer token (agent-service/app/mcp/api_keys.py).
+    // Source (2026-10-24): https://apps.make.com/mcp-client (apps.make.com/c5ZhYquO55e90hoCJ0rzt)
+    id: 'make',
+    name: 'Make',
+    logo: '/mcp-clients/make-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.make.step1',
+      'aiNative.mcpInstall.make.step2',
+      'aiNative.mcpInstall.make.step3',
+    ],
+    install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.make.description' },
+    attachInstallAfterStep: 1,
+    // Not offered as a card: setup needs an API key and a scenario, which the
+    // install grid's one-step cards do not describe. Its /automate page does.
+    hideFromInstallGrid: true,
+  },
+  {
     id: 'cursor',
     name: 'Cursor',
     logo: '/cursor-logo.png',
@@ -447,6 +496,8 @@ const SURFACE_CLIENT: Record<string, McpClientId> = {
   gemini_cli: 'gemini-cli',
   antigravity_cli: 'antigravity',
   openclaw: 'openclaw',
+  n8n: 'n8n',
+  make: 'make',
 }
 
 /**
