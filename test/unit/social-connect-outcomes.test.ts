@@ -60,8 +60,9 @@ describe('social connect outcomes', () => {
   // Bluesky has no provider screen to come back from: its "callback" is our own
   // app-password form's submit, which answers JSON codes and counts each one
   // through `captureSocialConnectFailed` (see the test below it).
-  // Discord's is the same shape: our own webhook-URL form.
-  const FORM_PLATFORMS = ['bluesky', 'discord']
+  // Discord's and Telegram's are the same shape: our own webhook-URL and
+  // channel forms.
+  const FORM_PLATFORMS = ['bluesky', 'discord', 'telegram']
   const OAUTH_PLATFORMS = PLATFORMS.filter((p) => !FORM_PLATFORMS.includes(p))
 
   it.each(FORM_PLATFORMS)('%s counts every refusal it answers', (platform) => {

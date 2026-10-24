@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { reportClientFailure } from '@/lib/client-failure';
+import { TelegramChannelForm } from '@/components/socials/telegram-channel-form';
 
 /** Bluesky's own settings page for app passwords. */
 const APP_PASSWORDS_URL = 'https://bsky.app/settings/app-passwords';
@@ -43,10 +44,16 @@ const DISCORD_KNOWN_ERRORS = new Set([
  * Reached from `/api/socials/bluesky/connect`, which authenticated the user
  * and put the signed connect `state` in this URL. The form only carries that
  * state back with the credentials; `/api/socials/bluesky/callback` verifies it
- * and does the sign-in. Discord's webhook form (`DiscordWebhookForm`) is the
- * other one here; every other platform's login is the platform's own page.
+ * and does the sign-in. Discord's webhook form (`DiscordWebhookForm`) and
+ * Telegram's channel form (`TelegramChannelForm`) are the others here; every
+ * other platform's login is the platform's own page.
  */
 export default function PlatformSignInPage() {
+  const { platform } = useParams<{ platform: string }>();
+  return platform === 'telegram' ? <TelegramChannelForm /> : <BlueskySignInForm />;
+}
+
+function BlueskySignInForm() {
   const t = useTranslations('connectHandoff.bluesky');
   const tHandoff = useTranslations('connectHandoff');
   const { platform } = useParams<{ platform: string }>();

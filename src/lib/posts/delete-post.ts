@@ -5,7 +5,7 @@ import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import type { ScheduledPost } from '@/types/database';
 
-const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon'] as const;
+const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram'] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
 
 export interface DeletePostOptions {

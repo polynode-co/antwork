@@ -2,6 +2,7 @@ import type { SocialAccount } from '@/types/database';
 import { tiktokVideoUrl } from '../tiktok/post-url';
 import { decodePostId, postWebUrl } from '../bluesky/post-uri';
 import { messageUrl } from '../discord/api';
+import { telegramPostUrl } from '../telegram/api';
 
 /**
  * Construct platform-specific URLs from post IDs and account information
@@ -87,6 +88,10 @@ export function constructPlatformUrl(
       const name = (account.accountHandle || '').replace(/^@/, '').split('@')[0];
       return name ? `${account.instanceUrl}/@${name}/${postId}` : undefined;
     }
+
+    case 'telegram':
+      // https://t.me/{username}/{messageId}, or t.me/c/… for a private channel.
+      return telegramPostUrl(account, postId);
     
     default:
       return undefined;

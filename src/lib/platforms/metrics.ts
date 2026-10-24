@@ -29,6 +29,10 @@ export type MetricsFetcher = (
  * Discord is absent on purpose: Discord counts no views at all, and reading
  * reactions back off each webhook message was left out of v1, so its posts
  * carry no metrics rather than zeros.
+ *
+ * Telegram is absent on purpose: the Bot API exposes no statistics for a
+ * channel post (views, reactions and forwards are in the Telegram app only),
+ * so its posts carry no metrics and nothing is fetched.
  */
 export const METRICS_SUPPORTED_PLATFORMS = ['x', 'instagram', 'facebook', 'linkedin', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'mastodon'] as const;
 

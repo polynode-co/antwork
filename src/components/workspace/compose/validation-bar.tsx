@@ -283,7 +283,8 @@ export function ValidationBar({
       const send = publishVerdictView(server?.publish)
 
       // Validate text
-      const textValidation = validateTextForPlatform(platformName, platformText)
+      // With media attached Telegram's limit is its 1024-character caption.
+      const textValidation = validateTextForPlatform(platformName, platformText, undefined, { hasMedia: mediaUrls.length > 0 })
       if (textServer) {
         textValidation.characterCount = textServer.chars.characterCount
         if (textServer.chars.characterLimit) textValidation.maxLength = textServer.chars.characterLimit

@@ -35,9 +35,9 @@ beforeEach(() => {
 })
 
 describe('buildConnectLinks', () => {
-  it('links every platform, TikTok and Bluesky included, to /connect/<platform> with a token for this user and workspace', async () => {
+  it('links every platform, TikTok, Bluesky and Telegram included, to /connect/<platform> with a token for this user and workspace', async () => {
     const links = await buildConnectLinks('u1', 'ws1')
-    expect(Object.keys(links.urls)).toEqual(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon'])
+    expect(Object.keys(links.urls)).toEqual(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram'])
     const url = new URL(links.urls.tiktok)
     expect(url.origin + url.pathname).toBe('https://dev.antwork.io/connect/tiktok')
     expect(verifyMcpConnectToken(url.searchParams.get('mcpToken'))).toMatchObject({ uid: 'u1', wid: 'ws1' })
@@ -58,7 +58,7 @@ describe('buildConnectLinks', () => {
     accounts = [{ platform: 'tiktok' }, { platform: 'linkedin' }, { platform: 'linkedin' }]
     const links = await buildConnectLinks('u1', 'ws1')
     expect(links.alreadyConnected).toEqual(['linkedin', 'tiktok'])
-    expect(links.notConnected).toEqual(['bluesky', 'discord', 'facebook', 'instagram', 'mastodon', 'pinterest', 'threads', 'x', 'youtube'])
+    expect(links.notConnected).toEqual(['bluesky', 'discord', 'facebook', 'instagram', 'mastodon', 'pinterest', 'telegram', 'threads', 'x', 'youtube'])
   })
 
   it('states each linked platform\'s account requirement as a fact', async () => {
@@ -67,6 +67,7 @@ describe('buildConnectLinks', () => {
     expect(links.requirements.bluesky).toContain('app password')
     expect(links.requirements.discord).toContain('webhook')
     expect(links.requirements.mastodon).toContain('server')
+    expect(links.requirements.telegram).toContain('administrator')
     expect(Object.keys(links.requirements).every((p) => p in links.urls)).toBe(true)
     for (const note of Object.values(rules.connectRequirements as Record<string, string>)) {
       expect(note).not.toMatch(/\b(must|should|ask|call|tell)\b/i)

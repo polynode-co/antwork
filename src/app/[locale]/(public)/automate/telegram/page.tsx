@@ -24,8 +24,10 @@ export const revalidate = 3600
  *
  * The sibling of `/automate/whatsapp`, and the same shape: Telegram is not an
  * AI client, so this routes to the assistants that answer in Telegram and take
- * Antwork's MCP server. Antwork has no Telegram bot of its own; the bot is the
- * reader's, made with @BotFather and run by their agent.
+ * Antwork's MCP server. The bot the reader chats with is their own, made with
+ * @BotFather and run by their agent. Antwork's own bot is a different thing:
+ * it only publishes, to Telegram channels connected in Connections
+ * (src/lib/platforms/telegram), and has its own band (#channel) and FAQ entry.
  *
  * Sources, read 2026-10-24, and nothing claimed beyond them:
  *   - OpenClaw: docs.openclaw.ai/channels/telegram and /channels/telegram/setup.
@@ -198,7 +200,30 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </ul>
       </Band>
 
-      <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle} alt>
+      {/* The other half of Antwork and Telegram: publishing to a channel
+          through Antwork's own bot, connected like any other account. */}
+      <Band id="channel" eyebrow={t.channelEyebrow} title={t.channelTitle} sub={t.channelSub} alt>
+        <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {t.channelSteps.map((step, i) => (
+            <li key={step.title} className="flex flex-col gap-3 p-6 bg-paper border border-[#D8D3C9] rounded-[6px]">
+              <span className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full bg-ink font-mono text-[12px] font-bold text-white">
+                {i + 1}
+              </span>
+              <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{step.title}</span>
+              <span className="font-sans text-[14px] leading-[22px] text-ink-soft">{step.body}</span>
+            </li>
+          ))}
+        </ol>
+        <Link
+          href={'/docs/platforms#telegram' as never}
+          className="inline-flex items-center gap-1.5 font-sans text-[13.5px] font-semibold text-flame hover:text-ink transition-colors"
+        >
+          {t.linkChannelRules}
+          <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
+        </Link>
+      </Band>
+
+      <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle}>
         <FaqAccordion items={faq} />
         <p className="flex flex-wrap gap-x-5 gap-y-1.5 pt-2 font-sans text-[13.5px] text-ink-soft">
           {[
@@ -206,6 +231,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             { href: '/automate', label: t.linkIndex },
             { href: '/socials', label: t.linkSocials },
             { href: '/docs/mcp', label: t.linkDocs },
+            { href: '/docs/platforms#telegram', label: t.linkChannelRules },
           ].map((lnk) => (
             <Link key={lnk.href} href={lnk.href} className="underline decoration-rule underline-offset-4 hover:text-ink">
               {lnk.label}
@@ -326,10 +352,10 @@ const LABELS = {
     shortQuestion: 'Can I post to social media from Telegram?',
     yesLine: 'Yes, through an AI agent that answers as your own Telegram bot.',
     answer: (n: number) =>
-      `Antwork has no Telegram bot of its own. You make one with @BotFather, and an AI agent you run, OpenClaw or Hermes Agent, answers through it. Connect that agent to Antwork's MCP server once, and from then on a Telegram message is enough to draft, schedule or publish to any of the ${n} networks Antwork supports, with each post written for its own account.`,
+      `The bot you chat with is your own. You make it with @BotFather, and an AI agent you run, OpenClaw or Hermes Agent, answers through it. Connect that agent to Antwork's MCP server once, and from then on a Telegram message is enough to draft, schedule or publish to any of the ${n} networks Antwork supports, with each post written for its own account.`,
     facts: [
       { title: 'You chat, the agent posts', body: 'Your agent reads your recent posts, writes the draft and sends it through Antwork.' },
-      { title: 'Every network, one connector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest and Bluesky.' },
+      { title: 'Every network, one connector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon and Telegram channels.' },
       { title: 'Nothing goes out unasked', body: 'Drafts stay drafts. Scheduling or publishing is a separate step you ask for.' },
     ],
     botEyebrow: 'First, the bot',
@@ -383,7 +409,7 @@ const LABELS = {
       {
         question: 'Is there an Antwork Telegram bot I can message?',
         answer:
-          'No. You make your own bot with @BotFather and your agent answers through it. That keeps the writing with the AI you run and the publishing with Antwork.',
+          "Not one you chat with. You make your own bot with @BotFather and your agent answers through it, which keeps the writing with the AI you run and the publishing with Antwork. Antwork's own bot does one thing: it publishes posts to a Telegram channel you connect.",
       },
       {
         question: 'Can other people message my bot and post to my accounts?',
@@ -392,7 +418,12 @@ const LABELS = {
       },
       {
         question: 'Which networks can I post to from Telegram?',
-        answer: `All ${n} that Antwork supports: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest and Bluesky.`,
+        answer: `All ${n} that Antwork supports: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon and Telegram channels.`,
+      },
+      {
+        question: 'Can Antwork post to my Telegram channel?',
+        answer:
+          "Yes. Add Antwork's bot to the channel as an administrator with the Post messages right, then connect the channel from Connections in Antwork. From then on the channel is one more account your agent can draft, schedule and publish to. Groups and personal chats cannot be connected.",
       },
       {
         question: 'How do photos and videos get onto the post?',
@@ -413,6 +444,16 @@ const LABELS = {
     linkIndex: 'Every AI app that works with Antwork',
     linkSocials: 'Posting rules per network',
     linkDocs: 'MCP server docs',
+    linkChannelRules: 'Telegram channel posting rules',
+    channelEyebrow: 'Your channel',
+    channelTitle: 'Publish to a Telegram channel',
+    channelSub:
+      "Antwork can also post to a Telegram channel you run, through Antwork's own bot. The channel is then one more account in Antwork, for you or your agent to post to.",
+    channelSteps: [
+      { title: 'Add the bot', body: "In your channel's Administrators, add Antwork's bot and leave Post messages on. Connections names the bot." },
+      { title: 'Connect the channel', body: "In Antwork, open Connections, choose Telegram and enter the channel's @username, or its numeric id for a private channel." },
+      { title: 'Post to it', body: 'Draft, schedule and publish to the channel like any other account, from the web or from your agent.' },
+    ],
     ctaTitle: 'Text your first post',
     ctaBody: 'Make the bot, connect your agent to Antwork once, then post from Telegram.',
     proof: {
@@ -446,10 +487,10 @@ const LABELS = {
     shortQuestion: '¿Puedo publicar en redes sociales desde Telegram?',
     yesLine: 'Sí, a través de un agente de IA que responde como tu propio bot de Telegram.',
     answer: (n: number) =>
-      `Antwork no tiene un bot de Telegram propio. Creas uno con @BotFather y un agente de IA que ejecutas tú, OpenClaw o Hermes Agent, responde a través de él. Conecta ese agente al servidor MCP de Antwork una vez y, a partir de ahí, basta un mensaje de Telegram para redactar, programar o publicar en cualquiera de las ${n} redes que admite Antwork, con cada publicación escrita para su propia cuenta.`,
+      `El bot con el que chateas es tuyo. Lo creas con @BotFather y un agente de IA que ejecutas tú, OpenClaw o Hermes Agent, responde a través de él. Conecta ese agente al servidor MCP de Antwork una vez y, a partir de ahí, basta un mensaje de Telegram para redactar, programar o publicar en cualquiera de las ${n} redes que admite Antwork, con cada publicación escrita para su propia cuenta.`,
     facts: [
       { title: 'Tú escribes, el agente publica', body: 'Tu agente lee tus publicaciones recientes, escribe el borrador y lo envía a través de Antwork.' },
-      { title: 'Todas las redes, un conector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest y Bluesky.' },
+      { title: 'Todas las redes, un conector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon y canales de Telegram.' },
       { title: 'Nada sale sin que lo pidas', body: 'Los borradores se quedan como borradores. Programar o publicar es un paso aparte que tú pides.' },
     ],
     botEyebrow: 'Primero, el bot',
@@ -503,7 +544,7 @@ const LABELS = {
       {
         question: '¿Hay un bot de Telegram de Antwork al que pueda escribir?',
         answer:
-          'No. Creas tu propio bot con @BotFather y tu agente responde a través de él. Así la redacción se queda en la IA que ejecutas y la publicación en Antwork.',
+          'No uno con el que chatear. Creas tu propio bot con @BotFather y tu agente responde a través de él, así la redacción se queda en la IA que ejecutas y la publicación en Antwork. El bot propio de Antwork hace una sola cosa: publica en un canal de Telegram que conectes.',
       },
       {
         question: '¿Pueden otras personas escribir a mi bot y publicar en mis cuentas?',
@@ -512,7 +553,12 @@ const LABELS = {
       },
       {
         question: '¿En qué redes puedo publicar desde Telegram?',
-        answer: `En las ${n} que admite Antwork: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest y Bluesky.`,
+        answer: `En las ${n} que admite Antwork: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon y canales de Telegram.`,
+      },
+      {
+        question: '¿Puede Antwork publicar en mi canal de Telegram?',
+        answer:
+          'Sí. Añade el bot de Antwork al canal como administrador con el permiso de publicar mensajes y conecta el canal desde Conexiones en Antwork. A partir de ahí el canal es una cuenta más en la que tu agente puede redactar, programar y publicar. Los grupos y los chats personales no se pueden conectar.',
       },
       {
         question: '¿Cómo llegan las fotos y los vídeos a la publicación?',
@@ -533,6 +579,16 @@ const LABELS = {
     linkIndex: 'Todas las apps de IA que funcionan con Antwork',
     linkSocials: 'Reglas de publicación por red',
     linkDocs: 'Documentación del servidor MCP',
+    linkChannelRules: 'Reglas de publicación en canales de Telegram',
+    channelEyebrow: 'Tu canal',
+    channelTitle: 'Publica en un canal de Telegram',
+    channelSub:
+      'Antwork también puede publicar en un canal de Telegram que gestiones, a través del bot propio de Antwork. El canal pasa a ser una cuenta más en Antwork, para que publiques tú o tu agente.',
+    channelSteps: [
+      { title: 'Añade el bot', body: 'En los administradores de tu canal, añade el bot de Antwork y deja activado el permiso de publicar mensajes. Conexiones te dice qué bot es.' },
+      { title: 'Conecta el canal', body: 'En Antwork, abre Conexiones, elige Telegram y escribe el @usuario del canal, o su id numérico si es privado.' },
+      { title: 'Publica en él', body: 'Redacta, programa y publica en el canal como en cualquier otra cuenta, desde la web o desde tu agente.' },
+    ],
     ctaTitle: 'Envía tu primera publicación por Telegram',
     ctaBody: 'Crea el bot, conecta tu agente a Antwork una vez y publica desde Telegram.',
     proof: {

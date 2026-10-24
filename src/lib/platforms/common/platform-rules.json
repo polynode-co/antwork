@@ -641,6 +641,51 @@
       "canMixImageAndVideo": false,
       "canMixDocumentWithMedia": false,
       "maxTotalItems": 4
+    },
+    "telegram": {
+      "platform": "telegram",
+      "displayName": "Telegram",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "maxSizeBytes": 10485760,
+          "maxSizeHuman": "10 MB",
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "video"
+          ],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4"
+          ],
+          "mimeTypes": [
+            "video/mp4"
+          ],
+          "maxSizeBytes": 52428800,
+          "maxSizeHuman": "50 MB",
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "image"
+          ],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": true,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 10
     }
   },
   "textLimits": {
@@ -654,7 +699,11 @@
     "pinterest": 800,
     "bluesky": 300,
     "discord": 2000,
-    "mastodon": 500
+    "mastodon": 500,
+    "telegram": 4096
+  },
+  "captionLimits": {
+    "telegram": 1024
   },
   "derivedTitleLimits": {
     "youtube": 100
@@ -718,7 +767,8 @@
       "youtube": 10,
       "bluesky": 50,
       "discord": 50,
-      "mastodon": 50
+      "mastodon": 50,
+      "telegram": 50
     },
     "paid": {
       "x": 50,
@@ -731,14 +781,16 @@
       "youtube": 25,
       "bluesky": 150,
       "discord": 150,
-      "mastodon": 150
+      "mastodon": 150,
+      "telegram": 150
     }
   },
   "connectRequirements": {
     "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
     "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work.",
     "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles.",
-    "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two."
+    "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
+    "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's."
   },
   "mentions": {
     "x": {
@@ -773,6 +825,9 @@
       "links": "none"
     },
     "mastodon": {
+      "links": "handle"
+    },
+    "telegram": {
       "links": "handle"
     }
   },

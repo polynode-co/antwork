@@ -646,6 +646,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: ok('POST /api/v1/posts'),
   },
   {
+    id: 'publish_telegram',
+    group: 'platforms',
+    label: 'Publish to a Telegram channel',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
     id: 'pinterest_board_pick',
     group: 'platforms',
     label: 'Pick the Pinterest board',

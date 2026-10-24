@@ -206,7 +206,7 @@
         "socialMediaInfo": {
           "title": "2.2 Social Media Account Information",
           "items": [
-            "Social media account credentials for LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, and Bluesky (for Bluesky, only the session tokens Bluesky issues; your app password is never stored)",
+            "Social media account credentials for LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, and Telegram (for Bluesky, only the session tokens Bluesky issues; your app password is never stored)",
             "Access tokens for social media platforms (encrypted and securely stored)",
             "Social media profile information (name, handle, profile images)",
             "For Bluesky: your handle, your DID (the account's permanent decentralized identifier) and your profile (display name and avatar)",
@@ -322,7 +322,7 @@
             "Firebase (authentication and database)",
             "PostHog (product analytics, session recording, and analysis of post engagement metrics)",
             "Stripe (payment processing)",
-            "Social media platforms (LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, and Mastodon APIs)",
+            "Social media platforms (LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, Mastodon, and Telegram APIs)",
             "Bluesky: to connect, we send your handle and app password once to your account's server (Bluesky's, or your own PDS) to open a session, and we never store the app password. We receive your DID, your profile and the session tokens Bluesky issues. We send the posts and media you ask us to publish, and delete requests for posts you remove. We read the public like, repost, reply and quote counts of your posts, and your follower count, from Bluesky's public AppView"
           ],
           "note": "Antwork does not run its own AI model and does not send your content to an AI vendor. Drafting happens inside the AI assistant you connect yourself, which reads your workspace through the access you granted it and under that provider's own terms. The processors listed above receive only the data each one needs to do its job."
@@ -726,7 +726,7 @@
       },
       "socialMediaIntegration": {
         "title": "10. Social Media Platform Integration",
-        "content1": "Our Service integrates with multiple social media platforms including LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, and Bluesky. By connecting your social media accounts, you authorize us to:",
+        "content1": "Our Service integrates with multiple social media platforms including LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, and Telegram. By connecting your social media accounts, you authorize us to:",
         "items": [
           "Access your account information and profile data",
           "Publish content on your behalf according to your scheduled posts",
@@ -1778,7 +1778,8 @@
         "pinterest": "Pinterest",
         "bluesky": "Bluesky",
         "discord": "Discord",
-        "mastodon": "Mastodon"
+        "mastodon": "Mastodon",
+        "telegram": "Telegram"
       },
       "statuses": {
         "published": "Published",
@@ -4620,6 +4621,10 @@
         "description": "Connect your Mastodon account",
         "requirement": "Asks which Mastodon server your account is on (like mastodon.social), then you sign in there."
       },
+      "telegram": {
+        "description": "Connect a Telegram channel you run",
+        "requirement": "Publishes to a channel through Antwork's bot: add the bot as an admin of the channel first."
+      },
       "accountLimitReached": "Account limit reached. Upgrade your plan to connect more accounts.",
       "accountLimitAction": "See billing",
       "comingSoon": "Coming soon",
@@ -4722,6 +4727,7 @@
         "bluesky": "Bluesky connected",
         "discord": "Discord connected",
         "mastodon": "Mastodon connected",
+        "telegram": "Telegram channel connected",
         "default": "Account connected",
         "addedToSubscription": "Account connected. It has been added to your subscription — no checkout needed.",
         "billingStarted": "Payment complete. Your accounts are being activated and will be ready in a moment."
@@ -4738,6 +4744,7 @@
         "bluesky": "Bluesky wasn't connected",
         "discord": "Discord wasn't connected",
         "mastodon": "Mastodon wasn't connected",
+        "telegram": "Telegram channel wasn't connected",
         "default": "The account wasn't connected"
       },
       "configMissing": {
@@ -4982,7 +4989,8 @@
       "pinterest": "Pinterest",
       "bluesky": "Bluesky",
       "discord": "Discord",
-      "mastodon": "Mastodon"
+      "mastodon": "Mastodon",
+      "telegram": "Telegram"
     },
     "toasts": {
       "cannotReschedulePast": "Cannot reschedule to a past time.",
@@ -5428,7 +5436,7 @@
       },
       "hero": {
         "title": "AI Social Media Post Generator",
-        "subtitle": "Your own AI writes the posts. Claude, ChatGPT, Cursor or any assistant you connect drafts for LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Pinterest and Bluesky, in each account's voice, and Antwork saves, schedules and publishes them.",
+        "subtitle": "Your own AI writes the posts. Claude, ChatGPT, Cursor or any assistant you connect drafts for LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky and Telegram, in each account's voice, and Antwork saves, schedules and publishes them.",
         "cta": "Connect your AI free"
       },
       "demo": {
@@ -5461,7 +5469,7 @@
         "subtitle": "Antwork doesn't run a writing model of its own. It gives the AI you already trust the context and the publishing.",
         "items": [
           {
-            "title": "Eleven platforms, one request",
+            "title": "Twelve platforms, one request",
             "description": "One idea becomes a separate draft for each account you pick, each written for that platform and its character limit."
           },
           {
@@ -5545,11 +5553,11 @@
     "scheduling": {
       "meta": {
         "title": "Social Media Scheduler & Calendar | Antwork",
-        "description": "Free social media scheduling tool for Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads, Pinterest and Bluesky. Schedule from your AI or the web, with a content calendar."
+        "description": "Free social media scheduling tool for Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky and Telegram. Schedule from your AI or the web, with a content calendar."
       },
       "hero": {
         "title": "Social Media Scheduler & Content Calendar",
-        "subtitle": "Schedule posts to eleven platforms from your AI or from the web, at the times you choose, and see the whole calendar in one place.",
+        "subtitle": "Schedule posts to twelve platforms from your AI or from the web, at the times you choose, and see the whole calendar in one place.",
         "cta": "Connect your AI"
       },
       "demo": {
@@ -5582,8 +5590,8 @@
         "subtitle": "The parts that matter once you're posting every week.",
         "items": [
           {
-            "title": "Eleven platforms, one queue",
-            "description": "LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Pinterest and Bluesky, scheduled from the same place."
+            "title": "Twelve platforms, one queue",
+            "description": "LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Discord, Mastodon and Telegram, scheduled from the same place."
           },
           {
             "title": "Your posting times",
@@ -5622,7 +5630,7 @@
         "items": [
           {
             "question": "What is a social media scheduler and why do I need one?",
-            "answer": "A social media scheduler lets you plan posts in advance and publishes them for you at the time you set, across several platforms. Antwork schedules to Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads, Pinterest and Bluesky, from your AI assistant or from the web app."
+            "answer": "A social media scheduler lets you plan posts in advance and publishes them for you at the time you set, across several platforms. Antwork schedules to Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky and Telegram, from your AI assistant or from the web app."
           },
           {
             "question": "What is the best time to post on social media?",
@@ -5642,7 +5650,7 @@
           },
           {
             "question": "Is there a free social media scheduling tool?",
-            "answer": "Yes, and it is not a trial. Your first 2 social accounts are free forever, with no monthly post cap and every feature included: multi-platform scheduling, the content calendar, analytics and publishing across all 11 supported platforms. No card. Every account after the first two is $5 a month, and disconnecting one drops the bill."
+            "answer": "Yes, and it is not a trial. Your first 2 social accounts are free forever, with no monthly post cap and every feature included: multi-platform scheduling, the content calendar, analytics and publishing across all 12 supported platforms. No card. Every account after the first two is $5 a month, and disconnecting one drops the bill."
           },
           {
             "question": "How does social media automation save time?",
@@ -5727,7 +5735,7 @@
       },
       "cta": {
         "title": "The tools tell you when. Antwork does it.",
-        "description": "Draft, schedule and publish to all eleven platforms from inside the AI assistant you already work in. Two accounts free, no card.",
+        "description": "Draft, schedule and publish to all twelve platforms from inside the AI assistant you already work in. Two accounts free, no card.",
         "ctaText": "Start free"
       },
       "moreFreeTools": {
@@ -5862,7 +5870,7 @@
             },
             {
               "question": "Can Antwork track this for me?",
-              "answer": "Yes. Antwork records engagement on every post it publishes across all eleven networks and reports the rate over time wherever the network shares impressions (Bluesky and Mastodon share none), so you are reading a trend rather than recalculating one post at a time."
+              "answer": "Yes. Antwork records engagement on every post it publishes across all twelve networks and reports the rate over time wherever the network shares impressions (Bluesky and Mastodon share none), so you are reading a trend rather than recalculating one post at a time."
             }
           ]
         }
@@ -5870,7 +5878,7 @@
       "cta": {
         "bottom": {
           "title": "Stop recalculating it by hand.",
-          "description": "Antwork measures engagement on every post it publishes, on all eleven networks, and reports the rate as a trend wherever the network shares impressions. Two accounts free, no card.",
+          "description": "Antwork measures engagement on every post it publishes, on all twelve networks, and reports the rate as a trend wherever the network shares impressions. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6074,7 +6082,7 @@
       "cta": {
         "bottom": {
           "title": "Write it once. Let your AI fit it everywhere.",
-          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all eleven networks, from the assistant you already work in. Two accounts free, no card.",
+          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all twelve networks, from the assistant you already work in. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6166,7 +6174,7 @@
       "cta": {
         "bottom": {
           "title": "A styled bio is one line. The posting is the work.",
-          "description": "Antwork drafts in your own voice and publishes to all eleven networks from inside the AI assistant you already use. Two accounts free, no card.",
+          "description": "Antwork drafts in your own voice and publishes to all twelve networks from inside the AI assistant you already use. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6305,7 +6313,7 @@
       "cta": {
         "bottom": {
           "title": "Right size, right platform, without the checklist.",
-          "description": "Antwork publishes to all eleven networks from inside your AI assistant, so the sizing is one less thing to remember. Two accounts free, no card.",
+          "description": "Antwork publishes to all twelve networks from inside your AI assistant, so the sizing is one less thing to remember. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -8211,7 +8219,7 @@
       "cta": {
         "bottom": {
           "title": "Hashtags are the easy part. Let your AI write the post.",
-          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all eleven networks. Two accounts free, no card.",
+          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all twelve networks. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -8678,7 +8686,7 @@
       "worksWithNote": "Any MCP-compatible client. {platforms} platforms.",
       "builtBy": "Built by Iker",
       "signIn": "Sign in",
-      "description": "Antwork is the AI social media manager that works inside Claude, Claude Code and ChatGPT. Your AI drafts with you, schedules and publishes to eleven networks, and you approve every post.",
+      "description": "Antwork is the AI social media manager that works inside Claude, Claude Code and ChatGPT. Your AI drafts with you, schedules and publishes to twelve networks, and you approve every post.",
       "watermark": "You've finally made it down here.",
       "worksWithAi": "Works with your AI",
       "postsTo": "Posts to",
@@ -9234,7 +9242,7 @@
         "sourceValue": "Derived"
       },
       "tocHelp": {
-        "title": "One page, eleven platforms",
+        "title": "One page, twelve platforms",
         "body": "Every number here is read at build time from the rules the publisher enforces, so this page cannot disagree with what a post is actually checked against."
       }
     },
@@ -9268,7 +9276,8 @@
         "pinterest": "One image or video per pin, and the only platform with a minimum resolution rather than just a maximum.",
         "bluesky": "Counts its 300 characters as graphemes, so an emoji is one, and a post carries up to four images, one video or a link card, never a mix.",
         "discord": "Posts into one channel through its webhook: up to 2,000 characters and ten images or videos, each up to 10 MB. Posts never ping @everyone, @here or roles.",
-        "mastodon": "Holds a post to 500 characters, Mastodon's default, where every link counts as 23, and takes up to four images or one video, never both. Antwork publishes to your own server."
+        "mastodon": "Holds a post to 500 characters, Mastodon's default, where every link counts as 23, and takes up to four images or one video, never both. Antwork publishes to your own server.",
+        "telegram": "Posts to a channel through Antwork's bot: 4,096 characters for text, 1,024 for a caption, and up to ten photos and videos as one album."
       }
     },
     "table": {
@@ -9322,7 +9331,7 @@
       "platforms": {
         "name": "Platforms",
         "lede": "What each platform accepts: character limits, media formats, file sizes and duration ceilings. Read from the rules the publisher enforces.",
-        "meta": "Eleven platforms · derived, never typed"
+        "meta": "Twelve platforms · derived, never typed"
       },
       "limits": {
         "name": "Limits",
@@ -9706,11 +9715,11 @@
   "docsApi": {
     "meta": {
       "title": "REST API",
-      "description": "Post to your accounts on all eleven networks Antwork supports from your own server with an API key: create, edit, publish and schedule posts and campaigns, upload media, manage workspaces, and read accounts and analytics."
+      "description": "Post to your accounts on all twelve networks Antwork supports from your own server with an API key: create, edit, publish and schedule posts and campaigns, upload media, manage workspaces, and read accounts and analytics."
     },
     "hero": {
       "title": "REST API",
-      "subtitle": "Create, edit, send and track posts on your connected accounts, on all eleven networks Antwork supports, from a server, with an API key. The same engine as the Antwork MCP tools: posts and campaigns, media, workspaces, accounts and analytics.",
+      "subtitle": "Create, edit, send and track posts on your connected accounts, on all twelve networks Antwork supports, from a server, with an API key. The same engine as the Antwork MCP tools: posts and campaigns, media, workspaces, accounts and analytics.",
       "docsCrumb": "Docs",
       "copy": "Copy",
       "copied": "Copied"
@@ -10132,7 +10141,7 @@
       },
       "connectUrls": {
         "subtitle": "A link per platform that connects, or reconnects, an account to this workspace.",
-        "description": "GET /api/v1/workspaces/{id}/connect-urls: links that connect LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, Pinterest, Bluesky and Mastodon accounts to an Antwork workspace.",
+        "description": "GET /api/v1/workspaces/{id}/connect-urls: links that connect LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, Pinterest, Bluesky, Mastodon and Telegram accounts to an Antwork workspace.",
         "body": "Open a link in the browser of the person who owns the social account: they sign in to the platform there, and the account appears in `GET /api/v1/accounts`. The same link reconnects an account whose `tokenHealth` says it needs it. Needs the `read` scope.",
         "expiryBody": "Links work until `expiresAt`, 15 minutes after the call. Ask for them when someone is about to click, rather than storing them. `requirements` says what an account must be for its connect to work, such as an Instagram Professional account.",
         "disconnectBody": "Disconnecting an account is not on the API: it can change what the account is billed, so it happens in the web app."
@@ -10575,6 +10584,10 @@
       "mastodon": {
         "name": "Mastodon",
         "hint": "Your posts"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "Your channel"
       }
     },
     "handoff": {
@@ -10718,6 +10731,31 @@
         "registration_refused": "That server didn't let Antwork register as an app. Its admins may have turned new apps off.",
         "rate_limited": "That server is limiting requests. Wait a minute and try again.",
         "connection_failed": "Couldn't reach that server. Try again in a moment."
+      }
+    },
+    "telegram": {
+      "title": "Connect a Telegram channel",
+      "intro": "Antwork posts to your channel through its own bot, {bot}. You add the bot to the channel as an administrator; Antwork never sees your Telegram login.",
+      "botFallback": "Antwork's bot",
+      "step1": "In Telegram, open your channel, then its info page, then Administrators.",
+      "step2": "Tap Add Admin, search for {bot}, and leave Post messages and Delete messages on.",
+      "step3": "Type the channel's @username below. For a private channel, use its numeric id, which starts with -100.",
+      "channelLabel": "Channel",
+      "channelPlaceholder": "@yourchannel",
+      "channelHint": "A t.me/yourchannel link works too. Groups and personal chats cannot be connected.",
+      "submit": "Connect channel",
+      "submitting": "Checking…",
+      "storedNote": "Antwork stores the channel, not a password or token. Removing {bot} from the channel disconnects Antwork.",
+      "errors": {
+        "invalid_request": "Enter your channel's @username.",
+        "state_expired": "This connect link has expired. Start connecting Telegram again from Antwork.",
+        "invalid_channel": "That doesn't look like a channel. Enter its @username, a t.me link, or a numeric id that starts with -100. Invite links (t.me/+…) don't work.",
+        "not_found": "Telegram couldn't find that channel, or {bot} isn't in it yet. Check the username and add the bot as an administrator first.",
+        "not_channel": "That is a group or a personal chat. Antwork publishes to Telegram channels only.",
+        "bot_not_admin": "{bot} is not an administrator of this channel. Add it under Administrators, then try again.",
+        "missing_post_right": "{bot} is an administrator but cannot post. Turn on Post messages for it, then try again.",
+        "rate_limited": "Telegram is limiting requests. Wait a minute and try again.",
+        "connection_failed": "Couldn't reach Telegram. Try again in a moment."
       }
     }
   },

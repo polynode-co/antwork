@@ -33,6 +33,10 @@ export async function validateAccountToken(account: SocialAccount): Promise<Toke
     accountName: account.accountName,
   };
   
+  // Telegram publishes through Antwork's bot: the account holds no token
+  // and nothing about it expires. The health check probes the bot's rights.
+  if (account.platform === 'telegram') return result;
+
   // Check if account has access token
   if (!account.accessToken) {
     result.isValid = false;

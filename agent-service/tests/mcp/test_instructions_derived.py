@@ -40,6 +40,7 @@ def test_no_stale_limit_survives_anywhere_in_the_block():
     # character limit that is not one. Catches a second hand-typed table
     # appearing elsewhere in the prose, which is how the first one arrived.
     real = {str(v) for v in platform_rules.PLATFORM_CHAR_LIMITS.values()}
+    real |= {str(v) for v in platform_rules.PLATFORM_CAPTION_LIMITS.values()}
     quoted = set(re.findall(r"\b(\d{3,6})\b", INSTRUCTIONS))
 
     # Numbers the block legitimately mentions that are not character limits.

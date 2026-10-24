@@ -18,7 +18,7 @@ import {
   getRequiredMediaTypes,
   detectMediaTypeFromPath,
 } from '@/lib/platforms/common/media-specs'
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import { CAPTION_LIMITS, PLATFORM_TEXT_LIMITS, textLimitFor } from '@/lib/platforms/common/text-validations'
 
 const MB = 1024 ** 2
 const GB = 1024 ** 3
@@ -176,6 +176,25 @@ describe('media requirements', () => {
   })
 })
 
+describe('caption limits', () => {
+  it('holds a Telegram post with media to the 1024-character caption', () => {
+    expect(CAPTION_LIMITS).toEqual({ telegram: 1024 })
+    expect(textLimitFor('telegram', false)).toBe(4096)
+    expect(textLimitFor('telegram', true)).toBe(1024)
+    // Platforms without a caption limit keep theirs with media.
+    expect(textLimitFor('instagram', true)).toBe(2200)
+  })
+
+  it('Telegram takes 10 MB photos and 50 MB mp4 videos, mixed, up to ten', () => {
+    expect(isFileSizeValid('telegram', 'image', 10 * MB)).toBe(true)
+    expect(isFileSizeValid('telegram', 'image', 10 * MB + 1)).toBe(false)
+    expect(isFileSizeValid('telegram', 'video', 50 * MB)).toBe(true)
+    expect(isFileSizeValid('telegram', 'video', 50 * MB + 1)).toBe(false)
+    expect(PLATFORM_SPECS.telegram.maxTotalItems).toBe(10)
+    expect(PLATFORM_SPECS.telegram.canMixImageAndVideo).toBe(true)
+  })
+})
+
 describe('text limits', () => {
   it('matches each platform’s documented cap', () => {
     expect(PLATFORM_TEXT_LIMITS).toEqual({
@@ -190,6 +209,7 @@ describe('text limits', () => {
       bluesky: 300, // GRAPHEMES, not characters; see bluesky-grapheme-count.test.ts
       discord: 2000, // message `content`; discord.com/developers/docs/resources/webhook#execute-webhook
       mastodon: 500, // the default; each server sets its own (mastodon-count.test.ts)
+      telegram: 4096, // a text message; a caption on media is 1024 (captionLimits)
     })
   })
 })

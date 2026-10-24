@@ -80,9 +80,9 @@ Limits, allowances and what each post status means: https://antwork.io/docs/limi
 - **Tool reference**: https://antwork.io/docs/mcp/tools — every tool the server exposes, by category
 - **Troubleshooting**: https://antwork.io/docs/mcp/troubleshooting
 - **CLI**: https://antwork.io/docs/cli — `npm install -g antwork`, browser sign-in
-- **Antwork for developers**: https://antwork.io/developers — the REST API and the MCP server and agent skills (eleven networks on both; TikTok posts publish with the user's own choices, which the API or the AI asks for), with each platform's own requirements next to what Antwork already handles
-- **Social media API**: https://antwork.io/developers/social-media-api, one API key for every network Antwork publishes to: REST (`POST /api/v1/posts`) for all eleven networks, and the same key on the MCP endpoint for agents. On TikTok the user chooses each post's audience and settings, asked from TikTok's live options. Includes the endpoints, auth, per-network requirements, pricing, and a sourced comparison with Ayrshare, Blotato and the Buffer API
-- **REST API**: https://antwork.io/docs/api — posts, campaigns, media, workspaces, accounts and analytics on all eleven networks from a server, with an API key (TikTok: the user's own choices for each post, sent as `tiktokSettings`)
+- **Antwork for developers**: https://antwork.io/developers — the REST API and the MCP server and agent skills (twelve networks on both; TikTok posts publish with the user's own choices, which the API or the AI asks for), with each platform's own requirements next to what Antwork already handles
+- **Social media API**: https://antwork.io/developers/social-media-api, one API key for every network Antwork publishes to: REST (`POST /api/v1/posts`) for all twelve networks, and the same key on the MCP endpoint for agents. On TikTok the user chooses each post's audience and settings, asked from TikTok's live options. Includes the endpoints, auth, per-network requirements, pricing, and a sourced comparison with Ayrshare, Blotato and the Buffer API
+- **REST API**: https://antwork.io/docs/api — posts, campaigns, media, workspaces, accounts and analytics on all twelve networks from a server, with an API key (TikTok: the user's own choices for each post, sent as `tiktokSettings`)
 - **OpenAPI spec**: https://antwork.io/openapi.json — the whole REST API as OpenAPI 3.1
 - **Platform specifications**: https://antwork.io/docs/platforms
 - **Limits and allowances**: https://antwork.io/docs/limits

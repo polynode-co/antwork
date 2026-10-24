@@ -20,6 +20,7 @@ import {
   publishToBluesky,
   publishToDiscord,
   publishToMastodon,
+  publishToTelegram,
   parsePlatformError,
   wasRecognised,
   isPreflightRejection,
@@ -243,7 +244,7 @@ function captureUnattributableFailure(
 }
 
 const SUPPORTED_PLATFORMS = [
-  'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon',
+  'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram',
 ] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
 
@@ -288,6 +289,7 @@ async function publishWithPlatform(
     case 'bluesky':   return publishToBluesky(account, post);
     case 'discord':   return publishToDiscord(account, post);
     case 'mastodon':  return publishToMastodon(account, post);
+    case 'telegram':  return publishToTelegram(account, post);
   }
 }
 

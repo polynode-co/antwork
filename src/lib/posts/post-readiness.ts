@@ -36,7 +36,7 @@ import {
 import { findMentions, mentionLimitProblem as mentionLimit, mentionLinking } from '@/lib/platforms/common/mention-rules';
 import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { weightedLength } from '@/lib/platforms/common/weighted-count';
-import { PLATFORM_TEXT_LIMITS, getDerivedTitleWarning, type Platform } from '@/lib/platforms/common/text-validations';
+import { getDerivedTitleWarning, textLimitFor, type Platform } from '@/lib/platforms/common/text-validations';
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
@@ -178,16 +178,21 @@ export interface CharLimitInfo {
   characterLimitWarning?: string;
 }
 
-/** Weighted count against the platform's limit; just the count for an unknown platform. */
-export function charLimitInfo(platform: string, text: string | null | undefined): CharLimitInfo {
-  const limit = (PLATFORM_TEXT_LIMITS as Record<string, number | undefined>)[platform];
+/**
+ * Weighted count against the platform's limit; just the count for an unknown
+ * platform. `hasMedia` applies a caption limit where one exists (Telegram's
+ * 1024 against its 4096 for text alone).
+ */
+export function charLimitInfo(platform: string, text: string | null | undefined, hasMedia = false): CharLimitInfo {
+  const limit = textLimitFor(platform as Platform, hasMedia) as number | undefined;
   // Weighted for X (links 23, emoji and CJK 2), graphemes for Bluesky, code points elsewhere.
   const count = weightedLength((platform || '').toLowerCase(), text);
   if (!limit) return { characterCount: count };
   const info: CharLimitInfo = { characterCount: count, characterLimit: limit, charactersRemaining: limit - count };
   if (count > limit) {
     info.overLimit = true;
-    info.characterLimitWarning = characterLimitWarning(platform, count, limit);
+    const caption = hasMedia && limit !== textLimitFor(platform as Platform, false);
+    info.characterLimitWarning = characterLimitWarning(platform, count, limit, caption);
   }
   return info;
 }
@@ -605,7 +610,7 @@ export async function assessPost(
   if (options.phase === 'dispatch') {
     // Character limit first (cheapest, most likely), then the platform rules.
     // Account health stays with the caller: it is a read that mints links.
-    const chars = charLimitInfo(platform, dispatchText(post));
+    const chars = charLimitInfo(platform, dispatchText(post), postMediaUrls(post).length > 0);
     if (chars.overLimit) {
       return { refusal: { error: 'over_character_limit', message: chars.characterLimitWarning, ...chars } };
     }
@@ -639,7 +644,7 @@ export async function assessPost(
   const mentions = draftMentionNotice(platform, text, post.userTags);
 
   return {
-    chars: charLimitInfo(platform, text),
+    chars: charLimitInfo(platform, text, mediaUrls.length > 0),
     mediaRequired,
     settingsRequired,
     // Only where it decides something now: media is required, or attached.
