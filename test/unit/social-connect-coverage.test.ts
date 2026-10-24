@@ -29,6 +29,7 @@ const PLATFORMS = [
   'youtube',
   'bluesky',
   'discord',
+  'mastodon',
 ] as const
 
 /** Platforms whose accounts are chosen in a picker after the OAuth callback. */

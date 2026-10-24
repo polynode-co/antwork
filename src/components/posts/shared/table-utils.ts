@@ -104,6 +104,8 @@ export const getPlatformLogo = (platform: string): string | null => {
       return '/bluesky-logo.svg'
     case 'discord':
       return '/discord-logo.svg'
+    case 'mastodon':
+      return '/mastodon-logo.svg'
     default:
       return null
   }
@@ -132,6 +134,8 @@ export const getPlatformDisplayName = (platform: string): string => {
       return 'Bluesky'
     case 'discord':
       return 'Discord'
+    case 'mastodon':
+      return 'Mastodon'
     default:
       return platform
   }

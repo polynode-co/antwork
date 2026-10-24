@@ -83,7 +83,7 @@ describe('the shared rule', () => {
 
   it('applies only to the platforms listed in photosOrOneVideo', () => {
     // Bluesky's embed is one of images OR one video, never both.
-    expect(rules.photosOrOneVideo).toEqual(['facebook', 'bluesky'])
+    expect(rules.photosOrOneVideo).toEqual(['facebook', 'bluesky', 'mastodon'])
     expect(findMediaMixProblemForUrls('instagram', [PHOTO_A, VIDEO_A])).toBeNull()
     expect(findMediaMixProblemForUrls('threads', [PHOTO_A, VIDEO_A])).toBeNull()
     expect(findMediaMixProblemForUrls('linkedin', [PHOTO_A, VIDEO_A])).toBeNull()

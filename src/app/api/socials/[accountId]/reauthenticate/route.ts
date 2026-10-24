@@ -106,6 +106,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
         // through `resolveReauthTargetDoc`, like Bluesky's.
         connectUrl = `${baseUrl}/api/socials/discord/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
         break;
+      case 'mastodon': {
+        // Lands on the server form, filled in with this account's server.
+        const instance = typeof accountData?.instanceUrl === 'string' ? `&instance=${encodeURIComponent(accountData.instanceUrl)}` : '';
+        connectUrl = `${baseUrl}/api/socials/mastodon/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}${instance}`;
+        break;
+      }
       default:
         return NextResponse.json(
           { error: `Reauthentication not supported for ${platform}` },

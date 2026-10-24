@@ -46,6 +46,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   pinterest: 'Pinterest',
   bluesky: 'Bluesky',
   discord: 'Discord',
+  mastodon: 'Mastodon',
 }
 
 function getPublishedPlatforms(status: ScheduledPost['platformStatus']): string[] {

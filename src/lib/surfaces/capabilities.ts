@@ -638,6 +638,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: ok('POST /api/v1/posts'),
   },
   {
+    id: 'publish_mastodon',
+    group: 'platforms',
+    label: 'Publish to Mastodon',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
     id: 'pinterest_board_pick',
     group: 'platforms',
     label: 'Pick the Pinterest board',

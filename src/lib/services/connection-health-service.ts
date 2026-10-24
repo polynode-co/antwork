@@ -6,6 +6,7 @@ import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { hasRefreshTokenCeiling } from '@/lib/socials/refresh-token-ceiling';
 import { isBlueskyAccessExpired, pdsUrlFor } from '@/lib/platforms/bluesky/token';
 import { isWebhookAlive } from '@/lib/platforms/discord/api';
+import { instanceUrlFor, tokenFor, verifyCredentials } from '@/lib/platforms/mastodon/api';
 
 const adminDb = getAdminDb();
 
@@ -165,6 +166,12 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         // `GET` on the webhook itself. Only Discord's 401/404 (deleted, or
         // its URL reset) reads as dead; a 5xx or a blip reads as alive.
         return await isWebhookAlive({ id: account.accountId, token: account.accessToken });
+      case 'mastodon': {
+        // Tokens do not expire; a revoked one (or a removed app) answers 401.
+        // Through the SSRF guard, since the host is the user's own server.
+        await verifyCredentials(instanceUrlFor(account), tokenFor(account));
+        return true;
+      }
 
       default:
         console.warn(`No health check endpoint defined for platform: ${account.platform} [accountId: ${account.id}]`);

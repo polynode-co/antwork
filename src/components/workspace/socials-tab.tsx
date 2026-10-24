@@ -388,6 +388,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         case 'discord_connected':
           toast.success(tConnectedToasts('discord'), readyToPostOptions);
           break;
+        case 'mastodon_connected':
+          toast.success(tConnectedToasts('mastodon'), readyToPostOptions);
+          break;
         // A card was already on file, so the connection went through without a
         // checkout. Says so explicitly: a silent charge the user was never told
         // about is how a pay-per-use model earns a chargeback.
@@ -511,6 +514,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             break;
           case 'threads_auth_failed':
             toast.error(tFailedToasts('threads'), tryAgainOptions('threads'));
+            break;
+          case 'mastodon_auth_failed':
+            toast.error(tFailedToasts('mastodon'), tryAgainOptions('mastodon'));
             break;
           case 'youtube_auth_failed':
             toast.error(tFailedToasts('youtube'), tryAgainOptions('youtube'));
@@ -796,7 +802,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   }, []);
 
   const handleConnect = async (
-    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord',
+    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon',
     // Facebook only. The default connect asks for the page scopes alone,
     // because adding `business_management` flips Meta into Business Login and
     // puts a portfolio wizard in front of every user. This is the escalation

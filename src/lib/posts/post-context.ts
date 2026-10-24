@@ -261,6 +261,7 @@ const RANKING: Record<string, string[]> = {
   facebook: ['engagement', 'linkClicks', 'reach'],
   threads: ['engagement', 'impressions'],
   bluesky: ['engagement'],
+  mastodon: ['engagement'],
 };
 const METRIC_FIELDS = [
   'likes', 'comments', 'shares', 'impressions', 'reach', 'saves', 'clicks', 'bookmarks',

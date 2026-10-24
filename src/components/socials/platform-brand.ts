@@ -18,6 +18,7 @@ export type SocialPlatform =
   | 'pinterest'
   | 'bluesky'
   | 'discord'
+  | 'mastodon'
 
 export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string }> = {
   linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
@@ -30,6 +31,7 @@ export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string
   pinterest: { name: 'Pinterest', logo: '/pinterest-logo.svg' },
   bluesky: { name: 'Bluesky', logo: '/bluesky-logo.svg' },
   discord: { name: 'Discord', logo: '/discord-logo.svg' },
+  mastodon: { name: 'Mastodon', logo: '/mastodon-logo.svg' },
 }
 
 /** The order the picker draws them in — the design's row, left to right. */
@@ -44,6 +46,7 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
   'pinterest',
   'bluesky',
   'discord',
+  'mastodon',
 ]
 
 /**
@@ -77,6 +80,8 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
  *               settings first; the sign-in form refuses the main password.
  *   discord   — connects a channel webhook, which only someone with Manage
  *               Webhooks on the server can create.
+ *   mastodon  — asks which server the account lives on before the server's
+ *               own login (`/connect/mastodon/server`).
  *
  * linkedin and x are absent deliberately: an account is the only requirement,
  * and both need nothing more.
@@ -94,6 +99,7 @@ export const PLATFORMS_WITH_REQUIREMENT: SocialPlatform[] = [
   'pinterest',
   'bluesky',
   'discord',
+  'mastodon',
 ]
 
 export function hasRequirement(platform: SocialPlatform): boolean {

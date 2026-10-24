@@ -19,6 +19,7 @@ import {
   publishToPinterest,
   publishToBluesky,
   publishToDiscord,
+  publishToMastodon,
   parsePlatformError,
   wasRecognised,
   isPreflightRejection,
@@ -241,7 +242,7 @@ function captureUnattributableFailure(
 }
 
 const SUPPORTED_PLATFORMS = [
-  'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord',
+  'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon',
 ] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
 
@@ -285,6 +286,7 @@ async function publishWithPlatform(
     case 'pinterest': return publishToPinterest(account, post);
     case 'bluesky':   return publishToBluesky(account, post);
     case 'discord':   return publishToDiscord(account, post);
+    case 'mastodon':  return publishToMastodon(account, post);
   }
 }
 
@@ -354,7 +356,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       });
       return NextResponse.json({ skipped: true, reason: 'post_not_found' });
     }
-    const stored = postSnap.data() as ScheduledPost;
+    // `data()` carries no document id, and a publisher may key on it: Mastodon's
+    // Idempotency-Key was `antwork-undefined` for every post, so Mastodon
+    // answered posts 2-4 of a live test with post 1 (2026-10-24).
+    const stored = { ...(postSnap.data() as ScheduledPost), id: postSnap.id };
     // Hashtags a draft stored apart from its copy (`content.hashtags`, MCP
     // drafts written before the agent service folded them in) go into the text
     // here, since no text publisher reads the array. YouTube keeps them as

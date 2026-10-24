@@ -9,6 +9,7 @@ import { fetchYouTubeMetrics } from './youtube/metrics';
 import { fetchTikTokMetrics } from './tiktok/metrics';
 import { fetchPinterestMetrics } from './pinterest/metrics';
 import { fetchBlueskyMetrics } from './bluesky/metrics';
+import { fetchMastodonMetrics } from './mastodon/metrics';
 
 /**
  * A fetcher returns the post's cumulative counters, optionally naming the
@@ -29,7 +30,7 @@ export type MetricsFetcher = (
  * reactions back off each webhook message was left out of v1, so its posts
  * carry no metrics rather than zeros.
  */
-export const METRICS_SUPPORTED_PLATFORMS = ['x', 'instagram', 'facebook', 'linkedin', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky'] as const;
+export const METRICS_SUPPORTED_PLATFORMS = ['x', 'instagram', 'facebook', 'linkedin', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'mastodon'] as const;
 
 export type MetricsSupportedPlatform = typeof METRICS_SUPPORTED_PLATFORMS[number];
 
@@ -46,6 +47,7 @@ export const METRICS_FETCHERS: Record<MetricsSupportedPlatform, MetricsFetcher> 
   tiktok: fetchTikTokMetrics,
   pinterest: fetchPinterestMetrics,
   bluesky: fetchBlueskyMetrics,
+  mastodon: fetchMastodonMetrics,
 };
 
 /**

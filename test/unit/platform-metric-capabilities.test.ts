@@ -52,9 +52,9 @@ describe('platform metric capabilities', () => {
   )
 
   it('gives every platform that reports a reach-family number a basis', () => {
-    // Bluesky has no views, impressions or reach at all, for anyone: the
-    // only platform with nothing in the reach family, and it says so.
-    const noReachFamily = ['bluesky']
+    // Bluesky and Mastodon have no views, impressions or reach at all, for
+    // anyone: nothing in the reach family, and they say so.
+    const noReachFamily = ['bluesky', 'mastodon']
     for (const platform of METRICS_SUPPORTED_PLATFORMS) {
       const basis = reachBasisFor(platform)
       if (noReachFamily.includes(platform)) {

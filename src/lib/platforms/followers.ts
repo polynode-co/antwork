@@ -2,6 +2,7 @@ import type { SocialAccount } from '@/types/database';
 import { tiktokAnalyticsRequestedFor } from '@/lib/socials/tiktok-scopes';
 import { unavailableFollowers, type FollowerReading } from './common/followers';
 import { fetchBlueskyFollowers } from './bluesky/followers';
+import { fetchMastodonFollowers } from './mastodon/followers';
 import { fetchFacebookFollowers } from './facebook/followers';
 import { fetchInstagramFollowers } from './instagram/followers';
 import { fetchLinkedInOrgFollowers } from './linkedin/followers';
@@ -21,6 +22,7 @@ import { fetchYouTubeFollowers } from './youtube/followers';
  *   youtube    channel `subscriberCount` (rounded; may be hidden)
  *   pinterest  `/v5/user_account` `follower_count`
  *   bluesky    `app.bsky.actor.getProfile` `followersCount` (public AppView)
+ *   mastodon   `verify_credentials` `followers_count` (the account's server)
  *   linkedin   pages: `networkSizes`; profiles: not read (scope we lack)
  *   tiktok     `/v2/user/info/` `follower_count` (`user.info.stats`:
  *              only accounts whose owner is asked for it)
@@ -42,6 +44,7 @@ export const FOLLOWER_FETCHERS: Record<SocialAccount['platform'], FollowerFetche
   bluesky: fetchBlueskyFollowers,
   // A webhook posts into a channel; it has no audience of its own to count.
   discord: null,
+  mastodon: fetchMastodonFollowers,
 };
 
 /**

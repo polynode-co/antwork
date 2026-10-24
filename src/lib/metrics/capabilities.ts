@@ -159,7 +159,18 @@ const BASE: Record<string, PlatformCapabilities> = {
     comments: yes(),
     shares: yes(),
     // Bluesky counts no views or impressions for anyone, in the app or the
-    // API. The one platform with nothing in the reach family.
+    // API. Nothing in the reach family (Mastodon is the same).
+    impressions: no('not_exposed_by_api'),
+  },
+
+  mastodon: {
+    // `GET /api/v1/statuses/:id`: favourites_count, replies_count and
+    // reblogs_count as shares (mastodon/metrics.ts), as the account's own
+    // server sees them.
+    likes: yes(),
+    comments: yes(),
+    shares: yes(),
+    // Mastodon counts no views or impressions, for anyone.
     impressions: no('not_exposed_by_api'),
   },
 

@@ -42,6 +42,9 @@ export async function getRefreshFn(
         const mod = await import('@/lib/platforms/bluesky/token');
         return mod.refreshBlueskyToken;
       }
+      case 'mastodon':
+        // Mastodon tokens do not expire and there is no refresh grant.
+        return undefined;
       default:
         return undefined;
     }
@@ -70,6 +73,7 @@ export async function getFetcher(platform: string): Promise<FetcherModule | null
       case 'youtube': return await import('@/lib/platforms/youtube/fetcher');
       case 'pinterest': return await import('@/lib/platforms/pinterest/fetcher');
       case 'bluesky': return await import('@/lib/platforms/bluesky/fetcher');
+      case 'mastodon': return await import('@/lib/platforms/mastodon/fetcher');
       default: return null;
     }
   } catch (error) {
