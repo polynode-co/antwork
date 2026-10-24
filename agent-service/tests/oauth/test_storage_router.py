@@ -549,3 +549,23 @@ class TestAuthorizeCarriesExpiry:
 
         params = parse_qs(urlparse(response.headers["location"]).query)
         assert params["expires_at"] == [str(int(deadline.timestamp()))]
+
+
+class TestCursorCloudConsentName:
+    """Grok Bot signs in through Cursor's cloud-agent callback and registers as
+    "Cursor"; the consent screen names both instead of saying only "Cursor"."""
+
+    def test_cloud_callback_names_grok_bot_or_cursor(self):
+        assert (
+            router._consent_client_name("Cursor", router.CURSOR_CLOUD_REDIRECT_URI)
+            == router.CURSOR_CLOUD_CLIENT_NAME
+        )
+
+    def test_desktop_cursor_keeps_its_name(self):
+        assert router._consent_client_name("Cursor", "cursor://anysphere.cursor-mcp/oauth/callback") == "Cursor"
+
+    def test_other_client_on_that_callback_keeps_its_name(self):
+        assert router._consent_client_name("Claude", router.CURSOR_CLOUD_REDIRECT_URI) == "Claude"
+
+    def test_missing_name_falls_back(self):
+        assert router._consent_client_name(None, "https://example.com/cb") == "Unknown App"

@@ -74,6 +74,7 @@ export function LandingFooter({
     { label: 'OpenClaw', href: '/automate/openclaw' },
     { label: 'Hermes Agent', href: '/automate/hermes' },
     { label: 'Grok', href: '/automate/grok' },
+    { label: 'Grok Bot', href: '/automate/grok-bot' },
     { label: 'Meta Muse', href: '/automate/muse' },
   ]
 

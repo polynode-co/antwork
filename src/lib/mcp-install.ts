@@ -29,6 +29,7 @@ export type McpClientId =
   | 'hermes'
   | 'grok'
   | 'muse'
+  | 'grok-bot'
 
 export type InstallMethod =
   | { kind: 'deeplink'; url: string; labelKey: string }
@@ -305,6 +306,27 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     hideFromInstallGrid: true,
   },
   {
+    id: 'grok-bot',
+    name: 'Grok Bot',
+    // xAI's own Grok mark; Grok Bot has no separate asset of ours.
+    logo: '/mcp-clients/grok-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.grokBot.step1',
+      'aiNative.mcpInstall.grokBot.step2',
+      'aiNative.mcpInstall.grokBot.step3',
+    ],
+    // Run end to end by us on 2026-10-24: send Grok Bot the server URL, it
+    // looks for Antwork in its plugin catalog, then offers "Add Antwork as a
+    // connector?"; the sign-in card opens Antwork's consent page. xAI's Grok
+    // Bot docs do not mention custom connectors. It signs in through Cursor's
+    // cloud-agent callback and registers as "Cursor" (see
+    // CURSOR_CLOUD_CLIENT_NAME).
+    install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.grokBot.description' },
+    attachInstallAfterStep: 1,
+    // Kept out of the install grid, like Grok and Muse: its page carries it.
+    hideFromInstallGrid: true,
+  },
+  {
     id: 'cursor',
     name: 'Cursor',
     logo: '/cursor-logo.png',
@@ -408,7 +430,17 @@ export function resolveMcpClient(client: { clientName: string; surface?: string 
   return matchMcpClient(client.clientName)
 }
 
+/**
+ * The consent-screen name for a sign-in through Cursor's cloud-agent callback,
+ * which Grok Bot uses while registering as "Cursor". The registration cannot
+ * tell Grok Bot from Cursor's own cloud agents, so the screen names both. Set
+ * by `_consent_client_name` in agent-service/app/oauth/router.py.
+ */
+export const CURSOR_CLOUD_CLIENT_NAME = 'Grok Bot or Cursor'
+
 export function matchMcpClient(rawName: string): McpClientMeta | undefined {
+  // Names two apps on purpose; matching it to either would undo that.
+  if (rawName === CURSOR_CLOUD_CLIENT_NAME) return undefined
   const lower = rawName.toLowerCase()
   // exact name
   const exact = MCP_CLIENTS.find((c) => c.name.toLowerCase() === lower)

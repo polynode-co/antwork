@@ -208,6 +208,15 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'muse', platform: 'facebook' },
   { client: 'muse', platform: 'pinterest' },
   { client: 'muse', platform: 'bluesky' },
+  { client: 'grok-bot', platform: 'linkedin' },
+  { client: 'grok-bot', platform: 'x' },
+  { client: 'grok-bot', platform: 'instagram' },
+  { client: 'grok-bot', platform: 'threads' },
+  { client: 'grok-bot', platform: 'tiktok' },
+  { client: 'grok-bot', platform: 'youtube' },
+  { client: 'grok-bot', platform: 'facebook' },
+  { client: 'grok-bot', platform: 'pinterest' },
+  { client: 'grok-bot', platform: 'bluesky' },
 ]
 
 /**
@@ -1080,6 +1089,10 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
       faq: [
         {
+          question: 'Is this the same as Grok Bot?',
+          answer: "No. This page is Grok on grok.com, where you add Antwork under Connectors. Grok Bot is xAI's separate agent with its own cloud computer, and it takes Antwork by URL in its chat: see /automate/grok-bot.",
+        },
+        {
           question: 'Where do I add it?',
           answer: 'At grok.com/connectors: click New Connector, then Custom, and enter the URL. Grok then makes Antwork\'s tools available in your conversations, the same way as its built-in and catalog connectors.',
         },
@@ -1114,6 +1127,10 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
       ],
       faq: [
+        {
+          question: '¿Es lo mismo que Grok Bot?',
+          answer: 'No. Esta página es Grok en grok.com, donde añades Antwork en Conectores. Grok Bot es el agente aparte de xAI con su propio ordenador en la nube, y acepta Antwork por URL en su chat: mira /automate/grok-bot.',
+        },
         {
           question: '¿Dónde lo añado?',
           answer: 'En grok.com/connectors: pulsa New Connector, luego Custom, e introduce la URL. Grok pone entonces las herramientas de Antwork a tu disposición en tus conversaciones, igual que sus conectores integrados y de catálogo.',
@@ -1207,6 +1224,85 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         {
           question: '¿Publicará Muse algo sin preguntarme?',
           answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
+        },
+      ],
+    },
+  },
+  // Grok Bot, xAI's cloud agent (beta 2026-08-11, with Cursor). Run end to end
+  // by us on 2026-10-24: sent the server URL in chat, it checked its plugin
+  // catalog ("Antwork isn't in the catalog"), offered "Add Antwork as a
+  // connector?", and its sign-in card opened Antwork's consent page. It then
+  // listed the workspace's accounts and pulled 30 days of performance. xAI's
+  // Grok Bot docs (docs.x.ai/grok-bot) do not mention custom connectors, and
+  // @bot tagging on X is unavailable in the EU, UK, Australia and EEA.
+  'grok-bot': {
+    en: {
+      lede: 'Grok Bot connects to Antwork as a custom connector: send it one URL, say yes when it offers to add Antwork, and approve the connection on Antwork\'s own page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Send Grok Bot the URL',
+          body: `In your Grok Bot chat, send "Connect Antwork: ${ANTWORK_MCP_URL}". It looks for Antwork in its plugin catalog first, then asks whether to add it as a connector. Say yes.`,
+        },
+        {
+          title: 'Sign in to Antwork',
+          body: 'Grok Bot shows an Antwork card. Sign in on it and approve the connection. The consent screen says Grok Bot or Cursor, because Grok Bot connects through Cursor.',
+        },
+        {
+          title: 'Ask for a post',
+          body: 'It reads the accounts connected to your workspace and drafts in each one\'s voice. Ask it to connect a new account and it gives you a connect link per platform.',
+        },
+      ],
+      faq: [
+        {
+          question: 'Does Grok Bot have connectors or plugins?',
+          answer: 'Both. Its Connect apps catalog lists plugins, and it also adds a custom connector when you give it a server URL. Antwork is not in the catalog yet, so you add it by URL.',
+        },
+        {
+          question: 'Is Grok Bot the same as Grok?',
+          answer: 'No. Grok is the chat on grok.com, where you add Antwork under Connectors. Grok Bot is xAI\'s agent that works on its own cloud computer and keeps going while you are away. Both work with Antwork.',
+        },
+        {
+          question: 'Why does the consent screen mention Cursor?',
+          answer: 'Grok Bot is built with Cursor and signs in through Cursor\'s cloud agents, so it introduces itself to Antwork as Cursor. The screen names both so you know it is the right request.',
+        },
+        {
+          question: 'Will Grok Bot post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, scheduling or publishing is a separate step you ask for, and Grok Bot asks before making changes.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Grok Bot se conecta a Antwork como conector personalizado: le envías una URL, dices que sí cuando ofrece añadir Antwork y apruebas la conexión en la propia página de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Envía la URL a Grok Bot',
+          body: `En tu chat de Grok Bot, envía "Connect Antwork: ${ANTWORK_MCP_URL}". Primero busca Antwork en su catálogo de plugins y después te pregunta si lo añade como conector. Di que sí.`,
+        },
+        {
+          title: 'Inicia sesión en Antwork',
+          body: 'Grok Bot te muestra una tarjeta de Antwork. Inicia sesión en ella y aprueba la conexión. La pantalla de consentimiento dice Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor.',
+        },
+        {
+          title: 'Pídele una publicación',
+          body: 'Lee las cuentas conectadas a tu espacio de trabajo y redacta con el tono de cada una. Si le pides conectar una cuenta nueva, te da un enlace de conexión por plataforma.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Grok Bot tiene conectores o plugins?',
+          answer: 'Las dos cosas. Su catálogo Connect apps lista plugins, y además añade un conector personalizado cuando le das la URL de un servidor. Antwork aún no está en el catálogo, así que lo añades por URL.',
+        },
+        {
+          question: '¿Grok Bot es lo mismo que Grok?',
+          answer: 'No. Grok es el chat de grok.com, donde añades Antwork en Conectores. Grok Bot es el agente de xAI que trabaja en su propio ordenador en la nube y sigue mientras no estás. Los dos funcionan con Antwork.',
+        },
+        {
+          question: '¿Por qué la pantalla de consentimiento menciona Cursor?',
+          answer: 'Grok Bot está hecho con Cursor e inicia sesión a través de los agentes en la nube de Cursor, así que se presenta ante Antwork como Cursor. La pantalla nombra a los dos para que sepas que es la solicitud correcta.',
+        },
+        {
+          question: '¿Publicará Grok Bot algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, programar o publicar es un paso aparte que tú pides, y Grok Bot pregunta antes de hacer cambios.',
         },
       ],
     },

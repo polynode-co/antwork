@@ -13,7 +13,7 @@ import {
 } from '@/lib/automation-pages'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
-import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, INSTALL_GRID_CLIENTS, MCP_CLIENTS } from '@/lib/mcp-install'
+import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, CURSOR_CLOUD_CLIENT_NAME, INSTALL_GRID_CLIENTS, MCP_CLIENTS, matchMcpClient } from '@/lib/mcp-install'
 
 const LOCALES = ['en', 'es'] as const
 
@@ -289,5 +289,39 @@ describe('Meta Muse', () => {
 
   it('has no em dashes in its copy', () => {
     expect(JSON.stringify(CLIENT_ANGLE.muse)).not.toContain('—')
+  })
+})
+
+describe('Grok Bot', () => {
+  // Run end to end on 2026-10-24: a custom connector by URL in its chat. It
+  // signs in through Cursor's cloud-agent callback and registers as "Cursor".
+  it('has a hub at /automate/grok-bot in both locales', () => {
+    expect(automationClients()).toContain('grok-bot')
+    expect(automationSlug('grok-bot')).toBe('grok-bot')
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE['grok-bot'][locale]
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.faq?.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('has no leaf pages and is not offered as a card', () => {
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'grok-bot')).toEqual([])
+    expect(getClientFacts('grok-bot').install).toBe(ANTWORK_MCP_URL)
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain('grok-bot')
+  })
+
+  it('tells Grok apart from Grok Bot on both pages', () => {
+    expect(JSON.stringify(CLIENT_ANGLE.grok.en.faq)).toContain('Grok Bot')
+    expect(JSON.stringify(CLIENT_ANGLE['grok-bot'].en.faq)).toContain('grok.com')
+  })
+
+  it('names both apps on the cloud-callback consent screen instead of matching one', () => {
+    expect(matchMcpClient(CURSOR_CLOUD_CLIENT_NAME)).toBeUndefined()
+    expect(matchMcpClient('Cursor')?.id).toBe('cursor')
+  })
+
+  it('has no em dashes in its copy', () => {
+    expect(JSON.stringify(CLIENT_ANGLE['grok-bot'])).not.toContain('—')
   })
 })
