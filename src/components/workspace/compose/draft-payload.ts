@@ -85,3 +85,19 @@ export function campaignPlatformMetadata(
   }
   return merged
 }
+
+/**
+ * The media a silent save after a canvas push carries.
+ *
+ * A push that changes media names the new list, and the page sets it into
+ * state in the same call that saves; the list the page renders from is still
+ * the one from before the push until the next render. Reading that one sent
+ * the old media, and only the next save corrected it. So the push's own list
+ * wins, and the rendered one is used only when the push did not touch media.
+ */
+export function mediaForCanvasPush(
+  update: { content?: { mediaUrls?: string[] } },
+  rendered: readonly string[],
+): string[] {
+  return [...(update.content?.mediaUrls ?? rendered)]
+}

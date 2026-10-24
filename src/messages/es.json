@@ -4114,6 +4114,7 @@
       "documentAndMedia": "Las publicaciones de {platform} llevan un PDF solo, sin fotos ni vídeo. Quita el PDF o el resto de archivos.",
       "requiresImageOrVideo": "Adjunta una imagen o un vídeo. {platform} no publica solo texto.",
       "requiresMediaWrongMedia": "{platform} no puede publicar el archivo adjunto. Adjunta una imagen o un vídeo.",
+      "unsupportedMedia": "{platform} no puede publicar este tipo de archivo. Quítalo o adjunta uno que {platform} acepte.",
       "unknownPlatform": "Plataforma desconocida",
       "characterLimitExceeded": "Recorta {overBy} caracteres. {platform} permite {maxLength} y esta publicación tiene {characterCount}.",
       "pinterestBoardRequired": "Pinterest necesita un tablero. Selecciona o crea uno en la barra lateral.",
@@ -4127,6 +4128,7 @@
       "mediaCount": "{count, plural, one {# archivo} other {# archivos}}",
       "tiktokVideoTooLong": "Este vídeo dura {actual}. TikTok permite a esta cuenta publicar vídeos de hasta {max}. Recórtalo o elige uno más corto.",
       "tooManyMentions": "Instagram permite {limit} @menciones por texto y este tiene {count}. Quita {overBy}.",
+      "mentionsOverLimit": "{platform} no puede publicar tantas @menciones. Quita algunas.",
       "dailyCapLow": "Quedan {left} de {limit} publicaciones en esta cuenta en las próximas 24 horas, contando las ya programadas.",
       "dailyCapFull": "No quedan publicaciones en esta cuenta en las próximas 24 horas: las publicadas y las programadas llenan su máximo diario de {limit}. Una publicación enviada en ese periodo puede rechazarse; el borrador se guarda y el rechazo indica la primera hora en la que cabe."
     },

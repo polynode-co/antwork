@@ -32,6 +32,7 @@ import { composerTextOf } from '@/components/workspace/compose/draft-text'
 import {
   buildTargetDraftPayload,
   campaignPlatformMetadata,
+  mediaForCanvasPush,
 } from '@/components/workspace/compose/draft-payload'
 import {
   createDraftSaver,
@@ -40,6 +41,11 @@ import {
   type DraftSaveResult,
   type DraftSaverStatus,
 } from '@/components/workspace/compose/draft-saver'
+import {
+  liveReadiness,
+  recordSavedReadiness,
+  type SavedReadiness,
+} from '@/components/workspace/compose/server-readiness'
 import { selectionForLoadedPost } from '@/components/workspace/compose/loaded-selection'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
@@ -557,6 +563,9 @@ export default function ComposePage() {
    * shows; a save that lands moves the "saved" clock, silent ones included.
    */
   const [saveStatus, setSaveStatus] = useState<DraftSaverStatus>('idle')
+  // postId -> the readiness the last save of it was answered with, and the
+  // state it judged. The validation bar shows it while that state is current.
+  const [savedReadiness, setSavedReadiness] = useState<Record<string, SavedReadiness>>({})
   const [draftSaver] = useState(() => createDraftSaver({
     // The signed-in user at send time, as DatabaseService reads it.
     getToken: async () => {
@@ -568,6 +577,7 @@ export default function ComposePage() {
       setSaveStatus(status)
       if (status === 'saved') setLastSavedAt(Date.now())
     },
+    onSaved: (req, result) => setSavedReadiness(prev => recordSavedReadiness(prev, req, result)),
   }))
   // The id a brand-new draft's first save is created under, minted on that
   // save. Kept until the save succeeds, so a retried or doubled first save
@@ -1886,6 +1896,39 @@ export default function ComposePage() {
     }
   }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, userTags, draftId, workspaceId, user?.uid, publishMode, scheduledDate, scheduledTime])
 
+  /**
+   * accountId -> the readiness the server answered this account's last save
+   * with, while the composer still shows the post that save sent. The same
+   * targets and payload the silent save writes (`autosaveExisting`), so an
+   * account matches exactly when its last save is current; the validation bar
+   * uses its own checks for the rest (`server-readiness.ts`).
+   */
+  const serverReadiness = useMemo(() => {
+    const targets: { accountId: string | undefined; postId: string }[] = campaignEdit
+      ? planCampaignSave(campaignEdit, selectedPlatforms).update
+      : (draftId ? [{ accountId: selectedPlatforms[0], postId: draftId }] : [])
+    if (targets.length === 0) return undefined
+    const platformMetadata = buildPlatformMetadata(selectedPlatforms)
+    const mediaUrls = [
+      ...workspaceMediaUrls,
+      ...mediaFiles.map(f => f.firebaseUrl).filter((url): url is string => !!url),
+    ]
+    return liveReadiness(savedReadiness, targets.map(target => ({
+      ...target,
+      draft: toWireDraft(buildTargetDraftPayload({
+        accountId: target.accountId,
+        text: content,
+        forkedTexts: campaignEdit ? forkedTexts : undefined,
+        mediaUrls,
+        // Not part of the comparison.
+        scheduledFor: new Date(0),
+        platformMetadata,
+        userTags,
+        socialAccounts,
+      })),
+    })))
+  }, [savedReadiness, campaignEdit, selectedPlatforms, draftId, buildPlatformMetadata, workspaceMediaUrls, mediaFiles, content, forkedTexts, userTags, socialAccounts])
+
   // Handle draft update callback
   const handleDraftUpdate = React.useCallback(async (updates: Partial<ScheduledPost>) => {
     if (!user?.uid || !workspaceId) return
@@ -1959,8 +2002,10 @@ export default function ComposePage() {
     // This ensures AI-applied changes are persisted when user navigates away
     if (contentUpdated && draftId && !retiredPostIdsRef.current.has(draftId)) {
       try {
-        // Use currentMediaUrls from draftPostForCanvas as the single source of truth
-        const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
+        // The push's own media list when it changed media: the state set above
+        // is not in `draftPostForCanvas` until the next render, and reading
+        // that sent the old list (`mediaForCanvasPush`).
+        const currentMediaUrls = mediaForCanvasPush(updates, draftPostForCanvas?.content?.mediaUrls || [])
         
         // Separate blob URLs (need uploading) from Firebase URLs (already uploaded)
         const blobUrls = currentMediaUrls.filter(url => url.startsWith('blob:'))
@@ -2548,6 +2593,7 @@ export default function ComposePage() {
               user={user}
               draftPost={draftPostForCanvas}
               onDraftUpdate={handleDraftUpdate}
+              serverReadiness={serverReadiness}
               forkedTexts={forkedTexts}
               onPlatformTextsChange={setForkedTexts}
               onAccountsChange={handleAccountsChange}

@@ -27,6 +27,7 @@ import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useVideoDurations } from '@/hooks/use-video-durations'
 import { dailyCapView, type WorkspaceLimits } from '@/lib/limits/limits-view'
+import type { DraftAssessment } from '@/lib/posts/post-readiness'
 
 interface ValidationBarProps {
   text?: string // Legacy prop name
@@ -68,6 +69,18 @@ interface ValidationBarProps {
    * its daily cap gets a notice; the server's commit check is what refuses.
    */
   limits?: WorkspaceLimits | null
+  /**
+   * accountId -> the readiness the server answered this account's last draft
+   * save with (`assessPost`, draft phase: the engine MCP and the API refuse
+   * with), present only while the composer still shows the post that save
+   * sent (`server-readiness.ts`). Where it is present, its verdict on the
+   * character limit, the media, the @mentions, the TikTok audience and the
+   * YouTube title replaces the checks below, which only cover the moment
+   * between an edit and its save's answer, and posts not saved yet. The
+   * server's messages are written for the model, so the bar keeps its own
+   * wording and takes the verdict and the numbers.
+   */
+  serverReadiness?: Record<string, DraftAssessment>
 }
 
 interface PlatformValidation {
@@ -118,6 +131,7 @@ const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const STABLE_EMPTY_TIKTOK_CONFIGS: Record<string, TikTokPostConfig> = {}
 const STABLE_EMPTY_DURATION_CAPS: Record<string, number> = {}
 const STABLE_EMPTY_YOUTUBE_CONFIGS: Record<string, YouTubePostConfig> = {}
+const STABLE_EMPTY_READINESS: Record<string, DraftAssessment> = {}
 
 export function ValidationBar({
   text,
@@ -135,6 +149,7 @@ export function ValidationBar({
   forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
   onTailor,
   limits,
+  serverReadiness = STABLE_EMPTY_READINESS,
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
 
@@ -249,13 +264,24 @@ export function ValidationBar({
       // (TikTok), which publish a video with no caption.
       const textIsEmpty = !platformText || platformText.trim().length === 0
 
+      // The server's answer for this account's saved post, when it is the
+      // post on screen. Its verdicts win over the client checks below.
+      const server = serverReadiness[platformId]
+
       // Validate text
       const textValidation = validateTextForPlatform(platformName, platformText)
+      if (server) {
+        textValidation.characterCount = server.chars.characterCount
+        if (server.chars.characterLimit) textValidation.maxLength = server.chars.characterLimit
+        textValidation.valid = !server.chars.overLimit
+      }
 
+      // The draft phase does not judge empty text (it saves), so this one
+      // stays the client's, from the shared rules (`captionOptional`).
       if (textIsEmpty && isTextRequired(platformName)) {
         textValidation.valid = false
         textValidation.error = t('postTextRequired')
-      } else if (!textValidation.valid && textValidation.error) {
+      } else if (!textValidation.valid) {
         textValidation.error = t('characterLimitExceeded', {
           platform: displayName,
           maxLength: textValidation.maxLength,
@@ -264,15 +290,21 @@ export function ValidationBar({
         })
       }
 
-      // Instagram refuses a caption with more than 20 @mentions.
-      const mentionProblem = textValidation.valid ? mentionLimitProblem(platformName, platformText) : null
-      if (mentionProblem) {
+      // Instagram refuses a caption with more than 20 @mentions. With the
+      // server's answer, it decides; the shared rule only supplies the numbers.
+      const mentionsBlocked = server
+        ? Boolean(server.mentions?.blocksPublish)
+        : Boolean(mentionLimitProblem(platformName, platformText))
+      if (textValidation.valid && mentionsBlocked) {
+        const mentionProblem = mentionLimitProblem(platformName, platformText)
         textValidation.valid = false
-        textValidation.error = t('tooManyMentions', {
-          limit: mentionProblem.limit,
-          count: mentionProblem.count,
-          overBy: mentionProblem.count - mentionProblem.limit,
-        })
+        textValidation.error = mentionProblem
+          ? t('tooManyMentions', {
+              limit: mentionProblem.limit,
+              count: mentionProblem.count,
+              overBy: mentionProblem.count - mentionProblem.limit,
+            })
+          : t('mentionsOverLimit', { platform: displayName })
       }
 
       // Validate media
@@ -327,16 +359,31 @@ export function ValidationBar({
       // Photos and a video in one Facebook post, or two videos. The platform
       // takes one or the other, and the publisher used to send the video and
       // quietly drop the photos.
-      if (mediaValid && hasAnyMedia) {
-        const mix = findMediaMixProblemForUrls(platformName, mediaUrls)
-        if (mix) {
-          mediaValid = false
-          mediaError = mix.kind === 'document_and_media'
-            ? t('documentAndMedia', { platform: displayName })
-            : mix.kind === 'photos_and_video'
-              ? t('photosAndVideo', { platform: displayName })
-              : t('multipleVideos', { platform: displayName, count: mix.videoCount })
-        }
+      const mix = hasAnyMedia ? findMediaMixProblemForUrls(platformName, mediaUrls) : null
+      const mixError = mix
+        ? mix.kind === 'document_and_media'
+          ? t('documentAndMedia', { platform: displayName })
+          : mix.kind === 'photos_and_video'
+            ? t('photosAndVideo', { platform: displayName })
+            : t('multipleVideos', { platform: displayName, count: mix.videoCount })
+        : undefined
+      if (mediaValid && mixError) {
+        mediaValid = false
+        mediaError = mixError
+      }
+
+      // The server's media verdict replaces all of the above: it classifies an
+      // extension-less URL from the library, as dispatch does.
+      if (server) {
+        const requirement = server.mediaRequired?.mediaRequirement
+        mediaValid = !server.mediaRequired
+        mediaError = !server.mediaRequired
+          ? undefined
+          : requirement === 'video'
+            ? t(hasAnyMedia ? 'requiresVideoWrongMedia' : 'requiresVideo', { platform: displayName })
+            : requirement === 'media'
+              ? t(hasAnyMedia ? 'requiresMediaWrongMedia' : 'requiresImageOrVideo', { platform: displayName })
+              : mixError ?? t('unsupportedMedia', { platform: displayName })
       }
 
       // Validate platform-specific configuration
@@ -355,18 +402,25 @@ export function ValidationBar({
       // content, then the audience.
       if (platformName === 'tiktok') {
         const maxSec = tiktokMaxDurationSec[platformId]
-        const problems = tiktokConfigProblems(
+        const clientProblems = tiktokConfigProblems(
           tiktokConfigs[platformId],
           maxSec ? { maxVideoPostDurationSec: maxSec } : null,
           { videoDurationSec: longestVideoSec || null },
         )
-        const shown = problems[problems.length - 1]
+        // The audience is the server's call when it answered (its
+        // `settingsRequired`); the creator's cap and branded content are not
+        // in its draft answer, so they stay here. The audience is shown last.
+        const problems = server
+          ? clientProblems.filter((p) => p.code !== 'privacy_required')
+          : clientProblems
+        const shown = problems[problems.length - 1]?.code
+          ?? (server?.settingsRequired ? 'privacy_required' : undefined)
         if (shown) {
           configValid = false
           configError =
-            shown.code === 'video_too_long' && maxSec
+            shown === 'video_too_long' && maxSec
               ? t('tiktokVideoTooLong', { max: formatDuration(maxSec), actual: formatDuration(longestVideoSec) })
-              : shown.code === 'branded_not_private'
+              : shown === 'branded_not_private'
                 ? t('tiktokBrandedNotPrivate')
                 : t('tiktokPrivacyRequired')
         }
@@ -380,9 +434,14 @@ export function ValidationBar({
       // would be published as "BODY TEXT - if this sentence is the video
       // title…" — a specific, quoted, wrong prediction.
       const hasExplicitTitle = Boolean(youtubeConfigs[platformId]?.title?.trim())
-      const derivedTitle = hasExplicitTitle
-        ? null
-        : getDerivedTitleWarning(platformName, platformText)
+      const serverTitle = server?.derivedTitle
+      const derivedTitle = server
+        ? serverTitle && typeof serverTitle.derivedTitle === 'string' && typeof serverTitle.titleLimit === 'number'
+          ? { title: serverTitle.derivedTitle, limit: serverTitle.titleLimit }
+          : null
+        : hasExplicitTitle
+          ? null
+          : getDerivedTitleWarning(platformName, platformText)
       const titleNotice = derivedTitle
         ? t('titleTruncated', {
             platform: displayName,
@@ -413,7 +472,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs])
+  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs, serverReadiness])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 

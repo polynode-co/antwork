@@ -1,4 +1,5 @@
 import { ApiResponseError } from '@/lib/client-failure'
+import type { DraftAssessment } from '@/lib/posts/post-readiness'
 import type { TargetDraftPayload } from './draft-payload'
 
 /**
@@ -38,7 +39,7 @@ export type DraftSaveRequest =
   | { kind: 'update'; postId: string; draft: WireDraft }
 
 export type DraftSaveResult =
-  | { ok: true; postId: string; created: boolean; readiness: unknown }
+  | { ok: true; postId: string; created: boolean; readiness: DraftAssessment | null }
   | { ok: false; reason: 'gone' | 'refused' | 'unavailable'; error: Error }
 
 export type DraftSaverStatus = 'idle' | 'saving' | 'retrying' | 'saved' | 'failed'
@@ -53,6 +54,12 @@ export interface DraftSaverOptions {
   /** Waits between attempts for a save the user clicked. */
   interactiveDelays?: readonly number[]
   onStatus?: (status: DraftSaverStatus) => void
+  /**
+   * Every save that landed, with the state it sent: the newest one, when a
+   * burst was coalesced. The composer keeps the readiness the server returned
+   * for that state (`server-readiness.ts`).
+   */
+  onSaved?: (req: DraftSaveRequest, result: Extract<DraftSaveResult, { ok: true }>) => void
 }
 
 export const BACKGROUND_DELAYS = [1_000, 2_000, 4_000, 8_000, 15_000, 30_000] as const
@@ -159,7 +166,7 @@ export function createDraftSaver(options: DraftSaverOptions) {
     const body = (await res.json().catch(() => ({}))) as {
       postId?: string
       created?: boolean
-      readiness?: unknown
+      readiness?: DraftAssessment | null
       error?: string
       code?: string
     }
@@ -216,7 +223,10 @@ export function createDraftSaver(options: DraftSaverOptions) {
         }
         continue
       }
-      if (result.ok) everSaved = true
+      if (result.ok) {
+        everSaved = true
+        options.onSaved?.(job.req, result)
+      }
       for (const resolve of job.waiters) resolve(result)
     }
     slot.running = false
