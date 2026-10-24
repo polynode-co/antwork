@@ -4101,7 +4101,7 @@
       "unsupportedMedia": "{platform} cannot publish the attached file type. Remove it or attach one {platform} takes.",
       "unknownPlatform": "Unknown Platform",
       "characterLimitExceeded": "Trim {overBy} characters. {platform} allows {maxLength} and this post is {characterCount}.",
-      "pinterestBoardRequired": "Pinterest requires a board. Select or create one in the sidebar.",
+      "pinterestNoBoards": "This Pinterest account has no boards, and a pin needs one. Create a board in the sidebar.",
       "tiktokPrivacyRequired": "TikTok requires you to choose who can see this post. Pick an audience in the sidebar.",
       "tiktokBrandedNotPrivate": "TikTok does not allow paid partnership content to be posted privately.",
       "titleTruncated": "{platform} builds the video title from the first {limit} characters of your post, so it will be titled “{title}”.",

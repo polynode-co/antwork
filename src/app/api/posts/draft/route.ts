@@ -3,10 +3,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
-import { isWorkspaceMember } from '@/lib/workspace-access';
+import { isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access';
 import { createPosts } from '@/lib/posts/create-posts';
 import { updatePost, type UpdateRefusal } from '@/lib/posts/update-post';
 import { assessPost, type DraftAssessment } from '@/lib/posts/post-readiness';
+import { publishVerdict, type PublishVerdict } from '@/lib/posts/publish-verdict';
 
 /**
  * The composer's single-account draft saves: the Save draft button, save
@@ -25,9 +26,12 @@ import { assessPost, type DraftAssessment } from '@/lib/posts/post-readiness';
  *
  * Drafts stay permissive, as the browser write was: no account, no text and
  * no media all save, and no plan check runs (drafts are free). The answer
- * carries `assessPost`'s draft-phase readiness, which the composer's
- * validation bar shows while the post on screen is the one saved
- * (`compose/server-readiness.ts`).
+ * carries `assessPost`'s draft-phase readiness and `publish`, what would stop
+ * a send of the saved state now (`publishVerdict`: the dispatch guards, the
+ * Pinterest board, the TikTok creator's rules, the daily cap). The composer's
+ * validation bar shows both while the post on screen is the one saved
+ * (`compose/server-readiness.ts`). `publish` is this route's alone: MCP and
+ * the REST API answer with their own refusals when they send.
  *
  * Concurrency: last write wins, as it did when the browser wrote directly.
  * The browser sends one save per post at a time, newest state last
@@ -106,6 +110,40 @@ async function readinessOf(postId: string, workspaceId: string, post: Json): Pro
     console.warn('[posts/draft] readiness failed:', error);
     return null;
   }
+}
+
+/** The same: advice, so a failure answers null and the save stands. */
+async function publishOf(
+  postId: string,
+  workspaceId: string,
+  ownerOf: () => Promise<string>,
+  post: Json,
+): Promise<PublishVerdict | null> {
+  // Nothing sends a post bound to no account, so there is nothing to judge.
+  if (!post.accountId) return null;
+  try {
+    return await publishVerdict({ postId, workspaceId, ownerId: await ownerOf(), post });
+  } catch (error) {
+    // error-reporting: log-only — the draft is saved; the send runs every
+    // one of these checks again and answers for itself.
+    console.warn('[posts/draft] publish verdict failed:', error);
+    return null;
+  }
+}
+
+/** The stored post's owner, whose tier sets its daily cap. */
+function storedOwner(post: Json, actorId: string): () => Promise<string> {
+  const ownerId = typeof post.ownerId === 'string' && post.ownerId ? post.ownerId : actorId;
+  return async () => ownerId;
+}
+
+/** Both answers for the saved state, read side by side. */
+async function answersFor(postId: string, workspaceId: string, ownerOf: () => Promise<string>, post: Json) {
+  const [readiness, publish] = await Promise.all([
+    readinessOf(postId, workspaceId, post),
+    publishOf(postId, workspaceId, ownerOf, post),
+  ]);
+  return { readiness, publish };
 }
 
 /** The account the draft is bound to, when it is one of this workspace's. */
@@ -229,7 +267,7 @@ export async function POST(request: NextRequest) {
         return refusalResponse(outcome.refusal);
       }
       const saved = afterReplace(post, draft, account);
-      return NextResponse.json({ postId, created: false, readiness: await readinessOf(postId, workspaceId, saved) });
+      return NextResponse.json({ postId, created: false, ...(await answersFor(postId, workspaceId, storedOwner(post, userId), saved)) });
     }
 
     const saved: Json = {
@@ -237,7 +275,10 @@ export async function POST(request: NextRequest) {
       platformMetadata: draft.platformMetadata,
       ...(written.accountId && written.platform ? { accountId: written.accountId, platform: written.platform } : {}),
     };
-    return NextResponse.json({ postId, created: true, readiness: await readinessOf(postId, workspaceId, saved) });
+    // The daily cap is the billing owner's, as the new post's `ownerId` is.
+    const actorId = userId;
+    const ownerOf = () => workspaceBillingOwner(workspaceId, actorId);
+    return NextResponse.json({ postId, created: true, ...(await answersFor(postId, workspaceId, ownerOf, saved)) });
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.draft.create', {
       distinctId: userId,
@@ -281,7 +322,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({
       postId,
       created: false,
-      readiness: await readinessOf(postId, post.workspaceId as string, saved),
+      ...(await answersFor(postId, post.workspaceId as string, storedOwner(post, userId), saved)),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.draft.update', {

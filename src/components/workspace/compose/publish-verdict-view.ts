@@ -1,0 +1,57 @@
+import type { PublishVerdict } from '@/lib/posts/publish-verdict'
+import { dailyCapView, type DailyCapView } from '@/lib/limits/limits-view'
+
+/**
+ * What the validation bar takes from the server's send verdict
+ * (`publish-verdict.ts`): the verdicts and the figures, never the wording,
+ * which is written for the model. The bar words each in the user's language.
+ *
+ * These four have no client rule behind them any more: empty text, the
+ * Pinterest board, TikTok's paid-partnership and creator-cap rules, the daily
+ * cap. Without a verdict (a post not saved yet, or edited since its save) the
+ * bar says nothing about them, except the TikTok cap (see `tiktokVideoChecked`).
+ *
+ * Pure, so the bar's reading is tested without rendering it.
+ */
+export interface PublishVerdictView {
+  /** No copy on a platform that needs it (`text_required`). */
+  textRequired: boolean
+  /** A Pinterest account with no board to pin to. */
+  pinterestNoBoard: boolean
+  /** The TikTok problem to show: the video's length first, then paid partnership. */
+  tiktok:
+    | { code: 'video_too_long'; maxSeconds: number; actualSeconds: number }
+    | { code: 'branded_not_private' }
+    | null
+  /** The server judged the TikTok video against this creator's cap. */
+  tiktokVideoChecked: boolean
+  /** The account's daily cap, as the limits route's figures are shown. */
+  dailyCap: DailyCapView | null
+}
+
+const NOTHING: PublishVerdictView = {
+  textRequired: false,
+  pinterestNoBoard: false,
+  tiktok: null,
+  tiktokVideoChecked: false,
+  dailyCap: null,
+}
+
+export function publishVerdictView(verdict: PublishVerdict | null | undefined): PublishVerdictView {
+  if (!verdict) return NOTHING
+  const find = (code: string) => verdict.blockers.find((b) => b.code === code)
+  const tooLong = find('tiktok_video_too_long')
+  const max = Number(tooLong?.maxDurationSeconds)
+  const actual = Number(tooLong?.durationSeconds)
+  return {
+    textRequired: Boolean(find('text_required')),
+    pinterestNoBoard: Boolean(find('pinterest_board_required')),
+    tiktok: tooLong && max > 0 && actual > 0
+      ? { code: 'video_too_long', maxSeconds: max, actualSeconds: actual }
+      : find('tiktok_branded_not_private')
+        ? { code: 'branded_not_private' }
+        : null,
+    tiktokVideoChecked: verdict.tiktokVideoChecked === true,
+    dailyCap: dailyCapView(verdict.dailyCap),
+  }
+}

@@ -67,6 +67,13 @@ jest.mock('@/services/cloud-tasks-service', () => ({
   CloudTasksService: { schedulePost: jest.fn(), cancelScheduledPost: jest.fn() },
 }))
 jest.mock('@/lib/posts/commit-post', () => ({ commitPost: jest.fn(), PostQuotaExceededError: class extends Error {} }))
+// The send verdict's one count read; the rest of it runs for real.
+const dailyCapOutlook = jest.fn()
+jest.mock('@/lib/posts/daily-cap', () => ({
+  ...jest.requireActual('@/lib/posts/daily-cap'),
+  dailyCapOutlook: (...a: unknown[]) => dailyCapOutlook(...a),
+}))
+const CAP = { limit: 2, windowHours: 24, tier: 'free', publishedLast24h: 0, scheduledNext24h: 0, remaining: 2, leftNext24h: 2 }
 
 import { NextResponse } from 'next/server'
 import { POST, PUT } from '@/app/api/posts/draft/route'
@@ -103,6 +110,7 @@ beforeEach(() => {
     'acc-other': { workspaceId: 'ws-2', platform: 'x', accountName: 'Not ours' },
   }
   auth.mockResolvedValue({ userId: 'u1' })
+  dailyCapOutlook.mockResolvedValue(CAP)
   member.mockImplementation(async (uid: string, wid: string) => uid === 'u1' && wid === 'ws-1')
 })
 
@@ -200,6 +208,35 @@ describe('POST /api/posts/draft (first save)', () => {
     expect(readiness.chars).toMatchObject({ characterLimit: 2200 })
     expect(readiness.mediaRequired).toBeTruthy()
     expect(readiness.blocked).toBe(true)
+  })
+
+  it("saves an empty draft and says what would stop its send: the dispatch guard's text_required", async () => {
+    const res = await create({
+      workspaceId: 'ws-1',
+      requestId: 'req-send-001',
+      draft: draft({ accountId: 'acc-li', content: { text: '', mediaUrls: [] } }),
+    })
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(posts.get(body.postId)).toMatchObject({ status: 'draft', content: { text: '' } })
+    expect(body.publish).toEqual({ blockers: [{ code: 'text_required' }], dailyCap: CAP, tiktokVideoChecked: false })
+    // The workspace's billing owner, whose tier sets the cap.
+    expect(dailyCapOutlook).toHaveBeenCalledWith({ id: 'acc-li', platform: 'linkedin', workspaceId: 'ws-1' }, 'u1')
+  })
+
+  it('a draft bound to no account gets no send verdict', async () => {
+    const res = await create({ workspaceId: 'ws-1', requestId: 'req-send-002', draft: draft() })
+    expect((await res.json()).publish).toBeNull()
+    expect(dailyCapOutlook).not.toHaveBeenCalled()
+  })
+
+  it('a send verdict that cannot be read leaves the save and its draft readiness standing', async () => {
+    dailyCapOutlook.mockRejectedValueOnce(new Error('UNAVAILABLE'))
+    const res = await create({ workspaceId: 'ws-1', requestId: 'req-send-003', draft: draft({ accountId: 'acc-li' }) })
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.readiness.chars).toMatchObject({ characterLimit: 3000 })
+    expect(body.publish).toEqual({ blockers: [], dailyCap: null, tiktokVideoChecked: false })
   })
 })
 
