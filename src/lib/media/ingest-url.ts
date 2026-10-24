@@ -232,7 +232,7 @@ export async function ingestUrl(input: {
 
   const type = mediaKindFromSource(sourceUrl, checked);
   // The agent measures only a video it typed as one (`_measure_video_duration`, then
-  // `register_media_record` keeps it for a `video` record).
+  // the media-register route keeps it for a `video` record).
   const durationSeconds = type === 'video' && checked.startsWith('video/') ? readVideoDurationSeconds(fetched) : null;
   const mediaId = await registerMedia({
     workspaceId,

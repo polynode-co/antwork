@@ -303,6 +303,45 @@ def create_workspace(
     return _call(url, payload)
 
 
+def register_media(
+    workspace_id: str,
+    *,
+    actor_id: str,
+    url: str,
+    mime_type: str,
+    url_hint: str | None = None,
+    duration_seconds: float | None = None,
+    size: int | None = None,
+) -> dict[str, Any]:
+    """Add a file this service stored to the workspace's media library.
+
+    `registerMedia` in `src/lib/media/library.ts` behind the internal
+    `media-register` route: the record the web's upload and the URL ingest
+    write, typed and named from *url_hint* and *mime_type*; *duration_seconds*
+    is kept for a video. Answers `{mediaId, type}`.
+    """
+    url_ = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/media-register"
+    payload: dict[str, Any] = {"actorId": actor_id, "url": url, "mimeType": mime_type}
+    if url_hint:
+        payload["urlHint"] = url_hint
+    if duration_seconds is not None:
+        payload["durationSeconds"] = duration_seconds
+    if size is not None:
+        payload["size"] = size
+    return _call(url_, payload, timeout=15)
+
+
+def mint_upload_ticket(workspace_id: str, *, actor_id: str, post_ids: list[str]) -> str:
+    """A one-time ticket for `PUT /uploads/{ticket}`, written by Next.js.
+
+    `mintUploadTicket` in `src/lib/media/upload-ticket.ts`, the writer behind
+    `POST /api/v1/media` `{upload}` too. Returns the ticket id; the caller
+    builds the address from this service's own origin.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/upload-ticket"
+    return _call(url, {"actorId": actor_id, "postIds": list(post_ids)}, timeout=10)["ticketId"]
+
+
 def ingest_media(workspace_id: str, source_url: str, *, actor_id: str) -> dict[str, Any]:
     """Fetch a public URL into the workspace's media library through Next.js.
 

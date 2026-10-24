@@ -48,15 +48,15 @@ def env(monkeypatch):
     async def no_probe(url, mime):
         return None
 
-    def register(wid, url, **kw):
+    def register(wid, *, actor_id, url, **kw):
         registered.append({"wid": wid, "url": url, **kw})
-        return "m1", "image"
+        return {"mediaId": "m1", "type": "image"}
 
     def append(pid, urls, by):
         appended.append((pid, tuple([urls] if isinstance(urls, str) else urls)))
 
-    def mint(uid, wid, post_ids=None, **_kw):
-        minted.append((uid, wid, list(post_ids or [])))
+    def mint(wid, *, actor_id, post_ids):
+        minted.append((actor_id, wid, list(post_ids or [])))
         return f"T{len(minted):042d}"
 
     monkeypatch.setattr(server, "_resolve_wid", wid)
@@ -85,10 +85,10 @@ def env(monkeypatch):
     monkeypatch.setattr(
         server.nextjs_client, "ingest_media", lambda w, u, *, actor_id: {"url": URL, "mediaId": "m1", "type": "image"}
     )
-    monkeypatch.setattr(server, "register_media_record", register)
+    monkeypatch.setattr(server.nextjs_client, "register_media", register)
     monkeypatch.setattr(server, "_measure_video_duration", no_probe)
     monkeypatch.setattr(server, "upload_from_url", lambda *a, **k: URL)
-    monkeypatch.setattr(server, "mint_upload_ticket", mint)
+    monkeypatch.setattr(server.nextjs_client, "mint_upload_ticket", mint)
     server.url_fetch_limiter._hits.clear()
     try:
         yield {"appended": appended, "registered": registered, "minted": minted}
@@ -333,7 +333,7 @@ async def test_upload_mint_failure_points_at_the_composer(env, monkeypatch):
     def broken(*_a, **_k):
         raise RuntimeError("firestore down")
 
-    monkeypatch.setattr(server, "mint_upload_ticket", broken)
+    monkeypatch.setattr(server.nextjs_client, "mint_upload_ticket", broken)
     result = await server.add_media(upload=server.UploadRequest())
     assert "`mediaUrl`" in result["error"] and "uploadUrl" not in result
 

@@ -34,7 +34,6 @@ from app.firestore.posts import (
     get_media_types_by_url,
     get_post_by_id,
     get_workspace_posts,
-    register_media_record,
     workspace_has_posts,
 )
 from app.firestore.social_accounts import (
@@ -70,7 +69,7 @@ from app.storage.firebase_storage import (
     upload_from_url,
     upload_size_cap_for_mime,
 )
-from app.uploads.tickets import MAX_TICKET_POSTS, UPLOAD_TICKET_TTL, mint_upload_ticket
+from app.uploads.tickets import MAX_TICKET_POSTS, UPLOAD_TICKET_TTL
 
 logger = logging.getLogger(__name__)
 
@@ -3490,14 +3489,19 @@ async def _stored_response(
 ) -> dict[str, Any]:
     """Register a stored file in the library, attach it, and say what happened."""
     duration_seconds = await _measure_video_duration(url, mime_type)
-    media_id, media_type = await asyncio.to_thread(
-        register_media_record,
-        wid,
-        url,
-        mime_type=mime_type,
-        url_hint=url_hint,
-        duration_seconds=duration_seconds,
+    # The library record is the app's (`registerMedia`), the one every other
+    # door writes; this service only moved the bytes.
+    registered = await asyncio.to_thread(
+        lambda: nextjs_client.register_media(
+            wid,
+            actor_id=get_user_id(),
+            url=url,
+            mime_type=mime_type,
+            url_hint=url_hint,
+            duration_seconds=duration_seconds,
+        )
     )
+    media_id, media_type = registered["mediaId"], registered["type"]
     response: dict[str, Any] = {
         "success": True,
         "url": url,
@@ -3702,7 +3706,9 @@ async def _add_upload_address(
             }
 
     try:
-        ticket = await asyncio.to_thread(mint_upload_ticket, get_user_id(), wid, post_ids)
+        ticket = await asyncio.to_thread(
+            lambda: nextjs_client.mint_upload_ticket(wid, actor_id=get_user_id(), post_ids=post_ids)
+        )
     except Exception:
         logger.exception("[MCP add_media upload] cannot mint an upload ticket")
         return {

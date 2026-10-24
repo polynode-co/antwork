@@ -1,0 +1,164 @@
+{
+  "_comment": "The library record for a file the agent stored itself (add_media(file=...) from ChatGPT, and PUT /uploads/{ticket}), against registerMedia + mediaKindFromSource / mediaNameFromSource (src/lib/media/library.ts) behind the internal workspace/[id]/media-register route, the record the web's upload and the URL ingest write. `request` is the body the agent sends. `expectedType` (what the tools answer as `type`) and `expectedDoc` (the media document) were recorded on 2026-10-24 through the old Python register_media_record, before it was deleted; `<now>` is its server timestamp. test/unit/internal-media-register.test.ts requires the route to answer `expectedType` and write `expectedDoc`'s fields, plus the fields every other library record carries (`addedFields`).",
+  "cases": [
+    {
+      "name": "a ChatGPT image with its file name",
+      "args": {
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fupload-1.png?alt=media&token=t",
+        "mime_type": "image/png",
+        "url_hint": "photo.png"
+      },
+      "expectedType": "image",
+      "expectedDoc": {
+        "workspaceId": "ws-a",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fupload-1.png?alt=media&token=t",
+        "name": "photo.png",
+        "type": "image",
+        "uploadedAt": "<now>"
+      },
+      "request": {
+        "actorId": "u1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fupload-1.png?alt=media&token=t",
+        "mimeType": "image/png",
+        "urlHint": "photo.png"
+      }
+    },
+    {
+      "name": "a ChatGPT PDF named by its file name",
+      "args": {
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fdeck.pdf?alt=media&token=t",
+        "mime_type": "application/octet-stream",
+        "url_hint": "deck.pdf"
+      },
+      "expectedType": "document",
+      "expectedDoc": {
+        "workspaceId": "ws-a",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fdeck.pdf?alt=media&token=t",
+        "name": "deck.pdf",
+        "type": "document",
+        "uploadedAt": "<now>"
+      },
+      "request": {
+        "actorId": "u1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fdeck.pdf?alt=media&token=t",
+        "mimeType": "application/octet-stream",
+        "urlHint": "deck.pdf"
+      }
+    },
+    {
+      "name": "a video with its measured length",
+      "args": {
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fclip.mp4?alt=media&token=t",
+        "mime_type": "video/mp4",
+        "url_hint": null,
+        "duration_seconds": 42.5
+      },
+      "expectedType": "video",
+      "expectedDoc": {
+        "workspaceId": "ws-a",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fclip.mp4?alt=media&token=t",
+        "name": "upload.mp4",
+        "type": "video",
+        "uploadedAt": "<now>",
+        "durationSeconds": 42.5
+      },
+      "request": {
+        "actorId": "u1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fclip.mp4?alt=media&token=t",
+        "mimeType": "video/mp4",
+        "durationSeconds": 42.5
+      }
+    },
+    {
+      "name": "a video whose length could not be measured",
+      "args": {
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fclip2.mov?alt=media&token=t",
+        "mime_type": "video/quicktime",
+        "url_hint": null,
+        "duration_seconds": null
+      },
+      "expectedType": "video",
+      "expectedDoc": {
+        "workspaceId": "ws-a",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fclip2.mov?alt=media&token=t",
+        "name": "upload.quicktime",
+        "type": "video",
+        "uploadedAt": "<now>"
+      },
+      "request": {
+        "actorId": "u1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fclip2.mov?alt=media&token=t",
+        "mimeType": "video/quicktime"
+      }
+    },
+    {
+      "name": "a zero length is not a length",
+      "args": {
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fclip3.webm?alt=media&token=t",
+        "mime_type": "video/webm",
+        "url_hint": null,
+        "duration_seconds": 0
+      },
+      "expectedType": "video",
+      "expectedDoc": {
+        "workspaceId": "ws-a",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fclip3.webm?alt=media&token=t",
+        "name": "upload.webm",
+        "type": "video",
+        "uploadedAt": "<now>"
+      },
+      "request": {
+        "actorId": "u1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fclip3.webm?alt=media&token=t",
+        "mimeType": "video/webm",
+        "durationSeconds": 0
+      }
+    },
+    {
+      "name": "an upload with no name",
+      "args": {
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fu.jpg?alt=media&token=t",
+        "mime_type": "image/jpeg",
+        "url_hint": null
+      },
+      "expectedType": "image",
+      "expectedDoc": {
+        "workspaceId": "ws-a",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fu.jpg?alt=media&token=t",
+        "name": "upload.jpeg",
+        "type": "image",
+        "uploadedAt": "<now>"
+      },
+      "request": {
+        "actorId": "u1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fu.jpg?alt=media&token=t",
+        "mimeType": "image/jpeg"
+      }
+    },
+    {
+      "name": "a name hint with a query string",
+      "args": {
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fv.mp4?alt=media&token=t",
+        "mime_type": "application/octet-stream",
+        "url_hint": "https://cdn.example.com/a/b/launch.mp4?sig=1",
+        "duration_seconds": 7
+      },
+      "expectedType": "video",
+      "expectedDoc": {
+        "workspaceId": "ws-a",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fv.mp4?alt=media&token=t",
+        "name": "launch.mp4",
+        "type": "video",
+        "uploadedAt": "<now>",
+        "durationSeconds": 7.0
+      },
+      "request": {
+        "actorId": "u1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fws-a%2Fmedia%2Fv.mp4?alt=media&token=t",
+        "mimeType": "application/octet-stream",
+        "urlHint": "https://cdn.example.com/a/b/launch.mp4?sig=1",
+        "durationSeconds": 7
+      }
+    }
+  ]
+}

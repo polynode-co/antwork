@@ -237,7 +237,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: 'Upload media to the library',
     web: ok('POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
-    mcp: okNote('One source per call: ChatGPT `file`, `url`, `upload` ticket.', 'add_media'),
+    mcp: okNote('One source per call: ChatGPT `file`, `url`, `upload` ticket. The agent moves the bytes of a `file` or an upload; the library record is `registerMedia` (internal media-register route) and the ticket `mintUploadTicket` (internal upload-ticket route), as on the web and the API.', 'add_media'),
     api: okNote('`{url}` (the same `ingestUrl` as MCP `add_media(url=…)` once its switch is on) or `{upload}` (a one-time address on the agent\'s `PUT /uploads/{ticket}`, as `add_media(upload=…)`).', 'POST /api/v1/media'),
   },
   {
