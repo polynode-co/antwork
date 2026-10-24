@@ -1,7 +1,16 @@
-import { AI_TOOL_CLIENT, parsePartialQuestionnaireAnswers, parseQuestionnaireAnswers } from '@/lib/onboarding-questionnaire'
+import { existsSync } from 'fs'
+import { join } from 'path'
+import {
+  ACTIVE_SOCIALS,
+  AI_TOOL_CLIENT,
+  AI_TOOLS,
+  OPTION_LOGOS,
+  parsePartialQuestionnaireAnswers,
+  parseQuestionnaireAnswers,
+} from '@/lib/onboarding-questionnaire'
 
 describe('parseQuestionnaireAnswers', () => {
-  const valid = { foundVia: 'reddit', aiTools: ['claude'], activeSocials: ['linkedin', 'bluesky'] }
+  const valid = { foundVia: 'reddit', aiTools: ['claude'], activeSocials: ['linkedin', 'pinterest'] }
 
   it('accepts a complete answer set', () => {
     expect(parseQuestionnaireAnswers(valid)).toEqual(valid)
@@ -25,8 +34,25 @@ describe('parseQuestionnaireAnswers', () => {
     expect(AI_TOOL_CLIENT.codex).toBe('codex')
   })
 
-  it('refuses "none" next to a tool', () => {
-    expect(parseQuestionnaireAnswers({ ...valid, aiTools: ['none', 'claude'] })).toBeNull()
+  // Cut to seven plus "other" on 2026-10-24; an answer from the old list
+  // means the form and this list drifted.
+  it('rejects options that were cut', () => {
+    expect(parseQuestionnaireAnswers({ ...valid, aiTools: ['copilot'] })).toBeNull()
+    expect(parseQuestionnaireAnswers({ ...valid, aiTools: ['none'] })).toBeNull()
+    expect(parseQuestionnaireAnswers({ ...valid, activeSocials: ['threads'] })).toBeNull()
+  })
+
+  it('offers seven picks and "other" last, each pick with its logo', () => {
+    for (const list of [AI_TOOLS, ACTIVE_SOCIALS]) {
+      expect(list).toHaveLength(8)
+      expect(list[list.length - 1]).toBe('other')
+      for (const value of list.slice(0, -1)) {
+        const logo = OPTION_LOGOS[value as keyof typeof OPTION_LOGOS]
+        expect(logo).toBeDefined()
+        expect(existsSync(join(process.cwd(), 'public', logo!))).toBe(true)
+      }
+    }
+    expect(AI_TOOL_CLIENT.grok).toBe('grok')
   })
 
   it('keeps free text only for "other", trimmed and capped', () => {

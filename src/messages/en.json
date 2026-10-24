@@ -5050,30 +5050,26 @@
         "title": "Which AI do you use?",
         "options": {
           "claude": "Claude",
-          "claude_code": "Claude Code",
           "chatgpt": "ChatGPT",
-          "codex": "Codex",
           "gemini": "Gemini",
+          "claude_code": "Claude Code",
+          "codex": "Codex",
           "cursor": "Cursor",
-          "copilot": "Copilot",
-          "other": "Another one",
-          "none": "None yet"
+          "grok": "Grok",
+          "other": "Another one"
         },
         "otherPlaceholder": "Which one?"
       },
       "activeSocials": {
         "title": "Which socials are you active on?",
         "options": {
+          "instagram": "Instagram",
+          "facebook": "Facebook",
+          "youtube": "YouTube",
+          "tiktok": "TikTok",
           "linkedin": "LinkedIn",
           "x": "X",
-          "instagram": "Instagram",
-          "threads": "Threads",
-          "facebook": "Facebook",
-          "tiktok": "TikTok",
-          "youtube": "YouTube",
           "pinterest": "Pinterest",
-          "bluesky": "Bluesky",
-          "reddit": "Reddit",
           "other": "Another one"
         },
         "otherPlaceholder": "Which one?"
