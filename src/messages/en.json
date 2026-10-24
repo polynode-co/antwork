@@ -5870,7 +5870,7 @@
             },
             {
               "question": "Can Antwork track this for me?",
-              "answer": "Yes. Antwork records engagement on every post it publishes across all twelve networks and reports the rate over time wherever the network shares impressions (Bluesky and Mastodon share none), so you are reading a trend rather than recalculating one post at a time."
+              "answer": "Yes. Antwork records engagement on every post it publishes to a network that reports it (all but Discord and Telegram) and reports the rate over time wherever the network shares impressions (Bluesky and Mastodon share none), so you are reading a trend rather than recalculating one post at a time."
             }
           ]
         }
@@ -5878,7 +5878,7 @@
       "cta": {
         "bottom": {
           "title": "Stop recalculating it by hand.",
-          "description": "Antwork measures engagement on every post it publishes, on all twelve networks, and reports the rate as a trend wherever the network shares impressions. Two accounts free, no card.",
+          "description": "Antwork measures engagement on every post it publishes to a network that reports it, and reports the rate as a trend wherever the network shares impressions. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
