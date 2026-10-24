@@ -200,7 +200,6 @@ async def test_list_workspaces_without_a_resolvable_workspace_reads_nothing(read
     mock_db = MagicMock()
     mock_db.collection.return_value.document.return_value.get.return_value = snap
     monkeypatch.setattr("app.firestore.client.get_db", lambda: mock_db)
-    monkeypatch.setattr(server.nextjs_client, "get_post_quota", lambda _uid: {})
     monkeypatch.setattr(server, "resolve_workspace_id", _async(None))
 
     out = await server.list_workspaces()

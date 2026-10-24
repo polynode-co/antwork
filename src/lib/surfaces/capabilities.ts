@@ -475,7 +475,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'workspaces',
     label: 'Create a workspace',
     web: ok('POST /api/workspaces', 'src/components/workspace/create-workspace-modal.tsx'),
-    mcp: ok('create_workspace'),
+    mcp: okNote('createWorkspaceForUser through the internal workspace route, which checks the name; refusals come back coded.', 'create_workspace'),
     api: okNote('createWorkspaceForUser; `Idempotency-Key` honoured.', 'POST /api/v1/workspaces'),
   },
   {

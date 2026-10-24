@@ -5,11 +5,15 @@ import { checkNewSignup, SignupHeldError } from '@/lib/signup-gate';
 /**
  * Workspace creation. One implementation, three callers.
  *
- * `POST /api/workspaces` serves the browser, `POST /api/internal/user/[userId]/workspace`
- * serves the agent service, and both land here. They used to be two writes —
- * this one and `create_workspace` in `agent-service/app/firestore/workspace.py` —
- * producing documents that agreed today and had nothing keeping them in
- * agreement tomorrow.
+ * `POST /api/workspaces` serves the browser, `POST /api/v1/workspaces` the
+ * REST API and `POST /api/internal/user/[userId]/workspace` the agent service
+ * (MCP `create_workspace` and the first workspace at the OAuth token exchange),
+ * and all land here (the routes check the name with `workspaceNameTooLong`).
+ * There used to be a second write (`create_workspace` in
+ * `agent-service/app/firestore/workspace.py`), and until 2026-10-24 the agent
+ * also checked the name and pre-checked a workspace allowance against an
+ * internal quota route; each agreed with this one only for as long as somebody
+ * remembered to change both.
  */
 
 /** The name a first workspace gets when nobody chose one. */
@@ -68,6 +72,10 @@ function normalizeWebsite(raw: string): string | undefined {
  * Throws `SignupHeldError` when the signup gate holds a brand-new account (see
  * `lib/signup-gate.ts`). Runs after the adopt check, so an account that
  * already owns a workspace is never re-checked on the provision path.
+ *
+ * No workspace allowance: every plan is uncapped (`PLAN_LIMITS.workspaces`,
+ * see `lib/plan-limits.ts` for why). Were one to return, it is checked here,
+ * once, for every surface.
  */
 export async function createWorkspaceForUser(
   input: CreateWorkspaceInput

@@ -1023,56 +1023,28 @@ async def create_workspace(
     Args:
         name: Workspace name (required, 1–60 characters).
     """
-    if not name or not name.strip():
-        return {"error": "Workspace name is required."}
-    trimmed = name.strip()
-    if len(trimmed) > 60:
-        return {"error": "Workspace name must be 60 characters or fewer."}
-
     user_id = get_user_id()
 
-    # Ask the app whether this user may own another workspace. The limit and the
-    # count both live there, so this stays a question rather than a second
-    # implementation that can drift from the enforced one.
-    #
-    # Check-then-act, not a reservation: two concurrent create_workspace calls
-    # could both pass. The allowance is one and creation is human-paced, so the
-    # race is theoretical; a transaction here would mean moving workspace
-    # creation itself into Next.js for no other benefit.
-    try:
-        quota = await asyncio.to_thread(nextjs_client.get_post_quota, user_id)
-    except Exception as quota_err:
-        # error-reporting: log-only — a quota lookup that cannot run must not
-        # block creation; the web route enforces the same limit on its own path.
-        logger.warning("[MCP create_workspace] Quota lookup failed: %s", quota_err)
-    else:
-        workspaces = quota.get("workspaces") or {}
-        limit = workspaces.get("limit")
-        used = workspaces.get("used")
-        if limit is not None and used is not None and used >= limit:
-            return {
-                "error": "workspace_limit_reached",
-                "message": (
-                    f"The {quota.get('plan', 'free')} plan includes {limit} "
-                    f"workspace{'' if limit == 1 else 's'}, and {used} "
-                    f"{'is' if used == 1 else 'are'} in use. Tell the user they "
-                    "need to upgrade to run a second brand or client space."
-                ),
-                "used": used,
-                "limit": limit,
-                "upgradeUrl": _build_upgrade_url(),
-            }
-
-    # Created by the app, not written here: the browser's "Create workspace" and
-    # this tool now go through one implementation, so a workspace has the same
-    # shape whichever asked for it.
+    # Checked and created by the app: `createWorkspaceForUser`, the function
+    # behind the web's "Create workspace" and `POST /api/v1/workspaces`, owns
+    # the write and the signup gate, and its route the name rules. No plan caps
+    # workspaces (`PLAN_LIMITS`), so the allowance pre-check that stood here,
+    # and could never refuse, is gone. Refusals come back coded and are worded
+    # here for the model.
     try:
         result = await asyncio.to_thread(
-            lambda: nextjs_client.create_workspace(user_id, name=trimmed)
+            lambda: nextjs_client.create_workspace(user_id, name=name if isinstance(name, str) else "")
         )
         workspace_id = result["workspaceId"]
-    except Exception as e:
-        logger.error("[MCP create_workspace] Error: %s", e, exc_info=True)
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a product refusal, worded for the model.
+        return _create_workspace_refusal(refusal.payload)
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP create_workspace] route failed: %s", e)
+        return {"error": "Failed to create workspace. Please try again."}
+    except Exception:
+        logger.exception("[MCP create_workspace] failed")
         return {"error": "Failed to create workspace. Please try again."}
 
     # Invalidate the per-request workspace cache so subsequent tool calls
@@ -1083,8 +1055,24 @@ async def create_workspace(
     return {
         "success": True,
         "workspaceId": workspace_id,
-        "name": trimmed,
+        "name": result.get("name", ""),
     }
+
+
+def _create_workspace_refusal(payload: dict[str, Any]) -> dict[str, Any]:
+    """The internal workspace route's coded refusal, as create_workspace words it."""
+    code = payload.get("error")
+    if code == "name_required":
+        return {"error": "Workspace name is required."}
+    if code == "workspace_name_too_long":
+        return {"error": "Workspace name must be 60 characters or fewer."}
+    if code == "account_under_review":
+        return {
+            "error": "account_under_review",
+            "message": payload.get("message")
+            or "This account is being reviewed and cannot create a workspace yet.",
+        }
+    return {"error": "Failed to create workspace. Please try again."}
 
 
 # ---------------------------------------------------------------------------
