@@ -1307,13 +1307,23 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
   },
+  // Google stopped serving Gemini CLI for personal Google accounts (free, AI
+  // Pro, Ultra) on 2026-06-18 and moved them to Antigravity CLI (`agy`); the
+  // `gemini mcp add` command above now only serves API-key, Vertex and Code
+  // Assist Standard/Enterprise users. Antigravity's setup is from its docs
+  // (antigravity.google/docs/mcp, checked 2026-10-24): `serverUrl` in
+  // ~/.gemini/config/mcp_config.json, DCR handled by the client.
   'gemini-cli': {
     en: {
-      lede: 'Gemini CLI adds Antwork over HTTP with one command, then authorizes with its own slash command. Two lines and you are posting from the terminal.',
+      lede: 'On a personal Google account, Gemini CLI is now Antigravity CLI: Google moved free, AI Pro and Ultra users over on 18 June 2026. Antwork works in both. Antigravity takes the server address in its MCP settings; Gemini CLI, still served for API keys and Code Assist, takes the one command below.',
       steps: [
         {
-          title: 'Trust the folder, then /mcp auth',
-          body: 'Start gemini and trust the folder when it asks: Gemini disables MCP servers in untrusted folders. Then run /mcp auth antwork. It opens an OAuth consent screen in your browser; there is no key to paste into a config file.',
+          title: 'Antigravity CLI: add the server',
+          body: `Type /mcp in agy to open the MCP Manager, or add an "antwork" entry with "serverUrl": "${ANTWORK_MCP_URL}" under mcpServers in ~/.gemini/config/mcp_config.json. Then click Authenticate next to antwork and approve the sign-in in your browser. Antigravity registers itself, so there is no key to create.`,
+        },
+        {
+          title: 'Gemini CLI: trust the folder, then /mcp auth',
+          body: 'With an API key or Code Assist, run the command above, start gemini and trust the folder when it asks: Gemini disables MCP servers in untrusted folders. Then run /mcp auth antwork and approve the sign-in.',
         },
         {
           title: 'Connect the social account',
@@ -1324,13 +1334,27 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           body: 'Drafting and publishing are separate tool calls. The agent writes first and only publishes when you say so.',
         },
       ],
+      faq: [
+        {
+          question: 'Does Gemini CLI still work with Antwork?',
+          answer: 'Yes, if you use it with a Gemini API key, Vertex AI or a Code Assist Standard or Enterprise licence. On 18 June 2026 Google stopped serving Gemini CLI for personal Google accounts, free, AI Pro and Ultra alike, and moved them to Antigravity CLI. If gemini now tells you to switch, install Antigravity CLI and add Antwork there; your Antwork account and connected socials stay the same.',
+        },
+        {
+          question: 'Antigravity CLI does not open a sign-in. What now?',
+          answer: `Open the MCP Manager with /mcp and click Authenticate next to antwork, then paste the code the browser shows back into Antigravity. If you would rather skip OAuth, create an API key in Antwork's settings and add it to the antwork entry as "headers": {"Authorization": "Bearer <your key>"}, next to "serverUrl": "${ANTWORK_MCP_URL}".`,
+        },
+      ],
     },
     es: {
-      lede: 'Gemini CLI añade Antwork por HTTP con un comando y luego autoriza con su propio comando de barra. Dos líneas y ya estás publicando desde la terminal.',
+      lede: 'Con una cuenta personal de Google, Gemini CLI ahora es Antigravity CLI: Google pasó a los usuarios gratuitos, AI Pro y Ultra el 18 de junio de 2026. Antwork funciona en los dos. Antigravity toma la dirección del servidor en sus ajustes de MCP; Gemini CLI, que sigue funcionando con claves de API y Code Assist, usa el comando de abajo.',
       steps: [
         {
-          title: 'Confía en la carpeta y usa /mcp auth',
-          body: 'Inicia gemini y confía en la carpeta cuando te lo pregunte: Gemini desactiva los servidores MCP en carpetas no confiables. Luego ejecuta /mcp auth antwork. Abre una pantalla de consentimiento OAuth en el navegador; no hay ninguna clave que pegar en un archivo de configuración.',
+          title: 'Antigravity CLI: añade el servidor',
+          body: `Escribe /mcp en agy para abrir el MCP Manager, o añade una entrada "antwork" con "serverUrl": "${ANTWORK_MCP_URL}" dentro de mcpServers en ~/.gemini/config/mcp_config.json. Luego pulsa Authenticate junto a antwork y aprueba el acceso en el navegador. Antigravity se registra solo, así que no hay ninguna clave que crear.`,
+        },
+        {
+          title: 'Gemini CLI: confía en la carpeta y usa /mcp auth',
+          body: 'Con una clave de API o Code Assist, ejecuta el comando de arriba, inicia gemini y confía en la carpeta cuando te lo pregunte: Gemini desactiva los servidores MCP en carpetas no confiables. Luego ejecuta /mcp auth antwork y aprueba el acceso.',
         },
         {
           title: 'Conecta la cuenta social',
@@ -1339,6 +1363,16 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         {
           title: 'Redacta, y publica como segundo paso',
           body: 'Redactar y publicar son llamadas distintas. El agente escribe primero y solo publica cuando se lo dices.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Gemini CLI sigue funcionando con Antwork?',
+          answer: 'Sí, si lo usas con una clave de API de Gemini, Vertex AI o una licencia de Code Assist Standard o Enterprise. El 18 de junio de 2026 Google dejó de servir Gemini CLI a las cuentas personales de Google, gratuitas, AI Pro y Ultra, y las pasó a Antigravity CLI. Si gemini te pide cambiar, instala Antigravity CLI y añade Antwork allí; tu cuenta de Antwork y tus redes conectadas siguen igual.',
+        },
+        {
+          question: 'Antigravity CLI no abre el inicio de sesión. ¿Qué hago?',
+          answer: `Abre el MCP Manager con /mcp y pulsa Authenticate junto a antwork, y pega en Antigravity el código que muestra el navegador. Si prefieres no usar OAuth, crea una clave de API en los ajustes de Antwork y añádela a la entrada antwork como "headers": {"Authorization": "Bearer <tu clave>"}, junto a "serverUrl": "${ANTWORK_MCP_URL}".`,
         },
       ],
     },

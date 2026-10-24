@@ -118,7 +118,7 @@ What it covers, all under https://antwork.io/api/v1:
 - Cursor: https://antwork.io/automate/cursor
 - VS Code: https://antwork.io/automate/vscode
 - Windsurf: https://antwork.io/automate/windsurf
-- Gemini CLI: https://antwork.io/automate/gemini-cli
+- Gemini CLI and Antigravity CLI: https://antwork.io/automate/gemini-cli
 
 Each client hub links to a page per platform, covering what that platform enforces and what only it can do.
 

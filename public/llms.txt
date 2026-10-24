@@ -26,7 +26,7 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 - [Automate with Cursor](https://antwork.io/automate/cursor): One-click install, the shortest setup here
 - [Automate with VS Code](https://antwork.io/automate/vscode): One-click install into Copilot chat's MCP servers
 - [Automate with Windsurf](https://antwork.io/automate/windsurf): A config snippet pasted into the raw MCP settings
-- [Automate with Gemini CLI](https://antwork.io/automate/gemini-cli): One command plus /mcp auth, terminal only
+- [Automate with Gemini CLI and Antigravity CLI](https://antwork.io/automate/gemini-cli): Personal Google accounts use Antigravity CLI since 2026-06-18 (add the server in /mcp); Gemini CLI with an API key or Code Assist takes one command plus /mcp auth
 
 Step-by-step guides for the most asked-for pairs:
 

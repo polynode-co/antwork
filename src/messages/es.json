@@ -1092,7 +1092,7 @@
             {
               "id": "gemini-cli-not-loading",
               "title": "Gemini CLI: \"added to project settings\", o Antwork aparece como Disabled",
-              "body": "Sin `--scope user` el servidor solo se guarda para la carpeta donde ejecutaste el comando, y desde tu carpeta personal no se guarda en absoluto. Además, Gemini desactiva los servidores MCP en carpetas no confiables. Ejecuta el comando de abajo, inicia `gemini`, confía en la carpeta cuando te lo pregunte y ejecuta `/mcp auth antwork` para aprobar el inicio de sesión.",
+              "body": "Sin `--scope user` el servidor solo se guarda para la carpeta donde ejecutaste el comando, y desde tu carpeta personal no se guarda en absoluto. Además, Gemini desactiva los servidores MCP en carpetas no confiables. Ejecuta el comando de abajo, inicia `gemini`, confía en la carpeta cuando te lo pregunte y ejecuta `/mcp auth antwork` para aprobar el inicio de sesión. Si `gemini` dice que tu cuenta se ha trasladado, es una cuenta personal de Google: desde el 18 de junio de 2026 usan Antigravity CLI, donde escribes `/mcp`, añades Antwork con \"serverUrl\": \"{url}\" y pulsas Authenticate.",
               "command": "gemini"
             },
             {
@@ -1103,7 +1103,7 @@
             {
               "id": "ai-never-uses-antwork",
               "title": "Está conectado, pero la IA nunca usa Antwork",
-              "body": "Conectar solo pone a disposición las herramientas de Antwork. Las herramientas de programación como Cursor, Codex, VS Code y Gemini CLI las cargan en silencio y no las usan hasta que se lo pides, así que pídelo directamente, por ejemplo: \"{prompt}\". Claude configura las herramientas de Antwork para pedir permiso antes de cada uso, así que aprueba la primera llamada."
+              "body": "Conectar solo pone a disposición las herramientas de Antwork. Las herramientas de programación como Cursor, Codex, VS Code, Gemini CLI y Antigravity CLI las cargan en silencio y no las usan hasta que se lo pides, así que pídelo directamente, por ejemplo: \"{prompt}\". Claude configura las herramientas de Antwork para pedir permiso antes de cada uso, así que aprueba la primera llamada."
             },
             {
               "id": "claude-custom-connector-plan",
@@ -8753,7 +8753,7 @@
       "transport": "Streamable HTTP · OAuth 2.1 · Sin API key",
       "listeningFor": "Esperando a que {name} se conecte…",
       "troubleshoot": "Solucionar problemas",
-      "stalledBodyGeminiCli": "Gemini CLI suele quedarse parado por uno de dos motivos. El servidor se añadió sin --scope user y no se guardó en ningún sitio (vuelve a ejecutar el comando de abajo, no pasa nada por repetirlo). O la carpeta no es de confianza y Gemini desactiva ahí los servidores MCP. Después inicia gemini, confía en la carpeta y ejecuta /mcp auth antwork. Antwork sigue escuchando y este panel se actualiza en cuanto conecte."
+      "stalledBodyGeminiCli": "Con una cuenta personal de Google, Gemini CLI ahora es Antigravity CLI (desde el 18 de junio de 2026): escribe /mcp en agy, añade la dirección del servidor de Antwork y pulsa Authenticate. Con una clave de API o Code Assist, Gemini CLI suele quedarse parado por uno de dos motivos. El servidor se añadió sin --scope user y no se guardó en ningún sitio (vuelve a ejecutar el comando de abajo, no pasa nada por repetirlo). O la carpeta no es de confianza y Gemini desactiva ahí los servidores MCP. Después inicia gemini, confía en la carpeta y ejecuta /mcp auth antwork. Antwork sigue escuchando y este panel se actualiza en cuanto conecte."
     },
     "setupPrompt": {
       "eyebrow": "TU IA NO ESTÁ EN LA LISTA",
@@ -8827,7 +8827,9 @@
         "step1": "Ejecuta este comando en tu terminal. --scope user hace que Antwork esté disponible en todas las carpetas.",
         "step2": "Inicia gemini. Si te pregunta si confías en la carpeta, elige confiar: Gemini desactiva los servidores MCP en carpetas no confiables.",
         "description": "Añade Antwork como servidor MCP HTTP",
-        "step3": "Ejecuta /mcp auth antwork dentro de Gemini y aprueba el inicio de sesión en el navegador."
+        "step3": "Ejecuta /mcp auth antwork dentro de Gemini y aprueba el inicio de sesión en el navegador.",
+        "prereqLabel": "Clave de API de Gemini o Code Assist",
+        "prereqDetail": "Con una cuenta personal de Google, Gemini CLI pasó a ser Antigravity CLI el 18 de junio de 2026. Allí, escribe /mcp en agy y añade la dirección del servidor de Antwork en lugar de ejecutar este comando."
       },
       "openclaw": {
         "step1": "Ejecuta este comando en tu terminal.",
@@ -9151,7 +9153,7 @@
         "cursor": "añade la dirección MCP en ajustes"
       },
       "anyTitle": "Cualquier otro agente de IA",
-      "anyBody": "Gemini CLI, OpenClaw, VS Code, Hermes… cualquiera que hable MCP",
+      "anyBody": "Antigravity CLI, Gemini CLI, OpenClaw, VS Code, Hermes… cualquiera que hable MCP",
       "copy": "Copiar la dirección MCP",
       "copied": "Copiado",
       "guide": "Guía de instalación"
