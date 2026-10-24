@@ -4098,6 +4098,7 @@
       "documentAndMedia": "{platform} posts take a PDF on its own, not with photos or a video. Remove the PDF or the other media.",
       "requiresImageOrVideo": "Attach an image or video. {platform} does not publish text-only posts.",
       "requiresMediaWrongMedia": "{platform} cannot publish the attached file. Attach an image or video instead.",
+      "unsupportedMedia": "{platform} cannot publish the attached file type. Remove it or attach one {platform} takes.",
       "unknownPlatform": "Unknown Platform",
       "characterLimitExceeded": "Trim {overBy} characters. {platform} allows {maxLength} and this post is {characterCount}.",
       "pinterestBoardRequired": "Pinterest requires a board. Select or create one in the sidebar.",
@@ -4111,6 +4112,7 @@
       "mediaCount": "{count} media",
       "tiktokVideoTooLong": "This video is {actual} long. TikTok lets this account post videos up to {max}. Trim it or choose a shorter one.",
       "tooManyMentions": "Instagram allows {limit} @mentions per caption and this one has {count}. Remove {overBy}.",
+      "mentionsOverLimit": "{platform} cannot publish this many @mentions. Remove some.",
       "dailyCapLow": "{left} of {limit} posts left on this account in the next 24 hours, counting the ones already scheduled.",
       "dailyCapFull": "No posts left on this account in the next 24 hours: published and scheduled posts fill its daily maximum of {limit}. A post sent in that window may be refused; the draft is kept and the refusal names the earliest time it fits."
     },

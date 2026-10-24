@@ -25,8 +25,9 @@ import { assessPost, type DraftAssessment } from '@/lib/posts/post-readiness';
  *
  * Drafts stay permissive, as the browser write was: no account, no text and
  * no media all save, and no plan check runs (drafts are free). The answer
- * carries `assessPost`'s draft-phase readiness so the composer can show the
- * server's warnings later; nothing reads it yet.
+ * carries `assessPost`'s draft-phase readiness, which the composer's
+ * validation bar shows while the post on screen is the one saved
+ * (`compose/server-readiness.ts`).
  *
  * Concurrency: last write wins, as it did when the browser wrote directly.
  * The browser sends one save per post at a time, newest state last

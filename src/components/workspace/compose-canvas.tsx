@@ -45,6 +45,7 @@ import { attachedMediaTypes } from '@/lib/media/attached-media'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 import { useWorkspaceLimits } from '@/hooks/use-workspace-limits'
+import type { DraftAssessment } from '@/lib/posts/post-readiness'
 
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
@@ -86,6 +87,11 @@ interface ComposeCanvasProps {
   // For compose page - pass the current draft post
   draftPost?: ScheduledPost | null
   onDraftUpdate?: (updates: Partial<ScheduledPost>) => Promise<void>
+  /**
+   * accountId -> the server's readiness for that account's saved draft, while
+   * it is current. The validation bar shows it in place of its own checks.
+   */
+  serverReadiness?: Record<string, DraftAssessment>
   // Compose page specific props
   mode?: 'compose' | 'review'
   availableDrafts?: ScheduledPost[]
@@ -251,6 +257,7 @@ export function ComposeCanvas({
   user,
   draftPost,
   onDraftUpdate,
+  serverReadiness,
   mode = 'review',
   availableDrafts = [],
   isLoadingDrafts = false,
@@ -1614,6 +1621,7 @@ export function ComposeCanvas({
                   forkedTexts={forkedTexts}
                   onTailor={isReadOnly ? undefined : handleTailor}
                   limits={isReadOnly ? null : workspaceLimits}
+                  serverReadiness={serverReadiness}
                 />
               )}
               </div>
