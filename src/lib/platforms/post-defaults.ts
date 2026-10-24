@@ -6,7 +6,7 @@
  * and made-for-kids answer. Asking for them on every post is friction, so the
  * values of an account's last PUBLISHED post are kept on its `social_accounts`
  * doc as `postDefaults` and pre-fill the next post — in the composer and in
- * MCP's `create_post` (`agent-service/app/mcp/post_defaults.py`, same keys).
+ * MCP's `create_post` (the drafts route, `draft-input.ts`).
  *
  * Deliberately NOT here:
  * - TikTok anything. Its guidelines require the audience to be chosen per

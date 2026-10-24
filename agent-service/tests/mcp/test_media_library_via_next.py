@@ -177,8 +177,6 @@ def env(monkeypatch):
 async def _run(monkeypatch, case, *, via_next: bool, answer=None):
     db = _Db()
     monkeypatch.setattr(firestore_posts, "get_db", lambda: db)
-    firestore_posts._media_uploaded_at_clean.clear()
-    monkeypatch.setattr(server, "MEDIA_LIBRARY_VIA_NEXT", via_next)
 
     async def resolve(_w):
         return case["workspaceId"]
@@ -216,22 +214,10 @@ def _route_answer(case):
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-async def test_same_result_with_the_switch_on_and_off(env, monkeypatch, case):
-    off, calls, db = await _run(monkeypatch, case, via_next=False)
-    assert calls == [], "the switch is off: Next.js must not be asked"
-    if RECORD:
-        case["expected"] = off
-        case["writes"] = db.log
-        _, calls, _ = await _run(monkeypatch, case, via_next=True, answer={"items": []})
-        call = calls[0]
-        case["request"] = {k: v for k, v in call.items() if k not in ("kind", "wid", "actor")}
-        return
-    assert off == case["expected"], "the Python no longer answers what the fixture recorded"
-    assert db.log == case["writes"]
+async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
     assert "route" in case, "run MEDIA_LIBRARY_CONTRACT_WRITE=1 jest test/unit/internal-media-library.test.ts"
-
     on, calls, db = await _run(monkeypatch, case, via_next=True, answer=_route_answer(case))
-    assert on == off
+    assert on == case["expected"], "the tool no longer answers what the fixture recorded"
     assert calls == [{"kind": case["kind"], "wid": case["workspaceId"], "actor": ACTOR, **case["request"]}]
     assert db.log == {}, "with the switch on, the agent reads and writes nothing itself"
 
@@ -258,9 +244,6 @@ async def test_delete_without_a_workspace_is_not_found(env, monkeypatch):
     assert out == {"error": "Media not found."}
     assert calls == []
 
-
-def test_the_switch_is_on():
-    assert server.MEDIA_LIBRARY_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_library_routes(monkeypatch):

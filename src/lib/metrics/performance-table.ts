@@ -7,7 +7,7 @@ import { toTabular, type ColumnType, type Table } from '@/lib/metrics/engagement
  * a substituted zero. A port of the shaping in the agent's `get_performance`
  * (`server.py`), kept to its exact output
  * (`test/fixtures/performance-table-contract.json`). Behind the internal
- * `performance-table` route (`PERFORMANCE_VIA_NEXT`).
+ * `performance-table` route.
  */
 
 type Report = Awaited<ReturnType<typeof buildWorkspacePerformance>>;

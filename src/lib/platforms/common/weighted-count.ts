@@ -16,8 +16,7 @@
  *     family emoji is seven code points and eleven UTF-16 units; X charges 2.
  *
  * The rules live in `platform-rules.json` so the Python MCP server applies the
- * same ones — `weighted_count.py` is a direct port, and
- * `test_weighted_count_parity.py` fails the build if the two ever disagree.
+ * same ones; the MCP tools count through `post-readiness.ts`, which calls this.
  *
  * Two documented approximations, both in the URL rule, because X matches links
  * against the full IANA TLD list and we do not carry one:
@@ -180,7 +179,7 @@ function extendsPrevious(cp: number): boolean {
  * Number of graphemes in `text`.
  *
  * Not `Intl.Segmenter`, for the reason the emoji rules above are hand-rolled:
- * `weighted_count.py` runs these same rules, so the composer and the MCP tool
+ * The MCP tools run these same rules through `post-readiness.ts`, so the composer and the MCP tool
  * reach the same number, where Segmenter and Python's `regex` module could
  * disagree. Covers what post copy contains: emoji clusters (ZWJ sequences,
  * skin tones, flags, keycaps, tag flags), combining accents, CRLF. Hangul

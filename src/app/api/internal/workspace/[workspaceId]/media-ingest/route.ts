@@ -12,7 +12,7 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  * POST /api/internal/workspace/[workspaceId]/media-ingest
  *
  * Called by the agent service (OIDC auth) for `add_media(url=…)` once
- * `MEDIA_INGEST_VIA_NEXT` is on: fetch the URL (SSRF-safe), store the file and
+ *: fetch the URL (SSRF-safe), store the file and
  * add it to the library, through `ingestUrl` (`src/lib/media/ingest-url.ts`),
  * the same function `POST /api/v1/media` uses. Attaching to posts stays with
  * the agent's `_attach_to_posts`, as before; the per-user URL rate limit

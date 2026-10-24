@@ -9,7 +9,7 @@ import { pythonIsoformat } from '@/lib/mcp/python-format';
  * POST /api/internal/workspace/[workspaceId]/delete-media
  *
  * Called by the agent service (OIDC auth) for MCP `delete_media` once
- * `MEDIA_LIBRARY_VIA_NEXT` is on: `deleteMedia` in `src/lib/media/library.ts`
+ *: `deleteMedia` in `src/lib/media/library.ts`
  * with `refuseInUse`, the rule `DELETE /api/v1/media/{id}` applies.
  *
  * Body: { actorId, mediaId }

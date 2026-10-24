@@ -51,7 +51,6 @@ REMOVED = {
 }
 
 
-
 def _tools() -> dict:
     return {t.name: t for t in server.mcp._tool_manager.list_tools()}
 
@@ -115,67 +114,9 @@ async def _list(**kwargs):
     return result, calls
 
 
-class TestListPostsFilters:
-    async def test_unfiltered_reads_only_the_limit(self):
-        result, calls = await _list(limit=10)
-        assert calls == [10]
-        assert result["totalCount"] == 3
-        assert "query" not in result
-
-    async def test_query_is_case_insensitive_and_echoed(self):
-        result, calls = await _list(query="SCHEDULER")
-        assert calls == [200]
-        assert [p["id"] for p in result["posts"]] == ["p1", "p3"]
-        assert result["query"] == "SCHEDULER"
-
-    async def test_platform_campaign_and_dates_combine(self):
-        result, calls = await _list(platform="x", campaign_id="c1")
-        assert [p["id"] for p in result["posts"]] == ["p2"]
-        # The campaign is its own Firestore query, not a filter over the
-        # newest 200, which missed campaigns older than that window.
-        assert calls == [(200, "c1")]
-
-        result, _ = await _list(date_from="2026-10-01", date_to="2026-10-10")
-        assert [p["id"] for p in result["posts"]] == ["p1"]
-
-    async def test_limit_caps_filtered_results(self):
-        result, _ = await _list(query="o", limit=1)
-        assert result["totalCount"] == 1
-
-
 class TestListPostsGroupByDay:
     """`get_calendar` folded in as `group_by_day=True` (2026-10-16)."""
 
-    async def test_groups_by_date_sorted_with_the_calendar_link(self, monkeypatch):
-        monkeypatch.setattr(server, "_workspace_page_url", lambda wid, page: f"https://a/{wid}/{page}")
-        result, calls = await _list(group_by_day=True, date_from="2026-08-01", date_to="2026-10-31")
-        assert calls == [200]
-        assert list(result["calendar"]) == ["2026-09-01", "2026-10-05", "2026-10-20"]
-        entry = result["calendar"]["2026-10-05"][0]
-        assert entry == {
-            "postId": "p1",
-            "text": "Launching the new scheduler",
-            "platform": "linkedin",
-            "status": "scheduled",
-            "time": "09:00",
-        }
-        assert result["totalPosts"] == 3
-        assert result["calendarUrl"] == "https://a/ws-1/calendar"
-        assert "posts" not in result
-
-    async def test_filters_still_apply_when_grouped(self):
-        result, _ = await _list(group_by_day=True, platform="x", date_from="2026-08-01", date_to="2026-10-31")
-        assert sorted(result["calendar"]) == ["2026-09-01", "2026-10-20"]
-
-    async def test_text_is_cut_as_the_calendar_cut_it(self):
-        long = [{**POSTS[0], "text": "y" * 300}]
-        with (
-            patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
-            patch.object(server, "get_workspace_posts", side_effect=lambda *a, **k: long),
-            patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
-        ):
-            result = await server.list_posts(group_by_day=True, date_from="2026-10-01", date_to="2026-10-31")
-        assert len(result["calendar"]["2026-10-05"][0]["text"]) == 100
 
     async def test_a_bad_date_is_a_readable_refusal(self):
         result, _ = await _list(group_by_day=True, date_from="next tuesday")
@@ -188,65 +129,6 @@ class TestEngagementHistoryPostId:
             result = await server.get_engagement_history(post_id="p1", days=14)
         per_post.assert_awaited_once_with("p1", 14, None)
         assert result == {"postId": "p1"}
-
-    async def test_workspace_series_defaults_to_30_days(self):
-        seen = {}
-
-        def fake_daily(wid, days):
-            seen["days"] = days
-            return {"series": [], "platforms": []}
-
-        with (
-            patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
-            patch.object(server, "get_workspace_daily_metrics", side_effect=fake_daily),
-            patch.object(server, "_stamp_connections", side_effect=lambda payload, *_a, **_k: payload),
-        ):
-            await server.get_engagement_history()
-        assert seen["days"] == 30
-
-
-class TestUpdateWorkspace:
-    async def _call(self, **kwargs):
-        writes = []
-        saved = {
-            "name": "Antwork", "website": "https://antwork.io", "logoUrl": "", "brandVersion": 4,
-            "settings": {
-                "defaultPostingSchedule": {"timezone": "Europe/Madrid", "preferredTimes": ["09:00"]},
-                "tagOutboundLinks": True,
-            },
-        }
-        with (
-            patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
-            patch.object(server, "_update_workspace", side_effect=lambda wid, u: writes.append(u)),
-            patch.object(server, "get_workspace", return_value=saved),
-            patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
-        ):
-            result = await server.update_workspace_tool(**kwargs)
-        return result, writes
-
-    async def test_the_result_is_the_workspace_as_saved(self):
-        # What `get_workspace_settings` used to be called for afterwards.
-        result, _ = await self._call(timezone="Europe/Madrid")
-        assert result["workspace"] == {
-            "id": WID, "name": "Antwork", "website": "https://antwork.io", "logoUrl": "",
-            "brandVersion": 4, "timezone": "Europe/Madrid", "preferredTimes": ["09:00"],
-            "tagOutboundLinks": True,
-        }
-
-    async def test_identity_and_settings_in_one_write(self):
-        result, writes = await self._call(name=" Antwork ", timezone="Europe/Madrid", preferred_times=["09:00"])
-        assert result["success"] is True
-        assert writes == [{
-            "name": "Antwork",
-            "settings.defaultPostingSchedule.timezone": "Europe/Madrid",
-            "settings.defaultPostingSchedule.preferredTimes": ["09:00"],
-        }]
-
-    async def test_refusals_write_nothing(self):
-        for kwargs in ({}, {"name": "   "}, {"name": "x" * 61}, {"preferred_times": ["9am"]}):
-            result, writes = await self._call(**kwargs)
-            assert "error" in result, kwargs
-            assert writes == []
 
 
 def _typed(schema: dict) -> bool:

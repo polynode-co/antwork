@@ -209,42 +209,9 @@ async def _run(case):
     )
 
 
-@pytest.mark.parametrize("name", sorted(CASES))
-async def test_results_are_unchanged_by_the_switch(name, db, route, monkeypatch):
-    case = CASES[name]
-
-    monkeypatch.setattr(server, "MEDIA_WRITES_VIA_NEXT", False)
-    off = await _run(case)
-    python_writes = db.writes()
-    assert route == []
-
-    monkeypatch.setattr(server, "MEDIA_WRITES_VIA_NEXT", True)
-    on = await _run(case)
-
-    keys = tuple(k for bug in case.get("differences", []) for k in EXPECTED_DIFFERENCES[bug])
-    if keys:
-        # The fix shows, and nothing else moves.
-        assert on != off
-        assert _without(on, keys) == _without(off, keys)
-    else:
-        assert on == off
-    assert len(route) == 1
-    # And the TS wrote what the Python wrote.
-    assert case["expected"]["writes"] == python_writes
-
-
-def test_differences_name_known_bugs():
-    named = {b for c in FIXTURE["cases"] for b in c.get("differences", [])}
-    assert named == set(EXPECTED_DIFFERENCES)
-
-
 def test_every_case_was_recorded_from_the_ts():
     assert all("expected" in c for c in FIXTURE["cases"])
     assert {c["request"]["mode"] for c in FIXTURE["cases"]} == {"append", "replace"}
-
-
-def test_the_switch_is_on():
-    assert server.MEDIA_WRITES_VIA_NEXT is True
 
 
 # ---------------------------------------------------------------------------
@@ -261,7 +228,7 @@ def _raising(exc):
 
 @pytest.fixture
 def switched_on(db, monkeypatch):
-    monkeypatch.setattr(server, "MEDIA_WRITES_VIA_NEXT", True)
+    return db
 
 
 def _records(caplog):

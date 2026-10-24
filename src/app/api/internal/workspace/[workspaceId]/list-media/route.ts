@@ -12,7 +12,7 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  * POST /api/internal/workspace/[workspaceId]/list-media
  *
  * Called by the agent service (OIDC auth) for MCP `list_media` once
- * `MEDIA_LIBRARY_VIA_NEXT` is on: `listMediaForAgent` in
+ *: `listMediaForAgent` in
  * `src/lib/media/library.ts`, the library the web media page and
  * `GET /api/v1/media` read. The agent signs each `url` and adds the links.
  *

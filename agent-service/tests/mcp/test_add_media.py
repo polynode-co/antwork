@@ -15,7 +15,6 @@ import pytest
 
 from app.analytics import mcp_results
 from app.mcp import context, server
-from app.storage.firebase_storage import UrlUploadFailure
 from app.uploads import tickets
 
 WID = "ws-1"
@@ -66,11 +65,29 @@ def env(monkeypatch):
     monkeypatch.setattr(
         server, "get_media_types_by_url", lambda w, urls: {u: "image" for u in urls if u == URL and w == WID}
     )
-    monkeypatch.setattr(server, "append_media_to_post", append)
+
+    def attach(wid_, post_ids, media_urls, *, mode, actor_id):
+        # The `post-media` route, as far as these tests need it: a post in
+        # another workspace or already published is refused, the rest appended.
+        out = {"attached": [], "notAttached": [], "publishBlockers": {}}
+        for pid in post_ids:
+            post = server.get_post_by_id(pid)
+            if not post or post.get("workspaceId") != wid_:
+                out["notAttached"].append({"postId": pid, "reason": "post_not_found", "message": f"Post {pid} is not in this workspace."})
+            elif post.get("status") == "published":
+                out["notAttached"].append({"postId": pid, "reason": "post_already_published", "message": "This post is already published; media cannot be added to it."})
+            else:
+                append(pid, media_urls, actor_id)
+                out["attached"].append(pid)
+        return out
+
+    monkeypatch.setattr(server.nextjs_client, "attach_media", attach)
+    monkeypatch.setattr(
+        server.nextjs_client, "ingest_media", lambda w, u, *, actor_id: {"url": URL, "mediaId": "m1", "type": "image"}
+    )
     monkeypatch.setattr(server, "register_media_record", register)
     monkeypatch.setattr(server, "_measure_video_duration", no_probe)
     monkeypatch.setattr(server, "upload_from_url", lambda *a, **k: URL)
-    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: URL)
     monkeypatch.setattr(server, "mint_upload_ticket", mint)
     server.url_fetch_limiter._hits.clear()
     try:
@@ -211,20 +228,6 @@ async def test_too_many_posts_is_refused_before_anything_is_stored(env, call):
     assert env["registered"] == []
 
 
-async def test_publish_blockers_name_the_posts_that_still_cannot_go_out(env, monkeypatch):
-    posts = {**POSTS, "p-tt": {"id": "p-tt", "workspaceId": WID, "platform": "tiktok", "status": "draft"}}
-    monkeypatch.setattr(server, "get_post_by_id", posts.get)
-    result = await _url(attach_to_post_ids=["p1", "p-tt"])
-    assert set(result["publishBlockers"]) == {"p-tt"}
-
-
-async def test_url_registers_the_type_read_from_the_stored_file(env, monkeypatch):
-    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: URL2)
-    await server.add_media(url="https://example.com/clip")
-    assert env["registered"][0]["mime_type"] == "video/mp4"
-    assert env["registered"][0]["url_hint"] == "https://example.com/clip"
-
-
 async def test_file_registers_its_declared_type_and_name(env):
     result = await _file()
     assert env["registered"][0]["mime_type"] == "image/png"
@@ -267,23 +270,6 @@ async def test_file_store_failure_names_the_caps(env, monkeypatch):
 
 
 # --- url: SSRF-safe fetch failures and the rate limit ---------------------------
-
-
-@pytest.mark.parametrize(
-    ("failure", "needle"),
-    [
-        (UrlUploadFailure("remote_http_error", status=404), "does not exist"),
-        (UrlUploadFailure("not_a_file"), "web page, not a file"),
-        (UrlUploadFailure("blocked_url"), "not a public internet address"),
-        (UrlUploadFailure("too_large", size=300 * 1024 * 1024, max_size=100 * 1024 * 1024), "add_media(upload={})"),
-    ],
-)
-async def test_url_failures_keep_their_codes(env, monkeypatch, failure, needle):
-    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: failure)
-    result = await _url(attach_to_post_ids=["p1"])
-    assert result["code"] == failure.code
-    assert needle in result["error"]
-    assert env["registered"] == [] and env["appended"] == []
 
 
 async def test_url_is_rate_limited(env, monkeypatch):

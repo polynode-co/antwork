@@ -17,7 +17,7 @@ import logging
 import re
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Annotated, Any
 from urllib.parse import unquote, urlparse
 
@@ -27,31 +27,14 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import Icon, ToolAnnotations
 from pydantic import BaseModel, WithJsonSchema
 
-from app import analytics
-from app.analytics import errors, events, mcp_sdk
+from app.analytics import errors, mcp_sdk
 from app.config import AGENT_PUBLIC_URL
-from app.firestore.account_metrics import (
-    get_follower_summaries,
-    get_workspace_follower_history,
-)
 from app.firestore.posts import (
-    UNMEASURED_RETRY_PLATFORMS,
-    append_media_to_post,
-    attach_media_to_post,
-    create_draft_post,
-    delete_media_item,
-    find_media_reuse_on_account,
-    find_posts_using_media,
     get_media_by_id,
-    get_media_durations_by_url,
     get_media_types_by_url,
     get_post_by_id,
-    get_post_metrics_history,
-    get_published_posts_for_account,
-    get_workspace_media,
     get_workspace_posts,
     register_media_record,
-    update_post,
     workspace_has_posts,
 )
 from app.firestore.social_accounts import (
@@ -59,22 +42,11 @@ from app.firestore.social_accounts import (
     workspace_has_active_social_account,
 )
 from app.firestore.workspace import (
-    forget_workspace,
     get_connections_modified_at,
-    get_workspace,
-    get_workspace_daily_metrics,
-)
-from app.firestore.workspace import (
-    update_workspace as _update_workspace,
 )
 from app.mcp import (
-    best_times,
-    drafting_performance,
-    linkedin_mentions,
     nextjs_client,
-    pinterest_boards,
     platform_rules,
-    post_defaults,
 )
 from app.mcp import platform_options as platform_settings
 from app.mcp.auth import require_scope
@@ -90,13 +62,10 @@ from app.mcp.context import (
     peek_social_accounts,
     resolve_workspace_id,
 )
-from app.mcp.hashtags import dispatch_text, fold_for_platform
 from app.mcp.rate_limit import url_fetch_limiter
-from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
     UrlUploadFailure,
     ensure_firebase_token,
-    fetch_and_upload_from_url,
     probe_video_duration_seconds,
     upload_from_url,
     upload_size_cap_for_mime,
@@ -150,65 +119,6 @@ def _token_can_publish(health: str | None) -> bool:
     return (health or "healthy") not in _CANNOT_PUBLISH
 
 
-def _has_explicit_youtube_title(post: dict) -> bool:
-    """Does this post carry a title of its own for its bound account?
-
-    Read off `platformMetadata[accountId].title`, which is where the composer
-    and the publisher both keep it. Used only to silence the derived-title
-    notice: while a post has no title the notice is true and useful, and once
-    it has one the notice is a wrong prediction.
-    """
-    account_id = post.get("accountId")
-    metadata = post.get("platformMetadata")
-    if not account_id or not isinstance(metadata, dict):
-        return False
-    entry = metadata.get(account_id)
-    if not isinstance(entry, dict):
-        return False
-    title = entry.get("title")
-    return isinstance(title, str) and bool(title.strip())
-
-
-def _char_limit_info(platform: str, text: str | None) -> dict[str, Any]:
-    """Build the character-count / limit block for a draft tool result.
-
-    Returns `{characterCount, characterLimit, charactersRemaining}` and, when
-    the text exceeds the platform's limit, an `overLimit: True` flag plus a
-    `characterLimitWarning` string the model should act on (trim before
-    publishing). Empty for unknown platforms.
-    """
-    limit = PLATFORM_CHAR_LIMITS.get(platform)
-    # Weighted for X (URLs 23, emoji and CJK 2), plain code points elsewhere.
-    count = weighted_length(platform, text)
-    if not limit:
-        return {"characterCount": count}
-    info: dict[str, Any] = {
-        "characterCount": count,
-        "characterLimit": limit,
-        "charactersRemaining": limit - count,
-    }
-    if count > limit:
-        info["overLimit"] = True
-        info["characterLimitWarning"] = (
-            f"This text is {count} characters — {count - limit} over {platform}'s "
-            f"{limit}-character limit. Trim it before publishing or scheduling; "
-            f"{platform} will reject it as-is."
-        )
-    return info
-
-
-def _post_media_urls(post: dict) -> list[str]:
-    """Media URLs bound to a post, from either shape Firestore hands back.
-
-    `get_post_by_id` returns the raw doc (media under `content.mediaUrls`);
-    the enriched list reads hoist it to the top level.
-    """
-    urls = post.get("mediaUrls")
-    if not isinstance(urls, list):
-        urls = ((post.get("content") or {}).get("mediaUrls")) or []
-    return [u for u in urls if isinstance(u, str) and u]
-
-
 def _normalize_hashtags(hashtags: list[str] | str | None) -> list[str] | None:
     """Accept the two shapes models actually send, return the one we store.
 
@@ -256,68 +166,6 @@ async def _measure_video_duration(url: str, mime_type: str | None) -> float | No
         # error-reporting: log-only — an unmeasured video is a supported state.
         logger.warning("[MCP] video duration probe failed for %s; length unknown", url)
         return None
-
-
-def _publish_blockers(post: dict) -> dict | None:
-    """Platform rules that must hold before a post is dispatched. None = OK.
-
-    Same set the web app enforces before it will publish or schedule: text
-    present, required media present and of the right kind, no attachment the
-    platform can't render. Returns the first failure as a ready-to-return
-    error payload.
-
-    Media is classified from the URL extension, with the library's recorded
-    type as a fallback for URLs that carry no usable one. That lookup is a
-    Firestore read, so it only runs when the extension told us nothing —
-    which, for anything uploaded through Antwork, is never.
-
-    Video length gets its own lookup, and unlike the type fallback it cannot be
-    read off the URL at all. It runs only when the target platform has a cap we
-    enforce AND the post actually has a video, so a LinkedIn text post costs
-    nothing. A video with no recorded length is not refused here — the web
-    app's publisher still measures it from the bytes.
-    """
-    platform = post.get("platform") or ""
-    text = post.get("text") or (post.get("content") or {}).get("text")
-    text_problem = platform_rules.check_text_for_publish(platform, text)
-    if text_problem:
-        edit_url = _post_edit_url(post.get("workspaceId"), post.get("id"))
-        if edit_url:
-            text_problem["editUrl"] = edit_url
-        return text_problem
-
-    urls = _post_media_urls(post)
-    known_types: dict[str, str] = {}
-    unclassifiable = [u for u in urls if platform_rules.detect_media_type(u) is None]
-    if unclassifiable:
-        known_types = get_media_types_by_url(post.get("workspaceId") or "", unclassifiable)
-
-    durations: dict[str, float] = {}
-    if urls and (platform_rules.PLATFORM_MEDIA_RULES.get(platform.lower()) or {}).get(
-        "maxVideoSeconds"
-    ):
-        video_urls = [
-            u for u in urls if platform_rules.classify_media(u, known_types) == "video"
-        ]
-        if video_urls:
-            durations = get_media_durations_by_url(post.get("workspaceId") or "", video_urls)
-
-    media_problem = platform_rules.check_media_for_publish(
-        platform, urls, known_types, durations
-    )
-    if media_problem:
-        # Each blocker names the page that fixes it: the post open in the
-        # composer, with the panel for that problem already open.
-        focus = "media" if media_problem.get("error") != "video_too_long" else None
-        link = _post_edit_url(post.get("workspaceId"), post.get("id"), focus)
-        if link:
-            media_problem["mediaUrl" if focus else "editUrl"] = link
-        return media_problem
-
-    settings_problem = platform_rules.check_platform_settings_for_publish(
-        platform, post, _post_edit_url(post.get("workspaceId"), post.get("id"), "settings")
-    )
-    return settings_problem
 
 
 # The panels the composer opens from a deep link (`?focus=`). Keep in step with
@@ -1037,133 +885,13 @@ def requires(scope: str):
 # card was the last app; it was removed 2026-10-16.
 
 
-def _metric_or_none(src: dict[str, Any] | None, field: str) -> int | float | None:
-    """A measured metric value, or None. Never a substituted zero.
-
-    The history tools used to read `m.get(field, 0) or 0`, which collapsed
-    three different facts into the number 0: the platform earned nothing, the
-    platform does not report that field, and there is no snapshot for that day
-    at all. A time series cannot afford that — a null renders as a gap and a 0
-    renders as a measurement, and only one of them is true.
-
-    `_to_tabular` already declares every column NULLABLE, so this needs no
-    schema change; the schema has been promising a nullability the rows never
-    delivered.
-    """
-    if not src:
-        return None
-    value = src.get(field)
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    return value
-
-
-def _to_tabular(
-    fields: list[tuple[str, str]],
-    rows: list[dict[str, Any]],
-) -> dict[str, Any]:
-    """Convert (field-spec, records) into a BigQuery-style schema+rows payload.
-
-    Analytics tools return data this way so the host LLM can render flexible
-    visualizations (bar charts, line charts, tables) directly. Types use
-    BigQuery's vocabulary (STRING, INTEGER, FLOAT, TIMESTAMP, DATE, BOOL);
-    mode is always NULLABLE.
-    """
-    return {
-        "schema": {
-            "fields": [
-                {"name": name, "type": type_, "mode": "NULLABLE"}
-                for name, type_ in fields
-            ]
-        },
-        "rows": [{name: row.get(name) for name, _ in fields} for row in rows],
-        "rowCount": len(rows),
-    }
-
-
 # ---------------------------------------------------------------------------
 # Workspace discovery
 # ---------------------------------------------------------------------------
 
 
-async def _account_summary(user_id: str) -> dict[str, Any]:
-    """The signed-in user's profile, plan and quota position, for list_workspaces.
-
-    Folded in from `whoami` (2026-10-16): list_workspaces is the call a session
-    opens with, and a separate tool for four profile fields was one more
-    description in every session's tool list.
-
-    The quota is there because there is no usage display anywhere in the
-    product: without it the first sign of the post cap is a refusal mid-batch.
-    Best-effort, like every part of this block.
-    """
-    from app.firestore.client import get_db
-
-    account: dict[str, Any] = {"userId": user_id}
-    try:
-        doc = await asyncio.to_thread(lambda: get_db().collection("users").document(user_id).get())
-        data = (doc.to_dict() or {}) if doc.exists else {}
-    except Exception as e:
-        # error-reporting: log-only — advisory profile data; the workspace
-        # list is the answer and is complete without it.
-        logger.warning("[MCP list_workspaces] profile read failed: %s", e)
-        data = {}
-    account.update({
-        "email": data.get("email", ""),
-        "displayName": data.get("displayName", ""),
-        "plan": data.get("plan", ""),
-        "subscriptionStatus": data.get("subscriptionStatus", ""),
-    })
-
-    try:
-        quota = await asyncio.to_thread(nextjs_client.get_post_quota, user_id)
-    except Exception as quota_err:
-        # error-reporting: log-only — advisory data; enforcement does not
-        # depend on it.
-        logger.warning("[MCP list_workspaces] Quota lookup failed: %s", quota_err)
-        return account
-    post_limit = quota.get("limit")
-    posts: dict[str, Any] = {
-        "used": quota.get("used"),
-        "limit": post_limit,
-        "remaining": quota.get("remaining"),
-        "cycleEnd": quota.get("cycleEnd"),
-        "unlimited": post_limit is None,
-    }
-    if quota.get("indexUnavailable"):
-        # `used` is not a real count in this state; say so rather than let
-        # the model report zero usage as fact.
-        posts["usageUnavailable"] = True
-    workspaces = quota.get("workspaces") or {}
-    workspace_limit = workspaces.get("limit")
-    account["quota"] = {
-        "posts": posts,
-        "workspaces": {
-            "used": workspaces.get("used"),
-            "limit": workspace_limit,
-            "remaining": workspaces.get("remaining"),
-            "unlimited": workspace_limit is None,
-        },
-    }
-    return account
-
-
-# `list_workspaces` and `list_social_accounts` read through the Next.js
-# `user/[id]/workspaces` and `social-accounts` routes
-# (`src/lib/workspaces/agent-workspace-reads.ts`) instead of Firestore here.
-# ON since 2026-10-23.
-WORKSPACE_READS_VIA_NEXT = True
-
-
 async def _workspace_list_reads(user_id: str) -> tuple[list[dict], str | None, dict[str, Any]]:
-    """`list_workspaces`' three reads: through Next.js in one call, or here."""
-    if not WORKSPACE_READS_VIA_NEXT:
-        workspaces, default_wid, account = await asyncio.gather(
-            get_user_workspaces(),
-            get_user_default_workspace_id(),
-            _account_summary(user_id),
-        )
-        return workspaces, default_wid, account
+    """`list_workspaces`' three reads (workspaces, default, account), through Next.js in one call."""
     answer = await asyncio.to_thread(nextjs_client.list_workspaces, user_id)
     workspaces = answer.get("workspaces") or []
     # The same list `get_user_workspaces` would read: seeded for this request,
@@ -1192,8 +920,6 @@ async def list_workspaces() -> dict[str, Any]:
         logger.error("[MCP list_workspaces] route failed: %s", e)
         return {"error": "Failed to list workspaces."}
     except Exception:
-        if not WORKSPACE_READS_VIA_NEXT:
-            raise
         logger.exception("[MCP list_workspaces] failed")
         return {"error": "Failed to list workspaces."}
 
@@ -1380,12 +1106,6 @@ async def create_workspace(
 # ---------------------------------------------------------------------------
 
 
-# `list_posts` and `get_post` read through the Next.js `list-posts` and
-# `post-read` routes (`src/lib/posts/agent-post-reads.ts`) instead of
-# `get_workspace_posts` / `get_post_by_id` here. ON since 2026-10-23.
-POST_READS_VIA_NEXT = True
-
-
 def _signed_posts(posts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Each post's stored media URLs made fetchable, as the Python reads did."""
     return [
@@ -1456,133 +1176,16 @@ async def list_posts(
         return wid
     clamped_limit = min(max(1, limit), 50)
 
-    if POST_READS_VIA_NEXT:
-        return await _list_posts_via_next(
-            wid,
-            limit=clamped_limit,
-            status=status,
-            query=query,
-            platform=platform,
-            campaignId=campaign_id,
-            dateFrom=date_from,
-            dateTo=date_to,
-            groupByDay=True if group_by_day else None,
-        )
-
-    if group_by_day:
-        return await _calendar_view(
-            wid, status=status, query=query, platform=platform,
-            campaign_id=campaign_id, date_from=date_from, date_to=date_to,
-        )
-
-    filtered = bool(query or platform or date_from or date_to)
-    if campaign_id:
-        # Its own query on `campaignId`: a campaign is a handful of posts, and
-        # filtering the newest 200 in memory missed the ones older than that.
-        candidates = await asyncio.to_thread(
-            get_workspace_posts, wid, limit=200, status=status, campaign_id=campaign_id
-        )
-    elif filtered:
-        # Firestore has no full-text search, so the filters run in memory over
-        # the most recent 200.
-        candidates = await asyncio.to_thread(get_workspace_posts, wid, limit=200, status=status)
-    else:
-        candidates = await asyncio.to_thread(
-            get_workspace_posts, wid, limit=clamped_limit, status=status
-        )
-    posts = _filter_posts(
-        candidates, query=query, platform=platform, date_from=date_from, date_to=date_to
-    )[:clamped_limit]
-
-    result: dict[str, Any] = {"posts": posts, "totalCount": len(posts)}
-    if query:
-        result["query"] = query
-    return await _stamp_connections(result, wid)
-
-
-def _filter_posts(
-    posts: list[dict],
-    *,
-    query: str | None,
-    platform: str | None,
-    date_from: str | None,
-    date_to: str | None,
-) -> list[dict]:
-    """The in-memory filters list_posts applies to its Firestore window."""
-    query_lower = (query or "").lower()
-    out = []
-    for post in posts:
-        if query_lower and query_lower not in (post.get("text") or "").lower():
-            continue
-        if platform and post.get("platform") != platform:
-            continue
-        scheduled = post.get("scheduledFor")
-        if isinstance(scheduled, str):
-            if date_from and scheduled < date_from:
-                continue
-            if date_to and scheduled > date_to + "T23:59:59":
-                continue
-        out.append(post)
-    return out
-
-
-async def _calendar_view(
-    wid: str,
-    *,
-    status: str | None,
-    query: str | None,
-    platform: str | None,
-    campaign_id: str | None,
-    date_from: str | None,
-    date_to: str | None,
-) -> dict[str, Any]:
-    """`list_posts(group_by_day=True)`: the newest 200 posts, grouped by date."""
-    # A calendar reads from the start of the week: a default that started
-    # today showed the days already gone this week as empty.
-    if not date_from:
-        today = datetime.now(timezone.utc)
-        date_from = (today - timedelta(days=today.weekday())).strftime("%Y-%m-%d")
-        if not date_to:
-            date_to = (today + timedelta(days=30)).strftime("%Y-%m-%d")
-    if not date_to:
-        try:
-            from_dt = datetime.fromisoformat(date_from)
-        except ValueError:
-            # error-reporting: log-only — refusal tier; the model retries.
-            return {"error": "Invalid date_from format. Use ISO 8601, e.g. 2026-03-24."}
-        date_to = (from_dt + timedelta(days=30)).strftime("%Y-%m-%d")
-
-    posts = await asyncio.to_thread(
-        get_workspace_posts, wid, limit=200, status=status, campaign_id=campaign_id
-    )
-    posts = _filter_posts(posts, query=query, platform=platform, date_from=None, date_to=None)
-
-    calendar: dict[str, list] = {}
-    for post in posts:
-        scheduled = post.get("scheduledFor")
-        if not scheduled:
-            continue
-        day = scheduled[:10]
-        if day < date_from[:10] or day > date_to[:10]:
-            continue
-        calendar.setdefault(day, []).append({
-            "postId": post["id"],
-            "text": (post.get("text") or "")[:100],
-            "platform": post.get("platform") or "",
-            "status": post.get("status", ""),
-            "time": scheduled[11:16] if len(scheduled) > 11 else "",
-        })
-    for entries in calendar.values():
-        entries.sort(key=lambda p: p.get("time", ""))
-
-    return await _stamp_connections(
-        {
-            "calendar": dict(sorted(calendar.items())),
-            "dateRange": {"from": date_from, "to": date_to},
-            "totalPosts": sum(len(v) for v in calendar.values()),
-            "calendarUrl": _workspace_page_url(wid, "calendar"),
-        },
+    return await _list_posts_via_next(
         wid,
+        limit=clamped_limit,
+        status=status,
+        query=query,
+        platform=platform,
+        campaignId=campaign_id,
+        dateFrom=date_from,
+        dateTo=date_to,
+        groupByDay=True if group_by_day else None,
     )
 
 
@@ -1609,23 +1212,18 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     if isinstance(wid, dict):
         return wid
 
-    followers: dict[str, Any] | None = None
-    if WORKSPACE_READS_VIA_NEXT:
-        try:
-            answer = await asyncio.to_thread(nextjs_client.social_accounts, wid, actor_id=get_user_id())
-        except nextjs_client.InternalServerError as e:
-            # error-reporting: log-only — the route reported its own failure.
-            logger.error("[MCP list_social_accounts] route failed: %s", e)
-            return {"error": "Failed to list social accounts."}
-        except Exception:
-            logger.exception("[MCP list_social_accounts] failed for workspace %s", wid)
-            return {"error": "Failed to list social accounts."}
-        accounts = await asyncio.to_thread(_signed_avatars, answer.get("accounts") or [])
-        followers = answer.get("followers") or {}
-    else:
-        accounts = await asyncio.to_thread(
-            get_workspace_social_accounts, wid
-        )
+    try:
+        answer = await asyncio.to_thread(nextjs_client.social_accounts, wid, actor_id=get_user_id())
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP list_social_accounts] route failed: %s", e)
+        return {"error": "Failed to list social accounts."}
+    except Exception:
+        logger.exception("[MCP list_social_accounts] failed for workspace %s", wid)
+        return {"error": "Failed to list social accounts."}
+    accounts = await asyncio.to_thread(_signed_avatars, answer.get("accounts") or [])
+    # From the daily snapshots; no platform is called for them.
+    followers: dict[str, Any] = answer.get("followers") or {}
     cache_social_accounts(wid, accounts)
 
     # Attach a per-account reauth URL so the user (or a client) can follow a
@@ -1649,17 +1247,6 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
         if url:
             acct["reauthUrl"] = url
 
-    # From the daily snapshots; no platform is called here.
-    if followers is None:
-        try:
-            followers = await asyncio.to_thread(
-                get_follower_summaries, [a.get("id", "") for a in accounts if a.get("id")]
-            )
-        except Exception:
-            # error-reporting: log-only — best-effort enrichment; the account
-            # list is the answer and stands without follower counts
-            logger.warning("[MCP list_social_accounts] follower summaries unavailable", exc_info=True)
-            followers = {}
     for acct in accounts:
         if acct.get("id") in followers:
             acct["followers"] = followers[acct["id"]]
@@ -1878,509 +1465,6 @@ async def fetch_platform_posts(
     return await _with_first_draft_hint(payload, wid)
 
 
-def _workspace_block(wid: str, workspace: dict[str, Any]) -> dict[str, Any]:
-    """Identity plus the scheduling settings, as get_post_context and update_workspace return them.
-
-    `get_workspace_settings` was a tool of its own until 2026-10-16. Its
-    useful fields (timezone, preferred times) are what the model needs when it
-    proposes a slot, which is while drafting, so they ride on the drafting
-    bundle instead: no extra read, `get_workspace` already loads `settings`.
-    """
-    settings = workspace.get("settings") or {}
-    schedule = settings.get("defaultPostingSchedule") or {}
-    return {
-        "id": wid,
-        "name": workspace.get("name", ""),
-        "website": workspace.get("website", ""),
-        "logoUrl": workspace.get("logoUrl", ""),
-        "brandVersion": workspace.get("brandVersion", 0),
-        "timezone": schedule.get("timezone") or None,
-        "preferredTimes": schedule.get("preferredTimes") or [],
-        "tagOutboundLinks": bool(settings.get("tagOutboundLinks")),
-    }
-
-
-# How much history `get_post_context` hands the model to read voice from.
-#
-# Three posts (the previous value) is enough to avoid repeating a theme and
-# nowhere near enough to imitate how someone writes. Fifteen full posts is,
-# and it is bounded per post so a Facebook account — 63k characters allowed —
-# cannot spend the host's whole context window on one field.
-_CONTEXT_POST_COUNT = 15
-#: Per account when several are requested at once. Fifteen posts of 600 chars
-#: is a comfortable bundle for one account; four of those is a large slice of
-#: the host's context spent before a word is written, and hearing a voice does
-#: not need every post.
-_CONTEXT_POST_COUNT_MULTI = 8
-_CONTEXT_POST_CHARS = 600
-
-
-def _published_last_24h(account_id: str) -> int | None:
-    """Posts this account published in the last 24 hours, or None if unread.
-
-    One aggregation query (billed as one read per 1,000 docs counted). Same
-    filters and index as `countRecentPublishes` in `src/lib/posts/daily-cap.ts`.
-    """
-    from datetime import datetime, timedelta, timezone
-
-    from google.cloud.firestore_v1.base_query import FieldFilter
-
-    from app.firestore.client import get_db
-
-    try:
-        since = datetime.now(timezone.utc) - timedelta(hours=24)
-        result = (
-            get_db().collection("posts")
-            .where(filter=FieldFilter("accountId", "==", account_id))
-            .where(filter=FieldFilter("status", "==", "published"))
-            .where(filter=FieldFilter("publishedAt", ">=", since))
-            .count()
-            .get()
-        )
-        return int(result[0][0].value)
-    except Exception:  # noqa: BLE001 — optional context, never worth a failed call
-        # An exception, not a warning: the likely cause is a missing index, and
-        # a silently failing context query would leave the voice samples empty
-        # (see test_post_context_voice.py).
-        logger.exception("daily cap count failed")
-        return None
-
-
-def _cap_tier(user_id: str | None) -> str:
-    """`paid` or `free`, the same rule as `capTierFromUser` in daily-cap.ts.
-
-    Paid means an account subscription exists or the allowance is unlimited
-    (an explicit null, a comp). An unreadable or missing document reads as free.
-    """
-    if not user_id:
-        return "free"
-    from app.firestore.client import get_db
-
-    try:
-        user = get_db().collection("users").document(user_id).get().to_dict() or {}
-    except Exception:  # noqa: BLE001 — optional context; free is the safe reading
-        # error-reporting: log-only — the context falls back to the free cap,
-        # which is the lower number and so never overstates what is allowed.
-        logger.warning("daily cap tier read failed", exc_info=True)
-        return "free"
-    if isinstance(user.get("accountSubscriptionId"), str) and user["accountSubscriptionId"]:
-        return "paid"
-    if "accountAllowance" in user and user["accountAllowance"] is None:
-        return "paid"
-    return "free"
-
-
-async def _daily_cap_context(account: dict, tier: str) -> dict[str, Any]:
-    """`dailyPostCap` for the account's platform on the owner's tier.
-
-    Without it the model learns the limit only when a post past it is refused,
-    after it has already drafted the rest of a campaign.
-    """
-    limit = platform_rules.DAILY_POST_CAPS.get(tier, {}).get(account.get("platform", ""))
-    if not limit:
-        return {}
-    used = await asyncio.to_thread(_published_last_24h, account["id"])
-    cap: dict[str, Any] = {"limit": limit, "windowHours": 24, "tier": tier}
-    if used is not None:
-        cap["publishedLast24h"] = used
-        cap["remaining"] = max(limit - used, 0)
-    return {"dailyPostCap": cap}
-
-
-def _active_platform_accounts(wid: str, platform: str) -> list[dict]:
-    """All active accounts for a platform in a workspace, newest-connected first."""
-    from google.cloud.firestore_v1.base_query import FieldFilter
-
-    from app.firestore.client import get_db
-
-    docs = (
-        get_db().collection("social_accounts")
-        .where(filter=FieldFilter("workspaceId", "==", wid))
-        .where(filter=FieldFilter("platform", "==", platform))
-        .where(filter=FieldFilter("isActive", "==", True))
-        .stream()
-    )
-    candidates: list[dict] = []
-    for doc in docs:
-        data = doc.to_dict() or {}
-        data["id"] = doc.id
-        candidates.append(data)
-    candidates.sort(
-        key=lambda a: a.get("connectedAt").timestamp()
-        if a.get("connectedAt") and hasattr(a.get("connectedAt"), "timestamp") else 0,
-        reverse=True,
-    )
-    return candidates
-
-
-def _resolve_account_for_platform(wid: str, platform: str | None, account_id: str | None) -> dict:
-    """Resolve the target social account for the drafting tools.
-
-    Used by `get_post_context`. Returns the account dict on success, or an error dict
-    (identified by an `"error"` key) the caller should return verbatim.
-
-    When `account_id` is None and the workspace has MORE THAN ONE active
-    account on this platform (e.g. a LinkedIn org page + a personal profile),
-    this does NOT silently pick one. It returns an ambiguous-account error with
-    the candidate list embedded so the model can ask the user which account to
-    use, then retry with an explicit `account_id` — no separate
-    `list_social_accounts` round-trip needed. With exactly one account it
-    auto-resolves to it.
-
-    `platform` may be None only with an `account_id`: the account already
-    names its platform, so asking the model for it too only cost a round trip.
-    """
-    from app.firestore.social_accounts import get_social_account
-
-    if account_id:
-        acc = get_social_account(account_id)
-        label = f"{platform} account" if platform else "account"
-        if (
-            not acc
-            or acc.get("workspaceId") != wid
-            or (platform and acc.get("platform") != platform)
-            or not acc.get("isActive")
-        ):
-            return {"error": f"No active {label} '{account_id}' in this workspace."}
-        acc["id"] = account_id
-        return acc
-
-    candidates = _active_platform_accounts(wid, platform)
-    if not candidates:
-        return {"error": f"No active {platform} account in this workspace."}
-    if len(candidates) > 1:
-        return {
-            # A machine code, not the prose. This refusal is the product working:
-            # the tool declining to guess which of several accounts the user
-            # meant. `mcp_results` reads `error` and calls anything that is not
-            # a code a possible defect, so while this was prose it scored
-            # `failure_class: unexpected` and asking for disambiguation showed up
-            # on the chart as a bug. It matched the classifier's message
-            # heuristic once and stopped matching when the copy was rewritten,
-            # which is the argument for a code: the wording is free to change.
-            "error": "account_ambiguous",
-            "message": (
-                f"This workspace has {len(candidates)} active {platform} accounts. "
-                "Ask the user which one before drafting — do NOT guess. Then retry "
-                "with that account's id as `account_id`."
-            ),
-            "ambiguousAccounts": [
-                {
-                    "accountId": c["id"],
-                    "accountName": c.get("accountName", ""),
-                    "accountHandle": c.get("accountHandle", ""),
-                    "accountType": c.get("accountType", "personal"),
-                }
-                for c in candidates
-            ],
-        }
-    return candidates[0]
-
-
-def _connected_platforms_error(accounts: list[dict]) -> dict:
-    """Readable error for `get_post_context` called with no `platform`.
-
-    Lists the workspace's connected platforms and active accounts so the model
-    picks one and retries in a single hop, instead of losing a round trip to a
-    schema validation failure on a missing required argument.
-    """
-    platforms = sorted({a.get("platform", "") for a in accounts if a.get("platform")})
-    if not accounts:
-        return {
-            "error": (
-                "This workspace has no connected social accounts. Ask the user to "
-                "connect one with `get_connection_urls` before drafting."
-            )
-        }
-    return {
-        "error": (
-            "`get_post_context` needs a `platform`. This workspace has "
-            f"{len(accounts)} active account(s) across: {', '.join(platforms)}. "
-            "Retry with one platform key. If that platform has more than one "
-            "account below, also pass its `accountId`."
-        ),
-        "connectedPlatforms": platforms,
-        "activeAccounts": [
-            {
-                "platform": a.get("platform", ""),
-                "accountId": a.get("id", ""),
-                "accountName": a.get("accountName", ""),
-                "accountHandle": a.get("accountHandle", ""),
-                "accountType": a.get("accountType", "personal"),
-            }
-            for a in accounts
-        ],
-    }
-
-
-async def _context_posts_for_accounts(
-    wid: str,
-    accounts: list[dict],
-    limit: int,
-) -> dict[str, list[dict]]:
-    """`{accountId: recentPosts}` for one or several accounts.
-
-    The account's own recent posts ARE the voice. There is no stored profile
-    any more: the two-step prepare/save extraction it depended on ran end to
-    end only when triggered, and nothing triggered it except a model
-    choosing to take a three-round-trip detour mid-conversation. Handing over
-    the posts themselves removes the trigger problem entirely, and the model
-    reads voice from them better than a 10-field summary conveyed it.
-
-    Accounts that can be read back from their platform are fetched TOGETHER in
-    one call, which is the whole reason this takes a list: drafting a campaign
-    for four accounts otherwise means four separate round trips through the
-    Next.js app to four platform APIs, before a single word is written.
-    """
-    out: dict[str, list[dict]] = {a["id"]: [] for a in accounts if a.get("id")}
-
-    def _shape(posts: list[dict]) -> list[dict]:
-        shaped = []
-        for post in posts[:limit]:
-            text = (post.get("text") or "").strip()
-            if not text:
-                continue
-            shaped.append({
-                # Bounded so a Facebook account (63k character limit) can't
-                # blow the host's context window on this one field.
-                "text": text[:_CONTEXT_POST_CHARS],
-                "publishedAt": post.get("publishedAt"),
-                "metrics": post.get("engagementMetrics") or {},
-            })
-        return shaped
-
-    # Each source fails on its own. This was one try around everything, so
-    # a failing query below (a missing composite index, say) blanked every
-    # account in the call, X included.
-    batchable: list[dict] = []
-    for account in accounts:
-        sid = account.get("id")
-        if not sid:
-            continue
-        if not _fetch_unsupported_reason(account):
-            batchable.append(account)
-            continue
-        # LinkedIn personal accounts can't be read back from the platform
-        # (r_member_social is closed), so fall back to what this workspace
-        # published THROUGH Antwork. Partial signal, but it is the only
-        # source, and without it the platform this cluster leads with would
-        # get no voice at all.
-        try:
-            db_posts = await asyncio.to_thread(
-                get_published_posts_for_account,
-                wid,
-                sid,
-                account.get("platform") or "",
-                limit=limit,
-            )
-        except Exception:
-            # Our own Firestore query failing is a defect in our code (a
-            # missing index is exactly this), not a platform being flaky, so
-            # it is reported with frames rather than logged and forgotten.
-            logger.exception(
-                "[MCP get_post_context] stored posts query failed for %s",
-                account.get("platform"),
-            )
-            continue
-        out[sid] = _shape([
-            {
-                "text": p.get("text") or "",
-                "publishedAt": p.get("publishedAt"),
-                "engagementMetrics": p.get("metrics") or {},
-            }
-            for p in db_posts
-        ])
-
-    if batchable:
-        try:
-            by_account = await _fetch_recent_posts_for_platforms(
-                wid,
-                batchable,
-                [a.get("platform") or "" for a in batchable],
-                max_posts_per_account=limit,
-            )
-        except Exception as e:
-            # error-reporting: log-only — a third-party platform read; drafting
-            # proceeds with less context to imitate.
-            logger.warning("[MCP get_post_context] recent posts fetch failed: %s", e)
-            by_account = {}
-        for account in batchable:
-            out[account["id"]] = _shape(by_account.get(account["id"], []))
-
-    return out
-
-
-async def _pinterest_board_context(wid: str, account: dict) -> dict[str, Any]:
-    """`boards` + `boardInstruction` for a Pinterest account, nothing otherwise.
-
-    Loaded with the drafting context because the board is a decision the user
-    makes before the pin exists, like the copy. `boards: null` means Pinterest
-    could not be asked; `[]` means the account genuinely has none.
-    """
-    if (account.get("platform") or "") != "pinterest":
-        return {}
-    info = await pinterest_boards.fetch_boards(wid, account["id"])
-    boards = info.get("boards")
-    context: dict[str, Any] = {
-        "boards": boards,
-        "boardInstruction": pinterest_boards.board_instruction(boards),
-    }
-    if info.get("boardsError"):
-        context["boardsError"] = info["boardsError"]
-    return context
-
-
-async def _performance_context(
-    wid: str, accounts: list[dict], *, top: int
-) -> dict[str, dict[str, Any]]:
-    """`{accountId: performance}` for `get_post_context`: what performed, measured.
-
-    See `app/mcp/drafting_performance.py`. Both reads are best-effort: drafting
-    stands on `recentPosts`, and a missing ranking only means less to weigh.
-    """
-    ids = [a["id"] for a in accounts if a.get("id")]
-    if not ids:
-        return {}
-
-    async def report() -> dict[str, Any] | None:
-        cached = drafting_performance.cached_report(wid)
-        if cached is not None:
-            return cached
-        try:
-            fresh = await asyncio.to_thread(
-                nextjs_client.get_performance,
-                wid,
-                days=drafting_performance.PERFORMANCE_DAYS,
-                limit=200,
-            )
-        except Exception:
-            # error-reporting: log-only — best-effort enrichment of the drafting
-            # bundle; get_performance reports the same route's failures
-            logger.warning("[MCP get_post_context] performance unavailable", exc_info=True)
-            return None
-        drafting_performance.remember_report(wid, fresh)
-        return fresh
-
-    async def followers() -> dict[str, dict[str, Any]]:
-        try:
-            return await asyncio.to_thread(get_follower_summaries, ids)
-        except Exception:
-            # error-reporting: log-only — best-effort enrichment; the bundle
-            # stands without follower counts
-            logger.warning("[MCP get_post_context] follower summaries unavailable", exc_info=True)
-            return {}
-
-    perf, counts = await asyncio.gather(report(), followers())
-    out: dict[str, dict[str, Any]] = {}
-    for account in accounts:
-        sid = account.get("id")
-        if not sid:
-            continue
-        block = drafting_performance.account_performance(
-            perf, sid, account.get("platform") or "", counts.get(sid), top=top
-        )
-        if block:
-            out[sid] = block
-    return out
-
-
-async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, Any]:
-    """`get_post_context` for several accounts at once.
-
-    Voice is the genuinely per-account half of drafting, and it was also the
-    only half that could not be batched: a four-account campaign meant four
-    calls, each one reaching a platform API through the Next.js app, before
-    any copy was written.
-
-    The per-account sample shrinks when several are asked for. Fifteen posts
-    at six hundred characters is a comfortable bundle for one account and four
-    times that is a large fraction of a host's context spent before the model
-    writes a word — and the point of the sample is to hear the voice, which
-    does not need every post.
-    """
-    from app.firestore.social_accounts import get_social_account
-
-    wanted = [a for a in dict.fromkeys(account_ids) if isinstance(a, str) and a]
-    if not wanted:
-        return {"error": "account_ids must contain at least one social account ID."}
-
-    workspace = await asyncio.to_thread(get_workspace, wid)
-    if not workspace:
-        return {"error": "Workspace not found."}
-
-    fetched = await asyncio.gather(
-        *[asyncio.to_thread(get_social_account, sid) for sid in wanted]
-    )
-
-    accounts: list[dict] = []
-    unknown: list[str] = []
-    for sid, account in zip(wanted, fetched):
-        if not account or account.get("workspaceId") != wid or not account.get("isActive"):
-            unknown.append(sid)
-            continue
-        accounts.append(account)
-
-    if not accounts:
-        return {
-            "error": "No usable accounts.",
-            "message": (
-                "None of those account IDs are active in this workspace. "
-                "Call list_social_accounts for the current IDs."
-            ),
-            "unknownAccountIds": unknown,
-        }
-
-    per_account = _CONTEXT_POST_COUNT if len(accounts) == 1 else _CONTEXT_POST_COUNT_MULTI
-    posts_by_account, performance, timing = await asyncio.gather(
-        _context_posts_for_accounts(wid, accounts, per_account),
-        _performance_context(wid, accounts, top=drafting_performance.TOP_POSTS_MULTI),
-        best_times.for_accounts(wid, [a["id"] for a in accounts]),
-    )
-    board_context = await asyncio.gather(
-        *[_pinterest_board_context(wid, account) for account in accounts]
-    )
-    tier = await asyncio.to_thread(_cap_tier, get_user_id())
-    cap_context = await asyncio.gather(*[_daily_cap_context(account, tier) for account in accounts])
-
-    payload: dict[str, Any] = {
-        "workspace": _workspace_block(wid, workspace),
-        "accounts": [
-            {
-                "platform": account.get("platform", ""),
-                "accountId": account["id"],
-                "accountName": account.get("accountName", ""),
-                "accountHandle": account.get("accountHandle", ""),
-                "tokenHealthStatus": account.get("tokenHealthStatus") or "healthy",
-                **boards,
-                **cap,
-                "recentPosts": posts_by_account.get(account["id"], []),
-                **(
-                    {"performance": perf}
-                    if (perf := performance.get(account["id"]))
-                    else {}
-                ),
-                **({"bestTimes": bt} if (bt := timing.get(account["id"])) else {}),
-            }
-            for account, boards, cap in zip(accounts, board_context, cap_context)
-        ],
-        "voiceReminder": (
-            "Each account's recentPosts are ITS voice. Write a separate variant "
-            "per account from its own list — never one body reused across them."
-        ),
-    }
-    if unknown:
-        payload["unknownAccountIds"] = unknown
-    payload = await _stamp_connections(payload, wid, has_active_account=True)
-    return await _with_first_draft_hint(payload, wid, has_active_account=True)
-
-
-# `get_post_context` takes the whole bundle from the Next.js `post-context`
-# route (`src/lib/posts/post-context.ts`): one call instead of the Firestore
-# reads here plus a Next.js hop each for posts, performance, best times and
-# boards. ON since 2026-10-23.
-CONTEXT_VIA_NEXT = True
-
-
 async def _post_context_via_next(wid: str, *, single_platform: str | None, **selection: Any) -> dict[str, Any]:
     body = {k: v for k, v in selection.items() if v is not None}
     try:
@@ -2445,161 +1529,15 @@ async def get_post_context(
     if isinstance(wid, dict):
         return wid
 
-    if CONTEXT_VIA_NEXT:
-        if account_ids:
-            return await _post_context_via_next(wid, single_platform=None, accountIds=list(account_ids))
-        if platform is not None:
-            err = _validate_platforms([platform])
-            if err:
-                return {"error": err}
-        return await _post_context_via_next(
-            wid, single_platform=platform, platform=platform, accountId=account_id
-        )
-
     if account_ids:
-        return await _multi_account_context(wid, account_ids)
-
-    if platform is None and not account_id:
-        # `platform` now has a schema default, so the SDK accepts a no-argument
-        # call and this body runs. Answer it the way the workspace and account
-        # ladders do: a readable error that carries the choices, so the model
-        # retries in one hop instead of losing a round trip to a validation
-        # failure. One account leaves nothing to choose, so it is the answer:
-        # on 2026-10-18 a single-Facebook workspace got the error and retried.
-        accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
-        if len(accounts) != 1:
-            return _connected_platforms_error(accounts)
-        account_id = accounts[0]["id"]
-
+        return await _post_context_via_next(wid, single_platform=None, accountIds=list(account_ids))
     if platform is not None:
         err = _validate_platforms([platform])
         if err:
             return {"error": err}
-
-    account = await asyncio.to_thread(_resolve_account_for_platform, wid, platform, account_id)
-    if account.get("error"):
-        return account
-    platform = platform or account.get("platform", "")
-
-    sid = account["id"]
-    workspace = await asyncio.to_thread(get_workspace, wid)
-    if not workspace:
-        return {"error": "Workspace not found."}
-
-    # The account's own recent posts ARE the voice. There is no stored profile
-    # any more: the two-step prepare/save extraction it depended on ran end to
-    # end only when triggered, and nothing triggered it except a model
-    # choosing to take a three-round-trip detour mid-conversation. Handing over
-    # the posts themselves removes the trigger problem entirely, and the model
-    # reads voice from them better than a 10-field summary conveyed it.
-    #
-    # 15, not 3: three posts is enough to avoid repeating a theme and not
-    # enough to imitate a voice. `engagementMetrics` rides along so the model
-    # can weight the ones that actually worked.
-    posts_by_account, performance, timing = await asyncio.gather(
-        _context_posts_for_accounts(wid, [account], _CONTEXT_POST_COUNT),
-        _performance_context(
-            wid, [{**account, "platform": platform}], top=drafting_performance.TOP_POSTS
-        ),
-        best_times.for_accounts(wid, [sid]),
+    return await _post_context_via_next(
+        wid, single_platform=platform, platform=platform, accountId=account_id
     )
-    recent_posts = posts_by_account.get(sid, [])
-
-    payload = {
-        "workspace": _workspace_block(wid, workspace),
-        "account": {
-            "platform": platform,
-            "accountId": sid,
-            "accountName": account.get("accountName", ""),
-            "accountHandle": account.get("accountHandle", ""),
-            # Health flows through so the model can refuse to draft against an
-            # account it'll fail to publish to. publish_post/schedule_post
-            # hard-block on this; surfacing it here lets the LLM catch it earlier.
-            "tokenHealthStatus": account.get("tokenHealthStatus") or "healthy",
-            **(await _pinterest_board_context(wid, account)),
-            **(await _daily_cap_context(
-                {**account, "platform": platform},
-                await asyncio.to_thread(_cap_tier, get_user_id()),
-            )),
-        },
-        "recentPosts": recent_posts,
-        **({"performance": performance[sid]} if sid in performance else {}),
-        **({"bestTimes": timing[sid]} if sid in timing else {}),
-        # Instagram, TikTok, YouTube and Pinterest only publish with media.
-        # Raised here, before the copy is written, so the model asks the user
-        # whether they have the image first rather than after N drafts.
-        **(
-            {"mediaFirst": notice}
-            if (notice := platform_rules.media_first_notice(platform))
-            else {}
-        ),
-    }
-    # The account resolved above is active, so only the posts read is paid.
-    payload = await _stamp_connections(payload, wid, has_active_account=True)
-    return await _with_first_draft_hint(payload, wid, has_active_account=True)
-
-
-# The stored counters beyond the four every platform row carries, in column
-# order. Kept in step with CUMULATIVE_METRIC_FIELDS in
-# src/lib/platforms/common/metrics-fetch.ts.
-_EXTRA_METRIC_COLUMNS: tuple[str, ...] = (
-    "reach", "saves", "clicks", "bookmarks",
-    "linkClicks", "profileVisits", "follows", "watchTimeSeconds",
-)
-
-# Counters that mean the same act on every platform, so a cross-platform day
-# total of each is a real quantity. `reach` is not one: distinct people on two
-# platforms (or two posts) overlap.
-_ADDITIVE_EXTRA_COLUMNS: tuple[str, ...] = tuple(f for f in _EXTRA_METRIC_COLUMNS if f != "reach")
-
-
-_GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
-    ("postId", "STRING"),
-    ("text", "STRING"),
-    ("platform", "STRING"),
-    ("goal", "STRING"),
-    ("publishedAt", "TIMESTAMP"),
-    ("likes", "INTEGER"),
-    ("comments", "INTEGER"),
-    ("shares", "INTEGER"),
-    ("impressions", "INTEGER"),
-    # What `impressions` counts for THIS row. Eight platforms write into that
-    # one field and mean five different things by it: true impressions
-    # (linkedin, x with elevated scope), views (threads/youtube/tiktok/
-    # instagram), reach (facebook pages) and a rolling 30-day window
-    # (pinterest). Bluesky has none at all, so its rows carry null. Without this the model has no way to know that adding two
-    # rows together is meaningless.
-    ("reachBasis", "STRING"),
-    # Distinct people, where the platform reports it beside impressions/views
-    # (linkedin, instagram, facebook). Never added to `impressions`.
-    ("reach", "INTEGER"),
-    ("saves", "INTEGER"),
-    # Any click on the post (linkedin pages, facebook, pinterest).
-    ("clicks", "INTEGER"),
-    ("bookmarks", "INTEGER"),
-    # Clicks through to the post's destination URL.
-    ("linkClicks", "INTEGER"),
-    ("profileVisits", "INTEGER"),
-    # Followers gained from the post.
-    ("follows", "INTEGER"),
-    ("watchTimeSeconds", "INTEGER"),
-    # watchTimeSeconds / views, only where reachBasis is "views".
-    ("avgWatchTimeSeconds", "FLOAT"),
-    ("totalEngagement", "INTEGER"),
-    # Counters carried forward from an earlier failed read rather than measured
-    # on this one. Comma-separated, empty when the row is clean.
-    ("degraded", "STRING"),
-    # Counters the platform has never released for this post, so their cell is
-    # null rather than 0: Instagram and Threads views, reach, saves and shares
-    # without the insights permission. Comma-separated.
-    ("awaitingPermission", "STRING"),
-]
-
-
-# `get_performance` takes its table from the Next.js `performance-table` route
-# (`src/lib/metrics/performance-table.ts`) instead of shaping the report here.
-# ON since 2026-10-23.
-PERFORMANCE_VIA_NEXT = True
 
 
 @mcp.tool(annotations=_annot("Get performance summary", read_only=True))
@@ -2634,125 +1572,22 @@ async def get_performance(
         return wid
 
     clamped = min(max(1, limit), 50)
-    if PERFORMANCE_VIA_NEXT:
-        try:
-            table = await asyncio.to_thread(
-                nextjs_client.performance_table,
-                wid,
-                actor_id=get_user_id(),
-                days=min(max(1, days), 365),
-                limit=clamped,
-                platform=platform,
-            )
-        except nextjs_client.InternalRefusal as refusal:
-            # error-reporting: log-only — refusal tier; the payload is the answer.
-            return refusal.payload
-        if table.pop("empty", False):
-            payload = await _stamp_connections(table, wid)
-            return await _with_first_draft_hint(payload, wid)
-        return await _stamp_connections(table, wid)
-
     try:
-        report = await asyncio.to_thread(
-            nextjs_client.get_performance,
+        table = await asyncio.to_thread(
+            nextjs_client.performance_table,
             wid,
+            actor_id=get_user_id(),
             days=min(max(1, days), 365),
+            limit=clamped,
             platform=platform,
-            limit=200,
         )
     except nextjs_client.InternalRefusal as refusal:
-        # error-reporting: log-only — refusal tier. A machine-coded refusal from
-        # the internal route is a product outcome, not a defect; the payload is
-        # the answer. Re-emit it so the model reports the real reason.
+        # error-reporting: log-only — refusal tier; the payload is the answer.
         return refusal.payload
-
-    rows = report.get("rows") or []
-    if not rows:
-        empty = _to_tabular(_GET_PERFORMANCE_FIELDS, [])
-        payload = await _stamp_connections(
-            {
-                **empty,
-                "platformTotals": [],
-                "message": "No published posts with metrics in this period.",
-            },
-            wid,
-        )
-        # Only the empty branch: a row is a published post, which settles it.
+    if table.pop("empty", False):
+        payload = await _stamp_connections(table, wid)
         return await _with_first_draft_hint(payload, wid)
-
-    def cell(row: dict[str, Any], field: str) -> Any:
-        """A measured number, or None. Never a substituted zero."""
-        c = (row.get("metrics") or {}).get(field) or {}
-        return c.get("value") if c.get("state") == "measured" else None
-
-    flat_rows: list[dict[str, Any]] = []
-    for row in rows[:clamped]:
-        impressions_cell = (row.get("metrics") or {}).get("impressions") or {}
-        # The read model marks a field the platform has never released as
-        # `awaiting_permission` (src/lib/metrics/build-cells.ts).
-        awaiting = sorted(
-            f for f, c in (row.get("metrics") or {}).items()
-            if isinstance(c, dict) and c.get("state") == "awaiting_permission"
-        )
-        flat_rows.append({
-            "postId": row.get("postId"),
-            "text": row.get("text", ""),
-            "platform": row.get("platform", "") or "",
-            "goal": row.get("goal") or None,
-            "publishedAt": row.get("publishedAt"),
-            "likes": cell(row, "likes"),
-            "comments": cell(row, "comments"),
-            "shares": cell(row, "shares"),
-            "impressions": cell(row, "impressions"),
-            "reachBasis": impressions_cell.get("basis"),
-            **{f: cell(row, f) for f in _EXTRA_METRIC_COLUMNS},
-            "avgWatchTimeSeconds": row.get("avgWatchTimeSeconds"),
-            "totalEngagement": row.get("engagement"),
-            "degraded": ",".join(f for f in (row.get("degraded") or []) if f not in awaiting),
-            "awaitingPermission": ",".join(awaiting),
-        })
-
-    payload = _to_tabular(_GET_PERFORMANCE_FIELDS, flat_rows)
-    return await _stamp_connections(
-        {
-            **payload,
-            "platformTotals": report.get("platforms") or [],
-            "window": report.get("window"),
-        },
-        wid,
-    )
-
-
-
-
-_ENGAGEMENT_HISTORY_FIELDS: list[tuple[str, str]] = [
-    ("date", "DATE"),
-    ("platform", "STRING"),
-    ("likes", "INTEGER"),
-    ("comments", "INTEGER"),
-    ("shares", "INTEGER"),
-    ("impressions", "INTEGER"),
-    # What `impressions` counts on this row — impressions / views / reach /
-    # reach_30d. Without it a chart stacks unlike quantities on one axis.
-    ("reachBasis", "STRING"),
-    *[(f, "INTEGER") for f in _EXTRA_METRIC_COLUMNS],
-    # Fields whose 0 on this row is an artefact, not a measurement: carried
-    # forward from a failed read, or rebased because the counter changed
-    # meaning. Comma-separated, null when the row is clean.
-    ("degraded", "STRING"),
-    # Fields this platform has not released to Antwork yet, shown as null:
-    # Instagram and Threads views and shares without the insights
-    # permission. Comma-separated, null when none.
-    ("awaitingPermission", "STRING"),
-]
-
-
-# `get_engagement_history` reads its tables through the Next.js
-# `engagement-history` route (`src/lib/metrics/engagement-history.ts`), the
-# same function `GET /api/v1/analytics/daily` answers from, instead of
-# `get_workspace_daily_metrics` / `get_post_metrics_history` here. ON since
-# 2026-10-23, once that route was live on prd.
-ENGAGEMENT_HISTORY_VIA_NEXT = True
+    return await _stamp_connections(table, wid)
 
 
 @mcp.tool(annotations=_annot("Get engagement history", read_only=True))
@@ -2798,182 +1633,18 @@ async def get_engagement_history(
     if isinstance(wid, dict):
         return wid
 
-    if ENGAGEMENT_HISTORY_VIA_NEXT:
-        try:
-            payload = await asyncio.to_thread(
-                nextjs_client.engagement_history, wid, actor_id=get_user_id(), days=days
-            )
-        except nextjs_client.InternalServerError as e:
-            # error-reporting: log-only — the route reported its own failure.
-            logger.error("[MCP get_engagement_history] route failed: %s", e)
-            return {"error": f"Failed to fetch engagement history (days={days})."}
-        except Exception as e:
-            logger.error("[MCP get_engagement_history] Error: %s", e, exc_info=True)
-            return {"error": f"Failed to fetch engagement history (days={days})."}
-        return await _stamp_connections(payload, wid)
-
     try:
-        data = await asyncio.to_thread(get_workspace_daily_metrics, wid, days=days)
+        payload = await asyncio.to_thread(
+            nextjs_client.engagement_history, wid, actor_id=get_user_id(), days=days
+        )
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP get_engagement_history] route failed: %s", e)
+        return {"error": f"Failed to fetch engagement history (days={days})."}
     except Exception as e:
         logger.error("[MCP get_engagement_history] Error: %s", e, exc_info=True)
         return {"error": f"Failed to fetch engagement history (days={days})."}
-    followers = await _follower_history_table(wid, days)
-
-    series = data.get("series", [])
-    platforms_list = data.get("platforms") or []
-
-    if not series or not platforms_list:
-        empty = _to_tabular(_ENGAGEMENT_HISTORY_FIELDS, [])
-        return await _stamp_connections(
-            {
-                **empty,
-                "workspaceId": wid,
-                "days": data.get("days"),
-                "startDate": data.get("startDate"),
-                "endDate": data.get("endDate"),
-                "platforms": platforms_list,
-                "platformTotals": data.get("platformTotals") or {},
-                # Nulls, not zeros: there is no data, which is not the
-                # same claim as "the workspace earned nothing".
-                "rangeTotals": data.get("rangeTotals") or {
-                    "likes": None, "comments": None, "shares": None, "impressions": None,
-                },
-                "message": (
-                    "No daily engagement data available yet for this workspace. "
-                    "The daily rollup runs once per day — historical data accumulates from when "
-                    "your posts started being tracked. Use get_performance for lifetime totals."
-                ),
-                "followers": followers,
-            },
-            wid,
-        )
-
-    basis_by_platform = data.get("basisByPlatform") or {}
-
-    rows: list[dict[str, Any]] = []
-    for day in series:
-        date_key = day.get("date")
-        platform_rows: list[dict[str, Any]] = []
-        per_platform = day.get("platforms") or {}
-        degraded_map = day.get("degraded") or {}
-        rebased_map = day.get("rebased") or {}
-        for platform_name in platforms_list:
-            # None (not {}) when this platform has no entry for this day.
-            m = per_platform.get(platform_name)
-            artefacts = sorted(
-                set(degraded_map.get(platform_name) or [])
-                | set(rebased_map.get(platform_name) or [])
-            )
-            # A daily row holds deltas, not lifetime values, so "never
-            # measured" cannot be told apart from "failed today" here. On the
-            # platforms whose gap is a pending permission, a degraded 0 is
-            # shown as null with the reason, rather than as a day nobody saw.
-            withheld = (
-                sorted(
-                    f for f in (degraded_map.get(platform_name) or [])
-                    if f in ("likes", "comments", "shares", "impressions", *_EXTRA_METRIC_COLUMNS)
-                    and (_metric_or_none(m, f) or 0) == 0
-                )
-                if platform_name in UNMEASURED_RETRY_PLATFORMS
-                else []
-            )
-            artefacts = [f for f in artefacts if f not in withheld]
-            platform_rows.append({
-                "date": date_key,
-                "platform": platform_name,
-                "likes": None if "likes" in withheld else _metric_or_none(m, "likes"),
-                "comments": None if "comments" in withheld else _metric_or_none(m, "comments"),
-                "shares": None if "shares" in withheld else _metric_or_none(m, "shares"),
-                "impressions": None if "impressions" in withheld else _metric_or_none(m, "impressions"),
-                "reachBasis": basis_by_platform.get(platform_name),
-                **{
-                    f: None if f in withheld else _metric_or_none(m, f)
-                    for f in _EXTRA_METRIC_COLUMNS
-                },
-                "degraded": ", ".join(artefacts) if artefacts else None,
-                "awaitingPermission": ", ".join(withheld) if withheld else None,
-            })
-        # The workspace-wide row keeps likes/comments/shares — those mean the
-        # same thing on every platform, so they add. `impressions` does NOT:
-        # daily-rollup writes null for it whenever the day spanned more than
-        # one reach basis, and that null is carried here rather than repaired.
-        # Summing LinkedIn impressions with TikTok views produces a number that
-        # is not a quantity, which is the sum `get_performance` exists to refuse.
-        rows.extend(platform_rows)
-        totals = day.get("totals")
-        # The extra counters are not in the rollup's `totals`, so the day's
-        # figure is the sum of the platform rows above: only the fields that
-        # add (never reach), null when no platform measured the field.
-        extra_totals: dict[str, int | None] = {}
-        for f in _ADDITIVE_EXTRA_COLUMNS:
-            values = [r[f] for r in platform_rows if r.get(f) is not None]
-            extra_totals[f] = sum(values) if values else None
-        rows.append({
-            "date": date_key,
-            "platform": "all",
-            **extra_totals,
-            "reach": None,
-            "likes": _metric_or_none(totals, "likes"),
-            "comments": _metric_or_none(totals, "comments"),
-            "shares": _metric_or_none(totals, "shares"),
-            "impressions": _metric_or_none(totals, "impressions"),
-            "reachBasis": None if day.get("mixedBases") else (
-                next(iter(set(basis_by_platform.values())), None)
-                if len(set(basis_by_platform.values())) == 1
-                else None
-            ),
-            "degraded": None,
-            "awaitingPermission": None,
-        })
-
-    payload = _to_tabular(_ENGAGEMENT_HISTORY_FIELDS, rows)
-    return await _stamp_connections(
-        {
-            **payload,
-            "workspaceId": wid,
-            "days": data.get("days"),
-            "startDate": data.get("startDate"),
-            "endDate": data.get("endDate"),
-            "platforms": platforms_list,
-            "platformTotals": data.get("platformTotals") or {},
-            "rangeTotals": data.get("rangeTotals") or {},
-            "followers": followers,
-        },
-        wid,
-    )
-
-
-# The `followers` table in get_engagement_history: a separate table so the
-# engagement rows above keep their own columns.
-_FOLLOWER_HISTORY_FIELDS: list[tuple[str, str]] = [
-    ("date", "DATE"),
-    ("accountId", "STRING"),
-    ("accountName", "STRING"),
-    ("platform", "STRING"),
-    # Null when the platform gave no count that day; see unavailableReason.
-    ("followers", "INTEGER"),
-    # Against the account's previous counted day in the window.
-    ("dailyChange", "INTEGER"),
-    # YouTube rounds subscriber counts to three significant figures.
-    ("approximate", "BOOL"),
-    ("unavailableReason", "STRING"),
-]
-
-
-async def _follower_history_table(wid: str, days: int) -> dict[str, Any]:
-    """Daily follower counts per active account, as a `{schema, rows, rowCount}` table."""
-    try:
-        accounts = peek_social_accounts(wid)
-        if accounts is None:
-            accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
-            cache_social_accounts(wid, accounts)
-        rows = await asyncio.to_thread(get_workspace_follower_history, wid, accounts, days=days)
-    except Exception:
-        # error-reporting: log-only — a second table beside the engagement
-        # rows; an empty one is returned and the engagement answer stands
-        logger.warning("[MCP get_engagement_history] follower history unavailable", exc_info=True)
-        rows = []
-    return _to_tabular(_FOLLOWER_HISTORY_FIELDS, rows)
+    return await _stamp_connections(payload, wid)
 
 
 @mcp.tool(annotations=_annot("Get post by ID", read_only=True))
@@ -2993,42 +1664,7 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
         post_id: The post ID.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    if POST_READS_VIA_NEXT:
-        return await _get_post_via_next(post_id, workspace_id)
-    post = await asyncio.to_thread(get_post_by_id, post_id)
-    if not post:
-        return {"error": "Post not found."}
-    # Verify user has access to the post's workspace
-    user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or post.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
-    post.update(_post_links(user_wid, post.get("id") or post_id))
-    options_block = platform_settings.describe(post)
-    if options_block:
-        post["platformOptions"] = options_block
-    # One copy of the metrics. The raw Firestore row (`platformMetrics`, and
-    # `metrics` summed from it) cannot tell "measured zero" from "this
-    # platform has no such field" — the fetchers write both. Next.js owns the
-    # table that tells them apart, so a published post carries its cells, and
-    # the raw `metrics` only when the cells could not be read.
-    post.pop("platformMetrics", None)
-    if post.get("status") == "published":
-        try:
-            result = await asyncio.to_thread(nextjs_client.post_metrics, user_wid, post_id)
-            if isinstance(result, dict) and result.get("metrics"):
-                post["metricCells"] = result["metrics"]
-                post["metricsFetchedAt"] = result.get("fetchedAt")
-                post.pop("metrics", None)
-                post.pop("metricsUpdatedAt", None)
-        except Exception:
-            # error-reporting: log-only — best-effort enrichment. The post
-            # itself is the answer; missing metrics render as no metrics.
-            logger.warning("[MCP get_post] metric enrichment failed", exc_info=True)
-    else:
-        # A draft or scheduled post has no engagement to report.
-        post.pop("metrics", None)
-        post.pop("metricsUpdatedAt", None)
-    return await _stamp_connections(post, user_wid)
+    return await _get_post_via_next(post_id, workspace_id)
 
 
 async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str, Any]:
@@ -3068,27 +1704,6 @@ async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str
     return await _stamp_connections(post, user_wid)
 
 
-_POST_HISTORY_FIELDS: list[tuple[str, str]] = [
-    ("date", "DATE"),
-    ("platform", "STRING"),
-    ("cumulativeLikes", "INTEGER"),
-    ("cumulativeComments", "INTEGER"),
-    ("cumulativeShares", "INTEGER"),
-    ("cumulativeImpressions", "INTEGER"),
-    ("dailyLikes", "INTEGER"),
-    ("dailyComments", "INTEGER"),
-    ("dailyShares", "INTEGER"),
-    ("dailyImpressions", "INTEGER"),
-    *[(f"cumulative{f[0].upper()}{f[1:]}", "INTEGER") for f in _EXTRA_METRIC_COLUMNS],
-    *[(f"daily{f[0].upper()}{f[1:]}", "INTEGER") for f in _EXTRA_METRIC_COLUMNS],
-    ("spanDays", "INTEGER"),
-    ("unreadableFields", "STRING"),
-    # Never released by the platform, so the cumulative and daily cells are
-    # null rather than 0 (Instagram/Threads without the insights permission).
-    ("awaitingPermission", "STRING"),
-]
-
-
 async def _post_engagement_history(
     post_id: str,
     days: int | None = None,
@@ -3103,86 +1718,21 @@ async def _post_engagement_history(
         return {"error": "Post not found."}
     wid = user_wid
 
-    if ENGAGEMENT_HISTORY_VIA_NEXT:
-        try:
-            payload = await asyncio.to_thread(
-                nextjs_client.engagement_history, wid, actor_id=get_user_id(), days=days, post_id=post_id
-            )
-        except nextjs_client.InternalRefusal:
-            # error-reporting: log-only — deleted between the two reads.
-            return {"error": "Post not found."}
-        except nextjs_client.InternalServerError as e:
-            # error-reporting: log-only — the route reported its own failure.
-            logger.error("[MCP get_engagement_history post_id] route failed: %s", e)
-            return {"error": f"Failed to load history for post {post_id}."}
-        except Exception as e:
-            logger.error("[MCP get_engagement_history post_id] Error: %s", e, exc_info=True)
-            return {"error": f"Failed to load history for post {post_id}."}
-        return await _stamp_connections(payload, wid)
-
     try:
-        history = await asyncio.to_thread(get_post_metrics_history, post_id, days=days)
+        payload = await asyncio.to_thread(
+            nextjs_client.engagement_history, wid, actor_id=get_user_id(), days=days, post_id=post_id
+        )
+    except nextjs_client.InternalRefusal:
+        # error-reporting: log-only — deleted between the two reads.
+        return {"error": "Post not found."}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP get_engagement_history post_id] route failed: %s", e)
+        return {"error": f"Failed to load history for post {post_id}."}
     except Exception as e:
         logger.error("[MCP get_engagement_history post_id] Error: %s", e, exc_info=True)
         return {"error": f"Failed to load history for post {post_id}."}
-
-    if history is None:
-        return {"error": "Post not found."}
-
-    if not history:
-        empty = _to_tabular(_POST_HISTORY_FIELDS, [])
-        return await _stamp_connections(
-            {
-                **empty,
-                "postId": post_id,
-                "workspaceId": wid,
-                "days": days,
-                "message": (
-                    "No daily metrics history available yet for this post. "
-                    "Snapshots accumulate from when the cron starts tracking the post — "
-                    "use get_post for the latest lifetime metrics in the meantime."
-                ),
-            },
-            wid,
-        )
-
-    rows: list[dict[str, Any]] = []
-    for day in history:
-        date_key = day.get("date")
-        cumulative = day.get("cumulative") or {}
-        deltas = day.get("deltas") or {}
-        platform_names = set(cumulative.keys()) | set(deltas.keys())
-        for platform_name in sorted(platform_names):
-            c = cumulative.get(platform_name) or {}
-            d = deltas.get(platform_name) or {}
-            rows.append({
-                "date": date_key,
-                "platform": platform_name,
-                "cumulativeLikes": _metric_or_none(c, "likes"),
-                "cumulativeComments": _metric_or_none(c, "comments"),
-                "cumulativeShares": _metric_or_none(c, "shares"),
-                "cumulativeImpressions": _metric_or_none(c, "impressions"),
-                "dailyLikes": _metric_or_none(d, "likes"),
-                "dailyComments": _metric_or_none(d, "comments"),
-                "dailyShares": _metric_or_none(d, "shares"),
-                "dailyImpressions": _metric_or_none(d, "impressions"),
-                **{f"cumulative{f[0].upper()}{f[1:]}": _metric_or_none(c, f) for f in _EXTRA_METRIC_COLUMNS},
-                **{f"daily{f[0].upper()}{f[1:]}": _metric_or_none(d, f) for f in _EXTRA_METRIC_COLUMNS},
-                "spanDays": (day.get("spanDays") or {}).get(platform_name, 1),
-                "unreadableFields": ",".join((day.get("unreadableFields") or {}).get(platform_name, [])) or None,
-                "awaitingPermission": ",".join((day.get("awaitingPermissionFields") or {}).get(platform_name, [])) or None,
-            })
-
-    payload = _to_tabular(_POST_HISTORY_FIELDS, rows)
-    return await _stamp_connections(
-        {
-            **payload,
-            "postId": post_id,
-            "workspaceId": wid,
-            "days": days,
-        },
-        wid,
-    )
+    return await _stamp_connections(payload, wid)
 
 
 # ---------------------------------------------------------------------------
@@ -3214,264 +1764,6 @@ ACCOUNT_HEALTH_DRAFT_MESSAGE = (
     "account is healthy."
 )
 
-
-async def _draft_one_post(
-    wid: str,
-    *,
-    text: str,
-    account_id: str,
-    hashtags: list[str] | None,
-    goal: str | None,
-    parsed_schedule: datetime | None,
-    scheduled_for: str | None,
-    campaign_id: str | None,
-    user_tags: list[dict] | None,
-    media_urls: list[str] | None = None,
-    pinterest_board_id: str | None = None,
-    platform_options: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """One draft, bound to one account.
-
-    Shared by `create_post` and `create_campaign`, so a fan-out and a single
-    draft cannot drift apart: same account and health checks, same Firestore
-    write, same `post_created` event, same media and character notices coming
-    back. Each caller then adds what is its own — the voice reminder and the
-    connection stamp for `create_post`, the campaign envelope for
-    `create_campaign`.
-
-    Returns either an `{"error": ...}` payload or the post's core fields.
-    """
-    from app.firestore.social_accounts import get_social_account
-
-    account = await asyncio.to_thread(get_social_account, account_id)
-    if not account or account.get("workspaceId") != wid or not account.get("isActive"):
-        return {
-            "error": (
-                f"Social account '{account_id}' not found in this workspace, "
-                "or it has been disconnected. Call list_social_accounts to "
-                "find the right account ID."
-            )
-        }
-    platform = account.get("platform", "")
-    if platform not in VALID_PLATFORMS:
-        return {"error": f"Account is bound to an unknown platform: {platform!r}"}
-
-    # Into the text, so they publish and count toward the limit (YouTube keeps
-    # them as video tags). See app/mcp/hashtags.py.
-    text, hashtags = fold_for_platform(platform, text, hashtags)
-
-    # A company tag given by its LinkedIn Page URL becomes the Page's URN and
-    # exact name, which is what LinkedIn needs to link it. See linkedin_mentions.
-    tags = await linkedin_mentions.resolve_user_tags(wid, account_id, platform, text, user_tags)
-    if tags.get("error"):
-        return tags
-    user_tags = tags["userTags"]
-
-    board_id = (pinterest_board_id or "").strip() or None
-    platform_metadata: dict[str, dict[str, Any]] | None = None
-    if board_id:
-        if platform != "pinterest":
-            return {"error": "pinterest_board_id only applies to a Pinterest account."}
-        board_problem = await pinterest_boards.validate_board_choice(wid, account_id, board_id)
-        if board_problem:
-            return board_problem
-        platform_metadata = {account_id: {"boardId": board_id}}
-
-    settings = platform_settings.normalize(platform, platform_options)
-    if settings.get("error"):
-        return settings
-    chosen ={k: v for k, v in settings["patch"].items() if v is not None}
-    if chosen:
-        platform_metadata = platform_metadata or {account_id: {}}
-        platform_metadata[account_id].update(chosen)
-
-    # Fill what the model left unset from the account's last published post
-    # (board, YouTube visibility/category/kids). Reported back as
-    # `prefilledSettings` so the model can say so rather than surprise anyone.
-    prefilled = post_defaults.defaults_for(
-        account, (platform_metadata or {}).get(account_id)
-    )
-    if prefilled.get("boardId") and await pinterest_boards.validate_board_choice(
-        wid, account_id, prefilled["boardId"]
-    ):
-        # The remembered board is gone on Pinterest: let the usual board
-        # question happen instead of pinning to a dead id.
-        prefilled.pop("boardId")
-    if prefilled:
-        platform_metadata = platform_metadata or {account_id: {}}
-        platform_metadata[account_id].update(prefilled)
-
-    # Soft-warn (don't block) when the target account is unhealthy. Drafting
-    # itself is safe — the user can still edit the copy — but the model should
-    # surface the reconnect prompt now so we don't waste a turn drafting only
-    # to hard-block at publish/schedule.
-    health_issues = await _check_account_health(wid, account_id)
-    needs_reconnect = [
-        i for i in health_issues if i.get("issue") in ("needs_reconnect", "pending_payment")
-    ]
-
-    try:
-        post_id = await asyncio.to_thread(
-            create_draft_post,
-            workspace_id=wid,
-            owner_id=get_user_id(),
-            text=text,
-            account_id=account_id,
-            platform=platform,
-            campaign_id=campaign_id,
-            hashtags=hashtags,
-            goal=goal,
-            scheduled_for=parsed_schedule,
-            user_tags=user_tags,
-            media_urls=media_urls,
-            platform_metadata=platform_metadata,
-        )
-
-        await analytics.capture_async(
-            distinct_id=get_user_id(),
-            event=events.POST_CREATED,
-            properties={
-                "via": "mcp",
-                "platform": platform,
-                "workspace_id": wid,
-                "post_id": post_id,
-                # Always a draft: `scheduled_for` here only proposes a time.
-                # These used to say "scheduled" whenever a time was passed.
-                "status": "draft",
-                "scheduled": False,
-                "has_proposed_time": bool(parsed_schedule),
-                "char_count": len(text or ""),
-                "has_campaign": bool(campaign_id),
-            },
-            set_once_properties={"first_post_at": datetime.now(timezone.utc).isoformat()},
-        )
-
-        result: dict[str, Any] = {
-            "success": True,
-            "postId": post_id,
-            "workspaceId": wid,
-            "text": text,
-            "accountId": account_id,
-            "platform": platform,
-            "accountName": account.get("accountName", ""),
-            "accountHandle": account.get("accountHandle", ""),
-            "hashtags": hashtags or [],
-            "status": "draft",
-            "scheduled": False,
-            **_post_links(wid, post_id),
-            **_draft_links(wid, post_id),
-            **_char_limit_info(platform, text),
-        }
-        if campaign_id:
-            result["campaignId"] = campaign_id
-        if user_tags:
-            result["userTags"] = user_tags
-        if platform_metadata:
-            result["platformMetadata"] = platform_metadata
-        if prefilled:
-            result["prefilledSettings"] = {
-                "values": prefilled,
-                "message": (
-                    "These settings were carried over from this account's last "
-                    "published post. Mention them; the user can change them at "
-                    "`settingsUrl` or ask you to."
-                ),
-            }
-        options_block = platform_settings.describe(
-            {"platform": platform, "accountId": account_id, "platformMetadata": platform_metadata}
-        )
-        if options_block:
-            result["platformOptions"] = options_block
-        if goal:
-            result["goal"] = goal
-        if scheduled_for:
-            result["scheduledFor"] = scheduled_for
-            # The date is a proposal. On 2026-09-25 a Cursor session created a
-            # draft with a time, the user was left believing it was booked, and
-            # the time passed with nothing sent. Say it in the response the
-            # model reads, not only in the docstring.
-            result["nextStep"] = DRAFT_NOT_SCHEDULED_NEXT_STEP
-        if media_urls:
-            result["mediaUrls"] = media_urls
-        # Platform media rules, surfaced at draft time. create_post takes no
-        # media (it's attached afterwards) and the web app lets a draft exist
-        # without it too — posts/create only hard-fails when `!isDraft`. So
-        # this doesn't block; it puts the requirement in the model's context at
-        # the moment it drafts, instead of two tool calls later when
-        # publish_post refuses. Before this, a text-only TikTok draft looked
-        # completely fine here and failed minutes after publish, inside a Cloud
-        # Task, where the answer reached nobody.
-        media_notice = platform_rules.draft_media_notice(platform, media_urls or [])
-        if media_notice:
-            # The user-facing step that unblocks it, with the link that opens
-            # the post's media picker. Nested in the notice so create_campaign's
-            # rows carry it unchanged, and so it never collides with the
-            # top-level `nextStep` a dated draft gets.
-            media_notice["mediaUrl"] = result.get("mediaUrl")
-            media_notice["nextStep"] = platform_rules.media_next_step(
-                platform, result.get("mediaUrl")
-            )
-            result["mediaRequired"] = media_notice
-        settings_notice = platform_rules.draft_settings_notice(
-            platform,
-            {"accountId": account_id, "platformMetadata": platform_metadata},
-            result.get("settingsUrl"),
-        )
-        if settings_notice:
-            result["settingsRequired"] = settings_notice
-        if platform == "pinterest":
-            effective_board = board_id or prefilled.get("boardId")
-            if effective_board:
-                result["pinterestBoardId"] = effective_board
-            board_notice = await pinterest_boards.draft_board_notice(
-                wid, account_id, effective_board
-            )
-            if board_notice:
-                result["pinterestBoard"] = board_notice
-        # The platform's media table (formats, sizes, counts), only where it
-        # decides something now: the platform requires media, or this draft
-        # carries some. On a text post to X or LinkedIn it was ~800 bytes the
-        # model had no use for.
-        rules = platform_rules.media_rules_for(platform)
-        if rules and (media_notice or media_urls):
-            result["platformMediaRules"] = rules
-        title_notice = platform_rules.derived_title_notice(
-            platform, text, has_explicit_title=bool(chosen.get("title"))
-        )
-        if title_notice:
-            result["derivedTitle"] = title_notice
-        mention_notice = platform_rules.draft_mention_notice(platform, text, user_tags)
-        if mention_notice:
-            result["mentions"] = mention_notice
-        # Only when the draft could go out as it stands: anything above that
-        # blocks a publish carries its own next step, and this one would
-        # contradict it.
-        blocked = (
-            media_notice
-            or settings_notice
-            or result.get("pinterestBoard")
-            or needs_reconnect
-            or (mention_notice or {}).get("blocksPublish")
-        )
-        if "nextStep" not in result and not blocked:
-            result["nextStep"] = DRAFT_SAVED_NEXT_STEP
-
-        if needs_reconnect:
-            result["accountHealthWarnings"] = needs_reconnect
-            result["accountHealthMessage"] = ACCOUNT_HEALTH_DRAFT_MESSAGE
-
-        return result
-    except Exception as e:
-        logger.error("[MCP draft] Error: %s", e, exc_info=True)
-        return {"error": "Failed to create post."}
-
-
-# Draft writes — `create_post`, its `variants` and `create_campaign` — go
-# through the Next.js `drafts` route (`createPosts`, with the checks of
-# `src/lib/posts/draft-input.ts` and the hints of `assessPost`) instead of
-# `_draft_one_post` above. ON since the route reached prd (2026-10-22); the
-# old path goes in PR 5.
-DRAFT_WRITES_VIA_NEXT = True
 
 _DRAFT_FAILED = "Failed to create post."
 
@@ -3716,30 +2008,19 @@ async def create_post(
         "pinterest_board_id": pinterest_board_id,
         "platform_options": platform_options,
     }
-    alternatives: list[dict[str, Any]] | None = None
-    if DRAFT_WRITES_VIA_NEXT:
-        # Every version in one call. The first must be saved for the others
-        # to be: variants of a post that could not be drafted are not drafted.
-        drafted = await _draft_posts_via_next(
-            wid,
-            [_draft_spec(text=t, **draft_input) for t in [text, *alt_texts]],
-            parsed_schedule=parsed_schedule,
-            scheduled_for=scheduled_for,
-            campaign_id=campaign_id,
-            first_must_succeed=True,
-        )
-        if isinstance(drafted, dict):
-            return drafted
-        result, alternatives = drafted[0], drafted[1:]
-    else:
-        result = await _draft_one_post(
-            wid,
-            text=text,
-            parsed_schedule=parsed_schedule,
-            scheduled_for=scheduled_for,
-            campaign_id=campaign_id,
-            **draft_input,
-        )
+    # Every version in one call. The first must be saved for the others
+    # to be: variants of a post that could not be drafted are not drafted.
+    drafted = await _draft_posts_via_next(
+        wid,
+        [_draft_spec(text=t, **draft_input) for t in [text, *alt_texts]],
+        parsed_schedule=parsed_schedule,
+        scheduled_for=scheduled_for,
+        campaign_id=campaign_id,
+        first_must_succeed=True,
+    )
+    if isinstance(drafted, dict):
+        return drafted
+    result, alternatives = drafted[0], drafted[1:]
     if result.get("error"):
         return result
 
@@ -3757,18 +2038,6 @@ async def create_post(
         "deleted (delete_post) and redrafted."
     )
     if alt_texts:
-        if alternatives is None:
-            alternatives = [
-                await _draft_one_post(
-                    wid,
-                    text=alt,
-                    parsed_schedule=parsed_schedule,
-                    scheduled_for=scheduled_for,
-                    campaign_id=campaign_id,
-                    **draft_input,
-                )
-                for alt in alt_texts
-            ]
         result["variants"] = _variant_entries(result, alt_texts, alternatives)
     return await _stamp_connections(result, wid)
 
@@ -3844,7 +2113,6 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
     return {k: draft[k] for k in keep if k in draft}
 
 
-
 # A published post is history. The web app refuses to edit one
 # (`/api/posts/update`); these tools did not, so an edit "succeeded" on our copy
 # while the live post kept its old text, and the model then re-published it
@@ -3863,13 +2131,6 @@ def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any
         "postId": post_id,
     }
 
-
-
-# `update_post` writes through the Next.js `update-post` route (`updatePost`,
-# the composer's edit) instead of `firestore.posts.update_post` plus the
-# schedule / unschedule calls. ON since the route reached prd (2026-10-22);
-# the old path goes in PR 5.
-UPDATE_WRITES_VIA_NEXT = True
 
 #: The character block the route measures on the saved text.
 _CHAR_KEYS = ("characterCount", "characterLimit", "charactersRemaining", "overLimit", "characterLimitWarning")
@@ -4068,12 +2329,6 @@ async def update_post_tool(
     # Cloud Task. Both live behind the Next.js schedule endpoint, so route there
     # even when the time did not move. Writing it directly here used to skip both,
     # producing a post that showed as scheduled and never published.
-    # Moving a scheduled post back to draft is not a plain status write: the
-    # Cloud Task minted when it was scheduled is still queued, and a status
-    # flip alone leaves it to publish at the old time anyway. Route through
-    # Next.js, which cancels the task and clears `cloudTaskName` — the same
-    # sequence the web app's own "Move to draft" has always run.
-    unschedules_post = status == "draft" and post.get("status") == "scheduled"
 
     commits_post = status in ("scheduled", "published")
     if commits_post and not reschedule_needed:
@@ -4137,224 +2392,21 @@ async def update_post_tool(
     # `None` survives as `None`, which is this tool's "leave it alone".
     hashtags = _normalize_hashtags(hashtags)
 
-    if UPDATE_WRITES_VIA_NEXT:
-        return await _update_post_via_next(
-            post,
-            wid,
-            post_id,
-            reschedule=reschedule_needed,
-            text=text,
-            account_id=account_id,
-            hashtags=hashtags,
-            goal=goal,
-            status=status,
-            scheduled_for=scheduled_for,
-            campaign_id=campaign_id,
-            pinterest_board_id=pinterest_board_id,
-            platform_options=platform_options,
-        )
-
-    # The board belongs to the account the post will be bound to after this
-    # call, so validate against that one. Written as a field-level merge so the
-    # composer's other Pinterest settings for the account survive.
-    target_account = account_id or post.get("accountId") or ""
-    target_platform = new_platform or post.get("platform") or ""
-
-    # Hashtags fold into the text (the new text, else the stored one), as in
-    # create_post; a tag the text already carries is not added again.
-    if hashtags is not None:
-        base = text if text is not None else (post.get("text") or "")
-        folded, hashtags = fold_for_platform(target_platform, base, hashtags)
-        if text is not None or folded != base:
-            text = folded
-    board_id = (pinterest_board_id or "").strip() or None
-    metadata_patch: dict[str, dict[str, Any]] | None = None
-    if board_id:
-        if target_platform != "pinterest":
-            return {"error": "pinterest_board_id only applies to a Pinterest post."}
-        board_problem = await pinterest_boards.validate_board_choice(wid, target_account, board_id)
-        if board_problem:
-            return {**board_problem, "postId": post_id}
-        metadata_patch = {target_account: {"boardId": board_id}}
-
-    settings = platform_settings.normalize(target_platform, platform_options, allow_actions=True)
-    if settings.get("error"):
-        return {
-            **settings,
-            "postId": post_id,
-            "settingsUrl": _post_edit_url(wid, post_id, "settings"),
-        }
-    # A Pinterest `newBoardName`: the composer's "Create board", made after
-    # every setting above passed, so a refused edit leaves no board behind.
-    created_board: dict[str, Any] | None = None
-    new_board_name = settings.get(platform_settings.NEW_BOARD_KEY)
-    if new_board_name:
-        if board_id:
-            return {
-                "error": (
-                    "pinterest_board_id and platform_options.newBoardName both name "
-                    "a board. Pass one of them."
-                ),
-                "postId": post_id,
-            }
-        created = await pinterest_boards.create_board(wid, target_account, new_board_name)
-        if created.get("error"):
-            return {**created, "postId": post_id}
-        created_board = created["board"]
-        board_id = created_board["id"]
-        metadata_patch = {target_account: {"boardId": board_id}}
-    if settings["patch"]:
-        metadata_patch = metadata_patch or {target_account: {}}
-        metadata_patch[target_account].update(settings["patch"])
-
-
-    # Rescheduling goes straight to the Next.js schedule endpoint, so it has to
-    # pass the same gate schedule_post runs first: a date picker once
-    # committed a post over the character limit, or with no video for
-    # TikTok, which then failed inside a Cloud Task at a time nobody watched.
-    # Checked against the post as it will be after this edit, before any write.
-    if reschedule_needed:
-        candidate = dict(post)
-        if text is not None:
-            candidate["text"] = text
-            candidate["content"] = {**(post.get("content") or {}), "text": text}
-        if account_id is not None:
-            candidate["accountId"] = account_id
-            candidate["platform"] = new_platform
-        if metadata_patch:
-            merged = dict(post.get("platformMetadata") or {})
-            for acc, fields in metadata_patch.items():
-                merged[acc] = {
-                    k: v
-                    for k, v in {**(merged.get(acc) or {}), **fields}.items()
-                    if v is not None
-                }
-            candidate["platformMetadata"] = merged
-        refusal = await _campaign_dispatch_guards(candidate, wid, verb="schedule", full=True)
-        if refusal:
-            return await _stamp_connections({**refusal, "postId": post_id}, wid)
-
-    try:
-        # First, write all field updates EXCEPT scheduled_for when we're going
-        # to reschedule. The Next.js schedule endpoint owns Cloud Tasks state,
-        # the "scheduled" status flip and the quota check — calling it again
-        # here would double-write.
-        await asyncio.to_thread(
-            update_post,
-            post_id=post_id,
-            updated_by=get_user_id(),
-            text=text,
-            account_id=account_id,
-            platform=new_platform,
-            campaign_id=campaign_id,
-            hashtags=hashtags,
-            goal=goal,
-            status=None if (commits_post or reschedule_needed or unschedules_post) else status,
-            scheduled_for=None,
-            platform_metadata_patch=metadata_patch,
-        )
-
-        if unschedules_post:
-            try:
-                await asyncio.to_thread(nextjs_client.unschedule_post, wid, post_id)
-            except nextjs_client.InternalRefusal as refusal:
-                # error-reporting: log-only — refusal tier, same as the
-                # reschedule path below.
-                return {**refusal.payload, "postId": post_id}
-            except Exception as task_err:
-                logger.error(
-                    "[MCP update_post] Unschedule failed: %s", task_err, exc_info=True
-                )
-                return {
-                    "error": (
-                        "Updated other fields but failed to unschedule: "
-                        f"{task_err}"
-                    )
-                }
-
-        # Only round-trip through the Next.js schedule endpoint when the time
-        # actually moved — otherwise we'd recreate identical Cloud Tasks on
-        # every text-only edit.
-        if reschedule_needed:
-            try:
-                await asyncio.to_thread(
-                    nextjs_client.schedule_post, wid, post_id, scheduled_for
-                )
-            except nextjs_client.InternalRefusal as refusal:
-                # error-reporting: log-only — refusal tier. A plan limit declining
-                # a request is a product outcome, not a defect.
-                # Re-emit the payload so the model can tell the user precisely
-                # what happened instead of retrying against a wall.
-                return {**refusal.payload, "postId": post_id}
-            except Exception as task_err:
-                logger.error("[MCP update_post] Reschedule failed: %s", task_err, exc_info=True)
-                return {
-                    "error": (
-                        f"Updated other fields but failed to reschedule: {task_err}"
-                    )
-                }
-
-        updated_fields = [
-            k for k, v in {
-                "text": text, "account_id": account_id, "hashtags": hashtags,
-                "goal": goal, "status": status,
-                "scheduled_for": scheduled_for if reschedule_needed else None,
-                "campaign_id": campaign_id,
-                "pinterest_board_id": board_id,
-                "platform_options": platform_options or None,
-            }.items() if v is not None
-        ]
-        # Return the freshly persisted post so the model does not need a
-        # second get_post round-trip after every save.
-        fresh = await asyncio.to_thread(get_post_by_id, post_id) or {}
-        response = {
-            "success": True,
-            "postId": post_id,
-            "updatedFields": updated_fields,
-            # `postId` above is the id; an editable post has no metrics yet.
-            **{
-                k: v for k, v in fresh.items()
-                if k not in ("id", "metrics", "platformMetrics", "metricsUpdatedAt")
-            },
-            **_char_limit_info(fresh.get("platform", ""), fresh.get("text", "")),
-            **_post_links(wid, post_id),
-        }
-        # Warn, don't block — the same call as posts/update, which collects
-        # these into `validationWarnings` and saves the post anyway. Matters
-        # most when `account_id` moved the post to a platform with stricter
-        # media rules than the one it was drafted for.
-        blocker = _publish_blockers(fresh)
-        if blocker:
-            response["publishBlocker"] = blocker
-        if created_board:
-            response["pinterestBoardCreated"] = created_board
-        options_block = platform_settings.describe(fresh)
-        if options_block:
-            response["platformOptions"] = options_block
-        title_notice = platform_rules.derived_title_notice(
-            fresh.get("platform", ""),
-            fresh.get("text", ""),
-            has_explicit_title=_has_explicit_youtube_title(fresh),
-        )
-        if title_notice:
-            response["derivedTitle"] = title_notice
-        mention_notice = platform_rules.draft_mention_notice(
-            fresh.get("platform", ""), fresh.get("text", ""), fresh.get("userTags")
-        )
-        if mention_notice:
-            response["mentions"] = mention_notice
-        # Only when this edit moved the post onto a Pinterest account: ordinary
-        # edits should not cost a Pinterest round trip each.
-        if account_id is not None and new_platform == "pinterest":
-            board_notice = await pinterest_boards.draft_board_notice(
-                wid, account_id, pinterest_boards.chosen_board_id(fresh)
-            )
-            if board_notice:
-                response["pinterestBoard"] = board_notice
-        return await _stamp_connections(response, wid)
-    except Exception as e:
-        logger.error("[MCP update_post] Error: %s", e, exc_info=True)
-        return {"error": "Failed to update post."}
+    return await _update_post_via_next(
+        post,
+        wid,
+        post_id,
+        reschedule=reschedule_needed,
+        text=text,
+        account_id=account_id,
+        hashtags=hashtags,
+        goal=goal,
+        status=status,
+        scheduled_for=scheduled_for,
+        campaign_id=campaign_id,
+        pinterest_board_id=pinterest_board_id,
+        platform_options=platform_options,
+    )
 
 
 @mcp.tool(name="delete_post", annotations=_annot("Delete post", destructive=True, open_world=True))
@@ -4526,11 +2578,8 @@ RETRY_QUEUED_MESSAGE = (
 
 # The dispatch guards on the post itself (character limit, text, media, video
 # length, TikTok audience) run in the Next.js publish-post / schedule-post /
-# retry-post routes (`dispatch-guards.ts`), which refuse with the same payloads.
-# ON means the tools stop running their own copy and keep only account health;
-# the route's refusal comes back as `InternalRefusal`. ON since those routes
-# reached prd (2026-10-22); the old checks go in PR 5.
-GUARDS_VIA_NEXT = True
+# retry-post routes (`dispatch-guards.ts`); their refusals come back as
+# `InternalRefusal`.
 
 #: The codes those guards answer with, wherever they run. The TikTok two are
 #: the route asking for the user's choices on a TikTok post, or TikTok saying
@@ -4586,33 +2635,14 @@ def _is_guard_refusal(entry: dict[str, Any]) -> bool:
     return entry.get("status") == "refused" and entry.get("error") in _GUARD_CODES
 
 
-async def _campaign_dispatch_guards(
-    post: dict, wid: str, *, verb: str, full: bool = False
-) -> dict | None:
-    """The checks every dispatch runs first: publish, schedule, retry, reschedule.
+async def _campaign_dispatch_guards(post: dict, wid: str, *, verb: str) -> dict | None:
+    """The check every dispatch runs here first: can the target account post?
 
-    Character limit, then platform rules, then account health — in that order,
-    because the cheapest and most likely failure should be the one reported.
+    The checks on the post itself (character limit, text, media, video length,
+    TikTok audience) run in the Next.js publish-post / schedule-post /
+    retry-post routes (`dispatch-guards.ts`) and come back as `InternalRefusal`.
     Returns a ready-to-return refusal, or None when the post can go.
-
-    With `GUARDS_VIA_NEXT` the Next.js route checks the post, so only account
-    health runs here, unless `full`: `update_post`'s old path writes the edit
-    before it schedules, so it must refuse before the write itself.
     """
-    if GUARDS_VIA_NEXT and not full:
-        return await _account_health_refusal(wid, _post_account_id(post), verb=verb)
-    char_info = _char_limit_info(post.get("platform") or "", dispatch_text(post))
-    if char_info.get("overLimit"):
-        return {
-            "error": "over_character_limit",
-            "message": char_info["characterLimitWarning"],
-            **char_info,
-        }
-
-    blocker = _publish_blockers(post)
-    if blocker:
-        return blocker
-
     return await _account_health_refusal(wid, _post_account_id(post), verb=verb)
 
 
@@ -5157,22 +3187,8 @@ async def create_campaign(
             # malformed date; the returned message is how it learns to retry.
             return {"error": "Invalid scheduled_for format. Use ISO 8601."}
 
-    # Same rule as attach_media: only files Antwork holds. An outside URL
-    # saved on a draft only fails at publish ("Expected Firebase Storage URL"
-    # on Instagram, 2026-10-16), so it is refused before any draft is written.
-    # With the switch on, the route refuses it the same way.
-    if media_urls and not DRAFT_WRITES_VIA_NEXT:
-        foreign = await asyncio.to_thread(_media_outside_workspace, wid, media_urls, set())
-        if foreign:
-            return {
-                "error": "media_not_in_library",
-                "message": (
-                    "media_urls takes files already in this workspace's media library. "
-                    "Import an outside URL with add_media(url=...) first; list_media "
-                    "lists what is there."
-                ),
-                "notInLibrary": foreign,
-            }
+    # Only files Antwork holds: the drafts route refuses an outside URL
+    # (`media_not_in_library`) before any draft is written.
 
     effective_campaign = campaign_id or f"camp-{uuid.uuid4().hex[:12]}"
 
@@ -5199,37 +3215,20 @@ async def create_campaign(
             "platform_options": variant.get("platform_options") or variant.get("platformOptions"),
         })
 
-    if DRAFT_WRITES_VIA_NEXT:
-        drafted_all = (
-            await _draft_posts_via_next(
-                wid,
-                [_draft_spec(**i) for i in inputs],
-                parsed_schedule=parsed_schedule,
-                scheduled_for=scheduled_for,
-                campaign_id=effective_campaign,
-                media_urls=media_urls,
-            )
-            if inputs
-            else []
+    drafted_all = (
+        await _draft_posts_via_next(
+            wid,
+            [_draft_spec(**i) for i in inputs],
+            parsed_schedule=parsed_schedule,
+            scheduled_for=scheduled_for,
+            campaign_id=effective_campaign,
+            media_urls=media_urls,
         )
-        if isinstance(drafted_all, dict):
-            return drafted_all
-    else:
-        # Sequential, not gathered. Each draft is one small Firestore write,
-        # and running them in order keeps the campaign's createdAt ordering
-        # equal to the order the model asked for — which is what the list uses
-        # to pick the entry that stands for the set.
-        drafted_all = [
-            await _draft_one_post(
-                wid,
-                parsed_schedule=parsed_schedule,
-                scheduled_for=scheduled_for,
-                campaign_id=effective_campaign,
-                media_urls=media_urls,
-                **i,
-            )
-            for i in inputs
-        ]
+        if inputs
+        else []
+    )
+    if isinstance(drafted_all, dict):
+        return drafted_all
 
     rows: list[dict[str, Any]] = []
     created = 0
@@ -5271,13 +3270,6 @@ async def create_campaign(
     return await _stamp_connections(payload, wid)
 
 
-# `list_media` and `delete_media` read and delete through the Next.js
-# `list-media` / `delete-media` routes (`src/lib/media/library.ts`), the library
-# the web media page and `/api/v1/media` use, instead of `get_workspace_media` /
-# `delete_media_item` here. ON since 2026-10-23.
-MEDIA_LIBRARY_VIA_NEXT = True
-
-
 def _signed_media_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The route's items with each stored `url` made fetchable, as `get_workspace_media` did."""
     return [{**item, "url": ensure_firebase_token(item.get("url") or "")} for item in items]
@@ -5308,33 +3300,24 @@ async def list_media(
     clamped = min(max(1, limit), 100)
     # Normalize aliases: PDFs are stored as "document" in the DB
     normalized_type = "document" if media_type and media_type.lower() in ("pdf", "document") else media_type
-    if MEDIA_LIBRARY_VIA_NEXT:
-        try:
-            page = await asyncio.to_thread(
-                nextjs_client.list_media,
-                wid,
-                actor_id=get_user_id(),
-                media_type=normalized_type or None,
-                limit=clamped,
-                cursor=cursor or None,
-            )
-        except nextjs_client.InternalServerError as e:
-            # error-reporting: log-only — the route reported its own failure.
-            logger.error("[MCP list_media] route failed: %s", e)
-            return {"error": "Failed to list media."}
-        except Exception:
-            logger.exception("[MCP list_media] failed for workspace %s", wid)
-            return {"error": "Failed to list media."}
-        items = await asyncio.to_thread(_signed_media_items, page.get("items") or [])
-        next_cursor = page.get("nextCursor")
-    else:
-        items, next_cursor = await asyncio.to_thread(
-            get_workspace_media,
+    try:
+        page = await asyncio.to_thread(
+            nextjs_client.list_media,
             wid,
-            media_type=normalized_type,
+            actor_id=get_user_id(),
+            media_type=normalized_type or None,
             limit=clamped,
-            cursor_id=cursor or None,
+            cursor=cursor or None,
         )
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP list_media] route failed: %s", e)
+        return {"error": "Failed to list media."}
+    except Exception:
+        logger.exception("[MCP list_media] failed for workspace %s", wid)
+        return {"error": "Failed to list media."}
+    items = await asyncio.to_thread(_signed_media_items, page.get("items") or [])
+    next_cursor = page.get("nextCursor")
     return await _stamp_connections(
         {
             "media": items,
@@ -5345,13 +3328,6 @@ async def list_media(
         },
         wid,
     )
-
-
-# Post media writes go through the Next.js `post-media` route (`attachMedia`)
-# instead of the Firestore helpers below: `attach_media`, every `add_media`
-# source and the upload ticket. ON since the route reached prd (2026-10-22);
-# the old helpers go in PR 5.
-MEDIA_WRITES_VIA_NEXT = True
 
 
 @mcp.tool(annotations=_annot("Attach media to post", destructive=True))
@@ -5373,81 +3349,7 @@ async def attach_media(
         media_urls: Media URLs from list_media (or this workspace's storage).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    if MEDIA_WRITES_VIA_NEXT:
-        return await _attach_media_via_next(post_id, media_urls, workspace_id)
-    post = await asyncio.to_thread(get_post_by_id, post_id)
-    if not post:
-        return {"error": "Post not found."}
-    user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or post.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
-    refusal = _published_post_refusal(post, post_id)
-    if refusal:
-        return refusal
-    # Only files Antwork holds. The publishers read media from this workspace's
-    # storage and refuse anything else, so an outside URL saved here only fails
-    # at publish: on 2026-10-16 five CloudFront JPEGs went onto an Instagram
-    # post, passed the extension-based publish check, and every attempt failed
-    # with "Expected Firebase Storage URL". An outside file goes in through
-    # add_media(url=...), which downloads it. URLs already on the post stay
-    # allowed, so reordering an older post never fails on its own media.
-    foreign = await asyncio.to_thread(
-        _media_outside_workspace, user_wid, media_urls, set(_post_media_urls(post))
-    )
-    if foreign:
-        return {
-            "error": "media_not_in_library",
-            "message": (
-                "attach_media takes files already in this workspace's media library. "
-                "Import an outside URL with add_media(url=..., attach_to_post_ids=[post_id]) "
-                "first; list_media lists what is there."
-            ),
-            "notInLibrary": foreign,
-        }
-    # An empty list is "remove everything", not a mistake.
-    #
-    # This used to refuse it. `attach_media` is the only writer of
-    # `content.mediaUrls` — `update_post` has no media argument and there is no
-    # detach tool — so refusing the empty list made removing a post's last
-    # attachment impossible over MCP: removal is "attach the shorter list", so
-    # removing the final image sends `media_urls: []`. Nothing downstream needs
-    # a non-empty list: the Firestore
-    # write takes `[]` happily, posts are created with no media all the time,
-    # and the platform's own media requirement is checked at publish.
-    try:
-        await asyncio.to_thread(
-            attach_media_to_post, post_id, media_urls, get_user_id()
-        )
-        result = {"success": True, "postId": post_id, "mediaCount": len(media_urls)}
-        # Tell the model whether the attachment actually satisfied the platform.
-        # Attaching a JPEG to a TikTok post reads as success everywhere else —
-        # media count went up — and then publish fails on "no video file found"
-        # (tiktok/publisher.ts:120). Non-blocking: the attach itself worked.
-        blocker = platform_rules.check_media_for_publish(
-            post.get("platform") or "", media_urls
-        )
-        if blocker:
-            result["publishBlocker"] = blocker
-        # Also non-blocking: Instagram demotes media an account has already
-        # posted (originality rules, 2026-04-30). Reuse is sometimes deliberate,
-        # so the model hears it and tells the user rather than being refused.
-        if post.get("platform") == "instagram" and post.get("accountId") and media_urls:
-            reused = await asyncio.to_thread(
-                find_media_reuse_on_account, post["accountId"], post_id, media_urls
-            )
-            if reused:
-                result["originalityWarning"] = {
-                    "message": (
-                        "This media already went out on this Instagram account. "
-                        "Instagram shows reposted media to fewer people, so use a "
-                        "new image or video unless the repeat is intentional."
-                    ),
-                    "reusedIn": reused[:5],
-                }
-        return await _stamp_connections(result, user_wid)
-    except Exception as e:
-        logger.error("[MCP attach_media] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to attach media to post {post_id}."}
+    return await _attach_media_via_next(post_id, media_urls, workspace_id)
 
 
 async def _attach_media_via_next(
@@ -5544,44 +3446,7 @@ async def _attach_to_posts(
     anything already on a post (`append_media_to_post` is an ArrayUnion).
     """
     new_urls = [url] if isinstance(url, str) else list(url)
-    if MEDIA_WRITES_VIA_NEXT:
-        return await _append_media_via_next(wid, new_urls, post_ids, updated_by=updated_by)
-    attached: list[str] = []
-    not_attached: list[dict[str, str]] = []
-    blockers: dict[str, Any] = {}
-    for pid in post_ids:
-        post = await asyncio.to_thread(get_post_by_id, pid)
-        if not post or post.get("workspaceId") != wid:
-            not_attached.append({
-                "postId": pid,
-                "reason": "post_not_found",
-                "message": f"Post {pid} is not in this workspace.",
-            })
-            continue
-        if post.get("status") == "published":
-            not_attached.append({
-                "postId": pid,
-                "reason": "post_already_published",
-                "message": "This post is already published; media cannot be added to it.",
-            })
-            continue
-        try:
-            await asyncio.to_thread(append_media_to_post, pid, new_urls, updated_by)
-        except Exception:
-            logger.exception("[MCP attach] appending media to post %s failed", pid)
-            not_attached.append({
-                "postId": pid,
-                "reason": "attach_failed",
-                "message": "Saving the attachment failed. `add_media(media_urls=[...])` can retry it.",
-            })
-            continue
-        attached.append(pid)
-        urls = _post_media_urls(post)
-        urls = [*urls, *(u for u in new_urls if u not in urls)]
-        blocker = platform_rules.check_media_for_publish(post.get("platform") or "", urls)
-        if blocker:
-            blockers[pid] = blocker
-    return {"attached": attached, "notAttached": not_attached, "publishBlockers": blockers}
+    return await _append_media_via_next(wid, new_urls, post_ids, updated_by=updated_by)
 
 
 def _all_attach_failed(post_ids: list[str]) -> dict[str, Any]:
@@ -5648,27 +3513,6 @@ _CHATGPT_FILE_HOSTS = ("files.oaiusercontent.com", "oaiusercontent.com")
 # `blob.core.windows.net` alone: anyone can create a storage account there, so
 # the bare suffix would reopen the fetch-any-URL gadget the allowlist exists to close.
 _CHATGPT_BLOB_HOST = re.compile(r"oaisdmntpr[a-z0-9]*\.blob\.core\.windows\.net")
-
-
-def _with_https(value: str | None) -> str | None:
-    if value is None:
-        return None
-    value = value.strip()
-    return value if not value or "://" in value else f"https://{value}"
-
-
-def _is_https_url(value: str) -> bool:
-    """An absolute https URL with a dotted hostname, at most 2,048 characters."""
-    value = value.strip()
-    if len(value) > 2048:
-        return False
-    try:
-        parsed = urlparse(value)
-    except ValueError:
-        # error-reporting: log-only — this IS the validity predicate.
-        return False
-    host = parsed.hostname or ""
-    return parsed.scheme == "https" and "." in host and not host.endswith(".")
 
 
 def _url_scheme(value: str) -> str:
@@ -5818,7 +3662,6 @@ def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
     if failure.status is not None:
         out["httpStatus"] = failure.status
     return out
-
 
 
 class UploadRequest(BaseModel):
@@ -6054,14 +3897,6 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
         return {"error": "Failed to store the file from ChatGPT."}
 
 
-# `add_media(url=...)` fetches and stores the link through the Next.js
-# `media-ingest` route (`ingestUrl`, `src/lib/media/ingest-url.ts`), the same
-# store `POST /api/v1/media` uses, instead of `fetch_and_upload_from_url` here.
-# The rate limit and the attach stay here either way. ON since 2026-10-23, once
-# that route was live on prd.
-MEDIA_INGEST_VIA_NEXT = True
-
-
 async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[str, Any]:
     """`add_media(url=...)`: fetch a public link server-side (SSRF-safe)."""
     wait = url_fetch_limiter.retry_after(get_user_id())
@@ -6073,31 +3908,7 @@ async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[
                 "minute(s), or use `add_media(upload={})` for local files."
             )
         }
-    if MEDIA_INGEST_VIA_NEXT:
-        return await _add_from_url_via_next(wid, source_url, post_ids)
-    try:
-        logger.info("[MCP add_media url] workspace=%s host=%s", wid, _url_host(source_url))
-        try:
-            stored = await asyncio.wait_for(
-                asyncio.to_thread(fetch_and_upload_from_url, wid, source_url, prefix="upload"),
-                timeout=60,
-            )
-        except asyncio.TimeoutError:
-            # error-reporting: log-only — deliberately. No `exc_info`, so the
-            # bridge in `analytics/errors.py` leaves it alone: a 60s timeout
-            # fetching a user-supplied URL is a slow remote host, not a line of
-            # our code anyone would change.
-            logger.error("[MCP add_media url] upload timed out after 60s")
-            return {"error": "Upload timed out after 60 seconds."}
-        if isinstance(stored, UrlUploadFailure):
-            return _url_upload_failure_response(stored)
-
-        # The type was read from the bytes when the file was stored; the
-        # library record and the duration probe take it from the stored URL.
-        return await _stored_response(wid, stored, post_ids, _mime_from_stored_url(stored), source_url)
-    except Exception as e:
-        logger.error("[MCP add_media url] Error: %s", e, exc_info=True)
-        return {"error": "Failed to upload media."}
+    return await _add_from_url_via_next(wid, source_url, post_ids)
 
 
 async def _add_from_url_via_next(wid: str, source_url: str, post_ids: list[str]) -> dict[str, Any]:
@@ -6145,27 +3956,6 @@ async def _add_from_url_via_next(wid: str, source_url: str, post_ids: list[str])
     except Exception as e:
         logger.error("[MCP add_media url] Error: %s", e, exc_info=True)
         return {"error": "Failed to upload media."}
-
-
-_EXT_TO_MIME = {
-    "png": "image/png",
-    "jpg": "image/jpeg",
-    "jpeg": "image/jpeg",
-    "gif": "image/gif",
-    "webp": "image/webp",
-    "avif": "image/avif",
-    "mp4": "video/mp4",
-    "mov": "video/quicktime",
-    "webm": "video/webm",
-    "pdf": "application/pdf",
-}
-
-
-def _mime_from_stored_url(stored_url: str) -> str:
-    """The type of a file we stored, from the extension our store gave it."""
-    path = unquote(urlparse(stored_url).path)
-    ext = path.rsplit(".", 1)[-1].lower() if "." in path.rsplit("/", 1)[-1] else ""
-    return _EXT_TO_MIME.get(ext, "application/octet-stream")
 
 
 async def _add_upload_address(
@@ -6252,18 +4042,6 @@ async def _add_upload_address(
     }
 
 
-def _media_outside_workspace(wid: str, media_urls: list[str], allowed: set[str]) -> list[str]:
-    """The URLs that are neither this workspace's library or storage nor in `allowed`."""
-    candidates = [
-        u for u in dict.fromkeys(media_urls or [])
-        if isinstance(u, str) and u and u not in allowed and not _is_workspace_storage_url(u, wid)
-    ]
-    if not candidates:
-        return []
-    in_library = get_media_types_by_url(wid, candidates)
-    return [u for u in candidates if u not in in_library]
-
-
 def _is_workspace_storage_url(media_url: str, wid: str) -> bool:
     """A Firebase Storage download URL for an object under this workspace."""
     try:
@@ -6340,47 +4118,7 @@ async def delete_media(media_id: str, workspace_id: str | None = None) -> dict[s
         media_id: The media item ID to delete.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    if MEDIA_LIBRARY_VIA_NEXT:
-        return await _delete_media_via_next(media_id, workspace_id)
-    item = await asyncio.to_thread(
-        get_media_by_id, media_id
-    )
-    if not item:
-        return {"error": "Media not found."}
-    # Verify the user has access to the workspace this media belongs to
-    user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or item.get("workspaceId") != user_wid:
-        return {"error": "Media not found."}
-
-    # Refuse to delete a file a post is still using.
-    #
-    # The web media library already does this — its bulk delete only offers
-    # files it computes as unused — so without this the same operation had two
-    # safety levels, and the looser one was the one a model drives on its own
-    # from "tidy up my media library".
-    #
-    # It is not merely cosmetic. `get_media_types_by_url` gives the publish
-    # guards a second opinion on whether an attachment is a video, precisely
-    # because reading the type off the URL extension misfires on files stored
-    # without one. Deleting the library document removes that second opinion,
-    # so a later publish can be falsely refused — the exact failure the
-    # fallback was written to prevent.
-    in_use = await asyncio.to_thread(find_posts_using_media, user_wid, item.get("url", ""))
-    if in_use:
-        return {
-            "error": (
-                f"{item.get('name') or 'That file'} is attached to "
-                f"{len(in_use)} post(s). Remove it from them first, then delete it."
-            ),
-            "usedInPosts": in_use,
-        }
-
-    try:
-        await asyncio.to_thread(delete_media_item, media_id)
-        return await _stamp_connections({"success": True, "deletedMediaId": media_id}, user_wid)
-    except Exception as e:
-        logger.error("[MCP delete_media] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to delete media {media_id}."}
+    return await _delete_media_via_next(media_id, workspace_id)
 
 
 async def _delete_media_via_next(media_id: str, workspace_id: str | None) -> dict[str, Any]:
@@ -6475,13 +4213,6 @@ async def _fetch_recent_posts_for_platforms(
 # ---------------------------------------------------------------------------
 
 
-# `update_workspace` writes through the Next.js `update-workspace` route
-# (`editWorkspace` in `src/lib/workspaces/update-workspace.ts`), the function the
-# web app's identity modal and `PATCH /api/v1/workspaces/{id}` call, instead of
-# validating and writing here. ON since 2026-10-23.
-WORKSPACE_WRITES_VIA_NEXT = True
-
-
 def _workspace_edit_refusal(payload: dict[str, Any]) -> dict[str, Any]:
     """The route's refusal, in the sentences `update_workspace` has always used."""
     code = payload.get("error")
@@ -6518,7 +4249,6 @@ async def _update_workspace_via_next(wid: str, fields: dict[str, Any]) -> dict[s
     except Exception:
         logger.exception("[MCP update_workspace] failed for workspace %s", wid)
         return {"error": "Failed to update the workspace."}
-    forget_workspace(wid)
     result: dict[str, Any] = {
         "success": True,
         "workspaceId": wid,
@@ -6564,82 +4294,19 @@ async def update_workspace_tool(
     if isinstance(wid, dict):
         return wid
 
-    if WORKSPACE_WRITES_VIA_NEXT:
-        fields = {
-            key: value
-            for key, value in (
-                ("name", name),
-                ("website", website),
-                ("logoUrl", logo_url),
-                ("timezone", timezone),
-                ("preferredTimes", preferred_times),
-                ("tagOutboundLinks", tag_outbound_links),
-            )
-            if value is not None
-        }
-        return await _update_workspace_via_next(wid, fields)
-
-    updates: dict[str, Any] = {}
-    updated_fields: list[str] = []
-
-    if name is not None:
-        trimmed = name.strip()
-        if not trimmed:
-            return {"error": "Workspace name cannot be empty."}
-        if len(trimmed) > 60:
-            return {"error": "Workspace name must be 60 characters or fewer."}
-        updates["name"] = trimmed
-        updated_fields.append("name")
-    # https only, with a real hostname, or empty to clear. Both values are
-    # fetched server-side later (logo inlining).
-    # A bare `example.com` gets https:// rather than an error.
-    website = _with_https(website)
-    logo_url = _with_https(logo_url)
-    for label, value in (("website", website), ("logo_url", logo_url)):
-        if value and not _is_https_url(value):
-            return {"error": f"{label} must be an https:// URL (or empty to clear it)."}
-    if website is not None:
-        updates["website"] = website
-        updated_fields.append("website")
-    if logo_url is not None:
-        updates["logoUrl"] = logo_url
-        updated_fields.append("logoUrl")
-    if timezone is not None:
-        updates["settings.defaultPostingSchedule.timezone"] = timezone
-        updated_fields.append("timezone")
-    if preferred_times is not None:
-        time_pattern = re.compile(r"^\d{2}:\d{2}$")
-        for t in preferred_times:
-            if not time_pattern.match(t):
-                return {"error": f"Invalid time format '{t}'. Use HH:MM (e.g. '09:00')."}
-        updates["settings.defaultPostingSchedule.preferredTimes"] = preferred_times
-        updated_fields.append("preferredTimes")
-    if tag_outbound_links is not None:
-        updates["settings.tagOutboundLinks"] = tag_outbound_links
-        updated_fields.append("tagOutboundLinks")
-
-    if not updates:
-        return {"error": "No fields to update. Provide at least one parameter."}
-
-    try:
-        await asyncio.to_thread(_update_workspace, wid, updates)
-    except Exception:
-        logger.exception("[MCP update_workspace] failed for workspace %s", wid)
-        return {"error": "Failed to update the workspace."}
-
-    result: dict[str, Any] = {"success": True, "workspaceId": wid, "updatedFields": updated_fields}
-    # The workspace as saved (identity and scheduling settings), which is what
-    # `get_workspace_settings` used to be called for afterwards. The write
-    # drops the cached document, so this read is fresh.
-    try:
-        workspace = await asyncio.to_thread(get_workspace, wid)
-    except Exception as e:
-        # error-reporting: log-only — the write committed; only the echo is lost.
-        logger.warning("[MCP update_workspace] re-read failed: %s", e)
-        workspace = None
-    if workspace:
-        result["workspace"] = _workspace_block(wid, workspace)
-    return await _stamp_connections(result, wid)
+    fields = {
+        key: value
+        for key, value in (
+            ("name", name),
+            ("website", website),
+            ("logoUrl", logo_url),
+            ("timezone", timezone),
+            ("preferredTimes", preferred_times),
+            ("tagOutboundLinks", tag_outbound_links),
+        )
+        if value is not None
+    }
+    return await _update_workspace_via_next(wid, fields)
 
 
 # ---------------------------------------------------------------------------

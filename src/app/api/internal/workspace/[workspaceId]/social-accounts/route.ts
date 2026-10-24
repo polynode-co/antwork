@@ -8,7 +8,7 @@ import { socialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
  * POST /api/internal/workspace/[workspaceId]/social-accounts
  *
  * Called by the agent service (OIDC auth) for MCP `list_social_accounts` once
- * `WORKSPACE_READS_VIA_NEXT` is on: `socialAccountsForAgent` in
+ *: `socialAccountsForAgent` in
  * `src/lib/workspaces/agent-workspace-reads.ts`. The agent signs avatars, adds
  * each `reauthUrl`, and its stamps.
  *

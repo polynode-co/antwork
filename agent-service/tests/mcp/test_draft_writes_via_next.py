@@ -184,9 +184,6 @@ def env(monkeypatch):
     async def _capture(**kwargs):
         events.append(kwargs)
 
-    monkeypatch.setattr(server.analytics, "capture_async", _capture)
-    monkeypatch.setattr(nextjs_client, "list_pinterest_boards", _boards)
-    monkeypatch.setattr(nextjs_client, "find_linkedin_company", _company)
     monkeypatch.setattr(server, "uuid", uuids)
     context.set_user_context(OWNER, ["read", "write"])
     return SimpleNamespace(db=db, events=events, uuids=uuids)
@@ -279,74 +276,11 @@ def _ts_doc(doc, case):
     return doc
 
 
-@pytest.mark.parametrize("name", sorted(CASES))
-async def test_results_are_unchanged_by_the_switch(name, env, route, monkeypatch):
-    case = CASES[name]
-    route.case = case
-
-    monkeypatch.setattr(server, "DRAFT_WRITES_VIA_NEXT", False)
-    env.uuids.n = 0
-    off = await _run(case)
-    python_writes = list(env.db.written)
-    python_events = list(env.events)
-    assert route.calls == []
-
-    monkeypatch.setattr(server, "DRAFT_WRITES_VIA_NEXT", True)
-    env.uuids.n = 0
-    env.db.written.clear()
-    env.events.clear()
-    if RECORD:
-        try:
-            await _run(case)
-        finally:
-            FIXTURE_PATH.write_text(json.dumps(FIXTURE, indent=2, ensure_ascii=False) + "\n")
-        pytest.skip("recorded the request")
-    on = await _run(case)
-
-    # Nothing is written or counted by the agent once Next writes.
-    assert env.db.written == []
-    assert env.events == []
-    # The route is called once per tool call, or not at all when the tool
-    # refused the input itself.
-    assert len(route.calls) <= 1
-
-    off_n, on_n = _normalized(off), _normalized(on)
-    keys = tuple(k for bug in case.get("differences", []) for k in EXPECTED_DIFFERENCES[bug])
-    if keys:
-        # The fix shows, and nothing else moves.
-        assert off_n != on_n
-        assert _without(off_n, keys) == _without(on_n, keys)
-    else:
-        assert off_n == on_n
-
-    expected = case.get("expected") or {}
-    ts_writes = [_ts_doc(d, case) for d in expected.get("writes", [])]
-    assert ts_writes == [_python_doc(d, case) for d in python_writes]
-    # And one `post_created` per draft, from the TS now, with the same properties.
-    python_created = [
-        {k: v for k, v in e["properties"].items() if k != "post_id"}
-        for e in python_events
-        if e["event"] == "post_created"
-    ]
-    assert expected.get("postCreated", []) == python_created
-    assert all(set(e["set_once_properties"]) == {"first_post_at"} for e in python_events)
-
-
 def test_every_case_was_recorded():
     missing = [c["name"] for c in FIXTURE["cases"] if "expected" not in c]
     assert missing == []
     # Some cases never reach the route: the tool refused their input first.
     assert sum(1 for c in FIXTURE["cases"] if c.get("request")) >= 40
-
-
-def test_differences_name_known_bugs():
-    for case in FIXTURE["cases"]:
-        assert set(case.get("differences", [])) <= set(EXPECTED_DIFFERENCES)
-    assert {b for c in FIXTURE["cases"] for b in c.get("differences", [])} == set(EXPECTED_DIFFERENCES)
-
-
-def test_the_switch_is_on():
-    assert server.DRAFT_WRITES_VIA_NEXT is True
 
 
 # ---------------------------------------------------------------------------
@@ -356,7 +290,6 @@ def test_the_switch_is_on():
 
 @pytest.fixture
 def switched_on(env, monkeypatch):
-    monkeypatch.setattr(server, "DRAFT_WRITES_VIA_NEXT", True)
     return env
 
 

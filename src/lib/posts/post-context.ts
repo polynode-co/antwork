@@ -14,7 +14,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 
 /**
  * MCP `get_post_context`: the drafting bundle, in one call, behind the internal
- * `post-context` route (`CONTEXT_VIA_NEXT`).
+ * `post-context` route.
  *
  * Before, the agent read the workspace, the accounts, the daily-cap count and
  * the plan in Python and then made one Next.js round trip each for the recent

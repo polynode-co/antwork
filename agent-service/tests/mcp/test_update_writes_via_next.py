@@ -210,8 +210,6 @@ def env(monkeypatch):
         return copy.deepcopy(STORE["health"].get(account_id, []))
 
     monkeypatch.setattr(server, "_check_account_health", _health)
-    monkeypatch.setattr(nextjs_client, "list_pinterest_boards", _boards)
-    monkeypatch.setattr(nextjs_client, "create_pinterest_board", _create_board)
 
     # The old schedule-post / unschedule-post routes, as the switch-off path
     # called them. A refusal the route recorded for this case is what they said.
@@ -242,7 +240,6 @@ def env(monkeypatch):
         return {"success": True}
 
     monkeypatch.setattr(nextjs_client, "schedule_post", _schedule)
-    monkeypatch.setattr(nextjs_client, "unschedule_post", _unschedule)
     context.set_user_context(ACTOR, ["read", "write", "publish"])
     return state
 
@@ -281,61 +278,10 @@ async def _run(case):
     return await server.update_post_tool(**copy.deepcopy(case["args"]))
 
 
-@pytest.mark.parametrize("name", sorted(CASES))
-async def test_results_are_unchanged_by_the_switch(name, env, route, monkeypatch):
-    case = CASES[name]
-    env.case = case
-    post_id = case["args"]["post_id"]
-
-    monkeypatch.setattr(server, "UPDATE_WRITES_VIA_NEXT", False)
-    off = await _run(case)
-    off_post = _comparable(env.db.posts[post_id])
-    assert route.calls == []
-
-    env.db.__init__()
-    monkeypatch.setattr(server, "UPDATE_WRITES_VIA_NEXT", True)
-    if RECORD:
-        try:
-            await _run(case)
-        finally:
-            FIXTURE_PATH.write_text(json.dumps(FIXTURE, indent=2, ensure_ascii=False) + "\n")
-        pytest.skip("recorded the request")
-    env.old_calls.clear()
-    on = await _run(case)
-    on_post = _comparable(env.db.posts[post_id])
-
-    # One call to the route, or none when the tool refused the input itself;
-    # never the old schedule / unschedule routes.
-    assert len(route.calls) == (1 if case.get("request") else 0)
-    assert env.old_calls == []
-
-    if "published_rule" in case.get("differences", []):
-        assert off["success"] is True
-        assert on == {
-            "error": "post_already_published",
-            "message": server._published_post_refusal({"status": "published"}, post_id)["message"],
-            "postId": post_id,
-        }
-        assert on_post == _comparable(STORE["posts"][post_id])
-        return
-
-    assert on == off
-    assert on_post == off_post
-
-
 def test_every_case_was_recorded():
     assert [c["name"] for c in FIXTURE["cases"] if c.get("request") and "expected" not in c] == []
     # Some cases never reach the route: the tool refused their input first.
     assert sum(1 for c in FIXTURE["cases"] if c.get("request")) >= 35
-
-
-def test_differences_name_known_rules():
-    named = {d for c in FIXTURE["cases"] for d in c.get("differences", [])}
-    assert named == EXPECTED_DIFFERENCES
-
-
-def test_the_switch_is_on():
-    assert server.UPDATE_WRITES_VIA_NEXT is True
 
 
 # ---------------------------------------------------------------------------
@@ -345,7 +291,6 @@ def test_the_switch_is_on():
 
 @pytest.fixture
 def switched_on(env, monkeypatch):
-    monkeypatch.setattr(server, "UPDATE_WRITES_VIA_NEXT", True)
     return env
 
 

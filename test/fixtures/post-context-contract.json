@@ -1913,6 +1913,7 @@
             "windowHours": 24,
             "tier": "free",
             "publishedLast24h": 2,
+            "scheduledNext24h": 0,
             "remaining": 23
           }
         },
@@ -2486,6 +2487,7 @@
             "windowHours": 24,
             "tier": "free",
             "publishedLast24h": 40,
+            "scheduledNext24h": 0,
             "remaining": 0
           }
         },
@@ -2985,6 +2987,7 @@
             "windowHours": 24,
             "tier": "free",
             "publishedLast24h": 0,
+            "scheduledNext24h": 0,
             "remaining": 15
           }
         },
@@ -3207,6 +3210,7 @@
             "windowHours": 24,
             "tier": "free",
             "publishedLast24h": 0,
+            "scheduledNext24h": 0,
             "remaining": 15
           }
         },
@@ -3301,6 +3305,7 @@
             "windowHours": 24,
             "tier": "free",
             "publishedLast24h": 0,
+            "scheduledNext24h": 0,
             "remaining": 15
           }
         },
@@ -3406,6 +3411,7 @@
             "windowHours": 24,
             "tier": "free",
             "publishedLast24h": 0,
+            "scheduledNext24h": 0,
             "remaining": 25
           }
         },
@@ -3506,6 +3512,7 @@
             "windowHours": 24,
             "tier": "free",
             "publishedLast24h": 0,
+            "scheduledNext24h": 0,
             "remaining": 50
           }
         },
@@ -3593,6 +3600,7 @@
             "windowHours": 24,
             "tier": "free",
             "publishedLast24h": 0,
+            "scheduledNext24h": 0,
             "remaining": 50
           }
         },
@@ -4107,6 +4115,7 @@
               "windowHours": 24,
               "tier": "free",
               "publishedLast24h": 2,
+              "scheduledNext24h": 0,
               "remaining": 23
             },
             "recentPosts": [
@@ -4317,6 +4326,7 @@
               "windowHours": 24,
               "tier": "free",
               "publishedLast24h": 0,
+              "scheduledNext24h": 0,
               "remaining": 15
             },
             "recentPosts": [],
@@ -4507,6 +4517,7 @@
               "windowHours": 24,
               "tier": "free",
               "publishedLast24h": 0,
+              "scheduledNext24h": 0,
               "remaining": 15
             },
             "recentPosts": [
@@ -4877,6 +4888,7 @@
               "windowHours": 24,
               "tier": "free",
               "publishedLast24h": 0,
+              "scheduledNext24h": 0,
               "remaining": 10
             },
             "recentPosts": [
@@ -4947,6 +4959,7 @@
               "windowHours": 24,
               "tier": "free",
               "publishedLast24h": 0,
+              "scheduledNext24h": 0,
               "remaining": 25
             },
             "recentPosts": [
@@ -5020,6 +5033,7 @@
               "windowHours": 24,
               "tier": "free",
               "publishedLast24h": 0,
+              "scheduledNext24h": 0,
               "remaining": 15
             },
             "recentPosts": [],

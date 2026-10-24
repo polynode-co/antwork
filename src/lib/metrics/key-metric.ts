@@ -4,7 +4,7 @@ import type { PerformanceRow } from './performance'
 /**
  * What "performed" means on each network, best signal first.
  *
- * A mirror of `RANKING` in `agent-service/app/mcp/drafting_performance.py`,
+ * A mirror of `RANKING` in `src/lib/posts/post-context.ts` (MCP's drafting context),
  * which is what `get_post_context` ranks an account's posts by before a draft.
  * The analytics page judges each account by the same metric so the page and
  * the agent agree about which post worked; `key-metric.test.ts` pins the two

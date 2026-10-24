@@ -12,7 +12,7 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  * POST /api/internal/workspace/[workspaceId]/post-context
  *
  * Called by the agent service (OIDC auth) for MCP `get_post_context` once
- * `CONTEXT_VIA_NEXT` is on: `postContext` in `src/lib/posts/post-context.ts`,
+ *: `postContext` in `src/lib/posts/post-context.ts`,
  * every read of the drafting bundle in one call.
  *
  * Body: { actorId, platform?, accountId?, accountIds? }

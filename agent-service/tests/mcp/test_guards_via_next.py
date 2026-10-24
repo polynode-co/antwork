@@ -190,62 +190,10 @@ def _without(value, keys):
     return value
 
 
-@pytest.mark.parametrize("name", sorted(CASES))
-async def test_results_are_unchanged_by_the_switch(name, env, monkeypatch):
-    case = CASES[name]
-    monkeypatch.setattr(server, "GUARDS_VIA_NEXT", False)
-    off = await _run(case)
-    monkeypatch.setattr(server, "GUARDS_VIA_NEXT", True)
-    on = await _run(case)
-
-    differences = set(case.get("differences", []))
-    if "bug2" in differences:
-        assert off["error"] == "text_required"
-        assert "error" not in on and on["platforms"]["x"]["status"] == "success"
-    elif "bug3" in differences:
-        assert off["error"] == on["error"] == "video_too_long"
-        assert "2:30" in off["message"] and "2:31" in on["message"]
-        assert _without(off, ("message",)) == _without(on, ("message",))
-    elif "health_first" in differences:
-        assert off["error"] == "over_character_limit"
-        assert on["error"] == "account_needs_reconnect"
-        assert on["stamped"] is True
-    else:
-        assert on == off
-
-
 def test_the_routes_answer_every_case():
     assert set(ANSWERS) == {"publish-post", "schedule-post", "retry-post"}
     named = {d for c in FIXTURE["cases"] for d in c.get("differences", [])}
     assert named == EXPECTED_DIFFERENCES
-
-
-def test_the_switch_is_on():
-    assert server.GUARDS_VIA_NEXT is True
-
-
-async def test_with_the_switch_on_the_post_checks_do_not_run_here(env, monkeypatch):
-    monkeypatch.setattr(server, "GUARDS_VIA_NEXT", True)
-
-    def _boom(*_a, **_k):
-        raise AssertionError("the post checks ran in the agent")
-
-    monkeypatch.setattr(server, "_publish_blockers", _boom)
-    monkeypatch.setattr(server, "_char_limit_info", _boom)
-    result = await server.publish_post(post_id="over_x")
-    assert result["error"] == "over_character_limit"
-    assert env.calls == [("publish-post", "over_x")]
-
-
-async def test_update_posts_old_path_still_checks_before_its_write(monkeypatch):
-    # `update_post` with UPDATE_WRITES_VIA_NEXT off writes the edit before it
-    # schedules, so it keeps the full check whatever this switch says.
-    monkeypatch.setattr(server, "GUARDS_VIA_NEXT", True)
-    monkeypatch.setattr(server, "_check_account_health", _async([]))
-    post = {"id": "p", "workspaceId": WID, "platform": "x", "accountId": "acc_x", "text": "a" * 300}
-    refusal = await server._campaign_dispatch_guards(post, WID, verb="schedule", full=True)
-    assert refusal["error"] == "over_character_limit"
-    assert await server._campaign_dispatch_guards(post, WID, verb="schedule") is None
 
 
 def test_guard_codes_are_expected():

@@ -138,7 +138,6 @@ def env(monkeypatch):
 
 
 async def _run(monkeypatch, case, *, via_next: bool, answer=None):
-    monkeypatch.setattr(server, "POST_READS_VIA_NEXT", via_next)
 
     async def resolve(_w):
         return case["workspaceId"]
@@ -155,17 +154,8 @@ async def _run(monkeypatch, case, *, via_next: bool, answer=None):
             raise answer
         return copy.deepcopy(answer)
 
-    def post_metrics(_wid, _post_id):
-        # Already a Next.js read before this switch: answered with what the
-        # route builds into `metricCells`, or the failure the old route gave.
-        cells = ((case.get("route") or {}).get("body") or {}).get("metricCells")
-        if not cells:
-            raise nextjs_client.InternalServerError("Post is not bound to a platform", 400)
-        return copy.deepcopy(cells)
-
     monkeypatch.setattr(nextjs_client, "list_posts", route)
     monkeypatch.setattr(nextjs_client, "read_post", route)
-    monkeypatch.setattr(nextjs_client, "post_metrics", post_metrics)
     tool = server.list_posts if case["kind"] == "list" else server.get_post
     return await tool(**case["args"]), calls
 
@@ -178,17 +168,10 @@ def _route_answer(case):
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-async def test_same_result_with_the_switch_on_and_off(env, monkeypatch, case):
+async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
     assert "route" in case, "run POST_READS_CONTRACT_WRITE=1 jest test/unit/internal-post-reads.test.ts"
-    off, calls = await _run(monkeypatch, case, via_next=False)
-    assert calls == [], "the switch is off: the read routes must not be asked"
-    if RECORD:
-        case["expected"] = off
-        return
-    assert off == case["expected"], "the Python no longer answers what the fixture recorded"
-
     on, calls = await _run(monkeypatch, case, via_next=True, answer=_route_answer(case))
-    assert on == off
+    assert on == case["expected"], "the tool no longer answers what the fixture recorded"
     assert calls == [{"wid": case["workspaceId"], "actor": ACTOR, **case["request"]}]
 
 
@@ -214,9 +197,6 @@ async def test_get_post_without_a_workspace_is_not_found(env, monkeypatch):
     assert out == {"error": "Post not found."}
     assert calls == []
 
-
-def test_the_switch_is_on():
-    assert server.POST_READS_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_read_routes(monkeypatch):

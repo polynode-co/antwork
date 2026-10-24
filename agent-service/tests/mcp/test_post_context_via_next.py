@@ -27,7 +27,7 @@ import pytest
 
 from app.firestore import posts as firestore_posts
 from app.firestore import social_accounts, workspace
-from app.mcp import context, drafting_performance, nextjs_client, post_cache, server
+from app.mcp import context, nextjs_client, server
 
 FIXTURE_PATH = Path(__file__).resolve().parents[3] / "test/fixtures/post-context-contract.json"
 FIXTURE = json.loads(FIXTURE_PATH.read_text())
@@ -100,40 +100,6 @@ def env(monkeypatch):
     for module in (workspace, social_accounts, firestore_posts):
         monkeypatch.setattr(module, "get_db", lambda: db)
     monkeypatch.setattr("app.firestore.client.get_db", lambda: db)
-    workspace._cache.clear()
-    drafting_performance._report_cache.clear()
-    post_cache._cache.clear()
-
-    def fetch_posts(_wid, account_id, _platform, max_posts=5):
-        posts = EXT["platformPosts"].get(account_id)
-        if posts is None or posts == "fail":
-            raise nextjs_client.InternalServerError("platform down", 500)
-        return copy.deepcopy(posts[:max_posts])
-
-    def best_times(_wid, account_ids):
-        empty = {"platform": "x", "timezone": "UTC", "basedOnPosts": 0, "basis": "common", "hours": [], "days": [], "top": []}
-        return {"bestTimes": {a: copy.deepcopy(EXT["bestTimes"].get(a, empty)) for a in account_ids[:10]}}
-
-    def boards(_wid, account_id):
-        listed = EXT["boards"].get(account_id)
-        if not isinstance(listed, list):
-            raise nextjs_client.InternalRefusal({
-                "error": "pinterest_boards_unavailable",
-                "message": "Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.",
-                "reconnect": True,
-            })
-        return {"boards": copy.deepcopy(listed)}
-
-    monkeypatch.setattr(nextjs_client, "fetch_posts", fetch_posts)
-    monkeypatch.setattr(nextjs_client, "get_performance", lambda *a, **k: copy.deepcopy(EXT["report"]))
-    monkeypatch.setattr(nextjs_client, "best_times", best_times)
-    monkeypatch.setattr(nextjs_client, "list_pinterest_boards", boards)
-    monkeypatch.setattr(server, "_published_last_24h", lambda acc: EXT["counts"].get(acc, 0))
-    monkeypatch.setattr(
-        server, "get_follower_summaries",
-        lambda ids: {i: copy.deepcopy(EXT["followers"][i]) for i in ids if i in EXT["followers"]},
-    )
-
     async def stamp(payload, _wid, **_kwargs):
         return payload
 
@@ -146,7 +112,6 @@ def env(monkeypatch):
 
 
 async def _run(monkeypatch, case, *, via_next: bool, answer=None):
-    monkeypatch.setattr(server, "CONTEXT_VIA_NEXT", via_next)
     context.set_user_context(case["userId"], ["read"])
 
     async def resolve(_w=None):
@@ -166,33 +131,13 @@ async def _run(monkeypatch, case, *, via_next: bool, answer=None):
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-async def test_same_result_with_the_switch_on_and_off(env, monkeypatch, case):
+async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
     assert "route" in case, "run POST_CONTEXT_CONTRACT_WRITE=1 jest test/unit/internal-post-context.test.ts"
-    off, calls = await _run(monkeypatch, case, via_next=False)
-    assert calls == []
-    if RECORD:
-        case["expected"] = off
-        return
-    assert off == case["expected"], "the Python no longer answers what the fixture recorded"
     on, calls = await _run(monkeypatch, case, via_next=True, answer=case["route"]["body"])
-    # 2026-10-23: the route's dailyPostCap also counts posts scheduled in the
-    # next 24h (`scheduledNext24h`, `dailyCapForTier`), as the web and the API
-    # do. The old Python path never had it; the fixtures schedule nothing, so
-    # `remaining` agrees. PR 5 deletes this comparison with the old path.
-    assert _without_scheduled(on) == off
+    if RECORD:
+        case["expected"] = on
+    assert on == case["expected"], "the tool no longer answers what the fixture recorded"
     assert calls == [{"wid": case["workspaceId"], "actor": case["userId"], **case["request"]}]
-
-
-def _without_scheduled(value):
-    if isinstance(value, dict):
-        return {
-            k: _without_scheduled(v)
-            for k, v in value.items()
-            if not (k == "scheduledNext24h" and "publishedLast24h" in value)
-        }
-    if isinstance(value, list):
-        return [_without_scheduled(v) for v in value]
-    return value
 
 
 def test_fixture_written():
@@ -214,9 +159,6 @@ async def test_on_a_route_failure_reads_as_a_failure(env, monkeypatch):
         out, _ = await _run(monkeypatch, case, via_next=True, answer=failure)
         assert out == {"error": "Failed to load the drafting context."}
 
-
-def test_the_switch_is_on():
-    assert server.CONTEXT_VIA_NEXT is True
 
 
 def test_the_client_posts_to_the_context_route(monkeypatch):

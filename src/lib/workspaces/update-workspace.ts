@@ -13,7 +13,7 @@ import { pyGet } from '@/lib/mcp/python-format';
  *   in-place rename, the create modal's logo step). The browser no longer
  *   writes the workspace document; firestore.rules deny it.
  * - MCP `update_workspace`: the internal `update-workspace` route
- *   (`WORKSPACE_WRITES_VIA_NEXT`).
+ *.
  * - API: `PATCH /api/v1/workspaces/{id}`.
  *
  * Every write bumps `brandVersion` and stamps `updatedAt`: host-memory caches
