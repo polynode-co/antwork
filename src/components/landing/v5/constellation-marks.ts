@@ -33,10 +33,23 @@ export function networkHref(platform: string): string {
 }
 
 /**
- * The agents on the ring: the landing's set, which is the install grid
- * (`hideFromInstallGrid` clients stay off), in the landing's order.
+ * The agents the landing names, in order: its "works with" strip and every
+ * orbit ring read this one list. `hub` is the client whose /automate page the
+ * mark links to, when that is not its own. Antigravity has its own hub, so it
+ * needs no `hub`.
+ *
+ * on 2026-06-18), linking to the Gemini CLI page that now leads with it.
  */
-const ORBIT_CLIENTS: McpClientId[] = ['claude-desktop', 'claude-code', 'chatgpt', 'codex', 'cursor', 'gemini-cli', 'openclaw', 'vscode']
+const ORBIT_CLIENTS: { id: McpClientId; hub?: McpClientId }[] = [
+  { id: 'claude-desktop' },
+  { id: 'claude-code' },
+  { id: 'chatgpt' },
+  { id: 'codex' },
+  { id: 'grok' },
+  { id: 'antigravity', hub: 'gemini-cli' },
+  { id: 'openclaw' },
+  { id: 'vscode' },
+]
 
 const pick = (l: L, locale: string) => (locale === 'es' ? l.es : l.en)
 
@@ -45,15 +58,15 @@ const pick = (l: L, locale: string) => (locale === 'es' ? l.es : l.en)
  * to that agent × network page where one exists.
  */
 export function orbitAgents(platform?: string): OrbitMarkData[] {
-  return ORBIT_CLIENTS.map((id) => {
+  return ORBIT_CLIENTS.map(({ id, hub: hubClient = id }) => {
     const meta = MCP_CLIENTS.find((c) => c.id === id)
     if (!meta) throw new Error(`constellation-marks: unknown MCP client "${id}"`)
-    const hub = `/automate/${automationSlug(id)}`
+    const hub = `/automate/${automationSlug(hubClient)}`
     return {
       key: id,
       name: meta.name,
       logo: meta.logo,
-      href: platform && hasAutomationLeafPage(id, platform) ? `${hub}/${platform}` : hub,
+      href: platform && hasAutomationLeafPage(hubClient, platform) ? `${hub}/${platform}` : hub,
     }
   })
 }

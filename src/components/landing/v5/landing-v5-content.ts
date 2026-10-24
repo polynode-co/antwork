@@ -405,8 +405,8 @@ export const LANDING_V5 = {
     {
       q: { en: 'Which agents does it work with?', es: '¿Con qué agentes funciona?' },
       a: {
-        en: 'Claude, ChatGPT, Claude Code, Cursor, VS Code, Windsurf, Gemini CLI and OpenClaw, plus any client that supports MCP. There is also a web app if you would rather write a post yourself.',
-        es: 'Claude, ChatGPT, Claude Code, Cursor, VS Code, Windsurf, Gemini CLI y OpenClaw, y cualquier cliente compatible con MCP. También hay una app web si prefieres escribir tú un post.',
+        en: 'Claude, ChatGPT, Claude Code, Codex, Grok, Antigravity, Gemini CLI, Cursor, VS Code and OpenClaw, plus any client that supports MCP. There is also a web app if you would rather write a post yourself.',
+        es: 'Claude, ChatGPT, Claude Code, Codex, Grok, Antigravity, Gemini CLI, Cursor, VS Code y OpenClaw, y cualquier cliente compatible con MCP. También hay una app web si prefieres escribir tú un post.',
       },
     },
     {
