@@ -185,6 +185,15 @@ describe('GET /api/socials/mastodon/callback', () => {
     expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ platform: 'mastodon' }))
   })
 
+  // The pre-publish token check and the health check refuse an account with
+  // no expiresAt; without it every publish said "needs to be reconnected".
+  it('saves a far-future expiresAt, since Mastodon tokens do not expire', async () => {
+    const state = await consentState()
+    await callback(callbackRequest({ code: 'good-code', state }))
+    const expiresAt = added[0].expiresAt as { toMillis: () => number }
+    expect(expiresAt?.toMillis()).toBeGreaterThan(Date.now() + 5 * 365 * 24 * 60 * 60 * 1000)
+  })
+
   it('refuses the form\'s state, which names no server', async () => {
     const res = await callback(callbackRequest({ code: 'good-code', state: formState() }))
     expect(res.headers.get('location')).toContain('error=invalid_state')

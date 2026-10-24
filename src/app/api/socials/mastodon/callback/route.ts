@@ -185,6 +185,15 @@ async function publicAvatar(profile: MastodonAccount): Promise<string | null> {
   }
 }
 
+/**
+ * Mastodon tokens do not expire. `expiresAt` is still required: the pre-publish
+ * token check (`token-validation-service`) and the health check refuse an
+ * account without one, so every publish failed with "needs to be reconnected"
+ * (live test, 2026-10-24). It gets a date nobody reaches; the health check
+ * judges a Mastodon account on `verify_credentials` alone. Same as Discord.
+ */
+const TOKEN_EXPIRY_PLACEHOLDER_MS = 10 * 365 * 24 * 60 * 60 * 1000;
+
 async function saveMastodonAccount(input: {
   userId: string;
   actorId: string;
@@ -212,6 +221,7 @@ async function saveMastodonAccount(input: {
     instanceUrl: origin,
     maxCharacters: input.maxCharacters,
     accessToken: input.accessToken,
+    expiresAt: Timestamp.fromMillis(Date.now() + TOKEN_EXPIRY_PLACEHOLDER_MS),
     isActive: true,
     connectedAt: new Date(),
     lastSyncAt: new Date(),

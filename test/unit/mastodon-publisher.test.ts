@@ -95,6 +95,14 @@ describe('publishToMastodon', () => {
     expect(headers['Idempotency-Key']).toBe('antwork-p1')
   })
 
+  // A shared `antwork-undefined` key made Mastodon answer every later post
+  // with the first one (live test, 2026-10-24).
+  it('sends no idempotency key for a post without an id', async () => {
+    const noId = { content: { text: 'No id' } } as unknown as ScheduledPost
+    await publishToMastodon(account, noId)
+    expect(sentStatus().headers['Idempotency-Key']).toBeUndefined()
+  })
+
   it('uploads images first and attaches their ids', async () => {
     files['ws/a.png'] = { buffer: Buffer.from('png'), contentType: 'image/png' }
     files['ws/b.jpg'] = { buffer: Buffer.from('jpg'), contentType: 'image/jpeg' }

@@ -156,7 +156,9 @@ export async function publishToMastodon(
     json: buildStatusBody({ text, mediaIds }),
     // A Cloud Tasks retry of the same post inside the hour gets the status the
     // first attempt made instead of a duplicate (Mastodon keeps the key 1h).
-    headers: { 'Idempotency-Key': `antwork-${post.id}` },
+    // Never without an id: a shared `antwork-undefined` made Mastodon return
+    // the first post for every later one (live test, 2026-10-24).
+    headers: post.id ? { 'Idempotency-Key': `antwork-${post.id}` } : undefined,
   });
 
   return {
