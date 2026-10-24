@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import logging
-import math
 from typing import Any
 
-from google.cloud.firestore_v1 import SERVER_TIMESTAMP
 from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
@@ -314,81 +312,6 @@ def get_media_types_by_url(workspace_id: str, urls: list[str]) -> dict[str, str]
             logger.warning("get_media_types_by_url failed for workspace %s", workspace_id)
             return found
     return found
-
-
-def _derive_media_type(url_hint: str | None, mime_type: str) -> str:
-    """Return 'document', 'video', or 'image' from URL extension or MIME type."""
-    lowered_url = (url_hint or "").lower().split("?")[0]
-    if lowered_url.endswith(".pdf") or mime_type == "application/pdf":
-        return "document"
-    if mime_type.startswith("video/") or lowered_url.endswith(
-        (".mp4", ".mov", ".webm", ".avi", ".m4v")
-    ):
-        return "video"
-    return "image"
-
-
-def _derive_media_name(url_hint: str | None, mime_type: str) -> str:
-    """Build a display name: source URL basename if available, else upload.{ext}."""
-    if url_hint:
-        basename = url_hint.split("/")[-1].split("?")[0]
-        if basename:
-            return basename
-    ext = mime_type.split("/")[-1] if "/" in mime_type else "bin"
-    return f"upload.{ext}"
-
-
-def register_media_record(
-    workspace_id: str,
-    url: str,
-    *,
-    mime_type: str,
-    url_hint: str | None = None,
-    duration_seconds: float | None = None,
-) -> tuple[str, str]:
-    """Write a workspace media doc and return (media_id, media_type).
-
-    `url` is the canonical fetch URL for the stored object — typically a
-    Firebase Storage download URL with token, as produced by
-    `upload_from_url` or `upload_bytes_to_storage`.
-
-    `url_hint` is the original source URL (image_url-style uploads). Used
-    only to derive a sensible `name` field from the basename. For base64
-    or signed-PUT uploads where there is no source URL, pass None and
-    `name` falls back to `upload.{ext}`.
-
-    Pass `duration_seconds` on video uploads to persist the clip's length as
-    `durationSeconds`, which is what lets the publish guards enforce a
-    platform's duration cap without downloading the file. Omit it — do NOT
-    pass 0 — when the length could not be measured: an absent field reads as
-    "unknown" everywhere downstream and never blocks a publish, while a 0
-    would read as a real measurement.
-
-    Type derivation prefers `url_hint` extension, then `mime_type`:
-      - .pdf or application/pdf      → "document"
-      - video/* or .mp4/.mov/.webm/… → "video"
-      - everything else              → "image"
-    """
-    media_type = _derive_media_type(url_hint, mime_type)
-    media_name = _derive_media_name(url_hint, mime_type)
-
-    doc_payload: dict[str, Any] = {
-        "workspaceId": workspace_id,
-        "url": url,
-        "name": media_name,
-        "type": media_type,
-        "uploadedAt": SERVER_TIMESTAMP,
-    }
-    if (
-        media_type == "video"
-        and duration_seconds is not None
-        and math.isfinite(duration_seconds)
-        and duration_seconds > 0
-    ):
-        doc_payload["durationSeconds"] = float(duration_seconds)
-
-    _, doc_ref = get_db().collection("media").add(doc_payload)
-    return doc_ref.id, media_type
 
 
 _CORE_METRIC_FIELDS = ("likes", "comments", "shares", "impressions")

@@ -26,7 +26,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from app.firestore import posts as firestore_posts
 from app.mcp import context, nextjs_client, server
 from app.storage.firebase_storage import UrlUploadFailure
 
@@ -53,13 +52,13 @@ def env(monkeypatch):
     async def no_probe(url, mime):
         return None
 
-    def register(wid, url, *, mime_type, url_hint=None, duration_seconds=None):
-        calls["registered"].append((wid, url, mime_type, url_hint))
-        return "m1", firestore_posts._derive_media_type(url_hint, mime_type)
+    def register(wid, **kw):
+        calls["registered"].append((wid, kw["url"], kw["mime_type"], kw.get("url_hint")))
+        return {"mediaId": "m1", "type": "image"}
 
     monkeypatch.setattr(server, "_resolve_wid", wid)
     monkeypatch.setattr(server, "get_post_by_id", POSTS.get)
-    monkeypatch.setattr(server, "register_media_record", register)
+    monkeypatch.setattr(nextjs_client, "register_media", register)
 
     def attach(wid, post_ids, media_urls, *, mode, actor_id):
         calls["appended"].extend((pid, actor_id) for pid in post_ids)

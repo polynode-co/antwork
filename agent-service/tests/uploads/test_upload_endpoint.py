@@ -75,17 +75,17 @@ class _Spent:
 
 
 @pytest.fixture
-def env(monkeypatch, ticket_db):
+def env(monkeypatch, ticket_db, write_ticket):
     FakeUpload.instances = []
     appended: list[tuple[str, str, str]] = []
     registered: list[dict] = []
 
-    def register(wid, url, **kw):
-        registered.append({"wid": wid, "url": url, **kw})
-        return "media-1", "video" if kw["mime_type"].startswith("video/") else "image"
+    def register(wid, **kw):
+        registered.append({"wid": wid, **kw})
+        return {"mediaId": "media-1", "type": "video" if kw["mime_type"].startswith("video/") else "image"}
 
     monkeypatch.setattr(upload_router, "StreamingMediaUpload", FakeUpload)
-    monkeypatch.setattr(upload_router, "register_media_record", register)
+    monkeypatch.setattr(upload_router.nextjs_client, "register_media", register)
     monkeypatch.setattr(server, "get_post_by_id", POSTS.get)
     def append(pid, urls, by):
         (url,) = urls  # one upload is one file
@@ -110,11 +110,16 @@ def env(monkeypatch, ticket_db):
 
     monkeypatch.setattr(server, "_measure_video_duration", no_probe)
     upload_router.upload_limiter._hits.clear()
+    _WRITE[0] = write_ticket
     return {"appended": appended, "registered": registered, "spent": _Spent(ticket_db)}
 
 
+# The `write_ticket` fixture of the running test, for `_url`.
+_WRITE: list = [None]
+
+
 def _url(post_ids=("p1", "p2"), ttl=600) -> str:
-    return f"/uploads/{tickets.mint_upload_ticket(UID, WID, list(post_ids), ttl_seconds=ttl)}"
+    return f"/uploads/{_WRITE[0](UID, WID, list(post_ids), ttl_seconds=ttl)}"
 
 
 def _put(path, body, **kw):

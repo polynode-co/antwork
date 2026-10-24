@@ -130,7 +130,7 @@ async def _upload_with(failure: UrlUploadFailure) -> dict:
         patch.object(server, "get_user_id", return_value="user-1"),
         patch.object(server.url_fetch_limiter, "retry_after", return_value=0),
         patch.object(server, "fetch_and_upload_from_url", return_value=failure),
-        patch.object(server, "register_media_record", side_effect=AssertionError("must not register")),
+        patch.object(server.nextjs_client, "register_media", side_effect=AssertionError("must not register")),
     ):
         return await server.add_media(url="https://chatgpt.com/c/abc")
 

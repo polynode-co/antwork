@@ -1,6 +1,8 @@
 /**
  * One-time upload addresses for the agent's `PUT /uploads/{ticket}`, minted
- * from Next.js for `POST /api/v1/media` `{upload}`.
+ * from Next.js for `POST /api/v1/media` `{upload}` and, through the internal
+ * `upload-ticket` route, for MCP `add_media(upload=...)`: the only writer of
+ * `upload_tickets` since 2026-10-24.
  *
  * The agent already has the endpoint that takes a file of any size in one
  * request, streams it to storage, adds it to the library and attaches it
@@ -9,8 +11,8 @@
  * bytes to the agent, and large videos never pass through Next (Cloud Run's
  * 32 MiB HTTP/1 body cap).
  *
- * The document is exactly what `agent-service/app/uploads/tickets.py` writes
- * and `_parse` reads, field for field; `test/fixtures/upload-ticket-contract.json`
+ * The document is exactly what `agent-service/app/uploads/tickets.py` used to
+ * write and `_parse` reads, field for field; `test/fixtures/upload-ticket-contract.json`
  * pins it from both sides (`upload-ticket.test.ts`, `test_upload_ticket_from_next.py`):
  *
  * - id: 32 random bytes, URL-safe base64 without padding (43 characters),

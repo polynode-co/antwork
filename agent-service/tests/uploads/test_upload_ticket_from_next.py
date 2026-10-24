@@ -72,6 +72,5 @@ def test_it_is_spent_once(next_ticket):
         tickets.get_upload_ticket(next_ticket, now=_ts(FIXTURE["now"]))
 
 
-def test_it_has_exactly_the_fields_the_agent_writes(ticket_db):
-    agent_id = tickets.mint_upload_ticket("u1", "ws1", ["p1"])
-    assert set(ticket_db.docs[agent_id]) == set(FIXTURE["doc"])
+def test_the_agent_no_longer_writes_one():
+    assert not hasattr(tickets, "mint_upload_ticket")

@@ -340,7 +340,8 @@ export async function getMedia(mediaId: string): Promise<Record<string, unknown>
 
 // ---------------------------------------------------------------------------
 // A file stored by the server (a URL ingest, plan A6): its library type and
-// name, as the agent's `register_media_record` derives them.
+// name, as the agent's `register_media_record` derived them (gone: the
+// agent's own files are recorded through the internal media-register route).
 // ---------------------------------------------------------------------------
 
 /**

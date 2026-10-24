@@ -295,7 +295,7 @@ async def test_the_upload_ticket_attaches_through_the_route_as_its_user(switched
 
     monkeypatch.setattr(nextjs_client, "attach_media", _attach)
     monkeypatch.setattr(server, "_measure_video_duration", _async(None))
-    monkeypatch.setattr(router, "register_media_record", lambda *_a, **_k: ("m9", "image"))
+    monkeypatch.setattr(nextjs_client, "register_media", lambda *_a, **_k: {"mediaId": "m9", "type": "image"})
     ticket = SimpleNamespace(wid="ws1", uid="ticket-user", post_ids=("p_x", "p_tt"))
 
     response = await router._register_and_attach(ticket, "https://x/new.jpg", "image/jpeg", 10)
