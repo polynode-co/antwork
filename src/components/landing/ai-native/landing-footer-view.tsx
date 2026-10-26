@@ -114,7 +114,7 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
         { label: t('links.restApi'), href: '/developers' },
         { label: t('links.mcpServer'), href: '/docs/mcp' },
         { label: t('links.skills'), href: '/docs/skills' },
-        { label: t('links.troubleshooting'), href: '/docs/mcp/troubleshooting' },
+        { label: t('links.troubleshooting'), href: '/docs/troubleshooting' },
         {
           label: t('links.github'),
           href: 'https://github.com/polynode-co/antwork-skills',

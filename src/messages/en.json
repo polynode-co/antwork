@@ -5339,8 +5339,9 @@
     "quickLinks": {
       "label": "Quick links",
       "pricing": "Pricing",
-      "features": "Features",
-      "platforms": "Platforms",
+      "features": "AI agents",
+      "platforms": "Networks",
+      "troubleshooting": "Troubleshooting",
       "privacy": "Privacy",
       "terms": "Terms",
       "mcp": "MCP docs"
@@ -8338,7 +8339,7 @@
         "features": "Features",
         "platforms": "Platforms",
         "docs": "Docs",
-        "aiApps": "AI apps",
+        "aiApps": "AI agents",
         "networks": "Networks"
       },
       "signIn": "Sign in",
@@ -8354,8 +8355,8 @@
         "company": "Company",
         "developers": "Developers",
         "compare": "Compare",
-        "aiApps": "AI apps",
-        "agentsAutomation": "Agents & automation",
+        "aiApps": "AI agents",
+        "agentsAutomation": "Dev tools & automation",
         "networks": "Networks",
         "popularGuides": "Popular guides"
       },
@@ -8382,7 +8383,7 @@
         "socialMediaMcpServers": "Social media MCP",
         "bufferAlternatives": "Buffer alternatives",
         "troubleshooting": "Troubleshooting",
-        "allApps": "All AI apps",
+        "allApps": "All AI agents",
         "allNetworks": "All networks",
         "restApi": "REST API"
       },

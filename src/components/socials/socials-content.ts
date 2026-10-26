@@ -1823,7 +1823,7 @@ export const SOCIAL_COMMON = {
   seePricing: { en: 'See pricing', es: 'Ver precios' },
   faqTitle: { en: 'Scheduling on {platform}, answered', es: 'Programar en {platform}, respondido' },
   postFrom: { en: 'Post to {platform} from…', es: 'Publica en {platform} desde…' },
-  allApps: { en: 'All AI apps', es: 'Todas las apps de IA' },
+  allApps: { en: 'All AI agents', es: 'Todos los agentes de IA' },
   alsoWorksWith: { en: 'Also works with', es: 'También funciona con' },
   source: { en: 'Source', es: 'Fuente' },
   postTo: { en: 'Post to', es: 'Publicar en' },

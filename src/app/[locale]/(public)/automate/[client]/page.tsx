@@ -959,7 +959,7 @@ const LABELS = {
     faqLead: (c: string) => `Can ${c} post to social media?`,
     faqLeadAnswer: (c: string, list: string) =>
       `Yes, through Antwork. ${c} publishes to ${list} from the same place, each account connected once over that platform's own login. Drafting and publishing are separate steps, so nothing goes out until you say so.`,
-    otherEyebrow: 'Other AI apps',
+    otherEyebrow: 'Other AI agents',
     otherTitle: 'Use a different assistant?',
     installHow: (id: string, kind: InstallKind) =>
       isConnectorChatApp(id)
@@ -975,7 +975,7 @@ const LABELS = {
             : kind === 'deeplink'
               ? 'One click'
               : 'A config snippet',
-    linkIndex: 'All AI apps',
+    linkIndex: 'All AI agents',
     linkSocials: 'All platforms',
     linkWhatsApp: 'Post from WhatsApp',
     linkTelegram: 'Post from Telegram',
@@ -1180,7 +1180,7 @@ const LABELS = {
     faqLead: (c: string) => `¿Puede ${c} publicar en redes sociales?`,
     faqLeadAnswer: (c: string, list: string) =>
       `Sí, con Antwork. ${c} publica en ${list} desde el mismo sitio, con cada cuenta conectada una vez por el inicio de sesión de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.`,
-    otherEyebrow: 'Otras apps de IA',
+    otherEyebrow: 'Otros agentes de IA',
     otherTitle: '¿Usas otro asistente?',
     installHow: (id: string, kind: InstallKind) =>
       isConnectorChatApp(id)
@@ -1196,7 +1196,7 @@ const LABELS = {
             : kind === 'deeplink'
               ? 'Un clic'
               : 'Un fragmento de configuración',
-    linkIndex: 'Todas las apps de IA',
+    linkIndex: 'Todos los agentes de IA',
     linkSocials: 'Todas las plataformas',
     linkWhatsApp: 'Publica desde WhatsApp',
     linkTelegram: 'Publica desde Telegram',

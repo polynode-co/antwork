@@ -5339,8 +5339,9 @@
     "quickLinks": {
       "label": "Enlaces rápidos",
       "pricing": "Precios",
-      "features": "Funcionalidades",
-      "platforms": "Plataformas",
+      "features": "Agentes de IA",
+      "platforms": "Redes",
+      "troubleshooting": "Solución de problemas",
       "privacy": "Privacidad",
       "terms": "Términos",
       "mcp": "Documentación MCP"
@@ -8338,7 +8339,7 @@
         "features": "Funciones",
         "platforms": "Plataformas",
         "docs": "Documentación",
-        "aiApps": "Apps de IA",
+        "aiApps": "Agentes de IA",
         "networks": "Redes"
       },
       "signIn": "Iniciar sesión",
@@ -8354,8 +8355,8 @@
         "company": "Empresa",
         "developers": "Desarrolladores",
         "compare": "Comparar",
-        "aiApps": "Apps de IA",
-        "agentsAutomation": "Agentes y automatización",
+        "aiApps": "Agentes de IA",
+        "agentsAutomation": "Herramientas y automatización",
         "networks": "Redes",
         "popularGuides": "Guías populares"
       },
@@ -8382,7 +8383,7 @@
         "socialMediaMcpServers": "MCP para redes sociales",
         "bufferAlternatives": "Alternativas a Buffer",
         "troubleshooting": "Solución de problemas",
-        "allApps": "Todas las apps",
+        "allApps": "Todos los agentes de IA",
         "allNetworks": "Todas las redes",
         "restApi": "API REST"
       },

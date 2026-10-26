@@ -17,7 +17,7 @@ export interface AgentLink {
  * /automate cluster, which a crawl found reachable only through the sitewide
  * footer (the weakest kind of internal link). It replaced a bare underlined
  * link strip (2026-10-09) whose other rows only repeated the footer, so the
- * page now ends FAQ → this card → footer. "All AI apps" keeps the in-page link
+ * page now ends FAQ → this card → footer. "All AI agents" keeps the in-page link
  * up to /automate that automation-linking.test.ts asserts.
  *
  * With an `orbit` (the landing's constellation, 2026-10-21) the drawing takes
