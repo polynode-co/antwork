@@ -3253,6 +3253,19 @@
               }
             }
           },
+          "402": {
+            "description": "Refused. Codes: `workspace_limit`.",
+            "x-error-codes": [
+              "workspace_limit"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The key cannot do this. Codes: `account_under_review`, `insufficient_scope`, `subscription_inactive`.",
             "x-error-codes": [
