@@ -26,6 +26,9 @@ export const EVENTS = {
   // properties that make it worth counting. Email remains the ground truth for
   // "did a message arrive"; this event only answers "how many, and from where".
   CONTACT_MESSAGE_SENT: 'contact_message_sent',
+  // The Agency card on /pricing: a fake door that measures whether agencies
+  // want a plan before one is built. Its contact link carries `from=agency_card`.
+  AGENCY_PLAN_CLICKED: 'agency_plan_clicked',
 
   // Sign-in funnel. The one gate to the product had no instrumentation at all:
   // both failure handlers in login/page.tsx discarded the Firebase error into a
