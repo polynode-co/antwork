@@ -6,11 +6,10 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 
 ## Product
 
-- [AI Content Generation](https://antwork.io/features/ai-content): AI social media post generator — creates on-brand content for every platform
-- [Voice Profiles](https://antwork.io/features/voice-profiles): Learns how an account already writes, from its published posts, so drafts sound like it
-- [Scheduling](https://antwork.io/features/scheduling): Social media scheduler — content calendar and automated publishing
-- [Analytics](https://antwork.io/features/analytics): Engagement metrics per post and per platform
-- [Workspaces](https://antwork.io/features/workspaces): Separate brands or clients, each with its own accounts and voice
+- [How it works](https://antwork.io/#how-it-works): Your AI writes the post; Antwork saves it as a draft, then schedules or publishes it on the account you chose
+- [Drafting](https://antwork.io/#features): Before writing, your AI reads the target account's recent posts and how each performed, so drafts sound like that account. No stored voice profile
+- [Pricing](https://antwork.io/pricing): Per connected account. Workspaces, drafts and team members are unlimited and free
+- [MCP tool reference](https://antwork.io/docs/mcp/tools): Every tool, including the analytics ones (lifetime metrics per post, day-by-day engagement history)
 
 ## Connect an AI agent
 

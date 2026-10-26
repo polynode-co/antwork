@@ -44,8 +44,6 @@ export const INTL_SCOPES = {
   contact: ['contact'],
   dataDeletionRequest: ['dataDeletion.request'],
   dataDeletionStatus: ['toasts.common'],
-  featuresAiContent: [],
-  featuresScheduling: ['aiNative.calendarDemo'],
   pricing: ['aiNative.pricingPage'],
   login: ['aiNative.hero', 'login'],
   authReviewer: ['reviewerAccess'],
