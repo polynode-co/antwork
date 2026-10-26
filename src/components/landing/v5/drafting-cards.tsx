@@ -34,10 +34,10 @@ export type DraftingCopy = {
 export function DraftingCards({ copy }: { copy: DraftingCopy }) {
   return (
     <div className="grid gap-3.5 md:grid-cols-2">
-      <Card title={copy.routeTitle} body={copy.routeBody} link={copy.routeLink} href="/features/ai-content">
+      <Card title={copy.routeTitle} body={copy.routeBody} link={copy.routeLink} href="/docs/mcp">
         <Routing copy={copy} />
       </Card>
-      <Card title={copy.learnTitle} body={copy.learnBody} link={copy.learnLink} href="/features/analytics">
+      <Card title={copy.learnTitle} body={copy.learnBody} link={copy.learnLink} href="/docs/mcp/tools">
         <Learning copy={copy} />
       </Card>
     </div>

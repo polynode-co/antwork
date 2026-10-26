@@ -472,52 +472,42 @@ const nextConfig = {
         destination: '/:locale/automate/chatgpt',
         permanent: true,
       },
-      // Retired 2026-08-13. Connecting an AI is the setup step, not a feature.
-      // Media folded into drafting. The /features index is gone; the landing
-      // grid is the list.
-      {
-        source: '/features/connect-your-ai',
-        destination: '/automate',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/features/connect-your-ai',
-        destination: '/:locale/automate',
-        permanent: true,
-      },
-      {
-        source: '/features/media',
-        destination: '/features/ai-content',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/features/media',
-        destination: '/:locale/features/ai-content',
-        permanent: true,
-      },
-      {
-        source: '/features',
-        destination: '/#features',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/features',
-        destination: '/:locale/#features',
-        permanent: true,
-      },
-      // brand-dna removed 2026-08-13: the extraction pipeline it described no
-      // longer exists (app/tasks is empty, no MCP tool, no API route). Voice
-      // profiles is the honest destination for brand/tone queries.
-      {
-        source: '/features/brand-dna',
-        destination: '/features/voice-profiles',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/features/brand-dna',
-        destination: '/:locale/features/voice-profiles',
-        permanent: true,
-      },
+      // The /features cluster, every URL one hop from its destination. The en
+      // and es rules are spelled out instead of /:locale/...: next-intl strips
+      // /en with a second redirect, and /es/#x bounces through /es/ -> /es.
+      //
+      // Retired 2026-08-13: connect-your-ai (connecting an AI is the setup
+      // step, not a feature), media (folded into drafting) and the /features
+      // index (the landing grid is the list). brand-dna went the same day: the
+      // extraction pipeline it described no longer exists.
+      //
+      // The last five pages folded 2026-10-26. Each goes to the page that answers what it
+      // was about:
+      // - ai-content: Antwork does not write the posts, your AI does, which is
+      //   what /automate is about (its one query with search volume is "ai posting").
+      // - analytics: the metrics are MCP tools (get_performance,
+      //   get_engagement_history), listed in the catalogue.
+      // - scheduling: the landing's "how it works" is the draft-schedule loop.
+      // - voice-profiles: there is no stored profile; the landing's drafting
+      //   section shows voice read from each account's recent posts. brand-dna
+      //   used to point here and now goes there directly.
+      // - workspaces: unlimited workspaces, free members and per-account
+      //   billing are pricing facts.
+      ...[
+        ['/features', '/#features'],
+        ['/features/connect-your-ai', '/automate'],
+        ['/features/media', '/automate'],
+        ['/features/brand-dna', '/#features'],
+        ['/features/ai-content', '/automate'],
+        ['/features/analytics', '/docs/mcp/tools'],
+        ['/features/scheduling', '/#how-it-works'],
+        ['/features/voice-profiles', '/#features'],
+        ['/features/workspaces', '/pricing'],
+      ].flatMap(([from, to]) => [
+        { source: from, destination: to, permanent: true },
+        { source: `/en${from}`, destination: to, permanent: true },
+        { source: `/es${from}`, destination: to.startsWith('/#') ? `/es${to.slice(1)}` : `/es${to}`, permanent: true },
+      ]),
       // mcp-apps removed 2026-10-16 (#1843): Antwork renders no panels in the
       // chat any more. Tools answer in text and link into the web app, which
       // /docs/mcp describes.
