@@ -8620,6 +8620,7 @@
         "cli": "CLI",
         "platformSpecs": "Platform specs",
         "skills": "Agent skills",
+        "zapier": "Zapier",
         "automate": "Automate with AI",
         "github": "GitHub",
         "blog": "Blog",
@@ -9307,6 +9308,150 @@
       "sizes": "Image size guide"
     }
   },
+  "docsZapier": {
+    "meta": {
+      "title": "Antwork for Zapier: draft, schedule and publish social posts from a Zap | Antwork",
+      "description": "Connect Antwork to Zapier with an API key. Create drafts from any trigger, schedule or publish them to your social accounts, find a post, and start a Zap when a post goes live."
+    },
+    "header": {
+      "title": "Antwork for Zapier",
+      "subtitle": "Turn any Zapier trigger into an Antwork draft, then schedule or publish it to your connected social accounts. Every post starts as a draft, and nothing goes public unless your Zap has a step that sends it.",
+      "cta": "Add Antwork to your Zapier account",
+      "chips": {
+        "statusLabel": "Status",
+        "statusInvite": "Beta, invite only",
+        "statusPublic": "Available",
+        "authLabel": "Auth",
+        "authValue": "API key"
+      }
+    },
+    "overview": {
+      "title": "What it does",
+      "body": "Antwork drafts, schedules and publishes posts to the social accounts you connect to it. The Zapier integration brings that to any Zap: a new row in a sheet, a form answer, an RSS item or a product launch can become an Antwork draft, and a later step in the same Zap can schedule or publish it.",
+      "headers": {
+        "name": "Step",
+        "desc": "What it does"
+      },
+      "triggersTitle": "Trigger",
+      "actionsTitle": "Actions",
+      "searchTitle": "Search",
+      "steps": {
+        "newPublishedPost": "Starts a Zap when a post goes live on a social account through Antwork. Optional filters: workspace and social account. Needs `read`.",
+        "createDraftPost": "Saves a draft for one social account, with optional media URLs and a proposed time. Never publishes. Needs `write`, and `media` for media URLs.",
+        "schedulePost": "Schedules an existing post. It goes public on the social account at the time you set. Needs `publish`.",
+        "publishPost": "Publishes an existing post right away. Needs `publish`.",
+        "findPost": "Finds an Antwork post by its ID. Needs `read`."
+      }
+    },
+    "access": {
+      "title": "Get access",
+      "inviteBody": "The integration is in beta and available by invite for now. Open the invite link while signed in to Zapier, accept it, and Antwork appears among your apps when you build a Zap.",
+      "publicBody": "Search for Antwork when you add a step to a Zap, and pick it from Zapier's app list.",
+      "link": "Add Antwork to your Zapier account",
+      "accountNote": "You also need an Antwork account with at least one social account connected. Signing up is free.",
+      "signup": "Create an Antwork account"
+    },
+    "connect": {
+      "title": "Connect your account",
+      "intro": "Zapier signs in to Antwork with an API key. You create it once in Antwork and paste it into Zapier.",
+      "step1": "In Antwork, open your workspace, then **Settings > Developer > Manage API keys**.",
+      "step2": "Create a key and name it, for example `Zapier`. Copy it straight away: it starts with `ak_` and is shown only once, because Antwork stores only a hash of it.",
+      "step3": "In Zapier, add an Antwork step, choose to connect a new account, and paste the key into **API Key**. Zapier names the connection after your workspace.",
+      "scopesTitle": "Scopes each step needs",
+      "scopesBody": "A key carries scopes, and every scope includes `read`. Keys created in Settings carry all four today, so one key covers every Antwork step in Zapier.",
+      "scopeHeaders": {
+        "name": "Scope",
+        "desc": "Used by"
+      },
+      "scopes": {
+        "read": "Every step: the connection test, the workspace and account dropdowns, New Published Post and Find Post.",
+        "write": "Create Draft Post.",
+        "publish": "Schedule Post and Publish Post Now.",
+        "media": "Media URLs on Create Draft Post."
+      },
+      "callout": "A key belongs to you and reaches every workspace you own. To cut Zapier off, revoke the key in the same place you created it."
+    },
+    "behavior": {
+      "title": "How each step behaves",
+      "draftTitle": "Create Draft Post",
+      "draft1": "Always saves a draft. It never publishes, whatever the trigger sends.",
+      "draft2": "One social account per step. To post the same idea on several accounts, add one Create Draft Post step per account, each with text written for that platform. One body is never sent to several accounts.",
+      "draft3": "Media URLs are public links to images, videos or PDFs. Antwork downloads each one into your media library first, then attaches it to the draft. This needs the `media` scope.",
+      "draft4": "Proposed Time only stores a time on the draft. It does not schedule anything; add Schedule Post for that.",
+      "draft5": "The output carries the Post ID for the next step, a link to edit the draft in Antwork, and whether the text is over the character limit or the platform still needs media, so a Zapier filter can stop before sending.",
+      "scheduleTitle": "Schedule Post",
+      "schedule": "Takes a Post ID and a Publish At time, in the future and at most {days} days ahead. The post goes public on the social account at that time. You can unschedule it from Antwork.",
+      "publishTitle": "Publish Post Now (Goes Public)",
+      "publish": "Takes a Post ID and publishes it to the social account immediately. The post is public as soon as the step runs, and it cannot be undone from Zapier.",
+      "findTitle": "Find Post",
+      "find": "Looks a post up by its ID. When no post matches, the search returns no result rather than an error, so the Zap can branch on it.",
+      "triggerTitle": "New Published Post",
+      "trigger": "A polling trigger: Zapier checks Antwork for newly published posts on your Zapier plan's schedule, so a Zap starts some minutes after the post goes live rather than at the same second. Leave workspace and account empty to watch every one.",
+      "tiktokTitle": "TikTok posts",
+      "tiktok": "TikTok asks the account owner to choose each post's audience, interactions and disclosure, so those choices are yours, per post, and Zapier never makes them. Create Draft Post works for TikTok, but Schedule Post and Publish Post Now on a TikTok post fail with a link to the post in Antwork, where you pick the settings and send it.",
+      "repeatsTitle": "Repeated steps",
+      "repeats": "Every step that creates or sends something carries a key made from the Zap, the step and its input. If Zapier replays a step, Antwork returns the first answer instead of making a second draft or a second publish. In practice:",
+      "repeats1": "The same Zap sending identical input twice within 24 hours makes one post, not two.",
+      "repeats2": "Running Publish Post Now again on the same post within 24 hours returns the first result instead of trying again. To retry a failed post, retry it from Antwork."
+    },
+    "errors": {
+      "title": "Errors and fixes",
+      "intro": "When Antwork refuses a step, Zapier shows Antwork's message with a hint. The common ones:",
+      "headers": {
+        "name": "Error",
+        "desc": "What to do"
+      },
+      "rows": {
+        "insufficientScope": "The key lacks the scope this step needs. Create a key in Settings > Developer > Manage API keys and reconnect Antwork in Zapier.",
+        "unauthorized": "The key was revoked or is no longer valid. Zapier asks you to reconnect: create a new key and paste it into the connection.",
+        "rateLimited": "Too many requests in a short time. Zapier waits for the time Antwork asks for and retries on its own.",
+        "textTooLong": "The text is over the platform's character limit. Shorten it before publishing.",
+        "mediaRequired": "The platform needs media: {list}. Add a media URL to the draft.",
+        "tiktok": "Choose the TikTok settings on the post in Antwork, then publish or schedule it from there.",
+        "pinterest": "Pinterest pins need a board. Pick one on the post in Antwork.",
+        "tokenInvalid": "The social account needs reconnecting in Antwork, under Connections.",
+        "subscription": "Your Antwork subscription is inactive. Reactivate it under Billing.",
+        "inFlight": "The same request is still running. Zapier retries it shortly."
+      },
+      "limitsBody": "Character limits and media formats for every network are on the platform reference, and request rate limits on the REST API overview.",
+      "platformsLink": "Platform specifications",
+      "limitsLink": "REST API rate limits",
+      "imageOrVideo": "image or video",
+      "video": "video"
+    },
+    "faq": {
+      "title": "Questions",
+      "free": {
+        "q": "Is it free?",
+        "a": "The integration costs nothing extra. Antwork's first {count} connected social accounts are free, and each one after that is billed per account. Your Zaps also count against your own Zapier plan's limits, like any other app."
+      },
+      "approval": {
+        "q": "Does Zapier publish without my approval?",
+        "a": "No. Create Draft Post only saves a draft. A post goes out only if your Zap includes a Schedule Post or Publish Post Now step for it, so leaving those steps out means every post waits for you in Antwork."
+      },
+      "networks": {
+        "q": "Which social networks does it work with?",
+        "a": "Every network Antwork publishes to: {list}. TikTok posts can be drafted from Zapier; you pick their TikTok settings and send them from Antwork."
+      },
+      "several": {
+        "q": "Can one step post to several accounts?",
+        "a": "No. One Create Draft Post step is one account, so add a step for each account and write the text for that platform."
+      }
+    },
+    "help": {
+      "title": "Help and links",
+      "body": "Zapier's steps run on Antwork's public REST API, so the API reference describes every field and error in more detail.",
+      "api": "REST API reference",
+      "keys": "API keys and scopes",
+      "terms": "Terms of service",
+      "privacy": "Privacy policy",
+      "support": "Questions, or a Zap that does not behave as expected? Write to"
+    },
+    "crossLinks": {
+      "api": "REST API",
+      "platforms": "Platform specifications"
+    }
+  },
   "docsIndex": {
     "meta": {
       "title": "Antwork documentation",
@@ -9365,6 +9510,11 @@
         "name": "Agent skills",
         "lede": "An open-source Claude Code plugin that wraps the MCP tools in higher-level workflows: drafting, calendars, campaigns, audits.",
         "meta": "MIT · install in one command"
+      },
+      "zapier": {
+        "name": "Zapier",
+        "lede": "Create drafts from any Zapier trigger, then schedule or publish them, find a post, or start a Zap when one goes live.",
+        "meta": "Beta · API key"
       },
       "api": {
         "name": "Introduction",
