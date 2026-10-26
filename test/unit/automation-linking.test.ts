@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { networkHref } from '@/components/landing/v5/constellation-marks'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import { SOCIAL_SLUGS } from '@/lib/cross-links'
 import {
   AUTOMATION_LEAF_PAGES,
   AUTOMATION_MATRIX,
@@ -156,17 +157,7 @@ describe('/automate link graph', () => {
     })
 
     it('every socials route feeds the block from the matrix', () => {
-      const slugs = [
-        'linkedin',
-        'x',
-        'instagram',
-        'facebook',
-        'youtube',
-        'tiktok',
-        'threads',
-        'pinterest',
-      ]
-      for (const slug of slugs) {
+      for (const slug of SOCIAL_SLUGS) {
         const src = read(join(root, `src/app/[locale]/(public)/socials/${slug}/page.tsx`))
         expect(src).toContain(`automationClientsForPlatform('${slug}')`)
       }
@@ -233,7 +224,13 @@ describe('/automate link graph', () => {
     it('a platform with no pair gets no block', () => {
       // Every platform in the rules file now has a pair, so this guards the
       // render-nothing path with a platform Antwork does not post to at all.
-      expect(automationClientsForPlatform('mastodon')).toEqual([])
+      expect(automationClientsForPlatform('myspace')).toEqual([])
+    })
+
+    it('every platform Antwork posts to has a pair', () => {
+      for (const platform of Object.keys(PLATFORM_TEXT_LIMITS)) {
+        expect(automationClientsForPlatform(platform).length).toBeGreaterThan(0)
+      }
     })
   })
 

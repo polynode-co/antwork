@@ -214,13 +214,17 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             </li>
           ))}
         </ol>
-        <Link
-          href={'/docs/platforms#telegram' as never}
-          className="inline-flex items-center gap-1.5 font-sans text-[13.5px] font-semibold text-flame hover:text-ink transition-colors"
-        >
-          {t.linkChannelRules}
-          <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
-        </Link>
+        {/* The disambiguation, both ways: /socials/telegram links back here. */}
+        <p className="font-sans text-[14px] leading-[22px] text-ink-soft">
+          {t.channelHubLine}{' '}
+          <Link
+            href={'/socials/telegram' as never}
+            className="inline-flex items-center gap-1.5 font-semibold text-flame hover:text-ink transition-colors"
+          >
+            {t.channelHubLink}
+            <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
+          </Link>
+        </p>
       </Band>
 
       <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle}>
@@ -445,6 +449,8 @@ const LABELS = {
     linkSocials: 'Posting rules per network',
     linkDocs: 'MCP server docs',
     linkChannelRules: 'Telegram channel posting rules',
+    channelHubLine: 'This page is about running Antwork from a Telegram chat; posting to your Telegram channel has its own page, with the bot setup and the limits.',
+    channelHubLink: 'Telegram channel scheduler',
     channelEyebrow: 'Your channel',
     channelTitle: 'Publish to a Telegram channel',
     channelSub:
@@ -580,6 +586,8 @@ const LABELS = {
     linkSocials: 'Reglas de publicación por red',
     linkDocs: 'Documentación del servidor MCP',
     linkChannelRules: 'Reglas de publicación en canales de Telegram',
+    channelHubLine: 'Esta página trata de manejar Antwork desde un chat de Telegram; publicar en tu canal de Telegram tiene su propia página, con la configuración del bot y los límites.',
+    channelHubLink: 'Programador de canales de Telegram',
     channelEyebrow: 'Tu canal',
     channelTitle: 'Publica en un canal de Telegram',
     channelSub:

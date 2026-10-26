@@ -25,6 +25,10 @@ export const HUB_PLATFORMS: { slug: SocialSlug; name: string; brand: string; lin
   { slug: 'youtube', name: 'YouTube', brand: '#FF0000', line: { en: 'Videos and Shorts', es: 'Vídeos y Shorts' } },
   { slug: 'threads', name: 'Threads', brand: '#111111', line: { en: 'Text posts, on your schedule', es: 'Posts de texto, cuando tú digas' } },
   { slug: 'pinterest', name: 'Pinterest', brand: '#E60023', line: { en: 'Pins, straight to your boards', es: 'Pines, directos a tus tableros' } },
+  { slug: 'bluesky', name: 'Bluesky', brand: '#1185FE', line: { en: 'Short posts, counted as you see them', es: 'Posts cortos, contados como se ven' } },
+  { slug: 'mastodon', name: 'Mastodon', brand: '#6364FF', line: { en: 'Your account, on any server', es: 'Tu cuenta, en cualquier servidor' } },
+  { slug: 'discord', name: 'Discord', brand: '#5865F2', line: { en: 'Announcements to a channel', es: 'Anuncios en un canal' } },
+  { slug: 'telegram', name: 'Telegram', brand: '#26A5E4', line: { en: 'Posts to a channel you run', es: 'Posts en un canal que administras' } },
 ]
 
 /** The posts in the hero's week board. Examples, not data. */
@@ -58,16 +62,16 @@ export const HUB = {
   meta: {
     title: { en: 'Free Social Media Scheduler for ChatGPT & Claude | Antwork', es: 'Programador de redes sociales gratis para ChatGPT y Claude | Antwork' },
     description: {
-      en: 'Schedule posts to LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky and Telegram from ChatGPT or Claude. A draft per account, you approve each one. Free for {free} accounts.',
-      es: 'Programa posts en LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky y Telegram desde ChatGPT o Claude. Un borrador por cuenta y tú apruebas cada uno. Gratis para {free} cuentas.',
+      en: 'Schedule posts to {networks} networks, from LinkedIn and Instagram to Bluesky and Telegram, from ChatGPT or Claude. A draft per account, you approve each one. Free for {free} accounts.',
+      es: 'Programa posts en {networks} redes, de LinkedIn e Instagram a Bluesky y Telegram, desde ChatGPT o Claude. Un borrador por cuenta y tú apruebas cada uno. Gratis para {free} cuentas.',
     },
   },
   crumb: { en: 'Socials', es: 'Redes sociales' },
   pill: { en: 'Social media scheduler', es: 'Programador de redes sociales' },
   h1: { en: 'The free social media scheduler that works inside ChatGPT and Claude.', es: 'El programador de redes sociales gratis que funciona dentro de ChatGPT y Claude.' },
   lede: {
-    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky and Telegram go out on schedule.',
-    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky y Telegram salen a su hora.',
+    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord and Telegram go out on schedule.',
+    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord y Telegram salen a su hora.',
   },
   chatFrom: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
   chat: {
@@ -86,7 +90,7 @@ export const HUB = {
     },
   },
   problem: {
-    statement: { en: 'Nine apps, nine upload screens, and one of you.', es: 'Nueve apps, nueve pantallas de subida y una sola persona.' },
+    statement: { en: '{networks} apps, {networks} upload screens, and one of you.', es: '{networks} apps, {networks} pantallas de subida y una sola persona.' },
     lines: [
       { en: 'The same launch, rewritten by hand for every network.', es: 'El mismo lanzamiento, reescrito a mano para cada red.' },
       { en: 'Copying drafts out of ChatGPT, one tab at a time.', es: 'Copiar borradores de ChatGPT, pestaña a pestaña.' },
@@ -201,8 +205,8 @@ export const HUB = {
     {
       q: { en: 'Is there a free social media scheduler?', es: '¿Hay algún programador de redes sociales gratis?' },
       a: {
-        en: 'Antwork is free for {free} connected accounts on any of its nine platforms, with no monthly post cap and no card. Each extra account is ${price} a month. Most networks also have a free scheduler of their own, one platform at a time.',
-        es: 'Antwork es gratis para {free} cuentas conectadas en cualquiera de sus nueve plataformas, sin tope mensual de posts y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes. La mayoría de redes tienen además su propio programador gratis, de una en una.',
+        en: 'Antwork is free for {free} connected accounts on any of its {networks} platforms, with no monthly post cap and no card. Each extra account is ${price} a month. Most networks also have a free scheduler of their own, one platform at a time.',
+        es: 'Antwork es gratis para {free} cuentas conectadas en cualquiera de sus {networks} plataformas, sin tope mensual de posts y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes. La mayoría de redes tienen además su propio programador gratis, de una en una.',
       },
     },
     {
@@ -215,8 +219,8 @@ export const HUB = {
     {
       q: { en: 'Which networks can I schedule to?', es: '¿En qué redes puedo programar?' },
       a: {
-        en: 'LinkedIn (profiles and company Pages), Instagram, X, Facebook Pages, TikTok, YouTube, Threads and Pinterest. Each has its own page above with what you can schedule there.',
-        es: 'LinkedIn (perfiles y páginas de empresa), Instagram, X, páginas de Facebook, TikTok, YouTube, Threads y Pinterest. Cada una tiene su página arriba con lo que puedes programar.',
+        en: 'LinkedIn (profiles and company Pages), Instagram, X, Facebook Pages, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord channels and Telegram channels. Each has its own page above with what you can schedule there.',
+        es: 'LinkedIn (perfiles y páginas de empresa), Instagram, X, páginas de Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, canales de Discord y canales de Telegram. Cada una tiene su página arriba con lo que puedes programar.',
       },
     },
     {

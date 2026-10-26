@@ -44,8 +44,9 @@ describe('/automate/<client>/<platform> content', () => {
     // reject are ones outside it entirely: a client we do not document and a
     // platform we do not post to.
     expect(isAutomationPair('copilot', 'linkedin')).toBe(false)
-    expect(isAutomationPair('openclaw', 'mastodon')).toBe(false)
-    expect(isAutomationPair('copilot', 'mastodon')).toBe(false)
+    expect(isAutomationPair('openclaw', 'mastodon')).toBe(true)
+    expect(isAutomationPair('openclaw', 'myspace')).toBe(false)
+    expect(isAutomationPair('copilot', 'myspace')).toBe(false)
   })
 })
 

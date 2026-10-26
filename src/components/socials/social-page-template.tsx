@@ -7,7 +7,7 @@ import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import type { PlatformFacts } from '@/lib/automation-pages'
-import type { ToolLink } from '@/lib/cross-links'
+import type { PlatformTool, ToolLink } from '@/lib/cross-links'
 import { PostTo } from './post-to'
 import { HUB } from './socials-hub-content'
 import { SOCIAL_COMMON, fill, type FormatIcon, type L, type SocialContent } from './socials-content'
@@ -56,6 +56,14 @@ export interface SocialPageTemplateProps {
   /** Resolved by the route from the automation matrix. */
   automations?: AutomationLink[]
   tools?: ToolLink[]
+  /** This platform's MCP-server roundup, when one is published in this locale. */
+  mcpCompare?: McpCompareLink
+}
+
+export interface McpCompareLink {
+  href: string
+  title: string
+  description: string
 }
 
 export const PEACH = '#FFE3D1'
@@ -68,13 +76,11 @@ export function SocialPageTemplate({
   vars,
   automations = [],
   tools = [],
+  mcpCompare,
 }: SocialPageTemplateProps) {
   const es = locale === 'es'
   const v = { ...vars, platform: platformName }
   const t = (l: L) => fill(es ? l.es : l.en, v)
-  const bestTime = tools.find((tool) => tool.tool === 'best-time-to-post')
-  const imageSizes = tools.find((tool) => tool.tool === 'image-size-guide')
-  const engagement = tools.find((tool) => tool.tool === 'engagement-calculator')
   // The landing's orbit, centred on this network: the agents that drive it,
   // each linking to its page for this network where one exists.
   const orbitMarks = orbitAgents(slug)
@@ -97,7 +103,7 @@ export function SocialPageTemplate({
             </nav>
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3 shadow-[0_1px_3px_rgba(26,26,26,0.08)]">
               <Image
-                src={getPlatformLogo(platformName.toLowerCase()) ?? ''}
+                src={getPlatformLogo(slug) ?? ''}
                 alt=""
                 width={22}
                 height={22}
@@ -118,6 +124,18 @@ export function SocialPageTemplate({
           <HeroScene c={c} t={t} es={es} />
         </div>
       </section>
+
+      {c.crossLink ? (
+        <section className="border-t border-rule bg-band px-[18px] md:px-10 lg:px-20 py-6">
+          <p className="mx-auto max-w-[1280px] text-[16px] leading-[1.55]">
+            {t(c.crossLink.line)}{' '}
+            <Link href={c.crossLink.href as never} className="inline-flex items-center gap-1 font-semibold underline underline-offset-4 decoration-flame hover:text-flame">
+              {t(c.crossLink.label)}
+              <ArrowRight className="h-3.5 w-3.5 text-flame" aria-hidden />
+            </Link>
+          </p>
+        </section>
+      ) : null}
 
       {c.howTo ? <HowToBandSection h={c.howTo} t={t} /> : null}
 
@@ -160,21 +178,6 @@ export function SocialPageTemplate({
                   <div className="flex flex-col gap-1.5">
                     <h3 className="font-ibm-plex font-bold text-[20px]">{t(step.title)}</h3>
                     <p className="text-[15px] leading-[1.55] text-ink-soft">{t(step.body)}</p>
-                    {i === 2 && bestTime ? (
-                      <Link href={bestTime.href as never} className="text-[14px] font-semibold text-ink underline underline-offset-4 decoration-flame hover:text-flame">
-                        {t(SOCIAL_COMMON.bestTime)}
-                      </Link>
-                    ) : null}
-                    {i === 2 && imageSizes ? (
-                      <Link href={imageSizes.href as never} className="text-[14px] font-semibold text-ink underline underline-offset-4 decoration-flame hover:text-flame">
-                        {t(SOCIAL_COMMON.imageSizes)}
-                      </Link>
-                    ) : null}
-                    {i === 2 && engagement ? (
-                      <Link href={engagement.href as never} className="text-[14px] font-semibold text-ink underline underline-offset-4 decoration-flame hover:text-flame">
-                        {t(SOCIAL_COMMON.engagement)}
-                      </Link>
-                    ) : null}
                   </div>
                 </div>
               </li>
@@ -261,9 +264,10 @@ export function SocialPageTemplate({
         </div>
       </section>
 
+      <DeeperBand slug={slug} tools={tools} mcpCompare={mcpCompare} t={t} />
 
       <AgentLinksCard
-        title={t(SOCIAL_COMMON.scheduleFromAi)}
+        title={t(SOCIAL_COMMON.postFrom)}
         items={automations}
         allLabel={t(SOCIAL_COMMON.allApps)}
         alsoLabel={t(SOCIAL_COMMON.alsoWorksWith)}
@@ -287,6 +291,68 @@ export function SocialPageTemplate({
 }
 
 type T = (l: L) => string
+
+/** What each free tool's tile says, in the order `toolsForPlatform` returns them. */
+const TOOL_COPY: Record<PlatformTool, { text: L; label: L }> = {
+  'best-time-to-post': { text: SOCIAL_COMMON.bestTime, label: SOCIAL_COMMON.toolNames.bestTime },
+  'character-counter': { text: SOCIAL_COMMON.counter, label: SOCIAL_COMMON.toolNames.counter },
+  'image-size-guide': { text: SOCIAL_COMMON.imageSizes, label: SOCIAL_COMMON.toolNames.imageSizes },
+  'engagement-calculator': { text: SOCIAL_COMMON.engagement, label: SOCIAL_COMMON.toolNames.engagement },
+}
+
+/**
+ * The band every platform page ends its content with: the free tools that
+ * exist for this platform (from `toolsForPlatform`, so only real pages), the
+ * platform's section of the rules reference, and its MCP-server roundup when
+ * one is published. Shared, so each page carries the same edges out.
+ */
+function DeeperBand({ slug, tools, mcpCompare, t }: { slug: string; tools: ToolLink[]; mcpCompare?: McpCompareLink; t: T }) {
+  const kicker = 'font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-ink-muted'
+  const tile = 'group flex h-full flex-col justify-between gap-4 rounded-[16px] border border-rule bg-white p-5 md:p-6 hover:border-ink transition-colors'
+  const items = [
+    ...tools.map((tool) => ({ key: tool.tool, href: tool.href, kicker: t(SOCIAL_COMMON.toolKicker), text: t(TOOL_COPY[tool.tool].text), label: t(TOOL_COPY[tool.tool].label) })),
+    { key: 'docs', href: `/docs/platforms#${slug}`, kicker: t(SOCIAL_COMMON.docsKicker), text: t(SOCIAL_COMMON.docs), label: t(SOCIAL_COMMON.docsLabel) },
+  ]
+  return (
+    <section className="bg-band border-t border-rule px-[18px] md:px-10 lg:px-20 py-16 md:py-20">
+      <div className="mx-auto max-w-[1280px] flex flex-col gap-7 md:gap-10">
+        <div className="flex flex-col gap-3">
+          <span className="font-mono text-[12px] font-semibold tracking-[0.14em] uppercase text-flame">{t(SOCIAL_COMMON.deeperKicker)}</span>
+          <h2 className="font-ibm-plex font-bold text-[28px] md:text-[36px] leading-[1.12] tracking-[-0.01em]">{t(SOCIAL_COMMON.deeperTitle)}</h2>
+        </div>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
+          {items.map((item) => (
+            <li key={item.key}>
+              <Link href={item.href as never} className={tile}>
+                <span className="flex flex-col gap-2">
+                  <span className={kicker}>{item.kicker}</span>
+                  <span className="text-[16px] leading-[1.45] font-semibold text-ink group-hover:text-flame">{item.text}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-soft">
+                  {item.label}
+                  <ArrowRight className="h-3.5 w-3.5 text-flame transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {mcpCompare ? (
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 md:gap-10 rounded-[16px] bg-ink p-6 md:p-8 text-white">
+            <div className="flex max-w-[820px] flex-col gap-2">
+              <span className="font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-white/60">{t(SOCIAL_COMMON.mcpKicker)}</span>
+              <span className="font-ibm-plex font-bold text-[20px] md:text-[24px] leading-[1.25]">{mcpCompare.title}</span>
+              <p className="text-[15px] leading-[1.55] text-white/80">{mcpCompare.description}</p>
+            </div>
+            <Link href={mcpCompare.href as never} className={raisedButtonClass('neutral', 'md', 'shrink-0 self-start md:self-center')}>
+              {t(SOCIAL_COMMON.mcpLabel)}
+              <ArrowRight className="h-3.5 w-3.5 text-flame" aria-hidden />
+            </Link>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  )
+}
 
 const FORMAT_ICONS: Record<FormatIcon, typeof Check> = {
   text: Type,
@@ -770,6 +836,18 @@ function SpotlightVisual({ c, t, es }: { c: SocialContent; t: T; es: boolean }) 
             <div key={k} className="flex justify-between border-t border-rule py-2.5 text-[14px]">
               <span className="text-ink-muted">{k}</span>
               <span className="font-semibold">{val}</span>
+            </div>
+          ))}
+        </div>
+      )
+    case 'facts':
+      return (
+        <div className={`${CARD} flex flex-col p-[22px]`}>
+          {c.spotlight.card ? <span className="pb-2 text-[16px] font-semibold">{t(c.spotlight.card)}</span> : null}
+          {(c.spotlight.rows ?? []).map((row) => (
+            <div key={row.label.en} className="flex justify-between gap-6 border-t border-rule py-2.5 text-[14px]">
+              <span className="shrink-0 text-ink-muted">{t(row.label)}</span>
+              <span className="text-right font-semibold">{t(row.value)}</span>
             </div>
           ))}
         </div>

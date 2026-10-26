@@ -43,9 +43,11 @@ import { getPlatformSpecs, type MediaSpec, type MediaType } from '@/lib/platform
 import type { WalkthroughChapter, WalkthroughVideo } from '@/components/video/walkthrough-video'
 import {
   PLATFORM_TEXT_LIMITS,
+  CAPTION_LIMITS,
   DERIVED_TITLE_LIMITS,
   type Platform,
 } from '@/lib/platforms/common/text-validations'
+import rules from '@/lib/platforms/common/platform-rules.json'
 import {
   ANTWORK_MCP_NAME,
   ANTWORK_MCP_URL,
@@ -55,6 +57,7 @@ import {
   type SourceKind,
 } from '@/lib/mcp-install'
 import { getPlatformConfig } from '@/components/socials/platform-data'
+import { hasSocialsPage } from '@/components/socials/socials-content'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
@@ -101,9 +104,17 @@ export function clientFromSlug(slug: string): string | null {
 
 /**
  * Which client can drive which platform. The full cross product, and true:
- * every one of these clients really can post to every one of these nine
+ * every one of these clients really can post to every one of these twelve
  * platforms through the MCP server, because the platforms are Antwork's side of
  * it. Hermes Agent and Grok (both added 2026-10-21) have a hub and no leaf pages.
+ *
+ * Discord, Mastodon and Telegram joined on 2026-10-26, when they got
+ * `/socials` pages: their publishers shipped in October (src/lib/platforms/*),
+ * every client reaches them through the same `create_post` / `publish_post`
+ * tools, and n8n and Make through the same MCP server and REST API. Connecting
+ * them is the web app's job, as for every platform. Windsurf and Antigravity
+ * stay out because neither has a hub of its own (Antigravity is documented on
+ * the Gemini CLI page), and a row here is what creates one.
  *
  * This is a support matrix, NOT a page list — see `AUTOMATION_LEAF_PAGES` for
  * the pages. It feeds the hub platform grid, the agent block on
@@ -125,6 +136,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-desktop', platform: 'facebook' },
   { client: 'claude-desktop', platform: 'pinterest' },
   { client: 'claude-desktop', platform: 'bluesky' },
+  { client: 'claude-desktop', platform: 'discord' },
+  { client: 'claude-desktop', platform: 'mastodon' },
+  { client: 'claude-desktop', platform: 'telegram' },
   { client: 'chatgpt', platform: 'linkedin' },
   { client: 'chatgpt', platform: 'x' },
   { client: 'chatgpt', platform: 'instagram' },
@@ -134,6 +148,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'chatgpt', platform: 'facebook' },
   { client: 'chatgpt', platform: 'pinterest' },
   { client: 'chatgpt', platform: 'bluesky' },
+  { client: 'chatgpt', platform: 'discord' },
+  { client: 'chatgpt', platform: 'mastodon' },
+  { client: 'chatgpt', platform: 'telegram' },
   { client: 'claude-code', platform: 'linkedin' },
   { client: 'claude-code', platform: 'x' },
   { client: 'claude-code', platform: 'instagram' },
@@ -143,6 +160,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-code', platform: 'facebook' },
   { client: 'claude-code', platform: 'pinterest' },
   { client: 'claude-code', platform: 'bluesky' },
+  { client: 'claude-code', platform: 'discord' },
+  { client: 'claude-code', platform: 'mastodon' },
+  { client: 'claude-code', platform: 'telegram' },
   { client: 'openclaw', platform: 'linkedin' },
   { client: 'openclaw', platform: 'x' },
   { client: 'openclaw', platform: 'instagram' },
@@ -152,6 +172,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'openclaw', platform: 'facebook' },
   { client: 'openclaw', platform: 'pinterest' },
   { client: 'openclaw', platform: 'bluesky' },
+  { client: 'openclaw', platform: 'discord' },
+  { client: 'openclaw', platform: 'mastodon' },
+  { client: 'openclaw', platform: 'telegram' },
   { client: 'cursor', platform: 'linkedin' },
   { client: 'cursor', platform: 'x' },
   { client: 'cursor', platform: 'instagram' },
@@ -161,6 +184,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'cursor', platform: 'facebook' },
   { client: 'cursor', platform: 'pinterest' },
   { client: 'cursor', platform: 'bluesky' },
+  { client: 'cursor', platform: 'discord' },
+  { client: 'cursor', platform: 'mastodon' },
+  { client: 'cursor', platform: 'telegram' },
   { client: 'vscode', platform: 'linkedin' },
   { client: 'vscode', platform: 'x' },
   { client: 'vscode', platform: 'instagram' },
@@ -170,6 +196,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'vscode', platform: 'facebook' },
   { client: 'vscode', platform: 'pinterest' },
   { client: 'vscode', platform: 'bluesky' },
+  { client: 'vscode', platform: 'discord' },
+  { client: 'vscode', platform: 'mastodon' },
+  { client: 'vscode', platform: 'telegram' },
   { client: 'codex', platform: 'linkedin' },
   { client: 'codex', platform: 'x' },
   { client: 'codex', platform: 'instagram' },
@@ -179,6 +208,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'codex', platform: 'facebook' },
   { client: 'codex', platform: 'pinterest' },
   { client: 'codex', platform: 'bluesky' },
+  { client: 'codex', platform: 'discord' },
+  { client: 'codex', platform: 'mastodon' },
+  { client: 'codex', platform: 'telegram' },
   { client: 'gemini-cli', platform: 'linkedin' },
   { client: 'gemini-cli', platform: 'x' },
   { client: 'gemini-cli', platform: 'instagram' },
@@ -188,6 +220,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'gemini-cli', platform: 'facebook' },
   { client: 'gemini-cli', platform: 'pinterest' },
   { client: 'gemini-cli', platform: 'bluesky' },
+  { client: 'gemini-cli', platform: 'discord' },
+  { client: 'gemini-cli', platform: 'mastodon' },
+  { client: 'gemini-cli', platform: 'telegram' },
   { client: 'hermes', platform: 'linkedin' },
   { client: 'hermes', platform: 'x' },
   { client: 'hermes', platform: 'instagram' },
@@ -197,6 +232,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'hermes', platform: 'facebook' },
   { client: 'hermes', platform: 'pinterest' },
   { client: 'hermes', platform: 'bluesky' },
+  { client: 'hermes', platform: 'discord' },
+  { client: 'hermes', platform: 'mastodon' },
+  { client: 'hermes', platform: 'telegram' },
   { client: 'grok', platform: 'linkedin' },
   { client: 'grok', platform: 'x' },
   { client: 'grok', platform: 'instagram' },
@@ -206,6 +244,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok', platform: 'facebook' },
   { client: 'grok', platform: 'pinterest' },
   { client: 'grok', platform: 'bluesky' },
+  { client: 'grok', platform: 'discord' },
+  { client: 'grok', platform: 'mastodon' },
+  { client: 'grok', platform: 'telegram' },
   { client: 'muse', platform: 'linkedin' },
   { client: 'muse', platform: 'x' },
   { client: 'muse', platform: 'instagram' },
@@ -215,6 +256,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'muse', platform: 'facebook' },
   { client: 'muse', platform: 'pinterest' },
   { client: 'muse', platform: 'bluesky' },
+  { client: 'muse', platform: 'discord' },
+  { client: 'muse', platform: 'mastodon' },
+  { client: 'muse', platform: 'telegram' },
   { client: 'grok-bot', platform: 'linkedin' },
   { client: 'grok-bot', platform: 'x' },
   { client: 'grok-bot', platform: 'instagram' },
@@ -224,6 +268,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok-bot', platform: 'facebook' },
   { client: 'grok-bot', platform: 'pinterest' },
   { client: 'grok-bot', platform: 'bluesky' },
+  { client: 'grok-bot', platform: 'discord' },
+  { client: 'grok-bot', platform: 'mastodon' },
+  { client: 'grok-bot', platform: 'telegram' },
   { client: 'n8n', platform: 'linkedin' },
   { client: 'n8n', platform: 'x' },
   { client: 'n8n', platform: 'instagram' },
@@ -233,6 +280,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'n8n', platform: 'facebook' },
   { client: 'n8n', platform: 'pinterest' },
   { client: 'n8n', platform: 'bluesky' },
+  { client: 'n8n', platform: 'discord' },
+  { client: 'n8n', platform: 'mastodon' },
+  { client: 'n8n', platform: 'telegram' },
   { client: 'make', platform: 'linkedin' },
   { client: 'make', platform: 'x' },
   { client: 'make', platform: 'instagram' },
@@ -242,6 +292,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'make', platform: 'facebook' },
   { client: 'make', platform: 'pinterest' },
   { client: 'make', platform: 'bluesky' },
+  { client: 'make', platform: 'discord' },
+  { client: 'make', platform: 'mastodon' },
+  { client: 'make', platform: 'telegram' },
   { client: 'perplexity', platform: 'linkedin' },
   { client: 'perplexity', platform: 'x' },
   { client: 'perplexity', platform: 'instagram' },
@@ -251,6 +304,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'perplexity', platform: 'facebook' },
   { client: 'perplexity', platform: 'pinterest' },
   { client: 'perplexity', platform: 'bluesky' },
+  { client: 'perplexity', platform: 'discord' },
+  { client: 'perplexity', platform: 'mastodon' },
+  { client: 'perplexity', platform: 'telegram' },
   { client: 'le-chat', platform: 'linkedin' },
   { client: 'le-chat', platform: 'x' },
   { client: 'le-chat', platform: 'instagram' },
@@ -260,6 +316,9 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'le-chat', platform: 'facebook' },
   { client: 'le-chat', platform: 'pinterest' },
   { client: 'le-chat', platform: 'bluesky' },
+  { client: 'le-chat', platform: 'discord' },
+  { client: 'le-chat', platform: 'mastodon' },
+  { client: 'le-chat', platform: 'telegram' },
 ]
 
 /**
@@ -1758,6 +1817,21 @@ const TIKTOK_MAX_MINUTES = Math.floor((TIKTOK_VIDEO?.maxDurationSeconds ?? 0) / 
 const TIKTOK_FORMATS = (TIKTOK_VIDEO?.extensions ?? []).map((e) => e.replace('.', '').toUpperCase())
 const TIKTOK_RATIOS = (TIKTOK_VIDEO?.aspectRatios ?? []).join(', ')
 
+/* The Discord, Mastodon and Telegram copy quotes these; same source as the publishers. */
+const n = (value: number, locale: AutomationLocale) => value.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US')
+const DISCORD_MEDIA = getPlatformSpecs('discord')?.mediaTypes
+const DISCORD_FILE_SIZE = DISCORD_MEDIA?.image?.maxSizeHuman ?? ''
+const DISCORD_MAX_ITEMS = getPlatformSpecs('discord')?.maxTotalItems ?? 1
+const MASTODON_MEDIA = getPlatformSpecs('mastodon')?.mediaTypes
+const MASTODON_MAX_IMAGES = MASTODON_MEDIA?.image?.maxItemsPerPost ?? 1
+const MASTODON_VIDEO_SIZE = MASTODON_MEDIA?.video?.maxSizeHuman ?? ''
+const MASTODON_URL_LENGTH = (rules.graphemeUrlLength as Record<string, number>).mastodon
+const TELEGRAM_MEDIA = getPlatformSpecs('telegram')?.mediaTypes
+const TELEGRAM_MAX_ITEMS = getPlatformSpecs('telegram')?.maxTotalItems ?? 1
+const TELEGRAM_PHOTO_SIZE = TELEGRAM_MEDIA?.image?.maxSizeHuman ?? ''
+const TELEGRAM_VIDEO_SIZE = TELEGRAM_MEDIA?.video?.maxSizeHuman ?? ''
+const TELEGRAM_CAPTION = CAPTION_LIMITS.telegram ?? PLATFORM_TEXT_LIMITS.telegram
+
 export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAngle>> = {
   linkedin: {
     en: {
@@ -2123,7 +2197,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   },
   instagram: {
     en: {
-      lede: 'Instagram is one of only two places here where images and video can share a post, and the only one that will not take a PNG.',
+      lede: 'Instagram mixes images and video in one carousel, and is the only platform here that will not take a PNG.',
       compareLink: {
         label: 'Instagram MCP servers compared: which publish through Instagram\'s official API, and which scrape or automate DMs',
         href: '/compare/instagram-mcp-servers',
@@ -2185,7 +2259,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
     },
     es: {
-      lede: 'Instagram es uno de los dos únicos sitios de aquí donde imágenes y vídeo comparten publicación, y el único que no acepta un PNG.',
+      lede: 'Instagram mezcla imágenes y vídeo en un mismo carrusel, y es la única plataforma de aquí que no acepta un PNG.',
       compareLink: {
         label: 'Servidores MCP de Instagram comparados: cuáles publican con la API oficial de Instagram y cuáles extraen datos o automatizan mensajes',
         href: '/compare/instagram-mcp-servers',
@@ -2625,7 +2699,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'Video needs a confirmed email',
-          body: 'One video per post, up to 100 MB and 3 minutes, the smallest video allowance of any platform here. Bluesky refuses video from an account whose email is not confirmed, so confirm it before the first one.',
+          body: 'One video per post, up to 100 MB and 3 minutes. Bluesky refuses video from an account whose email is not confirmed, so confirm it before the first one.',
         },
         {
           title: 'No view counts',
@@ -2653,7 +2727,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'El vídeo pide un email confirmado',
-          body: 'Un vídeo por publicación, de hasta 100 MB y 3 minutos, el menor margen de vídeo de todas las plataformas de aquí. Bluesky rechaza vídeos de una cuenta sin el email confirmado, así que confírmalo antes del primero.',
+          body: 'Un vídeo por publicación, de hasta 100 MB y 3 minutos. Bluesky rechaza vídeos de una cuenta sin el email confirmado, así que confírmalo antes del primero.',
         },
         {
           title: 'Sin recuento de vistas',
@@ -2666,6 +2740,189 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Publica esta captura en Bluesky con una línea de texto.',
         'Programa una publicación de Bluesky sobre el lanzamiento para mañana a las 9.',
         '¿Cuál de mis publicaciones de Bluesky tuvo más respuestas?',
+      ],
+    },
+  },
+
+  // Read against src/lib/platforms/discord (webhook publisher, no fetcher,
+  // no metrics) and the `discord` rules, 2026-10-26.
+  discord: {
+    en: {
+      lede: 'Discord is the only platform here that posts to a channel through a webhook, with nobody signed in.',
+      only: [
+        {
+          title: 'A webhook, not an account',
+          body: 'In Discord you open Server Settings, then Integrations, then Webhooks, make a webhook for the channel and copy its URL (you need the Manage Webhooks permission). Paste it into Antwork once. Posts appear under the name and avatar you gave the webhook, and deleting the webhook in Discord stops Antwork posting there.',
+        },
+        {
+          title: 'Mentions never ping',
+          body: 'Antwork sends every message with mentions switched off, so @everyone, @here and role mentions in a post show as text and notify nobody. A draft cannot page a whole server by accident.',
+        },
+        {
+          title: `${DISCORD_FILE_SIZE} per file, whatever the server`,
+          body: `Up to ${DISCORD_MAX_ITEMS} images and videos in one message, mixed, each at most ${DISCORD_FILE_SIZE}: Discord's limit for a server without boosts. A boosted server takes bigger files, but a webhook cannot tell which kind it posts to, so Antwork holds every file to the floor.`,
+        },
+        {
+          title: 'It posts, and that is all',
+          body: 'A webhook can send and delete its own messages and nothing else. Antwork cannot read the channel, so there are no reaction counts and no past posts for the agent to match: give it an announcement you liked as the example.',
+        },
+      ],
+      card: { who: 'One channel, via its webhook', posts: `Text and up to ${DISCORD_MAX_ITEMS} images or videos` },
+      prompts: [
+        'Announce this release in our Discord channel, short, with the changelog link.',
+        'Post these three screenshots to Discord with one line each.',
+        'Schedule a Discord post reminding everyone about Friday\'s community call, for Friday at 9.',
+        'Turn my LinkedIn post about the launch into a Discord announcement.',
+      ],
+    },
+    es: {
+      lede: 'Discord es la única plataforma de aquí que publica en un canal mediante un webhook, sin nadie que inicie sesión.',
+      only: [
+        {
+          title: 'Un webhook, no una cuenta',
+          body: 'En Discord abres Ajustes del servidor, luego Integraciones y luego Webhooks, creas un webhook para el canal y copias su URL (necesitas el permiso Gestionar webhooks). La pegas una vez en Antwork. Los mensajes salen con el nombre y el avatar que le diste al webhook, y si lo borras en Discord, Antwork deja de publicar allí.',
+        },
+        {
+          title: 'Las menciones nunca avisan',
+          body: 'Antwork envía cada mensaje con las menciones desactivadas, así que @everyone, @here y las menciones a roles se ven como texto y no notifican a nadie. Un borrador no puede avisar a todo un servidor por error.',
+        },
+        {
+          title: `${DISCORD_FILE_SIZE} por archivo, sea cual sea el servidor`,
+          body: `Hasta ${DISCORD_MAX_ITEMS} imágenes y vídeos en un mensaje, mezclados, de ${DISCORD_FILE_SIZE} como mucho cada uno: el límite de Discord para un servidor sin mejoras. Un servidor mejorado admite archivos más grandes, pero un webhook no sabe en cuál publica, así que Antwork aplica el mínimo a todos.`,
+        },
+        {
+          title: 'Publica, y nada más',
+          body: 'Un webhook puede enviar y borrar sus propios mensajes y nada más. Antwork no puede leer el canal, así que no hay recuento de reacciones ni mensajes anteriores que imitar: dale al agente como ejemplo un anuncio que te gustara.',
+        },
+      ],
+      card: { who: 'Un canal, mediante su webhook', posts: `Texto y hasta ${DISCORD_MAX_ITEMS} imágenes o vídeos` },
+      prompts: [
+        'Anuncia esta versión en nuestro canal de Discord, corto, con el enlace al changelog.',
+        'Publica estas tres capturas en Discord con una línea cada una.',
+        'Programa un mensaje en Discord para recordar la llamada de la comunidad del viernes, el viernes a las 9.',
+        'Convierte mi post de LinkedIn sobre el lanzamiento en un anuncio para Discord.',
+      ],
+    },
+  },
+
+  // Read against src/lib/platforms/mastodon (OAuth per server, fetcher,
+  // metrics), weighted-count.ts and the `mastodon` rules, 2026-10-26.
+  mastodon: {
+    en: {
+      lede: 'Mastodon is the only platform here where you pick the server, and the server sets the character limit.',
+      only: [
+        {
+          title: 'Any server, signed in on its own page',
+          body: 'You name your server, mastodon.social or any other, and sign in on that server\'s own login and consent screen. Antwork registers itself with each server the first time someone from it connects, so a small or self-run server works the same as the big ones.',
+        },
+        {
+          title: 'Your server sets the limit',
+          body: `${n(PLATFORM_TEXT_LIMITS.mastodon, 'en')} characters is Mastodon's default, and a server can choose its own. Antwork reads your server's limit when you connect and publishes up to it.`,
+        },
+        {
+          title: 'A link costs the same however long it is',
+          body: `Every link counts as ${MASTODON_URL_LENGTH} characters, and a mention of someone on another server, @name@server.social, counts only as @name. Antwork measures a draft the way your server will.`,
+        },
+        {
+          title: 'Counted where you live',
+          body: 'Posts go out public. Favourites, boosts and replies are counted as your home server sees them, so a reply from another server counts once it reaches yours. Mastodon counts no views for anyone.',
+        },
+      ],
+      card: { who: 'Your account, on any server', posts: `Up to ${MASTODON_MAX_IMAGES} images or 1 video` },
+      prompts: [
+        'Rewrite this X post for Mastodon, with a couple of hashtags people there would follow.',
+        'Post this screenshot to Mastodon with one line on what it shows.',
+        'Schedule a Mastodon post about the new release for Tuesday at 10.',
+        'Which of my Mastodon posts got the most boosts?',
+      ],
+    },
+    es: {
+      lede: 'Mastodon es la única plataforma de aquí donde eliges el servidor, y es el servidor quien fija el límite de caracteres.',
+      only: [
+        {
+          title: 'Cualquier servidor, con su propio acceso',
+          body: 'Indicas tu servidor, mastodon.social o cualquier otro, e inicias sesión en la pantalla de acceso y permisos de ese servidor. Antwork se registra en cada servidor la primera vez que alguien de allí se conecta, así que un servidor pequeño o propio funciona igual que los grandes.',
+        },
+        {
+          title: 'Tu servidor fija el límite',
+          body: `${n(PLATFORM_TEXT_LIMITS.mastodon, 'es')} caracteres es el valor por defecto de Mastodon, y cada servidor puede elegir el suyo. Antwork lee el límite de tu servidor al conectarte y publica hasta ese límite.`,
+        },
+        {
+          title: 'Un enlace cuesta lo mismo sea cual sea su longitud',
+          body: `Cada enlace cuenta como ${MASTODON_URL_LENGTH} caracteres, y una mención a alguien de otro servidor, @nombre@servidor.social, cuenta solo como @nombre. Antwork mide el borrador como lo hará tu servidor.`,
+        },
+        {
+          title: 'Contado desde tu servidor',
+          body: 'Las publicaciones salen públicas. Los favoritos, impulsos y respuestas se cuentan como los ve tu servidor, así que una respuesta desde otro servidor cuenta cuando llega al tuyo. Mastodon no cuenta visualizaciones para nadie.',
+        },
+      ],
+      card: { who: 'Tu cuenta, en cualquier servidor', posts: `Hasta ${MASTODON_MAX_IMAGES} imágenes o 1 vídeo` },
+      prompts: [
+        'Reescribe este post de X para Mastodon, con un par de hashtags que allí se sigan.',
+        'Publica esta captura en Mastodon con una línea sobre lo que muestra.',
+        'Programa una publicación de Mastodon sobre la nueva versión para el martes a las 10.',
+        '¿Cuál de mis publicaciones de Mastodon tuvo más impulsos?',
+      ],
+    },
+  },
+
+  // Read against src/lib/platforms/telegram (Antwork's bot, channels only,
+  // subscriber count, no per-post metrics) and the `telegram` rules, 2026-10-26.
+  telegram: {
+    en: {
+      lede: 'Telegram is the only platform here where Antwork posts through its own bot, and the only one with a shorter limit once you attach media.',
+      only: [
+        {
+          title: 'Antwork\'s bot, made an admin',
+          body: 'Add Antwork\'s bot to your channel as an administrator with Post messages (and Delete messages, so a post deleted in Antwork leaves the channel too), then name the channel: its @username, or its numeric id for a private one. No password or token of yours is involved. Groups and personal chats cannot be connected.',
+        },
+        {
+          title: 'Two limits, never split',
+          body: `A text post takes ${n(PLATFORM_TEXT_LIMITS.telegram, 'en')} characters; a caption on a photo, video or album takes ${n(TELEGRAM_CAPTION, 'en')}. Antwork never splits a long text into a caption and a second message, so a post with media is held to the caption limit from the draft on.`,
+        },
+        {
+          title: `Albums of up to ${TELEGRAM_MAX_ITEMS}`,
+          body: `Two to ${TELEGRAM_MAX_ITEMS} photos and MP4 videos go out together as one album, with the text on the first item. Photos up to ${TELEGRAM_PHOTO_SIZE}, videos up to ${TELEGRAM_VIDEO_SIZE}.`,
+        },
+        {
+          title: 'Plain text, and a subscriber count',
+          body: 'Text goes out exactly as written, with no Markdown or HTML formatting applied. Antwork reads the channel\'s subscriber count and nothing per post: no views, no reactions, and no past posts for the agent to match.',
+        },
+      ],
+      card: { who: 'A channel you administer', posts: `Text, or up to ${TELEGRAM_MAX_ITEMS} photos and videos` },
+      prompts: [
+        'Post this week\'s update to my Telegram channel, in short paragraphs.',
+        'Send these four photos to Telegram as one album with a short caption.',
+        'Schedule a Telegram post with the event details for Thursday at 18:00.',
+        'Turn my newsletter intro into a Telegram post that fits the caption limit with this image.',
+      ],
+    },
+    es: {
+      lede: 'Telegram es la única plataforma de aquí donde Antwork publica con su propio bot, y la única con un límite más corto cuando adjuntas archivos.',
+      only: [
+        {
+          title: 'El bot de Antwork, como administrador',
+          body: 'Añade el bot de Antwork a tu canal como administrador con Publicar mensajes (y Eliminar mensajes, para que un post borrado en Antwork desaparezca también del canal) y luego indica el canal: su @usuario, o su id numérico si es privado. No interviene ninguna contraseña ni token tuyo. No se pueden conectar grupos ni chats personales.',
+        },
+        {
+          title: 'Dos límites, sin dividir',
+          body: `Un post de texto admite ${n(PLATFORM_TEXT_LIMITS.telegram, 'es')} caracteres; el pie de una foto, un vídeo o un álbum, ${n(TELEGRAM_CAPTION, 'es')}. Antwork nunca parte un texto largo en un pie y un segundo mensaje, así que un post con archivos se ajusta al límite del pie desde el borrador.`,
+        },
+        {
+          title: `Álbumes de hasta ${TELEGRAM_MAX_ITEMS}`,
+          body: `De dos a ${TELEGRAM_MAX_ITEMS} fotos y vídeos MP4 salen juntos como un álbum, con el texto en el primero. Fotos de hasta ${TELEGRAM_PHOTO_SIZE}, vídeos de hasta ${TELEGRAM_VIDEO_SIZE}.`,
+        },
+        {
+          title: 'Texto plano y el número de suscriptores',
+          body: 'El texto sale tal cual lo escribes, sin aplicar formato Markdown ni HTML. Antwork lee el número de suscriptores del canal y nada por post: ni visualizaciones, ni reacciones, ni mensajes anteriores que el agente pueda imitar.',
+        },
+      ],
+      card: { who: 'Un canal que administras', posts: `Texto, o hasta ${TELEGRAM_MAX_ITEMS} fotos y vídeos` },
+      prompts: [
+        'Publica la novedad de esta semana en mi canal de Telegram, en párrafos cortos.',
+        'Envía estas cuatro fotos a Telegram como un álbum con un pie corto.',
+        'Programa un post de Telegram con los detalles del evento para el jueves a las 18:00.',
+        'Convierte la intro de mi newsletter en un post de Telegram que quepa en el pie con esta imagen.',
       ],
     },
   },
@@ -4260,9 +4517,9 @@ export function automationPlatformsForClient(client: string): AutomationPlatform
     displayName: getPlatformFacts(pair.platform).displayName,
     href: hasAutomationLeafPage(client, pair.platform)
       ? `/automate/${automationSlug(client)}/${pair.platform}`
-      : getPlatformConfig(pair.platform)
+      : hasSocialsPage(pair.platform)
         ? `/socials/${pair.platform}`
-        : // No /socials page (Bluesky): its rules section on /docs/platforms.
+        : // A platform with no /socials page: its rules section on /docs/platforms.
           `/docs/platforms#${pair.platform}`,
   }))
 }
@@ -4329,7 +4586,7 @@ const PLATFORM_MARK_OVERRIDE: Record<string, string> = {
 
 /** The mark for a platform, or null when there is no asset for it. */
 export function getPlatformMark(platform: string): Mark | null {
-  // A platform with no /socials page (Bluesky) has no config there; the app's own logo map has it.
+  // The four platforms added after platform-data.ts have no config there; the app's own logo map has them.
   const src = PLATFORM_MARK_OVERRIDE[platform] ?? getPlatformConfig(platform)?.logo ?? getPlatformLogo(platform)
   if (!src) return null
   // Threads ships as a white glyph; everything else here is full colour.

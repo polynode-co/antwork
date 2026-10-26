@@ -925,7 +925,7 @@ const LABELS = {
     optionsCols: ['Antwork', 'An automation tool', 'Build your own'],
     optionsRows: (c: string) => [
       ['Where you ask', `In ${c}`, 'In a workflow you build', 'In your own code'],
-      ['Accounts', 'Nine platforms, one connection', 'One integration per platform', 'One API per platform'],
+      ['Accounts', 'Every platform, one connection', 'One integration per platform', 'One API per platform'],
       ['Writes per account', 'Each account in its own voice', 'Only what you wire in', 'Only what you build'],
       ['Shows the post first', 'Every time', 'Depends on the workflow', 'Depends on your build'],
       ['Code needed', 'None', 'None', 'Yes'],
@@ -1144,7 +1144,7 @@ const LABELS = {
     optionsCols: ['Antwork', 'Una herramienta de automatización', 'Hacerlo tú'],
     optionsRows: (c: string) => [
       ['Dónde lo pides', `En ${c}`, 'En un flujo que construyes', 'En tu propio código'],
-      ['Cuentas', 'Nueve plataformas, una conexión', 'Una integración por plataforma', 'Una API por plataforma'],
+      ['Cuentas', 'Todas las plataformas, una conexión', 'Una integración por plataforma', 'Una API por plataforma'],
       ['Escribe por cuenta', 'Cada cuenta con su voz', 'Solo lo que conectes', 'Solo lo que construyas'],
       ['Te enseña la publicación antes', 'Siempre', 'Depende del flujo', 'Depende de lo que construyas'],
       ['Código necesario', 'Ninguno', 'Ninguno', 'Sí'],

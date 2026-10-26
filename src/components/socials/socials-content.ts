@@ -1,5 +1,5 @@
 /**
- * Copy for the eight `/socials/<platform>` landing pages.
+ * Copy for the twelve `/socials/<platform>` landing pages.
  *
  * Every page has the same arc (hero → problem → how it works → two spotlights
  * → offer → FAQ → action), designed in antwork.pen as "Page - Socials
@@ -8,11 +8,17 @@
  * and what ChatGPT recommends), recorded on the "Socials v2 — template notes"
  * board in the same file.
  *
+ * Bluesky, Discord, Mastodon and Telegram were added on 2026-10-26, written
+ * against their publishers in src/lib/platforms/<platform>. Discord and
+ * Telegram have no post fetcher and no metrics, so their pages never say the
+ * AI reads your recent posts there: the example comes from the user.
+ *
  * Rules this file keeps:
  * - Every claim about Antwork is something the product does today. Numbers
- *   that already live in code are tokens, filled in by `fill()`: {chars} and
- *   {items} from platform-rules.json, {free} and {price} from billing,
- *   {days} from MAX_SCHEDULE_DAYS, {capFree} and {capPaid} from
+ *   that already live in code are tokens, filled in by `fill()`: {chars},
+ *   {items}, {images}, {caption}, {imageSize}, {videoSize}, {videoCeiling}
+ *   and {urlLength} from platform-rules.json, {free} and {price} from
+ *   billing, {days} from MAX_SCHEDULE_DAYS, {capFree} and {capPaid} from
  *   DAILY_POST_CAPS. Do not type them.
  * - Every claim about another product or platform carries a `source`.
  * - No reach, engagement or time-saved claims, and the AI helps: it never
@@ -33,6 +39,7 @@ export type SpotlightKind =
   | 'boards'
   | 'settings'
   | 'audience'
+  | 'facts'
 
 export interface FaqItem {
   q: L
@@ -106,7 +113,24 @@ export interface SocialContent {
   }
   voice: { kicker: L; title: L; body: L; bullet: L; pastLabel: L; past: L; nextLabel: L; next: L }
   // `accounts` picks the "Post to" card's account set when kind is 'accounts'.
-  spotlight: { kind: SpotlightKind; kicker: L; title: L; body: L; bullets: [L, L]; accounts?: 'facebook' }
+  // `card` and `rows` are the drawing for kind 'facts': a titled card of
+  // label/value rows, every value a token or a product fact.
+  spotlight: {
+    kind: SpotlightKind
+    kicker: L
+    title: L
+    body: L
+    bullets: [L, L]
+    accounts?: 'facebook'
+    card?: L
+    rows?: { label: L; value: L }[]
+  }
+  /**
+   * A one-sentence pointer under the hero to the page a reader may have meant
+   * instead. Telegram's: posting TO a channel is this page, driving Antwork
+   * FROM a Telegram chat is `/automate/telegram`.
+   */
+  crossLink?: { line: L; href: string; label: L }
   howTo?: HowToBand
   formats?: FormatsBand
   scheduler?: SchedulerCompare
@@ -125,6 +149,10 @@ export type SocialSlug =
   | 'youtube'
   | 'pinterest'
   | 'threads'
+  | 'bluesky'
+  | 'discord'
+  | 'mastodon'
+  | 'telegram'
 
 const STEP3_DEFAULT: { title: L; body: L } = {
   title: { en: 'It posts on schedule', es: 'Se publica a su hora' },
@@ -1275,6 +1303,486 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       FREE_FAQ({ en: 'Is there a free Threads scheduler?', es: '¿Hay algún programador de Threads gratis?' }),
     ],
   },
+
+  bluesky: {
+    brand: '#1185FE',
+    meta: {
+      title: { en: 'Schedule Bluesky Posts from ChatGPT or Claude | Antwork', es: 'Programa posts de Bluesky desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'Schedule Bluesky posts from ChatGPT or Claude. Connect with an app password, drafts start from your recent posts and fit the {chars}-character limit, and you approve each one. Free for {free} accounts.',
+        es: 'Programa posts de Bluesky desde ChatGPT o Claude. Conecta con una contraseña de aplicación, los borradores parten de tus últimos posts y caben en {chars} caracteres, y apruebas cada uno. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'Bluesky scheduler', es: 'Programador de Bluesky' },
+    h1: { en: 'Schedule Bluesky posts from ChatGPT or Claude.', es: 'Programa posts de Bluesky desde ChatGPT o Claude.' },
+    lede: {
+      en: 'Tell your AI what you want to share. It drafts posts that sound like your recent ones and fit Bluesky\'s {chars} characters, you approve each one, and they go out on schedule.',
+      es: 'Cuéntale a tu IA qué quieres compartir. Redacta posts que suenan como los últimos tuyos y caben en los {chars} caracteres de Bluesky, apruebas cada uno y salen a su hora.',
+    },
+    chat: {
+      from: { en: 'You, in Claude', es: 'Tú, en Claude' },
+      msg: { en: 'Three Bluesky posts for next week from our changelog. Keep them short, like my last ones.', es: 'Tres posts de Bluesky para la semana que viene con nuestro changelog. Cortos, como los últimos.' },
+    },
+    scene: {
+      kind: 'week',
+      title: { en: 'Next week', es: 'La semana que viene' },
+      meta: { en: '3 scheduled', es: '3 programados' },
+      items: [
+        { en: 'Exports keep your timezone now', es: 'Las exportaciones ya mantienen tu zona horaria' },
+        { en: 'A first look at the new calendar', es: 'Un primer vistazo al nuevo calendario' },
+        { en: 'What should we fix next?', es: '¿Qué arreglamos ahora?' },
+      ],
+      toast: { en: 'You approved 3 posts', es: 'Has aprobado 3 posts' },
+    },
+    problem: {
+      statement: { en: 'Bluesky rewards showing up. Most weeks, you do not get to it.', es: 'En Bluesky cuenta aparecer. Casi todas las semanas, no llegas.' },
+      lines: [
+        { en: 'The post you wrote in ChatGPT, retyped in the Bluesky app.', es: 'El post que escribiste en ChatGPT, vuelto a escribir en la app de Bluesky.' },
+        { en: 'A cross-post from X, trimmed by hand until it fits.', es: 'Un post copiado de X, recortado a mano hasta que cabe.' },
+        { en: 'A quiet week, then four posts in one evening.', es: 'Una semana en silencio y luego cuatro posts en una tarde.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a week that posts itself.', es: 'Antwork convierte una conversación con tu IA en una semana que se publica sola.' },
+    },
+    how: {
+      msg: { en: 'Turn our release notes into three Bluesky posts for next week.', es: 'Convierte las notas de la versión en tres posts de Bluesky para la semana que viene.' },
+      draft: { en: 'Exports keep your timezone now. A small fix, and a big relief if you work across two.', es: 'Las exportaciones ya mantienen tu zona horaria. Un arreglo pequeño y un gran alivio si trabajas entre dos.' },
+      steps: [
+        { title: { en: 'Connect with an app password', es: 'Conecta con una contraseña de aplicación' }, body: { en: 'Make an app password in Bluesky and enter it in Antwork once, with your handle. Then ask Claude or ChatGPT for the week.', es: 'Crea una contraseña de aplicación en Bluesky e introdúcela una vez en Antwork, con tu usuario. Luego pide la semana a Claude o ChatGPT.' } },
+        { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent Bluesky posts, so they sound like you. Nothing goes out until you say so.', es: 'Los borradores parten de tus últimos posts de Bluesky, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Sounds like you', es: 'Suena a ti' },
+      title: { en: 'Posts that read like your last ones, at Bluesky\'s length.', es: 'Posts que se leen como los últimos tuyos, a la medida de Bluesky.' },
+      body: {
+        en: 'Before it writes, your AI reads your recent Bluesky posts: how you open, how short you keep it, which ones got replies. You keep the edits and the final word.',
+        es: 'Antes de escribir, tu IA lee tus últimos posts de Bluesky: cómo empiezas, lo corto que lo dejas, cuáles tuvieron respuestas. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every Bluesky account you connect', es: 'Funciona con cada cuenta de Bluesky que conectes' },
+      pastLabel: { en: 'Your post, last month', es: 'Tu post, el mes pasado' },
+      past: { en: 'Shipped the calendar view. Three tries and one long walk.', es: 'Sacamos la vista de calendario. Tres intentos y un paseo largo.' },
+      nextLabel: { en: 'New draft', es: 'Nuevo borrador' },
+      next: { en: 'Exports keep your timezone now. Fewer tries this time, same long walk.', es: 'Las exportaciones ya mantienen tu zona horaria. Menos intentos esta vez, el mismo paseo largo.' },
+    },
+    spotlight: {
+      kind: 'facts',
+      kicker: { en: 'Built for Bluesky', es: 'Hecho para Bluesky' },
+      title: { en: 'Counted the way Bluesky counts, with the link card made for you.', es: 'Contado como cuenta Bluesky, con la tarjeta del enlace hecha.' },
+      body: {
+        en: 'An emoji or an accented letter is one character on Bluesky, and Antwork counts it the same way before a post is scheduled. A post with a link and no media gets its preview card from the page\'s own tags, and links, mentions and hashtags in the text are clickable.',
+        es: 'Un emoji o una letra con tilde es un carácter en Bluesky, y Antwork lo cuenta igual antes de programar el post. Un post con un enlace y sin archivos lleva la tarjeta de vista previa sacada de la propia página, y los enlaces, menciones y hashtags del texto se pueden pulsar.',
+      },
+      bullets: [
+        { en: 'Up to {images} images or one video', es: 'Hasta {images} imágenes o un vídeo' },
+        { en: 'One calendar with your other accounts', es: 'Un calendario con tus otras cuentas' },
+      ],
+      card: { en: 'Your Bluesky post', es: 'Tu post de Bluesky' },
+      rows: [
+        { label: { en: 'Connects with', es: 'Se conecta con' }, value: { en: 'An app password', es: 'Una contraseña de aplicación' } },
+        { label: { en: 'Text', es: 'Texto' }, value: { en: '{chars}, counted as you see them', es: '{chars}, contados como se ven' } },
+        { label: { en: 'Images', es: 'Imágenes' }, value: { en: 'Up to {images}, {imageSize} each', es: 'Hasta {images}, {imageSize} cada una' } },
+        { label: { en: 'Video', es: 'Vídeo' }, value: { en: '1, up to {videoSize}, {videoCeiling}', es: '1, hasta {videoSize}, {videoCeiling}' } },
+        { label: { en: 'Metrics', es: 'Métricas' }, value: { en: 'Likes, reposts, replies, quotes', es: 'Me gusta, reposts, respuestas, citas' } },
+      ],
+    },
+    offer: { en: 'Start with Bluesky free. Pay only if you go past {free} accounts.', es: 'Empieza con Bluesky gratis. Paga solo si pasas de {free} cuentas.' },
+    final: {
+      headline: { en: 'Your next week on Bluesky is one message away.', es: 'Tu próxima semana en Bluesky está a un mensaje.' },
+      sub: { en: 'Connect Bluesky, tell your AI what is new, approve the week.', es: 'Conecta Bluesky, cuéntale a tu IA qué hay de nuevo y aprueba la semana.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule posts on Bluesky?', es: '¿Se pueden programar posts en Bluesky?' },
+        a: { en: 'Yes, with Antwork: up to {days} days ahead, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Sí, con Antwork: hasta con {days} días, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+      },
+      {
+        q: { en: 'How do I connect Bluesky?', es: '¿Cómo conecto Bluesky?' },
+        a: {
+          en: 'With an app password, not your account password. In Bluesky, open Settings, Privacy and security, App passwords, and add one. Enter your handle and that app password in Antwork. Antwork keeps only the session Bluesky issues, never the password, and accounts on a self-hosted server work too.',
+          es: 'Con una contraseña de aplicación, no la de tu cuenta. En Bluesky, abre Ajustes, Privacidad y seguridad, Contraseñas de aplicación, y añade una. Introduce tu usuario y esa contraseña en Antwork. Antwork solo guarda la sesión que emite Bluesky, nunca la contraseña, y también funcionan las cuentas en un servidor propio.',
+        },
+      },
+      {
+        q: { en: 'What is the Bluesky character limit?', es: '¿Cuál es el límite de caracteres de Bluesky?' },
+        a: { en: '{chars} characters, counted as you see them: an emoji or an accented letter is one. Antwork checks each post the same way before it is scheduled.', es: '{chars} caracteres, contados como se ven: un emoji o una letra con tilde es uno. Antwork revisa cada post igual antes de programarlo.' },
+      },
+      {
+        q: { en: 'Can I post images and video to Bluesky?', es: '¿Puedo publicar imágenes y vídeo en Bluesky?' },
+        a: { en: 'Up to {images} images of {imageSize} each, or one video of up to {videoSize} ({videoCeiling}), but not both in one post.', es: 'Hasta {images} imágenes de {imageSize} cada una, o un vídeo de hasta {videoSize} ({videoCeiling}), pero no las dos cosas en el mismo post.' },
+      },
+      {
+        q: { en: 'Does Antwork show how my Bluesky posts did?', es: '¿Antwork muestra cómo les fue a mis posts de Bluesky?' },
+        a: { en: 'Yes: likes, reposts, replies and quotes, read every few hours. Bluesky reports no views or impressions, so there are none to show.', es: 'Sí: me gusta, reposts, respuestas y citas, leídos cada pocas horas. Bluesky no da visualizaciones ni impresiones, así que no hay que mostrar.' },
+      },
+      FREE_FAQ({ en: 'Is there a free Bluesky scheduler?', es: '¿Hay algún programador de Bluesky gratis?' }),
+    ],
+  },
+
+  discord: {
+    brand: '#5865F2',
+    meta: {
+      title: { en: 'Schedule Discord Announcements from ChatGPT or Claude | Antwork', es: 'Programa anuncios en Discord desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'Post and schedule Discord channel announcements from ChatGPT or Claude, through the channel\'s webhook. Mentions never ping and you approve each post. Free for {free} accounts.',
+        es: 'Publica y programa anuncios en un canal de Discord desde ChatGPT o Claude, mediante el webhook del canal. Las menciones nunca avisan y apruebas cada post. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'Discord announcements', es: 'Anuncios en Discord' },
+    h1: { en: 'Schedule Discord announcements from ChatGPT or Claude.', es: 'Programa anuncios en Discord desde ChatGPT o Claude.' },
+    lede: {
+      en: 'Connect a channel with its webhook, tell your AI what is shipping, and approve the post. Antwork sends it to the channel on schedule, with mentions switched off so nobody is pinged by accident.',
+      es: 'Conecta un canal con su webhook, cuéntale a tu IA qué vas a lanzar y aprueba el post. Antwork lo envía al canal a su hora, con las menciones desactivadas para que nadie reciba un aviso por error.',
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: { en: 'Announce Friday\'s release in #announcements at 17:00, with the changelog link and two screenshots.', es: 'Anuncia la versión del viernes en #anuncios a las 17:00, con el enlace al changelog y dos capturas.' },
+    },
+    scene: {
+      kind: 'week',
+      title: { en: '#announcements', es: '#anuncios' },
+      meta: { en: '3 scheduled', es: '3 programados' },
+      items: [
+        { en: 'v2.4 is out: what changed', es: 'Ya está la v2.4: qué cambia' },
+        { en: 'Community call this Thursday', es: 'Llamada de la comunidad este jueves' },
+        { en: 'Two screenshots from the new editor', es: 'Dos capturas del nuevo editor' },
+      ],
+      toast: { en: 'You approved 3 posts', es: 'Has aprobado 3 posts' },
+    },
+    problem: {
+      statement: { en: 'Your community lives in Discord. Your announcements live in your head.', es: 'Tu comunidad vive en Discord. Tus anuncios viven en tu cabeza.' },
+      lines: [
+        { en: 'The release went out on Tuesday. The Discord post went out on Thursday.', es: 'La versión salió el martes. El mensaje en Discord, el jueves.' },
+        { en: 'The same update, retyped for the channel after you wrote it everywhere else.', es: 'La misma novedad, reescrita para el canal después de escribirla en todas partes.' },
+        { en: 'One @everyone in a draft away from pinging the whole server.', es: 'A un @everyone en un borrador de avisar a todo el servidor.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into announcements that go out on time.', es: 'Antwork convierte una conversación con tu IA en anuncios que salen a su hora.' },
+    },
+    how: {
+      msg: { en: 'Write a short Discord announcement for Friday\'s release.', es: 'Escribe un anuncio corto en Discord para la versión del viernes.' },
+      draft: { en: 'v2.4 is out. Exports keep your timezone, and the calendar has a week view. Full notes in #changelog.', es: 'Ya está la v2.4. Las exportaciones mantienen tu zona horaria y el calendario tiene vista semanal. Notas completas en #changelog.' },
+      steps: [
+        { title: { en: 'Make a webhook, paste it once', es: 'Crea un webhook y pégalo una vez' }, body: { en: 'In Discord, make a webhook for the channel under Server Settings, Integrations. Paste its URL into Antwork, then ask Claude or ChatGPT for the post.', es: 'En Discord, crea un webhook para el canal en Ajustes del servidor, Integraciones. Pega su URL en Antwork y luego pide el post a Claude o ChatGPT.' } },
+        { title: APPROVE_TITLE, body: { en: 'Antwork cannot read the channel, so share an announcement you liked and your AI follows it. Nothing goes out until you say so.', es: 'Antwork no puede leer el canal, así que comparte un anuncio que te gustara y tu IA lo sigue. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Your tone, from your example', es: 'Tu tono, a partir de tu ejemplo' },
+      title: { en: 'Announcements that sound like your community, not a press release.', es: 'Anuncios que suenan a tu comunidad, no a una nota de prensa.' },
+      body: {
+        en: 'A webhook can post but not read, so there are no past messages to learn from. Paste an announcement you were happy with and your AI follows its length, its emoji and how it signs off. You keep the edits and the final word.',
+        es: 'Un webhook puede publicar pero no leer, así que no hay mensajes anteriores de los que aprender. Pega un anuncio que te convenciera y tu IA sigue su longitud, sus emojis y cómo se despide. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every Discord channel you connect', es: 'Funciona con cada canal de Discord que conectes' },
+      pastLabel: { en: 'The example you shared', es: 'El ejemplo que compartiste' },
+      past: { en: '🚀 v2.3 is live. Bulk scheduling is here. Full notes in #changelog.', es: '🚀 Ya está la v2.3. Llega la programación en bloque. Notas completas en #changelog.' },
+      nextLabel: { en: 'New draft', es: 'Nuevo borrador' },
+      next: { en: '🚀 v2.4 is live. Exports keep your timezone now. Full notes in #changelog.', es: '🚀 Ya está la v2.4. Las exportaciones ya mantienen tu zona horaria. Notas completas en #changelog.' },
+    },
+    spotlight: {
+      kind: 'facts',
+      kicker: { en: 'Safe to send', es: 'Seguro de enviar' },
+      title: { en: 'Mentions never ping, and every file is checked before it goes.', es: 'Las menciones nunca avisan, y cada archivo se revisa antes de salir.' },
+      body: {
+        en: 'Antwork sends every message with mentions switched off, so @everyone, @here and role mentions in a draft show as text and notify nobody. Each attachment is checked against Discord\'s {imageSize} limit for a server without boosts before the post is scheduled, not after it fails.',
+        es: 'Antwork envía cada mensaje con las menciones desactivadas, así que @everyone, @here y las menciones a roles de un borrador se ven como texto y no avisan a nadie. Cada adjunto se revisa contra el límite de {imageSize} de Discord para servidores sin mejoras antes de programar el post, no después de que falle.',
+      },
+      bullets: [
+        { en: 'Up to {items} images and videos in one message', es: 'Hasta {items} imágenes y vídeos en un mensaje' },
+        { en: 'Delete it in Antwork and it leaves the channel', es: 'Bórralo en Antwork y desaparece del canal' },
+      ],
+      card: { en: 'Your Discord post', es: 'Tu mensaje de Discord' },
+      rows: [
+        { label: { en: 'Connects with', es: 'Se conecta con' }, value: { en: 'The channel\'s webhook', es: 'El webhook del canal' } },
+        { label: { en: 'Text', es: 'Texto' }, value: { en: '{chars} characters', es: '{chars} caracteres' } },
+        { label: { en: 'Attachments', es: 'Adjuntos' }, value: { en: 'Up to {items}, images and video mixed', es: 'Hasta {items}, imágenes y vídeo mezclados' } },
+        { label: { en: 'File size', es: 'Tamaño' }, value: { en: '{imageSize} each', es: '{imageSize} cada uno' } },
+        { label: { en: 'Mentions', es: 'Menciones' }, value: { en: 'Never ping', es: 'Nunca avisan' } },
+      ],
+    },
+    offer: { en: 'Start with Discord free. Pay only if you go past {free} accounts.', es: 'Empieza con Discord gratis. Paga solo si pasas de {free} cuentas.' },
+    final: {
+      headline: { en: 'Your next announcement is one message away.', es: 'Tu próximo anuncio está a un mensaje.' },
+      sub: { en: 'Connect a channel, tell your AI what is shipping, approve the post.', es: 'Conecta un canal, cuéntale a tu IA qué vas a lanzar y aprueba el post.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule messages on Discord?', es: '¿Se pueden programar mensajes en Discord?' },
+        a: { en: 'With Antwork, yes: connect a channel through its webhook and schedule posts up to {days} days ahead, from ChatGPT, Claude or the web app.', es: 'Con Antwork, sí: conecta un canal mediante su webhook y programa posts hasta con {days} días, desde ChatGPT, Claude o la web.' },
+      },
+      {
+        q: { en: 'How do I connect a Discord channel?', es: '¿Cómo conecto un canal de Discord?' },
+        a: {
+          en: 'Make a webhook for it: in Discord, open Server Settings, Integrations, Webhooks, New Webhook, pick the channel and copy the webhook URL. You need the Manage Webhooks permission. Paste the URL into Antwork. Each channel you connect is one account.',
+          es: 'Crea un webhook para él: en Discord, abre Ajustes del servidor, Integraciones, Webhooks, Nuevo webhook, elige el canal y copia la URL del webhook. Necesitas el permiso Gestionar webhooks. Pega la URL en Antwork. Cada canal que conectas es una cuenta.',
+        },
+        source: { label: 'Discord Developer Docs', href: 'https://discord.com/developers/docs/resources/webhook' },
+      },
+      {
+        q: { en: 'Will a post ping @everyone?', es: '¿Un post avisará a @everyone?' },
+        a: { en: 'No. Antwork sends every message with mentions switched off, so @everyone, @here and role mentions show as text and notify nobody.', es: 'No. Antwork envía cada mensaje con las menciones desactivadas, así que @everyone, @here y las menciones a roles se ven como texto y no avisan a nadie.' },
+      },
+      {
+        q: { en: 'How big can attachments be?', es: '¿Qué tamaño pueden tener los adjuntos?' },
+        a: { en: 'Up to {items} images and videos per message, each at most {imageSize}, Discord\'s limit for a server without boosts. A webhook cannot tell whether the server is boosted, so Antwork holds every file to that limit.', es: 'Hasta {items} imágenes y vídeos por mensaje, de {imageSize} como mucho cada uno, el límite de Discord para un servidor sin mejoras. Un webhook no sabe si el servidor está mejorado, así que Antwork aplica ese límite a todos.' },
+      },
+      {
+        q: { en: 'Does Antwork show reactions or views for Discord posts?', es: '¿Antwork muestra reacciones o visualizaciones de los posts de Discord?' },
+        a: { en: 'No. A webhook can post and delete its own messages but cannot read the channel, so there are no metrics for Discord posts.', es: 'No. Un webhook puede publicar y borrar sus propios mensajes pero no leer el canal, así que no hay métricas de los posts de Discord.' },
+      },
+      {
+        q: { en: 'Which name do the posts appear under?', es: '¿Con qué nombre aparecen los mensajes?' },
+        a: { en: 'The name and avatar you gave the webhook in Discord. Change them there and later posts use the new ones.', es: 'El nombre y el avatar que le diste al webhook en Discord. Si los cambias allí, los siguientes mensajes usan los nuevos.' },
+      },
+      FREE_FAQ({ en: 'Is Antwork free for Discord?', es: '¿Antwork es gratis para Discord?' }),
+    ],
+  },
+
+  mastodon: {
+    brand: '#6364FF',
+    meta: {
+      title: { en: 'Schedule Mastodon Posts from ChatGPT or Claude | Antwork', es: 'Programa posts de Mastodon desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'Schedule Mastodon posts from ChatGPT or Claude, on any server. Drafts start from your recent posts, you approve each one, and they go out on time. Free for {free} accounts.',
+        es: 'Programa posts de Mastodon desde ChatGPT o Claude, en cualquier servidor. Los borradores parten de tus últimos posts, apruebas cada uno y salen a su hora. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'Mastodon scheduler', es: 'Programador de Mastodon' },
+    h1: { en: 'Schedule Mastodon posts from ChatGPT or Claude, on any server.', es: 'Programa posts de Mastodon desde ChatGPT o Claude, en cualquier servidor.' },
+    lede: {
+      en: 'Sign in on your own server, tell your AI what is new, and approve the week. Drafts start from your recent Mastodon posts and go out on schedule.',
+      es: 'Inicia sesión en tu propio servidor, cuéntale a tu IA qué hay de nuevo y aprueba la semana. Los borradores parten de tus últimos posts de Mastodon y salen a su hora.',
+    },
+    chat: {
+      from: { en: 'You, in Claude', es: 'Tú, en Claude' },
+      msg: { en: 'Three Mastodon posts for this week about the open-source release, with the hashtags people there follow.', es: 'Tres posts de Mastodon para esta semana sobre la versión de código abierto, con los hashtags que allí se siguen.' },
+    },
+    scene: {
+      kind: 'week',
+      title: { en: 'This week', es: 'Esta semana' },
+      meta: { en: '3 scheduled', es: '3 programados' },
+      items: [
+        { en: 'The source is public now', es: 'El código ya es público' },
+        { en: 'How the sync engine works', es: 'Cómo funciona el motor de sincronización' },
+        { en: 'Thank you, first contributors', es: 'Gracias, primeros colaboradores' },
+      ],
+      toast: { en: 'You approved 3 posts', es: 'Has aprobado 3 posts' },
+    },
+    problem: {
+      statement: { en: 'Your most loyal readers are on Mastodon. It is also the network you post to last.', es: 'Tus lectores más fieles están en Mastodon. Y es la red en la que publicas la última.' },
+      lines: [
+        { en: 'You post on X, then copy it to Mastodon by hand, if you remember.', es: 'Publicas en X y luego lo copias a mano en Mastodon, si te acuerdas.' },
+        { en: 'A link shortener saving characters that Mastodon was never going to count.', es: 'Un acortador de enlaces ahorrando caracteres que Mastodon nunca iba a contar.' },
+        { en: 'A quiet week, then four posts in one evening.', es: 'Una semana en silencio y luego cuatro posts en una tarde.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a week that posts itself.', es: 'Antwork convierte una conversación con tu IA en una semana que se publica sola.' },
+    },
+    how: {
+      msg: { en: 'Turn our release notes into three Mastodon posts.', es: 'Convierte las notas de la versión en tres posts de Mastodon.' },
+      draft: { en: 'The source is public now. Here is what is in it, and what we left out on purpose. #OpenSource', es: 'El código ya es público. Esto es lo que incluye y lo que dejamos fuera a propósito. #CódigoAbierto' },
+      steps: [
+        { title: { en: 'Sign in on your server', es: 'Inicia sesión en tu servidor' }, body: { en: 'Type your server, mastodon.social or any other, and sign in on its own page. Then ask Claude or ChatGPT for the week.', es: 'Escribe tu servidor, mastodon.social o cualquier otro, e inicia sesión en su propia página. Luego pide la semana a Claude o ChatGPT.' } },
+        { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent Mastodon posts, so they sound like you. Nothing goes out until you say so.', es: 'Los borradores parten de tus últimos posts de Mastodon, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Sounds like you', es: 'Suena a ti' },
+      title: { en: 'Posts that read like your last ones, hashtags and all.', es: 'Posts que se leen como los últimos tuyos, hashtags incluidos.' },
+      body: {
+        en: 'Before it writes, your AI reads your recent Mastodon posts: how long you go, which hashtags you use, how you talk to the people who boost you. You keep the edits and the final word.',
+        es: 'Antes de escribir, tu IA lee tus últimos posts de Mastodon: cuánto te alargas, qué hashtags usas, cómo hablas a quienes te impulsan. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every Mastodon account you connect', es: 'Funciona con cada cuenta de Mastodon que conectes' },
+      pastLabel: { en: 'Your post, last month', es: 'Tu post, el mes pasado' },
+      past: { en: 'Small release today: the CLI prints its config path now. Thanks to everyone who asked. #RustLang', es: 'Versión pequeña hoy: la CLI ya muestra la ruta de su configuración. Gracias a quienes lo pedisteis. #RustLang' },
+      nextLabel: { en: 'New draft', es: 'Nuevo borrador' },
+      next: { en: 'Bigger release today: the source is public. Thanks to everyone who kept asking. #OpenSource', es: 'Versión más grande hoy: el código es público. Gracias a quienes no dejasteis de pedirlo. #CódigoAbierto' },
+    },
+    spotlight: {
+      kind: 'facts',
+      kicker: { en: 'Measured like your server', es: 'Medido como tu servidor' },
+      title: { en: 'Your server\'s limit, and links that cost {urlLength}.', es: 'El límite de tu servidor, y enlaces que cuentan {urlLength}.' },
+      body: {
+        en: '{chars} characters is Mastodon\'s default and a server can set its own: Antwork reads yours when you connect. Every link counts as {urlLength} characters however long it is, and a mention of someone on another server counts only as @name, so a draft is measured the way your server will measure it.',
+        es: '{chars} caracteres es el valor por defecto de Mastodon y cada servidor puede fijar el suyo: Antwork lee el tuyo al conectarte. Cada enlace cuenta como {urlLength} caracteres sea cual sea su longitud, y una mención a alguien de otro servidor cuenta solo como @nombre, así que el borrador se mide como lo medirá tu servidor.',
+      },
+      bullets: [
+        { en: 'Up to {images} images or one video', es: 'Hasta {images} imágenes o un vídeo' },
+        { en: 'Favourites, boosts and replies, read for you', es: 'Favoritos, impulsos y respuestas, leídos por ti' },
+      ],
+      card: { en: 'Your Mastodon post', es: 'Tu post de Mastodon' },
+      rows: [
+        { label: { en: 'Server', es: 'Servidor' }, value: { en: 'Any Mastodon server', es: 'Cualquier servidor de Mastodon' } },
+        { label: { en: 'Sign-in', es: 'Acceso' }, value: { en: 'Your server\'s own page', es: 'La página de tu servidor' } },
+        { label: { en: 'Text', es: 'Texto' }, value: { en: '{chars} by default, or your server\'s', es: '{chars} por defecto, o los de tu servidor' } },
+        { label: { en: 'Links', es: 'Enlaces' }, value: { en: '{urlLength} characters each', es: '{urlLength} caracteres cada uno' } },
+        { label: { en: 'Media', es: 'Archivos' }, value: { en: 'Up to {images} images, or 1 video up to {videoSize}', es: 'Hasta {images} imágenes, o 1 vídeo de hasta {videoSize}' } },
+      ],
+    },
+    offer: { en: 'Start with Mastodon free. Pay only if you go past {free} accounts.', es: 'Empieza con Mastodon gratis. Paga solo si pasas de {free} cuentas.' },
+    final: {
+      headline: { en: 'Your next week on Mastodon is one message away.', es: 'Tu próxima semana en Mastodon está a un mensaje.' },
+      sub: { en: 'Connect your server, tell your AI what is new, approve the week.', es: 'Conecta tu servidor, cuéntale a tu IA qué hay de nuevo y aprueba la semana.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule posts on Mastodon?', es: '¿Se pueden programar posts en Mastodon?' },
+        a: { en: 'Yes, with Antwork: up to {days} days ahead, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Sí, con Antwork: hasta con {days} días, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+      },
+      {
+        q: { en: 'Does it work with my server?', es: '¿Funciona con mi servidor?' },
+        a: { en: 'With any Mastodon server: you type its address and sign in on its own page. Antwork registers itself with each server the first time someone from it connects, so small and self-run servers work the same as mastodon.social.', es: 'Con cualquier servidor de Mastodon: escribes su dirección e inicias sesión en su propia página. Antwork se registra en cada servidor la primera vez que alguien de allí se conecta, así que los servidores pequeños o propios funcionan igual que mastodon.social.' },
+      },
+      {
+        q: { en: 'What is the Mastodon character limit?', es: '¿Cuál es el límite de caracteres de Mastodon?' },
+        a: { en: '{chars} by default, and a server can set its own. Every link counts as {urlLength} characters and a remote mention counts only its @name. Antwork reads your server\'s limit when you connect and publishes up to it.', es: '{chars} por defecto, y cada servidor puede fijar el suyo. Cada enlace cuenta como {urlLength} caracteres y una mención remota cuenta solo su @nombre. Antwork lee el límite de tu servidor al conectarte y publica hasta ese límite.' },
+        source: { label: 'Mastodon docs', href: 'https://docs.joinmastodon.org/user/posting/' },
+      },
+      {
+        q: { en: 'Can I post images and video?', es: '¿Puedo publicar imágenes y vídeo?' },
+        a: { en: 'Up to {images} images or one video of up to {videoSize}, but not both in one post.', es: 'Hasta {images} imágenes o un vídeo de hasta {videoSize}, pero no las dos cosas en el mismo post.' },
+      },
+      {
+        q: { en: 'Does Antwork show how my Mastodon posts did?', es: '¿Antwork muestra cómo les fue a mis posts de Mastodon?' },
+        a: { en: 'Yes: favourites, boosts and replies, as your home server counts them. Mastodon counts no views for anyone, so there are none to show.', es: 'Sí: favoritos, impulsos y respuestas, tal como los cuenta tu servidor. Mastodon no cuenta visualizaciones para nadie, así que no hay que mostrar.' },
+      },
+      {
+        q: { en: 'Who can see the posts?', es: '¿Quién puede ver los posts?' },
+        a: { en: 'Antwork publishes them as public posts, so they show on your profile and to the people who follow you.', es: 'Antwork los publica como posts públicos, así que se ven en tu perfil y los ve la gente que te sigue.' },
+      },
+      FREE_FAQ({ en: 'Is there a free Mastodon scheduler?', es: '¿Hay algún programador de Mastodon gratis?' }),
+    ],
+  },
+
+  telegram: {
+    brand: '#26A5E4',
+    meta: {
+      title: { en: 'Schedule Telegram Channel Posts from ChatGPT or Claude | Antwork', es: 'Programa posts en tu canal de Telegram desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'Schedule posts to your Telegram channel from ChatGPT or Claude. Add Antwork\'s bot as an admin, approve each post, and it goes out on time as text, a photo or an album. Free for {free} accounts.',
+        es: 'Programa posts en tu canal de Telegram desde ChatGPT o Claude. Añade el bot de Antwork como administrador, aprueba cada post y sale a su hora como texto, foto o álbum. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'Telegram channel scheduler', es: 'Programador de canales de Telegram' },
+    h1: { en: 'Schedule posts to your Telegram channel from ChatGPT or Claude.', es: 'Programa posts en tu canal de Telegram desde ChatGPT o Claude.' },
+    lede: {
+      en: 'Add Antwork\'s bot to your channel, tell your AI what is new, and approve the post. It goes out on schedule as text, a photo or video, or an album.',
+      es: 'Añade el bot de Antwork a tu canal, cuéntale a tu IA qué hay de nuevo y aprueba el post. Sale a su hora como texto, foto o vídeo, o un álbum.',
+    },
+    crossLink: {
+      line: {
+        en: 'This page is about posting to a Telegram channel; to run Antwork from a Telegram chat instead, through an assistant that answers there, see its own page.',
+        es: 'Esta página trata de publicar en un canal de Telegram; para manejar Antwork desde un chat de Telegram, con un asistente que responde allí, mira su propia página.',
+      },
+      href: '/automate/telegram',
+      label: { en: 'Antwork from a Telegram chat', es: 'Antwork desde un chat de Telegram' },
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: { en: 'Post the weekly update to my Telegram channel on Monday at 9, with these three photos.', es: 'Publica la novedad semanal en mi canal de Telegram el lunes a las 9, con estas tres fotos.' },
+    },
+    scene: {
+      kind: 'week',
+      title: { en: 'Your channel', es: 'Tu canal' },
+      meta: { en: '3 scheduled', es: '3 programados' },
+      items: [
+        { en: 'This week: what is new', es: 'Esta semana: qué hay de nuevo' },
+        { en: 'Three photos from the workshop', es: 'Tres fotos del taller' },
+        { en: 'Reminder: live Q&A on Thursday', es: 'Recordatorio: preguntas en directo el jueves' },
+      ],
+      toast: { en: 'You approved 3 posts', es: 'Has aprobado 3 posts' },
+    },
+    problem: {
+      statement: { en: 'Your channel only grows if it hears from you. Your week has other plans.', es: 'Tu canal solo crece si sabe de ti. Tu semana tiene otros planes.' },
+      lines: [
+        { en: 'The update you wrote in ChatGPT, pasted into Telegram on your phone.', es: 'La novedad que escribiste en ChatGPT, pegada en Telegram desde el móvil.' },
+        { en: 'A post that went out at midnight because that is when you remembered.', es: 'Un post que salió a medianoche porque fue cuando te acordaste.' },
+        { en: 'Weeks of silence, then three posts in one evening.', es: 'Semanas de silencio y luego tres posts en una tarde.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a channel that hears from you every week.', es: 'Antwork convierte una conversación con tu IA en un canal que sabe de ti cada semana.' },
+    },
+    how: {
+      msg: { en: 'Write this week\'s channel update from my notes.', es: 'Escribe la novedad de esta semana para el canal con mis notas.' },
+      draft: { en: 'This week: the new booking page is live, and Thursday\'s Q&A is open to everyone.', es: 'Esta semana: ya está la nueva página de reservas y las preguntas del jueves están abiertas a todos.' },
+      steps: [
+        { title: { en: 'Add the bot, name the channel', es: 'Añade el bot e indica el canal' }, body: { en: 'Make Antwork\'s bot an administrator with Post messages, then enter the channel\'s @username, or its id if it is private. Then ask Claude or ChatGPT for the post.', es: 'Haz administrador al bot de Antwork con Publicar mensajes e indica el @usuario del canal, o su id si es privado. Luego pide el post a Claude o ChatGPT.' } },
+        { title: APPROVE_TITLE, body: { en: 'Antwork does not read your channel, so share a post you liked and your AI follows it. Nothing goes out until you say so.', es: 'Antwork no lee tu canal, así que comparte un post que te gustara y tu IA lo sigue. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Your tone, from your example', es: 'Tu tono, a partir de tu ejemplo' },
+      title: { en: 'Channel posts in your voice, from one example.', es: 'Posts del canal con tu voz, a partir de un ejemplo.' },
+      body: {
+        en: 'Antwork does not read your channel\'s history, so there are no past posts to learn from. Paste a post you were happy with and your AI follows its length, its emoji and how you sign off. You keep the edits and the final word.',
+        es: 'Antwork no lee el historial de tu canal, así que no hay posts anteriores de los que aprender. Pega uno que te convenciera y tu IA sigue su longitud, sus emojis y cómo te despides. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every channel you connect', es: 'Funciona con cada canal que conectes' },
+      pastLabel: { en: 'The example you shared', es: 'El ejemplo que compartiste' },
+      past: { en: 'Morning all ☀️ Two things this week: the workshop recap, and a new date for the Q&A.', es: 'Buenos días ☀️ Dos cosas esta semana: el resumen del taller y nueva fecha para las preguntas.' },
+      nextLabel: { en: 'New draft', es: 'Nuevo borrador' },
+      next: { en: 'Morning all ☀️ Two things this week: the booking page is live, and Thursday\'s Q&A is open.', es: 'Buenos días ☀️ Dos cosas esta semana: ya está la página de reservas y las preguntas del jueves están abiertas.' },
+    },
+    spotlight: {
+      kind: 'facts',
+      kicker: { en: 'Two limits, handled', es: 'Dos límites, resueltos' },
+      title: { en: '{chars} characters for text, {caption} for a caption.', es: '{chars} caracteres para el texto, {caption} para el pie.' },
+      body: {
+        en: 'A text post can run to {chars} characters. Once a photo, video or album is attached the text becomes its caption, and the limit is {caption}. Antwork holds a post with media to the caption limit from the draft on, and never splits it into a caption and a second message.',
+        es: 'Un post de texto puede llegar a {chars} caracteres. En cuanto adjuntas una foto, un vídeo o un álbum, el texto pasa a ser su pie y el límite es {caption}. Antwork ajusta un post con archivos al límite del pie desde el borrador, y nunca lo parte en un pie y un segundo mensaje.',
+      },
+      bullets: [
+        { en: 'Albums of up to {items} photos and videos', es: 'Álbumes de hasta {items} fotos y vídeos' },
+        { en: 'Text goes out exactly as you wrote it', es: 'El texto sale tal cual lo escribiste' },
+      ],
+      card: { en: 'Your channel post', es: 'Tu post en el canal' },
+      rows: [
+        { label: { en: 'Connects with', es: 'Se conecta con' }, value: { en: 'Antwork\'s bot, as admin', es: 'El bot de Antwork, como administrador' } },
+        { label: { en: 'Channel', es: 'Canal' }, value: { en: 'Public @username or private id', es: '@usuario público o id privado' } },
+        { label: { en: 'Text', es: 'Texto' }, value: { en: '{chars} characters', es: '{chars} caracteres' } },
+        { label: { en: 'Caption', es: 'Pie' }, value: { en: '{caption} with media', es: '{caption} con archivos' } },
+        { label: { en: 'Album', es: 'Álbum' }, value: { en: 'Up to {items} photos and videos', es: 'Hasta {items} fotos y vídeos' } },
+      ],
+    },
+    offer: { en: 'Start with your channel free. Pay only if you go past {free} accounts.', es: 'Empieza con tu canal gratis. Paga solo si pasas de {free} cuentas.' },
+    final: {
+      headline: { en: 'Your next channel post is one message away.', es: 'Tu próximo post en el canal está a un mensaje.' },
+      sub: { en: 'Add the bot, tell your AI what is new, approve the post.', es: 'Añade el bot, cuéntale a tu IA qué hay de nuevo y aprueba el post.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule posts in a Telegram channel?', es: '¿Se pueden programar posts en un canal de Telegram?' },
+        a: { en: 'With Antwork, yes: up to {days} days ahead, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Con Antwork, sí: hasta con {days} días, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+      },
+      {
+        q: { en: 'How do I connect my channel?', es: '¿Cómo conecto mi canal?' },
+        a: {
+          en: 'Add Antwork\'s bot to the channel as an administrator with the Post messages right, and Delete messages too if you want a post deleted in Antwork to leave the channel. Then enter the channel\'s @username, or its numeric id for a private channel. Antwork stores no Telegram password or token of yours. Groups and personal chats cannot be connected.',
+          es: 'Añade el bot de Antwork al canal como administrador con el permiso Publicar mensajes, y también Eliminar mensajes si quieres que un post borrado en Antwork desaparezca del canal. Luego indica el @usuario del canal, o su id numérico si es privado. Antwork no guarda ninguna contraseña ni token tuyo de Telegram. No se pueden conectar grupos ni chats personales.',
+        },
+      },
+      {
+        q: { en: 'What is the Telegram character limit?', es: '¿Cuál es el límite de caracteres de Telegram?' },
+        a: { en: '{chars} characters for a text post and {caption} for the caption on a photo, video or album. Antwork holds a post with media to the caption limit and never splits it into two messages.', es: '{chars} caracteres para un post de texto y {caption} para el pie de una foto, un vídeo o un álbum. Antwork ajusta un post con archivos al límite del pie y nunca lo parte en dos mensajes.' },
+        source: { label: 'Telegram Bot API', href: 'https://core.telegram.org/bots/api' },
+      },
+      {
+        q: { en: 'Can I post an album?', es: '¿Puedo publicar un álbum?' },
+        a: { en: 'Yes: two to {items} photos and MP4 videos go out together as one album, with the text on the first. Photos up to {imageSize}, videos up to {videoSize}.', es: 'Sí: de dos a {items} fotos y vídeos MP4 salen juntos como un álbum, con el texto en el primero. Fotos de hasta {imageSize}, vídeos de hasta {videoSize}.' },
+      },
+      {
+        q: { en: 'Does Antwork show views for Telegram posts?', es: '¿Antwork muestra las visualizaciones de los posts de Telegram?' },
+        a: { en: 'No. Antwork reads your channel\'s subscriber count, but no views or reactions per post.', es: 'No. Antwork lee el número de suscriptores de tu canal, pero no las visualizaciones ni las reacciones de cada post.' },
+      },
+      {
+        q: { en: 'Is this the same as using Antwork from Telegram?', es: '¿Es lo mismo que usar Antwork desde Telegram?' },
+        a: { en: 'No. This page is about publishing to your channel through Antwork\'s bot. Running Antwork from a Telegram chat, through an assistant such as OpenClaw or Hermes Agent, has its own page, linked at the top of this one.', es: 'No. Esta página trata de publicar en tu canal con el bot de Antwork. Manejar Antwork desde un chat de Telegram, con un asistente como OpenClaw o Hermes Agent, tiene su propia página, enlazada arriba.' },
+      },
+      FREE_FAQ({ en: 'Is there a free Telegram channel scheduler?', es: '¿Hay algún programador gratis para canales de Telegram?' }),
+    ],
+  },
 }
 
 /** Shared copy that is the same on every page. */
@@ -1288,6 +1796,22 @@ export const SOCIAL_COMMON = {
   bestTime: { en: 'Not sure when? See the best times to post on {platform}.', es: '¿No sabes cuándo? Mira las mejores horas para publicar en {platform}.' },
   imageSizes: { en: 'Sizing an image? Every {platform} dimension, drawn to scale.', es: '¿Preparas una imagen? Todas las medidas de {platform}, a escala.' },
   engagement: { en: 'Already posting? Calculate your {platform} engagement rate.', es: '¿Ya publicas? Calcula tu tasa de engagement en {platform}.' },
+  counter: { en: 'Writing to the limit? Count {platform} characters as you type.', es: '¿Escribes al límite? Cuenta los caracteres de {platform} mientras escribes.' },
+  // The "Go deeper" band: free tools, the MCP roundup, the rules reference.
+  deeperKicker: { en: 'Go deeper', es: 'Para profundizar' },
+  deeperTitle: { en: 'Free tools and reference for {platform}', es: 'Herramientas gratis y referencia de {platform}' },
+  toolKicker: { en: 'Free tool', es: 'Herramienta gratis' },
+  toolNames: {
+    bestTime: { en: 'Best time to post', es: 'Mejor hora para publicar' },
+    counter: { en: 'Character counter', es: 'Contador de caracteres' },
+    imageSizes: { en: 'Image size guide', es: 'Guía de tamaños de imagen' },
+    engagement: { en: 'Engagement calculator', es: 'Calculadora de engagement' },
+  },
+  docsKicker: { en: 'Reference', es: 'Referencia' },
+  docs: { en: 'Every {platform} limit Antwork checks, from the same rules the publisher enforces.', es: 'Cada límite de {platform} que revisa Antwork, con las mismas reglas que aplica al publicar.' },
+  docsLabel: { en: '{platform} in the platform reference', es: '{platform} en la referencia de plataformas' },
+  mcpKicker: { en: 'MCP servers compared', es: 'Servidores MCP comparados' },
+  mcpLabel: { en: 'Read the comparison', es: 'Leer la comparativa' },
   edit: { en: 'Edit', es: 'Editar' },
   approve: { en: 'Approve', es: 'Aprobar' },
   approveEvery: { en: 'You approve every post before it is scheduled', es: 'Apruebas cada post antes de programarlo' },
@@ -1298,13 +1822,18 @@ export const SOCIAL_COMMON = {
   },
   seePricing: { en: 'See pricing', es: 'Ver precios' },
   faqTitle: { en: 'Scheduling on {platform}, answered', es: 'Programar en {platform}, respondido' },
-  scheduleFromAi: { en: 'Schedule {platform} from your AI', es: 'Programa {platform} desde tu IA' },
+  postFrom: { en: 'Post to {platform} from…', es: 'Publica en {platform} desde…' },
   allApps: { en: 'All AI apps', es: 'Todas las apps de IA' },
   alsoWorksWith: { en: 'Also works with', es: 'También funciona con' },
   source: { en: 'Source', es: 'Fuente' },
   postTo: { en: 'Post to', es: 'Publicar en' },
   copy: { en: 'Copy', es: 'Copiar' },
   copied: { en: 'Copied', es: 'Copiado' },
+}
+
+/** Whether a platform has a `/socials/<platform>` page. */
+export function hasSocialsPage(platform: string): platform is SocialSlug {
+  return Object.prototype.hasOwnProperty.call(SOCIAL_CONTENT, platform)
 }
 
 /** Replace {tokens} with values computed from code. */

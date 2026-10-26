@@ -8,10 +8,12 @@ import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { DAILY_POST_CAPS } from '@/lib/posts/daily-cap-limits'
-import { SocialPageTemplate } from './social-page-template'
+import { CAPTION_LIMITS, PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import rules from '@/lib/platforms/common/platform-rules.json'
+import { comparePostExistsInLocale, getComparePostBySlug } from '@/lib/compare'
+import { SocialPageTemplate, type McpCompareLink } from './social-page-template'
 import { SocialsHubPage, type HubAgent } from './socials-hub-page'
-import { HUB } from './socials-hub-content'
-import { getPlatformConfig } from './platform-data'
+import { HUB, HUB_PLATFORMS } from './socials-hub-content'
 import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
 
 /**
@@ -23,26 +25,50 @@ import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
  * including the per-type ones the LinkedIn formats band quotes,
  * the free allowance and price from billing, the window from the scheduler,
  * the per-account daily caps ({capFree}, {capPaid}) from the publish guard.
+ * {caption} is Telegram's caption limit (the text limit elsewhere) and
+ * {urlLength} what one link costs where a link has a flat cost (X, Mastodon).
  */
 function socialVars(slug: SocialSlug, locale: string) {
-  const facts = getPlatformFacts(slug as never, locale === 'es' ? 'es' : 'en')
+  const facts = getPlatformFacts(slug, locale === 'es' ? 'es' : 'en')
   const num = (n: number) => n.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US')
   const media = (type: string) => facts.media.find((row) => row.type === type)
+  const urlLength =
+    (rules.graphemeUrlLength as Record<string, number>)[slug] ??
+    (rules.textCounting as Record<string, { transformedUrlLength?: number }>)[slug]?.transformedUrlLength
   return {
     facts,
     vars: {
       chars: num(facts.textLimit),
+      caption: num(CAPTION_LIMITS[slug] ?? PLATFORM_TEXT_LIMITS[slug]),
       items: facts.maxTotalItems,
       images: media('image')?.maxItems ?? '',
+      imageSize: media('image')?.maxSize ?? '',
+      videoSize: media('video')?.maxSize ?? '',
+      videoCeiling: media('video')?.ceiling ?? '',
+      urlLength: urlLength ?? '',
       pdfSize: media('document')?.maxSize ?? '',
       free: FREE_ACCOUNT_ALLOWANCE,
       price: ACCOUNT_PRICE_USD,
       days: MAX_SCHEDULE_DAYS,
       capFree: DAILY_POST_CAPS.free[slug],
       capPaid: DAILY_POST_CAPS.paid[slug],
-      platform: getPlatformConfig(slug)?.name ?? slug,
+      platform: HUB_PLATFORMS.find((p) => p.slug === slug)?.name ?? facts.displayName,
     },
   }
+}
+
+/**
+ * The roundup of this platform's MCP servers, when one is published in this
+ * locale (`content/compare/<locale>/<platform>-mcp-servers.mdx`). Its own
+ * title and description, so the card says what the page actually covers.
+ */
+function mcpCompareFor(slug: SocialSlug, locale: string): McpCompareLink | undefined {
+  const compareSlug = `${slug}-mcp-servers`
+  const loc = locale === 'es' ? 'es' : 'en'
+  if (!comparePostExistsInLocale(compareSlug, loc)) return undefined
+  const post = getComparePostBySlug(compareSlug, loc)
+  if (!post.published) return undefined
+  return { href: `/compare/${compareSlug}`, title: post.shortTitle ?? post.title, description: post.description }
 }
 
 const isDev =
@@ -88,6 +114,7 @@ export function SocialRoutePage({
         facts={facts}
         automations={automations}
         tools={tools}
+        mcpCompare={mcpCompareFor(slug, locale)}
       />
       <StructuredData
         data={[
@@ -108,9 +135,17 @@ export function SocialRoutePage({
   )
 }
 
-/** The `/socials` hub: its numbers are the billing and scheduling ones only. */
+/**
+ * The `/socials` hub: its numbers are the billing and scheduling ones, and
+ * {networks}, how many platforms Antwork publishes to (the rules file's).
+ */
 function hubVars() {
-  return { free: FREE_ACCOUNT_ALLOWANCE, price: ACCOUNT_PRICE_USD, days: MAX_SCHEDULE_DAYS }
+  return {
+    free: FREE_ACCOUNT_ALLOWANCE,
+    price: ACCOUNT_PRICE_USD,
+    days: MAX_SCHEDULE_DAYS,
+    networks: Object.keys(PLATFORM_TEXT_LIMITS).length,
+  }
 }
 
 export function socialsHubMetadata(locale: string): Metadata {

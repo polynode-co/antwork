@@ -78,6 +78,10 @@ One person running one brand's or one page's social media with the AI assistant 
 - [TikTok](https://antwork.io/socials/tiktok): TikTok scheduler and caption generator
 - [Pinterest](https://antwork.io/socials/pinterest): Pinterest pin scheduler and board manager
 - [Threads](https://antwork.io/socials/threads): Threads post scheduler
+- [Bluesky](https://antwork.io/socials/bluesky): Bluesky post scheduler, connected with an app password
+- [Mastodon](https://antwork.io/socials/mastodon): Mastodon post scheduler for any server
+- [Discord](https://antwork.io/socials/discord): Discord channel announcements through a channel webhook
+- [Telegram](https://antwork.io/socials/telegram): Telegram channel post scheduler, through Antwork's bot (driving Antwork from a Telegram chat is https://antwork.io/automate/telegram)
 
 ## Free Tools
 

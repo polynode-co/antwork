@@ -397,25 +397,25 @@ const nextConfig = {
       // which was the point of the cut.
       {
         source:
-          '/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse|grok-bot|n8n|make|zapier|perplexity|le-chat)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
+          '/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse|grok-bot|n8n|make|zapier|perplexity|le-chat)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
         source:
-          '/:locale(en|es)/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse|grok-bot|n8n|make|zapier|perplexity|le-chat)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
+          '/:locale(en|es)/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse|grok-bot|n8n|make|zapier|perplexity|le-chat)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },
       // Claude Code keeps a leaf for LinkedIn and Instagram (2026-10-23), so
       // its group lists every other platform, on the rule above.
       {
-        source: '/automate/:client(claude-code)/:platform(x|threads|tiktok|youtube|facebook|pinterest|bluesky)',
+        source: '/automate/:client(claude-code)/:platform(x|threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/:client(claude-code)/:platform(x|threads|tiktok|youtube|facebook|pinterest|bluesky)',
+        source: '/:locale(en|es)/automate/:client(claude-code)/:platform(x|threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },
@@ -453,22 +453,22 @@ const nextConfig = {
       // claude and chatgpt each exclude the pairs that keep a page. Redirects
       // run before routing: a pair that gains a leaf MUST leave these groups.
       {
-        source: '/automate/:client(claude|claude-desktop)/:platform(threads|pinterest|bluesky)',
+        source: '/automate/:client(claude|claude-desktop)/:platform(threads|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/automate/claude',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/:client(claude|claude-desktop)/:platform(threads|pinterest|bluesky)',
+        source: '/:locale(en|es)/automate/:client(claude|claude-desktop)/:platform(threads|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/:locale/automate/claude',
         permanent: true,
       },
       {
-        source: '/automate/chatgpt/:platform(threads|youtube|pinterest|bluesky)',
+        source: '/automate/chatgpt/:platform(threads|youtube|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/automate/chatgpt',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|youtube|pinterest|bluesky)',
+        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|youtube|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/:locale/automate/chatgpt',
         permanent: true,
       },

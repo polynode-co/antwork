@@ -6,12 +6,16 @@
  * from code, every outside claim sourced, and none of the phrasing Antwork has
  * already had to walk back ("viral", "writes for you", AI-generated captions).
  */
-import { existsSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { SOCIAL_CONTENT, SOCIAL_COMMON, fill, type L } from '@/components/socials/socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from '@/components/socials/socials-hub-content'
 import { AUTOMATION_URL_SLUGS, hasAutomationLeafPage } from '@/lib/automation-pages'
 
-const VARS = { chars: '3,000', items: 9, images: 9, pdfSize: '100 MB', free: 2, price: 5, days: 30, capFree: 15, capPaid: 50, platform: 'LinkedIn' }
+const VARS = {
+  chars: '3,000', caption: '3,000', items: 9, images: 9, imageSize: '10 MB', videoSize: '100 MB', videoCeiling: '3 min max',
+  urlLength: 23, pdfSize: '100 MB', free: 2, price: 5, days: 30, capFree: 15, capPaid: 50, networks: 12, platform: 'LinkedIn',
+}
 
 function strings(value: unknown, out: L[] = []): L[] {
   if (value && typeof value === 'object') {
@@ -25,10 +29,30 @@ function strings(value: unknown, out: L[] = []): L[] {
 describe('socials landing copy', () => {
   const entries = Object.entries(SOCIAL_CONTENT)
 
-  it('covers all eight platforms', () => {
-    expect(Object.keys(SOCIAL_CONTENT).sort()).toEqual(
-      ['facebook', 'instagram', 'linkedin', 'pinterest', 'threads', 'tiktok', 'x', 'youtube'],
-    )
+  // Every platform Antwork publishes to has a page.
+  it('covers every platform in the rules file', () => {
+    expect(Object.keys(SOCIAL_CONTENT).sort()).toEqual(Object.keys(PLATFORM_TEXT_LIMITS).sort())
+  })
+
+  // Neither has a post fetcher (src/lib/platforms/common/post-fetchers.ts) or
+  // metrics, so the AI has no recent posts to read there: the example is the user's.
+  it.each(['discord', 'telegram'] as const)('%s does not claim the AI reads your recent posts', (slug) => {
+    const text = strings(SOCIAL_CONTENT[slug]).map((l) => `${l.en} ${l.es}`).join(' ').toLowerCase()
+    for (const banned of ['recent posts', 'últimos posts', 'posts recientes']) {
+      expect(text).not.toContain(banned)
+    }
+  })
+
+  // /socials/telegram is posting TO a channel; /automate/telegram is driving
+  // Antwork FROM a chat. Each names the other.
+  it('telegram links to the page about Antwork from a Telegram chat, and back', () => {
+    expect(SOCIAL_CONTENT.telegram.crossLink?.href).toBe('/automate/telegram')
+    expect(readFileSync('src/app/[locale]/(public)/automate/telegram/page.tsx', 'utf8')).toContain("'/socials/telegram'")
+  })
+
+  it.each(entries.filter(([, c]) => c.spotlight.kind === 'facts'))('%s draws its facts card', (_slug, c) => {
+    expect(c.spotlight.card).toBeDefined()
+    expect(c.spotlight.rows?.length).toBeGreaterThanOrEqual(3)
   })
 
   // LinkedIn carries two more: it is the page for "linkedin post scheduler",
