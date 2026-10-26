@@ -8,24 +8,17 @@
 export const CHANGE_TYPES = ['new', 'improved', 'fixed'] as const
 export type ChangeType = (typeof CHANGE_TYPES)[number]
 
-/**
- * Who a changelog email is for, by how far they got. The monthly email goes
- * out once per segment, each leading with the one step that segment is
- * missing (see `src/lib/emails/changelog.ts`). Ordered: a person is in the
- * first segment whose step they have not done.
- */
-export const SEGMENTS = ['no_account', 'no_ai', 'not_shipped', 'active'] as const
-export type Segment = (typeof SEGMENTS)[number]
-
 export interface ChangelogItem {
   type: ChangeType
   /** One sentence. Supports `**bold**`, `` `code` `` and `[text](url)`, nothing else. */
   text: string
   /**
-   * Segments whose email should feature this item. Untagged items still
-   * appear on the page and in the full digest, just not as a highlight.
+   * Marks one of the month's few important changes: it goes in the monthly
+   * email, under this short name, which also builds the subject line
+   * ("New in Antwork: Zapier and team invites"). Everything else stays on
+   * the page.
    */
-  audience?: Segment[]
+  featured?: string
   /** A picture of the change, shown under the item on the page and in the email. */
   media?: ChangelogMedia
 }

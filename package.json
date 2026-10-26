@@ -40,7 +40,7 @@
     "openapi:check": "node scripts/generate-openapi.mjs --check",
     "changelog:candidates": "node scripts/changelog-candidates.mjs",
     "changelog:email": "CHANGELOG_EMAIL_OUT=1 jest test/unit/changelog.test.ts",
-    "newsletter:cohorts": "node scripts/newsletter-cohorts.mjs",
+    "newsletter:audience": "node scripts/newsletter-audience.mjs",
     "chatgpt-plugin": "node scripts/build-chatgpt-plugin.mjs",
     "posthog-emails": "node scripts/sync-posthog-email-templates.mjs",
     "posthog-emails:apply": "node scripts/sync-posthog-email-templates.mjs --apply",

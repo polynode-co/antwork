@@ -3,15 +3,13 @@ import path from 'path'
 import matter from 'gray-matter'
 import {
   CHANGE_TYPES,
-  SEGMENTS,
   type ChangeType,
   type ChangelogEntry,
   type ChangelogItem,
   type ChangelogMedia,
-  type Segment,
 } from './changelog-shared'
 
-export type { ChangelogEntry, ChangelogItem, ChangelogMedia, ChangeType, Segment }
+export type { ChangelogEntry, ChangelogItem, ChangelogMedia, ChangeType }
 
 /**
  * The changelog, read from `content/changelog/<locale>/<YYYY-MM-DD>.md`.
@@ -71,20 +69,19 @@ function readEntry(locale: string, fileName: string): ChangelogEntry {
   if (!Array.isArray(data.items) || data.items.length === 0) throw new Error(`${where}: items must be a non-empty list`)
 
   const items: ChangelogItem[] = data.items.map((raw: unknown, i: number) => {
-    const item = (raw ?? {}) as { type?: unknown; text?: unknown; audience?: unknown; media?: unknown }
+    const item = (raw ?? {}) as { type?: unknown; text?: unknown; featured?: unknown; media?: unknown }
     if (!CHANGE_TYPES.includes(item.type as ChangeType)) {
       throw new Error(`${where}: items[${i}].type must be one of ${CHANGE_TYPES.join(', ')}`)
     }
     if (typeof item.text !== 'string' || !item.text.trim()) throw new Error(`${where}: items[${i}].text is required`)
-    if (item.audience !== undefined) {
-      const ok = Array.isArray(item.audience) && item.audience.every((a) => SEGMENTS.includes(a as Segment))
-      if (!ok) throw new Error(`${where}: items[${i}].audience must be a list of ${SEGMENTS.join(', ')}`)
+    if (item.featured !== undefined && (typeof item.featured !== 'string' || !item.featured.trim() || item.featured.length > 40)) {
+      throw new Error(`${where}: items[${i}].featured must be a short name (at most 40 characters)`)
     }
     const media = item.media === undefined ? undefined : parseMedia(item.media, `${where}: items[${i}].media`)
     return {
       type: item.type as ChangeType,
       text: item.text.trim(),
-      ...(item.audience ? { audience: item.audience as Segment[] } : {}),
+      ...(typeof item.featured === 'string' ? { featured: item.featured.trim() } : {}),
       ...(media ? { media } : {}),
     }
   })
