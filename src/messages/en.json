@@ -9844,7 +9844,7 @@
       },
       "foundingOffer": {
         "banner": "Founding offer, for people who were here before the plans: {percent}% off your first year of Pro or Business on yearly billing, until {date}. It is applied at checkout.",
-        "firstYear": "First year. Then {total} a year."
+        "firstYear": "{percent}% off your first year. Then ${total} a year."
       }
     },
     "switch": {
