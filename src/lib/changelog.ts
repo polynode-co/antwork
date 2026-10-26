@@ -1,9 +1,17 @@
 import fs from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
-import { CHANGE_TYPES, SEGMENTS, type ChangeType, type ChangelogEntry, type ChangelogItem, type Segment } from './changelog-shared'
+import {
+  CHANGE_TYPES,
+  SEGMENTS,
+  type ChangeType,
+  type ChangelogEntry,
+  type ChangelogItem,
+  type ChangelogMedia,
+  type Segment,
+} from './changelog-shared'
 
-export type { ChangelogEntry, ChangelogItem, ChangeType, Segment }
+export type { ChangelogEntry, ChangelogItem, ChangelogMedia, ChangeType, Segment }
 
 /**
  * The changelog, read from `content/changelog/<locale>/<YYYY-MM-DD>.md`.
@@ -23,6 +31,27 @@ function directory(locale: string): string {
   return path.join(process.cwd(), 'content', 'changelog', locale)
 }
 
+const MEDIA_PATH = /^\/changelog\/[a-z0-9/._-]+\.(png|jpg|gif|mp4)$/
+
+/** The file itself must exist in `public/`, so a typo fails the gate, not the inbox. */
+function parseMedia(raw: unknown, where: string): ChangelogMedia {
+  const media = (raw ?? {}) as { image?: unknown; video?: unknown; alt?: unknown }
+  const asset = (value: unknown, kind: 'image' | 'video'): string => {
+    const ok = typeof value === 'string' && MEDIA_PATH.test(value) && value.endsWith('.mp4') === (kind === 'video')
+    if (!ok) throw new Error(`${where}.${kind} must be a /changelog/... ${kind === 'video' ? '.mp4' : '.png, .jpg or .gif'} path`)
+    if (!fs.existsSync(path.join(process.cwd(), 'public', value as string))) {
+      throw new Error(`${where}.${kind}: public${value} does not exist`)
+    }
+    return value as string
+  }
+  if (typeof media.alt !== 'string' || !media.alt.trim()) throw new Error(`${where}.alt is required`)
+  return {
+    image: asset(media.image, 'image'),
+    ...(media.video !== undefined ? { video: asset(media.video, 'video') } : {}),
+    alt: media.alt.trim(),
+  }
+}
+
 function readEntry(locale: string, fileName: string): ChangelogEntry {
   const match = DATE_FILE.exec(fileName)
   if (!match) throw new Error(`changelog/${locale}/${fileName}: name it YYYY-MM-DD.md`)
@@ -38,7 +67,7 @@ function readEntry(locale: string, fileName: string): ChangelogEntry {
   if (!Array.isArray(data.items) || data.items.length === 0) throw new Error(`${where}: items must be a non-empty list`)
 
   const items: ChangelogItem[] = data.items.map((raw: unknown, i: number) => {
-    const item = (raw ?? {}) as { type?: unknown; text?: unknown; audience?: unknown }
+    const item = (raw ?? {}) as { type?: unknown; text?: unknown; audience?: unknown; media?: unknown }
     if (!CHANGE_TYPES.includes(item.type as ChangeType)) {
       throw new Error(`${where}: items[${i}].type must be one of ${CHANGE_TYPES.join(', ')}`)
     }
@@ -47,10 +76,12 @@ function readEntry(locale: string, fileName: string): ChangelogEntry {
       const ok = Array.isArray(item.audience) && item.audience.every((a) => SEGMENTS.includes(a as Segment))
       if (!ok) throw new Error(`${where}: items[${i}].audience must be a list of ${SEGMENTS.join(', ')}`)
     }
+    const media = item.media === undefined ? undefined : parseMedia(item.media, `${where}: items[${i}].media`)
     return {
       type: item.type as ChangeType,
       text: item.text.trim(),
       ...(item.audience ? { audience: item.audience as Segment[] } : {}),
+      ...(media ? { media } : {}),
     }
   })
 

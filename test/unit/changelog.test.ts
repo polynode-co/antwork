@@ -52,6 +52,9 @@ describe('changelog entries', () => {
       expect(es[i].items.map((x) => x.type)).toEqual(entry.items.map((x) => x.type))
       // A segment's highlights must be the same changes in both languages.
       expect(es[i].items.map((x) => x.audience ?? [])).toEqual(entry.items.map((x) => x.audience ?? []))
+      // Same picture in both; only the alt text is translated.
+      const files = (items: typeof entry.items) => items.map((x) => (x.media ? [x.media.image, x.media.video ?? null] : null))
+      expect(files(es[i].items)).toEqual(files(entry.items))
       expect(es[i].through).toEqual(entry.through)
     })
   })
@@ -115,6 +118,28 @@ describe('the monthly changelog email', () => {
 
   it('refuses to render an empty month', () => {
     expect(() => renderChangelogEmail([], '2000-01')).toThrow()
+  })
+
+  it('shows a highlight’s picture, linked to the page, and never a video tag', () => {
+    const entry = {
+      slug: '2026-10-26',
+      date: '2026-10-26',
+      title: 't',
+      summary: 's',
+      items: [
+        {
+          type: 'new' as const,
+          text: 'Post to Discord.',
+          audience: ['active' as const],
+          media: { image: '/changelog/2026-10/new-networks.gif', video: '/changelog/2026-10/new-networks.mp4', alt: 'A <demo>' },
+        },
+      ],
+    }
+    for (const email of [renderSegmentEmail([entry], '2026-10', 'active'), renderChangelogEmail([entry], '2026-10')]) {
+      expect(email.html).toContain('<img src="https://antwork.io/changelog/2026-10/new-networks.gif" alt="A &lt;demo&gt;"')
+      expect(email.html).toMatch(/<a href="https:\/\/antwork\.io\/changelog\?[^"]*utm_content=media"/)
+      expect(email.html).not.toContain('<video')
+    }
   })
 
   describe.each(SEGMENTS)('the %s version', (segment) => {

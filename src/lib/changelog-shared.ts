@@ -26,6 +26,22 @@ export interface ChangelogItem {
    * appear on the page and in the full digest, just not as a highlight.
    */
   audience?: Segment[]
+  /** A picture of the change, shown under the item on the page and in the email. */
+  media?: ChangelogMedia
+}
+
+/**
+ * Email clients do not play video, so `image` is what every inbox shows (an
+ * animated GIF loops in most of them) and `video` is what the page plays.
+ * Paths are site-absolute, under `public/changelog/`.
+ */
+export interface ChangelogMedia {
+  /** PNG, JPG or GIF. The email's picture, and the page's when there is no video. */
+  image: string
+  /** MP4. Played on the page, muted and looping; the email links its picture to the page. */
+  video?: string
+  /** Describes what the picture shows, for screen readers and images-off inboxes. */
+  alt: string
 }
 
 export interface ChangelogEntry {
