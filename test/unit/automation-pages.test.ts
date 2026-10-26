@@ -325,3 +325,88 @@ describe('Grok Bot', () => {
     expect(JSON.stringify(CLIENT_ANGLE['grok-bot'])).not.toContain('—')
   })
 })
+
+describe('n8n and Make', () => {
+  // Built from n8n's docs and node source and Make's MCP Client app docs
+  // (2026-10-24); neither run end to end by us yet.
+  const WORKFLOW_TOOLS = ['n8n', 'make'] as const
+
+  it('have hubs in both locales, hidden from the install grid, with no leaves', () => {
+    for (const client of WORKFLOW_TOOLS) {
+      expect(automationClients()).toContain(client)
+      expect(automationSlug(client)).toBe(client)
+      expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === client)).toEqual([])
+      expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain(client)
+      expect(getClientFacts(client).install).toBe(ANTWORK_MCP_URL)
+      expect(matchMcpClient(client === 'n8n' ? 'n8n' : 'Make')?.id).toBe(client)
+      for (const locale of LOCALES) {
+        const angle = CLIENT_ANGLE[client][locale]
+        expect(angle.steps).toHaveLength(3)
+        expect(angle.faq?.length).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('state the draft-first rule in both locales', () => {
+    for (const client of WORKFLOW_TOOLS) {
+      expect(CLIENT_ANGLE[client].en.lede).toMatch(/drafts only; publishing stays your step in Antwork/)
+      expect(CLIENT_ANGLE[client].es.lede).toMatch(/solo crean borradores; publicar sigue siendo un paso tuyo en Antwork/)
+    }
+  })
+
+  it('have no em dashes in their copy', () => {
+    for (const client of WORKFLOW_TOOLS) {
+      expect(JSON.stringify(CLIENT_ANGLE[client])).not.toContain('—')
+    }
+  })
+
+  describe('the n8n template', () => {
+    const wf = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), 'public/templates/n8n/rss-to-antwork-drafts.json'), 'utf8')
+    ) as {
+      nodes: { name: string; type: string; typeVersion: number; parameters: Record<string, unknown> }[]
+      connections: Record<string, Record<string, { node: string; type: string; index: number }[][]>>
+    }
+    const byType = (type: string) => wf.nodes.find((n) => n.type === type)
+
+    it('is a well-formed n8n workflow: every connection names a node', () => {
+      const names = new Set(wf.nodes.map((n) => n.name))
+      expect(names.size).toBe(wf.nodes.length)
+      for (const [from, outputs] of Object.entries(wf.connections)) {
+        expect(names.has(from)).toBe(true)
+        for (const targets of Object.values(outputs).flat()) {
+          for (const target of targets) expect(names.has(target.node)).toBe(true)
+        }
+      }
+    })
+
+    it('wires RSS into an AI Agent with Antwork as its MCP tool', () => {
+      const trigger = byType('n8n-nodes-base.rssFeedReadTrigger')
+      const agent = byType('@n8n/n8n-nodes-langchain.agent')
+      const mcp = byType('@n8n/n8n-nodes-langchain.mcpClientTool')
+      expect(trigger && agent && mcp).toBeTruthy()
+      expect(wf.connections[trigger!.name].main[0][0].node).toBe(agent!.name)
+      expect(wf.connections[mcp!.name].ai_tool[0][0]).toEqual({ node: agent!.name, type: 'ai_tool', index: 0 })
+      expect(mcp!.parameters.endpointUrl).toBe('https://api.antwork.io/mcp')
+      expect(mcp!.parameters.serverTransport).toBe('httpStreamable')
+      expect(mcp!.parameters.authentication).toBe('mcpOAuth2Api')
+    })
+
+    it('can only draft: no scheduling or publishing tool, and the prompt says so', () => {
+      const mcp = byType('@n8n/n8n-nodes-langchain.mcpClientTool')!
+      expect(mcp.parameters.include).toBe('selected')
+      expect(mcp.parameters.includeTools).toEqual(['get_post_context', 'create_post'])
+      const agent = byType('@n8n/n8n-nodes-langchain.agent')!
+      const system = (agent.parameters.options as { systemMessage: string }).systemMessage
+      expect(system).toContain('get_post_context')
+      expect(system).toContain('create_post')
+      expect(system).toContain('Never call schedule_post or publish_post')
+    })
+
+    it('is linked from the n8n hub', () => {
+      expect(JSON.stringify(CLIENT_ANGLE.n8n.en.faq)).toContain('templates/n8n/rss-to-antwork-drafts.json')
+      const hub = fs.readFileSync(path.join(process.cwd(), 'src/app/[locale]/(public)/automate/[client]/page.tsx'), 'utf8')
+      expect(hub).toContain("n8n: '/templates/n8n/rss-to-antwork-drafts.json'")
+    })
+  })
+})

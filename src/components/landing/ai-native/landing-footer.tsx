@@ -76,6 +76,8 @@ export function LandingFooter({
     { label: 'Grok', href: '/automate/grok' },
     { label: 'Grok Bot', href: '/automate/grok-bot' },
     { label: 'Meta Muse', href: '/automate/muse' },
+    { label: 'n8n', href: '/automate/n8n' },
+    { label: 'Make', href: '/automate/make' },
   ]
 
   const navCols: { title: string; links: FooterLink[]; wide?: boolean }[] = [

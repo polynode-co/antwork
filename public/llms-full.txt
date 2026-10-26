@@ -119,6 +119,8 @@ What it covers, all under https://antwork.io/api/v1:
 - VS Code: https://antwork.io/automate/vscode
 - Windsurf: https://antwork.io/automate/windsurf
 - Gemini CLI and Antigravity CLI: https://antwork.io/automate/gemini-cli
+- n8n: https://antwork.io/automate/n8n (MCP Client Tool node; workflows save drafts only. Template: https://antwork.io/templates/n8n/rss-to-antwork-drafts.json)
+- Make: https://antwork.io/automate/make (MCP Client app with an Antwork API key; scenarios save drafts only)
 
 Each client hub links to a page per platform, covering what that platform enforces and what only it can do.
 

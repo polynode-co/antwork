@@ -27,6 +27,8 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 - [Automate with VS Code](https://antwork.io/automate/vscode): One-click install into Copilot chat's MCP servers
 - [Automate with Windsurf](https://antwork.io/automate/windsurf): A config snippet pasted into the raw MCP settings
 - [Automate with Gemini CLI and Antigravity CLI](https://antwork.io/automate/gemini-cli): Personal Google accounts use Antigravity CLI since 2026-06-18: agy mcp add antwork https://api.antwork.io/mcp, then Authenticate in /mcp; Gemini CLI with an API key or Code Assist takes one command plus /mcp auth
+- [Automate with n8n](https://antwork.io/automate/n8n): MCP Client Tool on an AI Agent node, MCP OAuth2 with dynamic client registration (or Bearer Auth with an Antwork API key); workflows save drafts, publishing stays a human step. Importable template: https://antwork.io/templates/n8n/rss-to-antwork-drafts.json
+- [Automate with Make](https://antwork.io/automate/make): Make's MCP Client app with an Antwork API key; Call a tool with create_post saves drafts, publishing stays a human step
 
 Step-by-step guides for the most asked-for pairs:
 
