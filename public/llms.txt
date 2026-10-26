@@ -66,7 +66,7 @@ One person running one brand's or one page's social media with the AI assistant 
 
 ## Pricing
 
-- [Pricing](https://antwork.io/pricing): Free: 2 social accounts and 10 posts a month, no card. Pro: $19 a month or $180 a year for 5 accounts, unlimited posts and analytics. Business: $29 a month or $276 a year for 10 accounts; each account above 10 is $3 a month. New sign-ups start with a 14-day Pro trial, no card. MCP access is on every plan. Drafts and workspaces are unlimited on every plan; each account has a daily posting limit.
+- [Pricing](https://antwork.io/pricing): Free: 2 social accounts and 10 posts a month, no card. Pro: $19 a month or $180 a year for 5 accounts, unlimited posts and analytics. Business: $29 a month or $276 a year for 10 accounts; each account above 10 is $3 a month. New sign-ups start with a 14-day Pro trial, no card. MCP access is on every plan. Drafts are unlimited on every plan; workspaces and teammates are unlimited on Pro and Business (Free has one workspace); each account has a daily posting limit.
 - [Limits and allowances](https://antwork.io/docs/limits): What each plan covers, the daily and queue limits per account, the upload ceilings, and what each post status means — every figure read from the constant the server enforces.
 
 ## Platforms

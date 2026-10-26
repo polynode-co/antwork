@@ -303,9 +303,10 @@ export async function recordQuotaOutcome(input: {
 /**
  * Active workspaces this user owns, and what their plan allows.
  *
- * No plan caps workspaces any more, so `limit` is null for every plan today and
- * this returns without touching Firestore. Kept because the internal quota
- * endpoint reports it alongside the meters that do bind (accounts, posts).
+ * The legacy and per-account plans cap no workspaces, so `limit` is null for
+ * them and this returns without touching Firestore. Free under the plans model
+ * is capped at one; that limit is enforced where workspaces are created
+ * (`createWorkspaceForUser`, via `ownerTeamLimits`), not here.
  */
 export async function getWorkspaceQuota(
   userId: string

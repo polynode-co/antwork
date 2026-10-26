@@ -20,11 +20,13 @@ const DAY = 86_400_000
 
 describe('plan figures', () => {
   it('are the ones the pricing review settled on', () => {
-    expect(PLANS.free).toEqual({ accounts: 2, postsPerMonth: 10, analytics: false })
+    expect(PLANS.free).toEqual({ accounts: 2, postsPerMonth: 10, analytics: false, workspaces: 1, teammates: false })
     expect(PLANS.builder).toEqual({
       accounts: 5,
       postsPerMonth: null,
       analytics: true,
+      workspaces: null,
+      teammates: true,
       monthlyUsd: 19,
       yearlyUsd: 180,
     })
@@ -32,6 +34,8 @@ describe('plan figures', () => {
       accounts: 10,
       postsPerMonth: null,
       analytics: true,
+      workspaces: null,
+      teammates: true,
       monthlyUsd: 29,
       yearlyUsd: 276,
       extraAccountMonthlyUsd: 3,
@@ -49,6 +53,8 @@ describe('resolvePlanEntitlements', () => {
       accountLimit: 2,
       postsPerMonth: 10,
       analytics: false,
+      workspaceLimit: 1,
+      teammates: false,
       trialEndsAt: null,
     })
     expect(resolvePlanEntitlements(undefined, NOW).tier).toBe('free')
@@ -61,6 +67,8 @@ describe('resolvePlanEntitlements', () => {
       accountLimit: 5,
       postsPerMonth: null,
       analytics: true,
+      workspaceLimit: null,
+      teammates: true,
       trialEndsAt: end,
     })
   })
@@ -86,6 +94,8 @@ describe('resolvePlanEntitlements', () => {
         accountLimit: 5,
         postsPerMonth: null,
         analytics: true,
+        workspaceLimit: null,
+        teammates: true,
         trialEndsAt: null,
       })
       expect(
@@ -137,6 +147,8 @@ describe('resolvePlanEntitlements', () => {
       accountLimit: null,
       postsPerMonth: null,
       analytics: true,
+      workspaceLimit: null,
+      teammates: true,
       trialEndsAt: null,
     })
   })

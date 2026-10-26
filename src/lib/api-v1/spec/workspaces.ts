@@ -36,6 +36,6 @@ export const createWorkspace: EndpointSpec = {
   responses: {
     '201': { description: 'The new workspace.', schema: { $ref: 'Workspace' } },
   },
-  codes: ['invalid_body', 'invalid_name', 'invalid_website', 'account_under_review', 'idempotency_in_flight', 'idempotency_key_reused'],
-  statuses: { account_under_review: 403 },
+  codes: ['invalid_body', 'invalid_name', 'invalid_website', 'account_under_review', 'workspace_limit', 'idempotency_in_flight', 'idempotency_key_reused'],
+  statuses: { account_under_review: 403, workspace_limit: 402 },
 }

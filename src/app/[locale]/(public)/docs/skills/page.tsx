@@ -281,7 +281,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           question: 'Do I need a paid Antwork account?',
           answer:
-            `No. MCP access and the skills work on every plan, including Free, which covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month with unlimited workspaces. The exception is analytics: antwork-analytics and antwork-audit read metrics through the analytics tools, which come with Pro ($${PLANS.builder.monthlyUsd} a month, ${PLANS.builder.accounts} accounts) and Business ($${PLANS.business.monthlyUsd} a month, ${PLANS.business.accounts} accounts). Both have unlimited posts.`,
+            `No. MCP access and the skills work on every plan, including Free, which covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month in one workspace. The exception is analytics: antwork-analytics and antwork-audit read metrics through the analytics tools, which come with Pro ($${PLANS.builder.monthlyUsd} a month, ${PLANS.builder.accounts} accounts) and Business ($${PLANS.business.monthlyUsd} a month, ${PLANS.business.accounts} accounts). Both have unlimited posts.`,
         },
         {
           question: 'Which assistants can use this?',

@@ -14,6 +14,7 @@ type Outcome =
   | { kind: 'wrong_email'; email: string }
   | { kind: 'expired' }
   | { kind: 'invalid' }
+  | { kind: 'owner_plan' }
   | { kind: 'error' }
 
 /**
@@ -58,6 +59,7 @@ export default function InvitePage() {
         if (body.code === 'wrong_email' && body.email) setOutcome({ kind: 'wrong_email', email: body.email })
         else if (body.code === 'expired') setOutcome({ kind: 'expired' })
         else if (body.code === 'invalid') setOutcome({ kind: 'invalid' })
+        else if (body.code === 'teammates_require_upgrade') setOutcome({ kind: 'owner_plan' })
         else {
           reportHandledError(new Error(`invite accept ${res.status}`), 'invite_page.accept_unexpected')
           setOutcome({ kind: 'error' })
@@ -84,6 +86,7 @@ export default function InvitePage() {
     wrong_email: { title: t('wrongEmailTitle'), body: outcome.kind === 'wrong_email' ? t('wrongEmailBody', { email: outcome.email }) : '' },
     expired: { title: t('expiredTitle'), body: t('expiredBody') },
     invalid: { title: t('invalidTitle'), body: t('invalidBody') },
+    owner_plan: { title: t('ownerPlanTitle'), body: t('ownerPlanBody') },
     error: { title: t('errorTitle'), body: t('errorBody') },
   }[outcome.kind]
 

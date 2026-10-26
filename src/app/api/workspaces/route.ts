@@ -5,6 +5,7 @@ import { createWorkspaceForUser } from '@/lib/workspace-provisioning';
 import { isSignupHeldError } from '@/lib/signup-gate';
 import { callerIp } from '@/lib/rate-limit';
 import { workspaceNameTooLong } from '@/lib/workspace-name-limit';
+import { isWorkspaceLimitError, upgradeUrl } from '@/lib/billing/team-limits';
 
 /**
  * POST /api/workspaces
@@ -55,6 +56,13 @@ export async function POST(request: NextRequest) {
     // recorded as `signup_held`. The onboarding page shows a review notice.
     if (isSignupHeldError(error)) {
       return NextResponse.json({ error: 'Your account is being reviewed', code: 'SIGNUP_HELD' }, { status: 403 });
+    }
+    // error-reporting: log-only — the plan's workspace limit, an expected refusal
+    if (isWorkspaceLimitError(error)) {
+      return NextResponse.json(
+        { error: 'Your plan includes one workspace', code: 'WORKSPACE_LIMIT', limit: error.limit, upgradeUrl: upgradeUrl() },
+        { status: 402 }
+      );
     }
     return serverErrorResponse(error, 'api.workspaces.create', {
       distinctId: userId,

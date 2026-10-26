@@ -2698,7 +2698,8 @@
           "seats_full": "This workspace has reached 10 members and invites.",
           "rate_limited": "Too many invites just now. Try again in a few minutes.",
           "email_failed": "The invite email could not be sent. Try again.",
-          "generic": "Something went wrong. Try again."
+          "generic": "Something went wrong. Try again.",
+          "teammates_require_upgrade": "Teammates come with Pro and Business. Upgrade to invite people to this workspace."
         }
       }
     },
@@ -8666,7 +8667,7 @@
     "pricingPage": {
       "eyebrow": "PRICING · FREE, PRO AND BUSINESS",
       "headline": "Free for {free} accounts.\nPro for ${builderPrice} a month.",
-      "description": "Every new account starts with {trial} days of Pro, no card. After that you stay on Free unless you pay. Whether you run a brand, a creator account or a content page, you pay for how much you post, not for seats. Workspaces, drafts, your AI assistant and every platform comes with every plan.",
+      "description": "Every new account starts with {trial} days of Pro, no card. After that you stay on Free unless you pay. Whether you run a brand, a creator account or a content page, you pay for how much you post, not for seats. Drafts, your AI assistant and every platform come with every plan; Pro and Business add unlimited workspaces and teammates.",
       "trust": "No credit card to start. Free has no end date.",
       "cta": "Start free",
       "strip": {
@@ -8681,7 +8682,7 @@
         },
         "q2": {
           "q": "How does the pricing work?",
-          "a": "Three plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${builderPrice} a month or ${builderYearly} a year, with {builder} accounts, unlimited posts, analytics and higher daily posting limits. Business is ${businessPrice} a month or ${businessYearly} a year for {business} accounts, and each account above {business} is ${extra} a month. There are no seats, and workspaces are unlimited on every plan."
+          "a": "Three plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${builderPrice} a month or ${builderYearly} a year, with {builder} accounts, unlimited posts, analytics and higher daily posting limits. Business is ${businessPrice} a month or ${businessYearly} a year for {business} accounts, and each account above {business} is ${extra} a month. There are no seats, and workspaces and teammates are unlimited on Pro and Business."
         },
         "q3": {
           "q": "What counts as a connected account?",
@@ -8697,7 +8698,7 @@
         },
         "q6": {
           "q": "Is there a limit on posts or workspaces?",
-          "a": "Free includes {posts} posts a month, counting every post scheduled or published; drafts do not count. Pro and Business have no monthly limit. Drafts, workspaces, campaigns and media are unlimited on every plan. Team members are free too: you invite them from Workspace settings, and the workspace owner pays for its connected accounts. Each connected account can also publish up to a daily maximum per platform, set by what the platforms themselves tolerate: on Free that is 15 posts a day on X and 50 on Threads and Instagram, and Pro and Business get higher limits. Each account can hold up to 100 scheduled posts at a time on Free, or 1,000 on Pro and Business. The full table is on the Limits page."
+          "a": "Free includes {posts} posts a month, counting every post scheduled or published; drafts do not count. Pro and Business have no monthly limit. Drafts, campaigns and media are unlimited on every plan. Free has one workspace; Pro and Business have unlimited workspaces, and team members at no extra cost: you invite them from Workspace settings, and the workspace owner pays for its connected accounts. Each connected account can also publish up to a daily maximum per platform, set by what the platforms themselves tolerate: on Free that is 15 posts a day on X and 50 on Threads and Instagram, and Pro and Business get higher limits. Each account can hold up to 100 scheduled posts at a time on Free, or 1,000 on Pro and Business. The full table is on the Limits page."
         },
         "q7": {
           "q": "How do I pay?",
@@ -8737,7 +8738,7 @@
             "accounts": "{free} social accounts",
             "posts": "{posts} posts a month, scheduled or published",
             "ai": "Drafts from Claude, ChatGPT and other AI assistants, learning from what performed",
-            "workspaces": "Unlimited workspaces and drafts",
+            "workspaces": "1 workspace, unlimited drafts",
             "caps": "Standard daily posting limits"
           },
           "cta": "Start free",
@@ -8752,7 +8753,7 @@
             "posts": "Unlimited posts",
             "analytics": "Analytics: which posts, days and platforms work",
             "caps": "Higher daily posting limits",
-            "workspaces": "Unlimited workspaces and drafts"
+            "workspaces": "Unlimited workspaces and drafts, teammates free"
           },
           "cta": "Get Pro",
           "reassure": "Or start free: new accounts get {trial} days of Pro, no card."
@@ -8773,8 +8774,8 @@
         },
         "agency": {
           "name": "Agency",
-          "tagline": "Running client brands, or more than {business} accounts?",
-          "body": "An Agency plan is in the works, shaped by the agencies that ask. Tell us how many brands and accounts you run and what you need, such as client approvals or client access, and we will set you up.",
+          "tagline": "Managing client brands?",
+          "body": "An Agency plan with client approvals, client logins by link and reports is in the works, shaped by the agencies that ask. Tell us how many clients you run and what you need, and we will set you up.",
           "cta": "Talk to us"
         },
         "finePrint": {
@@ -9015,7 +9016,9 @@
       "submit": "Create workspace",
       "creating": "Creating…",
       "created": "{name} is ready",
-      "failed": "Could not create that workspace"
+      "failed": "Could not create that workspace",
+      "limitReached": "Your plan includes one workspace. Pro and Business have unlimited workspaces.",
+      "seePlans": "See plans"
     }
   },
   "docsPlatforms": {
@@ -9508,7 +9511,7 @@
     "accounts": {
       "title": "Plans and connected accounts",
       "meta": "{free} on Free · {builder} on Pro · {business} on Business",
-      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {builder}. Business includes {business}, and each account above {business} is ${extra} a month, or ${extraYearly} a year on the yearly plan. Pro and Business also include analytics. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on every plan.",
+      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {builder}. Business includes {business}, and each account above {business} is ${extra} a month, or ${extraYearly} a year on the yearly plan. Pro and Business also include analytics. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on Pro and Business.",
       "callout": "The account limit is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
       "crossingTitle": "Reaching the limit",
       "crossingBody": "On Free or Pro, connecting more accounts than your plan includes asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Business, each account above {business} is added to your subscription.",
@@ -9890,7 +9893,8 @@
         "invalid_timezone": "`400` — `timezone` is not an IANA timezone name such as `Europe/Madrid`.",
         "invalid_preferred_times": "`400` — `preferredTimes` is not a list of `HH:MM` times.",
         "invalid_tag_outbound_links": "`400` — `tagOutboundLinks` is not `true` or `false`.",
-        "account_under_review": "`403` — the account is under review and cannot create a workspace yet."
+        "account_under_review": "`403` — the account is under review and cannot create a workspace yet.",
+        "workspace_limit": "`402` — the plan's workspace limit is reached (Free has one workspace); Pro and Business have unlimited workspaces."
       },
       "reasonsTitle": "Why an account was rejected",
       "reasonsBody": "The `reason` on a `rejected` or `failed` entry in a create response.",
@@ -10743,7 +10747,9 @@
     "invalidBody": "It was revoked or already used. Ask the person who invited you to send a new one.",
     "errorTitle": "Something went wrong",
     "errorBody": "We could not accept the invite. Reload the page to try again.",
-    "goHome": "Go to Antwork"
+    "goHome": "Go to Antwork",
+    "ownerPlanTitle": "This workspace can't add teammates right now",
+    "ownerPlanBody": "Its owner is on the Free plan, which has no teammates. Ask them to upgrade to Pro or Business, then open this link again."
   },
   "docsTroubleshooting": {
     "common": {
@@ -11235,7 +11241,7 @@
           "posts": "Unlimited posts",
           "analytics": "Analytics"
         },
-        "note": "Switching plans is prorated: Stripe charges or credits the difference today. Prices are before tax. Workspaces are unlimited on every plan."
+        "note": "Switching plans is prorated: Stripe charges or credits the difference today. Prices are before tax. Workspaces are unlimited on Pro and Business."
       },
       "confirmFree": {
         "title": "Move to Free?",

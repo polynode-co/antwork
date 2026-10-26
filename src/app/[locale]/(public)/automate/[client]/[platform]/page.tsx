@@ -1325,7 +1325,7 @@ function baseFaq(
     {
       question: 'Do I need a paid account?',
       answer:
-        `No. The Free plan covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month, with unlimited workspaces, and there is no plan gate on MCP access.`,
+        `No. The Free plan covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month in one workspace, and there is no plan gate on MCP access.`,
     },
     {
       question: `Will ${clientName} post without showing me first?`,
