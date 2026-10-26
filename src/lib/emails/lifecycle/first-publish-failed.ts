@@ -23,8 +23,16 @@ const is = (...reasons: string[]) => reasons.map((r) => `${REASON} == '${r}'`).j
  *   the error and its advice on the failed row (`attention-panel.tsx`).
  * - anything else (`transient` on its last attempt, `already_failed`,
  *   `no_text`, ...): open the post.
+ *
+ * Read before all of those, `failure_kind == 'ours'` (`failureKind`): the
+ * failure was Antwork's, whatever `reason` says: our own X spend cap, for
+ * one, fails a post as `token_invalid`, and the email would tell its owner to
+ * reconnect a working account. With `auto_retry` the cron is already retrying
+ * it (`isRecoverableOnOurSide`), so the email says so instead of asking.
  */
 interface ReasonCopy {
+  ours: string
+  oursRetry: string
   reconnect: (link: (label: string) => string) => string
   disconnected: string
   unpaid: (link: (label: string) => string) => string
@@ -47,6 +55,8 @@ const COPY: Record<Locale, FailedCopy> = {
     subject: `Your ${P} post did not go out`,
     preheader: 'What happened, and how to get it out.',
     lines: {
+      ours: `This one is on Antwork's side, not yours: your ${P} connection is fine, so there is nothing to reconnect. Open the post and publish it again in a little while.`,
+      oursRetry: `This one is on Antwork's side, not yours: your ${P} connection is fine. We are fixing it, and Antwork will publish the post for you as soon as it works again. If it has not gone out within a day, it stays in your posts to reschedule.`,
       reconnect: (link) =>
         `Your ${P} connection stopped working, so Antwork could not post for you. ${link('Reconnect it')}, then publish or schedule the post again.`,
       disconnected: `The post is attached to a ${P} account that was disconnected. Open the post, switch it to a connected account, and schedule it again.`,
@@ -64,6 +74,8 @@ const COPY: Record<Locale, FailedCopy> = {
     subject: `Tu post de ${P} no se ha publicado`,
     preheader: 'Qué ha pasado y cómo publicarlo.',
     lines: {
+      ours: `Esta vez el fallo es de Antwork, no tuyo: tu conexión con ${P} funciona, así que no hay nada que reconectar. Abre el post y publícalo de nuevo dentro de un rato.`,
+      oursRetry: `Esta vez el fallo es de Antwork, no tuyo: tu conexión con ${P} funciona. Lo estamos arreglando y Antwork publicará el post por ti en cuanto vuelva a funcionar. Si no ha salido en un día, se queda en tus posts para reprogramarlo.`,
       reconnect: (link) =>
         `Tu conexión con ${P} dejó de funcionar, así que Antwork no pudo publicar por ti. ${link('Vuelve a conectarla')} y después publica o programa el post de nuevo.`,
       disconnected: `El post está asociado a una cuenta de ${P} que se desconectó. Abre el post, cámbialo a una cuenta conectada y vuelve a programarlo.`,
@@ -82,7 +94,8 @@ const COPY: Record<Locale, FailedCopy> = {
 /** `{% if reconnect %}…{% elsif … %}…{% else %}…{% endif %}`, decided per send. */
 function reasonBranch(lines: Record<keyof ReasonCopy, string>): string {
   return [
-    `{% if ${is('token_invalid', 'account_unhealthy')} %}${lines.reconnect}`,
+    `{% if event.properties.failure_kind == 'ours' %}{% if event.properties.auto_retry %}${lines.oursRetry}{% else %}${lines.ours}{% endif %}`,
+    `{% elsif ${is('token_invalid', 'account_unhealthy')} %}${lines.reconnect}`,
     `{% elsif ${is('account_disconnected')} %}${lines.disconnected}`,
     `{% elsif ${is('account_unpaid')} %}${lines.unpaid}`,
     `{% elsif ${is('daily_cap')} %}${lines.dailyCap}`,
@@ -99,6 +112,8 @@ function render(locale: Locale): LocalizedEmail {
     `<a href="${escapeHtml(connectionsUrl)}" style="color:#C2410C;font-weight:600;text-decoration:none;">${label}</a>`
   const textLink = (label: string) => `${label} (${connectionsUrl})`
   const lines = (link: (label: string) => string) => ({
+    ours: c.lines.ours,
+    oursRetry: c.lines.oursRetry,
     reconnect: c.lines.reconnect(link),
     disconnected: c.lines.disconnected,
     unpaid: c.lines.unpaid(link),

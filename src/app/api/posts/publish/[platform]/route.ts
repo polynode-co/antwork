@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { capTierFromUser, countRecentPublishes, dailyCapFor } from '@/lib/posts/daily-cap';
 import { tagPostText } from '@/lib/social-utm';
 import { foldHashtags, HASHTAG_FIELD_PLATFORMS } from '@/lib/posts/fold-hashtags';
@@ -32,6 +32,8 @@ import {
 } from '@/lib/platforms';
 import { isTextRequired } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
+import { failureKind } from '@/lib/posts/failure-kind';
+import { isRecoverableOnOurSide } from '@/lib/posts/our-side-failure';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
@@ -745,6 +747,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const attempt = taskRetryCount(request);
       const outOfAttempts = attempt >= MAX_TASK_ATTEMPTS - 1;
       const giveUp = isPermanent || outOfAttempts;
+      // Ours and clears once we fix it (our X spend cap): the hourly cron
+      // retries it for the owner. Any other final failure drops the mark, so a
+      // post that later fails for its own reasons is never auto-retried.
+      const autoRetry = giveUp && isRecoverableOnOurSide(platform, parsed);
+      const firstOurSideAt = (post.ourSideFailure?.firstAt as unknown as Timestamp | undefined) ?? Timestamp.now();
 
       await postRef.update({
         [`platformStatus.${platform}`]: cleaned,
@@ -760,6 +767,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         // attempts are actually exhausted: a permanent error on attempt one is
         // a failure, not a dead letter, and conflating them would make every
         // rejected post look like a transport problem.
+        ...(autoRetry
+          ? { ourSideFailure: { firstAt: firstOurSideAt, attempts: post.ourSideFailure?.attempts ?? 0 } }
+          : giveUp && post.ourSideFailure
+            ? { ourSideFailure: FieldValue.delete() }
+            : {}),
         ...(outOfAttempts
           ? {
               deadLetteredAt: Timestamp.now(),
@@ -859,6 +871,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           // $exception fingerprint, so a message here costs nothing.
           platform_error: parsed.errorMessage ? parsed.errorMessage.slice(0, 160) : null,
           recognised: wasRecognised(parsed),
+          // What the owner has to do (`failureKind`), finer than `reason`:
+          // the failure email words an `ours` failure as ours, which
+          // `platform_rejected` cannot say. `auto_retry`: the cron will retry it.
+          failure_kind: failureKind(platform, parsed),
+          auto_retry: autoRetry,
         },
       );
 

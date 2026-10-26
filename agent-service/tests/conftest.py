@@ -72,6 +72,18 @@ def _no_pending_payment_read(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_recent_failures_read(monkeypatch):
+    """Keep the stamp's recent-failed-posts query off Firestore.
+
+    `_stamp_connections` runs it on every workspace-scoped result; unpatched it
+    would reach a real client. Tests of `recentFailures` patch it themselves.
+    """
+    from app.mcp import server
+
+    monkeypatch.setattr(server, "get_recent_failed_posts", lambda _wid: [])
+
+
+@pytest.fixture(autouse=True)
 def _no_active_account_read(monkeypatch):
     """Keep the stamp's one-document "anything connected?" read off Firestore.
 

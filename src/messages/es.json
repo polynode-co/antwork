@@ -3773,6 +3773,12 @@
       "any": "cualquiera",
       "filterLabel": "Filtrar por quién creó el post",
       "filterPrefix": "Creado por:"
+    },
+    "failedBanner": {
+      "title": "{count, plural, one {# post no se ha publicado.} other {# posts no se han publicado.}}",
+      "body": "Cada uno dice por qué y qué hacer.",
+      "cta": "Ver por qué",
+      "dismiss": "Cerrar"
     }
   },
   "compose": {

@@ -248,6 +248,14 @@ export interface ScheduledPost {
   deadLetteredAt?: Date;
   /** The task that died, from `X-CloudTasks-TaskName`. Last trace it existed. */
   deadLetteredTaskName?: string | null;
+  /**
+   * Set when the post failed for good on Antwork's side in a way that clears
+   * by itself once we fix it (`isRecoverableOnOurSide`, e.g. our X app's
+   * monthly spend cap). The hourly retry-our-side-failures cron requeues it
+   * for `OUR_SIDE_RETRY_WINDOW_MS` after `firstAt`. Deleted on any other
+   * failure, so only an our-side failure is ever retried.
+   */
+  ourSideFailure?: { firstAt: Date; attempts: number };
   createdAt: Date;
   updatedAt: Date;
   createdBy: string; // User ID who created this post
