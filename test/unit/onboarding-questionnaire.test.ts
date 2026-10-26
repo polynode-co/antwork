@@ -53,6 +53,7 @@ describe('parseQuestionnaireAnswers', () => {
       }
     }
     expect(AI_TOOL_CLIENT.grok).toBe('grok')
+    expect(AI_TOOL_CLIENT.gemini).toBe('gemini-app')
   })
 
   it('keeps free text only for "other", trimmed and capped', () => {
