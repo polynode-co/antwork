@@ -240,10 +240,11 @@ export default function OAuthConsentPage() {
   // Server-side sanitizes logo_uri to https only, but re-validate here so a
   // tampered URL (e.g. javascript:, data:) can't reach the <img> src.
   const remoteLogoUrl = clientLogoParam.startsWith('https://') ? clientLogoParam : ''
-  // Fallback: many MCP hosts (Claude.ai, Claude Code, ChatGPT…) don't send a
-  // `logo_uri` on DCR, so we look up a bundled asset by client name.
-  const localLogoUrl = !remoteLogoUrl ? matchMcpClient(clientName)?.logo ?? '' : ''
-  const clientLogoUrl = remoteLogoUrl || localLogoUrl
+  // A known client shows its bundled asset first: many hosts (Claude.ai,
+  // Claude Code, ChatGPT…) send no `logo_uri`, and Make sends a white mark that
+  // vanishes on this screen. The remote logo is for clients we do not know.
+  const localLogoUrl = matchMcpClient(clientName)?.logo ?? ''
+  const clientLogoUrl = localLogoUrl || remoteLogoUrl
   const [logoFailed, setLogoFailed] = useState(false)
   const showClientLogo = Boolean(clientLogoUrl) && !logoFailed
 

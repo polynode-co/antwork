@@ -37,8 +37,8 @@ describe('matchMcpClient', () => {
 });
 
 describe('Make', () => {
-  // Make connects with an API key, never OAuth DCR, so a loose "make" substring
-  // would only ever mislabel some other app's registration.
+  // Make registers over OAuth only when its key field is left blank, and a
+  // loose "make" substring would mislabel other apps' registrations.
   it('is matched from its own names', () => {
     expect(matchMcpClient('Make')?.id).toBe('make');
     expect(matchMcpClient('make')?.id).toBe('make');

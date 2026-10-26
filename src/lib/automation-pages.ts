@@ -1412,11 +1412,12 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   // Make, from its MCP Client app docs only (apps.make.com/mcp-client, read
   // 2026-10-24; open beta): a connection with MCP Server "+ New MCP Server",
   // URL, and "API Key / Access token"; modules "Call a tool" (Tool Name,
-  // Arguments) and "Execute an action with AI" (Tools, Task). Make's docs do
-  // not say how the key is sent. A Make connection
-  // (`make-app-mcp-client`) authenticates with an Antwork API key, which /mcp
-  // takes as a Bearer token (agent-service/app/mcp/api_keys.py). Not run end
-  // to end by us.
+  // Arguments) and "Execute an action with AI" (Tools, Task). Run end to end
+  // on prd 2026-10-26: with an Antwork API key in API Key / Access token, Call
+  // a tool listed the tools and ran list_social_accounts. With the field blank
+  // Make signs in over OAuth instead: it registers, the user allows it, our
+  // token endpoint answers 200, and Make still reports "OAuth flow incomplete:
+  // Access token is missing" and never calls /mcp. So the key is required.
   make: {
     en: {
       lede: 'Make reaches Antwork through its MCP Client app, authenticated with an Antwork API key. A scenario can read an account\'s recent posts and save drafts. Scenarios create drafts only; publishing stays your step in Antwork.',
@@ -1427,7 +1428,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           title: 'Create the MCP Client connection',
-          body: `In your scenario, add an MCP Client module and click Create a connection. In MCP Server pick + New MCP Server, paste ${ANTWORK_MCP_URL} into URL and your key into API Key / Access token, then Save.`,
+          body: `In your scenario, add an MCP Client module and click Create a connection. In MCP Server pick + New MCP Server, paste ${ANTWORK_MCP_URL} into URL and your key into API Key / Access token, then Save. Leave the key out and Make starts a sign-in it does not finish.`,
         },
         {
           title: 'Save drafts with Call a tool',
@@ -1462,7 +1463,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           title: 'Crea la conexión de MCP Client',
-          body: `En tu escenario, añade un módulo MCP Client y pulsa Create a connection. En MCP Server elige + New MCP Server, pega ${ANTWORK_MCP_URL} en URL y tu clave en API Key / Access token, y pulsa Save.`,
+          body: `En tu escenario, añade un módulo MCP Client y pulsa Create a connection. En MCP Server elige + New MCP Server, pega ${ANTWORK_MCP_URL} en URL y tu clave en API Key / Access token, y pulsa Save. Sin la clave, Make abre un inicio de sesión que no llega a completar.`,
         },
         {
           title: 'Guarda borradores con Call a tool',

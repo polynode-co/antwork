@@ -379,9 +379,10 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // Not offered as a card: setup needs an API key and a scenario, which the
     // install grid's one-step cards do not describe. Its /automate page does.
     hideFromInstallGrid: true,
-    // "make" is inside "Makerkit" or "Homemaker", and Make never registers
-    // over OAuth (it sends an API key), so only its own names count: the prd
-    // handshake name and the plain forms a user might type in ?setup=.
+    // "make" is inside "Makerkit" or "Homemaker", so only Make's own names
+    // count (the plain name "Make", which it registers as over OAuth when the
+    // key field is blank, matches already): its handshake name and the
+    // forms a user might type in ?setup=.
     exactMatchNames: ['make-app-mcp-client', 'Make MCP', 'Make MCP Client'],
   },
   {
