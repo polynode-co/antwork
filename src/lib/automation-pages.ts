@@ -242,6 +242,24 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'make', platform: 'facebook' },
   { client: 'make', platform: 'pinterest' },
   { client: 'make', platform: 'bluesky' },
+  { client: 'perplexity', platform: 'linkedin' },
+  { client: 'perplexity', platform: 'x' },
+  { client: 'perplexity', platform: 'instagram' },
+  { client: 'perplexity', platform: 'threads' },
+  { client: 'perplexity', platform: 'tiktok' },
+  { client: 'perplexity', platform: 'youtube' },
+  { client: 'perplexity', platform: 'facebook' },
+  { client: 'perplexity', platform: 'pinterest' },
+  { client: 'perplexity', platform: 'bluesky' },
+  { client: 'le-chat', platform: 'linkedin' },
+  { client: 'le-chat', platform: 'x' },
+  { client: 'le-chat', platform: 'instagram' },
+  { client: 'le-chat', platform: 'threads' },
+  { client: 'le-chat', platform: 'tiktok' },
+  { client: 'le-chat', platform: 'youtube' },
+  { client: 'le-chat', platform: 'facebook' },
+  { client: 'le-chat', platform: 'pinterest' },
+  { client: 'le-chat', platform: 'bluesky' },
 ]
 
 /**
@@ -1493,6 +1511,162 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         {
           question: '¿Está la app MCP Client en mi plan de Make?',
           answer: 'Make presenta la app MCP Client como beta abierta y avisa de que su funcionamiento y su precio pueden cambiar. Comprueba tu plan en Make antes de construir sobre ella.',
+        },
+      ],
+    },
+  },
+  // Perplexity, from its help center only (read 2026-10-24), not yet run end
+  // to end by us. Sources and the full flow are beside its entry in
+  // mcp-install.ts. The help center does not say which individual plans can
+  // add a custom connector, so nothing here claims a plan.
+  perplexity: {
+    en: {
+      lede: 'Perplexity connects to Antwork as a custom remote connector: add one URL on its Plugins page, then sign in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Open Perplexity\'s Plugins page',
+          body: 'Go to perplexity.ai/computer/plugins, or open Plugins in the sidebar (Customize, then Connectors, if you don\'t see Plugins yet). Click Add custom, then Connector, then Add MCP connector, and choose Remote.',
+        },
+        {
+          title: 'Paste the server URL',
+          body: `Name it Antwork and enter ${ANTWORK_MCP_URL} as the MCP Server URL. Choose OAuth for Authentication and Streamable HTTP for Transport, tick the acknowledgement and click Add.`,
+        },
+        {
+          title: 'Sign in to Antwork',
+          body: 'Click the Antwork card on the Plugins page to start the sign-in. Antwork asks you to sign in and approve the connection. Then ask Perplexity to connect your account, and it gives you a connect link per platform.',
+        },
+      ],
+      prerequisite: 'Custom connectors are not on Perplexity\'s Free plan. In an Enterprise organization, an admin also has to allow members to add them first.',
+      faq: [
+        {
+          question: 'Where do I add it?',
+          answer: 'On the Plugins page: Add custom, then Connector, then Add MCP connector, and Remote. Where Plugins has not rolled out yet, the same form is under Customize, then Connectors.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. Choose OAuth: Perplexity finds Antwork\'s sign-in on its own and you approve the connection on Antwork\'s consent page. You can revoke it any time from Settings, then Connected apps, in Antwork.',
+        },
+        {
+          question: 'I\'m in a Perplexity Enterprise organization. What changes?',
+          answer: 'Members can only add their own custom connectors once an admin turns on Allow members to add custom connectors, which is off by default. An admin can also add Antwork for the whole organization from Enterprise settings.',
+        },
+        {
+          question: 'Will Perplexity post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Perplexity se conecta a Antwork como conector remoto personalizado: añades una URL en su página de Plugins y después inicias sesión en la página de consentimiento de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Abre la página de Plugins de Perplexity',
+          body: 'Ve a perplexity.ai/computer/plugins o abre Plugins en la barra lateral (Customize y luego Connectors si aún no ves Plugins). Pulsa Add custom, luego Connector, luego Add MCP connector, y elige Remote.',
+        },
+        {
+          title: 'Pega la URL del servidor',
+          body: `Llámalo Antwork e introduce ${ANTWORK_MCP_URL} como MCP Server URL. Elige OAuth en Authentication y Streamable HTTP en Transport, marca la casilla de confirmación y pulsa Add.`,
+        },
+        {
+          title: 'Inicia sesión en Antwork',
+          body: 'Pulsa la tarjeta de Antwork en la página de Plugins para iniciar sesión. Antwork te pide que inicies sesión y apruebes la conexión. Después pide a Perplexity que conecte tu cuenta y te da un enlace de conexión por plataforma.',
+        },
+      ],
+      prerequisite: 'Los conectores personalizados no están en el plan Free de Perplexity. En una organización Enterprise, además, un administrador tiene que permitir antes que los miembros los añadan.',
+      faq: [
+        {
+          question: '¿Dónde lo añado?',
+          answer: 'En la página de Plugins: Add custom, luego Connector, luego Add MCP connector, y Remote. Donde Plugins aún no ha llegado, el mismo formulario está en Customize, luego Connectors.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Elige OAuth: Perplexity encuentra solo el inicio de sesión de Antwork y apruebas la conexión en la página de consentimiento de Antwork. Puedes revocarla cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+        },
+        {
+          question: 'Estoy en una organización Enterprise de Perplexity. ¿Qué cambia?',
+          answer: 'Los miembros solo pueden añadir sus propios conectores personalizados cuando un administrador activa Allow members to add custom connectors, que viene desactivado. Un administrador también puede añadir Antwork para toda la organización desde Enterprise settings.',
+        },
+        {
+          question: '¿Publicará Perplexity algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
+        },
+      ],
+    },
+  },
+  // Mistral Vibe, which was Le Chat until 2026-08-12, from Mistral's docs only
+  // (read 2026-10-24), not yet run end to end by us. Sources and the full flow
+  // are beside its entry in mcp-install.ts. The docs do not say where the
+  // Connectors page sits in the app, so the steps do not either.
+  'le-chat': {
+    en: {
+      lede: 'Le Chat is now Mistral Vibe, at the same chat.mistral.ai address, and it connects to Antwork as a custom MCP connector: one URL, then a sign-in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Open Connectors',
+          body: 'In Mistral Vibe at chat.mistral.ai, open Connectors in the sidebar, then Marketplace, and click Add a custom connector. It works on the Free plan.',
+        },
+        {
+          title: 'Name it and paste the URL',
+          body: `Enter ${ANTWORK_MCP_NAME} as the Connector name and ${ANTWORK_MCP_URL} as the Server. Authentication switches to OAuth 2.1 on its own; click Add connector and approve the connection on Antwork's page. Back in Vibe the connection shows as Valid, and Try now opens a chat with Antwork on.`,
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Vibe to connect your account and it gives you a connect link per platform. Authorize once and Antwork holds and refreshes that token for you.',
+        },
+      ],
+      prerequisite: 'Adding a connector is admin-only; on Free, Pro and Student plans the account owner is the admin.',
+      faq: [
+        {
+          question: 'Is this Le Chat?',
+          answer: 'Yes. Mistral renamed Le Chat to Vibe in August 2026. The address, the login and your conversations stayed the same, and custom MCP connectors are on its Connectors page.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. Vibe detects Antwork\'s OAuth sign-in when you add the connector, and you approve the connection on Antwork\'s consent page. You can revoke it any time from Settings, then Connected apps, in Antwork.',
+        },
+        {
+          question: 'Why can\'t I add a connector?',
+          answer: 'Only an administrator can add one. On Free, Pro and Student plans that is the account owner; in a team, ask your admin to add Antwork.',
+        },
+        {
+          question: 'Will Vibe post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for. Vibe also asks before each connector call unless you allow that tool in the Antwork connector\'s Tools list. Keep publishing and scheduling on ask.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Le Chat ahora es Mistral Vibe, en la misma dirección chat.mistral.ai, y se conecta a Antwork como conector MCP personalizado: una URL y después un inicio de sesión en la página de consentimiento de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Abre Connectors',
+          body: 'En Mistral Vibe, en chat.mistral.ai, abre Connectors en la barra lateral, luego Marketplace, y pulsa Add a custom connector. Funciona en el plan Free.',
+        },
+        {
+          title: 'Ponle nombre y pega la URL',
+          body: `Introduce ${ANTWORK_MCP_NAME} como Connector name y ${ANTWORK_MCP_URL} como Server. Authentication pasa sola a OAuth 2.1; pulsa Add connector y aprueba la conexión en la página de Antwork. De vuelta en Vibe la conexión aparece como Valid, y Try now abre un chat con Antwork activado.`,
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide a Vibe que conecte tu cuenta y te da un enlace de conexión por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
+        },
+      ],
+      prerequisite: 'Añadir un conector es solo para administradores; en los planes Free, Pro y Student el titular de la cuenta es el administrador.',
+      faq: [
+        {
+          question: '¿Esto es Le Chat?',
+          answer: 'Sí. Mistral cambió el nombre de Le Chat a Vibe en agosto de 2026. La dirección, el inicio de sesión y tus conversaciones siguen igual, y los conectores MCP personalizados están en su página Connectors.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Vibe detecta el inicio de sesión OAuth de Antwork al añadir el conector, y apruebas la conexión en la página de consentimiento de Antwork. Puedes revocarla cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+        },
+        {
+          question: '¿Por qué no puedo añadir un conector?',
+          answer: 'Solo un administrador puede añadirlo. En los planes Free, Pro y Student es el titular de la cuenta; en un equipo, pide a tu administrador que añada Antwork.',
+        },
+        {
+          question: '¿Publicará Vibe algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides. Además, Vibe pregunta antes de cada llamada al conector salvo que permitas esa herramienta en la lista Tools del conector de Antwork. Deja publicar y programar en preguntar.',
         },
       ],
     },

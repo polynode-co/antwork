@@ -118,6 +118,8 @@ What it covers, all under https://antwork.io/api/v1:
 - Gemini CLI and Antigravity CLI: https://antwork.io/automate/gemini-cli
 - n8n: https://antwork.io/automate/n8n (MCP Client Tool node; workflows save drafts only. Template: https://antwork.io/templates/n8n/rss-to-antwork-drafts.json)
 - Make: https://antwork.io/automate/make (MCP Client app with an Antwork API key; scenarios save drafts only)
+- Perplexity: https://antwork.io/automate/perplexity (a custom remote connector on the Plugins page, OAuth sign-in; not on the Free plan)
+- Mistral Vibe, formerly Le Chat: https://antwork.io/automate/le-chat (a custom MCP connector, Free plan included: Connectors, Marketplace, Add a custom connector; OAuth sign-in)
 - Zapier: https://antwork.io/automate/zapier (Antwork's Zapier app, private beta by invite; REST API with an API key, not MCP. Create Draft Post always saves a draft; only Schedule Post or Publish Post Now sends it. Reference: https://antwork.io/docs/zapier)
 - Telegram: https://antwork.io/automate/telegram (your own Telegram bot run by OpenClaw or Hermes Agent)
 - WhatsApp: https://antwork.io/automate/whatsapp (Meta Muse, OpenClaw, Hermes Agent or Instinct in WhatsApp)

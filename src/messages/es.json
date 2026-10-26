@@ -8648,6 +8648,25 @@
         "step2": "En tu escenario de Make, añade un módulo MCP Client y pulsa Create a connection. En MCP Server elige + New MCP Server, pega la URL en URL y la clave en API Key / Access token, y pulsa Save.",
         "step3": "Usa Call a tool con create_post para guardar un borrador. El escenario guarda borradores; tú los publicas desde Antwork.",
         "description": "La URL del servidor MCP para el campo URL de Make"
+      },
+      "perplexity": {
+        "step1": "Pulsa Conectar y abriremos la página de Plugins de Perplexity con la URL MCP copiada en tu portapapeles. Si no ves Plugins, usa Customize y luego Connectors.",
+        "step2": "Pulsa Add custom, luego Connector, luego Add MCP connector, y elige Remote. Llámalo Antwork, pega la URL como MCP Server URL, elige OAuth y Streamable HTTP, marca la casilla de confirmación y pulsa Add.",
+        "step3": "Pulsa la tarjeta de Antwork para iniciar sesión en Antwork y aprobar la conexión. No hay ninguna clave de API que copiar. Después pide a Perplexity que conecte tu LinkedIn.",
+        "buttonLabel": "Conectar con Perplexity",
+        "urlLabel": "MCP Server URL",
+        "prereqLabel": "Los conectores personalizados necesitan un plan superior a Free",
+        "prereqDetail": "El plan Free de Perplexity no tiene conectores personalizados. En una organización Enterprise, además, un administrador tiene que activar Allow members to add custom connectors, que viene desactivado."
+      },
+      "leChat": {
+        "step1": "Pulsa Conectar y abriremos el marketplace de Connectors de Mistral Vibe (antes Le Chat) con la URL MCP copiada en tu portapapeles. Pulsa Add a custom connector.",
+        "step2": "Introduce antwork como Connector name, pega la URL como Server y pulsa Add connector.",
+        "step3": "Vibe detecta OAuth y te lleva a Antwork: inicia sesión y aprueba la conexión. No hay ninguna clave de API que copiar. Después pide a Vibe que conecte tu LinkedIn.",
+        "buttonLabel": "Conectar con Mistral Vibe",
+        "nameLabel": "Connector name",
+        "urlLabel": "Server",
+        "prereqLabel": "Solo un administrador puede añadir conectores",
+        "prereqDetail": "En los planes Free, Pro y Student el titular de la cuenta es el administrador. En un equipo, pide a tu administrador que añada Antwork."
       }
     },
     "pricingPage": {

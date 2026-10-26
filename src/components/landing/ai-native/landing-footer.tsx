@@ -78,6 +78,8 @@ export function LandingFooter({
     { label: 'Meta Muse', href: '/automate/muse' },
     { label: 'n8n', href: '/automate/n8n' },
     { label: 'Make', href: '/automate/make' },
+    { label: 'Perplexity', href: '/automate/perplexity' },
+    { label: 'Mistral Vibe', href: '/automate/le-chat' },
   ]
 
   const navCols: { title: string; links: FooterLink[]; wide?: boolean }[] = [

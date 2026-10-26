@@ -104,7 +104,7 @@ describe('/automate/zapier', () => {
   })
 
   it('folds /automate/zapier/<platform> into the hub', () => {
-    expect(read('next.config.mjs')).toMatch(/grok-bot\|n8n\|make\|zapier\)\/:platform/)
+    expect(read('next.config.mjs')).toMatch(/:client\([^)]*\bzapier\b[^)]*\)\/:platform/)
   })
 })
 
