@@ -1,4 +1,4 @@
-import { emailButton, emailHeading, emailText } from '../../email-layout'
+import { emailButton, emailHeading, emailText, escapeHtml } from '../../email-layout'
 import type { Locale } from './blocks'
 import { LIQUID_PLATFORM_NAME, bilingualEmail, withUtm, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
@@ -59,6 +59,8 @@ const COPY = {
       ),
     fallback: 'this account',
     cta: branch('Open Instagram', `Reconnect ${LIQUID_PLATFORM_NAME}`),
+    help: 'What each of Instagram\'s messages means, and what fixes it:',
+    helpLink: 'Instagram disconnected my account',
     reply: 'Getting this more often than seems right? Reply, that is a bug I want to know about.',
     preheader: 'Ten seconds, and your scheduled posts keep going out.',
     reason: 'You get this because a connected account needs attention.',
@@ -75,14 +77,23 @@ const COPY = {
       ),
     fallback: 'esta cuenta',
     cta: branch('Abrir Instagram', `Volver a conectar ${LIQUID_PLATFORM_NAME}`),
+    help: 'Qué significa cada mensaje de Instagram y cómo arreglarlo:',
+    helpLink: 'Instagram ha desconectado mi cuenta',
     reply: '¿Te llega esto más a menudo de lo que parece normal? Responde, es un bug que quiero conocer.',
     preheader: 'Diez segundos y tus posts programados siguen publicándose.',
     reason: 'Recibes esto porque una cuenta conectada necesita tu atención.',
   },
 }
 
+/** Instagram only: its disconnections have four causes, explained on one docs page. */
+const instagramOnly = (inner: string) => `{% if event.properties.platform == 'instagram' %}${inner}{% endif %}`
+
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
+  const helpUrl = withUtm(
+    `https://antwork.io${locale === 'es' ? '/es' : ''}/docs/troubleshooting/instagram-disconnected`,
+    { campaign: 'social-connection-expiring', content: 'help' }
+  )
   const url = branch('https://www.instagram.com/', reconnectUrl(locale))
   return {
     subject: c.heading,
@@ -92,6 +103,11 @@ function render(locale: Locale): LocalizedEmail {
       emailHeading(c.heading),
       emailText(c.lead(accountRef(c.fallback, { html: true }))),
       emailButton(url, c.cta),
+      instagramOnly(
+        emailText(
+          `${c.help} <a href="${escapeHtml(helpUrl)}" style="color:#C2410C;font-weight:600;text-decoration:none;">${c.helpLink}</a>`
+        )
+      ),
       emailText(c.reply, { last: true }),
     ].join('\n'),
     text: [
@@ -101,7 +117,7 @@ function render(locale: Locale): LocalizedEmail {
       '',
       `${c.cta}: ${url}`,
       '',
-      c.reply,
+      instagramOnly(`${c.help} ${helpUrl}\n\n`) + c.reply,
     ].join('\n'),
   }
 }

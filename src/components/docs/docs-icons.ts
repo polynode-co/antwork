@@ -16,6 +16,7 @@ import {
   Globe,
   KeyRound,
   LifeBuoy,
+  Unplug,
   List,
   Plug,
   PlusSquare,
@@ -81,6 +82,11 @@ export const DOCS_ICON = {
   platforms: Globe,
   instagramProfessional: BadgeCheck,
   limits: Gauge,
+  troubleshooting: LifeBuoy,
+  tsConnect: Plug,
+  tsInstagram: Unplug,
+  tsPostFailed: TriangleAlert,
+  tsMedia: ImageOff,
 } satisfies Record<string, LucideIcon>
 
 export function docsIcon(key: string): LucideIcon {
