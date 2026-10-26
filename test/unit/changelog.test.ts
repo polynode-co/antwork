@@ -120,7 +120,7 @@ describe('the monthly changelog email', () => {
       // The email shows proof, not claims: every featured change has its picture.
       for (const item of featuredItems(entries)) expect({ featured: item.featured, media: Boolean(item.media) }).toEqual({ featured: item.featured, media: true })
       expect(email.subject).toContain('Antwork')
-      for (const item of featuredItems(entries)) expect(email.subject).toContain(item.featured)
+      for (const item of featuredItems(entries).slice(0, 2)) expect(email.subject).toContain(item.featured)
       expect(email.html).toContain(`utm_campaign=changelog-${month}`)
       // A broadcast is marketing email: it must carry its own unsubscribe link.
       expect(email.html).toContain('{{ unsubscribe_url }}')
@@ -145,6 +145,9 @@ describe('the monthly changelog email', () => {
     expect(renderChangelogEmail([entry], '2026-10').subject).toBe('New in Antwork: 3 new networks, Zapier and team invites')
     const es = { ...entry, items: ['Zapier', 'invitaciones de equipo'].map((featured) => ({ type: 'new' as const, text: 'x', featured })) }
     expect(renderChangelogEmail([es], '2026-10', 'es').subject).toBe('Novedades de Antwork: Zapier e invitaciones de equipo')
+    const many = { ...entry, items: ['a', 'b', 'c', 'd'].map((featured) => ({ type: 'new' as const, text: 'x', featured })) }
+    expect(renderChangelogEmail([many], '2026-10').subject).toBe('New in Antwork: a, b and more')
+    expect(renderChangelogEmail([many], '2026-10', 'es').subject).toBe('Novedades de Antwork: a, b y más')
   })
 
   it('shows a featured item’s picture, linked to the page, and never a video tag', () => {

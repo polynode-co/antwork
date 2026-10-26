@@ -22,7 +22,7 @@ import { LIQUID_UNSUBSCRIBE_URL, lifecycleHtml, liquidGreeting, withUtm } from '
 const SITE = 'https://antwork.io'
 
 /** More than this and it stops being "the important ones". */
-export const MAX_FEATURED = 4
+export const MAX_FEATURED = 5
 
 export interface ChangelogEmail {
   subject: string
@@ -38,6 +38,7 @@ const COPY = {
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     intro: (month: string) => `Here is what is new in Antwork this ${month}.`,
     and: 'and',
+    more: 'more',
     button: 'See everything that changed',
     unsubscribe: 'Unsubscribe',
     outro: 'If something here is not working the way it says, hit reply. I read every reply myself.',
@@ -49,6 +50,7 @@ const COPY = {
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     intro: (month: string) => `Esto es lo nuevo en Antwork este ${month}.`,
     and: 'y',
+    more: 'más',
     button: 'Ver todas las novedades',
     unsubscribe: 'Darse de baja',
     outro: 'Si algo de esto no funciona como dice, responde a este correo. Leo todas las respuestas.',
@@ -66,7 +68,12 @@ function monthName(month: string, locale: Locale): string {
   })
 }
 
-function listOf(names: string[], locale: Locale): string {
+/**
+ * The subject names every feature up to three; past that, the first two and
+ * "and more", so the line still fits an inbox preview.
+ */
+function listOf(all: string[], locale: Locale): string {
+  const names = all.length > 3 ? [...all.slice(0, 2), COPY[locale].more] : all
   if (names.length < 2) return names.join('')
   const last = names[names.length - 1]
   // Spanish "y" becomes "e" before an /i/ sound: "agentes de IA e invitaciones".
