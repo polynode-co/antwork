@@ -327,17 +327,17 @@ describe('checkSocialAccountLimit', () => {
       expect(error.message).toContain('Upgrade to Pro');
     });
 
-    it('stops the trial and Pro at 3, pointing at Business', async () => {
+    it('stops the trial and Pro at 5, pointing at Business', async () => {
       for (const extra of [
         { proTrialEndsAt: new Date(Date.now() + 86_400_000) },
         { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' },
       ]) {
         userDoc = { billingModel: 'plans', ...extra };
-        seed(2);
+        seed(4);
         await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
-        seed(3);
+        seed(5);
         const error = await refusal();
-        expect(error.limit).toBe(3);
+        expect(error.limit).toBe(5);
         expect(error.message).toContain('Upgrade to Business');
       }
     });
