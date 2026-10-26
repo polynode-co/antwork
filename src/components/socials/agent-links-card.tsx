@@ -42,7 +42,7 @@ export function AgentLinksCard({
   const chips = orbit ? items.filter((a) => !orbit.hrefs.includes(a.href)) : items
   return (
     <section className="px-[18px] md:px-10 lg:px-20 pb-20 md:pb-24">
-      <div className="mx-auto max-w-[1000px] flex flex-col gap-5 bg-paper border-[1.5px] border-ink rounded-[6px] shadow-[0_3px_0_0_theme(colors.lift)] p-5 sm:p-7">
+      <div className="mx-auto max-w-[1000px] flex flex-col gap-5 p-5 sm:p-7">
         <div className="flex items-center justify-between gap-4">
           <h2 className="font-ibm-plex text-[20px] md:text-[22px] font-bold text-ink">{title}</h2>
           <Link
