@@ -101,6 +101,8 @@ const ALLOWED_CONSTANT_IMPORTERS = new Set([
   'src/app/[locale]/(public)/docs/limits/page.tsx',
   // /docs/zapier's "Is it free?" answer, logged out.
   'src/app/[locale]/(public)/docs/zapier/page.tsx',
+  // /automate/zapier's "What does it cost?" answer, logged out.
+  'src/app/[locale]/(public)/automate/zapier/page.tsx',
   // Fills /docs/mcp/troubleshooting's "your first {allowance} accounts" line.
   'src/lib/mcp-troubleshooting.ts',
   'src/app/[locale]/(public)/compare/page.tsx',

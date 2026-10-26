@@ -8362,6 +8362,7 @@
         "platformSpecs": "Especificaciones",
         "skills": "Skills para agentes",
         "zapier": "Zapier",
+        "integrations": "Integraciones",
         "automate": "Automatiza con IA",
         "github": "GitHub",
         "blog": "Blog",
@@ -9179,7 +9180,8 @@
     },
     "crossLinks": {
       "api": "API REST",
-      "platforms": "Especificaciones de plataformas"
+      "platforms": "Especificaciones de plataformas",
+      "automate": "Automatiza con Zapier"
     }
   },
   "docsIndex": {

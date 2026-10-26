@@ -16,6 +16,8 @@ import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   automationSlug,
   automationClients,
+  automateSourcesByKind,
+  SOURCE_KIND_LABELS,
   getClientFacts,
   getClientMark,
   getPlatformFacts,
@@ -25,6 +27,7 @@ import {
   type AutomationLocale,
 } from '@/lib/automation-pages'
 import { StartLink } from '@/components/marketing/start-link'
+import { SourceGroups } from '@/components/automate/source-groups'
 import { AgentNetworkSwitchboard } from '@/components/automate/agent-network-switchboard'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
@@ -114,6 +117,17 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       href: `/automate/${automationSlug(id)}`,
     }
   })
+  // Every place you post from, grouped by the kind each source declares
+  // (`sourceKind` on MCP_CLIENTS, `kind` on AUTOMATE_STANDALONE_SOURCES), so a
+  // new source lands in its group without an edit here.
+  const sourceGroups = automateSourcesByKind().map(({ kind, sources }) => ({
+    key: kind,
+    title: SOURCE_KIND_LABELS[kind][l].title,
+    blurb: SOURCE_KIND_LABELS[kind][l].blurb,
+    items: sources.map((s) => ({ name: s.name, href: s.href, mark: s.mark })),
+  }))
+  const sourceCount = sourceGroups.reduce((n, g) => n + g.items.length, 0)
+
   return (
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
@@ -140,7 +154,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         cta={{
           href: '/login',
           label: t.ctaButton,
-          secondary: { href: '#clients', label: t.heroSecondary },
+          secondary: { href: '#sources', label: t.heroSecondary },
         }}
         // The landing's orbit beside the headline: every agent and every
         // network as one picture, each mark a link into its hub or platform
@@ -154,6 +168,13 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
           />
         }
       />
+
+      {/* Every source, by kind: chat apps, coding agents, agents and bots,
+          automation tools and messaging apps. Each tile is that source's hub;
+          the switchboard below pairs the MCP clients with a network. */}
+      <Section id="sources" title={t.sourcesTitle} meta={t.sourcesMeta(sourceCount)} intro={t.sourcesIntro}>
+        <SourceGroups groups={sourceGroups} />
+      </Section>
 
       {/* Agents × networks through Antwork ("A — Switchboard" on desktop,
           "C — Sentence builder" on phones, antwork.pen 2026-10-22). It replaced
@@ -196,8 +217,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         links={[
           { href: '/docs/mcp', label: t.linkDocs },
           { href: '/socials', label: t.linkSocials },
-          { href: '/automate/whatsapp', label: t.linkWhatsApp },
-          { href: '/automate/telegram', label: t.linkTelegram },
+          { href: '/integrations', label: t.linkIntegrations },
           { href: '/docs/skills', label: t.linkSkills },
         ]}
       />
@@ -275,8 +295,11 @@ const LABELS = {
     keepGoing: 'Keep going',
     linkDocs: 'Connection reference',
     linkSocials: 'All platforms',
-    linkWhatsApp: 'Post from WhatsApp',
-    linkTelegram: 'Post from Telegram',
+    linkIntegrations: 'All integrations',
+    sourcesTitle: 'Where you post from, by kind.',
+    sourcesMeta: (n: number) => `${n} sources`,
+    sourcesIntro:
+      'Each source has its own page with its setup. Chat apps, coding agents and agents connect over MCP with one sign-in; automation tools build drafts from a trigger; messaging apps reach Antwork through an agent you run.',
     linkSkills: 'Open-source agent skills',
     ctaTitle: 'Your agent already writes. Let it post.',
     ctaBody:
@@ -329,8 +352,11 @@ const LABELS = {
     keepGoing: 'Sigue',
     linkDocs: 'Referencia de conexión',
     linkSocials: 'Todas las plataformas',
-    linkWhatsApp: 'Publica desde WhatsApp',
-    linkTelegram: 'Publica desde Telegram',
+    linkIntegrations: 'Todas las integraciones',
+    sourcesTitle: 'Desde dónde publicas, por tipo.',
+    sourcesMeta: (n: number) => `${n} orígenes`,
+    sourcesIntro:
+      'Cada origen tiene su página con su configuración. Las apps de chat, los agentes de código y los agentes se conectan por MCP con un inicio de sesión; las herramientas de automatización crean borradores a partir de un disparador; las apps de mensajería llegan a Antwork a través de un agente que tú ejecutas.',
     linkSkills: 'Skills de agente de código abierto',
     ctaTitle: 'Tu agente ya escribe. Deja que publique.',
     ctaBody:

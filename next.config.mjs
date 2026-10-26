@@ -397,13 +397,13 @@ const nextConfig = {
       // which was the point of the cut.
       {
         source:
-          '/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse|grok-bot|n8n|make)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
+          '/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse|grok-bot|n8n|make|zapier)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
         source:
-          '/:locale(en|es)/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse|grok-bot|n8n|make)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
+          '/:locale(en|es)/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse|grok-bot|n8n|make|zapier)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },

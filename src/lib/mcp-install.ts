@@ -49,8 +49,18 @@ export type InstallMethod =
   | { kind: 'paste-config'; config: string; descriptionKey: string; settingsPath?: string }
   | { kind: 'paste-url'; url: string; descriptionKey: string }
 
+/**
+ * What kind of place a reader drives Antwork from. Groups the sources on
+ * `/automate` and `/integrations`, so a new client lands in its group by
+ * declaring this, not by someone editing either page. Sources that are not MCP
+ * clients (Zapier, the messaging apps) declare it in `AUTOMATE_STANDALONE_SOURCES`.
+ */
+export type SourceKind = 'chat' | 'coding' | 'agent' | 'automation' | 'messaging'
+
 export interface McpClientMeta {
   id: McpClientId
+  /** Which group this client sits in on `/automate` and `/integrations`. */
+  sourceKind: SourceKind
   name: string
   logo: string
   invert?: boolean
@@ -137,6 +147,7 @@ const fullJsonConfig = JSON.stringify(
 export const MCP_CLIENTS: McpClientMeta[] = [
   {
     id: 'claude-desktop',
+    sourceKind: 'chat',
     name: 'Claude',
     logo: '/claude-logo.png',
     stepKeys: [
@@ -172,6 +183,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'chatgpt',
+    sourceKind: 'chat',
     name: 'ChatGPT',
     logo: '/mcp-clients/chatgpt-logo.png',
     invert: true,
@@ -189,6 +201,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'claude-code',
+    sourceKind: 'coding',
     name: 'Claude Code',
     logo: '/claude-code-bot-icon.png',
     stepKeys: [
@@ -208,6 +221,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'codex',
+    sourceKind: 'coding',
     name: 'Codex',
     logo: '/mcp-clients/codex-logo.png',
     stepKeys: [
@@ -226,6 +240,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'openclaw',
+    sourceKind: 'agent',
     name: 'OpenClaw',
     logo: '/openclaw-logo.png',
     stepKeys: [
@@ -240,6 +255,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'hermes',
+    sourceKind: 'agent',
     name: 'Hermes Agent',
     logo: '/mcp-clients/hermes-logo.png',
     stepKeys: [
@@ -265,6 +281,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'grok',
+    sourceKind: 'chat',
     name: 'Grok',
     logo: '/mcp-clients/grok-logo.png',
     stepKeys: [
@@ -292,6 +309,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'muse',
+    sourceKind: 'agent',
     name: 'Meta Muse',
     logo: '/mcp-clients/muse-logo.png',
     stepKeys: [
@@ -314,6 +332,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'grok-bot',
+    sourceKind: 'agent',
     name: 'Grok Bot',
     // xAI's own Grok mark; Grok Bot has no separate asset of ours.
     logo: '/mcp-clients/grok-logo.png',
@@ -345,6 +364,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // github.com/n8n-io/n8n packages/@n8n/nodes-langchain/nodes/mcp/McpClientTool/McpClientTool.node.ts
     // github.com/n8n-io/n8n packages/@n8n/nodes-langchain/nodes/mcp/shared/descriptions.ts
     id: 'n8n',
+    sourceKind: 'automation',
     name: 'n8n',
     logo: '/mcp-clients/n8n-logo.png',
     stepKeys: [
@@ -367,6 +387,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // /mcp accepts as a Bearer token (agent-service/app/mcp/api_keys.py).
     // Source (2026-10-24): https://apps.make.com/mcp-client (apps.make.com/c5ZhYquO55e90hoCJ0rzt)
     id: 'make',
+    sourceKind: 'automation',
     name: 'Make',
     logo: '/mcp-clients/make-logo.png',
     stepKeys: [
@@ -387,6 +408,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'cursor',
+    sourceKind: 'coding',
     name: 'Cursor',
     logo: '/cursor-logo.png',
     stepKeys: ['aiNative.mcpInstall.cursor.step1'],
@@ -394,6 +416,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'vscode',
+    sourceKind: 'coding',
     name: 'VS Code',
     logo: '/vscode-logo.png',
     stepKeys: ['aiNative.mcpInstall.vscode.step1'],
@@ -406,6 +429,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'windsurf',
+    sourceKind: 'coding',
     name: 'Windsurf',
     logo: '/mcp-clients/windsurf-logo.png',
     invert: true,
@@ -424,6 +448,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'gemini-cli',
+    sourceKind: 'coding',
     name: 'Gemini CLI',
     logo: '/mcp-clients/gemini-logo.png',
     stepKeys: [
@@ -467,6 +492,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // Antigravity" (matched by the "Antigravity" substring). Documented on the
     // Gemini CLI page rather than its own, so it stays off the grid.
     id: 'antigravity',
+    sourceKind: 'coding',
     name: 'Antigravity',
     logo: '/mcp-clients/antigravity-logo.png',
     stepKeys: [

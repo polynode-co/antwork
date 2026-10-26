@@ -106,7 +106,8 @@ What it covers, all under https://antwork.io/api/v1:
 
 ## Connect an AI client
 
-- **All clients**: https://antwork.io/automate
+- **All sources, by kind**: https://antwork.io/automate
+- **Every integration (sources, the twelve networks, developer surfaces)**: https://antwork.io/integrations
 - Claude: https://antwork.io/automate/claude
 - ChatGPT: https://antwork.io/automate/chatgpt (Antwork in the ChatGPT plugin directory: https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80, an official plugin, so connecting is one Connect click with no server URL to paste)
 - Claude Code: https://antwork.io/automate/claude-code
@@ -117,6 +118,9 @@ What it covers, all under https://antwork.io/api/v1:
 - Gemini CLI and Antigravity CLI: https://antwork.io/automate/gemini-cli
 - n8n: https://antwork.io/automate/n8n (MCP Client Tool node; workflows save drafts only. Template: https://antwork.io/templates/n8n/rss-to-antwork-drafts.json)
 - Make: https://antwork.io/automate/make (MCP Client app with an Antwork API key; scenarios save drafts only)
+- Zapier: https://antwork.io/automate/zapier (Antwork's Zapier app, private beta by invite; REST API with an API key, not MCP. Create Draft Post always saves a draft; only Schedule Post or Publish Post Now sends it. Reference: https://antwork.io/docs/zapier)
+- Telegram: https://antwork.io/automate/telegram (your own Telegram bot run by OpenClaw or Hermes Agent)
+- WhatsApp: https://antwork.io/automate/whatsapp (Meta Muse, OpenClaw, Hermes Agent or Instinct in WhatsApp)
 
 Each client hub links to a page per platform, covering what that platform enforces and what only it can do.
 
