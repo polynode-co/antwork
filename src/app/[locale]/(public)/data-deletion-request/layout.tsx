@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { generatePageMetadata } from '@/lib/seo';
 import { IntlScope } from '@/i18n/intl-scope';
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
 // Metadata generation for data deletion request page
 export async function generateMetadata({
@@ -47,6 +48,8 @@ export default async function DataDeletionRequestLayout({
     <IntlScope scope="dataDeletionRequest" locale={locale}>
       <h1 className="sr-only">{headings[locale as keyof typeof headings] || headings.en}</h1>
       {children}
+      {/* Here, not in the page: the page is a client component and the footer a server one. */}
+      <LandingFooter />
     </IntlScope>
   );
 }

@@ -132,6 +132,6 @@ describe('/integrations', () => {
   })
 
   it('is linked from the footer', () => {
-    expect(read('src/components/landing/ai-native/landing-footer.tsx')).toContain("href: '/integrations'")
+    expect(read('src/components/landing/ai-native/landing-footer-view.tsx')).toContain("href: '/integrations'")
   })
 })

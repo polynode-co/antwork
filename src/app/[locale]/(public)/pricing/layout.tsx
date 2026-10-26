@@ -1,7 +1,9 @@
 import { Metadata } from 'next'
-import { setRequestLocale } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 import { IntlScope } from '@/i18n/intl-scope'
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
+import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 
 // The page itself is a client component (Stripe checkout + subscription state),
 // so its metadata lives here. It has been wrong twice: once hardcoding one
@@ -69,9 +71,13 @@ export default async function PricingLayout({
   params: Promise<{ locale: string }>
 }) {
   const { locale } = await params
+  // The page is a client component and the footer a server one, so the
+  // footer, with the page's own closing line, is rendered here.
+  const t = await getTranslations({ locale, namespace: 'aiNative.pricingPage' })
   return (
     <IntlScope scope="pricing" locale={locale}>
       {children}
+      <LandingFooter cta={{ title: t('closing.headline'), description: t('closing.sub', { free: FREE_ACCOUNT_ALLOWANCE }) }} />
     </IntlScope>
   )
 }

@@ -98,6 +98,8 @@ const ALLOWED_CONSTANT_IMPORTERS = new Set([
   // has no account yet, so there is no user allowance to prefer and no billing
   // decision being made.
   'src/app/[locale]/(public)/pricing/page.tsx',
+  // The pricing footer's closing line, rendered by the layout (the page is a client component).
+  'src/app/[locale]/(public)/pricing/layout.tsx',
   'src/app/[locale]/(public)/docs/limits/page.tsx',
   // /docs/zapier's "Is it free?" answer, logged out.
   'src/app/[locale]/(public)/docs/zapier/page.tsx',

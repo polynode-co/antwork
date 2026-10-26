@@ -8,7 +8,6 @@ import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { POST_PLATFORMS } from '@/components/landing/ai-native/posts-to-grid';
 import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
-import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { Faq as HouseFaq } from '@/components/marketing/page-sections';
 
 const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
@@ -137,7 +136,8 @@ export default function PricingPage() {
 
       </main>
 
-      <LandingFooter cta={{ title: t('closing.headline'), description: t('closing.sub', { free: FREE_ACCOUNT_ALLOWANCE }) }} />
+      {/* The footer, with this page's closing line, comes from layout.tsx:
+          it is a server component and this page is not. */}
     </div>
   );
 }
