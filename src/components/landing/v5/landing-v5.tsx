@@ -22,6 +22,7 @@ import { ProductShot } from './product-shot'
 import { DraftingCards } from './drafting-cards'
 import { AsciiColony } from './ascii-colony'
 import { NetworkConstellation } from './network-constellation'
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { ORBIT_PLATFORMS as PLATFORMS, ORBIT_PLATFORM_NAMES as PLATFORM_NAMES, networkHref, orbitAgents, orbitNetworks } from './constellation-marks'
 import { LandingPricingCalculator } from './pricing-calculator'
 import { Appear, RevealScope, Typed } from './motion'
@@ -143,6 +144,16 @@ export function landingFooterCta(locale: string) {
  *
  * Rendered between the shared header and footer by the landing route.
  */
+/** The orbit's nine first, then the networks it leaves out, in rules-file order. */
+const ALL_NETWORKS: string[] = [
+  ...PLATFORMS,
+  ...Object.keys(PLATFORM_TEXT_LIMITS).filter((p) => !(PLATFORMS as readonly string[]).includes(p)),
+]
+
+function listOf(names: string[], and: string): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`
+}
+
 export function LandingV5({ locale }: { locale: string }) {
   const es = locale === 'es'
   const vars = {
@@ -150,7 +161,10 @@ export function LandingV5({ locale }: { locale: string }) {
     next: FREE_ACCOUNT_ALLOWANCE + 1,
     price: ACCOUNT_PRICE_USD,
     days: MAX_SCHEDULE_DAYS,
-    count: PLATFORMS.length,
+    // Every network Antwork publishes to, not just the nine the orbit draws.
+    count: ALL_NETWORKS.length,
+    networksEn: listOf(ALL_NETWORKS.map((p) => PLATFORM_NAMES[p]), 'and'),
+    networksEs: listOf(ALL_NETWORKS.map((p) => PLATFORM_NAMES[p]), 'y'),
   }
   const t = (l: L) => fill(es ? l.es : l.en, vars)
   const C = LANDING_V5
@@ -176,7 +190,7 @@ export function LandingV5({ locale }: { locale: string }) {
                 placeholder={t(C.promptPlaceholder)}
                 startLabel={t(C.start)}
                 publishesTo={t(C.publishesTo)}
-                platforms={PLATFORMS.map((p) => ({ id: p, name: PLATFORM_NAMES[p], href: networkHref(p) }))}
+                platforms={ALL_NETWORKS.map((p) => ({ id: p, name: PLATFORM_NAMES[p], href: networkHref(p) }))}
               />
             </div>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 sm:gap-x-6">

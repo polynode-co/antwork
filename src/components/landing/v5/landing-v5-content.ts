@@ -382,8 +382,8 @@ export const LANDING_V5 = {
     {
       q: { en: 'What is Antwork?', es: '¿Qué es Antwork?' },
       a: {
-        en: 'The agentic social media scheduler: an AI social media manager that works inside the agent you already use. Through its connector (an MCP server), your agent, for example Claude, Claude Code or ChatGPT, drafts in your voice, schedules and publishes to Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Threads, Pinterest and Bluesky. A web calendar shows everything it queued, and you approve every post.',
-        es: 'El programador de redes sociales agéntico: un gestor de redes sociales con IA que funciona dentro del agente que ya usas. A través de su conector (un servidor MCP), tu agente, por ejemplo Claude, Claude Code o ChatGPT, prepara posts con tu voz, los programa y los publica en Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Threads, Pinterest y Bluesky. Un calendario web muestra todo lo que ha dejado en cola, y tú apruebas cada post.',
+        en: 'The agentic social media scheduler: an AI social media manager that works inside the agent you already use. Through its connector (an MCP server), your agent, for example Claude, Claude Code or ChatGPT, drafts in your voice, schedules and publishes to {networksEn}. A web calendar shows everything it queued, and you approve every post.',
+        es: 'El programador de redes sociales agéntico: un gestor de redes sociales con IA que funciona dentro del agente que ya usas. A través de su conector (un servidor MCP), tu agente, por ejemplo Claude, Claude Code o ChatGPT, prepara posts con tu voz, los programa y los publica en {networksEs}. Un calendario web muestra todo lo que ha dejado en cola, y tú apruebas cada post.',
       },
     },
     {
