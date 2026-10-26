@@ -76,8 +76,17 @@ const coupons: Record<string, Record<string, unknown>> = {
 }
 let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, currency: 'usd' }
 const previewCalls: Array<Record<string, unknown>> = []
+const checkoutCalls: Array<Record<string, unknown>> = []
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
+    checkout: {
+      sessions: {
+        create: async (params: Record<string, unknown>) => {
+          checkoutCalls.push(params)
+          return { id: 'cs_1', url: 'https://checkout.stripe.test/cs_1' }
+        },
+      },
+    },
     subscriptions: {
       retrieve: async () => { stripeCalls.push('retrieve'); return liveSubscription },
       list: async () => ({ data: listedSubscriptions }),
@@ -120,7 +129,9 @@ jest.mock('stripe', () =>
   }))
 )
 jest.mock('@/lib/stripe-retry', () => ({ retryStripeCall: (fn: () => unknown) => fn() }))
-jest.mock('@/services/stripe-customer-service', () => ({ StripeCustomerService: {} }))
+jest.mock('@/services/stripe-customer-service', () => ({
+  StripeCustomerService: { getOrCreateStripeCustomer: async () => 'cus_1' },
+}))
 jest.mock('@/lib/billing/plans-price-ids', () => {
   const kinds: Record<string, { item: string; interval: string }> = {
     price_builder_m: { item: 'builder', interval: 'month' },
@@ -138,6 +149,7 @@ jest.mock('@/lib/billing/plans-price-ids', () => {
 })
 
 import {
+  createProCheckoutSession,
   subscriptionAmountCents,
   changePaidPlan,
   previewPaidPlanChange,
@@ -171,6 +183,7 @@ beforeEach(() => {
   liveSubscription = { id: 'sub_1', items: { data: [] } }
   listedSubscriptions = []
   previewInvoice = { amount_due: 1691, total: 1691, currency: 'usd' }
+  checkoutCalls.length = 0
   seed(0)
 })
 
@@ -480,5 +493,35 @@ describe('subscriptionAmountCents', () => {
 
   it('applies a percentage off', async () => {
     expect(await subscriptionAmountCents(sub([{ source: { coupon: 'half' } }]))).toBe(750)
+  })
+})
+
+describe('createProCheckoutSession: the founding offer', () => {
+  const start = (interval: 'month' | 'year') =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval })
+
+  it('takes the coupon off a yearly checkout while the offer runs, with no code field', async () => {
+    userDoc = { foundingOfferEndsAt: new Date(Date.now() + 5 * DAY) }
+    await start('year')
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'founding-50-first-year' }])
+    expect(checkoutCalls[0].allow_promotion_codes).toBeUndefined()
+  })
+
+  it('leaves a monthly checkout at list price, promotion codes allowed', async () => {
+    userDoc = { foundingOfferEndsAt: new Date(Date.now() + 5 * DAY) }
+    await start('month')
+    expect(checkoutCalls[0].discounts).toBeUndefined()
+    expect(checkoutCalls[0].allow_promotion_codes).toBe(true)
+  })
+
+  it('gives nothing once the offer has ended, or to anyone never offered it', async () => {
+    userDoc = { foundingOfferEndsAt: new Date(Date.now() - DAY) }
+    await start('year')
+    userDoc = {}
+    await start('year')
+    for (const call of checkoutCalls) {
+      expect(call.discounts).toBeUndefined()
+      expect(call.allow_promotion_codes).toBe(true)
+    }
   })
 })

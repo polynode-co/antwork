@@ -9841,6 +9841,10 @@
         "portalFailed": "No se pudo abrir la facturación. Inténtalo de nuevo en un momento.",
         "updated": "Tu plan está actualizado.",
         "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
+      },
+      "foundingOffer": {
+        "banner": "Oferta fundadora, para quienes estaban antes de los planes: {percent}% de descuento en tu primer año de Pro o Business con facturación anual, hasta el {date}. Se aplica al pagar.",
+        "firstYear": "Primer año. Después {total} al año."
       }
     },
     "switch": {

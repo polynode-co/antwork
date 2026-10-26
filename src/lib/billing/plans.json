@@ -22,5 +22,9 @@
   },
   "yearlyDiscountPercent": 20,
   "trialDays": 14,
-  "trialPlan": "builder"
+  "trialPlan": "builder",
+  "foundingOffer": {
+    "couponId": "founding-50-first-year",
+    "percentOff": 50
+  }
 }

@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs'
 import {
+  activeFoundingOfferEnd,
   hasProAccess,
   PLANS,
   resolvePlanEntitlements,
@@ -179,5 +180,22 @@ describe('the MCP twin', () => {
       statuses(ts.match(/PRO_STATUSES = new Set\(\[([^\]]+)\]\)/)?.[1])
     )
     expect(statuses(ts.match(/PRO_STATUSES = new Set\(\[([^\]]+)\]\)/)?.[1]).size).toBe(3)
+  })
+})
+
+describe('the founding offer', () => {
+  it('is half off, once, so the first year of a yearly plan', () => {
+    expect(PLANS.foundingOffer).toEqual({ couponId: 'founding-50-first-year', percentOff: 50 })
+  })
+
+  it('runs until foundingOfferEndsAt and not a moment after', () => {
+    const end = NOW + 3 * DAY
+    expect(activeFoundingOfferEnd({ foundingOfferEndsAt: new Date(end) }, NOW)).toBe(end)
+    expect(activeFoundingOfferEnd({ foundingOfferEndsAt: new Date(end) }, end)).toBeNull()
+  })
+
+  it('belongs to nobody who was not given one', () => {
+    expect(activeFoundingOfferEnd({}, NOW)).toBeNull()
+    expect(activeFoundingOfferEnd(undefined, NOW)).toBeNull()
   })
 })
