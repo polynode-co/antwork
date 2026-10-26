@@ -39,6 +39,11 @@ _SURFACES: tuple[tuple[str, str], ...] = (
     ("chatgpt", "chatgpt"),
     ("openai", "chatgpt"),
     ("antworkcli", "antwork_cli"),
+    # From vendor docs: assumed to carry the vendor's name. Mistral's app was Le Chat
+    # until 2026-08-12 and is now Vibe; "vibe" alone is too generic to match.
+    ("perplexity", "perplexity"),
+    ("mistral", "mistral"),
+    ("lechat", "mistral"),
     ("claude", "claude_web"),
     ("anthropic", "claude_web"),
 )

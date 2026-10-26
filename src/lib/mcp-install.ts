@@ -33,6 +33,8 @@ export type McpClientId =
   | 'grok-bot'
   | 'n8n'
   | 'make'
+  | 'perplexity'
+  | 'le-chat'
 
 export type InstallMethod =
   | { kind: 'deeplink'; url: string; labelKey: string }
@@ -49,8 +51,18 @@ export type InstallMethod =
   | { kind: 'paste-config'; config: string; descriptionKey: string; settingsPath?: string }
   | { kind: 'paste-url'; url: string; descriptionKey: string }
 
+/**
+ * What kind of place a reader drives Antwork from. Groups the sources on
+ * `/automate` and `/integrations`, so a new client lands in its group by
+ * declaring this, not by someone editing either page. Sources that are not MCP
+ * clients (Zapier, the messaging apps) declare it in `AUTOMATE_STANDALONE_SOURCES`.
+ */
+export type SourceKind = 'chat' | 'coding' | 'agent' | 'automation' | 'messaging'
+
 export interface McpClientMeta {
   id: McpClientId
+  /** Which group this client sits in on `/automate` and `/integrations`. */
+  sourceKind: SourceKind
   name: string
   logo: string
   invert?: boolean
@@ -74,6 +86,10 @@ export interface McpClientMeta {
    *  `name` or one of these. It never wins the substring pass, for a name that
    *  is an ordinary word inside other apps' names ("Make" in "Makerkit"). */
   exactMatchNames?: string[]
+  /** Other names the app may register with in dynamic client registration,
+   *  matched like `name` by `matchMcpClient`. For an app whose registration
+   *  name is not known yet, or that was renamed (Le Chat is now Vibe). */
+  matchNames?: string[]
 }
 
 /** The file, poster and subtitle tracks of a recorded walkthrough. The hub page
@@ -137,6 +153,7 @@ const fullJsonConfig = JSON.stringify(
 export const MCP_CLIENTS: McpClientMeta[] = [
   {
     id: 'claude-desktop',
+    sourceKind: 'chat',
     name: 'Claude',
     logo: '/claude-logo.png',
     stepKeys: [
@@ -172,6 +189,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'chatgpt',
+    sourceKind: 'chat',
     name: 'ChatGPT',
     logo: '/mcp-clients/chatgpt-logo.png',
     invert: true,
@@ -189,6 +207,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'claude-code',
+    sourceKind: 'coding',
     name: 'Claude Code',
     logo: '/claude-code-bot-icon.png',
     stepKeys: [
@@ -208,6 +227,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'codex',
+    sourceKind: 'coding',
     name: 'Codex',
     logo: '/mcp-clients/codex-logo.png',
     stepKeys: [
@@ -226,6 +246,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'openclaw',
+    sourceKind: 'agent',
     name: 'OpenClaw',
     logo: '/openclaw-logo.png',
     stepKeys: [
@@ -240,6 +261,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'hermes',
+    sourceKind: 'agent',
     name: 'Hermes Agent',
     logo: '/mcp-clients/hermes-logo.png',
     stepKeys: [
@@ -265,6 +287,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'grok',
+    sourceKind: 'chat',
     name: 'Grok',
     logo: '/mcp-clients/grok-logo.png',
     stepKeys: [
@@ -292,6 +315,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'muse',
+    sourceKind: 'agent',
     name: 'Meta Muse',
     logo: '/mcp-clients/muse-logo.png',
     stepKeys: [
@@ -314,6 +338,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'grok-bot',
+    sourceKind: 'agent',
     name: 'Grok Bot',
     // xAI's own Grok mark; Grok Bot has no separate asset of ours.
     logo: '/mcp-clients/grok-logo.png',
@@ -345,6 +370,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // github.com/n8n-io/n8n packages/@n8n/nodes-langchain/nodes/mcp/McpClientTool/McpClientTool.node.ts
     // github.com/n8n-io/n8n packages/@n8n/nodes-langchain/nodes/mcp/shared/descriptions.ts
     id: 'n8n',
+    sourceKind: 'automation',
     name: 'n8n',
     logo: '/mcp-clients/n8n-logo.png',
     stepKeys: [
@@ -367,6 +393,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // /mcp accepts as a Bearer token (agent-service/app/mcp/api_keys.py).
     // Source (2026-10-24): https://apps.make.com/mcp-client (apps.make.com/c5ZhYquO55e90hoCJ0rzt)
     id: 'make',
+    sourceKind: 'automation',
     name: 'Make',
     logo: '/mcp-clients/make-logo.png',
     stepKeys: [
@@ -387,6 +414,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'cursor',
+    sourceKind: 'coding',
     name: 'Cursor',
     logo: '/cursor-logo.png',
     stepKeys: ['aiNative.mcpInstall.cursor.step1'],
@@ -394,6 +422,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'vscode',
+    sourceKind: 'coding',
     name: 'VS Code',
     logo: '/vscode-logo.png',
     stepKeys: ['aiNative.mcpInstall.vscode.step1'],
@@ -406,6 +435,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'windsurf',
+    sourceKind: 'coding',
     name: 'Windsurf',
     logo: '/mcp-clients/windsurf-logo.png',
     invert: true,
@@ -424,6 +454,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'gemini-cli',
+    sourceKind: 'coding',
     name: 'Gemini CLI',
     logo: '/mcp-clients/gemini-logo.png',
     stepKeys: [
@@ -467,6 +498,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // Antigravity" (matched by the "Antigravity" substring). Documented on the
     // Gemini CLI page rather than its own, so it stays off the grid.
     id: 'antigravity',
+    sourceKind: 'coding',
     name: 'Antigravity',
     logo: '/mcp-clients/antigravity-logo.png',
     stepKeys: [
@@ -479,6 +511,102 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       command: `agy mcp add ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}`,
       descriptionKey: 'aiNative.mcpInstall.antigravity.description',
     },
+    hideFromInstallGrid: true,
+  },
+  {
+    // Perplexity, from its help center only (read 2026-10-24); not yet run end
+    // to end by us. Custom remote connectors live on the Plugins page
+    // (perplexity.ai/computer/plugins, or Customize, then Connectors, where
+    // Plugins has not rolled out): Add custom, then Connector, then Add MCP
+    // connector, Remote; Name and an HTTPS MCP Server URL; Authentication
+    // OAuth, API Key or None (OAuth discovers our endpoints and registers
+    // dynamically); Transport Streamable HTTP or SSE; tick the
+    // acknowledgement, Add, then click the card to authenticate. Its OAuth
+    // callback is https://www.perplexity.ai/rest/connections/oauth_callback
+    // (enterprise.perplexity.ai on the Enterprise subdomain). Members of an
+    // Enterprise organization need an admin to switch on "Allow members to add
+    // custom connectors", off by default. The help center does not say which
+    // individual plans can add one; on 2026-10-26 a Free account's Connectors
+    // page had no custom option at all. Sources:
+    // https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors
+    // https://www.perplexity.ai/help-center/en/articles/2026100703-where-did-connectors-and-skills-go
+    // The DCR client name is not known yet; "Perplexity" is assumed.
+    id: 'perplexity',
+    name: 'Perplexity',
+    sourceKind: 'chat',
+    logo: '/mcp-clients/perplexity-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.perplexity.step1',
+      'aiNative.mcpInstall.perplexity.step2',
+      'aiNative.mcpInstall.perplexity.step3',
+    ],
+    install: {
+      kind: 'deeplink-copy',
+      // The help center links the Plugins page directly; nothing prefills the
+      // form, so we open it bare and copy the URL, like Claude and Grok.
+      deeplinkUrl: 'https://www.perplexity.ai/computer/plugins',
+      labelKey: 'aiNative.mcpInstall.perplexity.buttonLabel',
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [{ value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.perplexity.urlLabel' }],
+    },
+    attachInstallAfterStep: 1,
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.perplexity.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.perplexity.prereqDetail',
+      learnMoreUrl: 'https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors',
+    },
+    // Built from Perplexity's docs and not yet run end to end by us, so it
+    // gets its /automate page but no install card until someone has connected
+    // through it.
+    hideFromInstallGrid: true,
+  },
+  {
+    // Mistral's assistant: Le Chat until 2026-08-12, now Vibe ("Le Chat has
+    // become Vibe", same chat.mistral.ai URL and login; its own site says "Get
+    // Mistral Vibe"). Id and URL keep `le-chat`, the name people search for.
+    // Mistral's docs (read 2026-10-24) describe the form as a Custom MCP
+    // Connector tab; the live UI (2026-10-26, below) differs. Per the docs:
+    // Connector name (unique, no spaces or special characters), Server URL,
+    // optional Description, then Connect; the auth method is auto-detected,
+    // OAuth 2.1 with dynamic client registration among them. Admin-only; on
+    // Free, Pro and Student plans the account owner is the admin. Each user can
+    // set every function to ask each time or Always allow. The docs do not say
+    // where the Connectors page sits, give no deep link to it, and name no
+    // OAuth callback. Sources:
+    // https://docs.mistral.ai/vibe/work/connectors/mcp-connectors
+    // https://help.mistral.ai/en/articles/682992-le-chat-is-now-vibe
+    // https://docs.mistral.ai/vibe (chat.mistral.ai remains the entry point)
+    // Run end to end 2026-10-26 on a Free account: Connectors > Marketplace >
+    // "Add a custom connector" (Connector name, Server, Description), auth
+    // auto-detected as OAuth 2.1, DCR registered as `mistral-mcp-client`, and
+    // list_social_accounts answered from a chat. Matched by "Mistral".
+    id: 'le-chat',
+    name: 'Mistral Vibe',
+    sourceKind: 'chat',
+    matchNames: ['Le Chat', 'Mistral'],
+    logo: '/mcp-clients/mistral-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.leChat.step1',
+      'aiNative.mcpInstall.leChat.step2',
+      'aiNative.mcpInstall.leChat.step3',
+    ],
+    install: {
+      kind: 'deeplink-copy',
+      deeplinkUrl: 'https://chat.mistral.ai/connections/marketplace',
+      labelKey: 'aiNative.mcpInstall.leChat.buttonLabel',
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [
+        { value: ANTWORK_MCP_NAME, labelKey: 'aiNative.mcpInstall.leChat.nameLabel' },
+        { value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.leChat.urlLabel' },
+      ],
+    },
+    attachInstallAfterStep: 1,
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.leChat.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.leChat.prereqDetail',
+      learnMoreUrl: 'https://docs.mistral.ai/vibe/work/connectors/mcp-connectors',
+    },
+    // Verified, but not offered as a card: its /automate page carries it.
     hideFromInstallGrid: true,
   },
 ]
@@ -507,6 +635,8 @@ const SURFACE_CLIENT: Record<string, McpClientId> = {
   openclaw: 'openclaw',
   n8n: 'n8n',
   make: 'make',
+  perplexity: 'perplexity',
+  mistral: 'le-chat',
 }
 
 /**
@@ -536,15 +666,19 @@ export function matchMcpClient(rawName: string): McpClientMeta | undefined {
   if (rawName === CURSOR_CLOUD_CLIENT_NAME) return undefined
   const lower = rawName.trim().toLowerCase()
   // exact name
+  const names = (c: McpClientMeta) => [c.name, ...(c.matchNames ?? [])].map((n) => n.toLowerCase())
   const exact = MCP_CLIENTS.find(
-    (c) => c.name.toLowerCase() === lower || c.exactMatchNames?.some((n) => n.toLowerCase() === lower)
+    (c) => names(c).includes(lower) || c.exactMatchNames?.some((n) => n.toLowerCase() === lower)
   )
   if (exact) return exact
   // contains — prefer the longest matching name so "Claude Code" beats "Claude".
   // Clients with `exactMatchNames` stay out of this pass.
-  const candidates = MCP_CLIENTS.filter((c) => !c.exactMatchNames && lower.includes(c.name.toLowerCase()))
-  if (candidates.length > 0) {
-    return candidates.reduce((a, b) => (b.name.length > a.name.length ? b : a))
+  let best: { client: McpClientMeta; length: number } | undefined
+  for (const c of MCP_CLIENTS) {
+    if (c.exactMatchNames) continue
+    for (const n of names(c)) {
+      if (lower.includes(n) && (!best || n.length > best.length)) best = { client: c, length: n.length }
+    }
   }
-  return undefined
+  return best?.client
 }

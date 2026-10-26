@@ -30,25 +30,21 @@ Available in English and Spanish.
 
 ## Features
 
-### AI content generation (https://antwork.io/features/ai-content)
+### Drafting (https://antwork.io/#features)
 
-Drafts written against the target account's recent posts, per platform, inside the character and media limits that platform enforces.
+Antwork does not write posts; your AI does. Before it writes, Antwork hands it the target account's recent posts with how each performed, and the platform's character and media limits. There is no form to fill in and no stored voice profile to keep up to date.
 
-### Voice profiles (https://antwork.io/features/voice-profiles)
+### Scheduling (https://antwork.io/#how-it-works)
 
-How an account already writes, taken from what it has published rather than from a form. Nothing to fill in and nothing to keep up to date.
+A draft is scheduled or published only when you ask. A scheduled post is queued with a delivery time and can be changed until it goes out.
 
-### Scheduling (https://antwork.io/features/scheduling)
+### Analytics (https://antwork.io/docs/mcp/tools)
 
-A content calendar and automated publishing. A scheduled post is queued with a delivery time and can be changed until it goes out.
+Lifetime metrics per published post and its day-by-day engagement history, refreshed from each platform every six hours.
 
-### Analytics (https://antwork.io/features/analytics)
+### Workspaces (https://antwork.io/pricing)
 
-Engagement metrics per post and per platform, and the history behind them.
-
-### Workspaces (https://antwork.io/features/workspaces)
-
-Separate brands or clients, each with its own connected accounts. The account allowance is per user, not per workspace.
+Separate brands or clients, each with its own connected accounts, media and calendar. Workspaces and team members are free; the account allowance is per user, not per workspace.
 
 ---
 
@@ -116,7 +112,8 @@ What it covers, all under https://antwork.io/api/v1:
 
 ## Connect an AI client
 
-- **All clients**: https://antwork.io/automate
+- **All sources, by kind**: https://antwork.io/automate
+- **Every integration (sources, the twelve networks, developer surfaces)**: https://antwork.io/integrations
 - Claude: https://antwork.io/automate/claude
 - ChatGPT: https://antwork.io/automate/chatgpt (Antwork in the ChatGPT plugin directory: https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80, an official plugin, so connecting is one Connect click with no server URL to paste)
 - Claude Code: https://antwork.io/automate/claude-code
@@ -127,6 +124,11 @@ What it covers, all under https://antwork.io/api/v1:
 - Gemini CLI and Antigravity CLI: https://antwork.io/automate/gemini-cli
 - n8n: https://antwork.io/automate/n8n (MCP Client Tool node; workflows save drafts only. Template: https://antwork.io/templates/n8n/rss-to-antwork-drafts.json)
 - Make: https://antwork.io/automate/make (MCP Client app with an Antwork API key; scenarios save drafts only)
+- Perplexity: https://antwork.io/automate/perplexity (a custom remote connector on the Plugins page, OAuth sign-in; not on the Free plan)
+- Mistral Vibe, formerly Le Chat: https://antwork.io/automate/le-chat (a custom MCP connector, Free plan included: Connectors, Marketplace, Add a custom connector; OAuth sign-in)
+- Zapier: https://antwork.io/automate/zapier (Antwork's Zapier app, private beta by invite; REST API with an API key, not MCP. Create Draft Post always saves a draft; only Schedule Post or Publish Post Now sends it. Reference: https://antwork.io/docs/zapier)
+- Telegram: https://antwork.io/automate/telegram (your own Telegram bot run by OpenClaw or Hermes Agent)
+- WhatsApp: https://antwork.io/automate/whatsapp (Meta Muse, OpenClaw, Hermes Agent or Instinct in WhatsApp)
 
 Each client hub links to a page per platform, covering what that platform enforces and what only it can do.
 

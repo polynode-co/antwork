@@ -16,6 +16,8 @@ import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   automationSlug,
   automationClients,
+  automateSourcesByKind,
+  SOURCE_KIND_LABELS,
   getClientFacts,
   getClientMark,
   getPlatformFacts,
@@ -25,10 +27,13 @@ import {
   type AutomationLocale,
 } from '@/lib/automation-pages'
 import { StartLink } from '@/components/marketing/start-link'
+import { SourceGroups } from '@/components/automate/source-groups'
 import { AgentNetworkSwitchboard } from '@/components/automate/agent-network-switchboard'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
 import { networkHref, orbitAgents, orbitCopy, orbitNetworks } from '@/components/landing/v5/constellation-marks'
+
+const PLATFORM_COUNT = Object.keys(PLATFORM_TEXT_LIMITS).length
 
 export const revalidate = 3600
 
@@ -66,8 +71,8 @@ export async function generateMetadata({
       ? 'Automatiza tus redes desde la IA que ya usas | Antwork'
       : 'Automate your socials from the AI you already use | Antwork',
     description: isEs
-      ? 'Conecta Antwork a Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code, Gemini CLI o Antigravity CLI y publica en nueve plataformas sin salir del chat.'
-      : 'Connect Antwork to Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code, Gemini CLI or Antigravity CLI and post to nine platforms without leaving the chat.',
+      ? `Conecta Antwork a Claude, ChatGPT, Claude Code, Codex, Cursor, n8n, Make, Zapier y más, y publica en ${PLATFORM_COUNT} plataformas desde la herramienta que ya usas.`
+      : `Connect Antwork to Claude, ChatGPT, Claude Code, Codex, Cursor, n8n, Make, Zapier and more, and post to ${PLATFORM_COUNT} platforms from the tool you already use.`,
     type: 'docs',
     path: '/automate',
     noIndex: isDev,
@@ -83,7 +88,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const localePath = isEs ? '/es' : ''
   const t = LABELS[l]
 
-  const platformCount = Object.keys(PLATFORM_TEXT_LIMITS).length
+  const platformCount = PLATFORM_COUNT
 
   const platforms = (Object.keys(PLATFORM_TEXT_LIMITS) as (keyof typeof PLATFORM_TEXT_LIMITS)[]).map(
     (slug) => {
@@ -114,6 +119,17 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       href: `/automate/${automationSlug(id)}`,
     }
   })
+  // Every place you post from, grouped by the kind each source declares
+  // (`sourceKind` on MCP_CLIENTS, `kind` on AUTOMATE_STANDALONE_SOURCES), so a
+  // new source lands in its group without an edit here.
+  const sourceGroups = automateSourcesByKind().map(({ kind, sources }) => ({
+    key: kind,
+    title: SOURCE_KIND_LABELS[kind][l].title,
+    blurb: SOURCE_KIND_LABELS[kind][l].blurb,
+    items: sources.map((s) => ({ name: s.name, href: s.href, mark: s.mark })),
+  }))
+  const sourceCount = sourceGroups.reduce((n, g) => n + g.items.length, 0)
+
   return (
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
@@ -130,17 +146,16 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
             {t.h1a} <span className="text-flame">{t.h1b}</span>
           </>
         }
-        lede={t.lede}
+        lede={t.lede(platformCount)}
         chips={[
           { label: t.chipClients, value: String(clients.length) },
           { label: t.chipPlatforms, value: String(platformCount) },
-          { label: t.chipKeys, value: '0' },
           { label: t.chipStart, value: t.chipStartValue, accent: true },
         ]}
         cta={{
           href: '/login',
           label: t.ctaButton,
-          secondary: { href: '#clients', label: t.heroSecondary },
+          secondary: { href: '#sources', label: t.heroSecondary },
         }}
         // The landing's orbit beside the headline: every agent and every
         // network as one picture, each mark a link into its hub or platform
@@ -154,6 +169,13 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
           />
         }
       />
+
+      {/* Every source, by kind: chat apps, coding agents, agents and bots,
+          automation tools and messaging apps. Each tile is that source's hub;
+          the switchboard below pairs the MCP clients with a network. */}
+      <Section id="sources" title={t.sourcesTitle} meta={t.sourcesMeta(sourceCount)} intro={t.sourcesIntro}>
+        <SourceGroups groups={sourceGroups} />
+      </Section>
 
       {/* Agents × networks through Antwork ("A — Switchboard" on desktop,
           "C — Sentence builder" on phones, antwork.pen 2026-10-22). It replaced
@@ -196,8 +218,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         links={[
           { href: '/docs/mcp', label: t.linkDocs },
           { href: '/socials', label: t.linkSocials },
-          { href: '/automate/whatsapp', label: t.linkWhatsApp },
-          { href: '/automate/telegram', label: t.linkTelegram },
+          { href: '/integrations', label: t.linkIntegrations },
           { href: '/docs/skills', label: t.linkSkills },
         ]}
       />
@@ -233,13 +254,13 @@ const LABELS = {
     eyebrow: 'Automate',
     chipClients: 'Clients',
     chipPlatforms: 'Platforms',
-    chipKeys: 'API keys',
     chipStart: 'To start',
     chipStartValue: 'free',
     heroSecondary: 'Pick your AI',
     h1a: 'Automate your socials from',
     h1b: 'the AI you already use',
-    lede: 'Antwork connects over MCP, so drafting, scheduling and publishing happen in the assistant you already work in. One consent screen, no API key, and the same nine platforms whichever one you pick.',
+    lede: (p: number) =>
+      `Drafting, scheduling and publishing happen in the tool you already work in. AI apps connect over MCP with one consent screen and no API key; automation tools like Make and Zapier use an Antwork API key. Every one reaches the same ${p} platforms.`,
     counts: (c: number, p: number) => `${c} clients · ${p} platforms`,
     installKind: {
       command: 'One command',
@@ -275,8 +296,11 @@ const LABELS = {
     keepGoing: 'Keep going',
     linkDocs: 'Connection reference',
     linkSocials: 'All platforms',
-    linkWhatsApp: 'Post from WhatsApp',
-    linkTelegram: 'Post from Telegram',
+    linkIntegrations: 'All integrations',
+    sourcesTitle: 'Where you post from, by kind.',
+    sourcesMeta: (n: number) => `${n} sources`,
+    sourcesIntro:
+      'Each source has its own page with its setup. Chat apps, coding agents and agents connect over MCP with one sign-in; automation tools build drafts from a trigger; messaging apps reach Antwork through an agent you run.',
     linkSkills: 'Open-source agent skills',
     ctaTitle: 'Your agent already writes. Let it post.',
     ctaBody:
@@ -287,13 +311,13 @@ const LABELS = {
     eyebrow: 'Automatiza',
     chipClients: 'Clientes',
     chipPlatforms: 'Plataformas',
-    chipKeys: 'Claves API',
     chipStart: 'Empezar',
     chipStartValue: 'gratis',
     heroSecondary: 'Elige tu IA',
     h1a: 'Automatiza tus redes desde',
     h1b: 'la IA que ya usas',
-    lede: 'Antwork se conecta por MCP, así que redactar, programar y publicar ocurre en el asistente en el que ya trabajas. Una pantalla de consentimiento, sin claves de API, y las mismas nueve plataformas elijas el que elijas.',
+    lede: (p: number) =>
+      `Redactar, programar y publicar ocurre en la herramienta en la que ya trabajas. Las apps de IA se conectan por MCP con una pantalla de consentimiento y sin clave de API; herramientas de automatización como Make y Zapier usan una clave de API de Antwork. Todas llegan a las mismas ${p} plataformas.`,
     counts: (c: number, p: number) => `${c} clientes · ${p} plataformas`,
     installKind: {
       command: 'Un comando',
@@ -329,8 +353,11 @@ const LABELS = {
     keepGoing: 'Sigue',
     linkDocs: 'Referencia de conexión',
     linkSocials: 'Todas las plataformas',
-    linkWhatsApp: 'Publica desde WhatsApp',
-    linkTelegram: 'Publica desde Telegram',
+    linkIntegrations: 'Todas las integraciones',
+    sourcesTitle: 'Desde dónde publicas, por tipo.',
+    sourcesMeta: (n: number) => `${n} orígenes`,
+    sourcesIntro:
+      'Cada origen tiene su página con su configuración. Las apps de chat, los agentes de código y los agentes se conectan por MCP con un inicio de sesión; las herramientas de automatización crean borradores a partir de un disparador; las apps de mensajería llegan a Antwork a través de un agente que tú ejecutas.',
     linkSkills: 'Skills de agente de código abierto',
     ctaTitle: 'Tu agente ya escribe. Deja que publique.',
     ctaBody:

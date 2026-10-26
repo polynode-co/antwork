@@ -6,18 +6,18 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 
 ## Product
 
-- [AI Content Generation](https://antwork.io/features/ai-content): AI social media post generator — creates on-brand content for every platform
-- [Voice Profiles](https://antwork.io/features/voice-profiles): Learns how an account already writes, from its published posts, so drafts sound like it
-- [Scheduling](https://antwork.io/features/scheduling): Social media scheduler — content calendar and automated publishing
-- [Analytics](https://antwork.io/features/analytics): Engagement metrics per post and per platform
-- [Workspaces](https://antwork.io/features/workspaces): Separate brands or clients, each with its own accounts and voice
+- [How it works](https://antwork.io/#how-it-works): Your AI writes the post; Antwork saves it as a draft, then schedules or publishes it on the account you chose
+- [Drafting](https://antwork.io/#features): Before writing, your AI reads the target account's recent posts and how each performed, so drafts sound like that account. No stored voice profile
+- [Pricing](https://antwork.io/pricing): Per connected account. Workspaces, drafts and team members are unlimited and free
+- [MCP tool reference](https://antwork.io/docs/mcp/tools): Every tool, including the analytics ones (lifetime metrics per post, day-by-day engagement history)
 
 ## Connect an AI agent
 
 - [Documentation](https://antwork.io/docs): The four reference surfaces — MCP server, CLI, platform specifications, limits
 - [MCP Documentation](https://antwork.io/docs/mcp): How to connect Antwork over MCP, tool reference and troubleshooting
 - [Agent Skills](https://antwork.io/docs/skills): Open-source Claude Code skills that drive Antwork
-- [Automate](https://antwork.io/automate): Every AI client Antwork connects to, and what changes once it is connected
+- [Automate](https://antwork.io/automate): Every place you post from, grouped by kind (AI chat apps, coding agents, agents and bots, automation tools, messaging apps), and what changes once one is connected
+- [Integrations](https://antwork.io/integrations): One index of every source you post from, all twelve networks Antwork posts to (https://antwork.io/socials/<platform>), and the developer surfaces (REST API, MCP, CLI, agent skills, Zapier)
 - [Automate with Claude](https://antwork.io/automate/claude): Custom connector setup, and what drafting from Claude looks like
 - [Automate with ChatGPT](https://antwork.io/automate/chatgpt): Antwork is an official ChatGPT plugin: open its listing, click Connect, sign in. No server URL, no API key
 - [Antwork in the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80): The official listing, with the Connect button
@@ -29,6 +29,11 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 - [Automate with Gemini CLI and Antigravity CLI](https://antwork.io/automate/gemini-cli): Personal Google accounts use Antigravity CLI since 2026-06-18: agy mcp add antwork https://api.antwork.io/mcp, then Authenticate in /mcp; Gemini CLI with an API key or Code Assist takes one command plus /mcp auth
 - [Automate with n8n](https://antwork.io/automate/n8n): MCP Client Tool on an AI Agent node, MCP OAuth2 with dynamic client registration (or Bearer Auth with an Antwork API key); workflows save drafts, publishing stays a human step. Importable template: https://antwork.io/templates/n8n/rss-to-antwork-drafts.json
 - [Automate with Make](https://antwork.io/automate/make): Make's MCP Client app with an Antwork API key; Call a tool with create_post saves drafts, publishing stays a human step
+- [Automate with Perplexity](https://antwork.io/automate/perplexity): A custom remote connector: Plugins, Add custom, Connector, Add MCP connector, Remote; paste https://api.antwork.io/mcp, choose OAuth, then sign in on Antwork's consent page
+- [Automate with Mistral Vibe (formerly Le Chat)](https://antwork.io/automate/le-chat): A custom MCP connector, on the Free plan too: Connectors, Marketplace, Add a custom connector; paste https://api.antwork.io/mcp as the Server, click Add connector and approve the OAuth sign-in. Adding connectors is admin-only (the account owner on Free, Pro and Student)
+- [Automate with Zapier](https://antwork.io/automate/zapier): Antwork's Zapier app (private beta, invite only) over the REST API with an Antwork API key; Create Draft Post always saves a draft, and only a Schedule Post or Publish Post Now step sends it
+- [Post from Telegram](https://antwork.io/automate/telegram): OpenClaw or Hermes Agent behind your own Telegram bot, connected to Antwork over MCP
+- [Post from WhatsApp](https://antwork.io/automate/whatsapp): Meta Muse, OpenClaw, Hermes Agent or Instinct in a WhatsApp chat, connected to Antwork
 
 Step-by-step guides for the most asked-for pairs:
 

@@ -78,6 +78,8 @@ export function LandingFooter({
     { label: 'Meta Muse', href: '/automate/muse' },
     { label: 'n8n', href: '/automate/n8n' },
     { label: 'Make', href: '/automate/make' },
+    { label: 'Perplexity', href: '/automate/perplexity' },
+    { label: 'Mistral Vibe', href: '/automate/le-chat' },
   ]
 
   const navCols: { title: string; links: FooterLink[]; wide?: boolean }[] = [
@@ -133,6 +135,9 @@ export function LandingFooter({
         // `/docs/mcp` is here as well because it is the one page people arrive
         // looking for by name.
         { label: t('links.docs'), href: '/docs' },
+        // Every source, destination and developer surface on one page: the URL
+        // directory reviewers and the Zapier and n8n listings link to.
+        { label: t('links.integrations'), href: '/integrations' },
         // The REST API pitched at developers (2026-10-13): kept, not removed,
         // as the surface for scripts, CI and agents without OAuth.
         { label: t('links.developersApi'), href: '/developers' },

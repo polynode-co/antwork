@@ -30,6 +30,13 @@ from app.analytics.client_surface import client_surface
         ("n8n", "n8n"),
         # The needle is "makeapp", not "make": unrelated names stay other.
         ("makerkit-agent", "other"),
+        # Mistral Vibe (formerly Le Chat) registers as this.
+        ("mistral-mcp-client", "mistral"),
+        # Assumed handshake names for Perplexity.
+        ("perplexity-mcp-client", "perplexity"),
+        ("Perplexity", "perplexity"),
+        ("mistral-vibe", "mistral"),
+        ("Le Chat", "mistral"),
         ("vellum-assistant", "other"),
         (None, "unknown"),
         ("", "unknown"),
