@@ -331,7 +331,7 @@ describe('Perplexity and Mistral Vibe (Le Chat)', () => {
   // flow has been run end to end: no leaf pages and no in-app install card.
   it.each([
     ['perplexity', 'perplexity', 'https://www.perplexity.ai/computer/plugins'],
-    ['le-chat', 'le-chat', 'https://chat.mistral.ai'],
+    ['le-chat', 'le-chat', 'https://chat.mistral.ai/connections/marketplace'],
   ] as const)('%s has a hub at /automate/%s that opens %s with the URL to paste', (client, slug, deeplinkUrl) => {
     expect(automationClients()).toContain(client)
     expect(automationSlug(client)).toBe(slug)

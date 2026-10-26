@@ -8904,12 +8904,12 @@
         "prereqDetail": "In an Enterprise organization, an admin has to turn on Allow members to add custom connectors first. It is off by default."
       },
       "leChat": {
-        "step1": "Click Connect and we'll open Mistral Vibe (formerly Le Chat) at chat.mistral.ai with the MCP URL copied to your clipboard. Open the Connectors page, click + Add Connector and switch to Custom MCP Connector.",
-        "step2": "Enter antwork as the Connector name, paste the URL as the Server URL and click Connect.",
+        "step1": "Click Connect and we'll open Mistral Vibe (formerly Le Chat) at its Connectors marketplace with the MCP URL copied to your clipboard. Click Add a custom connector.",
+        "step2": "Enter antwork as the Connector name, paste the URL as the Server and click Add connector.",
         "step3": "Vibe detects OAuth and sends you to Antwork: sign in and approve the connection. There is no API key to copy. Then ask Vibe to connect your LinkedIn.",
         "buttonLabel": "Connect to Mistral Vibe",
         "nameLabel": "Connector name",
-        "urlLabel": "Server URL",
+        "urlLabel": "Server",
         "prereqLabel": "Only an admin can add connectors",
         "prereqDetail": "On Free, Pro and Student plans the account owner is the admin. In a team, ask your admin to add Antwork."
       }

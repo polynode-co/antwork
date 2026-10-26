@@ -1413,11 +1413,11 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       steps: [
         {
           title: 'Open Connectors',
-          body: 'In Mistral Vibe at chat.mistral.ai, open the Connectors page, click + Add Connector and switch to the Custom MCP Connector tab.',
+          body: 'In Mistral Vibe at chat.mistral.ai, open Connectors in the sidebar, then Marketplace, and click Add a custom connector. It works on the Free plan.',
         },
         {
           title: 'Name it and paste the URL',
-          body: `Enter ${ANTWORK_MCP_NAME} as the Connector name (no spaces or special characters) and ${ANTWORK_MCP_URL} as the Server URL, then click Connect. Vibe detects that Antwork signs in with OAuth and sends you to Antwork to approve the connection.`,
+          body: `Enter ${ANTWORK_MCP_NAME} as the Connector name and ${ANTWORK_MCP_URL} as the Server. Authentication switches to OAuth 2.1 on its own; click Add connector and approve the connection on Antwork's page. Back in Vibe the connection shows as Valid, and Try now opens a chat with Antwork on.`,
         },
         {
           title: 'Connect the social account',
@@ -1432,7 +1432,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           question: 'Do I need an API key?',
-          answer: 'No. Vibe detects Antwork\'s OAuth sign-in when you click Connect, and you approve the connection on Antwork\'s consent page. You can revoke it any time from Settings, then Connected apps, in Antwork.',
+          answer: 'No. Vibe detects Antwork\'s OAuth sign-in when you add the connector, and you approve the connection on Antwork\'s consent page. You can revoke it any time from Settings, then Connected apps, in Antwork.',
         },
         {
           question: 'Why can\'t I add a connector?',
@@ -1440,7 +1440,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           question: 'Will Vibe post anything without asking me?',
-          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for. Vibe also asks before each connector call unless you set that function to Always allow under Connectors, My Connectors, then Functions. Keep publishing and scheduling on ask.',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for. Vibe also asks before each connector call unless you allow that tool in the Antwork connector\'s Tools list. Keep publishing and scheduling on ask.',
         },
       ],
     },
@@ -1449,11 +1449,11 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       steps: [
         {
           title: 'Abre Connectors',
-          body: 'En Mistral Vibe, en chat.mistral.ai, abre la página Connectors, pulsa + Add Connector y cambia a la pestaña Custom MCP Connector.',
+          body: 'En Mistral Vibe, en chat.mistral.ai, abre Connectors en la barra lateral, luego Marketplace, y pulsa Add a custom connector. Funciona en el plan Free.',
         },
         {
           title: 'Ponle nombre y pega la URL',
-          body: `Introduce ${ANTWORK_MCP_NAME} como Connector name (sin espacios ni caracteres especiales) y ${ANTWORK_MCP_URL} como Server URL, y pulsa Connect. Vibe detecta que Antwork usa OAuth y te lleva a Antwork para aprobar la conexión.`,
+          body: `Introduce ${ANTWORK_MCP_NAME} como Connector name y ${ANTWORK_MCP_URL} como Server. Authentication pasa sola a OAuth 2.1; pulsa Add connector y aprueba la conexión en la página de Antwork. De vuelta en Vibe la conexión aparece como Valid, y Try now abre un chat con Antwork activado.`,
         },
         {
           title: 'Conecta la cuenta social',
@@ -1468,7 +1468,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           question: '¿Necesito una clave de API?',
-          answer: 'No. Vibe detecta el inicio de sesión OAuth de Antwork al pulsar Connect, y apruebas la conexión en la página de consentimiento de Antwork. Puedes revocarla cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+          answer: 'No. Vibe detecta el inicio de sesión OAuth de Antwork al añadir el conector, y apruebas la conexión en la página de consentimiento de Antwork. Puedes revocarla cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
         },
         {
           question: '¿Por qué no puedo añadir un conector?',
@@ -1476,7 +1476,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           question: '¿Publicará Vibe algo sin preguntarme?',
-          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides. Además, Vibe pregunta antes de cada llamada al conector salvo que marques esa función como Always allow en Connectors, My Connectors y luego Functions. Deja publicar y programar en preguntar.',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides. Además, Vibe pregunta antes de cada llamada al conector salvo que permitas esa herramienta en la lista Tools del conector de Antwork. Deja publicar y programar en preguntar.',
         },
       ],
     },

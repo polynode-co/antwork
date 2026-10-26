@@ -478,8 +478,8 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // Mistral's assistant: Le Chat until 2026-08-12, now Vibe ("Le Chat has
     // become Vibe", same chat.mistral.ai URL and login; its own site says "Get
     // Mistral Vibe"). Id and URL keep `le-chat`, the name people search for.
-    // From Mistral's docs only (read 2026-10-24); not yet run end to end by
-    // us. Connectors page, + Add Connector, Custom MCP Connector tab:
+    // Mistral's docs (read 2026-10-24) describe the form as a Custom MCP
+    // Connector tab; the live UI (2026-10-26, below) differs. Per the docs:
     // Connector name (unique, no spaces or special characters), Server URL,
     // optional Description, then Connect; the auth method is auto-detected,
     // OAuth 2.1 with dynamic client registration among them. Admin-only; on
@@ -490,8 +490,10 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // https://docs.mistral.ai/vibe/work/connectors/mcp-connectors
     // https://help.mistral.ai/en/articles/682992-le-chat-is-now-vibe
     // https://docs.mistral.ai/vibe (chat.mistral.ai remains the entry point)
-    // The DCR client name is not known yet; any name containing "Mistral",
-    // "Le Chat" or "Mistral Vibe" is matched.
+    // Run end to end 2026-10-26 on a Free account: Connectors > Marketplace >
+    // "Add a custom connector" (Connector name, Server, Description), auth
+    // auto-detected as OAuth 2.1, DCR registered as `mistral-mcp-client`, and
+    // list_social_accounts answered from a chat. Matched by "Mistral".
     id: 'le-chat',
     name: 'Mistral Vibe',
     matchNames: ['Le Chat', 'Mistral'],
@@ -503,7 +505,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     ],
     install: {
       kind: 'deeplink-copy',
-      deeplinkUrl: 'https://chat.mistral.ai',
+      deeplinkUrl: 'https://chat.mistral.ai/connections/marketplace',
       labelKey: 'aiNative.mcpInstall.leChat.buttonLabel',
       clipboardValue: ANTWORK_MCP_URL,
       fields: [
@@ -517,9 +519,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       detailKey: 'aiNative.mcpInstall.leChat.prereqDetail',
       learnMoreUrl: 'https://docs.mistral.ai/vibe/work/connectors/mcp-connectors',
     },
-    // Built from Mistral's docs and not yet run end to end by us, so it gets
-    // its /automate page but no install card until someone has connected
-    // through it.
+    // Verified, but not offered as a card: its /automate page carries it.
     hideFromInstallGrid: true,
   },
 ]
