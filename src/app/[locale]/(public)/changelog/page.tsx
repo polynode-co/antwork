@@ -103,8 +103,25 @@ export default async function ChangelogPage({
                                 className={`mt-[10px] h-[6px] w-[6px] shrink-0 ${type === 'new' ? 'bg-flame' : 'bg-ink'}`}
                                 aria-hidden
                               />
-                              <span>
+                              <span className="min-w-0 flex-1">
                                 <ChangelogInline text={item.text} />
+                                {item.media &&
+                                  (item.media.video ? (
+                                    <video
+                                      className="mt-3 block w-full border border-rule"
+                                      src={item.media.video}
+                                      poster={item.media.image}
+                                      aria-label={item.media.alt}
+                                      autoPlay
+                                      muted
+                                      loop
+                                      playsInline
+                                      preload="metadata"
+                                    />
+                                  ) : (
+                                    // eslint-disable-next-line @next/next/no-img-element -- an animated GIF must not go through next/image
+                                    <img className="mt-3 block w-full border border-rule" src={item.media.image} alt={item.media.alt} loading="lazy" />
+                                  ))}
                               </span>
                             </li>
                           ))}

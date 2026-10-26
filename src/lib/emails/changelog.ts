@@ -81,6 +81,20 @@ function absolute(href: string, campaign: string): string {
   return url.startsWith(SITE) ? withUtm(url, { campaign, content: 'item' }) : url
 }
 
+/**
+ * An item's picture, full width under its line. Linked to the changelog page,
+ * where a `video` plays; the inbox only ever gets the still or the GIF.
+ */
+function mediaHtml(item: ChangelogItem, href: string): string {
+  if (!item.media) return ''
+  const { image, alt } = item.media
+  return (
+    `<a href="${escapeHtml(href)}" style="display:block;margin:-6px 0 22px;text-decoration:none;">` +
+    `<img src="${escapeHtml(`${SITE}${image}`)}" alt="${escapeHtml(alt)}" width="576" ` +
+    `style="display:block;width:100%;max-width:576px;height:auto;border:1px solid ${surfaceColors.rule};" /></a>`
+  )
+}
+
 function inlineHtml(text: string, campaign: string): string {
   return parseInline(text)
     .map((s) => {
@@ -116,7 +130,11 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
     const group = items.filter((i) => i.type === type)
     if (group.length === 0) return ''
     const rows = group
-      .map((i) => emailText(`<span style="color:${surfaceColors.flame};">&#9632;</span>&nbsp; ${inlineHtml(i.text, campaign)}`))
+      .map(
+        (i) =>
+          emailText(`<span style="color:${surfaceColors.flame};">&#9632;</span>&nbsp; ${inlineHtml(i.text, campaign)}`) +
+          mediaHtml(i, withUtm(`${SITE}${copy.page}`, { campaign, content: 'media' }))
+      )
       .join('')
     return `<div style="margin:28px 0 12px;">${emailMonoLabel(copy.types[type])}</div>${rows}`
   }).join('')
@@ -324,7 +342,11 @@ export function renderSegmentEmail(
   const highlightsHtml = highlights.length
     ? `<div style="margin:28px 0 12px;">${emailMonoLabel(copy.highlightsLabel)}</div>` +
       highlights
-        .map((i) => emailText(`<span style="color:${surfaceColors.flame};">&#9632;</span>&nbsp; ${inlineHtml(i.text, campaign)}`))
+        .map(
+          (i) =>
+            emailText(`<span style="color:${surfaceColors.flame};">&#9632;</span>&nbsp; ${inlineHtml(i.text, campaign)}`) +
+            mediaHtml(i, withUtm(`${SITE}${COPY[lang].page}`, { campaign, content: 'media' }))
+        )
         .join('')
     : ''
 
