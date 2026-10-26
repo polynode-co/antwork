@@ -8346,7 +8346,27 @@
       "startFree": "Start free",
       "goToApp": "Go to app",
       "toggleMenu": "Toggle menu",
-      "language": "LANGUAGE"
+      "language": "LANGUAGE",
+      "menu": {
+        "toggle": "{label} menu",
+        "groups": {
+          "aiAgents": "AI agents",
+          "devTools": "Dev tools",
+          "agentsBots": "Agents & bots",
+          "automationMessaging": "Automation & messaging",
+          "networks": "Where Antwork posts",
+          "developers": "Developers"
+        },
+        "allAgents": "All AI agents",
+        "allNetworks": "All networks",
+        "docs": {
+          "documentation": "Documentation",
+          "restApi": "REST API",
+          "mcpServer": "MCP server",
+          "skills": "Agent skills",
+          "troubleshooting": "Troubleshooting"
+        }
+      }
     },
     "footer": {
       "sections": {

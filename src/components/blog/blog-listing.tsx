@@ -6,7 +6,6 @@ import Image from 'next/image';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { BlogCard } from '@/components/blog/blog-card';
-import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { BlogPost } from '@/lib/blog-shared';
 import { raisedCardClass, raisedClass } from '@/components/ui/raised-button';
 
@@ -21,6 +20,8 @@ interface BlogListingProps {
   /** Overrides the default hero title/subtitle. */
   title?: string;
   subtitle?: string;
+  /** `<LandingHeader />`, from the server page: it is a server component and this is not. */
+  header?: ReactNode;
   /** `<LandingFooter />`, from the server page: it is a server component and this is not. */
   footer?: ReactNode;
 }
@@ -40,7 +41,7 @@ function buildPageItems(current: number, total: number): (number | 'ellipsis')[]
   return items;
 }
 
-export function BlogListing({ featured, startHere = [], posts, totalPosts, page, totalPages, title, subtitle, footer }: BlogListingProps) {
+export function BlogListing({ featured, startHere = [], posts, totalPosts, page, totalPages, title, subtitle, header, footer }: BlogListingProps) {
   const t = useTranslations('blogListing');
   const pageItems = buildPageItems(page, totalPages);
   const hasPrev = page > 1;
@@ -50,7 +51,7 @@ export function BlogListing({ featured, startHere = [], posts, totalPosts, page,
 
   return (
     <div className="bg-paper text-ink min-h-screen">
-      <LandingHeader />
+      {header}
 
       <main>
         {/* Hero, left-aligned like the compare hub (Pencil "Hub - Blog (redesign)"). */}

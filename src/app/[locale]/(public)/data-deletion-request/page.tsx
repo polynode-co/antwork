@@ -7,7 +7,6 @@ import { AlertCircle, CheckCircle, Loader2, Trash2, Mail, ArrowRight } from 'luc
 import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations } from 'next-intl'
-import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 
 /**
  * Data Deletion Request — public, GDPR/CCPA-compliant entry point.
@@ -102,9 +101,8 @@ export default function DataDeletionRequestPage() {
   }
 
   const Page = ({ children }: { children: React.ReactNode }) => (
-    // The footer comes from layout.tsx: it is a server component and this page is not.
+    // The header and footer come from layout.tsx: they are server components and this page is not.
     <div className="bg-[#FDFCF9] text-[#1A1A1A]">
-      <LandingHeader />
       <main>{children}</main>
     </div>
   )

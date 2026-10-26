@@ -20,10 +20,33 @@ import {
 import type { McpClientId, SourceKind } from '@/lib/mcp-install'
 import { MCP_CLIENTS } from '@/lib/mcp-install'
 import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
+import { getPlatformLogo } from '@/lib/platform-utils'
 
 export interface SiteNavLink {
   name: string
   href: string
+  /** The source's or network's own mark, from public/. The header menus show it; the footer does not. */
+  logo?: string
+}
+
+/**
+ * The header's AI agents menu, one column per group, in this order. The footer
+ * folds every non-chat kind into one column; the header has the room to split
+ * them, so a reader looking for their coding tool does not scan past the bots.
+ * Every `SourceKind` belongs to exactly one group (`automation-linking.test.ts`).
+ */
+export const SOURCE_GROUPS = [
+  { id: 'aiAgents', kinds: ['chat'] },
+  { id: 'devTools', kinds: ['coding'] },
+  { id: 'agentsBots', kinds: ['agent'] },
+  { id: 'automationMessaging', kinds: ['automation', 'messaging'] },
+] as const satisfies ReadonlyArray<{ id: string; kinds: readonly SourceKind[] }>
+
+export type SourceGroupId = (typeof SOURCE_GROUPS)[number]['id']
+
+export interface SiteNavSourceGroup {
+  id: SourceGroupId
+  links: SiteNavLink[]
 }
 
 export interface SiteNav {
@@ -35,6 +58,8 @@ export interface SiteNav {
   agents: SiteNavLink[]
   /** Every place Antwork posts to. */
   networks: SiteNavLink[]
+  /** Every source hub again, split into the header menu's `SOURCE_GROUPS`. */
+  sourceGroups: SiteNavSourceGroup[]
 }
 
 /** Kinds that go in the AI apps column; every other kind goes in Agents & automation. */
@@ -54,8 +79,10 @@ export const POPULAR_GUIDES: ReadonlyArray<{ client: McpClientId; platform: Plat
 
 export function siteNav(): SiteNav {
   const groups = automateSourcesByKind()
-  const links = (pick: (kind: SourceKind) => boolean) =>
-    groups.filter((g) => pick(g.kind)).flatMap((g) => g.sources.map((s) => ({ name: s.name, href: s.href })))
+  const links = (pick: (kind: SourceKind) => boolean): SiteNavLink[] =>
+    groups
+      .filter((g) => pick(g.kind))
+      .flatMap((g) => g.sources.map((s) => ({ name: s.name, href: s.href, ...(s.mark ? { logo: s.mark.src } : {}) })))
 
   return {
     aiApps: links((k) => AI_APP_KINDS.includes(k)),
@@ -66,9 +93,13 @@ export function siteNav(): SiteNav {
       })
     ),
     agents: links((k) => !AI_APP_KINDS.includes(k)),
-    networks: (Object.keys(PLATFORM_TEXT_LIMITS) as Platform[]).map((slug) => ({
-      name: getPlatformFacts(slug).displayName,
-      href: `/socials/${slug}`,
-    })),
+    networks: (Object.keys(PLATFORM_TEXT_LIMITS) as Platform[]).map((slug) => {
+      const logo = getPlatformLogo(slug)
+      return { name: getPlatformFacts(slug).displayName, href: `/socials/${slug}`, ...(logo ? { logo } : {}) }
+    }),
+    sourceGroups: SOURCE_GROUPS.map((g) => ({
+      id: g.id,
+      links: links((k) => (g.kinds as readonly SourceKind[]).includes(k)),
+    })).filter((g) => g.links.length > 0),
   }
 }

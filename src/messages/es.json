@@ -8346,7 +8346,27 @@
       "startFree": "Empieza gratis",
       "goToApp": "Ir a la app",
       "toggleMenu": "Abrir menú",
-      "language": "IDIOMA"
+      "language": "IDIOMA",
+      "menu": {
+        "toggle": "Menú de {label}",
+        "groups": {
+          "aiAgents": "Agentes de IA",
+          "devTools": "Herramientas de desarrollo",
+          "agentsBots": "Agentes y bots",
+          "automationMessaging": "Automatización y mensajería",
+          "networks": "Dónde publica Antwork",
+          "developers": "Desarrolladores"
+        },
+        "allAgents": "Todos los agentes de IA",
+        "allNetworks": "Todas las redes",
+        "docs": {
+          "documentation": "Documentación",
+          "restApi": "API REST",
+          "mcpServer": "Servidor MCP",
+          "skills": "Skills para agentes",
+          "troubleshooting": "Solución de problemas"
+        }
+      }
     },
     "footer": {
       "sections": {
