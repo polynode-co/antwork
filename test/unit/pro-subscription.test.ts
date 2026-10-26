@@ -507,6 +507,11 @@ describe('createProCheckoutSession: the founding offer', () => {
     expect(checkoutCalls[0].allow_promotion_codes).toBeUndefined()
   })
 
+  it("shows every checkout in the buyer's currency, with USD a click away", async () => {
+    await start('month')
+    expect(checkoutCalls[0].adaptive_pricing).toEqual({ enabled: true })
+  })
+
   it('leaves a monthly checkout at list price, promotion codes allowed', async () => {
     userDoc = { foundingOfferEndsAt: new Date(Date.now() + 5 * DAY) }
     await start('month')

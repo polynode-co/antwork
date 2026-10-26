@@ -363,6 +363,11 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
                     </span>
                   )}
                 </div>
+                {figures && interval === 'year' && offer && (
+                  <span className="font-sans text-[13px] text-ink-soft tabular-nums line-through">
+                    {tUpgrade('perMonth', { price: usd(figures.yearlyUsd / 12) })}
+                  </span>
+                )}
                 <span className="font-sans text-[20px] font-semibold text-ink tabular-nums">
                   {figures
                     ? interval === 'year'
@@ -376,8 +381,11 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
                     : t('cards.freePrice')}
                 </span>
                 {figures && interval === 'year' && offer && (
-                  <span className="font-sans text-[12px] text-flame">
-                    {t('foundingOffer.firstYear', { total: usd(figures.yearlyUsd) })}
+                  <span className="font-sans text-[12px] font-semibold text-flame">
+                    {t('foundingOffer.firstYear', {
+                      percent: PLANS.foundingOffer.percentOff,
+                      total: usd(figures.yearlyUsd),
+                    })}
                   </span>
                 )}
                 <ul className="font-sans text-[13px] leading-[1.5] text-ink list-disc pl-4 flex-1">

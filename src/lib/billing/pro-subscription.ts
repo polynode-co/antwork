@@ -157,6 +157,10 @@ export async function createProCheckoutSession(input: {
       // on added accounts must behave like every live subscription.
       subscription_data: { billing_mode: { type: 'classic' }, metadata },
       ...discount,
+      // Shows the price in the buyer's local currency, with a switch back to
+      // USD; Stripe converts and settles in USD. Percent-off coupons convert
+      // with it.
+      adaptive_pricing: { enabled: true },
       billing_address_collection: 'required',
       automatic_tax: { enabled: true },
       customer_update: { address: 'auto', name: 'auto' },
