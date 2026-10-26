@@ -70,6 +70,10 @@ export interface McpClientMeta {
   /** Still supported, and still has its `/automate` page, but not offered as a
    *  card. Windsurf left the grid on 2026-09-26, when Codex took its place. */
   hideFromInstallGrid?: boolean
+  /** Match this client only by an exact name, case-insensitively: its own
+   *  `name` or one of these. It never wins the substring pass, for a name that
+   *  is an ordinary word inside other apps' names ("Make" in "Makerkit"). */
+  exactMatchNames?: string[]
 }
 
 /** The file, poster and subtitle tracks of a recorded walkthrough. The hub page
@@ -375,6 +379,10 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // Not offered as a card: setup needs an API key and a scenario, which the
     // install grid's one-step cards do not describe. Its /automate page does.
     hideFromInstallGrid: true,
+    // "make" is inside "Makerkit" or "Homemaker", and Make never registers
+    // over OAuth (it sends an API key), so only its own names count: the prd
+    // handshake name and the plain forms a user might type in ?setup=.
+    exactMatchNames: ['make-app-mcp-client', 'Make MCP', 'Make MCP Client'],
   },
   {
     id: 'cursor',
@@ -525,12 +533,15 @@ export const CURSOR_CLOUD_CLIENT_NAME = 'Grok Bot or Cursor'
 export function matchMcpClient(rawName: string): McpClientMeta | undefined {
   // Names two apps on purpose; matching it to either would undo that.
   if (rawName === CURSOR_CLOUD_CLIENT_NAME) return undefined
-  const lower = rawName.toLowerCase()
+  const lower = rawName.trim().toLowerCase()
   // exact name
-  const exact = MCP_CLIENTS.find((c) => c.name.toLowerCase() === lower)
+  const exact = MCP_CLIENTS.find(
+    (c) => c.name.toLowerCase() === lower || c.exactMatchNames?.some((n) => n.toLowerCase() === lower)
+  )
   if (exact) return exact
   // contains — prefer the longest matching name so "Claude Code" beats "Claude".
-  const candidates = MCP_CLIENTS.filter((c) => lower.includes(c.name.toLowerCase()))
+  // Clients with `exactMatchNames` stay out of this pass.
+  const candidates = MCP_CLIENTS.filter((c) => !c.exactMatchNames && lower.includes(c.name.toLowerCase()))
   if (candidates.length > 0) {
     return candidates.reduce((a, b) => (b.name.length > a.name.length ? b : a))
   }
