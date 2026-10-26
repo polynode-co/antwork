@@ -26,6 +26,7 @@ import {
   respondToTokenExchangeFailure,
 } from '@/lib/socials/token-exchange-failure';
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
+import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,6 +48,7 @@ interface ThreadsTokenResponse {
 interface ThreadsAccountDoc {
   workspaceId: string;
   ownerId: string;
+  connectedBy: string;
   platform: 'threads';
   accountId: string;
   accountName: string;
@@ -100,7 +102,11 @@ export async function GET(request: NextRequest) {
       return respondToBadConnectState('threads', state);
     }
 
-    const { userId, workspaceId } = stateData;
+    const { userId: actorId, workspaceId } = stateData;
+    // Members are free: the workspace owner pays for every account, so billing,
+    // the allowance and the duplicate checks below all run as the owner. The
+    // signed-in member who connected it is `connectedBy`.
+    const userId = actorId && workspaceId ? await workspaceBillingOwner(workspaceId, actorId) : actorId;
     
     if (!userId || !workspaceId) {
       console.error('Missing userId or workspaceId in state');
@@ -151,7 +157,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Save Threads account to database
-    await saveThreadsAccount(userId, workspaceId, profileResponse, tokenResponse, appScopedUserId, stateData.reauthAccountId);
+    await saveThreadsAccount(userId, actorId, workspaceId, profileResponse, tokenResponse, appScopedUserId, stateData.reauthAccountId);
 
 
     await captureSocialConnected({
@@ -372,6 +378,7 @@ async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile & 
  */
 async function saveThreadsAccount(
   userId: string,
+  actorId: string,
   workspaceId: string,
   profile: ThreadsProfile,
   tokenResponse: ThreadsTokenResponse,
@@ -384,6 +391,7 @@ async function saveThreadsAccount(
   const threadsAccount: ThreadsAccountDoc = {
     workspaceId: workspaceId,
     ownerId: userId,
+    connectedBy: actorId,
     platform: 'threads',
     accountId: profile.id, // Threads user ID
     accountName: profile.name || profile.username,
@@ -452,7 +460,7 @@ async function saveThreadsAccount(
     // Check social account limit before creating new account.
     const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
     try {
-      await checkSocialAccountLimit(userId, 1, 'threads');
+      await checkSocialAccountLimit(userId, 1, 'threads', actorId);
     } catch (error) {
       // Re-thrown carrying the payload, because the handler that can open a
       // checkout is the route's outer catch and it cannot see `threadsAccount`.
@@ -475,7 +483,7 @@ async function saveThreadsAccount(
     // had disconnected, abandoned a checkout on, or never paid for came back
     // live for nothing. The throw carries the doc id as well as the payload, so
     // the checkout lands on THIS document rather than minting a second one.
-    if (await reconnectRequiresPayment({ userId, existingAccountId: updateDocId, platform: 'threads' })) {
+    if (await reconnectRequiresPayment({ userId, actorId, existingAccountId: updateDocId, platform: 'threads' })) {
       throw new AccountCheckoutNeeded(
         threadsAccount as unknown as Record<string, unknown>,
         updateDocId

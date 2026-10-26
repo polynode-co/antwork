@@ -34,7 +34,7 @@ const triggerClass =
   'data-[state=open]:bg-flame-tint'
 
 const eyebrowClass =
-  'font-mono text-[10px] font-semibold tracking-[0.14em] uppercase'
+  'font-sans text-[12.5px] font-semibold text-ink-soft'
 
 /** Shared popover surface: the dialog treatment, scaled down to a popover. */
 const popoverSurfaceClass =

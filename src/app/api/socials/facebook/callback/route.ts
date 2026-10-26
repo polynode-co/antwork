@@ -26,6 +26,7 @@ import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToProviderError } from '@/lib/socials/provider-error';
 import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -150,7 +151,11 @@ export async function GET(request: NextRequest) {
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
       return respondToBadConnectState('facebook', state);
     }
-    const { workspaceId, userId } = stateData;
+    const { workspaceId, userId: actorId } = stateData;
+    // Members are free: the workspace owner pays for every account, so billing,
+    // the allowance and the duplicate checks below all run as the owner. The
+    // signed-in member who connected it is `connectedBy`.
+    const userId = await workspaceBillingOwner(workspaceId, actorId);
 
     const clientId = process.env.FACEBOOK_CLIENT_ID;
     const clientSecret = process.env.FACEBOOK_CLIENT_SECRET;
@@ -367,7 +372,7 @@ export async function GET(request: NextRequest) {
 
     if (newPagesCount > 0) {
       try {
-        await checkSocialAccountLimit(userId, newPagesCount, 'facebook');
+        await checkSocialAccountLimit(userId, newPagesCount, 'facebook', actorId);
       } catch (error) {
         // error-reporting: log-only — the two branches that do not rethrow are
         // product outcomes, not defects: a refusal answered with a stable code
@@ -488,6 +493,7 @@ export async function GET(request: NextRequest) {
         const created = await adminDb.collection('social_accounts').add({
           workspaceId,
           ownerId: userId,
+          connectedBy: actorId,
           platform: 'facebook',
           ...accountData,
           connectedAt: Timestamp.now(),

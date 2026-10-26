@@ -1,0 +1,81 @@
+import { NextResponse } from 'next/server';
+import { Timestamp } from 'firebase-admin/firestore';
+import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { log } from '@/lib/log';
+import { requeueFailedPost } from '@/lib/posts/retry-post';
+import { OUR_SIDE_RETRY_WINDOW_MS } from '@/lib/posts/our-side-failure';
+
+export const dynamic = 'force-dynamic';
+
+/** Posts requeued per run. An outage fails every X post; this keeps one run inside its deadline. */
+const BATCH = 50;
+
+/**
+ * Retry posts that failed on our side. Called by Cloud Scheduler hourly.
+ *
+ * A post the publish route marked `ourSideFailure` (`isRecoverableOnOurSide`,
+ * e.g. our X app's spend cap) did nothing wrong and its account is
+ * fine; it fails only until we fix our side. So instead of asking every owner
+ * to come back and press Retry, it is requeued here, the same transition as
+ * that button (`requeueFailedPost`), until it publishes or
+ * `OUR_SIDE_RETRY_WINDOW_MS` has passed since its first such failure. While
+ * the cause stands each retry fails again at once, which X does not bill.
+ *
+ * Reads only marked posts (single-field index on `ourSideFailure.firstAt`), so
+ * a normal hour costs one empty query.
+ */
+export async function GET() {
+  try {
+    if (!(await verifyCloudSchedulerRequest())) {
+      return NextResponse.json(
+        { error: 'Unauthorized - must be called from Cloud Scheduler' },
+        { status: 401 }
+      );
+    }
+
+    const db = getAdminDb();
+    const cutoff = Timestamp.fromMillis(Date.now() - OUR_SIDE_RETRY_WINDOW_MS);
+    const snap = await db
+      .collection('posts')
+      .where('ourSideFailure.firstAt', '>=', cutoff)
+      .orderBy('ourSideFailure.firstAt', 'asc')
+      .limit(BATCH)
+      .get();
+
+    let requeued = 0;
+    let skipped = 0;
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      // Published since, or already requeued and waiting on its task.
+      if (data.status !== 'failed' || !data.platform) continue;
+      try {
+        await requeueFailedPost(doc, data.workspaceId as string, 'internal_retry');
+        await doc.ref.update({ 'ourSideFailure.attempts': ((data.ourSideFailure?.attempts as number) ?? 0) + 1 });
+        requeued++;
+      } catch (error) {
+        // error-reporting: log-only — a plan limit, daily cap or posting guard
+        // refusing this one post; the post stays failed with its own reason and
+        // the next run tries again.
+        log.warn('our-side retry skipped', { postId: doc.id, error: error instanceof Error ? error.message : String(error) });
+        skipped++;
+      }
+    }
+
+    // Without `attempted` / `updated` / `failed`, like connect-sweep: an hour
+    // with nothing to retry is the healthy case, not a dead run.
+    log.info('cron run completed', {
+      event: 'cron_run_completed',
+      job: 'retry_our_side_failures',
+      marked: snap.size,
+      requeued,
+      skipped,
+    });
+
+    return NextResponse.json({ success: true, marked: snap.size, requeued, skipped });
+  } catch (error) {
+    await reportServerError(error, 'cron.retry_our_side_failures');
+    return NextResponse.json({ error: 'Failed to retry our-side failures' }, { status: 500 });
+  }
+}

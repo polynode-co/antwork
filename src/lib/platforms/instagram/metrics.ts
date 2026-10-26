@@ -1,5 +1,5 @@
 import type { SocialAccount } from '@/types/database';
-import type { CumulativeMetricField, MetricsFetchResult } from '../common/metrics-fetch';
+import { unreadablePost, type CumulativeMetricField, type MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshInstagramToken } from './token';
 import { isInstagramTokenExpired } from './token';
 
@@ -23,15 +23,41 @@ const IG_API_VERSION = 'v23.0';
  * code swallowed every insights failure wholesale. Asking for the right list
  * per type means a failure now means something.
  */
+/*
+ * Per Meta's media-insights reference, by media product type:
+ *   follows, profile_visits         FEED and STORY, not REELS
+ *   ig_reels_video_view_total_time  REELS only
+ *   saved                           FEED and REELS, not STORY
+ * https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights
+ *
+ * `media_product_type` is what the kind is keyed on when Graph returns it;
+ * IMAGE and CAROUSEL_ALBUM are the `media_type` fallback and are always feed
+ * posts. VIDEO on its own could be a feed video or a reel, so it asks only for
+ * what both have.
+ */
 const INSIGHTS_BY_MEDIA_TYPE: Record<string, string[]> = {
-  STORY: ['views', 'reach', 'replies'],
-  REELS: ['views', 'reach', 'saved', 'shares'],
+  STORY: ['views', 'reach', 'replies', 'follows', 'profile_visits'],
+  REELS: ['views', 'reach', 'saved', 'shares', 'ig_reels_video_view_total_time'],
+  FEED: ['views', 'reach', 'saved', 'shares', 'follows', 'profile_visits'],
   VIDEO: ['views', 'reach', 'saved', 'shares'],
-  IMAGE: ['views', 'reach', 'saved', 'shares'],
-  CAROUSEL_ALBUM: ['views', 'reach', 'saved', 'shares'],
+  IMAGE: ['views', 'reach', 'saved', 'shares', 'follows', 'profile_visits'],
+  CAROUSEL_ALBUM: ['views', 'reach', 'saved', 'shares', 'follows', 'profile_visits'],
 };
 
 const DEFAULT_INSIGHTS = ['views', 'reach', 'saved', 'shares'];
+
+/**
+ * Fields a media kind cannot have, so the read model shows "not available for
+ * this type" rather than a counter it failed to fetch. Only the kinds whose
+ * answer is certain; VIDEO and unknown kinds name nothing.
+ */
+const INAPPLICABLE_BY_MEDIA_TYPE: Record<string, CumulativeMetricField[]> = {
+  STORY: ['watchTimeSeconds'],
+  REELS: ['follows', 'profileVisits'],
+  FEED: ['watchTimeSeconds'],
+  IMAGE: ['watchTimeSeconds'],
+  CAROUSEL_ALBUM: ['watchTimeSeconds'],
+};
 
 /** Insights metric name -> the field we store it in. */
 const INSIGHT_TO_FIELD: Record<string, CumulativeMetricField> = {
@@ -42,7 +68,47 @@ const INSIGHT_TO_FIELD: Record<string, CumulativeMetricField> = {
   reach: 'reach',
   saved: 'saves',
   shares: 'shares',
+  follows: 'follows',
+  profile_visits: 'profileVisits',
+  ig_reels_video_view_total_time: 'watchTimeSeconds',
+  // `replies` (stories) is requested and deliberately NOT mapped: a story reply
+  // is a private DM to the author, not a public comment, and storing it as
+  // `comments` would put DMs in the engagement total.
 };
+
+/**
+ * Reel watch time is read as milliseconds. Meta's reference does not state the
+ * unit (checked 2026-10-20); milliseconds is what third-party documentation of
+ * the same field gives. Not yet confirmed against a live value: check one
+ * reel's number against Instagram's own app.
+ */
+const MS_PER_SECOND = 1000;
+const toStoredValue = (metric: string, value: number): number =>
+  metric === 'ig_reels_video_view_total_time' ? Math.round(value / MS_PER_SECOND) : value;
+
+/**
+ * A media read that cannot succeed on any later tick, as an unreadable post.
+ *
+ * - code 100 / subcode 33, "Object with ID … does not exist": the post was
+ *   deleted on Instagram, the story expired, or the account is gone.
+ * - code 190, OAuthException: the token is dead (e.g. an Instagram checkpoint).
+ *   The health cron flags the account for reconnection; the post is not at fault.
+ *
+ * Anything else stays a thrown failure, so a new kind of refusal is still seen.
+ */
+export function unreadableInstagramMedia(status: number, body: string): MetricsFetchResult | null {
+  if (status !== 400) return null;
+  let error: { code?: number; error_subcode?: number } | undefined;
+  try {
+    error = (JSON.parse(body) as { error?: { code?: number; error_subcode?: number } }).error;
+  } catch {
+    // error-reporting: log-only — a non-JSON body is not one of the known refusals
+    return null;
+  }
+  if (error?.code === 100 && error.error_subcode === 33) return unreadablePost('not_found');
+  if (error?.code === 190) return unreadablePost('token_expired');
+  return null;
+}
 
 /**
  * Fetch engagement metrics for a published Instagram post.
@@ -80,6 +146,8 @@ export async function fetchInstagramMetrics(
 
   if (!mediaResponse.ok) {
     const errorText = await mediaResponse.text();
+    const gone = unreadableInstagramMedia(mediaResponse.status, errorText);
+    if (gone) return gone;
     throw new Error(`Instagram API error (${mediaResponse.status}): ${errorText}`);
   }
 
@@ -90,9 +158,10 @@ export async function fetchInstagramMetrics(
     media_product_type?: string;
   };
 
-  // Fetch insights for impressions, reach, saved, shares.
+  // Fetch insights: views, reach, saved, shares, and per type follows,
+  // profile visits and reel watch time.
   //
-  // These four come from a separate endpoint that legitimately refuses for some
+  // These come from a separate endpoint that legitimately refuses for some
   // post types (stories) and transiently fails for the rest. Either way a
   // failure means "we don't know", not "zero" — reporting 0 here walks the
   // lifetime counters backwards and makes the daily rollup re-count the post.
@@ -139,7 +208,7 @@ export async function fetchInstagramMetrics(
         const field = INSIGHT_TO_FIELD[metric.name];
         if (!field || metric.error) continue;
         const value = metric.values?.[0]?.value;
-        if (typeof value === 'number') readings.set(field, value);
+        if (typeof value === 'number') readings.set(field, toStoredValue(metric.name, value));
       }
     } else {
       insightsFailure = `insights_${insightsResponse.status}`;
@@ -173,6 +242,7 @@ export async function fetchInstagramMetrics(
     // `applyMonotonicGuard` to rebase rather than diff against the stored 0,
     // and what makes the tile read "Views" instead of "Impressions".
     basis: { impressions: 'views' },
+    ...(INAPPLICABLE_BY_MEDIA_TYPE[mediaKind] ? { inapplicable: INAPPLICABLE_BY_MEDIA_TYPE[mediaKind] } : {}),
   };
 
   for (const [field, value] of readings) {

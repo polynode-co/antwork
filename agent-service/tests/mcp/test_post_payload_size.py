@@ -16,7 +16,6 @@ from unittest.mock import MagicMock
 
 from app.firestore import posts as posts_mod
 from app.firestore import social_accounts as accounts_mod
-from app.mcp import server
 from app.storage import firebase_storage
 
 _INLINE_BYTES = re.compile(r"data:|;base64,", re.IGNORECASE)
@@ -63,24 +62,6 @@ def test_get_post_by_id_returns_plain_media_urls(monkeypatch):
     _assert_no_inline_bytes(post)
 
 
-def test_media_listing_does_not_pass_a_stored_preview_through(monkeypatch):
-    _no_storage_fetch(monkeypatch)
-    stored = {"workspaceId": "ws1", "url": _VID, "type": "video", "uploadedAt": "2026-10-01", "previewDataUrl": _STORED_PREVIEW}
-    db = MagicMock()
-    query = db.collection.return_value.where.return_value
-    query.order_by.return_value.limit.return_value.stream.return_value = [_doc("m1", stored)]
-    query.limit.return_value.stream.return_value = [_doc("m1", stored)]
-    db.collection.return_value.document.return_value.get.return_value = _doc("m1", stored)
-    monkeypatch.setattr(posts_mod, "get_db", lambda: db)
-
-    items, _ = posts_mod.get_workspace_media("ws1")
-    one = posts_mod.get_media_by_id("m1")
-
-    assert [i["url"] for i in items] == [_VID]
-    assert one["url"] == _VID
-    _assert_no_inline_bytes({"items": items, "one": one})
-
-
 def test_social_accounts_carry_the_plain_avatar_url(monkeypatch):
     avatar = "https://media.licdn.com/dms/image/avatar.jpg"
     db = MagicMock()
@@ -94,21 +75,6 @@ def test_social_accounts_carry_the_plain_avatar_url(monkeypatch):
     assert account["profileImageUrl"] == avatar
     assert "profileImageDataUrl" not in account
     _assert_no_inline_bytes(account)
-
-
-async def test_update_post_result_has_no_inline_bytes_and_no_duplicate(monkeypatch):
-    post = {"id": "p1", "workspaceId": "ws1", "status": "draft", "platform": "x", "text": "hi", "mediaUrls": [_IMG]}
-    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: dict(post))
-    monkeypatch.setattr(server, "resolve_workspace_id", _async("ws1"))
-    monkeypatch.setattr(server, "get_user_id", lambda: "u1")
-    monkeypatch.setattr(server, "update_post", lambda **kw: True)
-    monkeypatch.setattr(server, "_stamp_connections", lambda r, *a, **k: _async(r)())
-
-    result = await server.update_post_tool(post_id="p1", text="edited")
-
-    assert "post" not in result
-    assert result["mediaUrls"] == [_IMG]
-    _assert_no_inline_bytes(result)
 
 
 def test_the_inlining_helpers_are_gone():

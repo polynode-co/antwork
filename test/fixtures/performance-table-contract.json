@@ -1,0 +1,2020 @@
+{
+  "_comment": "MCP get_performance contract: `reports` are what buildWorkspacePerformance answers; `route` is the performance-table route's answer (PERFORMANCE_CONTRACT_WRITE=1 jest test/unit/internal-performance-table.test.ts); `expected` the tool result through the old Python shaping (PERFORMANCE_CONTRACT_WRITE=1 pytest agent-service/tests/mcp/test_performance_via_next.py).",
+  "actorId": "user-1",
+  "workspaceId": "ws-1",
+  "reports": {
+    "full": {
+      "workspaceId": "ws-1",
+      "window": {
+        "from": "2026-09-24",
+        "to": "2026-10-23"
+      },
+      "accounts": [],
+      "platforms": [
+        {
+          "platform": "linkedin",
+          "postCount": 1
+        }
+      ],
+      "rows": [
+        {
+          "postId": "p1",
+          "platform": "linkedin",
+          "text": "Hello",
+          "publishedAt": "2026-10-20T09:00:00.000Z",
+          "accountId": "a1",
+          "goal": "Educate",
+          "metrics": {
+            "likes": {
+              "state": "measured",
+              "value": 10
+            },
+            "comments": {
+              "state": "measured",
+              "value": 0
+            },
+            "shares": {
+              "state": "unsupported"
+            },
+            "impressions": {
+              "state": "measured",
+              "value": 500,
+              "basis": "impressions"
+            },
+            "clicks": {
+              "state": "measured",
+              "value": 3
+            },
+            "reach": {
+              "state": "never_fetched"
+            }
+          },
+          "engagement": 10,
+          "rate": 0.02,
+          "degraded": []
+        },
+        {
+          "postId": "p2",
+          "platform": "instagram",
+          "text": "Reel",
+          "publishedAt": "2026-10-19T09:00:00.000Z",
+          "accountId": "a2",
+          "metrics": {
+            "likes": {
+              "state": "measured",
+              "value": 4
+            },
+            "impressions": {
+              "state": "awaiting_permission",
+              "basis": "views"
+            },
+            "reach": {
+              "state": "awaiting_permission"
+            },
+            "saves": {
+              "state": "measured",
+              "value": 2
+            },
+            "watchTimeSeconds": {
+              "state": "measured",
+              "value": 120
+            }
+          },
+          "engagement": 4,
+          "rate": null,
+          "avgWatchTimeSeconds": null,
+          "degraded": [
+            "impressions",
+            "comments"
+          ]
+        },
+        {
+          "postId": "p3",
+          "platform": "youtube",
+          "publishedAt": null,
+          "metrics": {
+            "impressions": {
+              "state": "measured",
+              "value": 100,
+              "basis": "views"
+            },
+            "watchTimeSeconds": {
+              "state": "measured",
+              "value": 900
+            }
+          },
+          "engagement": null,
+          "avgWatchTimeSeconds": 9,
+          "degraded": [
+            "likes"
+          ],
+          "goal": ""
+        },
+        {
+          "postId": "p4",
+          "platform": "",
+          "text": "Unattributed",
+          "metrics": {},
+          "engagement": null,
+          "degraded": []
+        }
+      ],
+      "rowCount": 4,
+      "degradedRows": 1
+    },
+    "empty": {
+      "workspaceId": "ws-1",
+      "window": {
+        "from": "2026-10-17",
+        "to": "2026-10-23"
+      },
+      "accounts": [],
+      "platforms": [],
+      "rows": [],
+      "rowCount": 0,
+      "degradedRows": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "every row",
+      "args": {},
+      "report": "full",
+      "request": {
+        "days": 30,
+        "limit": 30
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "schema": {
+            "fields": [
+              {
+                "name": "postId",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "text",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "platform",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "goal",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "publishedAt",
+                "type": "TIMESTAMP",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "likes",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "comments",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "shares",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "impressions",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "reachBasis",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "reach",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "saves",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "clicks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "bookmarks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "linkClicks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "profileVisits",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "follows",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "watchTimeSeconds",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "avgWatchTimeSeconds",
+                "type": "FLOAT",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "totalEngagement",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "degraded",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "awaitingPermission",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              }
+            ]
+          },
+          "rows": [
+            {
+              "postId": "p1",
+              "text": "Hello",
+              "platform": "linkedin",
+              "goal": "Educate",
+              "publishedAt": "2026-10-20T09:00:00.000Z",
+              "likes": 10,
+              "comments": 0,
+              "shares": null,
+              "impressions": 500,
+              "reachBasis": "impressions",
+              "reach": null,
+              "saves": null,
+              "clicks": 3,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": null,
+              "avgWatchTimeSeconds": null,
+              "totalEngagement": 10,
+              "degraded": "",
+              "awaitingPermission": ""
+            },
+            {
+              "postId": "p2",
+              "text": "Reel",
+              "platform": "instagram",
+              "goal": null,
+              "publishedAt": "2026-10-19T09:00:00.000Z",
+              "likes": 4,
+              "comments": null,
+              "shares": null,
+              "impressions": null,
+              "reachBasis": "views",
+              "reach": null,
+              "saves": 2,
+              "clicks": null,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": 120,
+              "avgWatchTimeSeconds": null,
+              "totalEngagement": 4,
+              "degraded": "comments",
+              "awaitingPermission": "impressions,reach"
+            },
+            {
+              "postId": "p3",
+              "text": "",
+              "platform": "youtube",
+              "goal": null,
+              "publishedAt": null,
+              "likes": null,
+              "comments": null,
+              "shares": null,
+              "impressions": 100,
+              "reachBasis": "views",
+              "reach": null,
+              "saves": null,
+              "clicks": null,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": 900,
+              "avgWatchTimeSeconds": 9,
+              "totalEngagement": null,
+              "degraded": "likes",
+              "awaitingPermission": ""
+            },
+            {
+              "postId": "p4",
+              "text": "Unattributed",
+              "platform": "",
+              "goal": null,
+              "publishedAt": null,
+              "likes": null,
+              "comments": null,
+              "shares": null,
+              "impressions": null,
+              "reachBasis": null,
+              "reach": null,
+              "saves": null,
+              "clicks": null,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": null,
+              "avgWatchTimeSeconds": null,
+              "totalEngagement": null,
+              "degraded": "",
+              "awaitingPermission": ""
+            }
+          ],
+          "rowCount": 4,
+          "platformTotals": [
+            {
+              "platform": "linkedin",
+              "postCount": 1
+            }
+          ],
+          "window": {
+            "from": "2026-09-24",
+            "to": "2026-10-23"
+          }
+        }
+      },
+      "expected": {
+        "schema": {
+          "fields": [
+            {
+              "name": "postId",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "text",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "platform",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "goal",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "publishedAt",
+              "type": "TIMESTAMP",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "likes",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "comments",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "shares",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "impressions",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "reachBasis",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "reach",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "saves",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "clicks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "bookmarks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "linkClicks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "profileVisits",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "follows",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "watchTimeSeconds",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "avgWatchTimeSeconds",
+              "type": "FLOAT",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "totalEngagement",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "degraded",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "awaitingPermission",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            }
+          ]
+        },
+        "rows": [
+          {
+            "postId": "p1",
+            "text": "Hello",
+            "platform": "linkedin",
+            "goal": "Educate",
+            "publishedAt": "2026-10-20T09:00:00.000Z",
+            "likes": 10,
+            "comments": 0,
+            "shares": null,
+            "impressions": 500,
+            "reachBasis": "impressions",
+            "reach": null,
+            "saves": null,
+            "clicks": 3,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": null,
+            "avgWatchTimeSeconds": null,
+            "totalEngagement": 10,
+            "degraded": "",
+            "awaitingPermission": ""
+          },
+          {
+            "postId": "p2",
+            "text": "Reel",
+            "platform": "instagram",
+            "goal": null,
+            "publishedAt": "2026-10-19T09:00:00.000Z",
+            "likes": 4,
+            "comments": null,
+            "shares": null,
+            "impressions": null,
+            "reachBasis": "views",
+            "reach": null,
+            "saves": 2,
+            "clicks": null,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": 120,
+            "avgWatchTimeSeconds": null,
+            "totalEngagement": 4,
+            "degraded": "comments",
+            "awaitingPermission": "impressions,reach"
+          },
+          {
+            "postId": "p3",
+            "text": "",
+            "platform": "youtube",
+            "goal": null,
+            "publishedAt": null,
+            "likes": null,
+            "comments": null,
+            "shares": null,
+            "impressions": 100,
+            "reachBasis": "views",
+            "reach": null,
+            "saves": null,
+            "clicks": null,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": 900,
+            "avgWatchTimeSeconds": 9,
+            "totalEngagement": null,
+            "degraded": "likes",
+            "awaitingPermission": ""
+          },
+          {
+            "postId": "p4",
+            "text": "Unattributed",
+            "platform": "",
+            "goal": null,
+            "publishedAt": null,
+            "likes": null,
+            "comments": null,
+            "shares": null,
+            "impressions": null,
+            "reachBasis": null,
+            "reach": null,
+            "saves": null,
+            "clicks": null,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": null,
+            "avgWatchTimeSeconds": null,
+            "totalEngagement": null,
+            "degraded": "",
+            "awaitingPermission": ""
+          }
+        ],
+        "rowCount": 4,
+        "platformTotals": [
+          {
+            "platform": "linkedin",
+            "postCount": 1
+          }
+        ],
+        "window": {
+          "from": "2026-09-24",
+          "to": "2026-10-23"
+        },
+        "stamped": true
+      }
+    },
+    {
+      "name": "limit 2, days 7, platform",
+      "args": {
+        "limit": 2,
+        "days": 7,
+        "platform": "linkedin"
+      },
+      "report": "full",
+      "request": {
+        "days": 7,
+        "limit": 2,
+        "platform": "linkedin"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "schema": {
+            "fields": [
+              {
+                "name": "postId",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "text",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "platform",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "goal",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "publishedAt",
+                "type": "TIMESTAMP",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "likes",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "comments",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "shares",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "impressions",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "reachBasis",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "reach",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "saves",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "clicks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "bookmarks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "linkClicks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "profileVisits",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "follows",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "watchTimeSeconds",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "avgWatchTimeSeconds",
+                "type": "FLOAT",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "totalEngagement",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "degraded",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "awaitingPermission",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              }
+            ]
+          },
+          "rows": [
+            {
+              "postId": "p1",
+              "text": "Hello",
+              "platform": "linkedin",
+              "goal": "Educate",
+              "publishedAt": "2026-10-20T09:00:00.000Z",
+              "likes": 10,
+              "comments": 0,
+              "shares": null,
+              "impressions": 500,
+              "reachBasis": "impressions",
+              "reach": null,
+              "saves": null,
+              "clicks": 3,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": null,
+              "avgWatchTimeSeconds": null,
+              "totalEngagement": 10,
+              "degraded": "",
+              "awaitingPermission": ""
+            },
+            {
+              "postId": "p2",
+              "text": "Reel",
+              "platform": "instagram",
+              "goal": null,
+              "publishedAt": "2026-10-19T09:00:00.000Z",
+              "likes": 4,
+              "comments": null,
+              "shares": null,
+              "impressions": null,
+              "reachBasis": "views",
+              "reach": null,
+              "saves": 2,
+              "clicks": null,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": 120,
+              "avgWatchTimeSeconds": null,
+              "totalEngagement": 4,
+              "degraded": "comments",
+              "awaitingPermission": "impressions,reach"
+            }
+          ],
+          "rowCount": 2,
+          "platformTotals": [
+            {
+              "platform": "linkedin",
+              "postCount": 1
+            }
+          ],
+          "window": {
+            "from": "2026-09-24",
+            "to": "2026-10-23"
+          }
+        }
+      },
+      "expected": {
+        "schema": {
+          "fields": [
+            {
+              "name": "postId",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "text",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "platform",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "goal",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "publishedAt",
+              "type": "TIMESTAMP",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "likes",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "comments",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "shares",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "impressions",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "reachBasis",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "reach",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "saves",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "clicks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "bookmarks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "linkClicks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "profileVisits",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "follows",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "watchTimeSeconds",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "avgWatchTimeSeconds",
+              "type": "FLOAT",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "totalEngagement",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "degraded",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "awaitingPermission",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            }
+          ]
+        },
+        "rows": [
+          {
+            "postId": "p1",
+            "text": "Hello",
+            "platform": "linkedin",
+            "goal": "Educate",
+            "publishedAt": "2026-10-20T09:00:00.000Z",
+            "likes": 10,
+            "comments": 0,
+            "shares": null,
+            "impressions": 500,
+            "reachBasis": "impressions",
+            "reach": null,
+            "saves": null,
+            "clicks": 3,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": null,
+            "avgWatchTimeSeconds": null,
+            "totalEngagement": 10,
+            "degraded": "",
+            "awaitingPermission": ""
+          },
+          {
+            "postId": "p2",
+            "text": "Reel",
+            "platform": "instagram",
+            "goal": null,
+            "publishedAt": "2026-10-19T09:00:00.000Z",
+            "likes": 4,
+            "comments": null,
+            "shares": null,
+            "impressions": null,
+            "reachBasis": "views",
+            "reach": null,
+            "saves": 2,
+            "clicks": null,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": 120,
+            "avgWatchTimeSeconds": null,
+            "totalEngagement": 4,
+            "degraded": "comments",
+            "awaitingPermission": "impressions,reach"
+          }
+        ],
+        "rowCount": 2,
+        "platformTotals": [
+          {
+            "platform": "linkedin",
+            "postCount": 1
+          }
+        ],
+        "window": {
+          "from": "2026-09-24",
+          "to": "2026-10-23"
+        },
+        "stamped": true
+      }
+    },
+    {
+      "name": "clamps",
+      "args": {
+        "limit": 500,
+        "days": 9999
+      },
+      "report": "full",
+      "request": {
+        "days": 365,
+        "limit": 50
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "schema": {
+            "fields": [
+              {
+                "name": "postId",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "text",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "platform",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "goal",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "publishedAt",
+                "type": "TIMESTAMP",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "likes",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "comments",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "shares",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "impressions",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "reachBasis",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "reach",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "saves",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "clicks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "bookmarks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "linkClicks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "profileVisits",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "follows",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "watchTimeSeconds",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "avgWatchTimeSeconds",
+                "type": "FLOAT",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "totalEngagement",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "degraded",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "awaitingPermission",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              }
+            ]
+          },
+          "rows": [
+            {
+              "postId": "p1",
+              "text": "Hello",
+              "platform": "linkedin",
+              "goal": "Educate",
+              "publishedAt": "2026-10-20T09:00:00.000Z",
+              "likes": 10,
+              "comments": 0,
+              "shares": null,
+              "impressions": 500,
+              "reachBasis": "impressions",
+              "reach": null,
+              "saves": null,
+              "clicks": 3,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": null,
+              "avgWatchTimeSeconds": null,
+              "totalEngagement": 10,
+              "degraded": "",
+              "awaitingPermission": ""
+            },
+            {
+              "postId": "p2",
+              "text": "Reel",
+              "platform": "instagram",
+              "goal": null,
+              "publishedAt": "2026-10-19T09:00:00.000Z",
+              "likes": 4,
+              "comments": null,
+              "shares": null,
+              "impressions": null,
+              "reachBasis": "views",
+              "reach": null,
+              "saves": 2,
+              "clicks": null,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": 120,
+              "avgWatchTimeSeconds": null,
+              "totalEngagement": 4,
+              "degraded": "comments",
+              "awaitingPermission": "impressions,reach"
+            },
+            {
+              "postId": "p3",
+              "text": "",
+              "platform": "youtube",
+              "goal": null,
+              "publishedAt": null,
+              "likes": null,
+              "comments": null,
+              "shares": null,
+              "impressions": 100,
+              "reachBasis": "views",
+              "reach": null,
+              "saves": null,
+              "clicks": null,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": 900,
+              "avgWatchTimeSeconds": 9,
+              "totalEngagement": null,
+              "degraded": "likes",
+              "awaitingPermission": ""
+            },
+            {
+              "postId": "p4",
+              "text": "Unattributed",
+              "platform": "",
+              "goal": null,
+              "publishedAt": null,
+              "likes": null,
+              "comments": null,
+              "shares": null,
+              "impressions": null,
+              "reachBasis": null,
+              "reach": null,
+              "saves": null,
+              "clicks": null,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": null,
+              "avgWatchTimeSeconds": null,
+              "totalEngagement": null,
+              "degraded": "",
+              "awaitingPermission": ""
+            }
+          ],
+          "rowCount": 4,
+          "platformTotals": [
+            {
+              "platform": "linkedin",
+              "postCount": 1
+            }
+          ],
+          "window": {
+            "from": "2026-09-24",
+            "to": "2026-10-23"
+          }
+        }
+      },
+      "expected": {
+        "schema": {
+          "fields": [
+            {
+              "name": "postId",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "text",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "platform",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "goal",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "publishedAt",
+              "type": "TIMESTAMP",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "likes",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "comments",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "shares",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "impressions",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "reachBasis",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "reach",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "saves",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "clicks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "bookmarks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "linkClicks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "profileVisits",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "follows",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "watchTimeSeconds",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "avgWatchTimeSeconds",
+              "type": "FLOAT",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "totalEngagement",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "degraded",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "awaitingPermission",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            }
+          ]
+        },
+        "rows": [
+          {
+            "postId": "p1",
+            "text": "Hello",
+            "platform": "linkedin",
+            "goal": "Educate",
+            "publishedAt": "2026-10-20T09:00:00.000Z",
+            "likes": 10,
+            "comments": 0,
+            "shares": null,
+            "impressions": 500,
+            "reachBasis": "impressions",
+            "reach": null,
+            "saves": null,
+            "clicks": 3,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": null,
+            "avgWatchTimeSeconds": null,
+            "totalEngagement": 10,
+            "degraded": "",
+            "awaitingPermission": ""
+          },
+          {
+            "postId": "p2",
+            "text": "Reel",
+            "platform": "instagram",
+            "goal": null,
+            "publishedAt": "2026-10-19T09:00:00.000Z",
+            "likes": 4,
+            "comments": null,
+            "shares": null,
+            "impressions": null,
+            "reachBasis": "views",
+            "reach": null,
+            "saves": 2,
+            "clicks": null,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": 120,
+            "avgWatchTimeSeconds": null,
+            "totalEngagement": 4,
+            "degraded": "comments",
+            "awaitingPermission": "impressions,reach"
+          },
+          {
+            "postId": "p3",
+            "text": "",
+            "platform": "youtube",
+            "goal": null,
+            "publishedAt": null,
+            "likes": null,
+            "comments": null,
+            "shares": null,
+            "impressions": 100,
+            "reachBasis": "views",
+            "reach": null,
+            "saves": null,
+            "clicks": null,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": 900,
+            "avgWatchTimeSeconds": 9,
+            "totalEngagement": null,
+            "degraded": "likes",
+            "awaitingPermission": ""
+          },
+          {
+            "postId": "p4",
+            "text": "Unattributed",
+            "platform": "",
+            "goal": null,
+            "publishedAt": null,
+            "likes": null,
+            "comments": null,
+            "shares": null,
+            "impressions": null,
+            "reachBasis": null,
+            "reach": null,
+            "saves": null,
+            "clicks": null,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": null,
+            "avgWatchTimeSeconds": null,
+            "totalEngagement": null,
+            "degraded": "",
+            "awaitingPermission": ""
+          }
+        ],
+        "rowCount": 4,
+        "platformTotals": [
+          {
+            "platform": "linkedin",
+            "postCount": 1
+          }
+        ],
+        "window": {
+          "from": "2026-09-24",
+          "to": "2026-10-23"
+        },
+        "stamped": true
+      }
+    },
+    {
+      "name": "clamps low",
+      "args": {
+        "limit": 0,
+        "days": 0
+      },
+      "report": "full",
+      "request": {
+        "days": 1,
+        "limit": 1
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "schema": {
+            "fields": [
+              {
+                "name": "postId",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "text",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "platform",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "goal",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "publishedAt",
+                "type": "TIMESTAMP",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "likes",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "comments",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "shares",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "impressions",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "reachBasis",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "reach",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "saves",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "clicks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "bookmarks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "linkClicks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "profileVisits",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "follows",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "watchTimeSeconds",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "avgWatchTimeSeconds",
+                "type": "FLOAT",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "totalEngagement",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "degraded",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "awaitingPermission",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              }
+            ]
+          },
+          "rows": [
+            {
+              "postId": "p1",
+              "text": "Hello",
+              "platform": "linkedin",
+              "goal": "Educate",
+              "publishedAt": "2026-10-20T09:00:00.000Z",
+              "likes": 10,
+              "comments": 0,
+              "shares": null,
+              "impressions": 500,
+              "reachBasis": "impressions",
+              "reach": null,
+              "saves": null,
+              "clicks": 3,
+              "bookmarks": null,
+              "linkClicks": null,
+              "profileVisits": null,
+              "follows": null,
+              "watchTimeSeconds": null,
+              "avgWatchTimeSeconds": null,
+              "totalEngagement": 10,
+              "degraded": "",
+              "awaitingPermission": ""
+            }
+          ],
+          "rowCount": 1,
+          "platformTotals": [
+            {
+              "platform": "linkedin",
+              "postCount": 1
+            }
+          ],
+          "window": {
+            "from": "2026-09-24",
+            "to": "2026-10-23"
+          }
+        }
+      },
+      "expected": {
+        "schema": {
+          "fields": [
+            {
+              "name": "postId",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "text",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "platform",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "goal",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "publishedAt",
+              "type": "TIMESTAMP",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "likes",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "comments",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "shares",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "impressions",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "reachBasis",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "reach",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "saves",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "clicks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "bookmarks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "linkClicks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "profileVisits",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "follows",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "watchTimeSeconds",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "avgWatchTimeSeconds",
+              "type": "FLOAT",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "totalEngagement",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "degraded",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "awaitingPermission",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            }
+          ]
+        },
+        "rows": [
+          {
+            "postId": "p1",
+            "text": "Hello",
+            "platform": "linkedin",
+            "goal": "Educate",
+            "publishedAt": "2026-10-20T09:00:00.000Z",
+            "likes": 10,
+            "comments": 0,
+            "shares": null,
+            "impressions": 500,
+            "reachBasis": "impressions",
+            "reach": null,
+            "saves": null,
+            "clicks": 3,
+            "bookmarks": null,
+            "linkClicks": null,
+            "profileVisits": null,
+            "follows": null,
+            "watchTimeSeconds": null,
+            "avgWatchTimeSeconds": null,
+            "totalEngagement": 10,
+            "degraded": "",
+            "awaitingPermission": ""
+          }
+        ],
+        "rowCount": 1,
+        "platformTotals": [
+          {
+            "platform": "linkedin",
+            "postCount": 1
+          }
+        ],
+        "window": {
+          "from": "2026-09-24",
+          "to": "2026-10-23"
+        },
+        "stamped": true
+      }
+    },
+    {
+      "name": "nothing measured",
+      "args": {
+        "days": 7
+      },
+      "report": "empty",
+      "request": {
+        "days": 7,
+        "limit": 30
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "schema": {
+            "fields": [
+              {
+                "name": "postId",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "text",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "platform",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "goal",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "publishedAt",
+                "type": "TIMESTAMP",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "likes",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "comments",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "shares",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "impressions",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "reachBasis",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "reach",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "saves",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "clicks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "bookmarks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "linkClicks",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "profileVisits",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "follows",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "watchTimeSeconds",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "avgWatchTimeSeconds",
+                "type": "FLOAT",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "totalEngagement",
+                "type": "INTEGER",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "degraded",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              },
+              {
+                "name": "awaitingPermission",
+                "type": "STRING",
+                "mode": "NULLABLE"
+              }
+            ]
+          },
+          "rows": [],
+          "rowCount": 0,
+          "platformTotals": [],
+          "message": "No published posts with metrics in this period.",
+          "empty": true
+        }
+      },
+      "expected": {
+        "schema": {
+          "fields": [
+            {
+              "name": "postId",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "text",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "platform",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "goal",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "publishedAt",
+              "type": "TIMESTAMP",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "likes",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "comments",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "shares",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "impressions",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "reachBasis",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "reach",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "saves",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "clicks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "bookmarks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "linkClicks",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "profileVisits",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "follows",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "watchTimeSeconds",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "avgWatchTimeSeconds",
+              "type": "FLOAT",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "totalEngagement",
+              "type": "INTEGER",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "degraded",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            },
+            {
+              "name": "awaitingPermission",
+              "type": "STRING",
+              "mode": "NULLABLE"
+            }
+          ]
+        },
+        "rows": [],
+        "rowCount": 0,
+        "platformTotals": [],
+        "message": "No published posts with metrics in this period.",
+        "stamped": true,
+        "hinted": true
+      }
+    }
+  ]
+}

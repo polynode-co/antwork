@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { FIELD_LABEL } from '@/components/ui/text-styles'
 import { toast } from 'sonner'
 import { Check, Pencil } from 'lucide-react'
 import { DatabaseService } from '@/services/database-service'
@@ -11,7 +12,6 @@ import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit'
 
-const EYEBROW = 'font-mono text-[10px] font-semibold uppercase tracking-[0.14em]'
 
 /**
  * The workspace's name, editable in place, on the step's connected screen.
@@ -75,7 +75,7 @@ export function WorkspaceNameField({ client }: { client: string }) {
 
   return (
     <div className="w-full flex flex-col gap-1.5 px-4 py-3 bg-paper border border-rule-strong rounded-[4px]">
-      <p className={`${EYEBROW} text-[#8C857D]`}>{t('label')}</p>
+      <p className={FIELD_LABEL}>{t('label')}</p>
       {editing ? (
         <form
           className="flex items-center gap-2"

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { EmailService } from '@/services/email-service';
+import { sendAdminNotice } from '@/lib/admin-notice';
 import { captureSignUpOnce } from '@/lib/signup-event';
 import { normalizeAuthMethod } from '@/lib/auth-method';
 import { describeChannel, describeCountry, describeLanding, sanitizeSignupContext } from '@/lib/signup-acquisition';
@@ -68,15 +68,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, alreadyHandled: true });
     }
 
-    await EmailService.sendNewUserNotification({
-      email,
-      displayName: displayName || '',
-      userId: authResult.userId,
-      // Was hardcoded to 'email', which made every signup notification read
-      // `Method: email` regardless of provider.
-      signupMethod: normalizeAuthMethod(providerId),
-      timestamp: new Date().toISOString(),
-      ...acquisitionLines(sanitizeSignupContext(context)),
+    // The heads-up to Iker, through PostHog (`admin-notice.ts`). Prd only, as
+    // it was: workflows exist only there.
+    const acquisition = acquisitionLines(sanitizeSignupContext(context));
+    await sendAdminNotice({
+      kind: 'new_user',
+      subject: `🎉 New user signup - ${displayName || email}`,
+      lines: [
+        ['Name', displayName],
+        ['Email', email],
+        ['User ID', authResult.userId],
+        // Was hardcoded to 'email', which made every signup notification read
+        // `Method: email` regardless of provider.
+        ['Method', normalizeAuthMethod(providerId)],
+        ['Channel', acquisition.channel],
+        ['First page', acquisition.landingPage],
+        ['Country', acquisition.country],
+      ],
     });
 
     return NextResponse.json({ success: true });

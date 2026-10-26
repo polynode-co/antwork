@@ -1,18 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { FieldValue } from 'firebase-admin/firestore';
-import { pinterestBoardBlocker, PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
-import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
-import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap';
-import { isPostingGuardRefusal, postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
+import { scheduleStoredPost } from '@/lib/posts/publish-post';
+import { agentSendRefusal } from '@/lib/posts/send-refusal-payload';
+import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
-import { captureServer } from '@/lib/server-analytics';
-import { EVENTS } from '@/lib/events';
 
 const adminDb = getAdminDb();
+
+const PUBLISHED_MESSAGE =
+  'This post is already published, so it cannot be scheduled. To publish this content again, create a new post.';
 
 /**
  * POST /api/internal/workspace/[workspaceId]/schedule-post
@@ -20,7 +18,9 @@ const adminDb = getAdminDb();
  * Internal endpoint called by the agent service (OIDC auth) to schedule a post.
  * Creates Cloud Tasks that execute publishing at the scheduled time.
  *
- * Body: { postId: string, scheduledFor: string (ISO 8601) }
+ * Body: { postId: string, scheduledFor: string (ISO 8601), actorId?: string, tiktokSettings?: object }
+ * With `actorId`, the account check (`accountDispatchRefusal`) runs before
+ * the time is checked, its reconnect links signed for the actor.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;
@@ -29,9 +29,27 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, scheduledFor } = await request.json();
+    const { postId, scheduledFor, actorId, tiktokSettings } = await request.json();
     if (!postId || !scheduledFor) {
       return NextResponse.json({ error: 'postId and scheduledFor are required' }, { status: 400 });
+    }
+
+    const postDoc = await adminDb.collection('posts').doc(postId).get();
+    if (!postDoc.exists) {
+      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+    }
+
+    const postData = postDoc.data()!;
+    if (postData.workspaceId !== params.workspaceId) {
+      return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
+    }
+
+    // First, as the agent checked it before calling here: an account that
+    // cannot post makes every other answer moot.
+    if (typeof actorId === 'string' && actorId) {
+      const accountRefusal = await accountDispatchRefusal(params.workspaceId, postAccountId(postData), actorId, 'schedule');
+      // error-reporting: log-only — the account cannot post: a product refusal the model relays with its link.
+      if (accountRefusal) return NextResponse.json(accountRefusal, { status: 409 });
     }
 
     // Both date refusals carry a machine code, like `schedule_too_far` below.
@@ -90,113 +108,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       );
     }
 
-    const postDoc = await adminDb.collection('posts').doc(postId).get();
-    if (!postDoc.exists) {
-      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
-    }
-
-    const postData = postDoc.data()!;
-    if (postData.workspaceId !== params.workspaceId) {
-      return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
-    }
-
-    if (postData.status === 'published') {
-      // A machine code, not prose: `nextjs_client` only treats a coded 4xx as a
-      // refusal. As prose it became "Failed to publish post <id>" and an
-      // `$exception`, and ChatGPT retried an edited, already-live post three
-      // times (prd, 2026-10-12).
-      return NextResponse.json(
-        { error: 'post_already_published', message: 'This post is already published, so it cannot be scheduled. To publish this content again, create a new post.' },
-        { status: 409 },
-      );
-    }
-
-    const platform = postData.platform as string | undefined;
-    if (!platform) {
-      return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
-    }
-
-    // Refused here, before quota or Cloud Tasks, for the same reason as
-    // /api/posts/update: an MCP draft never passed the composer's board picker.
-    if (platform === 'pinterest' && typeof postData.accountId === 'string') {
-      const boardBlocker = await pinterestBoardBlocker(postData.accountId, postData.platformMetadata);
-      if (boardBlocker) {
-        return NextResponse.json({ error: boardBlocker, code: PINTEREST_BOARD_REQUIRED, postId }, { status: 400 });
-      }
-    }
-
-    // Commit before minting the task. The other order mints a task first and
-    // would leave a live publish scheduled for a post the quota just refused.
-    try {
-      await commitPost({
-        postId,
-        ownerId: postData.ownerId as string,
-        workspaceId: params.workspaceId,
-        toStatus: 'scheduled',
-        deliverAt: scheduleDate,
-        surface: 'internal_schedule',
-      });
-    } catch (error) {
-      if (isDailyCapRefusal(error)) {
-        // error-reporting: log-only — the account's daily cap, a product outcome
-        return NextResponse.json({ ...dailyCapRefusalPayload(error), postId }, { status: 429 });
-      }
-      if (error instanceof PostQuotaExceededError) {
-        // error-reporting: log-only — a plan limit refusal, answered with a 429 —
-        // a product outcome, not a defect
-        return NextResponse.json({ ...quotaRefusalPayload(error), postId }, { status: 429 });
-      }
-      if (isPostingGuardRefusal(error)) {
-        // error-reporting: log-only — a platform-standing refusal (duplicate or
-        // burst on one account): a product outcome. Coded, so the agent's
-        // nextjs_client raises InternalRefusal and the tool re-emits it.
-        return NextResponse.json({ ...postingGuardRefusalPayload(error), postId }, { status: 409 });
-      }
-      throw error;
-    }
-
-    // Mint the new task before cancelling the old one, and put the post back if
-    // minting fails. The other order cancelled a reschedule's existing task and
-    // then left the post marked scheduled with no task at all, which publishes
-    // nothing and tells nobody.
-    let cloudTaskName: string;
-    try {
-      cloudTaskName = await CloudTasksService.schedulePost(postId, scheduleDate, platform, false);
-    } catch (error) {
-      await adminDb.collection('posts').doc(postId).update({
-        status: postData.status ?? 'draft',
-        scheduledFor: postData.scheduledFor ?? FieldValue.delete(),
-        updatedAt: new Date(),
-      });
-      throw error;
-    }
-
-    const existingTask = postData.cloudTaskName as string | undefined;
-    if (existingTask) {
-      await CloudTasksService.cancelScheduledPost(existingTask);
-    }
-
-    await adminDb.collection('posts').doc(postId).update({
-      cloudTaskName,
-      updatedAt: new Date(),
+    // The checks every dispatch shares, then commit, mint the task, replace
+    // the old one and emit `post_scheduled` (`scheduleStoredPost`).
+    const outcome = await scheduleStoredPost({
+      postId,
+      post: postData,
+      workspaceId: params.workspaceId,
+      surface: 'internal_schedule',
+      tiktokSettings,
+      at: scheduleDate,
     });
-
-    // The funnel's middle step, for the OTHER path into it. `posts/create`
-    // emits this too, but only when a post is created with `scheduledFor` in
-    // the same call. The documented MCP two-step — `create_post` then
-    // `schedule_post` — lands here instead and emitted nothing, so
-    // `post_scheduled` never fired for them, though each had fired
-    // `post_created`. Same property set as the create-route emit so the two
-    // aggregate cleanly; `publish_now` is always false because this route
-    // rejects a `scheduledFor` that is not in the future.
-    await captureServer(postData.ownerId as string, EVENTS.POST_SCHEDULED, {
-      post_id: postId,
-      workspace_id: params.workspaceId,
-      platform,
-      publish_now: false,
-      campaign_id: (postData.campaignId as string | undefined) ?? null,
-      scheduled_for: scheduleDate.toISOString(),
-    });
+    if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
+    const { platform } = outcome;
 
     return NextResponse.json({
       success: true,

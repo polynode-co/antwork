@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PLATFORM_BRAND, hasChipNote, hasRequirement, type SocialPlatform } from '@/components/socials/platform-brand'
 
@@ -25,41 +26,39 @@ interface SocialIconButtonProps {
   platform: SocialPlatform
   onConnect: () => void
   disabled?: boolean
-  /** What connecting one more costs, in dollars. Null inside the free allowance.
-   *  Surfaced in the tooltip; see the note above. */
-  nextAccountPrice?: number | null
+  /**
+   * Nothing on this network is connected in the workspace yet: drawn with a
+   * flame outline, the networks still open to the brand.
+   */
+  unconnected?: boolean
   /** Held while the platform is held (`isConnectComingSoon`):
-   *  the chip stays in the row so the platform reads as supported, but it
-   *  cannot start a connect. */
+   *  shown, but not clickable. */
   comingSoon?: boolean
 }
 
+/**
+ * One network in the Connections "connect a network" strip: flat, the mark,
+ * the name and a plus. The price of an account past the allowance is not on
+ * the chip any more — it is said once, before the platform's sign-in, by the
+ * dialog the strip opens (`NextAccountDialog`), so the page does not repeat
+ * "$5" on eight buttons.
+ */
 export function SocialIconButton({
   platform,
   onConnect,
   disabled,
-  nextAccountPrice,
+  unconnected = false,
   comingSoon = false,
 }: SocialIconButtonProps) {
   const brand = PLATFORM_BRAND[platform]
   const t = useTranslations('socials.platforms')
-  const tPrice = useTranslations('socials.connectPrice')
 
-  const priced = typeof nextAccountPrice === 'number' && nextAccountPrice > 0
   // Also rendered as a visible list under the picker, because this tooltip does
-  // not open on touch and the picker's worst case is a phone. This copy is the
-  // desktop-hover convenience, not the delivery mechanism.
+  // not open on touch. This copy is the desktop-hover convenience.
   const requirement = hasRequirement(platform) ? t(`${platform}.requirement`) : null
   // The one requirement short enough to sit on the chip itself. See
   // `PLATFORMS_WITH_CHIP_NOTE`.
   const chipNote = comingSoon ? t('comingSoon') : hasChipNote(platform) ? t(`${platform}.chipNote`) : null
-  // The price of this account, on the chip. The tooltip that also states it
-  // does not open on touch and is easy to miss on desktop: in prd a user at the
-  // allowance went through Facebook's whole login before learning the third
-  // account costs money, then cancelled at checkout and removed the Page.
-  const priceNote = priced && !comingSoon && !disabled
-    ? tPrice('perMonth', { price: nextAccountPrice })
-    : null
 
   return (
     <Tooltip>
@@ -68,34 +67,35 @@ export function SocialIconButton({
           type="button"
           onClick={onConnect}
           disabled={disabled || comingSoon}
-          aria-label={[brand.name, chipNote, priceNote].filter(Boolean).join('. ')}
+          aria-label={[brand.name, chipNote].filter(Boolean).join('. ')}
           className={cn(
-            'group flex flex-col items-center justify-center gap-0.5 px-2.5 py-[11px] w-full',
-            'bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] transition-colors',
-            'hover:border-ink disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:border-[#D8D3C9]'
+            'group flex flex-col justify-center gap-0.5 px-2.5 py-[9px] w-full text-left',
+            'bg-white border transition-colors',
+            unconnected ? 'border-flame' : 'border-rule',
+            'hover:border-ink disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:border-rule'
           )}
         >
-          <span className="flex items-center justify-center gap-2 max-w-full">
+          <span className="flex items-center gap-[7px] w-full min-w-0">
             <Image
               src={brand.logo}
               alt=""
-              width={17}
-              height={17}
-              className="object-contain w-[17px] h-[17px] shrink-0"
+              width={16}
+              height={16}
+              className="object-contain w-4 h-4 shrink-0"
               unoptimized
             />
-            <span className="font-sans text-[13px] font-semibold text-ink truncate">
+            <span className="flex-1 min-w-0 font-sans text-[12.5px] font-semibold text-ink truncate">
               {brand.name}
             </span>
+            <Plus
+              className={cn('w-3.5 h-3.5 shrink-0', unconnected ? 'text-flame' : 'text-[#8C857D] group-hover:text-ink')}
+              strokeWidth={2}
+              aria-hidden
+            />
           </span>
           {chipNote && (
-            <span className="font-sans text-[10px] leading-[1.2] text-[#8C857D] text-center max-w-full">
+            <span className="font-sans text-[10px] leading-[1.2] text-[#8C857D] max-w-full">
               {chipNote}
-            </span>
-          )}
-          {priceNote && (
-            <span className="font-sans text-[10px] leading-[1.2] font-semibold text-ink-soft text-center max-w-full">
-              {priceNote}
             </span>
           )}
         </button>
@@ -110,9 +110,7 @@ export function SocialIconButton({
           t('accountLimitReached')
         ) : (
           <>
-            {priced
-              ? `${t(`${platform}.description`)} · ${tPrice('perMonth', { price: nextAccountPrice })}`
-              : t(`${platform}.description`)}
+            {t(`${platform}.description`)}
             {requirement && (
               <span className="block mt-1 text-[#D8D3C9]">{requirement}</span>
             )}

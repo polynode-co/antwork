@@ -4,6 +4,7 @@ import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socia
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { youtubeConnectScope } from '@/lib/socials/youtube-scopes';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -25,7 +26,6 @@ export async function GET(request: NextRequest) {
       const activeAccountsSnapshot = await adminDb
         .collection('social_accounts')
         .where('workspaceId', '==', workspaceId)
-        .where('ownerId', '==', userId)
         .where('isActive', '==', true)
         .get();
 
@@ -63,15 +63,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Server not configured' }, { status: 500 })
   }
 
-  // YouTube Data API v3 scopes
-  // https://www.googleapis.com/auth/youtube.upload - Upload videos and manage video metadata
-  // https://www.googleapis.com/auth/youtube.readonly - Read channel info, list channels, retrieve video details
-  // Both scopes are needed for:
-  // - Uploading videos (upload)
-  // - Getting profile picture and channel info (readonly)
-  // - Listing multiple channels per user (readonly)
-  // - Retrieving video URLs after upload (readonly)
-  const scope = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
+  // youtube.upload (publish) and youtube.readonly (channel info, video URLs)
+  // for everyone; yt-analytics.readonly (watch time, shares, subscribers
+  // gained), only for the listed accounts. See
+  // src/lib/socials/youtube-scopes.ts.
+  const scope = youtubeConnectScope();
 
   // Force OAuth consent screen to always show, even if user has previously granted permissions
   // prompt=consent forces the consent screen to appear every time

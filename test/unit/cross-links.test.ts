@@ -7,7 +7,6 @@ import {
   toolsForPlatform,
 } from '@/lib/cross-links'
 import { ENGAGEMENT_LEAVES, leafBenchmark, leafPath } from '@/components/tools/engagement-calculator/leaves'
-import { SOLUTION_FEATURES, SOLUTION_SLUGS, solutionSiblings } from '@/lib/solution-links'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
 
@@ -40,10 +39,16 @@ describe('socials <-> tools', () => {
     for (const slug of SOCIAL_SLUGS) assertLinkable(`/socials/${slug}`)
   })
 
-  it('every platform gets at least the best-time leaf and the counter', () => {
+  // The counter reads every limit from the rules file, so it covers every
+  // platform. The best-time tool has studies for the first eight only; Bluesky,
+  // Mastodon, Discord and Telegram get no leaf until a published study does.
+  it('every platform gets the counter, and the eight with best-time data the leaf', () => {
     for (const slug of SOCIAL_SLUGS) {
       const tools = toolsForPlatform(slug).map((l) => l.tool)
-      expect(tools).toEqual(expect.arrayContaining(['best-time-to-post', 'character-counter']))
+      expect(tools).toContain('character-counter')
+    }
+    for (const slug of ['linkedin', 'x', 'instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'pinterest'] as const) {
+      expect(toolsForPlatform(slug).map((l) => l.tool)).toContain('best-time-to-post')
     }
   })
 
@@ -83,7 +88,8 @@ describe('socials <-> tools', () => {
 
   it('every best-time leaf links back to its own platform page', () => {
     for (const slug of SOCIAL_SLUGS) {
-      const leaf = toolsForPlatform(slug).find((l) => l.tool === 'best-time-to-post')!
+      const leaf = toolsForPlatform(slug).find((l) => l.tool === 'best-time-to-post')
+      if (!leaf) continue
       expect(read(join(PUBLIC, leaf.href, 'page.tsx'))).toContain(
         `<PlatformPages locale={locale} platforms={['${slug}']} />`
       )
@@ -132,37 +138,3 @@ describe('engagement calculator leaves', () => {
   })
 })
 
-describe('solutions -> siblings + features', () => {
-  const keyOf = (slug: string) => slug.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
-
-  it('every solution and feature link resolves to a real, non-redirected page', () => {
-    for (const slug of SOLUTION_SLUGS) {
-      assertLinkable(`/solutions/${slug}`)
-      expect(solutionSiblings(slug)).not.toContain(slug)
-      expect(solutionSiblings(slug)).toHaveLength(SOLUTION_SLUGS.length - 1)
-      expect(SOLUTION_FEATURES[slug].length).toBeGreaterThan(0)
-      for (const f of SOLUTION_FEATURES[slug]) assertLinkable(`/features/${f}`)
-    }
-  })
-
-  it('every card has copy in both locales', () => {
-    for (const messages of [en, es]) {
-      const m = messages.solutionLinks as {
-        solutions: Record<string, { title: string; description: string }>
-        features: Record<string, { title: string; description: string }>
-      }
-      for (const slug of SOLUTION_SLUGS) expect(m.solutions[keyOf(slug)]?.title).toBeTruthy()
-      for (const f of Object.values(SOLUTION_FEATURES).flat()) {
-        expect(m.features[keyOf(f)]?.description).toBeTruthy()
-      }
-    }
-  })
-
-  it('every solution page renders the shared block', () => {
-    for (const slug of SOLUTION_SLUGS) {
-      expect(read(join(root, 'src/components/solutions/pages', `${slug}-solution.tsx`))).toContain(
-        `<SolutionCrossLinks current="${slug}"`
-      )
-    }
-  })
-})

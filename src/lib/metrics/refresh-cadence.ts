@@ -19,7 +19,9 @@
  *
  * Polling every post every 6 hours for 30 days spends most of the reads on
  * posts that have stopped moving, which matters because
- * LinkedIn personal posts cost 4 requests per fetch against a daily app quota.
+ * LinkedIn personal posts cost 4 requests per fetch against a ~500/day quota,
+ * plus 5 more on the first read of each UTC day (reach, saves, link clicks,
+ * follows, profile visits; see `linkedin/metrics.ts`).
  *
  * Thresholds sit slightly under their nominal cadence so a tick that runs a few
  * minutes late does not skip a whole period.

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { EmailService } from '@/services/email-service';
+import { sendAdminNotice } from '@/lib/admin-notice';
+import { getPlatformDisplayName } from '@/lib/platform-utils';
 import { generateDeletionConfirmationCode } from '@/lib/deletion-confirmation-code';
 
 /**
@@ -179,20 +180,28 @@ export async function GET(request: NextRequest) {
       })),
     });
 
-    // Send email notification to admin with all account details
-    try {
-      await EmailService.sendDataDeletionNotification({
-        requestorEmail: email,
-        userId: targetUserId,
-        accounts,
-        confirmationCode,
-      });
-    } catch (emailError) {
-      // error-reporting: log-only — email delivery is best-effort here and must
-      // not fail the request; the send path itself reports
-      console.error('Failed to send deletion notification email:', emailError);
-      // Don't fail the request if email fails - the request is still logged
-    }
+    // The heads-up to Iker, through PostHog (`admin-notice.ts`). Never throws,
+    // so it cannot fail the request; the request itself is already stored.
+    await sendAdminNotice({
+      kind: 'data_deletion_requested',
+      subject: `🗑️ Data deletion request - ${email} (${accounts.length} account(s))`,
+      lines: [
+        ['Requestor', email],
+        ['User ID', targetUserId],
+        ['Confirmation code', confirmationCode],
+        ['Accounts to delete', accounts.length],
+      ],
+      body: [
+        ...accounts.map(
+          (a) =>
+            `${getPlatformDisplayName(a.platform)}: ${a.accountName} (@${a.accountHandle}), id ${a.accountId}` +
+            (a.appScopedUserId ? `, app-scoped ${a.appScopedUserId}` : '')
+        ),
+        '',
+        'Action required: deletion is not automatic. Process it by hand:',
+        `node scripts/process-deletion-request.js ${confirmationCode}`,
+      ].join('\n'),
+    });
 
     // Redirect to status page with confirmation code
     return NextResponse.redirect(

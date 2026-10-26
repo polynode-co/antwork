@@ -17,6 +17,10 @@ export const CONNECT_PLATFORMS = [
   'tiktok',
   'youtube',
   'pinterest',
+  'bluesky',
+  'discord',
+  'mastodon',
+  'telegram',
 ] as const
 
 export type ConnectPlatform = (typeof CONNECT_PLATFORMS)[number]
@@ -28,7 +32,8 @@ export const CONNECT_PARAM = 'connect'
  * whose API access is not open to every account yet: such a client only fails
  * at the first publish, after the user has written a post. Accounts already connected
  * keep working (and can reconnect); only new connects are held.
- * `COMING_SOON_PLATFORMS` in agent-service `app/mcp/server.py` mirrors this.
+ * `buildConnectLinks` (`connect-links.ts`) holds these out of the links MCP
+ * `get_connection_urls` and the REST API hand out.
  *
  * Empty: no platform is held.
  */

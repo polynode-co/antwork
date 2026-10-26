@@ -11,6 +11,7 @@ import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { StatusChip, type PostStatus } from '@/components/ui/app-surface'
 import { useTranslations, useLocale } from 'next-intl'
+import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
 /** Card geometry, shared by the placement maths and the rendered element. */
 const PREVIEW_WIDTH = 320
@@ -230,10 +231,10 @@ export function PostHoverPreviewWrapper({
               {hasMedia && (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+                    <span className={FIELD_LABEL}>
                       {tDetails('mediaLabel')}
                     </span>
-                    <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">
+                    <span className={META_TEXT}>
                       {tDetails('mediaCount', { count: mediaUrls.length })}
                     </span>
                   </div>

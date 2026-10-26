@@ -10,6 +10,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DatabaseService } from '@/services/database-service'
+import { auth as firebaseAuth } from '@/lib/firebase'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { accountsMissingRequiredText } from '@/lib/posts/text-requirement'
@@ -31,9 +32,27 @@ import { composerTextOf } from '@/components/workspace/compose/draft-text'
 import {
   buildTargetDraftPayload,
   campaignPlatformMetadata,
+  mediaForCanvasPush,
 } from '@/components/workspace/compose/draft-payload'
+import {
+  createDraftSaver,
+  newDraftRequestId,
+  toWireDraft,
+  type DraftSaveResult,
+  type DraftSaverStatus,
+} from '@/components/workspace/compose/draft-saver'
+import {
+  liveReadiness,
+  recordAnswer,
+  recordSavedReadiness,
+  type AnswerBook,
+} from '@/components/workspace/compose/server-readiness'
+import { createPostChecker } from '@/components/workspace/compose/post-checker'
+import { selectionForLoadedPost } from '@/components/workspace/compose/loaded-selection'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
+import { FailedPostNotice, LoadingPostNotice } from '@/components/workspace/compose/post-notices'
+import { failureAdviceOf } from '@/lib/posts/failure-advice'
 import { usePostEditor } from '@/hooks/use-post-editor'
 import {
   AlertDialog,
@@ -334,6 +353,10 @@ export default function ComposePage() {
 
   // Track if we've already loaded a post from URL to prevent reloading
   const loadedPostIdRef = React.useRef<string | null>(null)
+  // The post the API fallback below last asked for. Each workspace snapshot re-runs
+  // the effect while that request is still out, and on 2026-10-21 one iPhone on a
+  // dropping connection fired 34 of them in a second, one failure toast each.
+  const fetchedPostIdRef = React.useRef<string | null>(null)
   // Store raw platforms from loaded post to re-convert when socialAccounts loads
   const pendingRawPlatformsRef = React.useRef<string[] | null>(null)
   // Same race for the per-account options: `loadPlatformConfigsFromPost` keeps
@@ -350,6 +373,11 @@ export default function ComposePage() {
   // `?focus=` from an MCP tool's deep link: which control to open once the
   // post is in the composer (see lib/compose/compose-focus.ts).
   const [focusRequest, setFocusRequest] = useState<ComposeFocusRequest | null>(null)
+  // A `?focus=publish` link chose Post now. The draft can load more than once
+  // while the workspace settles, and every load would put back the mode it was
+  // saved with (Schedule, for a draft with a proposed time), so the choice is
+  // held here until the user picks a mode themselves.
+  const postNowFromLinkRef = React.useRef(false)
   const focusPlatformRef = React.useRef<string>('unknown')
   // The canvas acted on the focus (or found nothing it could open): drop it
   // from the URL so a reload reopens the post but not the picker, and count
@@ -360,6 +388,10 @@ export default function ComposePage() {
     setFocusRequest(null)
     if (opened) trackEvent(EVENTS.COMPOSE_DEEP_LINK_OPENED, { focus, platform: focusPlatformRef.current })
   }, [])
+
+  // A post opened by link is fetched when it is not in the workspace list yet;
+  // without this the composer sat empty, looking like a blank new post.
+  const [isLoadingPost, setIsLoadingPost] = useState(false)
 
   // Load post from URL query parameter if present
   useEffect(() => {
@@ -384,7 +416,12 @@ export default function ComposePage() {
     const postToLoad = workspacePosts.find(p => p.id === postIdFromUrl)
     
     const loadPost = (post: ScheduledPost) => {
-      // Mark as loaded
+      // Once per postId, whichever source answers first. On a cold open the
+      // workspace list is empty at mount, so the API fallback below goes out,
+      // and the list usually lands before it does: the post loaded from the
+      // list, then again when the request returned, and that second load took
+      // the composer's own fresh snapshot for unsaved edits.
+      if (loadedPostIdRef.current === postIdFromUrl) return
       loadedPostIdRef.current = postIdFromUrl
 
       // `?focus=` stays in the URL until the canvas has acted on it
@@ -393,7 +430,8 @@ export default function ComposePage() {
       // with that mount's state. A value that means nothing, or one this load
       // will not act on (a reuse, a post that cannot be edited), goes now.
       const focus = readComposeFocus(window.location.search)
-      const editable = post.status === 'draft' || post.status === 'scheduled'
+      if (focus === 'publish') postNowFromLinkRef.current = true
+      const editable = post.status === 'draft' || post.status === 'scheduled' || post.status === 'failed'
       if (!focus || isReuse || !editable) {
         const cleared = withoutComposeFocus(window.location.href)
         if (cleared) window.history.replaceState({}, '', cleared)
@@ -425,8 +463,10 @@ export default function ComposePage() {
           window.history.replaceState({}, '', newUrl.toString())
         }
       } else {
-        // Only load if post is draft or scheduled (can be edited)
-        if (post.status === 'draft' || post.status === 'scheduled') {
+        // Drafts and scheduled posts load as they are; a failed one loads
+        // editable with what the platform said, so it can be fixed and sent
+        // again from the link the agent handed out.
+        if (editable) {
           // When navigating via URL (e.g. from chat page "edit post"),
           // skip the unsaved changes dialog — the user's intent is clear.
           // For sidebar clicks, the dialog is handled in handleSelectDraft.
@@ -444,8 +484,11 @@ export default function ComposePage() {
     if (!postToLoad) {
       // Post not found in current workspace posts, try fetching from API
       if (!user?.uid) return
-      
+      if (fetchedPostIdRef.current === postIdFromUrl) return
+      fetchedPostIdRef.current = postIdFromUrl
+
       user.getIdToken().then(token => {
+        setIsLoadingPost(true)
         fetch(`/api/posts/${postIdFromUrl}?workspaceId=${workspaceId}&userId=${user.uid}`, {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -483,6 +526,7 @@ export default function ComposePage() {
           reportHandledError(error, 'compose_page.fetch_post')
           toast.error(tToasts('failedToLoadPost'))
         })
+        .finally(() => setIsLoadingPost(false))
       })
       return
     }
@@ -505,7 +549,10 @@ export default function ComposePage() {
   // Free/Pro plans: opened when Free's monthly posts are used up.
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   // Tracks whether the loaded post is scheduled (read-only until unscheduled)
-  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | null>(null)
+  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | 'failed' | null>(null)
+  // What the platform said about a failed post, shown above the editor until
+  // the post is saved or sent again.
+  const [loadedFailure, setLoadedFailure] = useState<string | null>(null)
   // In flight while the unschedule request runs, so the banner button says so
   // instead of looking like a click that did nothing.
   const [isUnscheduling, setIsUnscheduling] = useState(false)
@@ -514,8 +561,56 @@ export default function ComposePage() {
   // has to keep moving on its own rather than only after the next save.
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
   const [nowTick, setNowTick] = useState(() => Date.now())
+  /**
+   * Every single-account draft write goes through this queue to
+   * `/api/posts/draft`: one save per post in flight, newest state last,
+   * retried with backoff (`draft-saver.ts`). `saveStatus` is what the header
+   * shows; a save that lands moves the "saved" clock, silent ones included.
+   */
+  const [saveStatus, setSaveStatus] = useState<DraftSaverStatus>('idle')
+  // accountId -> the server's latest answers (draft saves and live checks),
+  // each with the state it judged. The validation bar shows the one that
+  // applies to the post on screen (`server-readiness.ts`).
+  const [serverAnswers, setServerAnswers] = useState<AnswerBook>({})
+  const serverAnswersRef = React.useRef(serverAnswers)
+  serverAnswersRef.current = serverAnswers
+  const [draftSaver] = useState(() => createDraftSaver({
+    // The signed-in user at send time, as DatabaseService reads it.
+    getToken: async () => {
+      const current = firebaseAuth.currentUser
+      if (!current) throw new Error('Not signed in')
+      return current.getIdToken()
+    },
+    onStatus: (status) => {
+      setSaveStatus(status)
+      if (status === 'saved') setLastSavedAt(Date.now())
+    },
+    onSaved: (req, result) => setServerAnswers(prev => recordSavedReadiness(prev, req, result)),
+  }))
+  // The live check: typing does not save, so the post on screen is sent to
+  // the read-only `/api/posts/check` once the user pauses (`post-checker.ts`).
+  const [postChecker] = useState(() => createPostChecker({
+    getToken: async () => {
+      const current = firebaseAuth.currentUser
+      if (!current) throw new Error('Not signed in')
+      return current.getIdToken()
+    },
+    onAnswers: (answers) => setServerAnswers(prev =>
+      answers.reduce((book, answer) => recordAnswer(book, answer.draft, answer.readiness), prev)),
+  }))
+  useEffect(() => () => postChecker.cancel(), [postChecker])
+  // The id a brand-new draft's first save is created under, minted on that
+  // save. Kept until the save succeeds, so a retried or doubled first save
+  // lands on the same document instead of making a second draft.
+  const newDraftRequestIdRef = React.useRef<string | null>(null)
   // Tracks whether the user actively changed the loaded post (not just visited it)
   const isDirtyRef = React.useRef(false)
+  // Posts this composer has sent and is deleting (`handleSuccess`). Callbacks
+  // created before the send still hold the old `draftId` (the editor keeps the
+  // onChange it mounted with), and the reset that follows a send fires one of
+  // them: on 2026-10-21 the autosave wrote to the draft 0.6s after "Post now"
+  // had deleted it. A ref is the one thing those stale closures read fresh.
+  const retiredPostIdsRef = React.useRef<Set<string>>(new Set())
 
   // State for draft selector
   const [availableDrafts, setAvailableDrafts] = useState<ScheduledPost[]>([])
@@ -588,7 +683,7 @@ export default function ComposePage() {
   const convertPlatformsToAccountIds = useCallback((platforms: string[]): string[] => {
     if (!platforms || platforms.length === 0) return []
     
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram']
     const accountIds: string[] = []
     const usedAccountIds = new Set<string>()
     
@@ -637,6 +732,17 @@ export default function ComposePage() {
       }
     }
   }, [socialAccounts, convertPlatformsToAccountIds])
+
+  // Select a loaded post's accounts. Before the account list has arrived none
+  // of them resolve, so they wait in `pendingRawPlatformsRef` for the effect
+  // above, and no snapshot is written meanwhile (see the autosave effect).
+  const selectLoadedAccounts = useCallback((rawPlatforms: string[]) => {
+    const accountIds = convertPlatformsToAccountIds(rawPlatforms)
+    setSelectedPlatforms(accountIds)
+    pendingRawPlatformsRef.current = accountIds.length === 0 && rawPlatforms.length > 0
+      ? rawPlatforms
+      : null
+  }, [convertPlatformsToAccountIds])
 
   // Actually load the draft (internal function)
   // `asClone` is the Reuse path: the content comes from an existing post, but
@@ -690,9 +796,8 @@ export default function ComposePage() {
         }
         
         setWorkspaceMediaUrls(persistedState.workspaceMediaUrls || [])
-        setSelectedPlatforms(persistedState.selectedPlatforms || [])
         setForkedTexts(persistedState.forkedTexts || {})
-        setPublishMode(persistedState.publishMode || 'now')
+        setPublishMode(postNowFromLinkRef.current ? 'now' : (persistedState.publishMode || 'now'))
         setScheduledDate(persistedState.scheduledDate || '')
         setScheduledTime(persistedState.scheduledTime || '')
         // The options and mentions travel with the unsaved copy: they were
@@ -702,19 +807,28 @@ export default function ComposePage() {
         pendingConfigPostRef.current = null
         // The unsaved copy replaces the text, never the identity of what is
         // being edited: this is still the same campaign's documents.
-        const resumed = campaignSiblings(draftPost, workspacePosts)
-        setCampaignEdit(
-          !asClone && resumed.length > 1
-            ? hydrateCampaign(draftPost, resumed).edit
-            : null,
-        )
+        const resumed = draftPost.status === 'failed' ? [] : campaignSiblings(draftPost, workspacePosts)
+        const resumedCampaign = resumed.length > 1 ? hydrateCampaign(draftPost, resumed) : null
+        setCampaignEdit(!asClone && resumedCampaign ? resumedCampaign.edit : null)
+        // The copy's selection, unless it is empty: that is a snapshot taken
+        // before the accounts loaded (`selectionForLoadedPost`), and the
+        // post's own accounts stand.
+        selectLoadedAccounts(selectionForLoadedPost(
+          persistedState.selectedPlatforms,
+          resumedCampaign
+            ? resumedCampaign.accountIds
+            : (draftPost.accountId ? [draftPost.accountId] : []),
+        ))
       } else {
         // A post carrying a `campaignId` is one target of a fan-out, and the
         // composer is where that fan-out was expressed: reopen the whole set,
         // not the one document that was clicked. Anything else loses the other
         // targets AND their per-account copy, and a save would then write the
         // campaign a second time.
-        const siblings = campaignSiblings(draftPost, workspacePosts)
+        // A failed target opens on its own: `campaignSiblings` leaves failed
+        // posts out, so folding it into its draft siblings would edit those
+        // instead of the post the user came to fix.
+        const siblings = draftPost.status === 'failed' ? [] : campaignSiblings(draftPost, workspacePosts)
         const campaign = siblings.length > 1
           ? hydrateCampaign(draftPost, siblings)
           : null
@@ -741,19 +855,10 @@ export default function ComposePage() {
 
         // Each document binds to exactly one accountId; the campaign is the
         // union of its targets.
-        const rawPlatforms = campaign
+        selectLoadedAccounts(campaign
           ? campaign.accountIds
-          : (draftPost.accountId ? [draftPost.accountId] : [])
-        const accountIds = convertPlatformsToAccountIds(rawPlatforms)
-        console.log('Converted platforms to account IDs:', accountIds)
-        setSelectedPlatforms(accountIds)
-        // Store raw platforms for re-conversion when socialAccounts loads (handles race condition)
-        if (accountIds.length === 0 && rawPlatforms.length > 0) {
-          pendingRawPlatformsRef.current = rawPlatforms
-        } else {
-          pendingRawPlatformsRef.current = null
-        }
-        
+          : (draftPost.accountId ? [draftPost.accountId] : []))
+
         // Load media URLs if they exist
         // All media URLs in saved drafts should be Firebase URLs (blob URLs should have been uploaded when draft was saved)
         if (draftPost.content?.mediaUrls && draftPost.content.mediaUrls.length > 0) {
@@ -779,7 +884,7 @@ export default function ComposePage() {
           const hours = date.getHours().toString().padStart(2, '0')
           const minutes = date.getMinutes().toString().padStart(2, '0')
           setScheduledTime(`${hours}:${minutes}`)
-          setPublishMode('schedule')
+          setPublishMode(postNowFromLinkRef.current ? 'now' : 'schedule')
         } else {
           setPublishMode('now')
           setScheduledDate('')
@@ -791,14 +896,16 @@ export default function ComposePage() {
       }
       
       setDraftId(asClone ? null : draftPost.id)
-      setLoadedPostStatus(!asClone && draftPost.status === 'scheduled' ? 'scheduled' : 'draft')
+      const loadedStatus = asClone ? 'draft' : draftPost.status === 'scheduled' || draftPost.status === 'failed' ? draftPost.status : 'draft'
+      setLoadedPostStatus(loadedStatus)
+      setLoadedFailure(loadedStatus === 'failed' ? failureAdviceOf(draftPost) : null)
       setShowDraftSelection(false)
       isDirtyRef.current = false
     } catch (error) {
       reportHandledError(error, 'compose.load_post')
       toast.error(tToasts('failedToLoadPost'))
     }
-  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, setForkedTexts, setUserTags, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, loadPlatformConfigsFromPost, restorePlatformConfigs, socialAccounts.length, workspacePosts, tToasts])
+  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, setForkedTexts, setUserTags, clearPersistedState, selectLoadedAccounts, loadPersistedState, loadPlatformConfigsFromPost, restorePlatformConfigs, socialAccounts.length, workspacePosts, tToasts])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
@@ -912,6 +1019,10 @@ export default function ComposePage() {
   useEffect(() => {
     // Debounce the save
     const timeoutId = setTimeout(() => {
+      // A post whose accounts wait for the account list is half loaded: its
+      // empty selection is not the user's, and a snapshot of it would win the
+      // next load as "unsaved edits". The selection landing re-runs this.
+      if (pendingRawPlatformsRef.current) return
       savePersistedState({
         content,
         mediaFiles,
@@ -960,29 +1071,37 @@ export default function ComposePage() {
    * For a campaign that means every target that already has a document — this
    * used to write the shared text and the FIRST selected account onto the one
    * clicked document, rebinding it to someone else's account. A target that is
-   * not a draft is skipped: `saveDraftPost` writes `status: 'draft'`, which on a
-   * scheduled sibling would strand its Cloud Task.
+   * not a draft is skipped: a draft save writes `status: 'draft'`, which on a
+   * scheduled sibling would unschedule it (the route refuses a scheduled post).
+   *
+   * Each target goes through the draft saver, so a burst of edits sends only
+   * the newest state per post, and a network failure is retried in the
+   * background. Callers need not await it.
    */
   const autosaveExisting = useCallback(async ({ text, mediaUrls, scheduledFor }: {
     text: string
     mediaUrls: string[]
     scheduledFor: Date
-  }) => {
-    if (!user?.uid || !workspaceId) return
+  }): Promise<DraftSaveResult[]> => {
+    if (!user?.uid || !workspaceId) return []
     const targets: { accountId: string | undefined; postId: string }[] = campaignEdit
       ? planCampaignSave(campaignEdit, selectedPlatforms).update.filter(target => {
           const status = workspacePosts.find(p => p.id === target.postId)?.status
           return status === undefined || status === 'draft'
         })
       : (draftId ? [{ accountId: selectedPlatforms[0], postId: draftId }] : [])
-    if (targets.length === 0) return
+    const live = targets.filter(target => !retiredPostIdsRef.current.has(target.postId))
+    if (live.length === 0) return []
 
     const platformMetadata = buildPlatformMetadata(selectedPlatforms)
-    await Promise.all(targets.map(target =>
-      DatabaseService.saveDraftPost(
-        user.uid,
-        workspaceId,
-        buildTargetDraftPayload({
+    // A post deleted under the composer (MCP, another tab) answers `gone` and
+    // is not written. Silent saves have nothing to tell the user about a draft
+    // that no longer exists; a refusal is the route's verdict, not a defect.
+    const results = await Promise.all(live.map(target =>
+      draftSaver.save({
+        kind: 'update',
+        postId: target.postId,
+        draft: toWireDraft(buildTargetDraftPayload({
           accountId: target.accountId,
           text,
           // Forks only exist across several targets; a single draft writes the
@@ -993,11 +1112,18 @@ export default function ComposePage() {
           platformMetadata,
           userTags: userTagsRef.current,
           socialAccounts,
-        }) as Partial<ScheduledPost>,
-        { updateDraftId: target.postId },
-      )
+        })),
+      })
     ))
-  }, [user?.uid, workspaceId, campaignEdit, selectedPlatforms, workspacePosts, draftId, buildPlatformMetadata, forkedTexts, socialAccounts])
+    for (const result of results) {
+      if (!result.ok && result.reason === 'unavailable') {
+        // Kept by the saver and resent when the browser is back online; the
+        // header says "not saved" until then.
+        reportClientFailure(result.error, 'compose.autosave')
+      }
+    }
+    return results
+  }, [user?.uid, workspaceId, campaignEdit, selectedPlatforms, workspacePosts, draftId, buildPlatformMetadata, forkedTexts, socialAccounts, draftSaver])
 
   // Handle post selection from the sidebar — auto-saves current content silently
   const handleSidebarPostSelect = useCallback(async (postId: string) => {
@@ -1013,21 +1139,24 @@ export default function ComposePage() {
           ...mediaFiles.map(f => f.firebaseUrl).filter((url): url is string => !!url)
         ]
 
-        await autosaveExisting({
+        // Not awaited: the payload is built now, from the state being left,
+        // and the saver sends it while the next post loads. The sidebar
+        // refreshes once it lands.
+        void autosaveExisting({
           text: content,
           mediaUrls: currentMediaUrls,
           scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
             ? new Date(`${scheduledDate}T${scheduledTime}:00`)
             : new Date(Date.now() + 60000),
+        }).then((results) => {
+          if (results.some(r => r.ok)) refreshPosts()
         })
         clearPersistedState()
-        // Refresh posts in background so the sidebar updates
-        refreshPosts()
       } catch (error) {
         // Reported, and silent by design — which is exactly why nothing else
         // would surface it. The user switches drafts and the one they left
         // loses its unsaved edits.
-        reportHandledError(error, 'compose.autosave_before_switch')
+        reportClientFailure(error, 'compose.autosave_before_switch')
       }
     }
 
@@ -1042,25 +1171,31 @@ export default function ComposePage() {
     if (!post) return
 
     try {
-      const cloneData: Partial<ScheduledPost> = {
-        content: post.content,
-        accountId: post.accountId,
-        platform: post.platform,
-        scheduledFor: new Date(Date.now() + 60000),
-        postFocus: post.postFocus,
-        platformMetadata: post.platformMetadata,
-      }
-      const newId = await DatabaseService.saveDraftPost(user.uid, workspaceId, cloneData, { createNew: true })
+      // A copy of the post as stored: its whole content (hashtags and tags
+      // included) and every account's options.
+      const result = await draftSaver.save({
+        kind: 'create',
+        workspaceId,
+        requestId: newDraftRequestId(),
+        draft: {
+          content: { mediaUrls: [], ...post.content, text: post.content?.text ?? '' },
+          ...(post.accountId ? { accountId: post.accountId } : {}),
+          scheduledFor: new Date(Date.now() + 60000).toISOString(),
+          ...(post.platformMetadata ? { platformMetadata: post.platformMetadata as Record<string, unknown> } : {}),
+        },
+      }, { interactive: true })
+      if (!result.ok) throw result.error
+      const newId = result.postId
       await refreshPosts()
       toast.success(tToasts('draftSavedSuccessfully'))
       // Load the cloned draft
       const clonedPost = { ...post, id: newId, status: 'draft' as const }
       await performLoadDraft(clonedPost)
     } catch (error) {
-      reportHandledError(error, 'compose.clone_post');
+      reportClientFailure(error, 'compose.clone_post');
       toast.error(tToasts('saveDraftError'))
     }
-  }, [user?.uid, workspaceId, workspacePosts, refreshPosts, tToasts, performLoadDraft])
+  }, [user?.uid, workspaceId, workspacePosts, refreshPosts, tToasts, performLoadDraft, draftSaver])
 
   // Delete a post
   const handleDeletePost = useCallback(async (postId: string) => {
@@ -1077,6 +1212,7 @@ export default function ComposePage() {
         setForkedTexts({})
         setMediaFiles([])
         setWorkspaceMediaUrls([])
+        pendingRawPlatformsRef.current = null
         setSelectedPlatforms([])
         setUserTags([])
         setDraftId(null)
@@ -1327,24 +1463,32 @@ export default function ComposePage() {
     // Single-account: picker holds one account ID, and the draft is one
     // document that can be updated in place. Its body is the shared text, as
     // the editor shows it with no account tabs.
-    const id = await DatabaseService.saveDraftPost(
-      user.uid,
-      workspaceId,
-      buildTargetDraftPayload({
-        accountId: selectedPlatforms[0],
-        text: content,
-        mediaUrls,
-        scheduledFor,
-        platformMetadata,
-        userTags: tags,
-        socialAccounts,
-      }) as Partial<ScheduledPost>,
-      // Update the existing draft if we have one, otherwise create one.
-      draftId ? { updateDraftId: draftId } : { createNew: true },
+    const draft = toWireDraft(buildTargetDraftPayload({
+      accountId: selectedPlatforms[0],
+      text: content,
+      mediaUrls,
+      scheduledFor,
+      platformMetadata,
+      userTags: tags,
+      socialAccounts,
+    }))
+    // Update the existing draft if we have one, otherwise create one under
+    // this new draft's request id, so a retry finds the same document.
+    const requestId = newDraftRequestIdRef.current ?? newDraftRequestId()
+    newDraftRequestIdRef.current = requestId
+    const result = await draftSaver.save(
+      draftId
+        ? { kind: 'update', postId: draftId, draft }
+        : { kind: 'create', workspaceId, requestId, draft },
+      { interactive: true },
     )
-    setDraftId(id)
-    return { savedDraftId: id }
-  }, [user, workspaceId, buildPlatformMetadata, selectedPlatforms, campaignEdit, applyCampaignEdit, content, forkedTexts, draftId, socialAccounts])
+    // A vanished draft (404), a refusal or the network: the route's verdict
+    // or no verdict, so the caller's classifier counts it rather than filing it.
+    if (!result.ok) throw result.error
+    if (!draftId) newDraftRequestIdRef.current = null
+    setDraftId(result.postId)
+    return { savedDraftId: result.postId }
+  }, [user, workspaceId, buildPlatformMetadata, selectedPlatforms, campaignEdit, applyCampaignEdit, content, forkedTexts, draftId, socialAccounts, draftSaver])
 
   // Handle save and load
   const handleSaveAndLoadDraft = useCallback(async () => {
@@ -1502,6 +1646,10 @@ export default function ComposePage() {
         scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
       }
 
+      // An edit of an existing campaign keeps naming its documents after the
+      // save (`persistDraft` sets the new `campaignEdit`), so it can stay open
+      // like a single post. Only a brand-new fan-out has nothing to point at.
+      const keepsCampaign = campaignEdit !== null && selectedPlatforms.length > 1
       const { savedDraftId } = await persistDraft({ mediaUrls: finalMediaUrls, scheduledFor })
       
       // Remove from cleared drafts list if it was there (user saved again after clearing)
@@ -1524,22 +1672,40 @@ export default function ComposePage() {
       // This avoids race condition where workspacePosts might not be updated yet
       await loadAvailableDrafts(true)
       
-      // Clear all form state after successfully saving draft
-      setContent('')
-      setForkedTexts({})
-      setMediaFiles([])
-      setWorkspaceMediaUrls([])
-      setSelectedPlatforms([])
-      setUserTags([])
-      setPublishMode('now')
-      setScheduledDate('')
-      setScheduledTime('')
-      setDraftId(null)
-      setCampaignEdit(null)
-      editor.resetAllState()
-
-      // Clear persisted state
-      clearPersistedState()
+      if (savedDraftId || keepsCampaign) {
+        // Stay on the post. Saving used to clear the composer, so someone
+        // reviewing a draft their AI wrote was thrown out of it by the act of
+        // keeping it, and had to find it again to schedule it.
+        // A draft save writes `status: 'draft'`, which is what a saved
+        // failed post now is.
+        isDirtyRef.current = false
+        setLoadedPostStatus('draft')
+        setLoadedFailure(null)
+        if (savedDraftId) {
+          loadedPostIdRef.current = savedDraftId
+          const url = new URL(window.location.href)
+          if (url.searchParams.get('postId') !== savedDraftId) {
+            url.searchParams.set('postId', savedDraftId)
+            window.history.replaceState({}, '', url.toString())
+          }
+        }
+      } else {
+        // A new fan-out has no single document to stay on: start over.
+        setContent('')
+        setForkedTexts({})
+        setMediaFiles([])
+        setWorkspaceMediaUrls([])
+        pendingRawPlatformsRef.current = null
+        setSelectedPlatforms([])
+        setUserTags([])
+        setPublishMode('now')
+        setScheduledDate('')
+        setScheduledTime('')
+        setDraftId(null)
+        setCampaignEdit(null)
+        editor.resetAllState()
+        clearPersistedState()
+      }
 
       activation.postCreated({
         status: 'draft',
@@ -1550,7 +1716,7 @@ export default function ComposePage() {
       setLastSavedAt(Date.now())
       toast.success(tToasts('draftSavedSuccessfully'))
     } catch (error) {
-      reportHandledError(error, 'compose.save_draft');
+      reportClientFailure(error, 'compose.save_draft');
       toast.error(tToasts('failedToSaveDraft'))
     } finally {
       setIsSaving(false)
@@ -1573,6 +1739,9 @@ export default function ComposePage() {
     const sourceIds = campaignEdit
       ? Array.from(new Set(Object.values(campaignEdit.postIdByAccount)))
       : (draftId ? [draftId] : [])
+
+    // Before the first await, so an autosave racing the delete skips them.
+    for (const id of sourceIds) retiredPostIdsRef.current.add(id)
 
     if (sourceIds.length > 0) {
       try {
@@ -1597,7 +1766,9 @@ export default function ComposePage() {
       } catch (error) {
         // Reported: the draft the user discarded is still there on reload, and
         // nothing told them the delete failed.
-        reportHandledError(error, 'compose.delete_draft')
+        // `deleteScheduledPost` goes through /api/posts/delete and throws an
+        // `ApiResponseError` for its refusals; only our own failures file.
+        reportClientFailure(error, 'compose.delete_draft')
       }
     }
     
@@ -1608,6 +1779,7 @@ export default function ComposePage() {
     setContent('')
     setMediaFiles([])
     setWorkspaceMediaUrls([])
+    pendingRawPlatformsRef.current = null
     setSelectedPlatforms([])
     setForkedTexts({})
     setUserTags([])
@@ -1744,6 +1916,66 @@ export default function ComposePage() {
     }
   }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, userTags, draftId, workspaceId, user?.uid, publishMode, scheduledDate, scheduledTime])
 
+  /**
+   * Every selected account's post as the composer would send it now: the
+   * same payload the draft save writes (`buildTargetDraftPayload`, forks only
+   * across several targets, as the saves do), time excluded. Null while a
+   * file is still uploading: its URL is not in the payload yet, so a verdict
+   * would say the media is missing.
+   */
+  const checkTargets = useMemo(() => {
+    if (mediaFiles.some(f => !f.firebaseUrl)) return null
+    const platformMetadata = buildPlatformMetadata(selectedPlatforms)
+    const mediaUrls = [
+      ...workspaceMediaUrls,
+      ...mediaFiles.map(f => f.firebaseUrl).filter((url): url is string => !!url),
+    ]
+    const forks = campaignEdit || selectedPlatforms.length > 1 ? forkedTexts : undefined
+    return selectedPlatforms.map(accountId => ({
+      accountId,
+      draft: toWireDraft(buildTargetDraftPayload({
+        accountId,
+        text: content,
+        forkedTexts: forks,
+        mediaUrls,
+        // Not part of the comparison.
+        scheduledFor: new Date(0),
+        platformMetadata,
+        userTags,
+        socialAccounts,
+      })),
+    }))
+  }, [campaignEdit, selectedPlatforms, buildPlatformMetadata, workspaceMediaUrls, mediaFiles, content, forkedTexts, userTags, socialAccounts])
+
+  /**
+   * accountId -> the server's newest answer that applies to that account's
+   * post as it is now: exactly (`textCurrent`), or with only its text moved,
+   * in which case the bar uses the verdicts that do not read the text
+   * (`server-readiness.ts`).
+   */
+  const serverReadiness = useMemo(
+    () => (checkTargets && checkTargets.length > 0 ? liveReadiness(serverAnswers, checkTargets) : undefined),
+    [serverAnswers, checkTargets],
+  )
+
+  // Ask the engine about the post on screen, ~600 ms after the last change.
+  // Not for a state the page already has an exact answer for (a save just
+  // answered it), not while a file uploads, not for a scheduled post (read
+  // only until it is unscheduled).
+  useEffect(() => {
+    if (!workspaceId || !checkTargets || checkTargets.length === 0 || loadedPostStatus === 'scheduled') {
+      postChecker.cancel()
+      return
+    }
+    // Asked now and again when the debounce ends: a save that lands in
+    // between (the silent save after a media change) answers this state.
+    const answered = () => {
+      const live = liveReadiness(serverAnswersRef.current, checkTargets)
+      return checkTargets.every(target => live[target.accountId]?.textCurrent)
+    }
+    postChecker.request(workspaceId, checkTargets, { answered })
+  }, [workspaceId, checkTargets, loadedPostStatus, postChecker])
+
   // Handle draft update callback
   const handleDraftUpdate = React.useCallback(async (updates: Partial<ScheduledPost>) => {
     if (!user?.uid || !workspaceId) return
@@ -1815,10 +2047,12 @@ export default function ComposePage() {
 
     // Auto-save to database if content was updated and there's a draftId
     // This ensures AI-applied changes are persisted when user navigates away
-    if (contentUpdated && draftId) {
+    if (contentUpdated && draftId && !retiredPostIdsRef.current.has(draftId)) {
       try {
-        // Use currentMediaUrls from draftPostForCanvas as the single source of truth
-        const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
+        // The push's own media list when it changed media: the state set above
+        // is not in `draftPostForCanvas` until the next render, and reading
+        // that sent the old list (`mediaForCanvasPush`).
+        const currentMediaUrls = mediaForCanvasPush(updates, draftPostForCanvas?.content?.mediaUrls || [])
         
         // Separate blob URLs (need uploading) from Firebase URLs (already uploaded)
         const blobUrls = currentMediaUrls.filter(url => url.startsWith('blob:'))
@@ -1851,8 +2085,9 @@ export default function ComposePage() {
           }
         }
 
-        // Save to database
-        await autosaveExisting({
+        // Save to database. A burst of canvas pushes coalesces in the saver:
+        // only the newest state per post is sent.
+        const results = await autosaveExisting({
           text: updatedContent,
           mediaUrls: finalMediaUrls,
           scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
@@ -1861,13 +2096,13 @@ export default function ComposePage() {
         })
 
         // Refresh workspace posts to get latest data
-        await refreshPosts()
+        if (results.some(r => r.ok)) await refreshPosts()
       } catch (error) {
         // Reported precisely BECAUSE it is silent: the comment below is right
         // that we do not interrupt the user, which is also why nothing else
         // would ever surface this. Their AI-generated edit lives only in local
         // state and dies with the tab.
-        reportHandledError(error, 'compose.autosave_after_ai_update')
+        reportClientFailure(error, 'compose.autosave_after_ai_update')
       }
     }
   }, [user?.uid, workspaceId, setContent, setScheduledDate, setScheduledTime, draftId, content, publishMode, scheduledDate, scheduledTime, uploadMediaFiles, draftPostForCanvas, autosaveExisting, refreshPosts])
@@ -2192,7 +2427,10 @@ export default function ComposePage() {
             )
           } else {
             await response.text()
-            throw new Error(`Failed to schedule post: ${response.status} ${response.statusText}`)
+            throw new ApiResponseError(
+              `Failed to schedule post: ${response.status} ${response.statusText}`,
+              response.status,
+            )
           }
         } catch (error) {
           if (error instanceof Error) throw error
@@ -2246,13 +2484,49 @@ export default function ComposePage() {
   }, [lastSavedAt])
 
   const savedLabel = useMemo(() => {
+    // A save in the background, or one that has not reached the server yet,
+    // says so: "saved 2 min ago" would claim the newest edit is safe.
+    if (saveStatus === 'saving') return tCompose('savingStatus')
+    if (saveStatus === 'retrying') return tCompose('saveRetrying')
+    if (saveStatus === 'failed') return tCompose('saveFailed')
     if (lastSavedAt === null) return null
     const mins = Math.floor((nowTick - lastSavedAt) / 60_000)
     return mins < 1 ? tCompose('savedJustNow') : tCompose('savedMinutesAgo', { count: mins })
-  }, [lastSavedAt, nowTick, tCompose])
+  }, [saveStatus, lastSavedAt, nowTick, tCompose])
+
+  // A save that ran out of retries goes again as soon as the browser is back
+  // online, and closing the tab with one pending asks first. The composer's
+  // state and local snapshot hold the text meanwhile.
+  useEffect(() => {
+    const onOnline = () => draftSaver.retryFailed()
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!draftSaver.hasUnsaved()) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('online', onOnline)
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('beforeunload', onBeforeUnload)
+    }
+  }, [draftSaver])
+
+  // A selection the user made replaces whatever a loaded post was still
+  // waiting to resolve, so a post whose account is gone does not hold
+  // snapshots back for the rest of the visit.
+  const handleAccountsChange = useCallback((accountIds: string[]) => {
+    pendingRawPlatformsRef.current = null
+    setSelectedPlatforms(accountIds)
+  }, [])
 
   // Wrappers that mark the post as dirty when the user actively changes sidebar settings
-  const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => { isDirtyRef.current = true; setPublishMode(mode) }, [])
+  const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => {
+    isDirtyRef.current = true
+    // The user's own pick wins over the one a publish link made.
+    if (mode === 'schedule') postNowFromLinkRef.current = false
+    setPublishMode(mode)
+  }, [])
   const dirtySetScheduledDate = useCallback((date: string) => { isDirtyRef.current = true; setScheduledDate(date) }, [])
   const dirtySetScheduledTime = useCallback((time: string) => { isDirtyRef.current = true; setScheduledTime(time) }, [])
   const handleUserTagsChange = useCallback((tags: UserTag[]) => { isDirtyRef.current = true; setUserTags(tags) }, [setUserTags])
@@ -2330,15 +2604,20 @@ export default function ComposePage() {
           <h1 className="font-ibm-plex text-[22px] font-bold text-ink shrink-0">
             {tCompose('composeTitle')}
           </h1>
-          <span className="hidden sm:flex items-center gap-[7px] px-2.5 py-[5px] rounded-[3px] bg-band border border-[#D8D3C9]">
+          <span className="flex min-w-0 items-center gap-[7px] px-2.5 py-[5px] rounded-[3px] bg-band border border-[#D8D3C9]">
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                loadedPostStatus === 'scheduled' ? 'bg-flame' : 'bg-[#8C857D]'
+                loadedPostStatus === 'scheduled' ? 'bg-flame'
+                  : loadedPostStatus === 'failed' ? 'bg-red-600'
+                  : 'bg-[#8C857D]'
               }`}
             />
-            <span className="font-mono text-[10px] font-semibold tracking-[0.9px] uppercase text-ink-muted whitespace-nowrap">
-              {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled') : tCompose('statusDraft')}
-              {savedLabel ? ` · ${savedLabel}` : ''}
+            <span className="font-sans text-[12.5px] font-semibold text-ink-soft whitespace-nowrap truncate">
+              {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled')
+                : loadedPostStatus === 'failed' ? tCompose('statusFailed')
+                : tCompose('statusDraft')}
+              {/* Phones get the state; the "saved 2 min ago" clock needs the width. */}
+              {savedLabel ? <span className="hidden sm:inline">{` · ${savedLabel}`}</span> : null}
             </span>
           </span>
         </div>
@@ -2378,9 +2657,10 @@ export default function ComposePage() {
               user={user}
               draftPost={draftPostForCanvas}
               onDraftUpdate={handleDraftUpdate}
+              serverReadiness={serverReadiness}
               forkedTexts={forkedTexts}
               onPlatformTextsChange={setForkedTexts}
-              onAccountsChange={setSelectedPlatforms}
+              onAccountsChange={handleAccountsChange}
               onUserTagsChange={handleUserTagsChange}
               // Compose page specific props
               mode="compose"
@@ -2422,7 +2702,12 @@ export default function ComposePage() {
               // Only while the box is blank: that is the moment someone who
               // came for AI-written posts is looking for the button that is
               // not here. Once they are typing, they know what this page is.
-              editorNotice={!content.trim() ? <AiDraftingHint workspaceId={workspaceId} /> : null}
+              editorNotice={
+                isLoadingPost ? <LoadingPostNotice />
+                  : loadedPostStatus === 'failed' ? <FailedPostNotice advice={loadedFailure} />
+                  : !content.trim() ? <AiDraftingHint workspaceId={workspaceId} />
+                  : null
+              }
               onUnschedule={handleUnschedule}
               isUnscheduling={isUnscheduling}
               chatResetKey={chatResetKey}

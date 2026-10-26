@@ -24,11 +24,11 @@ jest.mock('@/lib/firebase-admin', () => ({
   getAdminAuth: () => ({ getUser: async () => authUser }),
 }))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
-jest.mock('@/services/email-service', () => ({ EmailService: { sendSignupHeldNotification: jest.fn(async () => undefined) } }))
+jest.mock('@/lib/admin-notice', () => ({ sendAdminNotice: jest.fn(async () => undefined) }))
 
 import { checkNewSignup, isDisposableEmail, isSignupHeldError, SignupHeldError } from '@/lib/signup-gate'
 import { captureServer } from '@/lib/server-analytics'
-import { EmailService } from '@/services/email-service'
+import { sendAdminNotice } from '@/lib/admin-notice'
 
 const NOW = Date.parse('2026-10-15T12:00:00Z')
 const fresh = (email: string | null = 'ana@gmail.com') => {
@@ -60,10 +60,13 @@ describe('checkNewSignup', () => {
     fresh('bot@mailinator.com')
     expect(await checkNewSignup('u1', null, NOW)).toEqual({ held: true, reason: 'disposable_email' })
     expect(captureServer).toHaveBeenCalledWith('u1', 'signup_held', { reason: 'disposable_email', path: 'mcp' })
-    expect(EmailService.sendSignupHeldNotification).toHaveBeenCalledTimes(1)
+    expect(sendAdminNotice).toHaveBeenCalledTimes(1)
+    expect(sendAdminNotice).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'signup_held', lines: expect.arrayContaining([['Reason', 'disposable_email'], ['User ID', 'u1']]) })
+    )
     fresh('bot@mailinator.com')
     expect(await checkNewSignup('u1', null, NOW)).toEqual({ held: true, reason: 'disposable_email' })
-    expect(EmailService.sendSignupHeldNotification).toHaveBeenCalledTimes(1)
+    expect(sendAdminNotice).toHaveBeenCalledTimes(1)
   })
 
   it('holds the fourth new account from one IP in a day, not a retry of an earlier one', async () => {

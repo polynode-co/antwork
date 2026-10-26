@@ -50,7 +50,7 @@ interface ProfileForm {
 }
 
 const FIELD_LABEL =
-  'font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]'
+  'font-sans text-[12.5px] font-semibold text-ink-soft'
 const FIELD_HINT = 'font-sans text-[11.5px] leading-[17px] text-ink-muted'
 const FIELD_INPUT =
   'w-full px-[13px] py-[11px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[14px] text-ink placeholder:text-ink-faint outline-none focus:border-flame'
@@ -531,7 +531,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
                           {config.label}
                         </span>
                         {isActive && (
-                          <span className="font-mono text-[10px] font-semibold tracking-[0.1em] uppercase text-flame">
+                          <span className="font-sans text-[11.5px] font-semibold text-flame">
                             {t('language.current')}
                           </span>
                         )}
@@ -659,7 +659,7 @@ function Field({
         {locked && (
           <span className="inline-flex items-center gap-[5px] px-[7px] py-[3px] bg-band rounded-[3px]">
             <Lock className="w-[9px] h-[9px] text-[#8C857D]" />
-            <span className="font-mono text-[9px] font-semibold tracking-[0.08em] uppercase text-ink-muted">
+            <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
               {locked}
             </span>
           </span>

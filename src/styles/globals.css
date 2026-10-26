@@ -577,6 +577,47 @@ html {
   50% { transform: scale(1.3); opacity: 0.7; }
 }
 
+/* The landing's hero prompt box: a spark that laps the box edge with a short
+   tail, "B · Running light" in antwork.pen. A conic gradient on a ring just
+   outside the box, its start angle animated through a registered property;
+   a blurred copy is the halo. Hidden with reduced motion: a frozen spark in
+   one corner would read as a glitch. */
+@property --spark-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes prompt-spark {
+  to { --spark-angle: 360deg; }
+}
+
+.prompt-spark,
+.prompt-spark-halo {
+  display: none;
+  background: conic-gradient(
+    from var(--spark-angle),
+    transparent 0deg 280deg,
+    rgba(255, 109, 31, 0.12) 300deg,
+    rgba(255, 109, 31, 0.85) 350deg,
+    #ffd3b8 357deg,
+    transparent 360deg
+  );
+}
+
+.prompt-spark-halo {
+  filter: blur(14px);
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .prompt-spark,
+  .prompt-spark-halo {
+    display: block;
+    animation: prompt-spark 5.5s linear infinite;
+  }
+}
+
 /* AI chat text breathing opacity */
 @keyframes breathe-text {
   0%, 100% { opacity: 1; }

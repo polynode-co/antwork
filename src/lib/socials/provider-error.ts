@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { readConnectStateOwner } from './oauth-state'
 import { redirectWithConnectFailure } from '@/lib/social-connect-analytics'
 
 /**
@@ -66,6 +67,12 @@ export function readConnectState(state: string | null | undefined): {
   userId?: string
 } {
   if (!state) return {}
+  // Signed `payload.signature` states (every connect since the state was
+  // signed). The base64-JSON parse below cannot read them, so a Cancel on
+  // Instagram recorded nothing, left the attempt open for the sweep to call
+  // "abandoned", and sent the user to /home instead of Connections.
+  const signed = readConnectStateOwner(state)
+  if (signed) return signed
   try {
     const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8')) as {
       workspaceId?: unknown

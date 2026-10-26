@@ -8,14 +8,16 @@
  * creator's profile.
  */
 import {
+  isLossyTikTokVideoId,
   isTikTokPublishId,
   parseTikTokPublishStatus,
+  parseTikTokStatusJson,
   tiktokProfileUrl,
   tiktokVideoUrl,
 } from '@/lib/platforms/tiktok/post-url';
 import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor';
 import { getPublishedLink, getPublishedUrl } from '@/components/posts/shared/table-utils';
-import { shouldResolveTikTokVideo } from '@/lib/services/metrics-refresh-service';
+import { shouldResolveTikTokVideo, tiktokVideoIdNeedsResolving } from '@/lib/services/metrics-refresh-service';
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 
@@ -50,6 +52,15 @@ describe('TikTok ids and URLs', () => {
     expect(tiktokVideoUrl(undefined, '7600000000000000001')).toBeNull();
     expect(constructPlatformUrl('tiktok', PUBLISH_ID, account)).toBeUndefined();
     expect(constructPlatformUrl('tiktok', '76', account)).toBe('https://www.tiktok.com/@user1234567890123/video/76');
+  });
+
+  it('builds no link from a display name, which is not a username', () => {
+    // The connect has only `user.info.basic`, so the handle is `display_name`.
+    expect(tiktokVideoUrl('@Kênh Mẫu Thử', '7622222222222222123')).toBeNull()
+    expect(tiktokProfileUrl('@Kênh Mẫu Thử')).toBeNull()
+    expect(tiktokVideoUrl('@sample.creator_1', '7622222222222222123')).toBe(
+      'https://www.tiktok.com/@sample.creator_1/video/7622222222222222123'
+    )
   });
 
   it('builds the profile URL from the handle', () => {
@@ -114,6 +125,48 @@ describe('fetchTikTokPublishStatus', () => {
     expect(calls.map((c) => c.auth)).toEqual(['Bearer tok', 'Bearer fresh-token']);
     expect(JSON.parse(calls[0].body)).toEqual({ publish_id: PUBLISH_ID });
   });
+
+  it('keeps every digit of a 19-digit video id sent as a bare JSON number', async () => {
+    // TikTok sends `list<int64>` as numbers. `response.json()` rounded
+    // 7611111111111111xxx to 7611111111111111000 (prd, 2026-10-22).
+    global.fetch = jest.fn(async () =>
+      new Response(
+        '{"data":{"status":"PUBLISH_COMPLETE","publicaly_available_post_id":[7611111111111111123]},"error":{"code":"ok"}}',
+        { status: 200 }
+      )
+    ) as typeof fetch;
+
+    const result = await fetchTikTokPublishStatus(account, PUBLISH_ID);
+    expect(result.videoId).toBe('7611111111111111123');
+  });
+});
+
+describe('parseTikTokStatusJson', () => {
+  it('quotes long integers wherever they sit, and leaves the rest of the body alone', () => {
+    const body = parseTikTokStatusJson(
+      '{"data":{"status":"PUBLISH_COMPLETE","uploaded_bytes":1048576,"publicaly_available_post_id":[ 7622222222222222123 , 7622222222222222999]},"error":{"code":"ok","message":""}}'
+    ) as { data: { uploaded_bytes: number; publicaly_available_post_id: string[] } };
+    expect(body.data.publicaly_available_post_id).toEqual(['7622222222222222123', '7622222222222222999'])
+    expect(body.data.uploaded_bytes).toBe(1048576)
+  });
+
+  it('does not touch digits inside strings', () => {
+    const body = parseTikTokStatusJson('{"data":{"fail_reason":"code 7622222222222222123"}}') as { data: { fail_reason: string } };
+    expect(body.data.fail_reason).toBe('code 7622222222222222123')
+  });
+});
+
+describe('isLossyTikTokVideoId', () => {
+  it('flags the ids a double printed back, as stored on 2026-10-22', () => {
+    expect(isLossyTikTokVideoId('7611111111111111000')).toBe(true)
+    expect(isLossyTikTokVideoId('7622222222222222000')).toBe(true)
+  });
+
+  it('passes a real 19-digit id, a short id and a publish id', () => {
+    expect(isLossyTikTokVideoId('7611111111111111123')).toBe(false)
+    expect(isLossyTikTokVideoId('42')).toBe(false)
+    expect(isLossyTikTokVideoId(PUBLISH_ID)).toBe(false)
+  });
 });
 
 describe('display: getPublishedLink', () => {
@@ -151,5 +204,18 @@ describe('metrics refresh: shouldResolveTikTokVideo', () => {
     for (const level of ['FOLLOWER_OF_CREATOR', 'MUTUAL_FOLLOW_FRIENDS', 'SELF_ONLY']) {
       expect(shouldResolveTikTokVideo(post({}, level))).toBe(false);
     }
+  });
+});
+
+describe('metrics refresh: tiktokVideoIdNeedsResolving', () => {
+  it('resolves a publish id, and a rounded id that still has its publish id', () => {
+    expect(tiktokVideoIdNeedsResolving(PUBLISH_ID, {})).toBe(true)
+    expect(tiktokVideoIdNeedsResolving('7611111111111111000', { publishId: PUBLISH_ID })).toBe(true)
+  });
+
+  it('leaves an exact id alone, and a rounded one it cannot ask about again', () => {
+    expect(tiktokVideoIdNeedsResolving('7611111111111111123', { publishId: PUBLISH_ID })).toBe(false)
+    expect(tiktokVideoIdNeedsResolving('7611111111111111000', { publishId: PUBLISH_ID, videoIdExact: true })).toBe(false)
+    expect(tiktokVideoIdNeedsResolving('7611111111111111000', {})).toBe(false)
   });
 });

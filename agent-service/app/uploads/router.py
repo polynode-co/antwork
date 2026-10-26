@@ -40,7 +40,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from starlette.requests import ClientDisconnect
 
-from app.firestore.posts import register_media_record
+from app.mcp import nextjs_client
 from app.mcp.rate_limit import upload_limiter
 from app.storage.firebase_storage import (
     MIN_MEDIA_BYTES,
@@ -291,14 +291,19 @@ async def _register_and_attach(
 
     duration_seconds = await _measure_video_duration(url, content_type)
     try:
-        media_id, media_type = await asyncio.to_thread(
-            register_media_record,
-            ticket.wid,
-            url,
-            mime_type=content_type,
-            url_hint=None,
-            duration_seconds=duration_seconds,
+        # The library record is the app's (`registerMedia`), as for every
+        # other way a file enters the library; this endpoint moved the bytes.
+        registered = await asyncio.to_thread(
+            lambda: nextjs_client.register_media(
+                ticket.wid,
+                actor_id=ticket.uid,
+                url=url,
+                mime_type=content_type,
+                duration_seconds=duration_seconds,
+                size=size,
+            )
         )
+        media_id, media_type = registered["mediaId"], registered["type"]
     except Exception:
         logger.exception("[uploads] registering the media item failed")
         return _refuse(500, "register_failed", "The file was stored but could not be added to the library. Try again.")

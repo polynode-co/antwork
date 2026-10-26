@@ -7,9 +7,7 @@ import { PlanCards, PlanFinePrint } from '@/components/pricing/plan-cards';
 import { PLAN_COPY_VARS as PRICING_VARS } from '@/lib/billing/plan-copy-vars';
 import { POST_PLATFORMS } from '@/components/landing/ai-native/posts-to-grid';
 import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install';
-import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { ProCheckoutStarter } from '@/components/billing/pro-checkout-starter';
-import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { Faq as HouseFaq } from '@/components/marketing/page-sections';
 
 const FAQ_KEYS = ['q1', 'q2', 'q9', 'q10', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
@@ -66,7 +64,7 @@ export default function PricingPage() {
 
   return (
     <div className="bg-paper text-ink min-h-screen">
-      <LandingHeader />
+      {/* The header comes from layout.tsx: it is a server component and this page is not. */}
       <ProCheckoutStarter />
 
       <main>
@@ -138,7 +136,8 @@ export default function PricingPage() {
 
       </main>
 
-      <LandingFooter cta={{ title: t('closing.headline'), description: t('closing.sub', PRICING_VARS) }} />
+      {/* The footer, with this page's closing line, comes from layout.tsx:
+          it is a server component and this page is not. */}
     </div>
   );
 }

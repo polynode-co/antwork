@@ -180,3 +180,31 @@ export const REACH_FIELD = 'impressions' satisfies CumulativeMetricField;
 
 /** Fields that add up to "engagement". Excludes saves, clicks, bookmarks, reach. */
 export const ENGAGEMENT_FIELDS = ['likes', 'comments', 'shares'] as const satisfies readonly CumulativeMetricField[];
+
+/**
+ * Counters of one kind of action, which mean the same thing on every platform
+ * that reports them, so a cross-platform total of each is a real quantity.
+ *
+ * Unlike the reach family, a link click on LinkedIn and one on X are the same
+ * act. Each still sums over `measured` cells only, and a total is null when no
+ * platform in view measured the field.
+ */
+export const ACTION_FIELDS = [
+  'saves',
+  'linkClicks',
+  'profileVisits',
+  'follows',
+] as const satisfies readonly CumulativeMetricField[];
+
+/**
+ * Average watch time per view, in seconds, or null.
+ *
+ * Only over a `views` denominator: total watch time divided by impressions is
+ * not a watch time, because an impression is not a play. Both cells must be
+ * measured; a carried-forward value on either side would mix two reads.
+ */
+export function averageWatchSeconds(watch: MetricCell | undefined, views: MetricCell | undefined): number | null {
+  if (!watch || !views || !isSummable(watch) || !isSummable(views)) return null;
+  if (views.basis !== 'views' || views.value === 0) return null;
+  return Math.round((watch.value / views.value) * 10) / 10;
+}

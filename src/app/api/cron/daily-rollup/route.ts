@@ -7,6 +7,9 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { CUMULATIVE_METRIC_FIELDS } from '@/lib/platforms/common/metrics-fetch';
+import { takeFollowerSnapshots, type FollowerSnapshotRun } from '@/lib/metrics/follower-snapshots';
+import { dailyDelta, OPTIONAL_METRIC_FIELDS } from '@/lib/metrics/daily-delta';
+import { computeAndStoreBenchmark, type BenchmarkRun } from '@/lib/best-times/server';
 
 /**
  * The single home for per-post engagement snapshots.
@@ -22,6 +25,7 @@ import { CUMULATIVE_METRIC_FIELDS } from '@/lib/platforms/common/metrics-fetch';
  * is what turns them into per-day deltas.
  */
 const SNAPSHOTS = 'post_metric_snapshots';
+
 
 export const dynamic = 'force-dynamic';
 
@@ -138,7 +142,17 @@ export async function GET(request: NextRequest) {
       no_snapshots: Boolean(result.message),
     });
 
-    return NextResponse.json({ success: true, ...result });
+    // Account follower counts ride on this once-a-day job rather than a
+    // scheduler of their own. Only on the scheduled run: a `?date=` backfill
+    // cannot read yesterday's follower count, the platforms only answer for now.
+    let followers: FollowerSnapshotRun | { error: string } | undefined;
+    if (!dateParam) followers = await runFollowerSnapshots();
+
+    // The pooled best-time benchmark rides here too, once a night.
+    let bestTimes: BenchmarkRun | { error: string } | undefined;
+    if (!dateParam) bestTimes = await runBestTimeBenchmark();
+
+    return NextResponse.json({ success: true, ...result, followers, bestTimes });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.daily_rollup', {
       body: {
@@ -146,6 +160,30 @@ export async function GET(request: NextRequest) {
         details: error instanceof Error ? error.message : 'Unknown error',
       },
     });
+  }
+}
+
+/**
+ * Never fails the rollup it rides on. A run that could not even list the
+ * accounts is our code or our database, so it is an `$exception`, with a
+ * constant fingerprint; a platform refusing one account is in the snapshot.
+ */
+async function runFollowerSnapshots(): Promise<FollowerSnapshotRun | { error: string }> {
+  try {
+    return await takeFollowerSnapshots();
+  } catch (error) {
+    await reportServerError(error, 'cron.follower_snapshots.failed', {});
+    return { error: 'follower snapshots failed' };
+  }
+}
+
+/** Same contract as the follower snapshots: never fails the rollup. */
+async function runBestTimeBenchmark(): Promise<BenchmarkRun | { error: string }> {
+  try {
+    return await computeAndStoreBenchmark();
+  } catch (error) {
+    await reportServerError(error, 'cron.best_time_benchmark.failed', {});
+    return { error: 'best-time benchmark failed' };
   }
 }
 
@@ -238,8 +276,8 @@ async function runRollupForDate(targetDate: string): Promise<{
     const platform = data.platform as string | undefined;
     if (!workspaceId || !postId || !platform) continue;
     // Backfilled rows for a platform the post no longer publishes to — kept as
-    // history, never counted. The web engagement series already skips them
-    // (`engagement-series.ts`); the rollup did not, so a post moved from
+    // history, never counted. The web analytics series already skips them
+    // (`account-series.ts`); the rollup did not, so a post moved from
     // TikTok to LinkedIn kept adding TikTok numbers to the workspace's days.
     if (data.isBoundPlatform === false) continue;
 
@@ -380,7 +418,9 @@ async function runRollupForDate(targetDate: string): Promise<{
 
       for (const [platform, todayMetricsRaw] of Object.entries(row.platforms)) {
         const todayMetrics: PostMetrics = todayMetricsRaw as PostMetrics;
-        const yesterdayMetrics = prevPlatforms[platform] || ({} as PostMetrics);
+        // Undefined only for a genuinely new post (baseline `{}`), whose whole
+        // value is its first day.
+        const baselineRow = prevPlatforms[platform] as PostMetrics | undefined;
 
         /**
          * Counters that changed meaning between the two snapshots.
@@ -396,21 +436,9 @@ async function runRollupForDate(targetDate: string): Promise<{
         const rebasedHere = new Set<string>(
           (row.rebased as Record<string, string[]> | null | undefined)?.[platform] ?? [],
         );
-        const diff = (field: keyof PostMetrics): number =>
-          rebasedHere.has(field)
-            ? 0
-            : Math.max(0, ((todayMetrics[field] ?? 0) as number) - ((yesterdayMetrics[field] ?? 0) as number));
-
-        const delta: PostMetrics = {
-          likes: diff('likes'),
-          comments: diff('comments'),
-          shares: diff('shares'),
-          impressions: diff('impressions'),
-        };
-        if (todayMetrics.saves != null) delta.saves = diff('saves');
-        if (todayMetrics.clicks != null) delta.clicks = diff('clicks');
-        if (todayMetrics.reach != null) delta.reach = diff('reach');
-        if (todayMetrics.bookmarks != null) delta.bookmarks = diff('bookmarks');
+        // `dailyDelta` also zeroes an optional field the baseline never had
+        // (link clicks on a post published before they were collected).
+        const delta = dailyDelta(todayMetrics, baselineRow, rebasedHere);
 
         // What this platform's reach number counts today. `impressions` is the
         // default only because that is what a fetcher reporting no basis means.
@@ -432,10 +460,10 @@ async function runRollupForDate(targetDate: string): Promise<{
         bucket.comments = (bucket.comments ?? 0) + (delta.comments ?? 0);
         bucket.shares = (bucket.shares ?? 0) + (delta.shares ?? 0);
         bucket.impressions = (bucket.impressions ?? 0) + (delta.impressions ?? 0);
-        if (delta.saves != null) bucket.saves = (bucket.saves ?? 0) + delta.saves;
-        if (delta.clicks != null) bucket.clicks = (bucket.clicks ?? 0) + delta.clicks;
-        if (delta.reach != null) bucket.reach = (bucket.reach ?? 0) + delta.reach;
-        if (delta.bookmarks != null) bucket.bookmarks = (bucket.bookmarks ?? 0) + delta.bookmarks;
+        for (const field of OPTIONAL_METRIC_FIELDS) {
+          const d = delta[field];
+          if (d != null) bucket[field] = (bucket[field] ?? 0) + d;
+        }
         platformTotals[platform] = bucket;
 
         totals.likes = (totals.likes ?? 0) + (delta.likes ?? 0);

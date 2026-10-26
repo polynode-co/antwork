@@ -1,11 +1,10 @@
 import type { ScheduledPost } from '@/types/database'
-import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
 import { reachBasisFor } from '@/lib/metrics/capabilities'
 import { supportsRate } from '@/lib/metrics/metric-model'
-import { TIME_BANDS } from '@/lib/metrics/analytics-summary'
 
 /**
- * Pulse and "What's working" for the workspace Home.
+ * Pulse for the workspace Home. ("What's working" was a second pattern
+ * engine here; Home now uses the analytics findings, see `workspaceFindings`.)
  *
  * Deterministic and computed from the posts the app already holds: each
  * published post carries its own latest metrics. No model writes any of this,
@@ -122,110 +121,6 @@ export function buildPulse(perf: PostPerf[], windowDays: number, now = Date.now(
     medianRate: median(cur.map(p => p.rate).filter((r): r is number => r !== null)),
     busiestWeekday: maxCount > 0 && cur.length >= 3 ? weekdayCounts.indexOf(maxCount) : null,
   }
-}
-
-/* -------------------------------------------------------------------------- */
-/* What's working                                                              */
-/* -------------------------------------------------------------------------- */
-
-/** Posts per side before a comparison is allowed to speak. */
-export const MIN_SIDE = 5
-/** Smallest lift worth telling anyone about. */
-export const MIN_LIFT = 1.3
-/** Rated posts needed before the section stops saying "learning". */
-export const MIN_RATED = 10
-/** How far back the patterns look, independent of the Pulse window. */
-export const PATTERN_DAYS = 90
-
-export type PatternKind =
-  | 'timeBand'
-  | 'weekday'
-  | 'video'
-  | 'image'
-  | 'textOnly'
-  | 'short'
-  | 'long'
-  | 'number'
-  | 'question'
-  | 'noLink'
-  | 'link'
-
-export interface Pattern {
-  kind: PatternKind
-  /** How many times better the trait's median rate is than the rest's. */
-  lift: number
-  /** Posts with the trait / without it. */
-  n: number
-  rest: number
-  /** For timeBand: the band's start hour. For weekday: 0 = Sunday. */
-  value?: number
-}
-
-export type Working =
-  | { state: 'learning'; rated: number; needed: number }
-  | { state: 'none'; rated: number }
-  | { state: 'patterns'; rated: number; patterns: Pattern[] }
-
-const mediaKind = (post: ScheduledPost): 'video' | 'image' | 'none' => {
-  const urls = post.content?.mediaUrls ?? []
-  if (urls.length === 0) return 'none'
-  const kinds = urls.map(u => detectMediaTypeFromPath(decodeURIComponent(u.split('?')[0])))
-  return kinds.includes('video') ? 'video' : 'image'
-}
-
-const SHORT_CHARS = 280
-
-/**
- * Each candidate splits the rated posts into "has the trait" and "the rest"
- * and compares their median engagement rates. Medians, so one viral post
- * cannot manufacture a pattern; a floor on both sides, so a pattern means
- * several posts agreeing. Opposite traits (short/long, link/noLink) are both
- * tried, and only the stronger direction survives.
- */
-export function findPatterns(perf: PostPerf[], now = Date.now()): Working {
-  const since = now - PATTERN_DAYS * DAY
-  const rated = perf.filter(p => p.rate !== null && p.at.getTime() >= since)
-  if (rated.length < MIN_RATED) return { state: 'learning', rated: rated.length, needed: MIN_RATED - rated.length }
-
-  const candidates: Array<{ kind: PatternKind; test: (p: PostPerf) => boolean; value?: number }> = []
-  for (const band of TIME_BANDS) {
-    candidates.push({ kind: 'timeBand', value: band.startHour, test: p => p.at.getHours() >= band.startHour && p.at.getHours() < band.endHour })
-  }
-  for (let d = 0; d < 7; d++) candidates.push({ kind: 'weekday', value: d, test: p => p.at.getDay() === d })
-  candidates.push(
-    { kind: 'video', test: p => mediaKind(p.post) === 'video' },
-    { kind: 'image', test: p => mediaKind(p.post) === 'image' },
-    { kind: 'textOnly', test: p => mediaKind(p.post) === 'none' },
-    { kind: 'short', test: p => (p.post.content?.text ?? '').length <= SHORT_CHARS },
-    { kind: 'long', test: p => (p.post.content?.text ?? '').length > SHORT_CHARS },
-    { kind: 'number', test: p => /\d{2,}|\d+%/.test(p.post.content?.text ?? '') },
-    { kind: 'question', test: p => /\?\s*(\n|$)/.test(p.post.content?.text ?? '') },
-    { kind: 'link', test: p => /https?:\/\/|\b[a-z0-9-]+\.(io|com|co|dev|app)\b/i.test(p.post.content?.text ?? '') },
-    { kind: 'noLink', test: p => !/https?:\/\/|\b[a-z0-9-]+\.(io|com|co|dev|app)\b/i.test(p.post.content?.text ?? '') },
-  )
-
-  const found: Pattern[] = []
-  for (const c of candidates) {
-    const yes = rated.filter(c.test)
-    const no = rated.filter(p => !c.test(p))
-    if (yes.length < MIN_SIDE || no.length < MIN_SIDE) continue
-    const a = median(yes.map(p => p.rate as number))
-    const b = median(no.map(p => p.rate as number))
-    if (a === null || b === null || b <= 0) continue
-    const lift = a / b
-    if (lift >= MIN_LIFT) found.push({ kind: c.kind, lift, n: yes.length, rest: no.length, value: c.value })
-  }
-
-  // One finding per family, the strongest: two time bands, or "short" and
-  // "text only", saying overlapping things is noise.
-  const family = (k: PatternKind) =>
-    k === 'timeBand' ? 'time' : k === 'weekday' ? 'day' : k === 'video' || k === 'image' || k === 'textOnly' ? 'media' : k === 'short' || k === 'long' ? 'length' : k === 'link' || k === 'noLink' ? 'link' : k
-  const best = new Map<string, Pattern>()
-  for (const p of found.sort((x, y) => y.lift - x.lift)) {
-    if (!best.has(family(p.kind))) best.set(family(p.kind), p)
-  }
-  const patterns = [...best.values()].slice(0, 3)
-  return patterns.length ? { state: 'patterns', rated: rated.length, patterns } : { state: 'none', rated: rated.length }
 }
 
 function median(values: number[]): number | null {

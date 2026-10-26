@@ -2,14 +2,17 @@ import React from 'react'
 import type { Metadata } from 'next'
 import { generatePageMetadata, faqStructuredData, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
-import { getPlatformFacts, type AutomationClientLink } from '@/lib/automation-pages'
+import { getPlatformFacts, standaloneSourcesForPlatform, type AutomationClientLink } from '@/lib/automation-pages'
 import type { ToolLink } from '@/lib/cross-links'
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
-import { SocialPageTemplate } from './social-page-template'
+import { DAILY_POST_CAPS } from '@/lib/posts/daily-cap-limits'
+import { CAPTION_LIMITS, PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import rules from '@/lib/platforms/common/platform-rules.json'
+import { comparePostExistsInLocale, getComparePostBySlug } from '@/lib/compare'
+import { SocialPageTemplate, type McpCompareLink } from './social-page-template'
 import { SocialsHubPage, type HubAgent } from './socials-hub-page'
-import { HUB } from './socials-hub-content'
-import { getPlatformConfig } from './platform-data'
+import { HUB, HUB_PLATFORMS } from './socials-hub-content'
 import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
 
 /**
@@ -19,24 +22,51 @@ import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
  * The numbers come from where they are enforced, never from the copy:
  * character and media limits from platform-rules.json (via getPlatformFacts),
  * including the per-type ones the LinkedIn formats band quotes,
- * the Free/Pro figures from `PLAN_COPY_VARS`, the window from the scheduler.
+ * the Free/Pro figures from `PLAN_COPY_VARS`, the window from the scheduler,
+ * the per-account daily caps ({capFree}, {capPaid}) from the publish guard.
+ * {caption} is Telegram's caption limit (the text limit elsewhere) and
+ * {urlLength} what one link costs where a link has a flat cost (X, Mastodon).
  */
 function socialVars(slug: SocialSlug, locale: string) {
-  const facts = getPlatformFacts(slug as never, locale === 'es' ? 'es' : 'en')
+  const facts = getPlatformFacts(slug, locale === 'es' ? 'es' : 'en')
   const num = (n: number) => n.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US')
   const media = (type: string) => facts.media.find((row) => row.type === type)
+  const urlLength =
+    (rules.graphemeUrlLength as Record<string, number>)[slug] ??
+    (rules.textCounting as Record<string, { transformedUrlLength?: number }>)[slug]?.transformedUrlLength
   return {
     facts,
     vars: {
       chars: num(facts.textLimit),
+      caption: num(CAPTION_LIMITS[slug] ?? PLATFORM_TEXT_LIMITS[slug]),
       items: facts.maxTotalItems,
       images: media('image')?.maxItems ?? '',
+      imageSize: media('image')?.maxSize ?? '',
+      videoSize: media('video')?.maxSize ?? '',
+      videoCeiling: media('video')?.ceiling ?? '',
+      urlLength: urlLength ?? '',
       pdfSize: media('document')?.maxSize ?? '',
       ...PLAN_COPY_VARS,
       days: MAX_SCHEDULE_DAYS,
-      platform: getPlatformConfig(slug)?.name ?? slug,
+      capFree: DAILY_POST_CAPS.free[slug],
+      capPaid: DAILY_POST_CAPS.paid[slug],
+      platform: HUB_PLATFORMS.find((p) => p.slug === slug)?.name ?? facts.displayName,
     },
   }
+}
+
+/**
+ * The roundup of this platform's MCP servers, when one is published in this
+ * locale (`content/compare/<locale>/<platform>-mcp-servers.mdx`). Its own
+ * title and description, so the card says what the page actually covers.
+ */
+function mcpCompareFor(slug: SocialSlug, locale: string): McpCompareLink | undefined {
+  const compareSlug = `${slug}-mcp-servers`
+  const loc = locale === 'es' ? 'es' : 'en'
+  if (!comparePostExistsInLocale(compareSlug, loc)) return undefined
+  const post = getComparePostBySlug(compareSlug, loc)
+  if (!post.published) return undefined
+  return { href: `/compare/${compareSlug}`, title: post.shortTitle ?? post.title, description: post.description }
 }
 
 const isDev =
@@ -75,12 +105,16 @@ export function SocialRoutePage({
     <>
       <SocialPageTemplate
         locale={locale}
+        slug={slug}
         platformName={name}
         content={c}
         vars={vars}
         facts={facts}
-        automations={automations}
+        // The MCP clients from the matrix, then the sources with a page of
+        // their own (Zapier, Telegram, WhatsApp) that can post here.
+        automations={[...automations, ...standaloneSourcesForPlatform(slug)]}
         tools={tools}
+        mcpCompare={mcpCompareFor(slug, locale)}
       />
       <StructuredData
         data={[
@@ -101,9 +135,16 @@ export function SocialRoutePage({
   )
 }
 
-/** The `/socials` hub: its numbers are the billing and scheduling ones only. */
+/**
+ * The `/socials` hub: its numbers are the billing and scheduling ones, and
+ * {networks}, how many platforms Antwork publishes to (the rules file's).
+ */
 function hubVars() {
-  return { ...PLAN_COPY_VARS, days: MAX_SCHEDULE_DAYS }
+  return {
+    ...PLAN_COPY_VARS,
+    days: MAX_SCHEDULE_DAYS,
+    networks: Object.keys(PLATFORM_TEXT_LIMITS).length,
+  }
 }
 
 export function socialsHubMetadata(locale: string): Metadata {

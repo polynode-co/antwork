@@ -1,4 +1,5 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
+import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { refreshLinkedInToken } from './token';
 import { sleep } from '@/lib/utils';
 
@@ -39,7 +40,7 @@ export async function fetchHistoricalPosts(
     const res = await fetch(url, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
-        'LinkedIn-Version': '202601',
+        'LinkedIn-Version': LINKEDIN_API_VERSION,
         'X-Restli-Protocol-Version': '2.0.0',
         'X-RestLi-Method': 'FINDER',
       },

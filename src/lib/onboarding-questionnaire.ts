@@ -11,6 +11,9 @@
  * questionnaire was answered.
  */
 
+import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
+import { getPlatformLogo } from '@/lib/platform-utils'
+
 /** Where the user heard about Antwork. One answer. */
 export const FOUND_VIA = [
   'google',
@@ -28,20 +31,19 @@ export const FOUND_VIA = [
 ] as const
 export type FoundVia = (typeof FOUND_VIA)[number]
 
-/** AI tools in use. Several. `none` is exclusive in the form. */
+/**
+ * AI tools in use. Several. Seven tools and "other". There is no "None
+ * yet"; "other" takes it.
+ */
 export const AI_TOOLS = [
   'claude',
-  // Added 2026-10-13. Claude Code users connect through the claude.ai
-  // connector, so analytics counted them as Claude.
-  // Without the option nobody could say so here either.
-  'claude_code',
   'chatgpt',
-  'codex',
   'gemini',
+  'claude_code',
+  'codex',
   'cursor',
-  'copilot',
+  'grok',
   'other',
-  'none',
 ] as const
 export type AiTool = (typeof AI_TOOLS)[number]
 
@@ -49,16 +51,18 @@ export type AiTool = (typeof AI_TOOLS)[number]
  * The install steps an AI-tools answer points at, so Connections can open them
  * straight away. Without it a ChatGPT user on 2026-10-10 skipped the ChatGPT
  * tile, copied the generic setup prompt (which ChatGPT cannot act on) and left
- * for the troubleshooting page. Unmapped answers (`other`, `none`) open nothing.
+ * for the troubleshooting page. `other` opens nothing.
  */
-export const AI_TOOL_CLIENT: Partial<Record<AiTool, string>> = {
+export const AI_TOOL_CLIENT: Partial<Record<AiTool, McpClientId>> = {
   claude: 'claude-desktop',
   claude_code: 'claude-code',
   chatgpt: 'chatgpt',
   codex: 'codex',
   cursor: 'cursor',
-  copilot: 'vscode',
-  gemini: 'gemini-cli',
+  // The Gemini app, not the CLI: Google moved personal-account CLI users to
+  // Antigravity.
+  gemini: 'gemini-app',
+  grok: 'grok',
 }
 
 /** Session-scoped handoff from the questionnaire to Connections' install panel.
@@ -66,25 +70,34 @@ export const AI_TOOL_CLIENT: Partial<Record<AiTool, string>> = {
 export const ONBOARDING_AI_CLIENT_KEY = 'antwork:onboarding-ai-client'
 
 /**
- * Social networks the user is active on. Several.
+ * Social networks the user is active on. Several. Seven and "other". The
+ * "other" text is also where demand for platforms we do not publish to yet
+ * shows up.
  *
- * Deliberately wider than what Antwork can publish to: `bluesky` and `reddit`
- * are here so demand for a platform we do not support yet shows up somewhere.
  */
 export const ACTIVE_SOCIALS = [
+  'instagram',
+  'facebook',
+  'youtube',
+  'tiktok',
   'linkedin',
   'x',
-  'instagram',
-  'threads',
-  'facebook',
-  'tiktok',
-  'youtube',
   'pinterest',
-  'bluesky',
-  'reddit',
   'other',
 ] as const
 export type ActiveSocial = (typeof ACTIVE_SOCIALS)[number]
+
+/**
+ * The real mark shown on each option. `other` has none. AI tools take the logo
+ * of the client they open and socials the app's platform logo, so the
+ * questionnaire shows the same files as the rest of the product.
+ */
+export const OPTION_LOGOS: Partial<Record<AiTool | ActiveSocial, string>> = {
+  ...Object.fromEntries(
+    Object.entries(AI_TOOL_CLIENT).map(([tool, client]) => [tool, MCP_CLIENTS.find((c) => c.id === client)?.logo])
+  ),
+  ...Object.fromEntries(ACTIVE_SOCIALS.map((social) => [social, getPlatformLogo(social) ?? undefined])),
+}
 
 export interface QuestionnaireAnswers {
   foundVia: FoundVia
@@ -132,8 +145,6 @@ export function parsePartialQuestionnaireAnswers(input: unknown): Partial<Questi
   const aiTools = list(raw.aiTools, AI_TOOLS)
   const activeSocials = list(raw.activeSocials, ACTIVE_SOCIALS)
   if (aiTools === null || activeSocials === null) return null
-  // "None" next to a tool is a contradiction, not an answer.
-  if (aiTools?.includes('none') && aiTools.length > 1) return null
   if (aiTools) out.aiTools = aiTools
   if (activeSocials) out.activeSocials = activeSocials
 

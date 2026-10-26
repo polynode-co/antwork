@@ -10,6 +10,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { refreshTokenDeadline } from '@/lib/socials/refresh-token-ceiling';
 import { deadConnectionFacts, shouldWarnAboutDeadConnection } from '@/lib/socials/reconnect-warning';
 import { EVENTS } from '@/lib/events';
+import { isInstagramCheckpoint } from '@/lib/platforms/common/error-parser';
 
 export const dynamic = 'force-dynamic';
 
@@ -149,6 +150,7 @@ const REFRESHABLE_PLATFORMS = [
   'threads',
   'tiktok',
   'pinterest',
+  'bluesky',
 ];
 
 /**
@@ -401,6 +403,10 @@ export async function GET() {
               // One event per account per run while the warning is live; a PostHog
               // workflow does the deduping and the sending, which is where lifecycle
               // email already lives here.
+              // Not dead: Instagram wants its owner to clear a notice, and the
+              // refresh service left the account publishable. The email says
+              // that instead of "has expired, reconnect".
+              const checkpoint = account.platform === 'instagram' && isInstagramCheckpoint(refreshResult.error || '');
               if (warn) await captureServer(account.ownerId, EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRING, {
                 platform: account.platform,
                 account_id: account.id,
@@ -409,6 +415,7 @@ export async function GET() {
                 // The platform refused the refresh, so the connection is dead
                 // now whatever `expiresAt` says. See `deadConnectionFacts`.
                 ...deadConnectionFacts(daysLeft, healthResult.tokenHealthStatus, true),
+                instagram_checkpoint: checkpoint,
                 // Whether a refresh was even possible. False means reconnecting is the
                 // only remedy — Instagram past its 60 days is the canonical case.
                 //

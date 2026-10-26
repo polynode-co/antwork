@@ -30,7 +30,7 @@ beforeEach(() => {
 })
 
 describe('DAILY_POST_CAPS', () => {
-  const PLATFORMS = ['x', 'threads', 'instagram', 'linkedin', 'facebook', 'tiktok', 'pinterest', 'youtube'] as const
+  const PLATFORMS = ['x', 'threads', 'instagram', 'linkedin', 'facebook', 'tiktok', 'pinterest', 'youtube', 'bluesky', 'discord', 'mastodon', 'telegram'] as const
 
   it('caps every platform on both tiers', () => {
     for (const tier of ['free', 'paid'] as const) {

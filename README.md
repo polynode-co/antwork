@@ -394,7 +394,7 @@ This includes:
 
 1. **Sign up** at antwork.io with email or Google
 2. **Connect accounts** on the Connections page (LinkedIn, X, Instagram, Facebook, Threads, TikTok, YouTube, Pinterest). The first two are free
-3. **Add Antwork to your AI**: the MCP URL `https://api.antwork.io/mcp` in Claude, ChatGPT, Cursor, VS Code or Claude Code (setup per client at `/docs/mcp`)
+3. **Add Antwork to your AI**: the MCP URL `https://api.antwork.io/mcp` in Claude, Cursor, VS Code or Claude Code (setup per client at `/docs/mcp`). ChatGPT needs no URL: open [Antwork in the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80) and click Connect
 4. **Ask your AI** for a post. It drafts with `get_post_context` → `create_post`, then `schedule_post` / `publish_post` once you approve. Every result links back into the composer and calendar
 
 ### Connecting LinkedIn

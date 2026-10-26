@@ -1,25 +1,31 @@
 import {
   collection,
   doc,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  deleteField,
   getDoc as firestoreGetDoc,
   getDocs,
   query,
   where,
   orderBy,
   Timestamp,
-  increment,
   setDoc as firestoreSetDoc
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { apiResponseError } from '@/lib/client-failure';
 import {
   Workspace,
   ScheduledPost,
   UserHierarchy
 } from '@/types/database';
+
+/** What `updateWorkspace` sends; the server's `editWorkspace` takes the same fields. */
+export interface WorkspaceEdit {
+  name?: string;
+  website?: string;
+  logoUrl?: string;
+  timezone?: string;
+  preferredTimes?: string[];
+  tagOutboundLinks?: boolean;
+}
 
 // Helper to parse Firestore dates (handles various formats including serialized timestamps from Cloud Run)
 function parseFirestoreDate(date: unknown): Date | undefined {
@@ -45,29 +51,6 @@ function parseFirestoreDate(date: unknown): Date | undefined {
     if (!isNaN(parsed.getTime())) return parsed;
   }
   return undefined;
-}
-
-// Helper function to remove undefined values from objects (recursively)
-function removeUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
-  const result: Partial<T> = {};
-  for (const key in obj) {
-    const value = obj[key as keyof T];
-    if (value !== undefined) {
-      // If the value is a plain object (not an array, Date, or Timestamp), recursively clean it
-      if (
-        typeof value === 'object' && 
-        value !== null && 
-        !Array.isArray(value) &&
-        value.constructor?.name !== 'Date' &&
-        value.constructor?.name !== 'Timestamp'
-      ) {
-        result[key as keyof T] = removeUndefined(value as Record<string, unknown>) as unknown as T[keyof T];
-      } else {
-        result[key as keyof T] = value as T[keyof T];
-      }
-    }
-  }
-  return result;
 }
 
 export class DatabaseService {
@@ -143,8 +126,8 @@ export class DatabaseService {
   //
   // `createScheduledPost` used to live here. It wrote `status: 'scheduled'`
   // straight from the browser, which both bypassed the plan quota and skipped
-  // minting a Cloud Task. It had no callers, and the tightened /posts rules now
-  // reject a client-side create in any status but draft.
+  // minting a Cloud Task. It had no callers, and the /posts rules now reject
+  // every client-side write.
 
   static async getScheduledPostsByWorkspace(workspaceId: string): Promise<ScheduledPost[]> {
     console.log('[DatabaseService] Fetching posts for workspaceId:', workspaceId);
@@ -184,43 +167,37 @@ export class DatabaseService {
 
   // Update operations
   //
-  // `undefined` values in `data` are dropped rather than sent to Firestore:
-  // updateDoc() throws "Unsupported field value: undefined" if any field is
-  // undefined, which used to surface as a generic save failure for e.g. a
-  // brand-new workspace with no logoUrl yet. Pass `deleteFields` to actually
-  // clear a field (e.g. removing the logo) via Firestore's deleteField().
-  static async updateWorkspace(
-    workspaceId: string,
-    data: Partial<Workspace>,
-    deleteFields: (keyof Workspace)[] = []
-  ): Promise<void> {
-    const docRef = doc(db, 'workspaces', workspaceId);
-    const updateData: Record<string, unknown> = {
-      updatedAt: Timestamp.now(),
-      // Bump the brand-version counter so host-memory caches (keyed on
-      // `brandVersion`) invalidate after any meaningful workspace edit.
-      // OAuth-connection writes go through `bump_connections_modified_at`
-      // server-side and skip this bump on purpose.
-      brandVersion: increment(1),
-    };
-    for (const [key, value] of Object.entries(data)) {
-      if (value !== undefined) updateData[key] = value;
-    }
-    for (const field of deleteFields) {
-      updateData[field as string] = deleteField();
-    }
+  // Through the server (`PATCH /api/workspace/[id]` → `editWorkspace`), the
+  // function MCP `update_workspace` and the REST API use too, so every surface
+  // refuses the same input and bumps `brandVersion` the same way. The browser
+  // used to `updateDoc` the workspace itself; firestore.rules now deny that.
+  //
+  // Only the fields passed change; `logoUrl: ''` / `website: ''` clear them.
+  // A refusal throws an Error carrying the server's `code` (`invalid_website`,
+  // …), and a 403 carries `permission-denied`, as the client SDK's did.
+  static async updateWorkspace(workspaceId: string, edit: WorkspaceEdit): Promise<void> {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not signed in');
+    const token = await user.getIdToken();
 
-    await updateDoc(docRef, updateData);
-  }
-
-
-  static async updateScheduledPost(postId: string, data: Partial<ScheduledPost>): Promise<void> {
-    const docRef = doc(db, 'posts', postId);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: Timestamp.now()
+    const body = Object.fromEntries(Object.entries(edit).filter(([, value]) => value !== undefined));
+    const res = await fetch(`/api/workspace/${workspaceId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
     });
+
+    if (!res.ok) {
+      // error-reporting: log-only — the body of a non-OK response may not be JSON;
+      // the empty object feeds the message fallback below
+      const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+      const error = new Error(data.error || `Failed to update workspace (${res.status})`) as Error & { code?: string };
+      if (res.status === 403) error.code = 'permission-denied';
+      else if (data.code) error.code = data.code;
+      throw error;
+    }
   }
+
 
   // Delete operations
   static async deleteWorkspace(workspaceId: string): Promise<void> {
@@ -251,103 +228,50 @@ export class DatabaseService {
     }
   }
 
-  /** Reads the refusal code `deleteWorkspace` attaches, if there is one. */
+  /** Reads the refusal code `deleteWorkspace` or `updateWorkspace` attaches, if there is one. */
   static workspaceErrorCode(error: unknown): string | undefined {
     if (typeof error !== 'object' || error === null) return undefined;
     const code = (error as { code?: unknown }).code;
     return typeof code === 'string' ? code : undefined;
   }
 
+  /**
+   * Through the server's cascade, never a bare `deleteDoc`: a scheduled post
+   * owns a Cloud Task that only `deletePostWithCascade` cancels. The composer
+   * replaces a post it re-schedules with a fresh document and deletes the old
+   * one; deleted from the client, the old task still fires and retries a
+   * post that no longer exists.
+   */
   static async deleteScheduledPost(postId: string): Promise<void> {
-    const docRef = doc(db, 'posts', postId);
-    await deleteDoc(docRef);
-  }
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not signed in');
+    const token = await user.getIdToken();
 
-  // Draft post operations (using posts collection with status='draft')
-  static async saveDraftPost(
-    userId: string, 
-    workspaceId: string, 
-    draftData: Partial<ScheduledPost>,
-    options?: { createNew?: boolean; updateDraftId?: string }
-  ): Promise<string> {
-    const now = Timestamp.now();
-    const data = removeUndefined({
-      ...draftData,
-      workspaceId,
-      ownerId: userId,
-      status: 'draft' as const,
-      updatedAt: now,
-      updatedBy: userId
+    const res = await fetch('/api/posts/delete', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ postId }),
     });
-
-    // If explicitly creating a new draft, always create new
-    if (options?.createNew) {
-      const docData = {
-        ...data,
-        createdAt: now,
-        createdBy: userId
-      };
-      const docRef = await addDoc(collection(db, 'posts'), docData);
-      return docRef.id;
-    }
-
-    // If updating a specific draft ID, update that draft
-    if (options?.updateDraftId) {
-      const docRef = doc(db, 'posts', options.updateDraftId);
-      // Get existing draft to preserve createdBy if it exists
-      const existingDraft = await firestoreGetDoc(docRef);
-      const existingData = existingDraft.data();
-      
-      // Preserve createdBy if it exists, otherwise set it
-      const updateData = {
-        ...data,
-        createdBy: existingData?.createdBy || userId,
-        createdAt: existingData?.createdAt || now
-      };
-      
-      await updateDoc(docRef, removeUndefined(updateData));
-      return options.updateDraftId;
-    }
-
-    // Default behavior: Check if a draft post already exists for this user and workspace
-    // This maintains backward compatibility and handles auto-save scenarios
-    const existingDraftQuery = query(
-      collection(db, 'posts'),
-      where('ownerId', '==', userId),
-      where('workspaceId', '==', workspaceId),
-      where('status', '==', 'draft')
-    );
-    
-    const existingDrafts = await getDocs(existingDraftQuery);
-
-    if (!existingDrafts.empty) {
-      // Update the most recent draft post (for auto-save behavior)
-      // Sort by updatedAt descending to get the most recent
-      const sortedDrafts = existingDrafts.docs.sort((a, b) => {
-        const aUpdated = a.data().updatedAt?.toMillis() || 0;
-        const bUpdated = b.data().updatedAt?.toMillis() || 0;
-        return bUpdated - aUpdated;
-      });
-      const draftId = sortedDrafts[0].id;
-      const docRef = doc(db, 'posts', draftId);
-      await updateDoc(docRef, data);
-      return draftId;
-    } else {
-      // Create new draft post
-      const docData = {
-        ...data,
-        createdAt: now,
-        createdBy: userId
-      };
-      const docRef = await addDoc(collection(db, 'posts'), docData);
-      return docRef.id;
+    // Already gone is what the caller wanted.
+    if (!res.ok && res.status !== 404) {
+      // The route's verdict (403, a refusal), so callers' `reportClientFailure`
+      // counts it instead of filing it; the route reports its own defects.
+      throw await apiResponseError(res, `Failed to delete post (${res.status})`);
     }
   }
+
+  // Draft writes (`saveDraftPost`, `updateDraftIfPresent`) and
+  // `updateScheduledPost` used to live here and write `posts` straight from the
+  // browser. Every post write now goes through the server: the composer's
+  // drafts through /api/posts/draft (`createPosts` / `updatePost`), and the
+  // Firestore rules deny client writes to `posts`.
 
   static async getDraftPost(userId: string, workspaceId: string): Promise<ScheduledPost | null> {
+    // The caller's own latest draft: `createdBy`, not `ownerId`, which is the
+    // workspace owner who pays for every post in it, members' included.
     const q = query(
       collection(db, 'posts'),
-      where('ownerId', '==', userId),
+      where('createdBy', '==', userId),
       where('workspaceId', '==', workspaceId),
       where('status', '==', 'draft')
     );

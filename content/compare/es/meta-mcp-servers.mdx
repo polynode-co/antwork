@@ -1,0 +1,193 @@
+---
+title: "MCP de Meta en 2026: 9 servidores que publican en Facebook, Instagram y Threads, y qué hace el MCP oficial de Meta"
+seoTitle: "MCP de Meta en 2026: oficiales vs 9 que publican"
+description: "Los servidores MCP oficiales de Meta gestionan anuncios, apps de desarrolladores y WhatsApp. Ninguno publica en tu Página de Facebook, Instagram o Threads. Revisamos la documentación de Meta y 9 servidores que sí lo hacen, en sus propias páginas."
+date: "2026-10-22"
+updated: "2026-10-22"
+author: "Iker G."
+tags: ["Meta MCP", "Threads MCP", "MCP", "Threads", "Facebook", "Instagram", "Claude", "ChatGPT"]
+shortTitle: "Servidores MCP de Meta"
+category: "Servidores MCP"
+itemCount: 9
+itemNoun: "servidores"
+tableHeading: "Los 9 servidores comparados"
+cellsLinked: true
+faqTitle: "Servidores MCP de Meta y Threads: preguntas frecuentes"
+shortAnswer:
+  - job: "Gestionar anuncios de Facebook e Instagram"
+    pick: "Meta Ads MCP"
+  - job: "Hilos encadenados y moderar respuestas"
+    pick: "Zernio"
+  - job: "Gratis, con analítica, en las tres apps de Meta"
+    pick: "Metricool"
+  - job: "Alojar tú mismo una herramienta open source"
+    pick: "Postiz"
+  - job: "Código gratis sobre la API oficial de Threads"
+    pick: "quinnjr/threads-mcp"
+  - job: "Borradores que parten de tus propios posts"
+    pick: "Antwork"
+    ours: true
+disclosure: "Construimos Antwork, uno de los servidores de publicación de la lista. Aparece con sus límites, y cuando otra herramienta es mejor para un trabajo, esta página lo dice."
+methodology:
+  - "La documentación de MCP y de la API de Threads de Meta"
+  - "Solo la documentación y los precios de cada proveedor"
+  - "No lo indica = la página del proveedor no lo dice"
+tldr:
+  - "Meta tiene tres servidores MCP oficiales: Ads (mcp.facebook.com/ads), Social Technologies para desarrolladores (mcp.facebook.com/devtools) y WhatsApp Business Tools. Ninguno publica contenido orgánico en una Página de Facebook, una cuenta de Instagram o Threads."
+  - "Así que si buscabas \"Meta MCP\" para gestionar anuncios, la respuesta es el Ads MCP de Meta. Si querías que Claude o ChatGPT publicaran en Facebook, Instagram o Threads, todas las opciones son de terceros."
+  - "Threads tiene su propia API, separada de la de Instagram: posts de 500 caracteres, carruseles de hasta 20 fotos y vídeos, vídeos de hasta 5 minutos, 250 posts publicados por API cada 24 horas, y respuestas, estadísticas y moderación de respuestas con permisos propios."
+  - "Para publicar en las tres desde un chat sin tocar un token, elige un servidor alojado con sus propias apps aprobadas por Meta y OAuth. Para hilos encadenados y moderar respuestas, Zernio documenta las dos cosas. Un servidor de GitHub alojado por ti sirve para tu propia cuenta si creas una app de Meta."
+  - "Cada dato enlaza a la documentación para desarrolladores de Meta o a la página del propio proveedor, revisada el 22 de octubre de 2026."
+faqs:
+  - question: "¿Qué es el MCP de Meta?"
+    answer: "\"Meta MCP\" suele referirse a los servidores Model Context Protocol de la propia Meta. Su documentación para desarrolladores lista tres servidores remotos: el Ads MCP para gestionar anuncios, el Meta Social Technologies MCP para desarrolladores que gestionan apps y webhooks, y el WhatsApp Business Tools MCP. Usan 'OAuth-based authentication with Read and Manage scopes' (autenticación OAuth con permisos de lectura y gestión), y Meta da como clientes validados Claude Desktop, Claude Code, ChatGPT (web), Codex y Cursor. Ninguno publica contenido orgánico."
+  - question: "¿Puede el MCP oficial de Meta publicar en mi Página de Facebook, Instagram o Threads?"
+    answer: "No. El Ads MCP cubre informes, creación de anuncios y campañas, catálogos, señales, tests A/B y registros de actividad. El Social Technologies MCP dice 'Webhooks are the only area the server can write to' (los webhooks son lo único en lo que el servidor puede escribir). El servidor de WhatsApp envía mensajes, no publicaciones. Para publicar contenido orgánico desde un asistente de IA necesitas un servidor de terceros sobre las APIs de publicación de Meta."
+  - question: "¿Hay un servidor MCP oficial de Threads?"
+    answer: "No. La documentación de MCP de Meta no incluye ningún servidor de Threads, y ni Anthropic ni OpenAI tienen un conector de Threads. Todos los servidores MCP de Threads son de terceros: o usan la API de Threads de Meta con tu permiso, o controlan una sesión iniciada en el navegador."
+  - question: "¿Pueden Claude o ChatGPT publicar en Threads?"
+    answer: "Sí, con un servidor MCP alojado de terceros. Antwork, Buffer, Metricool, Postiz y RobinReach usan OAuth: añades la URL del servidor a Claude como conector personalizado e inicias sesión. ChatGPT necesita un servidor remoto; Antwork es una app oficial del directorio de ChatGPT, y los demás servidores se añaden por URL en el modo desarrollador."
+  - question: "¿Puede un servidor MCP publicar un hilo encadenado en Threads?"
+    answer: "Algunos sí. Postiz publica 'chained replies' (respuestas encadenadas), Zernio admite el tipo de post 'Thread sequence', Ayrshare divide el texto en una serie conectada con thread: true, Buffer permite hasta 25 posts por hilo y RobinReach publica cadenas de varios posts. Antwork publica posts sueltos y carruseles, no cadenas."
+  - question: "¿Puede un servidor MCP responder a comentarios en Threads?"
+    answer: "Con la API de Meta, sí, con permisos aparte: threads_read_replies para leer y threads_manage_replies para responder. La guía de gestión de respuestas de Meta también cubre ocultar respuestas de primer nivel y aprobarlas antes de que se vean. Zernio documenta responder, ocultar y borrar comentarios, y quinnjr/threads-mcp tiene una herramienta para responder. Antwork no gestiona respuestas."
+  - question: "¿Hay algún servidor MCP de Threads gratis?"
+    answer: "Sí. Los MCP de Buffer y Metricool funcionan en sus planes gratuitos, Zernio da gratis las dos primeras cuentas conectadas, el plan gratis de Antwork cubre dos cuentas y 10 publicaciones al mes y los servidores open source de GitHub son gratis. Postiz es gratis si lo alojas tú. El plan gratuito Seed de RobinReach no incluye su MCP, que empieza en el plan Bloom de 24 $/mes."
+published: true
+---
+
+**Los servidores MCP oficiales de Meta no publican por ti.** Meta tiene tres: el Ads MCP para campañas e informes, el Meta Social Technologies MCP para desarrolladores que gestionan apps y webhooks, y el WhatsApp Business Tools MCP para mensajería. Ninguno publica contenido orgánico en una Página de Facebook, una cuenta de Instagram o Threads. Así que si "Meta MCP" era gestionar anuncios desde Claude o ChatGPT, usa el [Ads MCP de Meta](#los-servidores-mcp-oficiales-de-meta). Si era publicar en las apps de Meta, sobre todo en Threads, la respuesta son los servidores de esta página, y todos son de terceros.
+
+Esta página usa solo dos fuentes: **la documentación para desarrolladores de Meta** sobre sus servidores MCP y la API de Threads, y **la documentación y los precios de cada proveedor**. Todo se revisó el 22 de octubre de 2026, y cada fila enlaza a la fuente del dato. Para Facebook o Instagram por separado, mira [servidores MCP de Facebook](/es/compare/facebook-mcp-servers) y [servidores MCP de Instagram](/es/compare/instagram-mcp-servers); para todas las redes, [servidores MCP de redes sociales](/es/compare/social-media-mcp-servers).
+
+## Los servidores MCP oficiales de Meta
+
+La [página de MCP de Meta](https://developers.facebook.com/documentation/mcp) lista tres servidores remotos. Todos inician sesión con "OAuth-based authentication with Read and Manage scopes", y los clientes validados son Claude Desktop, Claude Code, ChatGPT (web), Codex y Cursor.
+
+| Servidor | Qué hace | ¿Publica contenido orgánico? | Fuente |
+| :--- | :--- | :--- | :--- |
+| Meta Ads MCP, `https://mcp.facebook.com/ads` | Informes, creación de anuncios y campañas, catálogos, señales y datasets, tests A/B y estudios de lift, registros de actividad | No | [Ads MCP](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-overview) |
+| Meta Social Technologies MCP (antes Developer Tools), `https://mcp.facebook.com/devtools`, beta | 11 herramientas para desarrolladores: ajustes de la app, estado del App Review, cumplimiento, uso de la API, webhooks, búsqueda en la documentación | No: "Webhooks are the only area the server can write to" | [Social Technologies MCP](https://developers.facebook.com/documentation/mcp/devtools-mcp) |
+| WhatsApp Business Tools MCP | Cuentas de empresa, números de teléfono, plantillas de mensajes, webhooks, envío de mensajes | No, envía mensajes de WhatsApp | [WhatsApp Business Tools MCP](https://developers.facebook.com/documentation/mcp/whatsapp-business-tools-mcp) |
+
+El [anuncio](https://www.facebook.com/business/news/meta-ads-ai-connectors) de Meta del 29 de abril de 2026 presentó el servidor de anuncios como beta abierta. Meta no indica precio para ninguno de los tres. Si lo tuyo son los anuncios, para aquí: un servidor de la propia Meta es el sitio más seguro para dar a una IA acceso a tu inversión publicitaria. Pipeboard es la alternativa alojada de terceros, un "Meta Ads MCP" que "connects Facebook and Instagram advertising to Claude, ChatGPT", con plan gratuito ([web](https://pipeboard.co)).
+
+## Qué permite la API de Threads de Meta a cualquier servidor MCP
+
+Facebook e Instagram tienen sus propias páginas con las reglas de Meta para cada una. Threads es la que menos aparece, y es una API aparte: una app de Meta necesita el caso de uso de Threads y usa "the Threads app ID and its corresponding app secret" (el ID de app de Threads y su clave secreta), no los de Instagram.
+
+| Lo que quieres que haga la IA | ¿API oficial? | Condiciones | Fuente |
+| :--- | :--- | :--- | :--- |
+| Publicar texto, una imagen o un vídeo | Sí, `threads_content_publish` | "Text posts are limited to 500 characters"; vídeo de "300 seconds (5 minutes) maximum" | [Posts](https://developers.facebook.com/docs/threads/posts) |
+| Publicar un carrusel | Sí | "Carousels are limited to 20 images, videos, or a mix of the two" | [Posts](https://developers.facebook.com/docs/threads/posts) |
+| Añadir una vista previa de enlace o una etiqueta de tema | Sí | Enlaces adjuntos solo en posts de texto; "Only one topic tag is allowed per post" | [Posts](https://developers.facebook.com/docs/threads/posts) |
+| Publicar todo lo que quieras | No | 250 posts publicados por API y 1.000 respuestas por perfil cada 24 horas | [Troubleshooting](https://developers.facebook.com/docs/threads/troubleshooting) |
+| Programar un post en el lado de Threads | No documentado | La guía de posts no describe la publicación programada, así que las herramientas guardan el post y lo publican a su hora | [Posts](https://developers.facebook.com/docs/threads/posts) |
+| Leer y contestar respuestas | Sí, con permisos aparte | `threads_read_replies` para leer, `threads_manage_replies` para responder | [Get started](https://developers.facebook.com/docs/threads/get-started) |
+| Ocultar respuestas o aprobarlas antes | Sí | Ocultar o mostrar respuestas de primer nivel; aprobación previa con `enable_reply_approvals` | [Reply management](https://developers.facebook.com/docs/threads/reply-management) |
+| Leer estadísticas | Sí, `threads_manage_insights` | Por post: views, likes, replies, reposts, quotes, shares | [Insights](https://developers.facebook.com/docs/threads/insights) |
+| Dar servicio a gente de fuera de tu app | App Review | Cada permiso "must first be approved through the App Review process, and your app must be published" | [Get started](https://developers.facebook.com/docs/threads/get-started) |
+
+Tres consecuencias prácticas:
+
+1. **Publicar y responder son permisos distintos.** Un servidor puede publicar en Threads sin poder tocar las respuestas, y al revés. Mira qué permisos pide cada herramienta.
+2. **Tu propia app de Meta funciona, pero solo para ti.** Hasta pasar el App Review, una app sirve a quien tiene un rol en ella, como un Threads Tester. Por eso los servidores de GitHub de abajo son una vía legítima para tu propio perfil, y una herramienta alojada es la vía para todos los demás.
+3. **Lo que da me gusta, sigue o republica por ti no usa esta API.** Esas acciones no aparecen en las guías de la API de Threads, así que un servidor que las ofrece está controlando una sesión iniciada en el navegador.
+
+## Elige por tarea
+
+- **Publicar en Facebook, Instagram y Threads desde Claude o ChatGPT, sin token.** Un servidor alojado con OAuth y sus propias apps aprobadas por Meta: Antwork, Buffer, Metricool, Postiz o RobinReach.
+- **Hilos encadenados y moderar respuestas.** Zernio documenta secuencias de hilo y responder, ocultar y borrar comentarios en Threads. Postiz y Ayrshare también publican cadenas.
+- **Gratis, con analítica.** El plan gratuito de Metricool incluye una conexión de Facebook, una de Instagram y una de Threads, y su MCP funciona en ese plan.
+- **Código gratis sobre la API oficial, para tu propio perfil.** quinnjr/threads-mcp, con una app de Meta que creas tú.
+- **Gestionar anuncios.** El Ads MCP de la propia Meta, [arriba](#los-servidores-mcp-oficiales-de-meta).
+
+## Los 9 servidores comparados
+
+| Servidor | Se conecta mediante | ¿Pegas una clave o token? | Facebook | Instagram | Threads | Hilos y respuestas en Threads | Precio, según el proveedor |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [Antwork](/es/docs/mcp) | APIs oficiales, apps de Meta de Antwork (OAuth) | No | Páginas: texto, hasta 10 imágenes o un vídeo; Stories | Imágenes, carruseles de hasta 10, Reels, Stories | Texto de hasta 500 caracteres, carruseles de hasta 20 fotos y vídeos, vídeos de hasta 5 minutos; estadísticas por post | Ninguna de las dos | Gratis: 2 cuentas, 10 publicaciones al mes; Pro 19 $/mes, Business 29 $/mes ([precios](/es/pricing)) |
+| [Buffer](https://buffer.com/mcp) | Tu cuenta de Buffer; OAuth en Claude o una clave de API ([configuración](https://developers.buffer.com/guides/integrations/claude.html)) | No (clave de API opcional) | Páginas; Grupos solo por notificación ([ayuda](https://support.buffer.com/article/555-using-facebook-with-buffer)) | Imágenes, carruseles, Reels, Stories ([ayuda](https://support.buffer.com/article/657-scheduling-instagram-posts-and-reels)) | Texto, imágenes, un vídeo de hasta 5 minutos ([ayuda](https://support.buffer.com/article/857-using-threads-with-buffer)) | Hasta 25 posts por hilo; respuestas en la pestaña Community de Buffer, no indicado para el MCP | MCP "included on every plan, including Free" |
+| [Metricool](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) | Tu cuenta de Metricool (OAuth) | No | Incluido en el plan gratuito ([precios](https://metricool.com/pricing/)) | Incluido en el plan gratuito | Incluido en el plan gratuito; el MCP puede "create, and publish posts in any connected network" | No lo indica | Plan gratuito, hasta 20 posts programados al mes |
+| [Postiz](https://postiz.com/mcp) | Apps de Meta de Postiz (OAuth); las tuyas si lo alojas tú | No | Páginas, Reels, Stories ([Facebook](https://postiz.com/channels/facebook)) | Feed, carruseles, Reels, Stories ([docs](https://docs.postiz.com/providers/instagram)) | Posts sueltos, carruseles de imagen o vídeo ([Threads](https://postiz.com/channels/threads)) | "Chained replies", publicadas en orden | 29 $/mes (Standard, 5 canales), prueba de 7 días ([precios](https://postiz.com/pricing)); alojarlo tú es gratis, AGPL-3.0 |
+| [Zernio](https://docs.zernio.com/platforms/threads) | Apps de Meta de Zernio (OAuth) | OAuth, o una clave de API para agentes desatendidos ([Instagram MCP](https://zernio.com/instagram-mcp)) | Páginas, Reels, Stories ([docs](https://docs.zernio.com/platforms/facebook)) | Feed, carruseles de hasta 10, Reels, Stories | Texto, imagen, vídeo de hasta 5 minutos, carruseles de hasta 10 imágenes | Secuencias de hilo; responder, ocultar y borrar comentarios | 2 cuentas gratis, luego 6 $/cuenta/mes ([precios](https://zernio.com/pricing)) |
+| [Ayrshare](https://www.ayrshare.com/docs/apis/post/social-networks/threads) | Vinculas las cuentas en Ayrshare | Sí, una clave de API en una cabecera Bearer ([configuración](https://www.ayrshare.com/docs/additional/mcp-action-connect)) | Páginas, Reels, Stories ([docs](https://www.ayrshare.com/docs/apis/post/social-networks/facebook)) | Imágenes, vídeos, carruseles de hasta 10, Reels, Stories | Texto con vista previa de enlace, imagen o vídeo, carruseles de hasta 20 | `thread: true` divide el texto en una serie conectada | Planes de API desde 149 $/mes ([precios](https://www.ayrshare.com/pricing/)) |
+| [RobinReach](https://robinreach.com/post-to-threads-with-claude) | La conexión de Threads de RobinReach (OAuth) | No, la URL del MCP "has no API key in it" | Entre sus 13 redes | Entre sus redes | Posts de texto e imagen; no menciona carruseles | Cadenas de varios posts; no describe respuestas en Threads | MCP desde Bloom, 24 $/mes; plan gratuito Seed sin MCP ([precios](https://robinreach.com/pricing)) |
+| [quinnjr/threads-mcp](https://github.com/quinnjr/threads-mcp) | API oficial de Threads, con **tu propia** app de Meta | Sí, tu App ID y clave secreta, o un token de larga duración | No | No | Texto, imágenes o vídeos; estadísticas | Responder a hilos, leer respuestas | Gratis, MIT |
+| [bintangtimurlangit/threads-mcp](https://github.com/bintangtimurlangit/threads-mcp) | Tu sesión iniciada en el navegador, no la API | Sí, la cookie de sesión de Threads | No | No | Crear, citar y borrar posts; me gusta, republicar, seguir | Respuestas; los posts programados solo salen "while this server process is running" | Gratis, MIT |
+
+"No lo indica" significa que la página del propio proveedor no lo dice. No significa que la función no exista. Los proveedores cambian rápido en este terreno, así que abre la página enlazada antes de fiarte de una celda concreta.
+
+## Los servidores, uno a uno
+
+<Vendor name="Antwork" docs="/es/docs/mcp" ours>
+
+Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA, inicias sesión en Antwork y conectas Facebook, Instagram y Threads en la pantalla de acceso de cada una. Para Threads pide a Meta solo tres permisos: `threads_basic`, `threads_content_publish` y `threads_manage_insights`. Publica texto de hasta los 500 caracteres de Threads y carruseles de hasta 20 fotos y vídeos mezclados, con vídeos de hasta 5 minutos, los programa hasta con 30 días y lee de cada post las visualizaciones, me gusta, respuestas, republicaciones y citas. Antes de redactar, tu IA lee los últimos posts de esa cuenta, así que los borradores parten de cómo escribes en Threads y no en Instagram, y cada post queda como borrador que tú apruebas. La misma conexión cubre Páginas de Facebook, Instagram, LinkedIn, X, TikTok, YouTube, Pinterest y Bluesky. Guías: [publicar en Threads desde Claude](/es/automate/claude/threads) y [desde ChatGPT](/es/automate/chatgpt/threads).
+
+<Limits>Sin hilos encadenados, sin leer ni contestar respuestas, sin aprobación de respuestas y sin anuncios. Facebook significa Páginas, e Instagram significa cuentas profesionales, como en cualquier herramienta de API.</Limits>
+
+</Vendor>
+
+<Vendor name="Buffer" docs="https://developers.buffer.com/guides/integrations/claude.html">
+
+El MCP de Buffer se conecta a la cola que ya tienes, y está "included on every plan, including Free". Su página de ayuda de Threads es la más detallada de todos: hasta 25 posts por hilo en los planes Free, Essentials y Team, un vídeo de hasta 5 minutos y un límite de 250 posts al día en el que cuenta cada post del hilo. También es clara con lo que falta: "Scheduling Quotes or Reposts in advance is not possible at this time", y no admite texto alternativo, GIF ni encuestas. Programar en Threads requiere uno de los planes nuevos de Buffer.
+
+</Vendor>
+
+<Vendor name="Metricool" docs="https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/">
+
+La opción gratuita para las tres apps de Meta. La página de precios de Metricool incluye Facebook, Instagram y Threads en el plan gratuito, una conexión de cada, y su MCP en `https://ai.metricool.com/mcp` funciona "on any plan, including Free": lee métricas e informes y publica en "any connected network". El plan gratuito programa hasta 20 posts al mes. Su artículo de ayuda no describe hilos encadenados.
+
+</Vendor>
+
+<Vendor name="Postiz" docs="https://postiz.com/channels/threads">
+
+La opción open source, AGPL-3.0. Su página de Threads cubre "single posts, image or video carousels, and chained replies", donde "Postiz will publish each reply in order once the parent thread goes live", además de analítica de Threads y un MCP que "lets AI assistants like Claude and Cursor schedule Threads posts through OAuth". Si lo alojas tú, registras tus propias apps de Meta.
+
+</Vendor>
+
+<Vendor name="Zernio" docs="https://docs.zernio.com/platforms/threads">
+
+La opción para la bandeja de entrada. La documentación de Threads de Zernio lista "Text, Image, Video, Carousel, Thread sequence" y gestión de comentarios para "Comment, reply, delete, hide and unhide", con analítica de visualizaciones, me gusta, comentarios y compartidos. Ojo: su carrusel llega a 10 imágenes, la mitad de lo que permite la API de Meta. El mismo servidor cubre Páginas de Facebook e Instagram, incluidas las respuestas a mensajes directos de Instagram. Dos cuentas gratis, luego 6 $ cada una.
+
+</Vendor>
+
+<Vendor name="Ayrshare" docs="https://www.ayrshare.com/docs/apis/post/social-networks/threads">
+
+Ante todo, una API para desarrolladores. Su documentación de Threads cubre carruseles de "up to a combined total of 20 images or videos" y una opción `thread: true` que divide un texto largo en "a connected thread series with optional numbering and media". El MCP se autentica con una clave de API en una cabecera Bearer, que los conectores personales de claude.ai no pueden enviar, así que encaja en Claude Code, Cursor o tu propio agente. Los planes de API empiezan en 149 $ al mes.
+
+</Vendor>
+
+<Vendor name="RobinReach" docs="https://robinreach.com/post-to-threads-with-claude">
+
+Un programador alojado cuya URL de MCP "has no API key in it": lo añades a Claude como conector personalizado e inicias sesión, con "a normal OAuth click" en Threads y sin app de desarrollador de Meta. Escribe posts de Threads y cadenas de varios posts y los programa, en 13 redes que incluyen Facebook e Instagram. ChatGPT funciona en el modo desarrollador con un plan de pago. El MCP no está en el plan gratuito Seed; empieza en Bloom, a 24 $ al mes.
+
+</Vendor>
+
+<Vendor name="Los servidores de GitHub">
+
+**quinnjr/threads-mcp** es la vía hazlo tú mismo sobre la API oficial, con licencia MIT. Crea hilos con texto, imágenes o vídeos, responde, lee respuestas y conversaciones, y saca estadísticas. Necesita tu propia app de Meta ("You cannot use simple API keys") y se ejecuta en local, así que funciona en Claude Desktop y Claude Code, pero no en claude.ai ni en ChatGPT salvo que lo alojes tú.
+
+**bintangtimurlangit/threads-mcp** hace más, y arriesga más. "Drives a real logged-in browser session using your own cookies" (controla una sesión real del navegador con tus cookies) para publicar, responder, citar, dar me gusta, republicar y seguir. Su propio README avisa de que Meta "can restrict or ban accounts that behave like bots" y de que la cookie de sesión es "a bearer credential for your entire account". Úsalo con una cuenta de prueba, no con la de tu marca.
+
+</Vendor>
+
+## Cómo conectar un servidor MCP de Meta
+
+Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cámbiala por la de tu proveedor.
+
+- **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp`, inicia sesión y pide a Claude que conecte Threads; lo apruebas en la pantalla de Threads. Guía: [publicar en Threads desde Claude](/es/automate/claude/threads).
+- **ChatGPT:** Antwork es una app oficial del directorio de ChatGPT: abre [su ficha](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), pulsa Conectar, inicia sesión y aprueba. Para un servidor que no esté en el directorio, activa el modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. Guía: [de ChatGPT a Threads](/es/automate/chatgpt/threads).
+- **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y luego `/mcp` para iniciar sesión.
+- **Ads MCP de Meta:** añade `https://mcp.facebook.com/ads` del mismo modo e inicia sesión con Meta.
+
+Luego pide algo concreto:
+
+<TryPrompt prompt="Escribe tres posts de Threads sobre el lanzamiento de esta semana con el estilo de los últimos, más un post para la Página de Facebook y un texto para Instagram, y prográmalos para el jueves por la mañana." />
+
+## Antes de dar a una IA permiso para publicar
+
+- **Mejor OAuth que tokens o cookies pegados.** Un permiso OAuth se puede revocar desde los ajustes de tu cuenta de Meta. Una cookie de sesión en un archivo de configuración es tu cuenta entera.
+- **Mantén un paso de revisión.** Un asistente con permiso para publicar y una página web no fiable en su contexto puede acabar publicando lo que no debe. Elige un servidor que cree borradores y publique solo cuando se lo pidas de forma explícita.
+- **Mira qué cubre el permiso.** En Threads, publicar, respuestas y estadísticas son permisos distintos. Un servidor que pide `threads_manage_replies` puede contestar y ocultar respuestas, no solo publicar.
+- **Conoce los techos.** 250 posts de Threads publicados por API y 1.000 respuestas por perfil cada 24 horas. Ninguna herramienta se los salta, y ninguna debería intentarlo.

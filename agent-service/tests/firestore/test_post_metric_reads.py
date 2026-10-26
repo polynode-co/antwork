@@ -91,36 +91,3 @@ def _row(offset: int, age: int, **metrics):
     return {"date": _utc_day(offset), "platform": "linkedin", "ageDays": age, **metrics}
 
 
-class TestPostHistoryDeltas:
-    def test_first_row_of_an_older_post_is_not_a_day(self):
-        rows = _history([_row(2, 12, likes=40), _row(1, 13, likes=42)])
-        assert rows[0]["deltas"]["linkedin"]["likes"] is None
-        assert rows[1]["deltas"]["linkedin"]["likes"] == 2
-
-    def test_first_row_of_a_new_post_counts(self):
-        rows = _history([_row(1, 0, likes=5)])
-        assert rows[0]["deltas"]["linkedin"]["likes"] == 5
-
-    def test_window_start_diffs_against_the_row_before_it(self):
-        rows = _history([_row(5, 3, likes=10), _row(1, 7, likes=14)], days=3)
-        assert len(rows) == 1
-        assert rows[0]["deltas"]["linkedin"]["likes"] == 4
-        assert rows[0]["spanDays"] == {"linkedin": 4}
-
-    def test_rebased_field_has_no_delta(self):
-        rows = _history([
-            _row(2, 3, impressions=0),
-            _row(1, 4, impressions=900, rebasedFields=["impressions"]),
-        ])
-        assert rows[1]["deltas"]["linkedin"]["impressions"] is None
-
-    def test_unbound_platform_rows_are_skipped(self):
-        rows = _history([
-            _row(1, 0, likes=1),
-            {"date": _utc_day(1), "platform": "tiktok", "ageDays": 0, "likes": 99, "isBoundPlatform": False},
-        ])
-        assert set(rows[0]["cumulative"]) == {"linkedin"}
-
-    def test_carried_forward_fields_are_named(self):
-        rows = _history([_row(1, 0, likes=3, degradedFields=["likes"])])
-        assert rows[0]["unreadableFields"] == {"linkedin": ["likes"]}

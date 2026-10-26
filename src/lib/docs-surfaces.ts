@@ -20,10 +20,10 @@ import { DOCS_ICON } from '@/components/docs/docs-icons'
  * no longer exists fails, and every `key: …, icon:` entry must have a name,
  * lede and meta in both locales under `docsIndex.surfaces`.
  */
-export type DocsSectionKey = 'start' | 'connect' | 'rest' | 'tools' | 'reference'
+export type DocsSectionKey = 'start' | 'connect' | 'rest' | 'tools' | 'reference' | 'help'
 
-/** `DEL` rather than `DELETE`: the badge is four characters wide at most. */
-export type DocsMethod = 'GET' | 'POST' | 'DEL'
+/** `DEL` / `PAT` rather than `DELETE` / `PATCH`: the sidebar badge is four characters wide at most. */
+export type DocsMethod = 'GET' | 'POST' | 'DEL' | 'PAT' | 'PUT'
 
 export interface DocsPage {
   href: string
@@ -63,8 +63,23 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/api/create-post', key: 'apiCreate', icon: DOCS_ICON.apiCreate, method: 'POST' },
       { href: '/docs/api/get-post', key: 'apiGet', icon: DOCS_ICON.apiGet, method: 'GET' },
       { href: '/docs/api/list-posts', key: 'apiList', icon: DOCS_ICON.apiList, method: 'GET' },
+      { href: '/docs/api/update-post', key: 'apiUpdate', icon: DOCS_ICON.apiUpdate, method: 'PAT' },
+      { href: '/docs/api/send-post', key: 'apiSend', icon: DOCS_ICON.apiSend, method: 'POST' },
       { href: '/docs/api/delete-post', key: 'apiDelete', icon: DOCS_ICON.apiDelete, method: 'DEL' },
       { href: '/docs/api/list-accounts', key: 'apiAccounts', icon: DOCS_ICON.apiAccounts, method: 'GET' },
+      { href: '/docs/api/get-account', key: 'apiAccount', icon: DOCS_ICON.apiAccount, method: 'GET' },
+      { href: '/docs/api/platform-posts', key: 'apiPlatformPosts', icon: DOCS_ICON.apiPlatformPosts, method: 'POST' },
+      { href: '/docs/api/list-workspaces', key: 'apiWorkspaces', icon: DOCS_ICON.apiWorkspaces, method: 'GET' },
+      { href: '/docs/api/create-workspace', key: 'apiWorkspaceCreate', icon: DOCS_ICON.apiWorkspaceCreate, method: 'POST' },
+      { href: '/docs/api/update-workspace', key: 'apiWorkspaceUpdate', icon: DOCS_ICON.apiWorkspaceUpdate, method: 'PAT' },
+      { href: '/docs/api/connect-urls', key: 'apiConnectUrls', icon: DOCS_ICON.apiConnectUrls, method: 'GET' },
+      { href: '/docs/api/platforms', key: 'apiPlatforms', icon: DOCS_ICON.apiPlatforms, method: 'GET' },
+      { href: '/docs/api/performance', key: 'apiPerformance', icon: DOCS_ICON.apiPerformance, method: 'GET' },
+      { href: '/docs/api/daily', key: 'apiDaily', icon: DOCS_ICON.apiDaily, method: 'GET' },
+      { href: '/docs/api/usage', key: 'apiUsage', icon: DOCS_ICON.apiUsage, method: 'GET' },
+      { href: '/docs/api/list-media', key: 'apiMedia', icon: DOCS_ICON.apiMedia, method: 'GET' },
+      { href: '/docs/api/upload-media', key: 'apiMediaUpload', icon: DOCS_ICON.apiMediaUpload, method: 'POST' },
+      { href: '/docs/api/delete-media', key: 'apiMediaDelete', icon: DOCS_ICON.apiMediaDelete, method: 'DEL' },
       { href: '/docs/api/idempotency', key: 'apiIdempotency', icon: DOCS_ICON.apiIdempotency },
       { href: '/docs/api/errors', key: 'apiErrors', icon: DOCS_ICON.apiErrors },
     ],
@@ -74,13 +89,27 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
     pages: [
       { href: '/docs/cli', key: 'cli', icon: DOCS_ICON.cli },
       { href: '/docs/skills', key: 'skills', icon: DOCS_ICON.skills },
+      { href: '/docs/zapier', key: 'zapier', icon: DOCS_ICON.zapier },
     ],
   },
   {
     key: 'reference',
     pages: [
       { href: '/docs/platforms', key: 'platforms', icon: DOCS_ICON.platforms },
+      { href: '/docs/instagram-professional', key: 'instagramProfessional', icon: DOCS_ICON.instagramProfessional },
       { href: '/docs/limits', key: 'limits', icon: DOCS_ICON.limits },
+    ],
+  },
+  {
+    // Social accounts and posts. Connecting an AI client has its own page
+    // under `connect`.
+    key: 'help',
+    pages: [
+      { href: '/docs/troubleshooting', key: 'troubleshooting', icon: DOCS_ICON.troubleshooting },
+      { href: '/docs/troubleshooting/connect-account', key: 'tsConnect', icon: DOCS_ICON.tsConnect },
+      { href: '/docs/troubleshooting/instagram-disconnected', key: 'tsInstagram', icon: DOCS_ICON.tsInstagram },
+      { href: '/docs/troubleshooting/post-failed', key: 'tsPostFailed', icon: DOCS_ICON.tsPostFailed },
+      { href: '/docs/troubleshooting/media', key: 'tsMedia', icon: DOCS_ICON.tsMedia },
     ],
   },
 ]

@@ -8,8 +8,9 @@ import { UNMEASURED_RETRY_PLATFORMS } from './refresh-cadence';
  * `applyMonotonicGuard` cannot tell them apart. The difference is the value it
  * carried forward: a failed read carries the last real number, while a field the
  * platform has never released carries the placeholder 0. Only Instagram and
- * Threads have such fields today, because Antwork's access lacks the
- * insights permission, so views, reach, saves and shares stay withheld.
+ * Threads have such fields: Meta withholds views, reach, saves and shares from a
+ * token without the insights permission, and posts not read since it was
+ * granted keep the placeholder.
  *
  * Shown as a stale 0, that read as "nobody saw your post". It is a fact about
  * the platform's permission, not about the post.

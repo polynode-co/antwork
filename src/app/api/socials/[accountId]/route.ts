@@ -7,6 +7,7 @@ import { verifyAuthAndSubscription } from '@/lib/api-auth';
 // the five counters on the account page cannot disagree with the status tabs
 // on /posts about the same post.
 import { getPostOverallStatus } from '@/components/posts/shared/table-utils';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ accou
 
     const accountData = accountDoc.data();
 
-    if (accountData?.workspaceId !== workspaceId || accountData?.ownerId !== userId) {
+    if (accountData?.workspaceId !== workspaceId || !(await isWorkspaceMember(userId, workspaceId))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 

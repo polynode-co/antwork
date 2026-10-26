@@ -248,11 +248,11 @@ export function CreateWorkspaceModal({
               <div className="flex items-center gap-1.5">
                 <label
                   htmlFor="workspace-name"
-                  className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]"
+                  className="font-sans text-[12.5px] font-semibold text-ink-soft"
                 >
                   {t('nameLabel')}
                 </label>
-                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-flame">
+                <span className="font-sans text-[11.5px] font-semibold text-flame">
                   {t('required')}
                 </span>
               </div>
@@ -275,7 +275,7 @@ export function CreateWorkspaceModal({
             <div className="flex flex-col gap-[7px]">
               <label
                 htmlFor="workspace-website"
-                className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]"
+                className="font-sans text-[12.5px] font-semibold text-ink-soft"
               >
                 {t('websiteLabel')}
               </label>
@@ -310,7 +310,7 @@ export function CreateWorkspaceModal({
             <div className="flex flex-col gap-[7px]">
               <label
                 htmlFor="workspace-timezone"
-                className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]"
+                className="font-sans text-[12.5px] font-semibold text-ink-soft"
               >
                 {t('timezoneLabel')}
               </label>

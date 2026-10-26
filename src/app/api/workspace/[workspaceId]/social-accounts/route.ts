@@ -1,0 +1,49 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
+import { publicSocialAccount } from '@/lib/socials/public-account';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * GET /api/workspace/[workspaceId]/social-accounts
+ *
+ * The workspace's connected accounts, for any member, without credentials
+ * (`publicSocialAccount`). Tokens never reach the browser: a member must not receive the
+ * owner's credentials.
+ *
+ * 200: { accounts: active accounts, pending: accounts waiting on a checkout }
+ */
+export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  let userId: string | undefined;
+  const { workspaceId } = await props.params;
+  try {
+    const authResult = await verifyAuthOrRespond(request);
+    if (authResult instanceof NextResponse) return authResult;
+    userId = authResult.userId;
+
+    if (!(await isWorkspaceMember(userId, workspaceId))) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
+
+    // Equality-only, so Firestore serves both from single-field indexes.
+    const accounts = getAdminDb().collection('social_accounts').where('workspaceId', '==', workspaceId);
+    const [active, pending] = await Promise.all([
+      accounts.where('isActive', '==', true).get(),
+      accounts.where('billingState', '==', 'pending_payment').get(),
+    ]);
+
+    return NextResponse.json({
+      accounts: active.docs.map((d) => publicSocialAccount(d.id, d.data())),
+      pending: pending.docs.map((d) => publicSocialAccount(d.id, d.data())),
+    });
+  } catch (error) {
+    return serverErrorResponse(error, 'api.workspace.social_accounts', {
+      body: { error: 'Failed to load social accounts.' },
+      distinctId: userId,
+      workspaceId,
+    });
+  }
+}

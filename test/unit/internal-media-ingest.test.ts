@@ -1,0 +1,210 @@
+/**
+ * `ingestUrl` (`src/lib/media/ingest-url.ts`) behind the internal
+ * `media-ingest` route: the agent's `add_media(url=…)` once
+ * `MEDIA_INGEST_VIA_NEXT` is on, and `POST /api/v1/media` `{url}`.
+ *
+ * Each case in `test/fixtures/media-ingest-contract.json` is a link and what
+ * it answers (bytes, a status, a refusal). It runs through the route against
+ * a fake fetch, storage and Firestore, and the route's answer and the library
+ * record must equal the committed `expected`. The agent's pytest
+ * (`tests/mcp/test_media_ingest_via_next.py`) feeds those answers to the tool
+ * with the switch on and runs the Python store with it off: both must give the
+ * same tool result. So this file pins the TS port, and that one pins it to
+ * the Python.
+ *
+ * `MEDIA_INGEST_CONTRACT_WRITE=1 npx jest internal-media-ingest` rewrites `expected`.
+ */
+
+import { readFileSync, writeFileSync } from 'fs'
+import { join } from 'path'
+
+type Doc = Record<string, unknown>
+interface Case {
+  name: string
+  url: string
+  remote: { bytes?: string; repeat?: number; status?: number; throw?: 'blocked' | 'too_large' | 'timeout' | 'reset' | 'nxdomain' }
+  expected?: { status: number; body: Doc; record: Doc | null }
+}
+
+const FIXTURE_PATH = join(process.cwd(), 'test/fixtures/media-ingest-contract.json')
+const fixture = JSON.parse(readFileSync(FIXTURE_PATH, 'utf8')) as { workspaceId: string; actorId: string; cases: Case[] }
+const WID = fixture.workspaceId
+
+let added: Doc[]
+let saved: Array<{ path: string; contentType: string; size: number }>
+let current: Case
+
+jest.mock('crypto', () => ({
+  ...jest.requireActual('crypto'),
+  randomBytes: () => Buffer.from('a1b2c3d4', 'hex'),
+  randomUUID: () => 'tok-0000',
+}))
+jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
+  isWorkspaceMember: jest.fn(async (actor: string, wid: string) => actor === 'u1' && wid === 'ws1'),
+}))
+jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
+jest.mock('@/lib/api-error', () => ({
+  serverErrorResponse: jest.fn(async (_e: unknown, _s: string, o: { body?: unknown } = {}) =>
+    new Response(JSON.stringify(o.body ?? {}), { status: 500 }),
+  ),
+}))
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: (name: string) => ({
+      add: async (doc: Doc) => {
+        if (name !== 'media') throw new Error(`unexpected add on ${name}`)
+        added.push(doc)
+        return { id: 'm1' }
+      },
+    }),
+  }),
+  getAdminStorage: () => ({
+    bucket: () => ({
+      name: 'bkt',
+      file: (path: string) => ({
+        save: async (data: Buffer, opts: { metadata: { contentType: string } }) => {
+          saved.push({ path, contentType: opts.metadata.contentType, size: data.length })
+        },
+      }),
+    }),
+  }),
+}))
+jest.mock('@/lib/ssrf-safe-fetch', () => {
+  const actual = jest.requireActual('@/lib/ssrf-safe-fetch')
+  return {
+    ...actual,
+    ssrfSafeFetch: jest.fn(async () => {
+      const r = current.remote
+      if (r.throw === 'blocked') throw new actual.SsrfError('Blocked private IP literal: 169.254.169.254')
+      if (r.throw === 'too_large') throw new actual.SsrfError('Response exceeds 104857600 bytes')
+      if (r.throw === 'timeout') throw Object.assign(new Error('aborted'), { name: 'AbortError' })
+      if (r.throw === 'nxdomain') throw Object.assign(new Error('getaddrinfo ENOTFOUND'), { code: 'ENOTFOUND' })
+      if (r.throw === 'reset') throw new TypeError('fetch failed')
+      const one = Buffer.from(r.bytes ?? '', 'base64')
+      const body = r.repeat ? Buffer.concat([one, Buffer.alloc(r.repeat)]) : one
+      return { status: r.status ?? 200, ok: (r.status ?? 200) < 300, headers: new Headers(), body, finalUrl: current.url }
+    }),
+  }
+})
+
+import { POST } from '@/app/api/internal/workspace/[workspaceId]/media-ingest/route'
+import { verifyGoogleOidcRequest } from '@/lib/oidc-auth'
+import { ssrfSafeFetch } from '@/lib/ssrf-safe-fetch'
+import { reportServerError } from '@/lib/server-error-reporting'
+import { classifyMediaBytes, sniffMediaType } from '@/lib/media/ingest-url'
+
+const call = (workspaceId: string, body: unknown) =>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  POST({ json: async () => body } as any, { params: Promise.resolve({ workspaceId }) })
+
+beforeAll(() => jest.spyOn(Date, 'now').mockReturnValue(1_790_000_000_000))
+afterAll(() => jest.restoreAllMocks())
+beforeEach(() => {
+  jest.clearAllMocks()
+  added = []
+  saved = []
+})
+
+/** The library record as written, with its write time made stable. */
+const record = () => {
+  if (!added.length) return null
+  const { uploadedAt, ...rest } = added[0]
+  return { ...rest, uploadedAt: uploadedAt instanceof Date ? 'date' : uploadedAt }
+}
+
+describe('media-ingest contract fixture', () => {
+  const write = process.env.MEDIA_INGEST_CONTRACT_WRITE === '1'
+  afterAll(() => {
+    if (write) writeFileSync(FIXTURE_PATH, `${JSON.stringify(fixture, null, 2)}\n`)
+  })
+
+  it.each(fixture.cases.map((c) => [c.name, c] as const))('%s', async (_name, c) => {
+    current = c
+    const res = await call(WID, { actorId: fixture.actorId, url: c.url })
+    const actual = { status: res.status, body: (await res.json()) as Doc, record: record() }
+    if (write) c.expected = actual
+    expect(actual).toEqual(c.expected)
+  })
+})
+
+describe('POST /api/internal/workspace/[workspaceId]/media-ingest', () => {
+  it('is 401 without an OIDC token, and fetches nothing', async () => {
+    ;(verifyGoogleOidcRequest as jest.Mock).mockResolvedValueOnce(false)
+    expect((await call(WID, { actorId: 'u1', url: 'https://example.com/a.png' })).status).toBe(401)
+    expect(ssrfSafeFetch).not.toHaveBeenCalled()
+  })
+
+  it('is 403 when the actor is not in the workspace', async () => {
+    expect((await call('ws2', { actorId: 'u1', url: 'https://example.com/a.png' })).status).toBe(403)
+  })
+
+  it.each([
+    ['no actor', { url: 'https://example.com/a.png' }],
+    ['no url', { actorId: 'u1' }],
+    ['a blank url', { actorId: 'u1', url: ' ' }],
+  ])('refuses %s with invalid_arguments', async (_label, body) => {
+    const res = await call(WID, body)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('invalid_arguments')
+  })
+
+  it('fetches as the agent does: http(s), default ports, five redirects, the URL-fetch cap, 60s', async () => {
+    current = fixture.cases[0]
+    await call(WID, { actorId: 'u1', url: current.url })
+    expect(ssrfSafeFetch).toHaveBeenLastCalledWith(current.url, {
+      allowedProtocols: ['http:', 'https:'],
+      defaultPortOnly: true,
+      maxBytes: 104857600,
+      timeoutMs: 60000,
+      maxRedirects: 5,
+    })
+  })
+
+  it('stores under the workspace media folder, named from the sniffed type, with a download token', async () => {
+    current = fixture.cases.find((c) => c.name === 'png_from_a_cdn')!
+    const body = (await (await call(WID, { actorId: 'u1', url: current.url })).json()) as Doc
+    expect(saved).toEqual([{ path: 'workspaces/ws1/media/upload-1790000000000-a1b2c3d4.png', contentType: 'image/png', size: expect.any(Number) }])
+    expect(body.url).toBe(
+      'https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fupload-1790000000000-a1b2c3d4.png?alt=media&token=tok-0000',
+    )
+  })
+
+  it('reports a storage failure and answers storage_failed', async () => {
+    current = fixture.cases.find((c) => c.name === 'png_from_a_cdn')!
+    const storage = jest.requireMock('@/lib/firebase-admin') as { getAdminStorage: () => unknown }
+    const original = storage.getAdminStorage
+    storage.getAdminStorage = () => ({ bucket: () => ({ name: 'bkt', file: () => ({ save: async () => { throw new Error('403') } }) }) })
+    try {
+      const body = (await (await call(WID, { actorId: 'u1', url: current.url })).json()) as Doc
+      expect(body).toEqual({ failure: { code: 'storage_failed' } })
+      expect(reportServerError).toHaveBeenCalledWith(expect.any(Error), 'media.ingest_url_store', { distinctId: 'u1', workspaceId: WID })
+      expect(added).toEqual([])
+    } finally {
+      storage.getAdminStorage = original
+    }
+  })
+})
+
+describe('sniffing, as `sniff_media_type`', () => {
+  const b = (s: string, at = 0) => Buffer.concat([Buffer.alloc(at), Buffer.from(s, 'latin1')])
+  it.each([
+    [Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'image/png'],
+    [Buffer.from([0xff, 0xd8, 0xff, 0xe0]), 'image/jpeg'],
+    [b('GIF89a'), 'image/gif'],
+    [Buffer.concat([b('RIFF'), Buffer.alloc(4), b('WEBP')]), 'image/webp'],
+    [b('%PDF-1.7'), 'application/pdf'],
+    [Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), 'video/webm'],
+    [Buffer.concat([Buffer.alloc(4), b('ftypavif')]), 'image/avif'],
+    [Buffer.concat([Buffer.alloc(4), b('ftypheic')]), null],
+    [Buffer.concat([Buffer.alloc(4), b('ftypqt  ')]), 'video/quicktime'],
+    [Buffer.concat([Buffer.alloc(4), b('ftypisom')]), 'video/mp4'],
+    [b('<svg xmlns="http://www.w3.org/2000/svg"/>'), null],
+  ])('%#', (data, type) => expect(sniffMediaType(data)).toBe(type))
+
+  it('holds an image to the image cap and a video to the URL cap', () => {
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(10 * 1024 * 1024)])
+    expect(classifyMediaBytes(png, 104857600)).toEqual({ code: 'too_large', size: png.length, maxSize: 10485760 })
+  })
+})

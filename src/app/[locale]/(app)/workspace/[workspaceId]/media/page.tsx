@@ -1,5 +1,6 @@
 'use client'
 
+import { reportClientFailure } from '@/lib/client-failure'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
@@ -16,7 +17,6 @@ import {
   Upload,
 } from 'lucide-react'
 
-import { reportHandledError } from '@/lib/error-reporting'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -24,7 +24,7 @@ import { AppEmptyState } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { RaisedButton } from '@/components/ui/raised-button'
-import { PageShell } from '@/components/ui/app-page'
+import { PageHeader, PageShell } from '@/components/ui/app-page'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
@@ -47,6 +47,7 @@ import {
 import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
 import { formatUploadCap, uploadCapForFile } from '@/lib/media/upload-limits'
 import { cn } from '@/lib/utils'
+import { GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
 type MediaFile = LibraryMediaFile
 
@@ -242,7 +243,9 @@ export default function MediaPage() {
       toast.success(tToasts('uploadSuccess'))
       await loadMediaFiles()
     } catch (error) {
-      reportHandledError(error, 'media_page.file_select')
+      // Through the classifier: a dropped connection or a server refusal is a
+      // counted outcome, not an issue (both filed as `$exception` before).
+      reportClientFailure(error, 'media_page.file_select')
       toast.error(tToasts('uploadError'))
     } finally {
       setUploading(false)
@@ -276,7 +279,7 @@ export default function MediaPage() {
       setSelected(new Set())
       await loadMediaFiles()
     } catch (error) {
-      reportHandledError(error, 'media_page.delete')
+      reportClientFailure(error, 'media_page.delete')
       toast.error(tToasts('deleteError'))
     }
   }
@@ -311,7 +314,7 @@ export default function MediaPage() {
       }
       toast.success(tToasts('downloadSuccess'))
     } catch (error) {
-      reportHandledError(error, 'media_page.download')
+      reportClientFailure(error, 'media_page.download')
       toast.error(tToasts('downloadError'))
     }
   }
@@ -369,7 +372,7 @@ export default function MediaPage() {
       setSelected(new Set())
       await Promise.all([refreshPosts(), loadMediaFiles()])
     } catch (error) {
-      reportHandledError(error, 'media_page.attach_to_post')
+      reportClientFailure(error, 'media_page.attach_to_post')
       toast.error(tToasts('attachError'))
     } finally {
       setAttaching(false)
@@ -418,63 +421,60 @@ export default function MediaPage() {
   return (
     <PageShell bleed>
       {/* Topbar */}
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-[18px] border-b border-[#D8D3C9]">
-        <div className="flex items-center gap-3">
-          <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
-            {t('title')}
-          </h1>
-          {hasAnyMedia && (
-            <span className="px-2 py-[5px] bg-band border border-[#D8D3C9] rounded-[3px] font-mono text-[10px] font-semibold tracking-[0.09em] text-ink-muted">
-              {countChip}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          {hasAnyMedia && (
-            <div
-              role="group"
-              aria-label={t('density.label')}
-              className="flex border-[1.5px] border-[#D8D3C9] rounded-[4px] overflow-hidden"
-            >
-              {DENSITIES.map(({ key, Icon }, i) => {
-                const active = density === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setDensity(key)}
-                    aria-pressed={active}
-                    aria-label={t(`density.${key}`)}
-                    title={t(`density.${key}`)}
-                    className={cn(
-                      'w-[34px] h-[34px] flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40',
-                      i < DENSITIES.length - 1 && 'border-r-[1.5px] border-[#D8D3C9]',
-                      active ? 'bg-flame-tint text-flame' : 'bg-paper text-[#8C857D] hover:text-ink'
-                    )}
+      <div className="shrink-0 px-4 sm:px-6 md:px-10 pt-6 md:pt-8">
+        <PageHeader
+          look="landing"
+          eyebrow={hasAnyMedia ? `${t('title')} · ${countChip}` : t('title')}
+          title={t('title')}
+          description={t('description')}
+          actions={
+              <div className="flex items-center gap-2.5">
+                {hasAnyMedia && (
+                  <div
+                    role="group"
+                    aria-label={t('density.label')}
+                    className="flex border-[1.5px] border-[#D8D3C9] rounded-[4px] overflow-hidden"
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                  </button>
-                )
-              })}
-            </div>
-          )}
+                    {DENSITIES.map(({ key, Icon }, i) => {
+                      const active = density === key
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setDensity(key)}
+                          aria-pressed={active}
+                          aria-label={t(`density.${key}`)}
+                          title={t(`density.${key}`)}
+                          className={cn(
+                            'w-[34px] h-[34px] flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40',
+                            i < DENSITIES.length - 1 && 'border-r-[1.5px] border-[#D8D3C9]',
+                            active ? 'bg-flame-tint text-flame' : 'bg-paper text-[#8C857D] hover:text-ink'
+                          )}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
 
-          {/* An empty library has its own Upload in the empty state; two
-              orange buttons for the same action on one screen. */}
-          {hasAnyMedia && (
-            <RaisedButton
-              variant="primary"
-              onClick={handleUploadClick}
-              disabled={uploading}
-              className="flex items-center gap-2 px-[17px] py-2.5 font-sans text-[13px] font-semibold"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              {uploading ? t('uploadingShort') : t('uploadMedia')}
-            </RaisedButton>
-          )}
-        </div>
-      </header>
+                {/* An empty library has its own Upload in the empty state; two
+                    orange buttons for the same action on one screen. */}
+                {hasAnyMedia && (
+                  <RaisedButton
+                    variant="primary"
+                    onClick={handleUploadClick}
+                    disabled={uploading}
+                    className="flex items-center gap-2 px-[17px] py-2.5 font-sans text-[13px] font-semibold"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploading ? t('uploadingShort') : t('uploadMedia')}
+                  </RaisedButton>
+                )}
+              </div>
+          }
+        />
+      </div>
 
       {/* A brand-new workspace says what this page will hold and what is
           still missing. Renders nothing once the workspace has a post. */}
@@ -582,10 +582,10 @@ export default function MediaPage() {
               ? grouped.map(({ key, files }) => (
                   <section key={key}>
                     <div className="flex items-center justify-between px-[2px] pt-[18px] pb-2.5">
-                      <h2 className="font-mono text-[9px] font-semibold tracking-[0.155em] text-ink">
+                      <h2 className={GROUP_LABEL}>
                         {t(`groups.${key}`)}
                       </h2>
-                      <span className="font-mono text-[9px] tracking-[0.09em] text-[#8C857D]">
+                      <span className={META_TEXT}>
                         {t('groupCount', { count: files.length })}
                         {/* Unused is the reason to look at an old group at all —
                             it is what you would clear out or finally use. */}

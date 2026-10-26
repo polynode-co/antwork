@@ -13,7 +13,10 @@ import {
 import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
+import { mentionLimitMessage, mentionLimitProblem } from '@/lib/platforms/common/mention-rules';
 import { pinterestBoardBlocker } from '@/lib/posts/pinterest-board-gate';
+import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
+import { createCachedLookups } from '@/lib/posts/post-readiness';
 import { userTagsForPlatform } from '@/lib/posts/user-tags';
 import type { UserTag } from '@/types/database';
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
@@ -24,10 +27,11 @@ import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import type { QuotaSurface } from '@/lib/quota-helpers';
+import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
-export const SUPPORTED_PLATFORMS: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'];
+export const SUPPORTED_PLATFORMS: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram'];
 
 /**
  * Fan-out, at the action layer only. Lifted out of `/api/posts/create` so more
@@ -67,6 +71,7 @@ export type RejectionReason =
   | 'video_too_long'
   | 'text_empty'
   | 'text_too_long'
+  | 'too_many_mentions'
   | 'token_invalid'
   | 'token_refresh_failed'
   | 'quota_exceeded'
@@ -75,9 +80,21 @@ export type RejectionReason =
   | 'not_bound'
   | 'schedule_failed'
   | 'pinterest_board_required'
+  // TikTok's per-post audience, which only the account owner may choose.
+  | 'tiktok_privacy_required'
   // Platform-standing guards, see posting-guards.ts.
   | 'duplicate_post'
   | 'posting_too_close';
+
+/** A dispatch-guard refusal (`dispatch-guards.ts`) as a rejection reason the API documents. */
+const GUARD_REASONS: Record<string, RejectionReason> = {
+  over_character_limit: 'text_too_long',
+  text_required: 'text_empty',
+  media_required: 'media_required',
+  unsupported_media: 'unsupported_media',
+  video_too_long: 'video_too_long',
+  tiktok_privacy_required: 'tiktok_privacy_required',
+};
 
 export interface ResolvedTarget {
   /** The value the caller sent: a social_account doc ID, or a bare platform name on the legacy path. */
@@ -87,6 +104,37 @@ export interface ResolvedTarget {
   platform: Platform | null;
   /** Display name for error copy: the account's name, else the platform. */
   label: string | null;
+  /**
+   * The account doc's `isActive`, when the caller resolved it. Only
+   * `requireResolvedAccount` reads it: a disconnected account takes no post.
+   */
+  active?: boolean;
+}
+
+/**
+ * One post to write: the account it goes to and what is its own. Entries are
+ * positional, so one account can appear several times (MCP `create_post`
+ * variants: alternative versions for the same account, each its own draft).
+ *
+ * Absent fields fall back to the request's shared `content` /
+ * `platformMetadata`, which is how the web and API bodies are expressed.
+ */
+export interface CreatePostEntry {
+  ref: string;
+  text?: string;
+  /** This post's own `platformMetadata`, keyed by its account id. Replaces the shared map. */
+  platformMetadata?: Record<string, unknown>;
+  /** Stored as given (already resolved by the caller). Replaces the shared `content.userTags`. */
+  userTags?: UserTag[];
+  hashtags?: string[];
+  goal?: string;
+  /** This post's own media (API `posts[].media`). Replaces the shared `content.mediaUrls`. */
+  mediaUrls?: string[];
+}
+
+/** The web and API bodies (`targets` + `texts` keyed by ref) as entries. */
+export function entriesFromTargets(targets: string[], texts: Record<string, string> = {}): CreatePostEntry[] {
+  return targets.map(ref => (typeof texts[ref] === 'string' ? { ref, text: texts[ref] } : { ref }));
 }
 
 export interface TargetResult {
@@ -97,6 +145,8 @@ export interface TargetResult {
   status: 'queued' | 'rejected' | 'failed';
   reason?: RejectionReason;
   error?: string;
+  /** A `docIdFor` draft that already existed: a retried request, nothing was written. */
+  existing?: true;
 }
 
 /**
@@ -134,11 +184,19 @@ export interface CreatePostsDiagnostics {
 }
 
 export interface CreatePostsInput {
-  /** The authenticated principal. Owns the posts and carries the quota. */
+  /**
+   * The authenticated principal, recorded as `createdBy`. The posts' `ownerId`
+   * and quota are the workspace owner's (`workspaceBillingOwner`).
+   */
   ownerId: string;
   workspaceId: string;
-  /** Account doc IDs, or bare platform names on the legacy path. Caller order is preserved. */
-  targets: string[];
+  /**
+   * Account doc IDs, or bare platform names on the legacy path. Caller order is
+   * preserved. Ignored when `entries` is given.
+   */
+  targets?: string[];
+  /** One per post to write, in order. Defaults to `entriesFromTargets(targets, texts)`. */
+  entries?: CreatePostEntry[];
   content: Record<string, unknown> | undefined;
   /** Per-account copy, keyed by the same ref as `targets`. Absent entries use the shared body. */
   texts?: Record<string, string>;
@@ -160,6 +218,21 @@ export interface CreatePostsInput {
    * batch on every request for data that cannot change in between.
    */
   resolved?: Map<string, ResolvedTarget>;
+  /**
+   * Refuse a target that is not a real, active account in this workspace,
+   * drafts included. Off for the web and API bodies, whose drafts may still
+   * name a bare platform (the publish worker refuses those later). On for MCP:
+   * a draft bound to no account is a post the model cannot send.
+   */
+  requireResolvedAccount?: boolean;
+  /**
+   * A deterministic document id per entry, drafts only. The write becomes
+   * `doc(id).create()`, so a retried request (an agent that timed out after
+   * Next committed) finds its posts instead of writing them twice.
+   */
+  docIdFor?: (index: number) => string;
+  /** MCP: the draft carries a time the model proposed (`post_created.has_proposed_time`). */
+  hasProposedTime?: boolean;
 }
 
 export interface CreatePostsResult {
@@ -238,11 +311,68 @@ export async function resolveTargets(refs: string[], workspaceId: string): Promi
   return resolved;
 }
 
+/** A resolved target at its position in the request, with what is its own. */
+type Target = ResolvedTarget & { index: number; entry: CreatePostEntry };
+
+/** Firestore's ALREADY_EXISTS, the answer `create()` gives for an id that is taken. */
+const ALREADY_EXISTS = 6;
+
+/**
+ * Write a draft under a fixed id. False when that id already holds a post of
+ * this workspace's: the same request, retried, so the earlier write stands.
+ */
+async function createDraftOnce(postId: string, postData: Record<string, unknown>): Promise<boolean> {
+  const ref = adminDb.collection('posts').doc(postId);
+  try {
+    await ref.create(postData);
+    return true;
+  } catch (error) {
+    if ((error as { code?: unknown })?.code !== ALREADY_EXISTS) throw error;
+    // error-reporting: log-only — a retried request finding its own draft.
+    const existing = await ref.get();
+    if (existing.data()?.workspaceId === postData.workspaceId) return false;
+    throw error;
+  }
+}
+
+/**
+ * `post_created` for a draft the user's AI wrote. The composer fires it from
+ * the browser for its own drafts, so only the MCP surface sends it from here,
+ * with the properties the agent sent before the write moved to Next.js.
+ */
+async function capturePostCreated(
+  ownerId: string,
+  workspaceId: string,
+  postId: string,
+  postData: Record<string, unknown>,
+  text: string,
+  hasProposedTime: boolean,
+): Promise<void> {
+  await captureServer(
+    ownerId,
+    EVENTS.POST_CREATED,
+    {
+      via: 'mcp',
+      platform: postData.platform ?? null,
+      workspace_id: workspaceId,
+      post_id: postId,
+      // Always a draft: a time on it only proposes one.
+      status: 'draft',
+      scheduled: false,
+      has_proposed_time: hasProposedTime,
+      // Code points, as the agent counted.
+      char_count: Array.from(text).length,
+      has_campaign: Boolean(postData.campaignId),
+    },
+    { setOnce: { first_post_at: new Date().toISOString() } },
+    { surface: 'mcp' },
+  );
+}
+
 export async function createPosts(input: CreatePostsInput): Promise<CreatePostsResult> {
   const {
     ownerId,
     workspaceId,
-    targets,
     content,
     scheduledDate,
     isDraft,
@@ -252,11 +382,24 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     createdVia,
     surface,
   } = input;
+  // Members are free: a post counts against the workspace owner's quota.
+  const billingOwnerId = await workspaceBillingOwner(workspaceId, ownerId);
 
-  const texts: Record<string, string> = input.texts ?? {};
-  const textFor = (ref: string): string => {
-    const override = texts[ref];
+  const entries: CreatePostEntry[] = input.entries ?? entriesFromTargets(input.targets ?? [], input.texts);
+  const targets = entries.map(e => e.ref);
+  const textFor = (target: Target): string => {
+    const override = target.entry.text;
     return typeof override === 'string' ? override : ((content?.text as string | undefined) ?? '');
+  };
+  const sharedMedia = (content?.mediaUrls as string[] | undefined) || [];
+  /** This target's media: its entry's own, else the request's. */
+  const mediaFor = (target: Target): string[] => target.entry.mediaUrls ?? sharedMedia;
+  /** This target's `platformMetadata`: its entry's own, else the shared map (own entry when keyed by ref). */
+  const metadataFor = (target: Target): unknown => {
+    if (target.entry.platformMetadata !== undefined) return target.entry.platformMetadata;
+    if (!platformMetadata || typeof platformMetadata !== 'object') return undefined;
+    const own = (platformMetadata as Record<string, unknown>)[target.ref];
+    return own !== undefined ? { [target.ref]: own } : platformMetadata;
   };
 
   const diagnostics: CreatePostsDiagnostics = {
@@ -274,14 +417,21 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
 
   const resolved = input.resolved ?? (await resolveTargets(targets, workspaceId));
 
-  // Targets still in the running, in the order the caller sent them.
-  let viable: ResolvedTarget[] = targets
-    .map(ref => resolved.get(ref))
-    .filter((t): t is ResolvedTarget => !!t);
+  // Targets still in the running, in the order the caller sent them. Keyed by
+  // position, not ref: one account can take several entries.
+  let viable: Target[] = entries
+    .map((entry, index): Target | null => {
+      // An empty ref on a draft is a draft with no account picked yet: the
+      // composer saves half-written posts, and the account comes later.
+      const target = resolved.get(entry.ref)
+        ?? (isDraft && entry.ref === '' ? { ref: '', accountId: null, platform: null, label: null } : undefined);
+      return target ? { ...target, index, entry } : null;
+    })
+    .filter((t): t is Target => !!t);
 
-  const rejections = new Map<string, TargetResult>();
-  const reject = (target: ResolvedTarget, reason: RejectionReason, error: string) => {
-    rejections.set(target.ref, {
+  const rejections = new Map<number, TargetResult>();
+  const reject = (target: Target, reason: RejectionReason, error: string) => {
+    rejections.set(target.index, {
       ref: target.ref,
       accountId: target.accountId,
       platform: target.platform,
@@ -289,7 +439,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       reason,
       error,
     });
-    viable = viable.filter(t => t.ref !== target.ref);
+    viable = viable.filter(t => t.index !== target.index);
 
     // Recorded at the point of refusal, because nothing downstream can.
     // A rejected target never becomes a post document, so it leaves no trace
@@ -312,18 +462,25 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     });
   };
 
+  if (input.requireResolvedAccount) {
+    for (const target of [...viable]) {
+      if (!target.accountId || !target.platform || target.active === false) {
+        reject(target, 'account_unresolved', 'This account is not connected to this workspace');
+      }
+    }
+  }
+
   // CRITICAL: Validate media and text requirements BEFORE creating anything in
   // Firestore. A target that fails here is dropped from the batch and never
   // written.
   if (!isDraft && viable.length > 0) {
-    const mediaUrls = (content?.mediaUrls as string[] | undefined) || [];
-    const hasMedia = mediaUrls.length > 0;
+    // Every file any target carries, for the one durations read below.
+    const allMedia = Array.from(new Set(viable.flatMap(mediaFor)));
 
     console.log('Validating media requirements:', {
       targetCount: viable.length,
       targets: viable.map(t => t.ref),
-      mediaUrlsCount: mediaUrls.length,
-      hasMedia,
+      mediaUrlsCount: allMedia.length,
     });
 
     // Video lengths, for the platform duration caps. Read once for the whole
@@ -333,13 +490,15 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     let mediaDurations: Map<string, number> | null = null;
     const durationsFor = async (): Promise<Map<string, number>> => {
       if (!mediaDurations) {
-        mediaDurations = await getMediaDurationsByUrl(workspaceId, mediaUrls);
+        mediaDurations = await getMediaDurationsByUrl(workspaceId, allMedia);
       }
       return mediaDurations;
     };
 
     for (const target of [...viable]) {
       const { platform, label, ref } = target;
+      const mediaUrls = mediaFor(target);
+      const hasMedia = mediaUrls.length > 0;
 
       // Couldn't determine the platform — an account ID that doesn't exist,
       // or belongs to another workspace. Previously this was silently skipped
@@ -421,7 +580,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     for (const target of [...viable]) {
       const platform = target.platform!;
       const displayName = target.label || platform;
-      const postText = textFor(target.ref).trim();
+      const postText = textFor(target).trim();
 
       // A caption-optional platform (TikTok) takes an empty body as-is; there
       // is no length to check either.
@@ -432,16 +591,56 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         continue;
       }
 
-      const validation = validateTextForPlatform(platform, postText);
+      // With media, Telegram's limit is the 1024-character caption one.
+      const validation = validateTextForPlatform(platform, postText, undefined, { hasMedia: mediaFor(target).length > 0 });
       if (!validation.valid) {
         const message = `${displayName}: ${validation.error || `Text exceeds ${platform} character limit`}`;
         diagnostics.textValidationErrors.push(message);
         reject(target, 'text_too_long', message);
+        continue;
+      }
+      const mentions = mentionLimitProblem(platform, postText);
+      if (mentions) {
+        const message = `${displayName}: ${mentionLimitMessage(mentions)}`;
+        diagnostics.textValidationErrors.push(message);
+        reject(target, 'too_many_mentions', message);
       }
     }
 
     if (viable.length === 0 && !emptiedAt) emptiedAt = 'text';
     if (viable.length > 0) console.log('✓ Text validation passed for all targets');
+
+    // The dispatch guards every other way into `scheduled` runs
+    // (`dispatch-guards.ts`): what the checks above do not cover, such as a
+    // TikTok post with no audience chosen, hashtags folded past the limit, or
+    // a library file whose URL has no extension. After them, so a refusal
+    // they already give keeps its reason and sentence. One set of library
+    // reads for the whole call.
+    const lookups = createCachedLookups();
+    for (const target of [...viable]) {
+      const metadata = metadataFor(target);
+      const refusal = await dispatchRefusal(
+        null,
+        {
+          platform: target.platform,
+          accountId: target.accountId ?? target.ref,
+          content: {
+            text: textFor(target),
+            hashtags: target.entry.hashtags ?? content?.hashtags,
+            mediaUrls: mediaFor(target),
+          },
+          platformMetadata: metadata,
+        },
+        workspaceId,
+        lookups
+      );
+      if (refusal) {
+        const message = String(refusal.message ?? refusal.error);
+        diagnostics.textValidationErrors.push(message);
+        reject(target, GUARD_REASONS[String(refusal.error)] ?? 'unsupported_media', message);
+      }
+    }
+    if (viable.length === 0 && !emptiedAt) emptiedAt = 'text';
 
     // Token health, per target. This used to 400 the whole request if any one
     // account was dead, which for a fan-out means a single stale LinkedIn
@@ -464,8 +663,9 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       diagnostics.failedAccounts = failedAccounts;
 
       for (const failure of failedAccounts) {
-        const target = viable.find(t => t.accountId === failure.accountId);
-        if (target) reject(target, 'token_invalid', failure.error);
+        for (const target of viable.filter(t => t.accountId === failure.accountId)) {
+          reject(target, 'token_invalid', failure.error);
+        }
       }
 
       if (viable.length === 0 && !emptiedAt) emptiedAt = 'token';
@@ -484,8 +684,9 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
           console.error(`❌ Failed to refresh ${refreshResult.failed} token(s):`, refreshFailed);
 
           for (const accountId of refreshFailed) {
-            const target = viable.find(t => t.accountId === accountId);
-            if (target) reject(target, 'token_refresh_failed', 'Unable to refresh this account. Please reconnect it.');
+            for (const target of viable.filter(t => t.accountId === accountId)) {
+              reject(target, 'token_refresh_failed', 'Unable to refresh this account. Please reconnect it.');
+            }
           }
 
           if (viable.length === 0 && !emptiedAt) emptiedAt = 'token_refresh';
@@ -508,11 +709,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       if (target.platform !== 'pinterest' || !target.accountId) continue;
       // Same keying the write below uses: this target's own entry when the
       // caller keyed by ref, else the metadata as sent.
-      const ownEntry = platformMetadata && typeof platformMetadata === 'object'
-        ? (platformMetadata as Record<string, unknown>)[target.ref]
-        : undefined;
-      const metadataForTarget = ownEntry !== undefined ? { [target.accountId]: ownEntry } : platformMetadata;
-      const blocker = await pinterestBoardBlocker(target.accountId, metadataForTarget);
+      const blocker = await pinterestBoardBlocker(target.accountId, metadataFor(target));
       if (blocker) {
         diagnostics.pinterestBoardErrors.push(blocker);
         reject(target, 'pinterest_board_required', blocker);
@@ -528,7 +725,9 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     ? input.campaignId
     : (viable.length > 1 ? randomUUID() : undefined);
 
-  const results = new Map<string, TargetResult>(rejections);
+  const results = new Map<number, TargetResult>(rejections);
+  const resultFor = (target: Target, rest: Omit<TargetResult, 'ref' | 'accountId' | 'platform'>) =>
+    results.set(target.index, { ref: target.ref, accountId: target.accountId, platform: target.platform, ...rest });
 
   // The write loop is deliberately sequential. On a capped plan every
   // `commitPost` transaction shares one read set — the same owner and cycle
@@ -540,7 +739,8 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
   // ones already committed are live and about to publish.
   for (const target of viable) {
     const now = Timestamp.now();
-    const targetText = textFor(target.ref);
+    const targetText = textFor(target);
+    const { entry } = target;
 
     // Built fresh per target. This was one shared mutable object that got
     // `accountId` / `platform` / `campaignId` assigned onto it, which in a
@@ -550,15 +750,22 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     // X), and this document is bound to one account. Keep only its own
     // platform's tags; when the platform is unknown (legacy bare-name refs
     // that did not resolve), leave them as sent rather than guess.
-    if (target.platform && Array.isArray(content?.userTags)) {
+    if (entry.userTags !== undefined) {
+      // The caller resolved this entry's tags for its account: kept as given.
+      if (entry.userTags.length > 0) targetContent.userTags = entry.userTags;
+      else delete targetContent.userTags;
+    } else if (target.platform && Array.isArray(content?.userTags)) {
       const own = userTagsForPlatform(content.userTags as UserTag[], target.platform);
       if (own.length > 0) targetContent.userTags = own;
       else delete targetContent.userTags;
     }
+    if (entry.hashtags !== undefined) targetContent.hashtags = entry.hashtags;
+    if (entry.mediaUrls !== undefined) targetContent.mediaUrls = entry.mediaUrls;
 
     const postData: Record<string, unknown> = {
       workspaceId,
-      ownerId,
+      // The workspace owner pays and carries the quota; `createdBy` is who wrote it.
+      ownerId: billingOwnerId,
       content: targetContent,
       scheduledFor: Timestamp.fromDate(scheduledDate),
       status: status || 'scheduled',
@@ -577,12 +784,12 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       publishTrigger: publishNow ? 'now' : 'scheduled',
     };
 
-    if (platformMetadata && typeof platformMetadata === 'object') {
-      // Keyed by account ID, so give each post only its own entry rather than
-      // every sibling's. Anything not account-keyed is passed through whole.
-      const own = (platformMetadata as Record<string, unknown>)[target.ref];
-      postData.platformMetadata = own !== undefined ? { [target.ref]: own } : platformMetadata;
-    }
+    // Keyed by account ID, so give each post only its own entry rather than
+    // every sibling's. Anything not account-keyed is passed through whole.
+    const ownMetadata = metadataFor(target);
+    if (ownMetadata && typeof ownMetadata === 'object') postData.platformMetadata = ownMetadata;
+
+    if (entry.goal) postData.goal = entry.goal;
 
     if (target.accountId && target.platform) {
       postData.accountId = target.accountId;
@@ -596,20 +803,23 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     let postId: string;
     if (isDraft) {
       // Drafts are free and never touch the quota, so they keep the plain write.
-      postId = (await adminDb.collection('posts').add(postData)).id;
-      results.set(target.ref, {
-        ref: target.ref,
-        accountId: target.accountId,
-        platform: target.platform,
-        postId,
-        status: 'queued',
-      });
+      let created = true;
+      if (input.docIdFor) {
+        postId = input.docIdFor(target.index);
+        created = await createDraftOnce(postId, postData);
+      } else {
+        postId = (await adminDb.collection('posts').add(postData)).id;
+      }
+      resultFor(target, { postId, status: 'queued', ...(created ? {} : { existing: true as const }) });
+      if (created && createdVia === 'mcp') {
+        await capturePostCreated(ownerId, workspaceId, postId, postData, targetText, !!input.hasProposedTime);
+      }
       continue;
     }
 
     try {
       const committed = await commitPost({
-        ownerId,
+        ownerId: billingOwnerId,
         workspaceId,
         toStatus: 'scheduled',
         deliverAt: scheduledDate,
@@ -622,7 +832,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         // error-reporting: log-only — a plan limit refusal, answered with a 429 —
         // a product outcome, not a defect
         if (!diagnostics.quota) diagnostics.quota = error.quota;
-        results.set(target.ref, {
+        results.set(target.index, {
           ref: target.ref,
           accountId: target.accountId,
           platform: target.platform,
@@ -638,7 +848,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         // error-reporting: log-only — the account's daily cap, a product
         // outcome. This target fails alone; the rest of a campaign proceeds.
         if (!diagnostics.dailyCap) diagnostics.dailyCap = error;
-        results.set(target.ref, {
+        results.set(target.index, {
           ref: target.ref,
           accountId: target.accountId,
           platform: target.platform,
@@ -651,7 +861,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       if (isPostingGuardRefusal(error)) {
         // error-reporting: log-only — a platform-standing refusal: a product
         // outcome. The target fails alone; the others still go.
-        results.set(target.ref, {
+        results.set(target.index, {
           ref: target.ref,
           accountId: target.accountId,
           platform: target.platform,
@@ -671,7 +881,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     const platform = (postData.platform as string | undefined) ?? '';
     if (!platform) {
       if (!diagnostics.notBound) diagnostics.notBound = { postId };
-      results.set(target.ref, {
+      results.set(target.index, {
         ref: target.ref,
         accountId: target.accountId,
         platform: target.platform,
@@ -720,7 +930,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
 
       const message = taskError instanceof Error ? taskError.message : 'Unknown error';
       if (!diagnostics.scheduleFailure) diagnostics.scheduleFailure = { postId, message };
-      results.set(target.ref, {
+      results.set(target.index, {
         ref: target.ref,
         accountId: target.accountId,
         platform: target.platform,
@@ -747,7 +957,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       scheduled_for: scheduledDate.toISOString(),
     });
 
-    results.set(target.ref, {
+    results.set(target.index, {
       ref: target.ref,
       accountId: target.accountId,
       platform: target.platform,
@@ -758,7 +968,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
 
   // Caller order, so the client can line results up against the accounts it
   // sent without matching on IDs.
-  const posts = targets.map(ref => results.get(ref)).filter((r): r is TargetResult => !!r);
+  const posts = entries.map((_, index) => results.get(index)).filter((r): r is TargetResult => !!r);
 
   return {
     posts,

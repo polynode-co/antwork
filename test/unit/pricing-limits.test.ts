@@ -40,7 +40,11 @@ const CARDS = readFileSync(
   'utf8'
 )
 const LANDING = readFileSync(
-  join(process.cwd(), 'src/components/landing/ai-native/pricing.tsx'),
+  join(process.cwd(), 'src/components/landing/v5/landing-v5.tsx'),
+  'utf8'
+)
+const LANDING_COPY = readFileSync(
+  join(process.cwd(), 'src/components/landing/v5/landing-v5-content.ts'),
   'utf8'
 )
 const TERRAFORM = readFileSync(join(process.cwd(), 'terraform/app/stripe.tf'), 'utf8')
@@ -120,9 +124,14 @@ describe('the advertised price is the charged price', () => {
       ['page', PAGE],
       ['cards', CARDS],
       ['landing', LANDING],
+      ['landing copy', LANDING_COPY],
     ] as const) {
       expect(`${name}: ${typed.test(source)}`).toBe(`${name}: false`)
     }
+    // The landing's own pricing lines are placeholders filled from PLAN_COPY_VARS.
+    expect(LANDING_COPY).toContain('{builderPrice}')
+    expect(LANDING_COPY).toContain('{free}')
+    expect(LANDING_COPY).not.toContain('{price}')
   })
 
   it('is stated once, by the landing rendering the same cards', () => {

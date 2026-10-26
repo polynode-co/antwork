@@ -23,6 +23,10 @@ const TAB = readFileSync(
   join(process.cwd(), 'src/components/workspace/socials-tab.tsx'),
   'utf8'
 )
+const ACCOUNTS_ROUTE = readFileSync(
+  join(process.cwd(), 'src/app/api/workspace/[workspaceId]/social-accounts/route.ts'),
+  'utf8'
+)
 
 const CALLBACKS = readdirSync(join(process.cwd(), DIR), { withFileTypes: true })
   .filter((e) => e.isDirectory())
@@ -93,8 +97,10 @@ describe('account checkout wiring', () => {
   it('shows a pending account instead of hiding it', () => {
     // Pending accounts are isActive:false, so the main query cannot see them.
     // Without a second query the user connects something, pays nothing, and the
-    // page shows no trace of it.
-    expect(TAB).toContain("where('billingState', '==', 'pending_payment')")
+    // page shows no trace of it. The tab reads through the server now, which
+    // asks for them alongside the active ones.
+    expect(ACCOUNTS_ROUTE).toContain("where('billingState', '==', 'pending_payment')")
+    expect(TAB).toContain('setPendingAccounts(pending)')
     expect(TAB).toContain('pendingAccounts.length > 0')
     expect(TAB).toContain('resume-checkout')
   })

@@ -1,8 +1,12 @@
 import fs from 'fs'
 import path from 'path'
 import {
+  AUTOMATION_LEAF_PAGES,
   AUTOMATION_MATRIX,
   CLIENT_ANGLE,
+  automationClients,
+  automationSlug,
+  clientFromSlug,
   PLATFORM_ANGLE,
   getClientFacts,
   getPlatformFacts,
@@ -10,7 +14,7 @@ import {
 } from '@/lib/automation-pages'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
-import { MCP_CLIENTS } from '@/lib/mcp-install'
+import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, CURSOR_CLOUD_CLIENT_NAME, INSTALL_GRID_CLIENTS, MCP_CLIENTS, matchMcpClient } from '@/lib/mcp-install'
 
 const LOCALES = ['en', 'es'] as const
 
@@ -41,8 +45,9 @@ describe('/automate/<client>/<platform> content', () => {
     // reject are ones outside it entirely: a client we do not document and a
     // platform we do not post to.
     expect(isAutomationPair('copilot', 'linkedin')).toBe(false)
-    expect(isAutomationPair('openclaw', 'mastodon')).toBe(false)
-    expect(isAutomationPair('copilot', 'mastodon')).toBe(false)
+    expect(isAutomationPair('openclaw', 'mastodon')).toBe(true)
+    expect(isAutomationPair('openclaw', 'myspace')).toBe(false)
+    expect(isAutomationPair('copilot', 'myspace')).toBe(false)
   })
 })
 
@@ -125,7 +130,7 @@ describe('numbers are derived, never typed', () => {
     // LinkedIn is the only supported platform that takes a document.
     expect(types).toContain('document')
     expect(facts.canMixImageAndVideo).toBe(false)
-    expect(facts.canMixDocumentWithMedia).toBe(true)
+    expect(facts.canMixDocumentWithMedia).toBe(false)
     expect(facts.maxTotalItems).toBeGreaterThan(0)
   })
 })
@@ -190,5 +195,314 @@ describe('install instructions come from the client registry', () => {
       expect(getClientFacts(client).install.toLowerCase()).not.toContain('api_key')
       expect(getClientFacts(client).install.toLowerCase()).not.toContain('apikey')
     }
+  })
+})
+
+describe('Hermes Agent', () => {
+  // One hub, built from Hermes's docs, and nothing more until the flow has
+  // been run end to end: no leaf pages and no in-app install card.
+  it('has a hub at /automate/hermes in both locales', () => {
+    expect(automationClients()).toContain('hermes')
+    expect(automationSlug('hermes')).toBe('hermes')
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE.hermes[locale]
+      expect(angle.lede.length).toBeGreaterThan(0)
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.faq?.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('has no leaf pages', () => {
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'hermes')).toEqual([])
+  })
+
+  it('installs with OAuth over the shared server URL, and is not offered as a card', () => {
+    expect(getClientFacts('hermes').install).toBe(
+      `hermes mcp add ${ANTWORK_MCP_NAME} --url ${ANTWORK_MCP_URL} --auth oauth`
+    )
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain('hermes')
+  })
+
+  it('has no em dashes in its copy', () => {
+    expect(JSON.stringify(CLIENT_ANGLE.hermes)).not.toContain('\u2014')
+  })
+})
+
+describe('Grok', () => {
+  // One hub, built from xAI's docs (docs.x.ai/grok/connectors), and nothing
+  // more until the flow has been run end to end: no leaf pages and no in-app
+  // install card.
+  it('has a hub at /automate/grok in both locales', () => {
+    expect(automationClients()).toContain('grok')
+    expect(automationSlug('grok')).toBe('grok')
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE.grok[locale]
+      expect(angle.lede.length).toBeGreaterThan(0)
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.faq?.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('has no leaf pages', () => {
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'grok')).toEqual([])
+  })
+
+  it('opens grok.com/connectors with the shared server URL to paste, and is not offered as a card', () => {
+    const meta = MCP_CLIENTS.find((c) => c.id === 'grok')!
+    expect(meta.install).toMatchObject({
+      kind: 'deeplink-copy',
+      deeplinkUrl: 'https://grok.com/connectors',
+      clipboardValue: ANTWORK_MCP_URL,
+    })
+    expect(getClientFacts('grok').install).toBe(ANTWORK_MCP_URL)
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain('grok')
+  })
+
+  it('has no em dashes in its copy', () => {
+    expect(JSON.stringify(CLIENT_ANGLE.grok)).not.toContain('\u2014')
+  })
+})
+
+describe('Meta Muse', () => {
+  // One hub, built from third-party guides (Meta publishes no connector docs),
+  // and nothing more until the flow has been run end to end: no leaf pages and
+  // no in-app install card.
+  it('has a hub at /automate/muse in both locales', () => {
+    expect(automationClients()).toContain('muse')
+    expect(automationSlug('muse')).toBe('muse')
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE.muse[locale]
+      expect(angle.lede.length).toBeGreaterThan(0)
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.faq?.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('has no leaf pages', () => {
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'muse')).toEqual([])
+  })
+
+  it('copies the shared server URL, and is not offered as a card', () => {
+    const meta = MCP_CLIENTS.find((c) => c.id === 'muse')!
+    expect(meta.install).toMatchObject({ kind: 'paste-url', url: ANTWORK_MCP_URL })
+    expect(getClientFacts('muse').install).toBe(ANTWORK_MCP_URL)
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain('muse')
+  })
+
+  it('has no em dashes in its copy', () => {
+    expect(JSON.stringify(CLIENT_ANGLE.muse)).not.toContain('—')
+  })
+})
+
+describe('Grok Bot', () => {
+  // Run end to end on 2026-10-24: a custom connector by URL in its chat. It
+  // signs in through Cursor's cloud-agent callback and registers as "Cursor".
+  it('has a hub at /automate/grok-bot in both locales', () => {
+    expect(automationClients()).toContain('grok-bot')
+    expect(automationSlug('grok-bot')).toBe('grok-bot')
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE['grok-bot'][locale]
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.faq?.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('has no leaf pages and is not offered as a card', () => {
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'grok-bot')).toEqual([])
+    expect(getClientFacts('grok-bot').install).toBe(ANTWORK_MCP_URL)
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain('grok-bot')
+  })
+
+  it('tells Grok apart from Grok Bot on both pages', () => {
+    expect(JSON.stringify(CLIENT_ANGLE.grok.en.faq)).toContain('Grok Bot')
+    expect(JSON.stringify(CLIENT_ANGLE['grok-bot'].en.faq)).toContain('grok.com')
+  })
+
+  it('names both apps on the cloud-callback consent screen instead of matching one', () => {
+    expect(matchMcpClient(CURSOR_CLOUD_CLIENT_NAME)).toBeUndefined()
+    expect(matchMcpClient('Cursor')?.id).toBe('cursor')
+  })
+
+  it('has no em dashes in its copy', () => {
+    expect(JSON.stringify(CLIENT_ANGLE['grok-bot'])).not.toContain('—')
+  })
+})
+
+describe('n8n and Make', () => {
+  // Built from n8n's docs and node source and Make's MCP Client app docs
+  // (2026-10-24); neither run end to end by us yet.
+  const WORKFLOW_TOOLS = ['n8n', 'make'] as const
+
+  it('have hubs in both locales, hidden from the install grid, with no leaves', () => {
+    for (const client of WORKFLOW_TOOLS) {
+      expect(automationClients()).toContain(client)
+      expect(automationSlug(client)).toBe(client)
+      expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === client)).toEqual([])
+      expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain(client)
+      expect(getClientFacts(client).install).toBe(ANTWORK_MCP_URL)
+      expect(matchMcpClient(client === 'n8n' ? 'n8n' : 'Make')?.id).toBe(client)
+      for (const locale of LOCALES) {
+        const angle = CLIENT_ANGLE[client][locale]
+        expect(angle.steps).toHaveLength(3)
+        expect(angle.faq?.length).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('state the draft-first rule in both locales', () => {
+    for (const client of WORKFLOW_TOOLS) {
+      expect(CLIENT_ANGLE[client].en.lede).toMatch(/drafts only; publishing stays your step in Antwork/)
+      expect(CLIENT_ANGLE[client].es.lede).toMatch(/solo crean borradores; publicar sigue siendo un paso tuyo en Antwork/)
+    }
+  })
+
+  it('have no em dashes in their copy', () => {
+    for (const client of WORKFLOW_TOOLS) {
+      expect(JSON.stringify(CLIENT_ANGLE[client])).not.toContain('—')
+    }
+  })
+
+  describe('the n8n template', () => {
+    const wf = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), 'public/templates/n8n/rss-to-antwork-drafts.json'), 'utf8')
+    ) as {
+      nodes: { name: string; type: string; typeVersion: number; parameters: Record<string, unknown> }[]
+      connections: Record<string, Record<string, { node: string; type: string; index: number }[][]>>
+    }
+    const byType = (type: string) => wf.nodes.find((n) => n.type === type)
+
+    it('is a well-formed n8n workflow: every connection names a node', () => {
+      const names = new Set(wf.nodes.map((n) => n.name))
+      expect(names.size).toBe(wf.nodes.length)
+      for (const [from, outputs] of Object.entries(wf.connections)) {
+        expect(names.has(from)).toBe(true)
+        for (const targets of Object.values(outputs).flat()) {
+          for (const target of targets) expect(names.has(target.node)).toBe(true)
+        }
+      }
+    })
+
+    it('wires RSS into an AI Agent with Antwork as its MCP tool', () => {
+      const trigger = byType('n8n-nodes-base.rssFeedReadTrigger')
+      const agent = byType('@n8n/n8n-nodes-langchain.agent')
+      const mcp = byType('@n8n/n8n-nodes-langchain.mcpClientTool')
+      expect(trigger && agent && mcp).toBeTruthy()
+      expect(wf.connections[trigger!.name].main[0][0].node).toBe(agent!.name)
+      expect(wf.connections[mcp!.name].ai_tool[0][0]).toEqual({ node: agent!.name, type: 'ai_tool', index: 0 })
+      expect(mcp!.parameters.endpointUrl).toBe('https://api.antwork.io/mcp')
+      expect(mcp!.parameters.serverTransport).toBe('httpStreamable')
+      expect(mcp!.parameters.authentication).toBe('mcpOAuth2Api')
+    })
+
+    it('can only draft: no scheduling or publishing tool, and the prompt says so', () => {
+      const mcp = byType('@n8n/n8n-nodes-langchain.mcpClientTool')!
+      expect(mcp.parameters.include).toBe('selected')
+      expect(mcp.parameters.includeTools).toEqual(['get_post_context', 'create_post'])
+      const agent = byType('@n8n/n8n-nodes-langchain.agent')!
+      const system = (agent.parameters.options as { systemMessage: string }).systemMessage
+      expect(system).toContain('get_post_context')
+      expect(system).toContain('create_post')
+      expect(system).toContain('Never call schedule_post or publish_post')
+    })
+
+    it('is linked from the n8n hub', () => {
+      expect(JSON.stringify(CLIENT_ANGLE.n8n.en.faq)).toContain('templates/n8n/rss-to-antwork-drafts.json')
+      const hub = fs.readFileSync(path.join(process.cwd(), 'src/app/[locale]/(public)/automate/[client]/page.tsx'), 'utf8')
+      expect(hub).toContain("n8n: '/templates/n8n/rss-to-antwork-drafts.json'")
+    })
+  })
+})
+
+describe('Perplexity, Mistral Vibe (Le Chat) and the Gemini app', () => {
+  // Hubs built from the vendors' docs (2026-10-24, Gemini 2026-10-26) and
+  // nothing more until each flow has been run end to end: no leaf pages and no
+  // in-app install card.
+  it.each([
+    ['perplexity', 'perplexity', 'https://www.perplexity.ai/computer/plugins'],
+    ['le-chat', 'le-chat', 'https://chat.mistral.ai/connections/marketplace'],
+    ['gemini-app', 'gemini', 'https://gemini.google.com/apps'],
+  ] as const)('%s has a hub at /automate/%s that opens %s with the URL to paste', (client, slug, deeplinkUrl) => {
+    expect(automationClients()).toContain(client)
+    expect(automationSlug(client)).toBe(slug)
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE[client][locale]
+      expect(angle.lede.length).toBeGreaterThan(0)
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.prerequisite).toBeTruthy()
+      expect(angle.faq?.length).toBeGreaterThan(0)
+    }
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === client)).toEqual([])
+    const meta = MCP_CLIENTS.find((c) => c.id === client)!
+    expect(meta.install).toMatchObject({ kind: 'deeplink-copy', deeplinkUrl, clipboardValue: ANTWORK_MCP_URL })
+    expect(getClientFacts(client).install).toBe(ANTWORK_MCP_URL)
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain(client)
+    expect(JSON.stringify(CLIENT_ANGLE[client])).not.toContain('—')
+  })
+
+  it('names the consent screen for either Mistral registration name', () => {
+    // DCR names are not known yet; Le Chat was renamed Vibe on 2026-08-12.
+    for (const name of ['Mistral Vibe', 'Le Chat', 'Mistral AI', 'mistral']) {
+      expect(matchMcpClient(name)?.id).toBe('le-chat')
+    }
+    expect(matchMcpClient('Perplexity')?.id).toBe('perplexity')
+    expect(matchMcpClient('Perplexity Computer')?.id).toBe('perplexity')
+    // The longer name still wins across aliases.
+    expect(matchMcpClient('Claude Code')?.id).toBe('claude-code')
+  })
+
+  it('tells Le Chat readers it is now Vibe', () => {
+    expect(CLIENT_ANGLE['le-chat'].en.lede).toContain('Le Chat')
+    expect(CLIENT_ANGLE['le-chat'].es.lede).toContain('Le Chat')
+  })
+})
+
+describe('the Gemini app hub', () => {
+  it('is served at /automate/gemini, not under its id', () => {
+    expect(automationSlug('gemini-app')).toBe('gemini')
+    expect(clientFromSlug('gemini')).toBe('gemini-app')
+    expect(clientFromSlug('gemini-app')).toBeNull()
+    // Gemini CLI keeps its own id and URL.
+    expect(automationSlug('gemini-cli')).toBe('gemini-cli')
+    expect(clientFromSlug('gemini-cli')).toBe('gemini-cli')
+  })
+
+  it('states only what Google documents, and no plan', () => {
+    for (const locale of LOCALES) {
+      const prerequisite = CLIENT_ANGLE['gemini-app'][locale].prerequisite ?? ''
+      expect(prerequisite).toMatch(/18/)
+      expect(prerequisite).toMatch(/Keep Activity/)
+      expect(prerequisite).not.toMatch(/AI Pro|Ultra/)
+    }
+    expect(CLIENT_ANGLE['gemini-app'].en.prerequisite).toContain('Google may limit availability by country and plan')
+  })
+})
+
+describe('Antigravity CLI and Gemini CLI', () => {
+  it('each have a hub, Antigravity among the coding sources', () => {
+    expect(automationClients()).toEqual(expect.arrayContaining(['antigravity', 'gemini-cli']))
+    expect(MCP_CLIENTS.find((c) => c.id === 'antigravity')?.sourceKind).toBe('coding')
+    for (const locale of LOCALES) {
+      expect(CLIENT_ANGLE.antigravity[locale].lede.length).toBeGreaterThan(0)
+      expect(JSON.stringify(CLIENT_ANGLE.antigravity[locale])).not.toContain('—')
+      expect(JSON.stringify(CLIENT_ANGLE['gemini-cli'][locale])).not.toContain('—')
+    }
+  })
+
+  it('link to each other', () => {
+    for (const locale of LOCALES) {
+      expect(CLIENT_ANGLE['gemini-cli'][locale].seeAlso?.client).toBe('antigravity')
+      expect(CLIENT_ANGLE.antigravity[locale].seeAlso?.client).toBe('gemini-cli')
+    }
+  })
+
+  it('keeps the verified Antigravity flow and narrows Gemini CLI to the users it still serves', () => {
+    const agy = JSON.stringify(CLIENT_ANGLE.antigravity.en)
+    expect(agy).toContain('Unauthorized [Auth Needed]')
+    expect(agy).toContain('Authenticate')
+    expect(agy).toContain('Workspace')
+    const gemini = CLIENT_ANGLE['gemini-cli'].en
+    expect(gemini.lede).not.toMatch(/agy mcp add/)
+    expect(gemini.prerequisite).toMatch(/API key/)
+    expect(JSON.stringify(gemini.steps)).toContain('/mcp auth antwork')
   })
 })

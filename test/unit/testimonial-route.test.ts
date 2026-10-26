@@ -14,7 +14,7 @@
 
 import { NextResponse } from 'next/server'
 import { POST } from '@/app/api/testimonials/route'
-import { EmailService } from '@/services/email-service'
+import { sendAdminNotice } from '@/lib/admin-notice'
 import { verifyAuthOrRespond } from '@/lib/api-auth'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 import { TESTIMONIAL_LIMITS } from '@/lib/testimonial-limits'
@@ -30,16 +30,14 @@ jest.mock('@/lib/firebase-admin', () => ({
 jest.mock('@/lib/api-auth', () => ({
   verifyAuthOrRespond: jest.fn(async () => ({ userId: 'uid-123' })),
 }))
-jest.mock('@/services/email-service', () => ({
-  EmailService: { sendTestimonialNotification: jest.fn(async () => undefined) },
-}))
+jest.mock('@/lib/admin-notice', () => ({ sendAdminNotice: jest.fn(async () => undefined) }))
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async (_e: unknown, _s: string, o: { body?: unknown } = {}) =>
     new Response(JSON.stringify(o.body ?? {}), { status: 500 })
   ),
 }))
 
-const notify = EmailService.sendTestimonialNotification as jest.Mock
+const notify = sendAdminNotice as jest.Mock
 const auth = verifyAuthOrRespond as jest.Mock
 
 const VALID = {
@@ -157,12 +155,12 @@ describe('POST /api/testimonials', () => {
     expect(set).toHaveBeenCalledTimes(10)
   })
 
-  it('still succeeds when the notification email fails', async () => {
-    // The testimonial is already saved. A mail problem must not tell someone
-    // who just wrote something kind that it was lost.
-    notify.mockRejectedValueOnce(new Error('Resend refused'))
-    const res = await post(VALID)
-    expect(res.status).toBe(200)
+  it('tells the admin, with the text and the command that publishes it', async () => {
+    expect((await post(VALID)).status).toBe(200)
+    const notice = notify.mock.calls.at(-1)?.[0]
+    expect(notice).toMatchObject({ kind: 'testimonial_submitted', subject: expect.stringContaining('Marta Ruiz') })
+    expect(notice.body).toContain(VALID.text)
+    expect(notice.body).toContain('/api/admin/testimonials/uid-123')
   })
 
   it('reports a failed write rather than claiming success', async () => {

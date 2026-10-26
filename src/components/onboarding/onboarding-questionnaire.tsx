@@ -13,6 +13,7 @@ import {
   FOUND_VIA,
   FOUND_VIA_OTHER_MAX,
   ONBOARDING_AI_CLIENT_KEY,
+  OPTION_LOGOS,
   type ActiveSocial,
   type AiTool,
   type FoundVia,
@@ -79,12 +80,7 @@ export function OnboardingQuestionnaire() {
         setFoundVia(value as FoundVia)
       } else if (key === 'aiTools') {
         const tool = value as AiTool
-        // "None" and a tool cannot both be true, so picking one clears the other.
-        setAiTools((prev) => {
-          if (prev.includes(tool)) return prev.filter((x) => x !== tool)
-          if (tool === 'none') return ['none']
-          return [...prev.filter((x) => x !== 'none'), tool]
-        })
+        setAiTools((prev) => (prev.includes(tool) ? prev.filter((x) => x !== tool) : [...prev, tool]))
       } else {
         const social = value as ActiveSocial
         setActiveSocials((prev) =>
@@ -198,7 +194,6 @@ export function OnboardingQuestionnaire() {
 
   const titleId = `onboarding-q-${key}`
   const multi = key !== 'foundVia'
-  const twoColumns = key !== 'aiTools'
 
   return (
     // `data-captures-keys`: this screen answers with letter keys, so app-wide
@@ -244,22 +239,18 @@ export function OnboardingQuestionnaire() {
           <div
             role={multi ? 'group' : 'radiogroup'}
             aria-labelledby={titleId}
-            // Questions 1 and 3 have 10–11 options, which ran past the fold on a
-            // laptop. Two columns from `sm` up, filled top-to-bottom so the
-            // letters still read A, B, C down the left column first.
-            style={twoColumns ? ({ '--rows': Math.ceil(options.length / 2) } as React.CSSProperties) : undefined}
-            className={cn(
-              'grid w-full gap-[9px]',
-              twoColumns
-                ? 'sm:grid-flow-col sm:grid-cols-2 sm:[grid-template-rows:repeat(var(--rows),auto)]'
-                : 'max-w-[560px]'
-            )}
+            // Question 1 has 11 options, which ran past the fold on a laptop.
+            // Two columns from `sm` up for all three, filled top-to-bottom so
+            // the letters still read A, B, C down the left column first.
+            style={{ '--rows': Math.ceil(options.length / 2) } as React.CSSProperties}
+            className="grid w-full gap-[9px] sm:grid-flow-col sm:grid-cols-2 sm:[grid-template-rows:repeat(var(--rows),auto)]"
           >
             {options.map((value, i) => (
               <Option
                 key={value}
                 letter={LETTERS[i]}
                 label={t(`${key}.options.${value}`)}
+                logo={OPTION_LOGOS[value as keyof typeof OPTION_LOGOS]}
                 selected={isSelected(value)}
                 multi={multi}
                 onClick={() => toggle(value)}
@@ -277,10 +268,7 @@ export function OnboardingQuestionnaire() {
               onChange={(e) => setOtherText((prev) => ({ ...prev, [key]: e.target.value }))}
               placeholder={t(`${key}.otherPlaceholder`)}
               aria-label={t(`${key}.otherPlaceholder`)}
-              className={cn(
-                'w-full rounded-[4px] border-[1.5px] border-rule-strong bg-white px-3 py-2.5 font-sans text-[16px] text-ink placeholder:text-ink-warm focus:border-ink focus:outline-none',
-                !twoColumns && 'max-w-[560px]'
-              )}
+              className="w-full rounded-[4px] border-[1.5px] border-rule-strong bg-white px-3 py-2.5 font-sans text-[16px] text-ink placeholder:text-ink-warm focus:border-ink focus:outline-none"
             />
           )}
 
@@ -328,12 +316,14 @@ export function OnboardingQuestionnaire() {
 function Option({
   letter,
   label,
+  logo,
   selected,
   multi,
   onClick,
 }: {
   letter: string
   label: string
+  logo?: string
   selected: boolean
   multi: boolean
   onClick: () => void
@@ -359,6 +349,10 @@ function Option({
       >
         {letter}
       </span>
+      {logo && (
+        // eslint-disable-next-line @next/next/no-img-element -- a 20px mark; next/image adds nothing here
+        <img src={logo} alt="" aria-hidden width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
+      )}
       <span className="flex-1 font-sans text-[16px] text-ink">{label}</span>
       {selected && <Check className="h-4 w-4 shrink-0 text-flame" strokeWidth={2.5} aria-hidden />}
     </button>

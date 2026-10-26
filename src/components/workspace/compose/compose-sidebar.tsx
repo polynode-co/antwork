@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import Image from 'next/image'
 import { ComposeActions } from './compose-actions'
-import { ScheduledPost, SocialAccount } from '@/types/database'
+import { ScheduledPost, SocialAccount, UserTag } from '@/types/database'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
@@ -71,6 +71,8 @@ interface ComposeSidebarProps {
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
   isContentValid?: boolean
   platformValidations?: Record<string, boolean> // Per-platform validation status (accountId -> isValid)
+  /** Post and Schedule stay disabled while set (`ComposeActions`). */
+  sendBlockedReason?: string | null
   // Review mode props
   reviewDecision?: 'approve' | 'draft' | 'discard' | null
   onApprove?: () => void
@@ -95,6 +97,8 @@ interface ComposeSidebarProps {
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
   onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
+  userTags?: UserTag[]
+  onUserTagsChange?: (tags: UserTag[]) => void
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig>
   onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
@@ -160,6 +164,7 @@ export function ComposeSidebar({
   canSelectPlatform,
   isContentValid = true,
   platformValidations = {},
+  sendBlockedReason = null,
   // Review mode props
   reviewDecision,
   onApprove,
@@ -179,6 +184,8 @@ export function ComposeSidebar({
   onInstagramReelConfigChange,
   instagramFacebookPostConfigs,
   onInstagramFacebookPostConfigChange,
+  userTags,
+  onUserTagsChange,
   youtubeConfigs,
   onYoutubeConfigChange,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -431,7 +438,7 @@ export function ComposeSidebar({
                                   {account.platform.charAt(0).toUpperCase()}
                                 </span>
                               )}
-                              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+                              <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
                                 {iconInfo.displayName}
                               </span>
                               {/* Which account, when the platform alone does
@@ -444,7 +451,7 @@ export function ComposeSidebar({
                                 </span>
                               )}
                               {forkedTexts[account.id] !== undefined && (
-                                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-flame">
+                                <span className="font-sans text-[11.5px] font-semibold text-flame">
                                   {t('tailored')}
                                 </span>
                               )}
@@ -535,6 +542,7 @@ export function ComposeSidebar({
               canSelectPlatform={canSelectPlatform}
               isContentValid={isContentValid}
               platformValidations={platformValidations}
+              sendBlockedReason={sendBlockedReason}
               reviewDecision={reviewDecision}
               onApprove={onApprove}
               onMarkAsDraft={onMarkAsDraft}
@@ -553,6 +561,9 @@ export function ComposeSidebar({
               onInstagramReelConfigChange={onInstagramReelConfigChange}
               instagramFacebookPostConfigs={instagramFacebookPostConfigs}
               onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
+              userTags={userTags}
+              onUserTagsChange={onUserTagsChange}
+              mediaUrls={currentMediaUrls}
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={onYoutubeConfigChange}
               isReadOnly={isReadOnly}

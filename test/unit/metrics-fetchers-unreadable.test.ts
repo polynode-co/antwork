@@ -42,7 +42,7 @@ const account = {
   accessToken: 'tok',
 } as unknown as SocialAccount
 
-const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body, text: async () => '' })
+const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) })
 const fail = (status: number) => ({ ok: false, status, json: async () => ({}), text: async () => 'err' })
 
 function respond(...responses: unknown[]) {
@@ -63,11 +63,16 @@ describe('a post the platform no longer returns', () => {
     expect([...(r.unavailable ?? [])].sort()).toEqual(ALL)
   })
 
+  // A second read on the same UTC day asks only the four core query types;
+  // see `wantsDailyQueries`.
+  const sameDay = { previous: { fetchedAt: new Date('2026-10-20T01:00:00Z') }, now: new Date('2026-10-20T07:00:00Z') }
+
   it('LinkedIn personal: empty on all four queries is not_found', async () => {
     respond(ok({ elements: [] }), ok({ elements: [] }), ok({ elements: [] }), ok({ elements: [] }))
     const r = await fetchLinkedInMetrics(
       { ...account, accountType: 'personal' } as SocialAccount,
       'urn:li:share:1',
+      sameDay,
     )
     expect(r.unavailableReason).toBe('not_found')
   })
@@ -82,6 +87,7 @@ describe('a post the platform no longer returns', () => {
     const r = await fetchLinkedInMetrics(
       { ...account, accountType: 'personal' } as SocialAccount,
       'urn:li:share:1',
+      sameDay,
     )
     expect(r.unavailable).toBeUndefined()
     expect(r.shares).toBe(0)
@@ -123,7 +129,10 @@ describe('a post the platform no longer returns', () => {
 
 describe('a field the platform did not report', () => {
   it('YouTube: hidden likes are unreadable, not 0', async () => {
-    respond(ok({ items: [{ statistics: { viewCount: '40', commentCount: '1' } }] }))
+    respond(ok({ items: [{ statistics: { viewCount: '40', commentCount: '1' } }] }),
+      // The Analytics read for a channel that has not granted yt-analytics.readonly.
+      { ok: false, status: 403, json: async () => ({ error: { code: 403, errors: [{ reason: 'insufficientPermissions' }] } }) },
+    )
     const r = await fetchYouTubeMetrics(account, 'y1')
     expect(r.unavailable).toEqual(['likes'])
     expect(r.impressions).toBe(40)
@@ -170,13 +179,15 @@ describe('a failed insights call is not a clean read', () => {
     respond(ok({ id: 'p1' }), fail(403))
     const r = await fetchPinterestMetrics(account, 'p1')
     expect(r.unavailableReason).toBe('analytics_403')
-    expect([...(r.unavailable ?? [])].sort()).toEqual(['clicks', 'impressions', 'saves'])
+    expect([...(r.unavailable ?? [])].sort()).toEqual(
+      ['clicks', 'follows', 'impressions', 'linkClicks', 'profileVisits', 'saves'],
+    )
   })
 
   it('Pinterest: impressions, clicks and saves all come from the same 30-day window', async () => {
     respond(
       ok({ id: 'p1', pin_metrics: { save_count: 99 } }),
-      ok({ all: { summary_metrics: { IMPRESSION: 7, PIN_CLICK: 2, SAVE: 1 } } }),
+      ok({ all: { summary_metrics: { IMPRESSION: 7, PIN_CLICK: 2, SAVE: 1, OUTBOUND_CLICK: 0, PROFILE_VISIT: 0, USER_FOLLOW: 0 } } }),
     )
     const r = await fetchPinterestMetrics(account, 'p1')
     expect(r.saves).toBe(1)

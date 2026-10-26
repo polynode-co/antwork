@@ -83,7 +83,10 @@ describe('billingState durability', () => {
       // landed on an existing document went live unpaid. They call
       // `parkedAccountBillingFields()` now and name nothing.
       'src/app/api/socials/[accountId]/resume-checkout/route.ts',
-      'src/components/workspace/socials-tab.tsx',
+      // The browser's read of a workspace's accounts asks for the parked ones
+      // alongside the active ones, and its client types the field it returns.
+      'src/app/api/workspace/[workspaceId]/social-accounts/route.ts',
+      'src/lib/socials/workspace-accounts-client.ts',
       'src/app/api/posts/publish/[platform]/route.ts',
       // Queries `pending_payment` to sweep checkouts whose expiry webhook never
       // arrived. It does NOT name the target state — that goes through
@@ -93,6 +96,10 @@ describe('billingState durability', () => {
       // checkout before expiring the older ones. Changes the session id only,
       // never the state.
       'src/lib/billing/account-subscription.ts',
+      // The agent's dispatch check, ported: reads `pending_payment` to refuse a
+      // send with the checkout link instead of a reconnect, and reports the
+      // state it read. Names no state to write.
+      'src/lib/posts/account-guard.ts',
     ]
     const referencing = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) =>
       readFileSync(join(process.cwd(), p), 'utf8').includes('billingState')

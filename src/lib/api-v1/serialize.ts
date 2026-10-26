@@ -36,6 +36,8 @@ export interface PublicPost {
   accountId: string | null;
   platform: string | null;
   campaignId: string | null;
+  /** The goal it was tagged with (Educate, Promote, …). */
+  goal: string | null;
   status: string;
   text: string;
   mediaUrls: string[];
@@ -112,6 +114,7 @@ export function serializePost(id: string, data: Record<string, unknown>): Public
     accountId: (data.accountId as string | undefined) ?? null,
     platform,
     campaignId: (data.campaignId as string | undefined) ?? null,
+    goal: typeof data.goal === 'string' && data.goal ? data.goal : null,
     status: String(data.status ?? 'draft'),
     text: typeof content.text === 'string' ? content.text : '',
     mediaUrls: Array.isArray(content.mediaUrls) ? (content.mediaUrls as string[]) : [],
@@ -154,5 +157,74 @@ export function serializeAccount(id: string, data: Record<string, unknown>): Pub
     active: data.isActive !== false,
     tokenHealth: String(data.tokenHealthStatus ?? 'unknown'),
     connectedAt: toIso(data.connectedAt),
+  };
+}
+
+export interface PublicWorkspace {
+  object: 'workspace';
+  id: string;
+  name: string;
+  website: string | null;
+  logoUrl: string | null;
+  /** The posting timezone set in the workspace, when there is one. */
+  timezone: string | null;
+  /** Preferred posting times, `HH:MM` in `timezone`. */
+  preferredTimes: string[];
+  /** Whether links to the workspace's own website get UTM tags when a post publishes. */
+  tagOutboundLinks: boolean;
+  /**
+   * Bumped whenever the identity (name, website, logo) or settings change, so
+   * a caller caching them knows when to refresh.
+   */
+  brandVersion: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export function serializeWorkspace(id: string, data: Record<string, unknown>): PublicWorkspace {
+  const settings = (data.settings as Record<string, unknown> | undefined) ?? {};
+  const schedule = (settings.defaultPostingSchedule as Record<string, unknown> | undefined) ?? {};
+  return {
+    object: 'workspace',
+    id,
+    name: String(data.name ?? ''),
+    website: typeof data.website === 'string' && data.website ? data.website : null,
+    logoUrl: typeof data.logoUrl === 'string' && data.logoUrl ? data.logoUrl : null,
+    timezone: typeof schedule.timezone === 'string' && schedule.timezone ? schedule.timezone : null,
+    preferredTimes: Array.isArray(schedule.preferredTimes)
+      ? schedule.preferredTimes.filter((t): t is string => typeof t === 'string')
+      : [],
+    tagOutboundLinks: settings.tagOutboundLinks === true,
+    brandVersion: typeof data.brandVersion === 'number' ? data.brandVersion : 0,
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
+}
+
+export interface PublicMedia {
+  object: 'media';
+  id: string;
+  workspaceId: string;
+  /** What `media` on a post takes. */
+  url: string;
+  name: string;
+  type: string;
+  size: number;
+  /** Measured at upload for videos; null when unknown. */
+  durationSec: number | null;
+  uploadedAt: string | null;
+}
+
+export function serializeMedia(id: string, data: Record<string, unknown>): PublicMedia {
+  return {
+    object: 'media',
+    id,
+    workspaceId: String(data.workspaceId ?? ''),
+    url: String(data.url ?? ''),
+    name: String(data.name ?? ''),
+    type: String(data.type ?? ''),
+    size: typeof data.size === 'number' ? data.size : 0,
+    durationSec: typeof data.durationSeconds === 'number' ? data.durationSeconds : null,
+    uploadedAt: toIso(data.uploadedAt),
   };
 }

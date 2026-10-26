@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
-import { EmailService } from '@/services/email-service';
+import { sendAdminNotice } from '@/lib/admin-notice';
 
 /**
  * POST /api/internal/user/[userId]/signup-notification
  *
- * The admin "🎉 New User Signup" email for an account created from an AI
+ * The admin "🎉 New user signup" notice for an account created from an AI
  * client's consent screen. Called once by the agent service at OAuth token
  * exchange, right after it claims that account's `sign_up`.
  *
@@ -37,21 +37,25 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
     const method = typeof body.method === 'string' && body.method ? body.method : 'unknown';
     const client = typeof body.clientName === 'string' && body.clientName ? body.clientName : 'an AI client';
 
-    await EmailService.sendNewUserNotification({
-      email: body.email,
-      displayName: typeof body.displayName === 'string' ? body.displayName : '',
-      userId: params.userId,
-      // The template has one method line; naming the client there is what tells
-      // these signups apart from web ones at a glance.
-      signupMethod: `${method}, via ${client} consent screen`,
-      timestamp: new Date().toISOString(),
-      // This path runs at the OAuth token exchange, server to server, with no
-      // browser to read a first touch or a time zone from. Rare: a
-      // consent-screen signup is usually announced by the web route instead, because
-      // the person signs in on our consent page first.
-      channel: `AI client consent screen (${client})`,
-      landingPage: 'None (account created at the token exchange)',
-      country: 'Not captured on this path',
+    const displayName = typeof body.displayName === 'string' ? body.displayName : '';
+    await sendAdminNotice({
+      kind: 'new_user',
+      subject: `🎉 New user signup - ${displayName || body.email}`,
+      lines: [
+        ['Name', displayName],
+        ['Email', body.email],
+        ['User ID', params.userId],
+        // One method line; naming the client there is what tells these signups
+        // apart from web ones at a glance.
+        ['Method', `${method}, via ${client} consent screen`],
+        // This path runs at the OAuth token exchange, server to server, with no
+        // browser to read a first touch or a time zone from. A consent-screen signup is
+        // normally announced by the web route instead, because
+        // the person signs in on our consent page first.
+        ['Channel', `AI client consent screen (${client})`],
+        ['First page', 'None (account created at the token exchange)'],
+        ['Country', 'Not captured on this path'],
+      ],
     });
 
     return NextResponse.json({ success: true });

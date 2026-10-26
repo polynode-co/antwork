@@ -3,6 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
     const accountData = accountDoc.data();
     
     // Verify ownership
-    if (accountData?.workspaceId !== workspaceId || accountData?.ownerId !== userId) {
+    if (accountData?.workspaceId !== workspaceId || !(await isWorkspaceMember(userId, workspaceId))) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 403 }
@@ -94,6 +95,26 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
         break;
       case 'pinterest':
         connectUrl = `${baseUrl}/api/socials/pinterest/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
+        break;
+      case 'bluesky':
+        // Lands on the app-password form; its submit writes onto this
+        // document through `resolveReauthTargetDoc`, like an OAuth callback.
+        connectUrl = `${baseUrl}/api/socials/bluesky/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
+        break;
+      case 'discord':
+        // Lands on the webhook form; its submit writes onto this document
+        // through `resolveReauthTargetDoc`, like Bluesky's.
+        connectUrl = `${baseUrl}/api/socials/discord/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
+        break;
+      case 'mastodon': {
+        // Lands on the server form, filled in with this account's server.
+        const instance = typeof accountData?.instanceUrl === 'string' ? `&instance=${encodeURIComponent(accountData.instanceUrl)}` : '';
+        connectUrl = `${baseUrl}/api/socials/mastodon/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}${instance}`;
+        break;
+      }
+      case 'telegram':
+        // Lands on the channel form, which re-checks the bot's rights there.
+        connectUrl = `${baseUrl}/api/socials/telegram/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
         break;
       default:
         return NextResponse.json(

@@ -1,14 +1,69 @@
 import type { SocialAccount } from '@/types/database';
-import { unreadablePost, type CumulativeMetricField, type MetricsFetchResult } from '../common/metrics-fetch';
+import {
+  unreadablePost,
+  type CumulativeMetricField,
+  type MetricsFetchContext,
+  type MetricsFetchResult,
+} from '../common/metrics-fetch';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
+import { fetchYouTubeVideoAnalytics } from './analytics';
 
 /**
  * Fetch engagement metrics for a published YouTube video.
- * Uses YouTube Data API v3 — videos.list with statistics part.
+ *
+ * Views, likes and comments from the Data API (`videos.list`, statistics).
+ * Watch time, shares and subscribers gained from the Analytics API on top
+ * (`./analytics.ts`). A channel that has not granted `yt-analytics.readonly`
+ * (see `src/lib/socials/youtube-scopes.ts`) gets the Data API result alone.
  */
 export async function fetchYouTubeMetrics(
   account: SocialAccount,
-  platformPostId: string
+  platformPostId: string,
+  context?: MetricsFetchContext,
+): Promise<MetricsFetchResult> {
+  const base = await fetchYouTubeDataMetrics(account, platformPostId);
+  if (base.unavailableReason === 'not_found') return base;
+  return withAnalytics(
+    base,
+    await fetchYouTubeVideoAnalytics(account, platformPostId, {
+      publishedAt: context?.publishedAt,
+      now: context?.now,
+    }),
+  );
+}
+
+/**
+ * Fold an Analytics read into the Data API result.
+ *
+ * Measured: the three fields are set, and `watchTimeSeconds` being present is
+ * what makes `capabilityVariantFor` answer `youtube:analytics`. No scope: the
+ * Data API result unchanged, so the cells read `requires_elevated_scope`.
+ * Unreadable: the three fields listed `unavailable`; the monotonic guard
+ * carries any earlier reading forward.
+ */
+export function withAnalytics(
+  base: MetricsFetchResult,
+  analytics: Awaited<ReturnType<typeof fetchYouTubeVideoAnalytics>>,
+): MetricsFetchResult {
+  if (analytics.kind === 'requires_scope') return base;
+  if (analytics.kind === 'unreadable') {
+    return {
+      ...base,
+      unavailable: [...new Set([...(base.unavailable ?? []), 'watchTimeSeconds', 'shares', 'follows'] as CumulativeMetricField[])],
+      unavailableReason: base.unavailableReason ?? analytics.reason,
+    };
+  }
+  return {
+    ...base,
+    shares: analytics.shares,
+    follows: analytics.follows,
+    watchTimeSeconds: analytics.watchTimeSeconds,
+  };
+}
+
+async function fetchYouTubeDataMetrics(
+  account: SocialAccount,
+  platformPostId: string,
 ): Promise<MetricsFetchResult> {
   if (isYouTubeTokenExpired(account) && account.refreshToken) {
     try {
@@ -79,9 +134,9 @@ function mapYouTubeMetrics(data: {
     ...(unavailable.length ? { unavailable, unavailableReason: 'hidden_by_owner' } : {}),
     likes: parseInt(stats.likeCount ?? '0', 10),
     comments: parseInt(stats.commentCount ?? '0', 10),
-    // `shares` is deliberately omitted, not 0. The Data API exposes no share
-    // count, so a 0 here is an assertion nobody shared it. The capability table
-    // marks it unsupported and the UI renders a dash.
+    // The Data API exposes no share count. This 0 is a placeholder the
+    // capability table overrides (unsupported without `youtube:analytics`), and
+    // `withAnalytics` replaces it with the real count when there is one.
     shares: 0,
     // viewCount is views, not impressions. Declared so the tile reads "Views"
     // and so this is never summed with LinkedIn's true impressions.

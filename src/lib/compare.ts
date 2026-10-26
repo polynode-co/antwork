@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import readingTime from 'reading-time';
+import { developersApiTokens, fillTokens } from '@/lib/developers-api-facts';
 
 /**
  * How each competitor bills, for the roundup table on `/compare`.
@@ -39,8 +40,8 @@ export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
     slug: 'antwork-vs-hootsuite',
     name: 'Hootsuite',
     billing: {
-      en: 'Per seat, $99–399/user/mo',
-      es: 'Por asiento, 99–399 $/usuario/mes',
+      en: 'Per seat, $99–399/user/mo, billed annually',
+      es: 'Por asiento, 99–399 $/usuario/mes, facturación anual',
     },
     source: 'https://www.hootsuite.com/plans',
   },
@@ -160,7 +161,12 @@ export function getComparePostBySlug(slug: string, locale: string = 'en'): Compa
     locale,
     `${slug}.mdx`
   );
-  return readComparePostFile(fullPath, slug);
+  // Antwork's own platform count and list are `{{platformCount}}` /
+  // `{{platformList}}` holes, filled from the rules file, so a new platform
+  // cannot leave a comparison quoting the old number. Competitor figures stay
+  // typed, next to the vendor URL they were read from.
+  const tokens = developersApiTokens(locale === 'es' ? 'es' : 'en');
+  return readComparePostFile(fullPath, slug, (raw) => fillTokens(raw, tokens));
 }
 
 /**
@@ -175,8 +181,27 @@ export function getDevelopersPage(locale: string = 'en'): ComparePost {
   return readComparePostFile(fs.existsSync(file) ? file : fallback, 'developers');
 }
 
-function readComparePostFile(fullPath: string, slug: string): ComparePost {
-  const fileContents = fs.readFileSync(fullPath, 'utf8');
+/**
+ * A page beneath `/developers`, from `content/developers/<slug>/<locale>.mdx`,
+ * in the same shape. `fill` rewrites the raw file before it is parsed: the
+ * social-media-api page leaves `{{token}}` holes for every Antwork number,
+ * filled from the constants the server enforces (`developers-api-facts.ts`).
+ */
+export function getDevelopersSubpage(
+  slug: string,
+  locale: string = 'en',
+  fill?: (raw: string, locale: 'en' | 'es') => string,
+): ComparePost {
+  const dir = path.join(process.cwd(), 'content', 'developers', slug);
+  const file = path.join(dir, `${locale}.mdx`);
+  const resolved = fs.existsSync(file) ? file : path.join(dir, 'en.mdx');
+  const fileLocale = resolved.endsWith('es.mdx') ? 'es' : 'en';
+  return readComparePostFile(resolved, slug, fill ? (raw) => fill(raw, fileLocale) : undefined);
+}
+
+function readComparePostFile(fullPath: string, slug: string, fill?: (raw: string) => string): ComparePost {
+  const raw = fs.readFileSync(fullPath, 'utf8');
+  const fileContents = fill ? fill(raw) : raw;
   const { data, content } = matter(fileContents);
   const stats = readingTime(content);
 

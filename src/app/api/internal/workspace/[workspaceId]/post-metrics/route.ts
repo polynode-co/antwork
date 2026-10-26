@@ -2,16 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
-import { buildMetricCells } from '@/lib/metrics/build-cells';
-import { capabilityVariantFor } from '@/lib/metrics/capabilities';
-import type { PlatformMetrics, ScheduledPost, SocialAccount } from '@/types/database';
+import { postMetricCells } from '@/lib/metrics/post-metric-cells';
+import type { ScheduledPost } from '@/types/database';
 
 const adminDb = getAdminDb();
 
 /**
  * POST /api/internal/workspace/[workspaceId]/post-metrics
  *
- * One post's engagement, as `MetricCell`s.
+ * One post's engagement, as `MetricCell`s (`postMetricCells`).
  *
  * The interpretation has to happen here and nowhere else. `buildMetricCells`
  * is the single place a stored value becomes a displayable one — the guarantee
@@ -50,39 +49,11 @@ export async function POST(
       );
     }
 
-    const platform = post.platform as string | undefined;
-    if (!platform) {
+    const cells = await postMetricCells(postId, post);
+    if (!cells) {
       return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
     }
-
-    const stored = post.platformMetrics?.[
-      platform as keyof NonNullable<ScheduledPost['platformMetrics']>
-    ] as PlatformMetrics | undefined;
-
-    // The variant is what separates "X measured 0 impressions" from "this
-    // token cannot see impressions", so it is derived the same way the
-    // performance report derives it — from the account and from what the
-    // read actually returned, not from configuration.
-    let account: SocialAccount | undefined;
-    if (post.accountId) {
-      const accountDoc = await adminDb.collection('social_accounts').doc(post.accountId).get();
-      if (accountDoc.exists) {
-        account = { id: accountDoc.id, ...(accountDoc.data() as Omit<SocialAccount, 'id'>) };
-      }
-    }
-
-    const variant = capabilityVariantFor(platform, account, {
-      impressions: stored?.metrics?.impressions,
-      reach: stored?.metrics?.reach,
-      basis: stored?.basis,
-    });
-
-    return NextResponse.json({
-      postId,
-      platform,
-      metrics: buildMetricCells(platform, stored, variant),
-      fetchedAt: toIso(stored?.fetchedAt),
-    });
+    return NextResponse.json(cells);
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.post_metrics', {
       body: { error: 'Failed to read post metrics' },
@@ -91,11 +62,3 @@ export async function POST(
   }
 }
 
-function toIso(value: unknown): string | null {
-  if (!value) return null;
-  if (value instanceof Date) return value.toISOString();
-  if (typeof value === 'object' && 'toDate' in (value as object)) {
-    return (value as { toDate(): Date }).toDate().toISOString();
-  }
-  return typeof value === 'string' ? value : null;
-}

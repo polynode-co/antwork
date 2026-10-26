@@ -3,28 +3,22 @@ import { join } from 'path'
 import { facebookConnectScopes } from '@/lib/socials/facebook-scopes'
 
 /**
- * `read_insights` is asked only of listed accounts: asking a user without a role on
- * the Meta app for it stops them at Facebook's dialog.
- * Only allow-listed accounts (the founder, and the test account review-account@example.test)
- * may be asked for it.
+ * Every user is asked for the page scopes, `read_insights` and
+ * `pages_read_user_content` (reading comments). `pages_manage_engagement` is
+ * asked only of the allow-listed accounts while it is outside
+ * `META_COMMENTS_APPROVED`, because Facebook's dialog stops anyone asked for a
+ * permission the app cannot grant them (`comments-meta.test.ts`).
+ * everyone else at Facebook's dialog.
  */
 describe('Facebook connect scopes', () => {
-  const PAGE_SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement']
+  const SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'read_insights']
 
-  it('asks a regular user only for the approved page scopes', () => {
-    expect(facebookConnectScopes({ userId: 'someExternalUser', businessAccess: false })).toEqual(PAGE_SCOPES)
+  it('asks every user for the page scopes and read_insights', () => {
+    expect(facebookConnectScopes({ businessAccess: false })).toEqual(SCOPES)
   })
 
-  it('still asks the test account for read_insights', () => {
-    expect(
-      facebookConnectScopes({ userId: 'RedactedUid03000000000000000', businessAccess: false }),
-    ).toContain('read_insights')
-  })
-
-  it('adds business_management only when escalating, for everyone', () => {
-    const scopes = facebookConnectScopes({ userId: 'someExternalUser', businessAccess: true })
-    expect(scopes).toContain('business_management')
-    expect(scopes).not.toContain('read_insights')
+  it('adds business_management only when escalating', () => {
+    expect(facebookConnectScopes({ businessAccess: true })).toEqual([...SCOPES, 'business_management'])
   })
 
   it('is the only source of the scope list in the connect route', () => {

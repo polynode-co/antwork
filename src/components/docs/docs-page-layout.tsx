@@ -116,6 +116,7 @@ export function DocsPageLayout({
   neighbourLabels,
 }: DocsPageLayoutProps) {
   const t = createTranslator(getMessages(locale), 'docsChrome')
+  const help = createTranslator(getMessages(locale), 'docsChrome.help')
 
   const trail: Crumb[] =
     breadcrumb ??
@@ -273,6 +274,15 @@ export function DocsPageLayout({
             )}
           </nav>
         ) : null}
+
+        {/* Was a card pinned under the sidebar on every page; one line at the
+            end of what the reader just read is enough. */}
+        <p data-md-skip className="pt-2 font-sans text-[13px] leading-[20px] text-ink-muted">
+          {help('title')}{' '}
+          <Link href="/contact" className="font-semibold text-ink-soft underline underline-offset-2 hover:text-flame">
+            {help('cta')}
+          </Link>
+        </p>
       </article>
 
       {/* One row is not an index. A single-section page gets its width back. */}

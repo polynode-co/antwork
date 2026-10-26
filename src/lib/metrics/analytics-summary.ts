@@ -1,5 +1,22 @@
 import type { PerformanceRow, PlatformSummary } from './performance';
-import type { ReachBasis } from './metric-model';
+import { ACTION_FIELDS, type ReachBasis } from './metric-model';
+import { capabilityFor } from './capabilities';
+
+export type ActionField = (typeof ACTION_FIELDS)[number];
+
+/**
+ * One action counter across the platforms in view.
+ *
+ * `total` sums only the platforms that measured it and is null when none did.
+ * `platforms` names them, because "84 link clicks" from LinkedIn and X alone
+ * reads differently once you know Instagram was not counting.
+ */
+export interface ActionTotal {
+  total: number | null;
+  platforms: string[];
+  /** Some platform in view can report this field at all. A card is drawn only then. */
+  reportable: boolean;
+}
 
 /**
  * Workspace-level summaries for the analytics header, the daily chart and the
@@ -39,6 +56,36 @@ export interface KpiTotals {
    */
   bases: ReachBasis[];
   platforms: string[];
+  /** Saves, link clicks, profile visits and follows. See `ActionTotal`. */
+  actions: Record<ActionField, ActionTotal>;
+  /**
+   * Seconds watched, summed like an action: a second of video watched is the
+   * same on YouTube and on an Instagram reel. Only platforms that measured it
+   * count, and the card names them.
+   */
+  watchTime: ActionTotal;
+}
+
+/** One cumulative field summed across the platforms that measured it. */
+function summariseField(platforms: PlatformSummary[], field: ActionField | 'watchTimeSeconds'): ActionTotal {
+  let total: number | null = null;
+  const contributing: string[] = [];
+  let reportable = false;
+  for (const summary of platforms) {
+    if (capabilityFor(summary.platform, field)?.supported) reportable = true;
+    const value = summary.totals[field];
+    if (typeof value === 'number') {
+      total = (total ?? 0) + value;
+      contributing.push(summary.platform);
+    }
+  }
+  return { total, platforms: contributing, reportable: reportable || total !== null };
+}
+
+function summariseActions(platforms: PlatformSummary[]): Record<ActionField, ActionTotal> {
+  const out = {} as Record<ActionField, ActionTotal>;
+  for (const field of ACTION_FIELDS) out[field] = summariseField(platforms, field);
+  return out;
 }
 
 export function summariseKpis(platforms: PlatformSummary[]): KpiTotals {
@@ -72,6 +119,8 @@ export function summariseKpis(platforms: PlatformSummary[]): KpiTotals {
     posts,
     bases: [...bases],
     platforms: platforms.map((p) => p.platform),
+    actions: summariseActions(platforms),
+    watchTime: summariseField(platforms, 'watchTimeSeconds'),
   };
 }
 
@@ -86,7 +135,12 @@ export interface KpiDeltas {
   engagements: Delta | null;
   rate: Delta | null;
   posts: Delta | null;
+  actions: Record<ActionField, Delta | null>;
+  watchTime: Delta | null;
 }
+
+const noActionDeltas = (): Record<ActionField, Delta | null> =>
+  Object.fromEntries(ACTION_FIELDS.map((f) => [f, null])) as Record<ActionField, Delta | null>;
 
 /**
  * Change against the preceding window of equal length.
@@ -97,7 +151,15 @@ export interface KpiDeltas {
  */
 export function kpiDeltas(current: KpiTotals, previous: KpiTotals | null): KpiDeltas {
   if (!previous) {
-    return { impressions: null, engagements: null, rate: null, posts: null };
+    return { impressions: null, engagements: null, rate: null, posts: null, actions: noActionDeltas(), watchTime: null };
+  }
+  // Only between like and like: if the set of counting platforms changed, the
+  // "change" is partly a platform starting or stopping to report.
+  const likeForLike = (cur: ActionTotal | undefined, prev: ActionTotal | undefined): Delta | null =>
+    cur && prev && cur.platforms.join() === prev.platforms.join() ? percentDelta(cur.total, prev.total) : null;
+  const actions = noActionDeltas();
+  for (const field of ACTION_FIELDS) {
+    actions[field] = likeForLike(current.actions?.[field], previous.actions?.[field]);
   }
   return {
     impressions: percentDelta(current.impressions, previous.impressions),
@@ -109,6 +171,8 @@ export function kpiDeltas(current: KpiTotals, previous: KpiTotals | null): KpiDe
         ? { kind: 'points', value: current.rate - previous.rate }
         : null,
     posts: { kind: 'absolute', value: current.posts - previous.posts },
+    actions,
+    watchTime: likeForLike(current.watchTime, previous.watchTime),
   };
 }
 
@@ -132,7 +196,7 @@ export const TIME_BANDS = [
 /** Monday-first, matching the calendar and the design's M T W T F S S. */
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0] as const;
 
-interface HeatSlot {
+export interface HeatSlot {
   weekday: number;
   bandKey: string;
   /** Mean engagement rate of the posts in this slot, null when there are none. */

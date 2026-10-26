@@ -1,0 +1,200 @@
+import { getAdminDb } from '@/lib/firebase-admin';
+import { composeUrl } from '@/lib/compose/compose-focus';
+import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
+import { detectMediaTypeFromUrl } from '@/lib/media/media-types';
+import { loadTikTokCreatorInfo } from './creator-info-server';
+import { TikTokCreatorInfoError, type TikTokCreatorInfo } from './creator-info';
+import { parseTikTokSettings, tiktokChoices } from './post-settings';
+
+/**
+ * A TikTok post sent from a chat (MCP `publish_post` / `schedule_post`) or the
+ * API (`/publish`, `/schedule`, the campaign twins, `posts[].options`): the
+ * user's choices for this one post, checked against creator info fetched now.
+ *
+ * - No choices given and none stored: refused with `tiktok_choices_needed`,
+ *   which carries everything the caller must ask (`tiktokChoices`).
+ * - Choices given: parsed by `post-settings.ts`; anything missing, invalid, not
+ *   offered or without `userConsented: true` is refused with the same code,
+ *   its `problems` and the choices again. Valid ones replace whatever the post
+ *   held for TikTok and are written to this post only.
+ * - None given, but the owner already chose them in the composer: the post
+ *   goes as before; the publisher re-checks them against creator info.
+ * - TikTok will not let the creator post now: `tiktok_creator_unavailable`.
+ */
+
+type Json = Record<string, unknown>;
+
+export type TikTokSettingsCaller = 'mcp' | 'api';
+
+export interface TikTokDispatchInput {
+  postId: string | null;
+  post: Json;
+  workspaceId: string;
+  /** The caller's answers for this post; undefined when none were sent. */
+  settings: unknown;
+  caller: TikTokSettingsCaller;
+  /** The account doc, when the caller already read it. */
+  account?: Json;
+}
+
+export type TikTokDispatchOutcome =
+  | { ok: true; post: Json; platformMetadata: Json | null }
+  | { ok: false; refusal: Json };
+
+const isObject = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
+
+function storedPrivacy(post: Json): string | null {
+  const accountId = typeof post.accountId === 'string' ? post.accountId : '';
+  const metadata = isObject(post.platformMetadata) ? post.platformMetadata : {};
+  const entry = isObject(metadata[accountId]) ? (metadata[accountId] as Json) : {};
+  return typeof entry.privacyLevel === 'string' && entry.privacyLevel ? entry.privacyLevel : null;
+}
+
+function postContent(post: Json): { text: string; mediaUrls: string[] } {
+  const content = isObject(post.content) ? post.content : {};
+  const text = typeof post.text === 'string' ? post.text : typeof content.text === 'string' ? content.text : '';
+  const raw = Array.isArray(post.mediaUrls) ? post.mediaUrls : Array.isArray(content.mediaUrls) ? content.mediaUrls : [];
+  return { text, mediaUrls: raw.filter((u): u is string => typeof u === 'string' && !!u) };
+}
+
+/** The longest recorded length of the post's videos, when the library knows it. */
+export async function longestVideo(workspaceId: string, mediaUrls: string[]): Promise<number | null> {
+  const videos = mediaUrls.filter((u) => detectMediaTypeFromUrl(u) !== 'image');
+  if (!videos.length) return null;
+  const durations = await getMediaDurationsByUrl(workspaceId, videos);
+  const values = [...durations.values()].filter((v) => Number.isFinite(v) && v > 0);
+  return values.length ? Math.max(...values) : null;
+}
+
+/** The answer, before anything about the post is committed. */
+export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise<TikTokDispatchOutcome> {
+  const { postId, post, workspaceId, settings, caller } = input;
+  const platform = String(post.platform ?? '').toLowerCase();
+  const param = caller === 'mcp' ? 'tiktok_settings' : 'tiktokSettings';
+
+  if (platform !== 'tiktok') {
+    if (settings === undefined || settings === null) return { ok: true, post, platformMetadata: null };
+    return {
+      ok: false,
+      refusal: { error: 'invalid_option', message: `\`${param}\` applies only to a TikTok post; this post is for ${platform || 'no platform'}.`, postId },
+    };
+  }
+  const hasSettings = settings !== undefined && settings !== null;
+  if (!hasSettings && storedPrivacy(post)) return { ok: true, post, platformMetadata: null };
+
+  const accountId = typeof post.accountId === 'string' ? post.accountId : '';
+  // No account: the other guards answer (an unbound post, a dead account).
+  if (!accountId) return { ok: true, post, platformMetadata: null };
+  const settingsUrl = composeUrl(workspaceId, postId, 'settings');
+  const base: Json = { platform: 'tiktok', postId };
+  if (settingsUrl) base.settingsUrl = settingsUrl;
+
+  let accountData = input.account;
+  if (!accountData) {
+    const accountDoc = await getAdminDb().collection('social_accounts').doc(accountId).get();
+    accountData = accountDoc.exists ? (accountDoc.data() as Json) : undefined;
+  }
+  if (!accountData) {
+    // Nothing to check settings against. Without settings the other guards
+    // answer (account health); with them, they cannot be accepted unchecked.
+    if (!hasSettings) return { ok: true, post, platformMetadata: null };
+    return {
+      ok: false,
+      refusal: { error: 'tiktok_creator_unavailable', message: 'This TikTok account is not connected. Reconnect it; nothing was posted.', ...base },
+    };
+  }
+
+  let creator: TikTokCreatorInfo;
+  try {
+    creator = await loadTikTokCreatorInfo(accountId, accountData);
+  } catch (error) {
+    // error-reporting: log-only — TikTok's own answer (rate limit, the day's
+    // cap, a dead token) or a failed third-party fetch: the refusal says it.
+    const message =
+      error instanceof TikTokCreatorInfoError
+        ? error.message
+        : 'TikTok did not answer with this creator\'s posting options. Try again later.';
+    console.warn('[tiktok] creator_info before dispatch failed:', message);
+    return {
+      ok: false,
+      refusal: {
+        error: 'tiktok_creator_unavailable',
+        message: `${message} Nothing was posted.`,
+        ...base,
+      },
+    };
+  }
+
+  const { text, mediaUrls } = postContent(post);
+  const videoDurationSec = await longestVideo(workspaceId, mediaUrls);
+  const choices = tiktokChoices(creator, { mediaKind: 'video', videoDurationSec, preview: { text, mediaUrls }, caller });
+  const nickname = creator.nickname ? ` as ${creator.nickname}` : '';
+
+  if (!hasSettings) {
+    return {
+      ok: false,
+      refusal: {
+        error: 'tiktok_choices_needed',
+        message:
+          `TikTok needs the account owner's own choices for this post (posting${nickname}). ` +
+          `Ask the user each one in \`tiktokChoices\` and call again with \`${param}\`. Never choose for them.`,
+        ...base,
+        tiktokChoices: choices,
+      },
+    };
+  }
+
+  const parsed = parseTikTokSettings(settings, creator, { mediaKind: 'video', videoDurationSec });
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      refusal: {
+        error: 'tiktok_choices_needed',
+        message:
+          `These TikTok settings cannot be used for this post${nickname}: ` +
+          parsed.problems.map((p) => `${p.field}: ${p.message}`).join('; ') +
+          ` Ask the user again; nothing was posted.`,
+        ...base,
+        problems: parsed.problems,
+        tiktokChoices: choices,
+      },
+    };
+  }
+
+  // This post only, and only its TikTok entry: nothing carries to another post.
+  const metadata = isObject(post.platformMetadata) ? { ...post.platformMetadata } : {};
+  metadata[accountId] = parsed.config;
+  return { ok: true, post: { ...post, platformMetadata: metadata }, platformMetadata: metadata };
+}
+
+/**
+ * A TikTok entry of `POST /api/v1/posts`' `posts[]` form that goes out now or
+ * at `scheduledFor`: its `options` are this post's settings, in the send
+ * endpoints' shape. Null for a draft, or an entry not for TikTok: settings are
+ * given when a post is sent, so a draft's are refused by `prepareDraft`
+ * (`tiktok_settings_need_the_creator`), as MCP's `create_post` refuses them.
+ */
+export async function resolveTikTokEntry(
+  spec: { accountId: string; text?: string | null; mediaUrls?: string[]; platformOptions?: unknown },
+  account: Json | undefined,
+  workspaceId: string,
+  isDraft: boolean,
+): Promise<{ ok: true; config: Json | null } | { ok: false; refusal: Json } | null> {
+  if (!account || String(account.platform ?? '').toLowerCase() !== 'tiktok') return null;
+  // An account that is not this workspace's is `prepareDraft`'s to refuse.
+  if (account.workspaceId !== workspaceId || !account.isActive) return null;
+  if (isDraft) return null;
+  const options = spec.platformOptions;
+  const given = isObject(options) && Object.keys(options).length > 0;
+  const outcome = await resolveTikTokDispatch({
+    postId: null,
+    post: { platform: 'tiktok', accountId: spec.accountId, content: { text: spec.text ?? '', mediaUrls: spec.mediaUrls ?? [] } },
+    workspaceId,
+    settings: given ? options : undefined,
+    caller: 'api',
+    account,
+  });
+  if (!outcome.ok) return outcome;
+  const metadata = outcome.platformMetadata as Record<string, Json> | null;
+  return { ok: true, config: metadata?.[spec.accountId] ?? null };
+}

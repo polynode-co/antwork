@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { buildWorkspacePerformance } from '@/lib/metrics/performance';
-import { buildEngagementSeries } from '@/lib/metrics/engagement-series';
-import { buildDailyEngagement, buildDailyImpressions, utcDays } from '@/lib/metrics/daily-impressions';
-import { loadPlatformDaily } from '@/lib/metrics/platform-daily';
+import { buildWorkspacePerformance, parsePerformanceRange } from '@/lib/metrics/performance';
 import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
 
 export const dynamic = 'force-dynamic';
@@ -72,7 +69,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     const limit = parseInt(searchParams.get('limit') || '200', 10);
     const compare = searchParams.get('compare') === '1';
 
-    const range = parseRange(searchParams);
+    const range = parsePerformanceRange(searchParams);
     if (!range) {
       return NextResponse.json({ error: 'Invalid date range' }, { status: 400 });
     }
@@ -87,104 +84,13 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       compare,
     });
 
-    // Engagement EARNED per day, from the snapshot series. Returned alongside
-    // rather than from its own route: the page needs both for one render, and a
-    // second round trip would let the two disagree about the window.
-    //
-    // Never fatal. The lifetime numbers above are the page's primary content
-    // and predate this by months; a snapshot query that fails should cost the
-    // one chart, not the whole page.
-    // Platform-reported daily figures first (see platform-daily.ts), so the
-    // snapshot estimate below can leave those accounts out rather than count
-    // them twice. Also never fatal: a failure here only drops the accounts
-    // back to the estimate.
-    const days = utcDays(from, to);
-    let platformDaily: Awaited<ReturnType<typeof loadPlatformDaily>> = {
-      series: [],
-      exactFrom: new Map(),
-      exactEngagementFrom: new Map(),
-    };
-    try {
-      platformDaily = await loadPlatformDaily(
-        workspaceId,
-        { fromKey: days[0], toKey: days[days.length - 1] },
-        { platform, accountId },
-      );
-    } catch (dailyError) {
-      // error-reporting: log-only — the chart falls back to the estimate for
-      // every account, which is what it showed before this source existed
-      console.warn('[analytics] platform daily impressions unavailable:', dailyError);
-    }
-
-    let engagementSeries: Awaited<ReturnType<typeof buildEngagementSeries>> = [];
-    try {
-      engagementSeries = await buildEngagementSeries(
-        workspaceId,
-        { from, to },
-        { platform, accountId },
-        { exactReachFrom: platformDaily.exactFrom, exactEngagementFrom: platformDaily.exactEngagementFrom },
-      );
-    } catch (seriesError) {
-      // error-reporting: log-only — a degraded chart on an otherwise complete
-      // page. The composite index it needs is the likely cause and is declared
-      // in firestore.indexes.json.
-      console.warn('[analytics] engagement series unavailable:', seriesError);
-    }
-
-    const impressionsSeries = buildDailyImpressions({
-      days,
-      engagementSeries,
-      platformDaily: platformDaily.series,
-      publishedAt: performance.rows.map((row) => row.publishedAt),
-    });
-
-    const engagementDaily = buildDailyEngagement({
-      days,
-      engagementSeries,
-      platformDaily: platformDaily.series,
-    });
-
-    return NextResponse.json({ ...performance, engagementDaily, impressionsSeries });
+    // What each day earned lives in `/analytics/series`: a different question
+    // with its own reads, so a failure there costs the charts and not this.
+    return NextResponse.json(performance);
   } catch (error) {
     return serverErrorResponse(error, 'api.workspace.analytics.performance', {
       distinctId: userId,
       body: { error: 'Failed to build workspace performance' },
     });
   }
-}
-
-/**
- * The reporting window, from explicit dates or from a day count.
- *
- * `from` is pinned to the start of its UTC day and `to` to the end of its own,
- * so a single-day range covers that whole day rather than the instant the
- * request happened to arrive. Inclusive of today, unlike the rollup route this
- * replaced — there is no cron in the path, so a post published an hour ago is
- * already reportable.
- *
- * Bounded at two years. The window sizes the Firestore read and, under
- * `compare`, doubles it; an unbounded `days` is a way for one request to walk
- * the whole corpus.
- */
-const MAX_WINDOW_DAYS = 730;
-
-function parseRange(params: URLSearchParams): { from: Date; to: Date } | null {
-  const rawFrom = params.get('from');
-  const rawTo = params.get('to');
-
-  if (rawFrom || rawTo) {
-    const from = new Date(`${rawFrom}T00:00:00.000Z`);
-    const to = new Date(`${rawTo}T23:59:59.999Z`);
-    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) return null;
-    const span = (to.getTime() - from.getTime()) / 864e5;
-    if (span > MAX_WINDOW_DAYS) return null;
-    return { from, to };
-  }
-
-  const days = Math.min(Math.max(parseInt(params.get('days') || '30', 10) || 30, 1), MAX_WINDOW_DAYS);
-  const to = new Date();
-  const from = new Date(to);
-  from.setUTCDate(from.getUTCDate() - (days - 1));
-  from.setUTCHours(0, 0, 0, 0);
-  return { from, to };
 }

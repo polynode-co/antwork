@@ -1,0 +1,184 @@
+/**
+ * A request's posts turned into `createPosts` entries: the one builder behind
+ * the agent's internal `drafts` route (MCP `create_post`, `variants`,
+ * `create_campaign`) and the public `POST /api/v1/posts` `posts[]` form.
+ *
+ * Each post goes through the same checks, in the order the agent's
+ * `_draft_one_post` ran them: the account, its platform, hashtags folded into
+ * the text, tags resolved, the Pinterest board, the settings, then the
+ * account's remembered settings. A post that fails one is refused alone, with
+ * the payload the caller relays; the rest are written.
+ *
+ * `caller` changes wording only. MCP refusals keep the agent's sentences
+ * (they reach the model as tool results); API refusals carry a code that
+ * `refusal-codes.ts` maps to a documented reason.
+ */
+
+import { randomBytes } from 'crypto';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { SUPPORTED_PLATFORMS, type CreatePostEntry, type ResolvedTarget } from './create-posts';
+import { foldHashtagsForPlatform } from './fold-hashtags';
+import {
+  applyPostDefaults,
+  normalizePlatformOptions,
+  resolveUserTags,
+  validateBoardChoice,
+  type DraftAccount,
+  type DraftContext,
+  type DraftRefusal,
+  type OptionsCaller,
+} from './draft-input';
+import type { Platform } from '@/lib/platforms/common/text-validations';
+import type { UserTag } from '@/types/database';
+
+type Json = Record<string, unknown>;
+
+/** One post as a caller describes it, before any check. */
+export interface DraftSpec {
+  accountId: string;
+  text: string;
+  hashtags?: string[] | null;
+  goal?: string | null;
+  userTags?: unknown;
+  /** MCP's `pinterest_board_id`. The API sends it as `options.boardId` instead. */
+  pinterestBoardId?: string | null;
+  platformOptions?: unknown;
+  /** This post's own media; absent means the request's shared list. */
+  mediaUrls?: string[];
+}
+
+/** A post that passed every check, ready to write and describe. */
+export interface PreparedDraft {
+  /** Position in the request. */
+  index: number;
+  account: DraftAccount;
+  platform: Platform;
+  entry: CreatePostEntry & { text: string; hashtags: string[] };
+  userTags: UserTag[] | null;
+  platformMetadata: Record<string, Json> | null;
+  /** Settings filled from the account's last published post. */
+  prefilled: Json;
+  /** The board the pin goes to, chosen or remembered; null when none. */
+  effectiveBoard: string | null;
+}
+
+/** The agent mints `camp-<12hex>` (it is the `utm_campaign` of every link); so does every caller of this builder. */
+export function mintCampaignId(): string {
+  return `camp-${randomBytes(6).toString('hex')}`;
+}
+
+/** The `social_accounts` docs a request names, read in one batch. */
+export async function loadDraftAccounts(accountIds: string[]): Promise<Map<string, DraftAccount>> {
+  const accounts = new Map<string, DraftAccount>();
+  const ids = Array.from(new Set(accountIds.filter((id) => typeof id === 'string' && id.length > 0)));
+  if (!ids.length) return accounts;
+  const db = getAdminDb();
+  const snaps = await db.getAll(...ids.map((id) => db.collection('social_accounts').doc(id)));
+  for (const snap of snaps) if (snap.exists) accounts.set(snap.id, { ...snap.data(), id: snap.id });
+  return accounts;
+}
+
+/** The prepared posts' accounts as `createPosts` takes them, so it does not read them again. */
+export function resolvedTargetsFor(prepared: PreparedDraft[]): Map<string, ResolvedTarget> {
+  return new Map(
+    prepared.map((d) => [
+      d.entry.ref,
+      {
+        ref: d.entry.ref,
+        accountId: d.entry.ref,
+        platform: d.platform,
+        label: String(d.account.accountName || d.platform),
+        active: true,
+      },
+    ])
+  );
+}
+
+/**
+ * Every check `_draft_one_post` ran before its write, in its order, so a post
+ * is refused with the same answer: the account, its platform, hashtags folded,
+ * tags resolved, the board, the settings, then the remembered settings.
+ */
+export async function prepareDraft(
+  ctx: DraftContext,
+  spec: DraftSpec,
+  index: number,
+  account: DraftAccount | undefined,
+  caller: OptionsCaller
+): Promise<PreparedDraft | DraftRefusal> {
+  const { accountId } = spec;
+  if (!account || account.workspaceId !== ctx.workspaceId || !account.isActive) {
+    return caller === 'api'
+      ? { error: 'account_unresolved', message: 'This account is not connected to this workspace' }
+      : {
+          error:
+            `Social account '${accountId}' not found in this workspace, ` +
+            'or it has been disconnected. Call list_social_accounts to ' +
+            'find the right account ID.',
+        };
+  }
+  const platform = String(account.platform ?? '') as Platform;
+  if (!SUPPORTED_PLATFORMS.includes(platform)) {
+    return caller === 'api'
+      ? { error: 'account_unresolved', message: `This account is on an unknown platform: '${platform}'` }
+      : { error: `Account is bound to an unknown platform: '${platform}'` };
+  }
+
+  // Into the text, so they publish and count toward the limit (YouTube keeps
+  // them as video tags).
+  const folded = foldHashtagsForPlatform(platform, spec.text, spec.hashtags);
+  const text = folded.text;
+  const hashtags = folded.hashtags ?? [];
+
+  const tags = await resolveUserTags({ account, platform, text, userTags: spec.userTags });
+  if ('error' in tags) return tags;
+
+  const settings = normalizePlatformOptions(platform, spec.platformOptions, { caller });
+  // The API names the board inside its options; MCP passes it on its own,
+  // and its settings are checked after the board, as the agent did.
+  const apiBoard = !('error' in settings) && typeof settings.boardId === 'string' ? settings.boardId : null;
+  if ('error' in settings && caller === 'api') return settings;
+
+  const requestedBoard = typeof spec.pinterestBoardId === 'string' ? spec.pinterestBoardId.trim() || null : null;
+  const boardId = requestedBoard ?? apiBoard;
+  let metadata: Json | null = null;
+  if (boardId) {
+    if (platform !== 'pinterest') return { error: 'pinterest_board_id only applies to a Pinterest account.' };
+    const problem = await validateBoardChoice(ctx, account, boardId);
+    if (problem) {
+      return caller === 'api'
+        ? { ...problem, message: `'${boardId}' is not a board on this Pinterest account.` }
+        : problem;
+    }
+    metadata = { boardId };
+  }
+
+  if ('error' in settings) return settings;
+  const chosen = Object.fromEntries(Object.entries(settings.patch).filter(([, v]) => v !== null && v !== undefined));
+  if (Object.keys(chosen).length) metadata = { ...(metadata ?? {}), ...chosen };
+
+  // Filled from the account's last published post where the caller chose
+  // nothing (board, YouTube visibility / category / kids), and reported back.
+  const prefilled = await applyPostDefaults(ctx, account, metadata);
+  if (Object.keys(prefilled).length) metadata = { ...(metadata ?? {}), ...prefilled };
+
+  const platformMetadata = metadata ? { [accountId]: metadata } : null;
+  return {
+    index,
+    account,
+    platform,
+    entry: {
+      ref: accountId,
+      text,
+      hashtags,
+      ...(tags.userTags ? { userTags: tags.userTags } : {}),
+      ...(platformMetadata ? { platformMetadata } : {}),
+      ...(spec.goal ? { goal: spec.goal } : {}),
+      ...(spec.mediaUrls ? { mediaUrls: spec.mediaUrls } : {}),
+    },
+    userTags: tags.userTags,
+    platformMetadata,
+    prefilled,
+    effectiveBoard: boardId || (typeof prefilled.boardId === 'string' ? prefilled.boardId : null),
+  };
+}

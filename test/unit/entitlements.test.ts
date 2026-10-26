@@ -1,4 +1,3 @@
-import { readFileSync } from 'fs'
 import {
   activeFoundingOfferEnd,
   hasProAccess,
@@ -167,19 +166,6 @@ describe('paid plans and the daily caps', () => {
     expect(hasProAccess({ accountSubscriptionId: 'sub_acc' }, NOW)).toBe(false)
     expect(capTierFromUser({ accountSubscriptionId: 'sub_acc' })).toBe('paid')
     expect(capTierFromUser({})).toBe('free')
-  })
-})
-
-describe('the MCP twin', () => {
-  it('treats the same subscription statuses as Pro', () => {
-    const python = readFileSync('agent-service/app/billing/entitlements.py', 'utf8')
-    const ts = readFileSync('src/lib/billing/entitlements.ts', 'utf8')
-    const statuses = (block: string | undefined) =>
-      new Set([...(block ?? '').matchAll(/['"](\w+)['"]/g)].map((m) => m[1]))
-    expect(statuses(python.match(/PRO_STATUSES = frozenset\(\{([^}]+)\}\)/)?.[1])).toEqual(
-      statuses(ts.match(/PRO_STATUSES = new Set\(\[([^\]]+)\]\)/)?.[1])
-    )
-    expect(statuses(ts.match(/PRO_STATUSES = new Set\(\[([^\]]+)\]\)/)?.[1]).size).toBe(3)
   })
 })
 

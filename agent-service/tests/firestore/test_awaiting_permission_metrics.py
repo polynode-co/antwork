@@ -76,17 +76,3 @@ def _day(offset):
     return (datetime.now(timezone.utc) - timedelta(days=offset)).strftime("%Y-%m-%d")
 
 
-class TestHistory:
-    def test_withheld_cells_are_null_with_the_reason(self):
-        rows = _history([
-            {"date": _day(2), "platform": "instagram", "ageDays": 0, "likes": 10, "impressions": 0,
-             "degradedFields": ["impressions"]},
-            {"date": _day(1), "platform": "instagram", "ageDays": 1, "likes": 14, "impressions": 0,
-             "degradedFields": ["impressions"]},
-        ])
-        last = rows[-1]
-        assert last["cumulative"]["instagram"]["impressions"] is None
-        assert last["deltas"]["instagram"]["impressions"] is None
-        assert last["deltas"]["instagram"]["likes"] == 4
-        assert last["awaitingPermissionFields"] == {"instagram": ["impressions"]}
-        assert "unreadableFields" not in last

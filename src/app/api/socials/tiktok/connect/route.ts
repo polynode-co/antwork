@@ -6,6 +6,7 @@ import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { isConnectComingSoon } from '@/lib/connections/connect-intent';
 import { respondToConnectFailure } from '@/lib/socials/provider-error';
+import { tiktokConnectScope } from '@/lib/socials/tiktok-scopes';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -32,7 +33,6 @@ export async function GET(request: NextRequest) {
       const activeAccountsSnapshot = await adminDb
         .collection('social_accounts')
         .where('workspaceId', '==', workspaceId)
-        .where('ownerId', '==', userId)
         .where('isActive', '==', true)
         .get();
 
@@ -69,11 +69,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Server not configured' }, { status: 500 })
   }
 
-  // TikTok OAuth 2.0 scopes
-  // video.publish - Directly post content to a user's TikTok profile (required for publishing)
-  // video.upload - Upload videos as drafts (optional, for draft functionality)
-  // user.info.basic - Get basic user information
-  const scope = 'user.info.basic,video.publish,video.upload';
+  // user.info.basic, video.publish, video.upload for everyone; video.list and
+  // user.info.stats (analytics) only for listed
+  // accounts. See src/lib/socials/tiktok-scopes.ts.
+  const scope = tiktokConnectScope(userId);
 
   // TikTok OAuth 2.0 authorization URL
   // Docs: https://developers.tiktok.com/doc/content-posting-api-get-started/

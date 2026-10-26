@@ -2,6 +2,8 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { accountPostCacheRefs } from '@/lib/platforms/account-post-caches';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { StorageAdminService } from '@/services/storage-admin-service';
+import { deleteWorkspaceInvites } from '@/lib/workspaces/invites';
+
 const adminDb = getAdminDb();
 
 /**
@@ -50,6 +52,15 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
     // error-reporting: log-only — best-effort teardown; the remaining deletions
     // still run and the workspace doc is removed either way
     console.warn('[Hard Delete] Error deleting social accounts:', error);
+  }
+
+  // Delete its invites, pending or used: they hold invitees' email addresses.
+  try {
+    await deleteWorkspaceInvites(workspaceId);
+  } catch (error) {
+    // error-reporting: log-only — best-effort teardown; the remaining deletions
+    // still run and the workspace doc is removed either way
+    console.warn('[Hard Delete] Error deleting invites:', error);
   }
 
   // Delete knowledge base document

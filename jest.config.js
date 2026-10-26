@@ -49,6 +49,9 @@ const customJestConfig = {
     // Compiled CLI output. Gitignored, but present locally after `npm run
     // cli:build`; without this jest collects the duplicates and fails on raw ESM.
     '/packages/cli/dist/',
+    // The Zapier app has its own package, jest and node_modules
+    // (`cd integrations/zapier && npm test`).
+    '<rootDir>/integrations/',
     // E2E tests are only run when RUN_E2E_TESTS=true
     ...(process.env.RUN_E2E_TESTS === 'true' ? [] : ['/test/e2e/']),
     // Rules tests need the Firestore emulator. `npm run test:rules` starts it

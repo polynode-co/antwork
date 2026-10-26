@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeAdmin, getAdminStorage } from '@/lib/firebase-admin';
+import { initializeAdmin, getAdminStorage, canSignUrls } from '@/lib/firebase-admin';
 import { Readable } from 'node:stream';
 import { capByteRange, parseByteRange } from '@/lib/media/range';
 
@@ -42,6 +42,42 @@ const MAX_BUFFERED_BYTES = 8 * 1024 * 1024;
 
 /** Most bytes one streamed range response carries; the player asks for the rest. */
 const MAX_RANGE_BYTES = 8 * 1024 * 1024;
+
+/**
+ * How long a redirect to a signed Storage URL stays valid, and how long the
+ * browser may reuse the redirect itself (shorter, so it never follows one that
+ * has expired).
+ */
+const SIGNED_URL_TTL_MS = 60 * 60 * 1000;
+const SIGNED_REDIRECT_MAX_AGE_S = 50 * 60;
+
+/**
+ * A large file is handed to Storage instead of streamed through this route.
+ *
+ * Streaming kept every second of a video playback on Cloud Run: each Range
+ * request held an instance and its CPU, and the bytes left as Cloud Run egress
+ * (one user's session sent hundreds of requests here in minutes,
+ * many of them 206 ranges). A 302 to a V4 signed URL lets the browser
+ * range-read the bucket directly. The bucket's CORS already allows the app's
+ * origin (terraform/app/firebase.tf), so `crossOrigin="anonymous"` previews
+ * keep working. Null when this runtime cannot sign (a local user credential),
+ * and the caller streams as before.
+ */
+async function signedReadUrl(path: string): Promise<string | null> {
+  if (!(await canSignUrls())) return null;
+  try {
+    const [url] = await getAdminStorage().bucket().file(path).getSignedUrl({
+      action: 'read',
+      expires: Date.now() + SIGNED_URL_TTL_MS,
+      version: 'v4',
+    });
+    return url;
+  } catch (error) {
+    // error-reporting: log-only — streaming below serves the same bytes.
+    console.warn('[image-proxy] signing failed, streaming instead', error);
+    return null;
+  }
+}
 
 interface CacheEntry {
   buffer: Uint8Array;
@@ -222,6 +258,13 @@ export async function GET(request: NextRequest) {
       }
 
       if (stat.size > MAX_BUFFERED_BYTES) {
+        const signed = await signedReadUrl(path);
+        if (signed) {
+          return NextResponse.redirect(signed, {
+            status: 302,
+            headers: { 'Cache-Control': `private, max-age=${SIGNED_REDIRECT_MAX_AGE_S}` },
+          });
+        }
         return streamFile(path, stat, request.headers.get('range'));
       }
 

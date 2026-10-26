@@ -9,7 +9,6 @@ with `calendarUrl` / `libraryUrl`.
 
 from __future__ import annotations
 
-import asyncio
 from unittest.mock import patch
 
 import pytest
@@ -96,6 +95,22 @@ def test_post_links(public_url):
     assert server._post_links("ws1", None) == {}
 
 
+def test_draft_links_are_the_two_next_steps(public_url):
+    # Buttons a host can offer after a draft. Each lands on the composer with
+    # the choice made; the user's click there is what sends.
+    assert server._draft_links("ws1", "p1") == {
+        "publishUrl": BASE + "&focus=publish",
+        "scheduleUrl": BASE + "&focus=schedule",
+    }
+    assert server._draft_links("ws1", None) == {}
+
+
+def test_instructions_offer_the_next_step_as_a_choice():
+    text = server.mcp.instructions or ""
+    assert "offer the user its next step as a choice" in text
+    assert "`publishUrl` and `scheduleUrl`" in text
+
+
 def test_workspace_page_url(public_url):
     assert server._workspace_page_url("ws1", "calendar") == "https://antwork.io/workspace/ws1/calendar"
 
@@ -104,49 +119,6 @@ def _assert_links(result):
     assert result["editUrl"] == BASE
     assert result["mediaUrl"] == BASE + "&focus=media"
     assert result["settingsUrl"] == BASE + "&focus=settings"
-
-
-async def test_the_calendar_view_links_to_the_calendar_page(monkeypatch, public_url):
-    monkeypatch.setattr(server, "_resolve_wid", _async("ws1"))
-    monkeypatch.setattr(server, "get_workspace_posts", lambda *_a, **_k: [])
-    monkeypatch.setattr(server, "_stamp_connections", lambda r, *a, **k: _async(r)())
-    result = await server.list_posts(group_by_day=True)
-    assert result["calendarUrl"] == "https://antwork.io/workspace/ws1/calendar"
-
-
-async def test_list_media_links_to_the_library_page(monkeypatch, public_url):
-    monkeypatch.setattr(server, "_resolve_wid", _async("ws1"))
-    monkeypatch.setattr(server, "get_workspace_media", lambda *_a, **_k: ([], None))
-    monkeypatch.setattr(server, "_stamp_connections", lambda r, *a, **k: _async(r)())
-    result = await server.list_media()
-    assert result["libraryUrl"] == "https://antwork.io/workspace/ws1/media"
-
-
-async def test_get_post_carries_the_links(monkeypatch, public_url):
-    post = {"id": "p1", "workspaceId": "ws1", "status": "draft", "platform": "linkedin", "text": "hi"}
-    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: dict(post))
-    monkeypatch.setattr(server, "resolve_workspace_id", _async("ws1"))
-    monkeypatch.setattr(server, "_stamp_connections", lambda r, *a, **k: _async(r)())
-
-    result = await server.get_post(post_id="p1")
-
-    _assert_links(result)
-    assert "hostSupportsUi" not in result and "hostSupportsUiActions" not in result
-
-
-async def test_update_post_returns_a_normal_result_with_links(monkeypatch, public_url):
-    post = {"id": "p1", "workspaceId": "ws1", "status": "draft", "platform": "x", "text": "hi"}
-    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: dict(post))
-    monkeypatch.setattr(server, "resolve_workspace_id", _async("ws1"))
-    monkeypatch.setattr(server, "get_user_id", lambda: "u1")
-    monkeypatch.setattr(server, "update_post", lambda **kw: True)
-    monkeypatch.setattr(server, "_stamp_connections", lambda r, *a, **k: _async(r)())
-
-    result = await server.update_post_tool(post_id="p1", text="edited")
-
-    _assert_links(result)
-    assert "display" not in result
-    assert result["success"] is True
 
 
 def test_variant_entries_keep_the_links():
@@ -170,7 +142,6 @@ def drafting(public_url):
         patch.object(server, "_resolve_wid", side_effect=lambda _w: "ws1"),
         patch.object(server, "create_draft_post", side_effect=lambda **_k: "p1"),
         patch.object(server, "get_user_id", return_value="u1"),
-        patch.object(server, "_check_account_health", side_effect=lambda *_a: []),
         patch.object(server, "_stamp_connections", side_effect=lambda payload, *_a, **_k: payload),
         patch("app.firestore.social_accounts.get_social_account", side_effect=ACCOUNTS.get),
         patch.object(server.post_defaults, "defaults_for", return_value={}),
@@ -179,53 +150,3 @@ def drafting(public_url):
         yield
 
 
-def test_create_post_carries_the_links(drafting):
-    result = asyncio.run(server.create_post(text="hello", account_id="acc-li"))
-    _assert_links(result)
-
-
-def test_create_post_variants_each_carry_links(drafting):
-    result = asyncio.run(server.create_post(text="A", account_id="acc-li", variants=["B"]))
-    assert len(result["variants"]) == 2
-    for entry in result["variants"]:
-        assert entry["mediaUrl"].endswith("&focus=media")
-        assert entry["settingsUrl"].endswith("&focus=settings")
-        assert "focus" not in entry["editUrl"]
-
-
-def test_instagram_without_media_points_at_media_url(drafting):
-    result = asyncio.run(server.create_post(text="caption", account_id="acc-ig"))
-    notice = result["mediaRequired"]
-    assert notice["mediaUrl"] == BASE + "&focus=media"
-    assert BASE + "&focus=media" in notice["nextStep"]
-    assert "card" not in notice["nextStep"].lower()
-
-
-def test_tiktok_without_audience_points_at_settings_url(drafting):
-    result = asyncio.run(server.create_post(text="caption", account_id="acc-tt"))
-    notice = result["settingsRequired"]
-    assert notice["settingsUrl"] == BASE + "&focus=settings"
-    assert "`settingsUrl`" in notice["howToFix"]
-
-
-def test_tiktok_publish_refusal_points_at_settings_url(public_url):
-    post = {
-        "id": "p1",
-        "workspaceId": "ws1",
-        "platform": "tiktok",
-        "accountId": "acc-tt",
-        "text": "x",
-        "content": {"mediaUrls": ["https://x/v.mp4"]},
-    }
-    with patch.object(server, "get_media_durations_by_url", return_value={}):
-        blocker = server._publish_blockers(post)
-    assert blocker["error"] == "tiktok_privacy_required"
-    assert blocker["settingsUrl"] == BASE + "&focus=settings"
-    assert "card" not in blocker["howToFix"].lower()
-
-
-def test_media_required_refusal_points_at_media_url(public_url):
-    post = {"id": "p1", "workspaceId": "ws1", "platform": "instagram", "text": "x"}
-    blocker = server._publish_blockers(post)
-    assert blocker["error"] == "media_required"
-    assert blocker["mediaUrl"] == BASE + "&focus=media"

@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { refreshAccountToken } from '@/lib/services/token-refresh-service';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
     const accountData = accountDoc.data();
     
     // Verify ownership
-    if (accountData?.workspaceId !== workspaceId || accountData?.ownerId !== userId) {
+    if (accountData?.workspaceId !== workspaceId || !(await isWorkspaceMember(userId, workspaceId))) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 403 }

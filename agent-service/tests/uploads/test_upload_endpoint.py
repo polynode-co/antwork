@@ -75,34 +75,51 @@ class _Spent:
 
 
 @pytest.fixture
-def env(monkeypatch, ticket_db):
+def env(monkeypatch, ticket_db, write_ticket):
     FakeUpload.instances = []
     appended: list[tuple[str, str, str]] = []
     registered: list[dict] = []
 
-    def register(wid, url, **kw):
-        registered.append({"wid": wid, "url": url, **kw})
-        return "media-1", "video" if kw["mime_type"].startswith("video/") else "image"
+    def register(wid, **kw):
+        registered.append({"wid": wid, **kw})
+        return {"mediaId": "media-1", "type": "video" if kw["mime_type"].startswith("video/") else "image"}
 
     monkeypatch.setattr(upload_router, "StreamingMediaUpload", FakeUpload)
-    monkeypatch.setattr(upload_router, "register_media_record", register)
+    monkeypatch.setattr(upload_router.nextjs_client, "register_media", register)
     monkeypatch.setattr(server, "get_post_by_id", POSTS.get)
     def append(pid, urls, by):
         (url,) = urls  # one upload is one file
         appended.append((pid, url, by))
 
-    monkeypatch.setattr(server, "append_media_to_post", append)
+    def attach(wid, post_ids, media_urls, *, mode, actor_id):
+        out = {"attached": [], "notAttached": [], "publishBlockers": {}}
+        for pid in post_ids:
+            post = POSTS.get(pid)
+            if not post or post.get("workspaceId") != wid or post.get("status") == "published":
+                reason = "post_already_published" if post and post.get("status") == "published" else "post_not_found"
+                out["notAttached"].append({"postId": pid, "reason": reason, "message": reason})
+            else:
+                append(pid, media_urls, actor_id)
+                out["attached"].append(pid)
+        return out
+
+    monkeypatch.setattr(server.nextjs_client, "attach_media", attach)
 
     async def no_probe(url, mime):
         return None
 
     monkeypatch.setattr(server, "_measure_video_duration", no_probe)
     upload_router.upload_limiter._hits.clear()
+    _WRITE[0] = write_ticket
     return {"appended": appended, "registered": registered, "spent": _Spent(ticket_db)}
 
 
+# The `write_ticket` fixture of the running test, for `_url`.
+_WRITE: list = [None]
+
+
 def _url(post_ids=("p1", "p2"), ttl=600) -> str:
-    return f"/uploads/{tickets.mint_upload_ticket(UID, WID, list(post_ids), ttl_seconds=ttl)}"
+    return f"/uploads/{_WRITE[0](UID, WID, list(post_ids), ttl_seconds=ttl)}"
 
 
 def _put(path, body, **kw):
@@ -142,15 +159,6 @@ class TestStoresAndAttaches:
         assert reasons == {"p-live": "post_already_published", "p-other": "post_not_found"}
         assert [a[0] for a in env["appended"]] == ["p1"]
 
-    def test_says_when_an_attached_post_still_cannot_publish(self, env):
-        # An image on an Instagram post is fine; on TikTok it is not a video.
-        POSTS["p-tt"] = {"id": "p-tt", "workspaceId": WID, "platform": "tiktok", "status": "draft"}
-        try:
-            body = _put(_url(("p1", "p-tt")), PNG).json()
-        finally:
-            del POSTS["p-tt"]
-        assert body["attached"] == ["p1", "p-tt"]
-        assert "p-tt" in body["publishBlockers"] and "p1" not in body["publishBlockers"]
 
     def test_no_posts_is_library_only(self, env):
         body = _put(_url(()), PNG).json()

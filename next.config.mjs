@@ -379,7 +379,6 @@ const nextConfig = {
       { source: '/:locale(en|es)/automate/windsurf/:platform*', destination: '/:locale/docs/mcp', permanent: true },
       // `/automate/<client>/<platform>` cut from the full cross product to the pairs with
       // search demand, 2026-09-08, and grown since (`AUTOMATION_LEAF_PAGES`
-      // grown back on search demand, 2026-09-28, then 7 and 10 in
       // in src/lib/automation-pages.ts carries the numbers).
       //
       // The cross product split real, commercial demand for queries like "connect claude to
@@ -398,13 +397,25 @@ const nextConfig = {
       // which was the point of the cut.
       {
         source:
-          '/automate/:client(claude-code|openclaw|cursor|vscode|codex|gemini-cli)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
+          '/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse|grok-bot|n8n|make|zapier|perplexity|le-chat|gemini|antigravity)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
         source:
-          '/:locale(en|es)/automate/:client(claude-code|openclaw|cursor|vscode|codex|gemini-cli)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
+          '/:locale(en|es)/automate/:client(openclaw|cursor|vscode|codex|gemini-cli|hermes|grok|muse|grok-bot|n8n|make|zapier|perplexity|le-chat|gemini|antigravity)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram)',
+        destination: '/:locale/automate/:client',
+        permanent: true,
+      },
+      // Claude Code keeps a leaf for LinkedIn and Instagram (2026-10-23), so
+      // its group lists every other platform, on the rule above.
+      {
+        source: '/automate/:client(claude-code)/:platform(x|threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram)',
+        destination: '/automate/:client',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/automate/:client(claude-code)/:platform(x|threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },
@@ -442,71 +453,61 @@ const nextConfig = {
       // claude and chatgpt each exclude the pairs that keep a page. Redirects
       // run before routing: a pair that gains a leaf MUST leave these groups.
       {
-        source: '/automate/:client(claude|claude-desktop)/:platform(threads|pinterest)',
+        source: '/automate/:client(claude|claude-desktop)/:platform(threads|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/automate/claude',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/:client(claude|claude-desktop)/:platform(threads|pinterest)',
+        source: '/:locale(en|es)/automate/:client(claude|claude-desktop)/:platform(threads|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/:locale/automate/claude',
         permanent: true,
       },
       {
-        source: '/automate/chatgpt/:platform(threads|tiktok|youtube|pinterest)',
+        source: '/automate/chatgpt/:platform(threads|youtube|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/automate/chatgpt',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|tiktok|youtube|pinterest)',
+        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|youtube|pinterest|bluesky|discord|mastodon|telegram)',
         destination: '/:locale/automate/chatgpt',
         permanent: true,
       },
-      // Retired 2026-08-13. Connecting an AI is the setup step, not a feature.
-      // Media folded into drafting. The /features index is gone; the landing
-      // grid is the list.
-      {
-        source: '/features/connect-your-ai',
-        destination: '/automate',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/features/connect-your-ai',
-        destination: '/:locale/automate',
-        permanent: true,
-      },
-      {
-        source: '/features/media',
-        destination: '/features/ai-content',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/features/media',
-        destination: '/:locale/features/ai-content',
-        permanent: true,
-      },
-      {
-        source: '/features',
-        destination: '/#features',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/features',
-        destination: '/:locale/#features',
-        permanent: true,
-      },
-      // brand-dna removed 2026-08-13: the extraction pipeline it described no
-      // longer exists (app/tasks is empty, no MCP tool, no API route). Voice
-      // profiles is the honest destination for brand/tone queries.
-      {
-        source: '/features/brand-dna',
-        destination: '/features/voice-profiles',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/features/brand-dna',
-        destination: '/:locale/features/voice-profiles',
-        permanent: true,
-      },
+      // The /features cluster, every URL one hop from its destination. The en
+      // and es rules are spelled out instead of /:locale/...: next-intl strips
+      // /en with a second redirect, and /es/#x bounces through /es/ -> /es.
+      //
+      // Retired 2026-08-13: connect-your-ai (connecting an AI is the setup
+      // step, not a feature), media (folded into drafting) and the /features
+      // index (the landing grid is the list). brand-dna went the same day: the
+      // extraction pipeline it described no longer exists.
+      //
+      // The last five pages folded 2026-10-26. Each goes to the page that answers what it
+      // was about:
+      // - ai-content: Antwork does not write the posts, your AI does, which is
+      //   what /automate is about (its one query with search volume is "ai posting").
+      // - analytics: the metrics are MCP tools (get_performance,
+      //   get_engagement_history), listed in the catalogue.
+      // - scheduling: the landing's "how it works" is the draft-schedule loop.
+      // - voice-profiles: there is no stored profile; the landing's drafting
+      //   section shows voice read from each account's recent posts. brand-dna
+      //   used to point here and now goes there directly.
+      // - workspaces: unlimited workspaces, free members and per-account
+      //   billing are pricing facts.
+      ...[
+        ['/features', '/#features'],
+        ['/features/connect-your-ai', '/automate'],
+        ['/features/media', '/automate'],
+        ['/features/brand-dna', '/#features'],
+        ['/features/ai-content', '/automate'],
+        ['/features/analytics', '/docs/mcp/tools'],
+        ['/features/scheduling', '/#how-it-works'],
+        ['/features/voice-profiles', '/#features'],
+        ['/features/workspaces', '/pricing'],
+      ].flatMap(([from, to]) => [
+        { source: from, destination: to, permanent: true },
+        { source: `/en${from}`, destination: to, permanent: true },
+        { source: `/es${from}`, destination: to.startsWith('/#') ? `/es${to.slice(1)}` : `/es${to}`, permanent: true },
+      ]),
       // mcp-apps removed 2026-10-16 (#1843): Antwork renders no panels in the
       // chat any more. Tools answer in text and link into the web app, which
       // /docs/mcp describes.
@@ -528,34 +529,18 @@ const nextConfig = {
       // The /solutions index is gone: it was a hub with three cards and no
       // content of its own, and the landing section at /#use-cases now does
       // that job in the page people actually land on. Same move as /features.
+      // The /solutions pages are gone too (2026-10-21): their audiences are not the ones the
+      // landing leads with. Every /solutions URL, including the older
+      // community-managers and startups ones, goes straight to the landing's
+      // "Who it's for", so nothing chains.
       {
-        source: '/solutions',
-        destination: '/#use-cases',
+        source: '/solutions/:path*',
+        destination: '/#who-its-for',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/solutions',
-        destination: '/:locale/#use-cases',
-        permanent: true,
-      },
-      {
-        source: '/solutions/community-managers',
-        destination: '/solutions/agencies',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/solutions/community-managers',
-        destination: '/:locale/solutions/agencies',
-        permanent: true,
-      },
-      {
-        source: '/solutions/startups',
-        destination: '/solutions/businesses',
-        permanent: true,
-      },
-      {
-        source: '/:locale(en|es)/solutions/startups',
-        destination: '/:locale/solutions/businesses',
+        source: '/:locale(en|es)/solutions/:path*',
+        destination: '/:locale/#who-its-for',
         permanent: true,
       },
       {

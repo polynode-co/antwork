@@ -5,6 +5,7 @@ import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { createPinterestBoard, PinterestBoardCreateError } from '@/lib/platforms/pinterest/boards';
 import type { SocialAccount } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
     } as SocialAccount;
 
     // Verify ownership
-    if (account.workspaceId !== workspaceId || account.ownerId !== userId) {
+    if (account.workspaceId !== workspaceId || !(await isWorkspaceMember(userId, workspaceId))) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 403 }

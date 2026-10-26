@@ -3,8 +3,8 @@ import path from 'path'
 import { activeStepIndex, formatTimestamp, vttCueStarts } from '@/lib/walkthrough-sync'
 import { CLIENT_ANGLE } from '@/lib/automation-pages'
 
-const chatgpt = CLIENT_ANGLE.chatgpt.en.video!
-const chapters = chatgpt.chapters!.map((c) => c.start)
+const claude = CLIENT_ANGLE['claude-desktop'].en.video!
+const chapters = claude.chapters!.map((c) => c.start)
 
 describe('activeStepIndex', () => {
   it('holds the first step through the intro', () => {
@@ -20,7 +20,7 @@ describe('activeStepIndex', () => {
   })
 
   it('stays on the last step until the end', () => {
-    expect(activeStepIndex(chatgpt.duration, chapters)).toBe(chapters.length - 1)
+    expect(activeStepIndex(claude.duration, chapters)).toBe(chapters.length - 1)
   })
 
   it('makes a seek to a step highlight that step', () => {
@@ -41,17 +41,6 @@ describe('formatTimestamp', () => {
 // The narration each step starts on. A re-recorded video that moves a line
 // fails here instead of silently seeking to the wrong moment.
 const WALKTHROUGHS = [
-  {
-    client: 'chatgpt',
-    vtt: 'chatgpt-setup.en.vtt',
-    expected: [
-      'turn on Developer mode',
-      'open Plugins',
-      "create an app with Antwork's server URL",
-      'Check the permissions and authorize',
-      'Now just ask',
-    ],
-  },
   {
     client: 'claude-desktop',
     vtt: 'claude-setup.en.vtt',

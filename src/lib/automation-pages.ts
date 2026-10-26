@@ -20,7 +20,7 @@
  *   fact. The hub grids, the `/socials/<platform>` agent blocks and the
  *   sitemap's hub list all derive from it, and it stays at the full 8x8.
  * - `AUTOMATION_LEAF_PAGES` — which of those pairs gets a URL of its own.
- *   Ten, all Claude or ChatGPT, every one chosen on measured demand.
+ *   Eleven, all Claude or ChatGPT, every one chosen on measured demand.
  *
  * Two rules keep what remains from turning into a thin-content farm:
  *
@@ -43,12 +43,26 @@ import { getPlatformSpecs, type MediaSpec, type MediaType } from '@/lib/platform
 import type { WalkthroughChapter, WalkthroughVideo } from '@/components/video/walkthrough-video'
 import {
   PLATFORM_TEXT_LIMITS,
+  CAPTION_LIMITS,
   DERIVED_TITLE_LIMITS,
   type Platform,
 } from '@/lib/platforms/common/text-validations'
-import { CHATGPT_WALKTHROUGH, CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
+import rules from '@/lib/platforms/common/platform-rules.json'
+import {
+  ANTWORK_MCP_NAME,
+  ANTWORK_MCP_URL,
+  CLAUDE_WALKTHROUGH,
+  MCP_CLIENTS,
+  type McpClientId,
+  type SourceKind,
+} from '@/lib/mcp-install'
 import { getPlatformConfig } from '@/components/socials/platform-data'
+import { hasSocialsPage } from '@/components/socials/socials-content'
+import { getPlatformLogo } from '@/lib/platform-utils'
 import { PLANS } from '@/lib/billing/entitlements'
+import { MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
+import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
+import { DAILY_POST_CAPS, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 
 export type AutomationLocale = 'en' | 'es'
 
@@ -65,9 +79,14 @@ export type AutomationLocale = 'en' | 'es'
  * Renamed 2026-10-09. `next.config.mjs` 301s every `/automate/claude-desktop`
  * URL onto its `/automate/claude` successor, and `next-sitemap.config.js`
  * reads this literal, so keep it a flat `'id': 'slug'` map.
+ *
+ * `gemini-app` is the Gemini chat app at gemini.google.com, served at
+ * `/automate/gemini` (what people call it) from the start, so it has no old
+ * URL to redirect. `gemini-cli` keeps its own id and URL.
  */
 export const AUTOMATION_URL_SLUGS: Readonly<Record<string, string>> = {
   'claude-desktop': 'claude',
+  'gemini-app': 'gemini',
 }
 
 /** The URL segment for a client id. */
@@ -90,8 +109,18 @@ export function clientFromSlug(slug: string): string | null {
 
 /**
  * Which client can drive which platform. The full cross product, and true:
- * every one of these eight clients really can post to every one of these eight
- * platforms through the MCP server.
+ * every one of these clients really can post to every one of these twelve
+ * platforms through the MCP server, because the platforms are Antwork's side of
+ * it. Hermes Agent and Grok (both added 2026-10-21) have a hub and no leaf pages.
+ *
+ * Discord, Mastodon and Telegram joined on 2026-10-26, when they got
+ * `/socials` pages: their publishers shipped in October (src/lib/platforms/*),
+ * every client reaches them through the same `create_post` / `publish_post`
+ * tools, and n8n and Make through the same MCP server and REST API. Connecting
+ * them is the web app's job, as for every platform. Windsurf stays out because
+ * it has no hub of its own, and a row here is what creates one. Antigravity CLI
+ * and the Gemini app joined on 2026-10-26: Antigravity moved out of the Gemini
+ * CLI page into its own hub, and the Gemini app got one from Google's docs.
  *
  * This is a support matrix, NOT a page list — see `AUTOMATION_LEAF_PAGES` for
  * the pages. It feeds the hub platform grid, the agent block on
@@ -112,6 +141,10 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-desktop', platform: 'youtube' },
   { client: 'claude-desktop', platform: 'facebook' },
   { client: 'claude-desktop', platform: 'pinterest' },
+  { client: 'claude-desktop', platform: 'bluesky' },
+  { client: 'claude-desktop', platform: 'discord' },
+  { client: 'claude-desktop', platform: 'mastodon' },
+  { client: 'claude-desktop', platform: 'telegram' },
   { client: 'chatgpt', platform: 'linkedin' },
   { client: 'chatgpt', platform: 'x' },
   { client: 'chatgpt', platform: 'instagram' },
@@ -120,6 +153,10 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'chatgpt', platform: 'youtube' },
   { client: 'chatgpt', platform: 'facebook' },
   { client: 'chatgpt', platform: 'pinterest' },
+  { client: 'chatgpt', platform: 'bluesky' },
+  { client: 'chatgpt', platform: 'discord' },
+  { client: 'chatgpt', platform: 'mastodon' },
+  { client: 'chatgpt', platform: 'telegram' },
   { client: 'claude-code', platform: 'linkedin' },
   { client: 'claude-code', platform: 'x' },
   { client: 'claude-code', platform: 'instagram' },
@@ -128,6 +165,10 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-code', platform: 'youtube' },
   { client: 'claude-code', platform: 'facebook' },
   { client: 'claude-code', platform: 'pinterest' },
+  { client: 'claude-code', platform: 'bluesky' },
+  { client: 'claude-code', platform: 'discord' },
+  { client: 'claude-code', platform: 'mastodon' },
+  { client: 'claude-code', platform: 'telegram' },
   { client: 'openclaw', platform: 'linkedin' },
   { client: 'openclaw', platform: 'x' },
   { client: 'openclaw', platform: 'instagram' },
@@ -136,6 +177,10 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'openclaw', platform: 'youtube' },
   { client: 'openclaw', platform: 'facebook' },
   { client: 'openclaw', platform: 'pinterest' },
+  { client: 'openclaw', platform: 'bluesky' },
+  { client: 'openclaw', platform: 'discord' },
+  { client: 'openclaw', platform: 'mastodon' },
+  { client: 'openclaw', platform: 'telegram' },
   { client: 'cursor', platform: 'linkedin' },
   { client: 'cursor', platform: 'x' },
   { client: 'cursor', platform: 'instagram' },
@@ -144,6 +189,10 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'cursor', platform: 'youtube' },
   { client: 'cursor', platform: 'facebook' },
   { client: 'cursor', platform: 'pinterest' },
+  { client: 'cursor', platform: 'bluesky' },
+  { client: 'cursor', platform: 'discord' },
+  { client: 'cursor', platform: 'mastodon' },
+  { client: 'cursor', platform: 'telegram' },
   { client: 'vscode', platform: 'linkedin' },
   { client: 'vscode', platform: 'x' },
   { client: 'vscode', platform: 'instagram' },
@@ -152,6 +201,10 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'vscode', platform: 'youtube' },
   { client: 'vscode', platform: 'facebook' },
   { client: 'vscode', platform: 'pinterest' },
+  { client: 'vscode', platform: 'bluesky' },
+  { client: 'vscode', platform: 'discord' },
+  { client: 'vscode', platform: 'mastodon' },
+  { client: 'vscode', platform: 'telegram' },
   { client: 'codex', platform: 'linkedin' },
   { client: 'codex', platform: 'x' },
   { client: 'codex', platform: 'instagram' },
@@ -160,6 +213,10 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'codex', platform: 'youtube' },
   { client: 'codex', platform: 'facebook' },
   { client: 'codex', platform: 'pinterest' },
+  { client: 'codex', platform: 'bluesky' },
+  { client: 'codex', platform: 'discord' },
+  { client: 'codex', platform: 'mastodon' },
+  { client: 'codex', platform: 'telegram' },
   { client: 'gemini-cli', platform: 'linkedin' },
   { client: 'gemini-cli', platform: 'x' },
   { client: 'gemini-cli', platform: 'instagram' },
@@ -168,6 +225,130 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'gemini-cli', platform: 'youtube' },
   { client: 'gemini-cli', platform: 'facebook' },
   { client: 'gemini-cli', platform: 'pinterest' },
+  { client: 'gemini-cli', platform: 'bluesky' },
+  { client: 'gemini-cli', platform: 'discord' },
+  { client: 'gemini-cli', platform: 'mastodon' },
+  { client: 'gemini-cli', platform: 'telegram' },
+  { client: 'hermes', platform: 'linkedin' },
+  { client: 'hermes', platform: 'x' },
+  { client: 'hermes', platform: 'instagram' },
+  { client: 'hermes', platform: 'threads' },
+  { client: 'hermes', platform: 'tiktok' },
+  { client: 'hermes', platform: 'youtube' },
+  { client: 'hermes', platform: 'facebook' },
+  { client: 'hermes', platform: 'pinterest' },
+  { client: 'hermes', platform: 'bluesky' },
+  { client: 'hermes', platform: 'discord' },
+  { client: 'hermes', platform: 'mastodon' },
+  { client: 'hermes', platform: 'telegram' },
+  { client: 'grok', platform: 'linkedin' },
+  { client: 'grok', platform: 'x' },
+  { client: 'grok', platform: 'instagram' },
+  { client: 'grok', platform: 'threads' },
+  { client: 'grok', platform: 'tiktok' },
+  { client: 'grok', platform: 'youtube' },
+  { client: 'grok', platform: 'facebook' },
+  { client: 'grok', platform: 'pinterest' },
+  { client: 'grok', platform: 'bluesky' },
+  { client: 'grok', platform: 'discord' },
+  { client: 'grok', platform: 'mastodon' },
+  { client: 'grok', platform: 'telegram' },
+  { client: 'muse', platform: 'linkedin' },
+  { client: 'muse', platform: 'x' },
+  { client: 'muse', platform: 'instagram' },
+  { client: 'muse', platform: 'threads' },
+  { client: 'muse', platform: 'tiktok' },
+  { client: 'muse', platform: 'youtube' },
+  { client: 'muse', platform: 'facebook' },
+  { client: 'muse', platform: 'pinterest' },
+  { client: 'muse', platform: 'bluesky' },
+  { client: 'muse', platform: 'discord' },
+  { client: 'muse', platform: 'mastodon' },
+  { client: 'muse', platform: 'telegram' },
+  { client: 'grok-bot', platform: 'linkedin' },
+  { client: 'grok-bot', platform: 'x' },
+  { client: 'grok-bot', platform: 'instagram' },
+  { client: 'grok-bot', platform: 'threads' },
+  { client: 'grok-bot', platform: 'tiktok' },
+  { client: 'grok-bot', platform: 'youtube' },
+  { client: 'grok-bot', platform: 'facebook' },
+  { client: 'grok-bot', platform: 'pinterest' },
+  { client: 'grok-bot', platform: 'bluesky' },
+  { client: 'grok-bot', platform: 'discord' },
+  { client: 'grok-bot', platform: 'mastodon' },
+  { client: 'grok-bot', platform: 'telegram' },
+  { client: 'n8n', platform: 'linkedin' },
+  { client: 'n8n', platform: 'x' },
+  { client: 'n8n', platform: 'instagram' },
+  { client: 'n8n', platform: 'threads' },
+  { client: 'n8n', platform: 'tiktok' },
+  { client: 'n8n', platform: 'youtube' },
+  { client: 'n8n', platform: 'facebook' },
+  { client: 'n8n', platform: 'pinterest' },
+  { client: 'n8n', platform: 'bluesky' },
+  { client: 'n8n', platform: 'discord' },
+  { client: 'n8n', platform: 'mastodon' },
+  { client: 'n8n', platform: 'telegram' },
+  { client: 'make', platform: 'linkedin' },
+  { client: 'make', platform: 'x' },
+  { client: 'make', platform: 'instagram' },
+  { client: 'make', platform: 'threads' },
+  { client: 'make', platform: 'tiktok' },
+  { client: 'make', platform: 'youtube' },
+  { client: 'make', platform: 'facebook' },
+  { client: 'make', platform: 'pinterest' },
+  { client: 'make', platform: 'bluesky' },
+  { client: 'make', platform: 'discord' },
+  { client: 'make', platform: 'mastodon' },
+  { client: 'make', platform: 'telegram' },
+  { client: 'perplexity', platform: 'linkedin' },
+  { client: 'perplexity', platform: 'x' },
+  { client: 'perplexity', platform: 'instagram' },
+  { client: 'perplexity', platform: 'threads' },
+  { client: 'perplexity', platform: 'tiktok' },
+  { client: 'perplexity', platform: 'youtube' },
+  { client: 'perplexity', platform: 'facebook' },
+  { client: 'perplexity', platform: 'pinterest' },
+  { client: 'perplexity', platform: 'bluesky' },
+  { client: 'perplexity', platform: 'discord' },
+  { client: 'perplexity', platform: 'mastodon' },
+  { client: 'perplexity', platform: 'telegram' },
+  { client: 'le-chat', platform: 'linkedin' },
+  { client: 'le-chat', platform: 'x' },
+  { client: 'le-chat', platform: 'instagram' },
+  { client: 'le-chat', platform: 'threads' },
+  { client: 'le-chat', platform: 'tiktok' },
+  { client: 'le-chat', platform: 'youtube' },
+  { client: 'le-chat', platform: 'facebook' },
+  { client: 'le-chat', platform: 'pinterest' },
+  { client: 'le-chat', platform: 'bluesky' },
+  { client: 'le-chat', platform: 'discord' },
+  { client: 'le-chat', platform: 'mastodon' },
+  { client: 'le-chat', platform: 'telegram' },
+  { client: 'antigravity', platform: 'linkedin' },
+  { client: 'antigravity', platform: 'x' },
+  { client: 'antigravity', platform: 'instagram' },
+  { client: 'antigravity', platform: 'threads' },
+  { client: 'antigravity', platform: 'tiktok' },
+  { client: 'antigravity', platform: 'youtube' },
+  { client: 'antigravity', platform: 'facebook' },
+  { client: 'antigravity', platform: 'pinterest' },
+  { client: 'antigravity', platform: 'bluesky' },
+  { client: 'antigravity', platform: 'discord' },
+  { client: 'antigravity', platform: 'mastodon' },
+  { client: 'antigravity', platform: 'telegram' },
+  { client: 'gemini-app', platform: 'linkedin' },
+  { client: 'gemini-app', platform: 'x' },
+  { client: 'gemini-app', platform: 'instagram' },
+  { client: 'gemini-app', platform: 'threads' },
+  { client: 'gemini-app', platform: 'tiktok' },
+  { client: 'gemini-app', platform: 'youtube' },
+  { client: 'gemini-app', platform: 'facebook' },
+  { client: 'gemini-app', platform: 'pinterest' },
+  { client: 'gemini-app', platform: 'bluesky' },
+  { client: 'gemini-app', platform: 'discord' },
+  { client: 'gemini-app', platform: 'mastodon' },
+  { client: 'gemini-app', platform: 'telegram' },
 ]
 
 /**
@@ -192,7 +373,7 @@ export function isAutomationPair(client: string, platform: string): boolean {
 /**
  * The pairs that get a URL of their own, at `/automate/<client>/<platform>`.
  *
- * Ten, where the 8x8 matrix used to put 64. Each survives on measured demand
+ * Eleven, where the 8x8 matrix used to put 64. Each survives on measured demand
  * rather than symmetry (DataForSEO, US, measured 2026-09-28; the trend is the
  * last five months where it moved):
  *
@@ -251,6 +432,18 @@ export function isAutomationPair(client: string, platform: string): boolean {
  *   `twitter mcp` query names the job and the sibling `chatgpt/x` leaf already
  *   carries the X facts.
  *
+ * Added 2026-10-22 (DataForSEO AI search volume, US, September 2026; Google is
+ * Google Ads monthly volume):
+ *
+ * - chatgpt x tiktok — `schedule tiktok posts` 229/mo and `chatgpt tiktok`
+ *   30/mo in AI search; `tiktok scheduler` 1,000/mo on Google (KD 32). Asked
+ *   "how to schedule TikTok posts from ChatGPT", ChatGPT cites only
+ *   help.openai.com and socialrainbow.app's blog, and names no app that posts.
+ *   The angle is the same one the Claude x TikTok leaf carries (Direct Post,
+ *   `connect-intent.ts`), plus what is ChatGPT's own:
+ *   the video attached in the chat goes onto the post, up to the link-fetch
+ *   cap, and the scheduling question the AI-search volume asks.
+ *
  * Everything else measured at 10/mo or returned no data. The other 54 pairs 301
  * to their client hub (`next.config.mjs`), which answers the same question one
  * hop away and carries that client's install steps.
@@ -270,6 +463,11 @@ export const AUTOMATION_LEAF_PAGES: ReadonlyArray<{ client: McpClientId; platfor
   { client: 'chatgpt', platform: 'instagram' },
   { client: 'chatgpt', platform: 'x' },
   { client: 'chatgpt', platform: 'facebook' },
+  { client: 'chatgpt', platform: 'tiktok' },
+  // Claude Code: `claude code linkedin` 40/mo, `claude code instagram` 30/mo;
+  // ChatGPT answers both with a cited Claude Code setup page (LEAF_ANGLE).
+  { client: 'claude-code', platform: 'linkedin' },
+  { client: 'claude-code', platform: 'instagram' },
 ]
 
 export function hasAutomationLeafPage(client: string, platform: string): boolean {
@@ -284,6 +482,8 @@ export interface MediaRow {
   type: MediaType
   extensions: string
   maxSize: string
+  /** The platform's own ceiling in bytes, to compare with Antwork's upload limit. */
+  maxBytes: number
   maxItems: number
   /** Resolution / duration ceiling, already humanised. Empty when unspecified. */
   ceiling: string
@@ -374,6 +574,7 @@ export function getPlatformFacts(
         type,
         extensions: spec.extensions.join(', '),
         maxSize: spec.maxSizeHuman,
+        maxBytes: spec.maxSizeBytes,
         maxItems: spec.maxItemsPerPost,
         ceiling: humaniseCeiling(spec, locale),
       }
@@ -463,6 +664,13 @@ export interface PlatformAngle {
    */
   compareLink?: { label: string; href: string }
   /**
+   * A free tool for the job right before scheduling on this platform, linked
+   * beside the roundup (LinkedIn: the text formatter, since LinkedIn has no
+   * bold button and "linkedin text formatter" is searched far more than the
+   * MCP terms).
+   */
+  toolLink?: { label: string; href: string }
+  /**
    * The two facts beside a leaf's short answer: who you can post as, and what
    * a post can carry. The objections a reader brings to "can <client> post to
    * <platform>", answered before they scroll. Present for every platform that
@@ -502,7 +710,7 @@ export interface LeafAngle {
   description: string
   /**
    * H1 in three parts. Always "Post to <platform> from <client>" (es: "Publica
-   * en <platform> desde <client>"), so the ten pages read as one set; the
+   * en <platform> desde <client>"), so the leaf pages read as one set; the
    * query-shaped wording ("LinkedIn connector for Claude", "Connect ChatGPT to
    * Instagram") lives in `title` and the hero eyebrow instead.
    */
@@ -583,8 +791,15 @@ export interface ClientAngle {
    * here. `copyUrl` marks the step that asks for the MCP server URL.
    */
   guideSteps?: { title: string; body: string; copyUrl?: boolean }[]
-  /** Client-specific questions, rendered on the hub with FAQPage markup. */
+/** Client-specific questions, rendered on the hub with FAQPage markup. */
   faq?: { question: string; answer: string }[]
+  /**
+   * One sentence sending the reader to a sibling hub they may have meant,
+   * rendered in the setup band as `before` + a link to `client`'s hub + `after`.
+   * Gemini CLI and Antigravity CLI point at each other: which one a reader
+   * needs depends on how they sign in to Google.
+   */
+  seeAlso?: { before: string; label: string; client: string; after: string }
 }
 
 const CLAUDE_VIDEO_BASE = {
@@ -602,25 +817,6 @@ const CLAUDE_VIDEO_BASE = {
     { start: 10.618, step: 2, copyUrl: true },
     { start: 20.56, step: 3 },
     { start: 33.71, step: 4 },
-  ] satisfies WalkthroughChapter[],
-}
-
-const CHATGPT_VIDEO_BASE = {
-  ...CHATGPT_WALKTHROUGH,
-  uploadDate: '2026-09-26',
-  // Each step starts where the narration says it, taken from the English cues
-  // in chatgpt-setup.en.vtt (test/unit/walkthrough-sync.test.ts checks them):
-  //   7.7    "First, turn on Developer mode."
-  //   15.7   "Then open Plugins, press plus,"
-  //   17.954 "and create an app with Antwork's server URL."
-  //   30.48  "ChatGPT sends you to Antwork. Check the permissions and authorize."
-  //   42.88  "Now just ask."
-  chapters: [
-    { start: 7.7, step: 'prereq' },
-    { start: 15.7, step: 1 },
-    { start: 17.954, step: 2, copyUrl: true },
-    { start: 30.48, step: 3 },
-    { start: 42.88, step: 4 },
   ] satisfies WalkthroughChapter[],
 }
 
@@ -739,27 +935,17 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   },
   chatgpt: {
     en: {
-      lede: 'ChatGPT reaches Antwork through an app you create in Developer mode. It takes about a minute: switch the mode on, add Antwork\'s server URL, and sign in. There is no API key at any point.',
+      lede: 'ChatGPT reaches Antwork through its official app in ChatGPT\'s app directory. It takes about a minute: open Antwork there, click Connect, and sign in. There is no API key at any point.',
       setupMessages: 'aiNative.mcpInstall.chatgpt',
       steps: [],
-      video: {
-        ...CHATGPT_VIDEO_BASE,
-        title: 'Connect Antwork to ChatGPT, then draft a post',
-        description: 'Turn on Developer mode, create an MCP app with Antwork\'s URL, authorize in Antwork, then ask ChatGPT for a LinkedIn post: it reads your recent posts and saves drafts in Antwork.',
-        note: 'Every screen is a real recording of ChatGPT and Antwork, made on 26 September 2026. Only the cursor, zooms and captions are added.',
-      },
       faq: [
         {
-          question: 'Why is there no + on ChatGPT\'s Plugins page?',
-          answer: 'Developer mode is off. Open Settings, then Security and login, and switch on Developer mode. The + appears on the Plugins page straight away.',
+          question: 'Where do I find Antwork in ChatGPT?',
+          answer: 'In ChatGPT\'s app directory, where Antwork is listed as an official app. Open it, click Connect, and sign in to Antwork. There is no Developer mode to switch on, no server URL to paste and no app to create.',
         },
         {
-          question: 'Which ChatGPT plans can connect Antwork?',
-          answer: 'OpenAI lists Developer mode for Plus, Pro, Business, Enterprise and Edu, on the web rather than the mobile apps. A Free account completed this setup when we tested it on 26 September 2026. On a work account your admin may have to allow it.',
-        },
-        {
-          question: 'ChatGPT says the connector name already exists. What now?',
-          answer: 'Give it another name, such as antwork-io. The name only labels the app inside ChatGPT; it connects to the same Antwork account either way.',
+          question: 'How do I use Antwork in a chat once it is connected?',
+          answer: 'Pick Antwork from the tools or app list in ChatGPT\'s composer, or mention it, and ask for a post. If the network you want is not connected yet, ask ChatGPT to connect it and approve on that platform\'s own login screen.',
         },
         {
           question: 'Will ChatGPT post anything without asking me?',
@@ -772,27 +958,17 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
     es: {
-      lede: 'ChatGPT llega a Antwork mediante una app que creas en el Modo Desarrollador. Se tarda un minuto: activas el modo, añades la URL del servidor de Antwork e inicias sesión. En ningún momento hay una clave de API.',
+      lede: 'ChatGPT llega a Antwork mediante su app oficial en el directorio de apps de ChatGPT. Se tarda un minuto: abres Antwork allí, haces clic en Connect e inicias sesión. En ningún momento hay una clave de API.',
       setupMessages: 'aiNative.mcpInstall.chatgpt',
       steps: [],
-      video: {
-        ...CHATGPT_VIDEO_BASE,
-        title: 'Conecta Antwork a ChatGPT y redacta un post',
-        description: 'Activa el Modo Desarrollador, crea una app MCP con la URL de Antwork, autoriza en Antwork y pide a ChatGPT un post de LinkedIn: lee tus posts recientes y guarda borradores en Antwork.',
-        note: 'Todas las pantallas son una grabación real de ChatGPT y Antwork, hecha el 26 de septiembre de 2026. Solo se añaden el cursor, los zooms y los rótulos. La narración es en inglés, con subtítulos en español.',
-      },
       faq: [
         {
-          question: '¿Por qué no hay + en la página de Plugins de ChatGPT?',
-          answer: 'El Modo Desarrollador está desactivado. Abre Ajustes, luego Seguridad e inicio de sesión, y activa el Modo Desarrollador. El + aparece enseguida en la página de Plugins.',
+          question: '¿Dónde encuentro Antwork en ChatGPT?',
+          answer: 'En el directorio de apps de ChatGPT, donde Antwork aparece como app oficial. Ábrela, haz clic en Connect e inicia sesión en Antwork. No hay Modo Desarrollador que activar, ni URL del servidor que pegar, ni app que crear.',
         },
         {
-          question: '¿Qué planes de ChatGPT pueden conectar Antwork?',
-          answer: 'OpenAI ofrece el Modo Desarrollador en Plus, Pro, Business, Enterprise y Edu, en la web y no en las apps móviles. Una cuenta Free completó esta configuración cuando la probamos el 26 de septiembre de 2026. En una cuenta de empresa puede que tu administrador tenga que permitirlo.',
-        },
-        {
-          question: 'ChatGPT dice que el nombre del conector ya existe. ¿Qué hago?',
-          answer: 'Ponle otro nombre, como antwork-io. El nombre solo identifica la app dentro de ChatGPT; se conecta a la misma cuenta de Antwork igualmente.',
+          question: '¿Cómo uso Antwork en un chat una vez conectada?',
+          answer: 'Elige Antwork en la lista de herramientas o apps del compositor de ChatGPT, o menciónala, y pide un post. Si la red que quieres aún no está conectada, pídele a ChatGPT que la conecte y apruébalo en la propia pantalla de inicio de sesión de esa plataforma.',
         },
         {
           question: '¿Publicará ChatGPT algo sin preguntarme?',
@@ -953,13 +1129,661 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
   },
-  'gemini-cli': {
+  // Hermes Agent, from its docs only (hermes-agent.nousresearch.com, read
+  // 2026-10-21: docs/reference/cli-commands, docs/user-guide/features/mcp). We
+  // have not run the flow end to end, so nothing here describes its UI.
+  hermes: {
     en: {
-      lede: 'Gemini CLI adds Antwork over HTTP with one command, then authorizes with its own slash command. Two lines and you are posting from the terminal.',
+      lede: 'Hermes Agent connects to Antwork over MCP with a browser OAuth prompt. There is no API key to generate, copy, or paste into a config file.',
       steps: [
         {
-          title: 'Trust the folder, then /mcp auth',
-          body: 'Start gemini and trust the folder when it asks: Gemini disables MCP servers in untrusted folders. Then run /mcp auth antwork. It opens an OAuth consent screen in your browser; there is no key to paste into a config file.',
+          title: 'Approve in the browser',
+          body: 'The first time Hermes connects, it opens your browser when it can and waits for the OAuth callback on a local port. Approve Antwork\'s consent screen and the connection is live.',
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Hermes to connect your account and it gives you a connect link per platform. Authorize once and Antwork holds and refreshes that token for you.',
+        },
+        {
+          title: 'If the browser did not open',
+          body: `Or if the authorization expired, run hermes mcp login ${ANTWORK_MCP_NAME} from a fresh terminal. It runs the same OAuth flow again, outside any Hermes session.`,
+        },
+      ],
+      faq: [
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. Hermes registers itself with Antwork and you sign in on Antwork\'s own consent page. Hermes keeps the token in ~/.hermes/mcp-tokens/, and you can revoke the connection any time from Settings, then Connected apps, in Antwork.',
+        },
+        {
+          question: 'Can I add it in config.yaml instead?',
+          answer: `Yes. Under mcp_servers, add an entry named ${ANTWORK_MCP_NAME} with url: "${ANTWORK_MCP_URL}" and auth: oauth, then run /reload-mcp or start a new session. If you edit the config from inside a running session, the reload has a 30-second timeout that can be too short for OAuth; run hermes mcp login ${ANTWORK_MCP_NAME} from a fresh terminal instead.`,
+        },
+        {
+          question: 'How do I check it is connected?',
+          answer: `Run hermes mcp test ${ANTWORK_MCP_NAME} to test the connection, or hermes mcp list to see every MCP server Hermes has configured.`,
+        },
+        {
+          question: 'Will Hermes post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Hermes Agent se conecta a Antwork por MCP con una autorización OAuth en el navegador. No hay ninguna clave de API que generar, copiar ni pegar en un archivo de configuración.',
+      steps: [
+        {
+          title: 'Autoriza en el navegador',
+          body: 'La primera vez que Hermes se conecta, abre el navegador cuando puede y espera la respuesta de OAuth en un puerto local. Acepta la pantalla de consentimiento de Antwork y la conexión queda activa.',
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide a Hermes que conecte tu cuenta y te da un enlace de conexión por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
+        },
+        {
+          title: 'Si el navegador no se abrió',
+          body: `O si la autorización ha caducado, ejecuta hermes mcp login ${ANTWORK_MCP_NAME} desde una terminal nueva. Repite el mismo proceso de OAuth, fuera de cualquier sesión de Hermes.`,
+        },
+      ],
+      faq: [
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Hermes se registra en Antwork y tú inicias sesión en la propia página de consentimiento de Antwork. Hermes guarda el token en ~/.hermes/mcp-tokens/, y puedes revocar la conexión cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+        },
+        {
+          question: '¿Puedo añadirlo en config.yaml?',
+          answer: `Sí. En mcp_servers, añade una entrada llamada ${ANTWORK_MCP_NAME} con url: "${ANTWORK_MCP_URL}" y auth: oauth, y después ejecuta /reload-mcp o abre una sesión nueva. Si editas la configuración desde una sesión abierta, la recarga tiene un límite de 30 segundos que puede quedarse corto para OAuth; en ese caso ejecuta hermes mcp login ${ANTWORK_MCP_NAME} desde una terminal nueva.`,
+        },
+        {
+          question: '¿Cómo compruebo que está conectado?',
+          answer: `Ejecuta hermes mcp test ${ANTWORK_MCP_NAME} para probar la conexión, o hermes mcp list para ver todos los servidores MCP que Hermes tiene configurados.`,
+        },
+        {
+          question: '¿Publicará Hermes algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
+        },
+      ],
+    },
+  },
+  // Grok, from xAI's docs only (https://docs.x.ai/grok/connectors, read
+  // 2026-10-21). They do not say how a custom connector authenticates, which
+  // transports it speaks, where else it works beyond grok.com, or whether a
+  // tool call asks first, so nothing here claims any of that. Not yet run end
+  // to end by us.
+  grok: {
+    en: {
+      lede: 'Grok connects to Antwork as a custom connector at grok.com: one URL, then a sign-in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Open Grok\'s connectors',
+          body: 'Go to grok.com/connectors and click New Connector, then Custom.',
+        },
+        {
+          title: 'Paste the server URL',
+          body: `Enter ${ANTWORK_MCP_URL} as the MCP server URL. Antwork asks you to sign in and approve the connection, and Grok then makes Antwork's tools available in your conversations.`,
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Grok to connect your account and it gives you a connect link per platform. Authorize once and Antwork holds and refreshes that token for you.',
+        },
+      ],
+      faq: [
+        {
+          question: 'Is this the same as Grok Bot?',
+          answer: "No. This page is Grok on grok.com, where you add Antwork under Connectors. Grok Bot is xAI's separate agent with its own cloud computer, and it takes Antwork by URL in its chat: see /automate/grok-bot.",
+        },
+        {
+          question: 'Where do I add it?',
+          answer: 'At grok.com/connectors: click New Connector, then Custom, and enter the URL. Grok then makes Antwork\'s tools available in your conversations, the same way as its built-in and catalog connectors.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. You sign in on Antwork\'s own consent page, and you can revoke the connection any time from Settings, then Connected apps, in Antwork.',
+        },
+        {
+          question: 'I\'m on Grok Business or Enterprise. What changes?',
+          answer: 'A team admin has to provision the connector in the cloud console first. Once they have, members can use it.',
+        },
+        {
+          question: 'Will Grok post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Grok se conecta a Antwork como conector personalizado en grok.com: una URL y después un inicio de sesión en la página de consentimiento de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Abre los conectores de Grok',
+          body: 'Ve a grok.com/connectors y pulsa New Connector, luego Custom.',
+        },
+        {
+          title: 'Pega la URL del servidor',
+          body: `Introduce ${ANTWORK_MCP_URL} como URL del servidor MCP. Antwork te pide que inicies sesión y apruebes la conexión, y Grok pone las herramientas de Antwork a tu disposición en tus conversaciones.`,
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide a Grok que conecte tu cuenta y te da un enlace de conexión por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Es lo mismo que Grok Bot?',
+          answer: 'No. Esta página es Grok en grok.com, donde añades Antwork en Conectores. Grok Bot es el agente aparte de xAI con su propio ordenador en la nube, y acepta Antwork por URL en su chat: mira /automate/grok-bot.',
+        },
+        {
+          question: '¿Dónde lo añado?',
+          answer: 'En grok.com/connectors: pulsa New Connector, luego Custom, e introduce la URL. Grok pone entonces las herramientas de Antwork a tu disposición en tus conversaciones, igual que sus conectores integrados y de catálogo.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Inicias sesión en la propia página de consentimiento de Antwork, y puedes revocar la conexión cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+        },
+        {
+          question: 'Uso Grok Business o Enterprise. ¿Qué cambia?',
+          answer: 'Un administrador del equipo tiene que dar de alta el conector en la consola de la nube primero. Una vez hecho, los miembros pueden usarlo.',
+        },
+        {
+          question: '¿Publicará Grok algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
+        },
+      ],
+    },
+  },
+  // Meta Muse, launched 2026-09-08 (US), 2026-09-18 (Canada). Meta publishes
+  // no connector docs; this follows third-party guides read 2026-10-21
+  // (anythingmcp.com/guides/clients/muse, Postiz's Muse guide): a remote
+  // custom connector added from a chat message or Settings > Connectors, then
+  // an OAuth sign-in link. Nothing here claims more than that, and the flow
+  // has not been run end to end by us.
+  muse: {
+    en: {
+      lede: 'Meta Muse connects to Antwork as a custom connector: you give it one URL, Muse sends you a sign-in link, and you approve the connection on Antwork\'s own page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Give Muse the URL',
+          body: `In Muse, on the app, the web or WhatsApp, send "Add my Antwork connector: ${ANTWORK_MCP_URL}". If your Muse has Settings, then Connectors, Add custom connector takes the same URL.`,
+        },
+        {
+          title: 'Sign in to Antwork',
+          body: 'Muse replies with a sign-in link. Open it, sign in to Antwork and approve the connection, and Muse can use Antwork in your chats.',
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Muse to connect your account and it gives you a connect link per platform. Authorize once and Antwork holds and refreshes that token for you.',
+        },
+      ],
+      faq: [
+        {
+          question: 'Where is Muse available?',
+          answer: 'Meta offers Muse in the US and Canada so far, on the app, the web and WhatsApp. Antwork works wherever your Muse does.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. You sign in on Antwork\'s own consent page, and you can revoke the connection any time from Settings, then Connected apps, in Antwork.',
+        },
+        {
+          question: 'Why a custom connector?',
+          answer: 'Muse reaches outside services through connectors, and Antwork is a remote MCP server on a public HTTPS address, which is what a custom connector needs. Muse runs in Meta\'s cloud, so it connects to Antwork from there, not from your phone.',
+        },
+        {
+          question: 'Will Muse post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Meta Muse se conecta a Antwork como conector personalizado: le das una URL, Muse te envía un enlace de inicio de sesión y apruebas la conexión en la propia página de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Dale la URL a Muse',
+          body: `En Muse, en la app, la web o WhatsApp, envía "Add my Antwork connector: ${ANTWORK_MCP_URL}". Si tu Muse tiene Ajustes, luego Conectores, Add custom connector acepta la misma URL.`,
+        },
+        {
+          title: 'Inicia sesión en Antwork',
+          body: 'Muse te responde con un enlace de inicio de sesión. Ábrelo, inicia sesión en Antwork y aprueba la conexión, y Muse podrá usar Antwork en tus chats.',
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide a Muse que conecte tu cuenta y te da un enlace de conexión por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Dónde está disponible Muse?',
+          answer: 'Por ahora Meta ofrece Muse en Estados Unidos y Canadá, en la app, la web y WhatsApp. Antwork funciona allí donde funcione tu Muse.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Inicias sesión en la propia página de consentimiento de Antwork, y puedes revocar la conexión cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+        },
+        {
+          question: '¿Por qué un conector personalizado?',
+          answer: 'Muse llega a servicios externos mediante conectores, y Antwork es un servidor MCP remoto en una dirección HTTPS pública, que es lo que necesita un conector personalizado. Muse se ejecuta en la nube de Meta, así que se conecta a Antwork desde allí, no desde tu móvil.',
+        },
+        {
+          question: '¿Publicará Muse algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
+        },
+      ],
+    },
+  },
+  // Grok Bot, xAI's cloud agent (beta 2026-08-11, with Cursor). Run end to end
+  // by us on 2026-10-24: sent the server URL in chat, it checked its plugin
+  // catalog ("Antwork isn't in the catalog"), offered "Add Antwork as a
+  // connector?", and its sign-in card opened Antwork's consent page. It then
+  // listed the workspace's accounts and pulled 30 days of performance. xAI's
+  // Grok Bot docs (docs.x.ai/grok-bot) do not mention custom connectors, and
+  // @bot tagging on X is unavailable in the EU, UK, Australia and EEA.
+  'grok-bot': {
+    en: {
+      lede: 'Grok Bot connects to Antwork as a custom connector: send it one URL, say yes when it offers to add Antwork, and approve the connection on Antwork\'s own page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Send Grok Bot the URL',
+          body: `In your Grok Bot chat, send "Connect Antwork: ${ANTWORK_MCP_URL}". It looks for Antwork in its plugin catalog first, then asks whether to add it as a connector. Say yes.`,
+        },
+        {
+          title: 'Sign in to Antwork',
+          body: 'Grok Bot shows an Antwork card. Sign in on it and approve the connection. The consent screen says Grok Bot or Cursor, because Grok Bot connects through Cursor.',
+        },
+        {
+          title: 'Ask for a post',
+          body: 'It reads the accounts connected to your workspace and drafts in each one\'s voice. Ask it to connect a new account and it gives you a connect link per platform.',
+        },
+      ],
+      faq: [
+        {
+          question: 'Does Grok Bot have connectors or plugins?',
+          answer: 'Both. Its Connect apps catalog lists plugins, and it also adds a custom connector when you give it a server URL. Antwork is not in the catalog yet, so you add it by URL.',
+        },
+        {
+          question: 'Is Grok Bot the same as Grok?',
+          answer: 'No. Grok is the chat on grok.com, where you add Antwork under Connectors. Grok Bot is xAI\'s agent that works on its own cloud computer and keeps going while you are away. Both work with Antwork.',
+        },
+        {
+          question: 'Why does the consent screen mention Cursor?',
+          answer: 'Grok Bot is built with Cursor and signs in through Cursor\'s cloud agents, so it introduces itself to Antwork as Cursor. The screen names both so you know it is the right request.',
+        },
+        {
+          question: 'Will Grok Bot post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, scheduling or publishing is a separate step you ask for, and Grok Bot asks before making changes.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Grok Bot se conecta a Antwork como conector personalizado: le envías una URL, dices que sí cuando ofrece añadir Antwork y apruebas la conexión en la propia página de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Envía la URL a Grok Bot',
+          body: `En tu chat de Grok Bot, envía "Connect Antwork: ${ANTWORK_MCP_URL}". Primero busca Antwork en su catálogo de plugins y después te pregunta si lo añade como conector. Di que sí.`,
+        },
+        {
+          title: 'Inicia sesión en Antwork',
+          body: 'Grok Bot te muestra una tarjeta de Antwork. Inicia sesión en ella y aprueba la conexión. La pantalla de consentimiento dice Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor.',
+        },
+        {
+          title: 'Pídele una publicación',
+          body: 'Lee las cuentas conectadas a tu espacio de trabajo y redacta con el tono de cada una. Si le pides conectar una cuenta nueva, te da un enlace de conexión por plataforma.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Grok Bot tiene conectores o plugins?',
+          answer: 'Las dos cosas. Su catálogo Connect apps lista plugins, y además añade un conector personalizado cuando le das la URL de un servidor. Antwork aún no está en el catálogo, así que lo añades por URL.',
+        },
+        {
+          question: '¿Grok Bot es lo mismo que Grok?',
+          answer: 'No. Grok es el chat de grok.com, donde añades Antwork en Conectores. Grok Bot es el agente de xAI que trabaja en su propio ordenador en la nube y sigue mientras no estás. Los dos funcionan con Antwork.',
+        },
+        {
+          question: '¿Por qué la pantalla de consentimiento menciona Cursor?',
+          answer: 'Grok Bot está hecho con Cursor e inicia sesión a través de los agentes en la nube de Cursor, así que se presenta ante Antwork como Cursor. La pantalla nombra a los dos para que sepas que es la solicitud correcta.',
+        },
+        {
+          question: '¿Publicará Grok Bot algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, programar o publicar es un paso aparte que tú pides, y Grok Bot pregunta antes de hacer cambios.',
+        },
+      ],
+    },
+  },
+  // n8n: the OAuth path was run end to end by us on 2026-10-26 (self-hosted
+  // n8n, MCP Client node, DCR on): Server URL https://api.antwork.io, then
+  // Connect, consent, list_social_accounts, create_post (draft), delete_post.
+  // Save before Connect fails with "OAuth url is not a valid URL". The rest
+  // is from its docs and the node source. Field labels are the MCP Client Tool node's own
+  // (McpClientTool.node.ts in github.com/n8n-io/n8n, defaultVersion 1.4):
+  // Endpoint, Server Transport "HTTP Streamable", Authentication "MCP OAuth2"
+  // or "Bearer Auth", Tools to Include "Selected". The MCP OAuth2 credential's
+  // "Use Dynamic Client Registration" is on by default
+  // (docs.n8n.io/integrations/builtin/credentials/mcp/). The docs page for the
+  // node still shows the v1 "SSE Endpoint" field
+  // (docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolmcp/).
+  n8n: {
+    en: {
+      lede: 'n8n reaches Antwork through its MCP Client Tool, attached to an AI Agent node. The agent reads each account\'s recent posts and saves drafts in that voice. Workflows create drafts only; publishing stays your step in Antwork.',
+      steps: [
+        {
+          title: 'Add the MCP Client Tool',
+          body: `On your AI Agent node, add an MCP Client Tool. Paste ${ANTWORK_MCP_URL} into Endpoint and set Server Transport to HTTP Streamable.`,
+        },
+        {
+          title: 'Sign in with MCP OAuth2',
+          body: 'Set Authentication to MCP OAuth2 and create a credential: keep Use Dynamic Client Registration on, enter https://api.antwork.io as Server URL, then click Connect (not Save; n8n fills the rest during Connect). Sign in to Antwork and approve n8n. n8n registers itself, so there is no client ID to create.',
+        },
+        {
+          title: 'Give the agent drafting tools only',
+          body: 'Set Tools to Include to Selected and pick get_post_context and create_post. The agent can then read and draft, and cannot schedule or publish. You review and publish the drafts in Antwork.',
+        },
+      ],
+      faq: [
+        {
+          question: 'Is there a workflow I can import?',
+          answer: 'Yes: antwork.io/templates/n8n/rss-to-antwork-drafts.json. Import it into n8n and it polls an RSS feed, then an AI Agent with the Antwork MCP Client Tool drafts one post per new item. Set the feed URL, attach any chat model to the agent, pick your account and connect the MCP OAuth2 credential. It only saves drafts.',
+        },
+        {
+          question: 'Can it run unattended without the OAuth sign-in?',
+          answer: `Yes. Create an API key in Antwork under Settings, then Developer, and set the node's Authentication to Bearer Auth with that key as the Bearer Token. Antwork's server at ${ANTWORK_MCP_URL} accepts the key as a Bearer token. A key reaches everything your account reaches, so keep Tools to Include limited to the drafting tools.`,
+        },
+        {
+          question: 'Will the workflow publish anything?',
+          answer: 'Not unless you build it to. create_post saves a draft, and only schedule_post or publish_post sends one. Leave those two out of Tools to Include and the workflow can only draft; you publish from Antwork. If you do want a workflow to publish, add publish_post on purpose, knowing every run then posts.',
+        },
+        {
+          question: 'Which chat model does the agent need?',
+          answer: 'Any model n8n can attach to an AI Agent node. Antwork does not write the posts; the model does, from the recent posts get_post_context returns for that account.',
+        },
+      ],
+    },
+    es: {
+      lede: 'n8n llega a Antwork con su MCP Client Tool, conectado a un nodo AI Agent. El agente lee las publicaciones recientes de cada cuenta y guarda borradores con ese tono. Los flujos solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.',
+      steps: [
+        {
+          title: 'Añade el MCP Client Tool',
+          body: `En tu nodo AI Agent, añade un MCP Client Tool. Pega ${ANTWORK_MCP_URL} en Endpoint y elige HTTP Streamable en Server Transport.`,
+        },
+        {
+          title: 'Inicia sesión con MCP OAuth2',
+          body: 'En Authentication elige MCP OAuth2 y crea una credencial: deja activado Use Dynamic Client Registration, pon https://api.antwork.io en Server URL y pulsa Connect (no Save; n8n completa el resto al conectar). Inicia sesión en Antwork y aprueba n8n. n8n se registra solo, así que no hay ningún client ID que crear.',
+        },
+        {
+          title: 'Dale al agente solo herramientas de borrador',
+          body: 'En Tools to Include elige Selected y marca get_post_context y create_post. El agente puede leer y redactar, pero no programar ni publicar. Tú revisas y publicas los borradores en Antwork.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Hay un flujo que pueda importar?',
+          answer: 'Sí: antwork.io/templates/n8n/rss-to-antwork-drafts.json. Impórtalo en n8n y vigila un feed RSS; después un AI Agent con el MCP Client Tool de Antwork redacta una publicación por cada elemento nuevo. Pon la URL del feed, conecta cualquier modelo de chat al agente, elige tu cuenta y conecta la credencial MCP OAuth2. Solo guarda borradores.',
+        },
+        {
+          question: '¿Puede funcionar sin supervisión y sin el inicio de sesión OAuth?',
+          answer: `Sí. Crea una clave de API en Antwork en Ajustes, luego Desarrollador, y en Authentication del nodo elige Bearer Auth con esa clave como Bearer Token. El servidor de Antwork en ${ANTWORK_MCP_URL} acepta la clave como token Bearer. Una clave llega a todo lo que llega tu cuenta, así que deja Tools to Include limitado a las herramientas de borrador.`,
+        },
+        {
+          question: '¿Publicará algo el flujo?',
+          answer: 'No, salvo que lo construyas para eso. create_post guarda un borrador, y solo schedule_post o publish_post lo envían. Deja esas dos fuera de Tools to Include y el flujo solo podrá redactar; tú publicas desde Antwork. Si quieres que un flujo publique, añade publish_post a propósito, sabiendo que cada ejecución publicará.',
+        },
+        {
+          question: '¿Qué modelo de chat necesita el agente?',
+          answer: 'Cualquier modelo que n8n pueda conectar a un nodo AI Agent. Antwork no escribe las publicaciones; las escribe el modelo, a partir de las publicaciones recientes que get_post_context devuelve para esa cuenta.',
+        },
+      ],
+    },
+  },
+  // Make, from its MCP Client app docs only (apps.make.com/mcp-client, read
+  // 2026-10-24; open beta): a connection with MCP Server "+ New MCP Server",
+  // URL, and "API Key / Access token"; modules "Call a tool" (Tool Name,
+  // Arguments) and "Execute an action with AI" (Tools, Task). Run end to end
+  // on prd 2026-10-26: with an Antwork API key in API Key / Access token, Call
+  // a tool listed the tools and ran list_social_accounts. With the field blank
+  // Make signs in over OAuth instead: it registers, the user allows it, our
+  // token endpoint answers 200, and Make still reports "OAuth flow incomplete:
+  // Access token is missing" and never calls /mcp. So the key is required.
+  make: {
+    en: {
+      lede: 'Make reaches Antwork through its MCP Client app, authenticated with an Antwork API key. A scenario can read an account\'s recent posts and save drafts. Scenarios create drafts only; publishing stays your step in Antwork.',
+      steps: [
+        {
+          title: 'Create an Antwork API key',
+          body: 'In Antwork, open Settings, then Developer, and create a key named after the scenario. Copy it now: it is shown once.',
+        },
+        {
+          title: 'Create the MCP Client connection',
+          body: `In your scenario, add an MCP Client module and click Create a connection. In MCP Server pick + New MCP Server, paste ${ANTWORK_MCP_URL} into URL and your key into API Key / Access token, then Save. Leave the key out and Make starts a sign-in it does not finish.`,
+        },
+        {
+          title: 'Save drafts with Call a tool',
+          body: 'Use the Call a tool module with create_post, mapping the text from earlier modules. Each run saves a draft; you review and publish it in Antwork.',
+        },
+      ],
+      faq: [
+        {
+          question: 'Which module should I use?',
+          answer: 'Call a tool runs one Antwork tool with the arguments you map, so the scenario does exactly what you built: create_post for a draft, get_post_context to read an account first. Execute an action with AI lets a model choose the tools; if you use it, select only get_post_context and create_post under Tools.',
+        },
+        {
+          question: 'Where do I get the account_id for create_post?',
+          answer: 'Run Call a tool once with list_social_accounts or get_post_context. Each account in the result has its id, which you then map into create_post.',
+        },
+        {
+          question: 'Will the scenario publish anything?',
+          answer: 'Not unless you build it to. create_post saves a draft, and only schedule_post or publish_post sends one. Leave those out and the scenario can only draft; you publish from Antwork. A key reaches everything your account reaches, so name it after the scenario and revoke it in Antwork if you stop using it.',
+        },
+        {
+          question: 'Is the MCP Client app available on my Make plan?',
+          answer: 'Make lists the MCP Client app as an open beta, and says its functionality and pricing may change. Check your plan in Make before building on it.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Make llega a Antwork con su app MCP Client, autenticada con una clave de API de Antwork. Un escenario puede leer las publicaciones recientes de una cuenta y guardar borradores. Los escenarios solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.',
+      steps: [
+        {
+          title: 'Crea una clave de API de Antwork',
+          body: 'En Antwork, abre Ajustes, luego Desarrollador, y crea una clave con el nombre del escenario. Cópiala ya: solo se muestra una vez.',
+        },
+        {
+          title: 'Crea la conexión de MCP Client',
+          body: `En tu escenario, añade un módulo MCP Client y pulsa Create a connection. En MCP Server elige + New MCP Server, pega ${ANTWORK_MCP_URL} en URL y tu clave en API Key / Access token, y pulsa Save. Sin la clave, Make abre un inicio de sesión que no llega a completar.`,
+        },
+        {
+          title: 'Guarda borradores con Call a tool',
+          body: 'Usa el módulo Call a tool con create_post y mapea el texto desde módulos anteriores. Cada ejecución guarda un borrador; tú lo revisas y lo publicas en Antwork.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Qué módulo uso?',
+          answer: 'Call a tool ejecuta una herramienta de Antwork con los argumentos que mapeas, así que el escenario hace exactamente lo que construiste: create_post para un borrador, get_post_context para leer antes una cuenta. Execute an action with AI deja que un modelo elija las herramientas; si lo usas, marca solo get_post_context y create_post en Tools.',
+        },
+        {
+          question: '¿De dónde saco el account_id para create_post?',
+          answer: 'Ejecuta una vez Call a tool con list_social_accounts o get_post_context. Cada cuenta del resultado trae su id, que después mapeas en create_post.',
+        },
+        {
+          question: '¿Publicará algo el escenario?',
+          answer: 'No, salvo que lo construyas para eso. create_post guarda un borrador, y solo schedule_post o publish_post lo envían. Déjalas fuera y el escenario solo podrá redactar; tú publicas desde Antwork. Una clave llega a todo lo que llega tu cuenta, así que ponle el nombre del escenario y revócala en Antwork si dejas de usarlo.',
+        },
+        {
+          question: '¿Está la app MCP Client en mi plan de Make?',
+          answer: 'Make presenta la app MCP Client como beta abierta y avisa de que su funcionamiento y su precio pueden cambiar. Comprueba tu plan en Make antes de construir sobre ella.',
+        },
+      ],
+    },
+  },
+  // Perplexity, from its help center only (read 2026-10-24), not yet run end
+  // to end by us. Sources and the full flow are beside its entry in
+  // mcp-install.ts. The help center does not say which individual plans can
+  // add a custom connector, so nothing here claims a plan.
+  perplexity: {
+    en: {
+      lede: 'Perplexity connects to Antwork as a custom remote connector: add one URL on its Plugins page, then sign in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Open Perplexity\'s Plugins page',
+          body: 'Go to perplexity.ai/computer/plugins, or open Plugins in the sidebar (Customize, then Connectors, if you don\'t see Plugins yet). Click Add custom, then Connector, then Add MCP connector, and choose Remote.',
+        },
+        {
+          title: 'Paste the server URL',
+          body: `Name it Antwork and enter ${ANTWORK_MCP_URL} as the MCP Server URL. Choose OAuth for Authentication and Streamable HTTP for Transport, tick the acknowledgement and click Add.`,
+        },
+        {
+          title: 'Sign in to Antwork',
+          body: 'Click the Antwork card on the Plugins page to start the sign-in. Antwork asks you to sign in and approve the connection. Then ask Perplexity to connect your account, and it gives you a connect link per platform.',
+        },
+      ],
+      prerequisite: 'Custom connectors are not on Perplexity\'s Free plan. In an Enterprise organization, an admin also has to allow members to add them first.',
+      faq: [
+        {
+          question: 'Where do I add it?',
+          answer: 'On the Plugins page: Add custom, then Connector, then Add MCP connector, and Remote. Where Plugins has not rolled out yet, the same form is under Customize, then Connectors.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. Choose OAuth: Perplexity finds Antwork\'s sign-in on its own and you approve the connection on Antwork\'s consent page. You can revoke it any time from Settings, then Connected apps, in Antwork.',
+        },
+        {
+          question: 'I\'m in a Perplexity Enterprise organization. What changes?',
+          answer: 'Members can only add their own custom connectors once an admin turns on Allow members to add custom connectors, which is off by default. An admin can also add Antwork for the whole organization from Enterprise settings.',
+        },
+        {
+          question: 'Will Perplexity post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Perplexity se conecta a Antwork como conector remoto personalizado: añades una URL en su página de Plugins y después inicias sesión en la página de consentimiento de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Abre la página de Plugins de Perplexity',
+          body: 'Ve a perplexity.ai/computer/plugins o abre Plugins en la barra lateral (Customize y luego Connectors si aún no ves Plugins). Pulsa Add custom, luego Connector, luego Add MCP connector, y elige Remote.',
+        },
+        {
+          title: 'Pega la URL del servidor',
+          body: `Llámalo Antwork e introduce ${ANTWORK_MCP_URL} como MCP Server URL. Elige OAuth en Authentication y Streamable HTTP en Transport, marca la casilla de confirmación y pulsa Add.`,
+        },
+        {
+          title: 'Inicia sesión en Antwork',
+          body: 'Pulsa la tarjeta de Antwork en la página de Plugins para iniciar sesión. Antwork te pide que inicies sesión y apruebes la conexión. Después pide a Perplexity que conecte tu cuenta y te da un enlace de conexión por plataforma.',
+        },
+      ],
+      prerequisite: 'Los conectores personalizados no están en el plan Free de Perplexity. En una organización Enterprise, además, un administrador tiene que permitir antes que los miembros los añadan.',
+      faq: [
+        {
+          question: '¿Dónde lo añado?',
+          answer: 'En la página de Plugins: Add custom, luego Connector, luego Add MCP connector, y Remote. Donde Plugins aún no ha llegado, el mismo formulario está en Customize, luego Connectors.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Elige OAuth: Perplexity encuentra solo el inicio de sesión de Antwork y apruebas la conexión en la página de consentimiento de Antwork. Puedes revocarla cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+        },
+        {
+          question: 'Estoy en una organización Enterprise de Perplexity. ¿Qué cambia?',
+          answer: 'Los miembros solo pueden añadir sus propios conectores personalizados cuando un administrador activa Allow members to add custom connectors, que viene desactivado. Un administrador también puede añadir Antwork para toda la organización desde Enterprise settings.',
+        },
+        {
+          question: '¿Publicará Perplexity algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
+        },
+      ],
+    },
+  },
+  // Mistral Vibe, which was Le Chat until 2026-08-12, from Mistral's docs only
+  // (read 2026-10-24), not yet run end to end by us. Sources and the full flow
+  // are beside its entry in mcp-install.ts. The docs do not say where the
+  // Connectors page sits in the app, so the steps do not either.
+  'le-chat': {
+    en: {
+      lede: 'Le Chat is now Mistral Vibe, at the same chat.mistral.ai address, and it connects to Antwork as a custom MCP connector: one URL, then a sign-in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Open Connectors',
+          body: 'In Mistral Vibe at chat.mistral.ai, open Connectors in the sidebar, then Marketplace, and click Add a custom connector. It works on the Free plan.',
+        },
+        {
+          title: 'Name it and paste the URL',
+          body: `Enter ${ANTWORK_MCP_NAME} as the Connector name and ${ANTWORK_MCP_URL} as the Server. Authentication switches to OAuth 2.1 on its own; click Add connector and approve the connection on Antwork's page. Back in Vibe the connection shows as Valid, and Try now opens a chat with Antwork on.`,
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask Vibe to connect your account and it gives you a connect link per platform. Authorize once and Antwork holds and refreshes that token for you.',
+        },
+      ],
+      prerequisite: 'Adding a connector is admin-only; on Free, Pro and Student plans the account owner is the admin.',
+      faq: [
+        {
+          question: 'Is this Le Chat?',
+          answer: 'Yes. Mistral renamed Le Chat to Vibe in August 2026. The address, the login and your conversations stayed the same, and custom MCP connectors are on its Connectors page.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. Vibe detects Antwork\'s OAuth sign-in when you add the connector, and you approve the connection on Antwork\'s consent page. You can revoke it any time from Settings, then Connected apps, in Antwork.',
+        },
+        {
+          question: 'Why can\'t I add a connector?',
+          answer: 'Only an administrator can add one. On Free, Pro and Student plans that is the account owner; in a team, ask your admin to add Antwork.',
+        },
+        {
+          question: 'Will Vibe post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for. Vibe also asks before each connector call unless you allow that tool in the Antwork connector\'s Tools list. Keep publishing and scheduling on ask.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Le Chat ahora es Mistral Vibe, en la misma dirección chat.mistral.ai, y se conecta a Antwork como conector MCP personalizado: una URL y después un inicio de sesión en la página de consentimiento de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Abre Connectors',
+          body: 'En Mistral Vibe, en chat.mistral.ai, abre Connectors en la barra lateral, luego Marketplace, y pulsa Add a custom connector. Funciona en el plan Free.',
+        },
+        {
+          title: 'Ponle nombre y pega la URL',
+          body: `Introduce ${ANTWORK_MCP_NAME} como Connector name y ${ANTWORK_MCP_URL} como Server. Authentication pasa sola a OAuth 2.1; pulsa Add connector y aprueba la conexión en la página de Antwork. De vuelta en Vibe la conexión aparece como Valid, y Try now abre un chat con Antwork activado.`,
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pide a Vibe que conecte tu cuenta y te da un enlace de conexión por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
+        },
+      ],
+      prerequisite: 'Añadir un conector es solo para administradores; en los planes Free, Pro y Student el titular de la cuenta es el administrador.',
+      faq: [
+        {
+          question: '¿Esto es Le Chat?',
+          answer: 'Sí. Mistral cambió el nombre de Le Chat a Vibe en agosto de 2026. La dirección, el inicio de sesión y tus conversaciones siguen igual, y los conectores MCP personalizados están en su página Connectors.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Vibe detecta el inicio de sesión OAuth de Antwork al añadir el conector, y apruebas la conexión en la página de consentimiento de Antwork. Puedes revocarla cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
+        },
+        {
+          question: '¿Por qué no puedo añadir un conector?',
+          answer: 'Solo un administrador puede añadirlo. En los planes Free, Pro y Student es el titular de la cuenta; en un equipo, pide a tu administrador que añada Antwork.',
+        },
+        {
+          question: '¿Publicará Vibe algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides. Además, Vibe pregunta antes de cada llamada al conector salvo que permitas esa herramienta en la lista Tools del conector de Antwork. Deja publicar y programar en preguntar.',
+        },
+      ],
+    },
+  },
+  // Gemini CLI, narrowed on 2026-10-26 to the users Google still serves it to.
+  // Google stopped serving it for personal Google accounts (free, AI Pro,
+  // Ultra) on 2026-06-18 and moved them to Antigravity CLI (`agy`), which has
+  // its own hub below; the `gemini mcp add` command in mcp-install.ts now
+  // serves API-key, Vertex and Code Assist Standard/Enterprise users. The flags
+  // and the trust step were verified against 0.61.0 on 2026-09-26.
+  'gemini-cli': {
+    en: {
+      lede: 'Gemini CLI takes Antwork with one command, if you run it with a Gemini API key, Vertex AI or a Code Assist Standard or Enterprise licence. Google moved personal Google accounts from Gemini CLI to Antigravity CLI on 18 June 2026.',
+      steps: [
+        {
+          title: 'Trust the folder',
+          body: 'Start gemini in the folder you work in and trust it when it asks: Gemini disables MCP servers in untrusted folders, so Antwork would load as Disabled.',
+        },
+        {
+          title: 'Sign in with /mcp auth',
+          body: 'Inside Gemini, run /mcp auth antwork and approve the sign-in in your browser. There is no key to create.',
         },
         {
           title: 'Connect the social account',
@@ -970,13 +1794,34 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           body: 'Drafting and publishing are separate tool calls. The agent writes first and only publishes when you say so.',
         },
       ],
+      prerequisite: 'Gemini CLI signed in with a Gemini API key, Vertex AI or a Code Assist Standard or Enterprise licence.',
+      seeAlso: {
+        before: 'Signed in with a personal Google account? Gemini CLI is now Antigravity CLI for you, so ',
+        label: 'set up Antwork in Antigravity CLI',
+        client: 'antigravity',
+        after: ' instead.',
+      },
+      faq: [
+        {
+          question: 'Does Gemini CLI still work with Antwork?',
+          answer: 'Yes, if you use it with a Gemini API key, Vertex AI or a Code Assist Standard or Enterprise licence. On 18 June 2026 Google stopped serving Gemini CLI for personal Google accounts, free, AI Pro and Ultra alike, and moved them to Antigravity CLI. If gemini now tells you to switch, install Antigravity CLI and add Antwork there with agy mcp add; your Antwork account and connected socials stay the same.',
+        },
+        {
+          question: 'Why does the command need --scope user and --skip-trust?',
+          answer: 'Without --scope user, gemini mcp add run from your home folder reports success and saves nothing, so Antwork never loads. --skip-trust lets that one command run in a folder you have not trusted yet, and it has to come last. The folder you start gemini in still has to be trusted.',
+        },
+      ],
     },
     es: {
-      lede: 'Gemini CLI añade Antwork por HTTP con un comando y luego autoriza con su propio comando de barra. Dos líneas y ya estás publicando desde la terminal.',
+      lede: 'Gemini CLI admite Antwork con un solo comando si lo usas con una clave de API de Gemini, Vertex AI o una licencia de Code Assist Standard o Enterprise. Google pasó las cuentas personales de Google de Gemini CLI a Antigravity CLI el 18 de junio de 2026.',
       steps: [
         {
-          title: 'Confía en la carpeta y usa /mcp auth',
-          body: 'Inicia gemini y confía en la carpeta cuando te lo pregunte: Gemini desactiva los servidores MCP en carpetas no confiables. Luego ejecuta /mcp auth antwork. Abre una pantalla de consentimiento OAuth en el navegador; no hay ninguna clave que pegar en un archivo de configuración.',
+          title: 'Confía en la carpeta',
+          body: 'Inicia gemini en la carpeta en la que trabajas y confía en ella cuando te lo pregunte: Gemini desactiva los servidores MCP en carpetas no confiables, así que Antwork se cargaría como Disabled.',
+        },
+        {
+          title: 'Inicia sesión con /mcp auth',
+          body: 'Dentro de Gemini, ejecuta /mcp auth antwork y aprueba el acceso en el navegador. No hay ninguna clave que crear.',
         },
         {
           title: 'Conecta la cuenta social',
@@ -987,9 +1832,243 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           body: 'Redactar y publicar son llamadas distintas. El agente escribe primero y solo publica cuando se lo dices.',
         },
       ],
+      prerequisite: 'Gemini CLI con una clave de API de Gemini, Vertex AI o una licencia de Code Assist Standard o Enterprise.',
+      seeAlso: {
+        before: '¿Usas una cuenta personal de Google? Para ti Gemini CLI ahora es Antigravity CLI, así que ',
+        label: 'configura Antwork en Antigravity CLI',
+        client: 'antigravity',
+        after: '.',
+      },
+      faq: [
+        {
+          question: '¿Gemini CLI sigue funcionando con Antwork?',
+          answer: 'Sí, si lo usas con una clave de API de Gemini, Vertex AI o una licencia de Code Assist Standard o Enterprise. El 18 de junio de 2026 Google dejó de servir Gemini CLI a las cuentas personales de Google, gratuitas, AI Pro y Ultra, y las pasó a Antigravity CLI. Si gemini te pide cambiar, instala Antigravity CLI y añade Antwork allí con agy mcp add; tu cuenta de Antwork y tus redes conectadas siguen igual.',
+        },
+        {
+          question: '¿Por qué el comando necesita --scope user y --skip-trust?',
+          answer: 'Sin --scope user, gemini mcp add ejecutado desde tu carpeta personal dice que ha funcionado y no guarda nada, así que Antwork nunca se carga. --skip-trust deja que ese comando se ejecute en una carpeta en la que aún no confías, y tiene que ir al final. La carpeta en la que inicias gemini sigue necesitando tu confianza.',
+        },
+      ],
+    },
+  },
+  // Antigravity CLI (`agy`), its own hub since 2026-10-26 (a section of the
+  // Gemini CLI page before). Run end to end on 2026-10-24 with agy 1.4.7,
+  // signed in with a Workspace account: `agy mcp add` writes `serverUrl` to
+  // ~/.gemini/config/mcp_config.json, /mcp shows "Unauthorized [Auth Needed]"
+  // until Authenticate, and DCR registers "Google Antigravity". Personal
+  // Google accounts (free, AI Pro, Ultra) were moved here from Gemini CLI on
+  // 2026-06-18.
+  antigravity: {
+    en: {
+      lede: 'Antigravity CLI (agy) is where personal Google accounts run Google\'s terminal agent since 18 June 2026, when Google moved free, AI Pro and Ultra users over from Gemini CLI. It takes Workspace accounts too. Antwork goes in with one command and a browser sign-in, with no API key.',
+      steps: [
+        {
+          title: 'Open /mcp in agy',
+          body: 'Start agy and type /mcp. Antwork shows Unauthorized [Auth Needed] until you sign in, which is expected. Select it, press Enter and choose Authenticate.',
+        },
+        {
+          title: 'Approve Antwork in your browser',
+          body: 'The browser opens Antwork\'s consent page for Google Antigravity: approve it. If Antigravity asks for a code, paste the one the browser shows. Antigravity registers itself, so there is no key to create.',
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask it to connect your account and it returns a connect link per platform. Authorize once and Antwork refreshes that token for you.',
+        },
+        {
+          title: 'Draft, then publish as a second step',
+          body: 'Drafting and publishing are separate tool calls. The agent writes first and only publishes when you say so.',
+        },
+      ],
+      seeAlso: {
+        before: 'Using Gemini CLI with a Gemini API key, Vertex AI or Code Assist? ',
+        label: 'Follow the Gemini CLI setup',
+        client: 'gemini-cli',
+        after: ' instead.',
+      },
+      faq: [
+        {
+          question: 'Which Google accounts work?',
+          answer: 'Personal Google accounts, free, AI Pro and Ultra, which Google moved from Gemini CLI to Antigravity CLI on 18 June 2026, and Workspace accounts: we ran this setup end to end signed in with one. Your Antwork account and connected socials are the same whichever you use.',
+        },
+        {
+          question: 'Antigravity CLI shows antwork as Unauthorized. What now?',
+          answer: `"Unauthorized [Auth Needed]" next to antwork in /mcp is expected before the first sign-in: select antwork, press Enter and choose Authenticate. If Antigravity then asks for a code, paste the one the browser shows. If you would rather skip OAuth, create an API key in Antwork's settings and add the server with agy mcp add --header "Authorization: Bearer <your key>" ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}.`,
+        },
+        {
+          question: 'I used Antwork in Gemini CLI. What changes?',
+          answer: 'Only where you add it: run agy mcp add once and authenticate in /mcp. Your Antwork account, workspace and connected socials stay as they were.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Antigravity CLI (agy) es donde las cuentas personales de Google usan el agente de terminal de Google desde el 18 de junio de 2026, cuando Google pasó a los usuarios gratuitos, AI Pro y Ultra desde Gemini CLI. Admite también cuentas de Workspace. Antwork se añade con un comando y un inicio de sesión en el navegador, sin clave de API.',
+      steps: [
+        {
+          title: 'Abre /mcp en agy',
+          body: 'Inicia agy y escribe /mcp. Antwork aparece como Unauthorized [Auth Needed] hasta que inicias sesión, y es lo normal. Selecciónalo, pulsa Enter y elige Authenticate.',
+        },
+        {
+          title: 'Aprueba Antwork en el navegador',
+          body: 'El navegador abre la página de consentimiento de Antwork para Google Antigravity: apruébala. Si Antigravity te pide un código, pega el que muestra el navegador. Antigravity se registra solo, así que no hay ninguna clave que crear.',
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pídele que conecte tu cuenta y te devuelve un enlace de conexión por plataforma. Autorizas una vez y Antwork renueva ese token por ti.',
+        },
+        {
+          title: 'Redacta, y publica como segundo paso',
+          body: 'Redactar y publicar son llamadas distintas. El agente escribe primero y solo publica cuando se lo dices.',
+        },
+      ],
+      seeAlso: {
+        before: '¿Usas Gemini CLI con una clave de API de Gemini, Vertex AI o Code Assist? ',
+        label: 'Sigue la configuración de Gemini CLI',
+        client: 'gemini-cli',
+        after: '.',
+      },
+      faq: [
+        {
+          question: '¿Qué cuentas de Google funcionan?',
+          answer: 'Las cuentas personales de Google, gratuitas, AI Pro y Ultra, que Google pasó de Gemini CLI a Antigravity CLI el 18 de junio de 2026, y las cuentas de Workspace: hicimos esta configuración de principio a fin con una. Tu cuenta de Antwork y tus redes conectadas son las mismas uses la que uses.',
+        },
+        {
+          question: 'Antigravity CLI muestra antwork como Unauthorized. ¿Qué hago?',
+          answer: `"Unauthorized [Auth Needed]" junto a antwork en /mcp es lo normal antes del primer inicio de sesión: selecciona antwork, pulsa Enter y elige Authenticate. Si Antigravity te pide un código, pega el que muestra el navegador. Si prefieres no usar OAuth, crea una clave de API en los ajustes de Antwork y añade el servidor con agy mcp add --header "Authorization: Bearer <tu clave>" ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}.`,
+        },
+        {
+          question: 'Usaba Antwork en Gemini CLI. ¿Qué cambia?',
+          answer: 'Solo dónde lo añades: ejecuta agy mcp add una vez y autentícalo en /mcp. Tu cuenta de Antwork, tu espacio de trabajo y tus redes conectadas siguen como estaban.',
+        },
+      ],
+    },
+  },
+  // The Gemini app (gemini.google.com), from Google's help center only (read
+  // 2026-10-26), not run end to end by us. Sources and the full flow are beside
+  // its entry in mcp-install.ts. Google documents the US, 18+, personal
+  // accounts, English and Keep Activity; it names no plan, so nothing here
+  // claims one.
+  'gemini-app': {
+    en: {
+      lede: 'The Gemini app connects to Antwork as a custom app: add one URL in Connected Apps at gemini.google.com, then sign in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Open Connected Apps on the web',
+          body: 'Go to gemini.google.com, click Settings at the bottom, then Connected Apps. Custom apps are added only in the web app; once added, Antwork works in the Gemini mobile apps too.',
+        },
+        {
+          title: 'Add Antwork as a custom app',
+          body: `Under Custom apps, click Add a custom app, enter ${ANTWORK_MCP_URL} as the MCP server URL and click Next. Leave Advanced features alone: those credentials are only for servers without dynamic client registration, and Antwork has it.`,
+        },
+        {
+          title: 'Sign in to Antwork',
+          body: 'Follow the on-screen instructions to sign in to Antwork and approve the connection. Then type @ in a chat, pick Antwork, and ask it to connect your account: it gives you a connect link per platform.',
+        },
+      ],
+      prerequisite: 'Google documents custom apps for personal Google accounts only (not work or school), for people 18 or over in the US, in English, with Keep Activity on. Google may limit availability by country and plan.',
+      seeAlso: {
+        before: 'This page is the Gemini chat app. Working in the terminal on a personal Google account? ',
+        label: 'Set up Antwork in Antigravity CLI',
+        client: 'antigravity',
+        after: '.',
+      },
+      faq: [
+        {
+          question: 'Why don\'t I see Custom apps?',
+          answer: 'Check Google\'s requirements first: a personal Google account rather than a work or school one, 18 or over, in the US, Gemini in English, and Keep Activity on, since custom apps are unavailable while it is off. Adding one only works in the web app at gemini.google.com. Google may limit availability by country and plan.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. Gemini registers itself with Antwork\'s sign-in, so leave Advanced features empty, and you approve the connection on Antwork\'s consent page. You can revoke it any time from Settings, then Connected apps, in Antwork, or turn the app off under Custom apps in Gemini.',
+        },
+        {
+          question: 'How do I make Gemini use Antwork?',
+          answer: 'Type @ in a prompt and pick Antwork, then ask in plain words, for example to draft this week\'s LinkedIn post.',
+        },
+        {
+          question: 'Will Gemini post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for. Google also says Gemini asks you to confirm a custom app\'s write actions.',
+        },
+      ],
+    },
+    es: {
+      lede: 'La app de Gemini se conecta a Antwork como app personalizada: añades una URL en Connected Apps en gemini.google.com y después inicias sesión en la página de consentimiento de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Abre Connected Apps en la web',
+          body: 'Ve a gemini.google.com, pulsa Settings abajo y luego Connected Apps. Las apps personalizadas solo se añaden en la app web; una vez añadida, Antwork funciona también en las apps móviles de Gemini.',
+        },
+        {
+          title: 'Añade Antwork como app personalizada',
+          body: `En Custom apps, pulsa Add a custom app, introduce ${ANTWORK_MCP_URL} como MCP server URL y pulsa Next. No toques Advanced features: esas credenciales son solo para servidores sin registro dinámico de clientes, y Antwork lo tiene.`,
+        },
+        {
+          title: 'Inicia sesión en Antwork',
+          body: 'Sigue las instrucciones en pantalla para iniciar sesión en Antwork y aprobar la conexión. Después escribe @ en un chat, elige Antwork y pídele que conecte tu cuenta: te da un enlace de conexión por plataforma.',
+        },
+      ],
+      prerequisite: 'Google documenta las apps personalizadas solo para cuentas personales de Google (no de trabajo ni de centro educativo), para mayores de 18 años en EE. UU., en inglés y con Keep Activity activado. Google puede limitar la disponibilidad por país y plan.',
+      seeAlso: {
+        before: 'Esta página es la app de chat de Gemini. ¿Trabajas en la terminal con una cuenta personal de Google? ',
+        label: 'Configura Antwork en Antigravity CLI',
+        client: 'antigravity',
+        after: '.',
+      },
+      faq: [
+        {
+          question: '¿Por qué no veo Custom apps?',
+          answer: 'Revisa primero los requisitos de Google: una cuenta personal de Google y no una de trabajo o de centro educativo, ser mayor de 18 años, estar en EE. UU., Gemini en inglés y Keep Activity activado, porque las apps personalizadas no están disponibles mientras está desactivado. Solo se añaden en la app web, en gemini.google.com. Google puede limitar la disponibilidad por país y plan.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Gemini se registra solo con el inicio de sesión de Antwork, así que deja Advanced features vacío, y apruebas la conexión en la página de consentimiento de Antwork. Puedes revocarla cuando quieras desde Ajustes, luego Apps conectadas, en Antwork, o desactivar la app en Custom apps en Gemini.',
+        },
+        {
+          question: '¿Cómo hago que Gemini use Antwork?',
+          answer: 'Escribe @ en una petición y elige Antwork, y después pídelo con tus palabras, por ejemplo que redacte el post de LinkedIn de esta semana.',
+        },
+        {
+          question: '¿Publicará Gemini algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides. Además, Google indica que Gemini te pide confirmar las acciones de escritura de una app personalizada.',
+        },
+      ],
     },
   },
 }
+
+/* Numbers the LinkedIn and TikTok copy quotes, read from the rules the server enforces. */
+/** Antwork's own upload ceiling for a video or PDF, humanised ("1 GB"). */
+export const UPLOAD_CAP =
+  MAX_VIDEO_PDF_UPLOAD_BYTES >= 1024 ** 3
+    ? `${Math.round(MAX_VIDEO_PDF_UPLOAD_BYTES / 1024 ** 3)} GB`
+    : `${Math.round(MAX_VIDEO_PDF_UPLOAD_BYTES / 1024 ** 2)} MB`
+const LINKEDIN_MEDIA = getPlatformSpecs('linkedin')?.mediaTypes
+const LINKEDIN_PDF_SIZE = LINKEDIN_MEDIA?.document?.maxSizeHuman ?? ''
+const LINKEDIN_MAX_IMAGES = LINKEDIN_MEDIA?.image?.maxItemsPerPost ?? 1
+const TIKTOK_VIDEO = getPlatformSpecs('tiktok')?.mediaTypes.video
+const TIKTOK_MAX_MINUTES = Math.floor((TIKTOK_VIDEO?.maxDurationSeconds ?? 0) / 60)
+const TIKTOK_FORMATS = (TIKTOK_VIDEO?.extensions ?? []).map((e) => e.replace('.', '').toUpperCase())
+const TIKTOK_RATIOS = (TIKTOK_VIDEO?.aspectRatios ?? []).join(', ')
+
+/* The Discord, Mastodon and Telegram copy quotes these; same source as the publishers. */
+const n = (value: number, locale: AutomationLocale) => value.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US')
+const DISCORD_MEDIA = getPlatformSpecs('discord')?.mediaTypes
+const DISCORD_FILE_SIZE = DISCORD_MEDIA?.image?.maxSizeHuman ?? ''
+const DISCORD_MAX_ITEMS = getPlatformSpecs('discord')?.maxTotalItems ?? 1
+const MASTODON_MEDIA = getPlatformSpecs('mastodon')?.mediaTypes
+const MASTODON_MAX_IMAGES = MASTODON_MEDIA?.image?.maxItemsPerPost ?? 1
+const MASTODON_VIDEO_SIZE = MASTODON_MEDIA?.video?.maxSizeHuman ?? ''
+const MASTODON_URL_LENGTH = (rules.graphemeUrlLength as Record<string, number>).mastodon
+const TELEGRAM_MEDIA = getPlatformSpecs('telegram')?.mediaTypes
+const TELEGRAM_MAX_ITEMS = getPlatformSpecs('telegram')?.maxTotalItems ?? 1
+const TELEGRAM_PHOTO_SIZE = TELEGRAM_MEDIA?.image?.maxSizeHuman ?? ''
+const TELEGRAM_VIDEO_SIZE = TELEGRAM_MEDIA?.video?.maxSizeHuman ?? ''
+const TELEGRAM_CAPTION = CAPTION_LIMITS.telegram ?? PLATFORM_TEXT_LIMITS.telegram
+/* The Bluesky copy quotes these, from the same `bluesky` rules its publisher reads. */
+const BLUESKY_MEDIA = getPlatformSpecs('bluesky')?.mediaTypes
+const BLUESKY_MAX_IMAGES = BLUESKY_MEDIA?.image?.maxItemsPerPost ?? 1
+const BLUESKY_MAX_VIDEOS = BLUESKY_MEDIA?.video?.maxItemsPerPost ?? 1
+const BLUESKY_VIDEO_SIZE = BLUESKY_MEDIA?.video?.maxSizeHuman ?? ''
+const BLUESKY_VIDEO_LENGTH = humaniseDuration(BLUESKY_MEDIA?.video?.maxDurationSeconds ?? 0)
 
 export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAngle>> = {
   linkedin: {
@@ -999,14 +2078,18 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         label: 'LinkedIn MCP servers compared: which post through the official API, and which drive your browser',
         href: '/compare/linkedin-mcp-servers',
       },
+      toolLink: {
+        label: 'LinkedIn text formatter: bold, italic and lists for the post, before you schedule it',
+        href: '/tools/linkedin-text-formatter',
+      },
       only: [
         {
           title: 'A PDF is a carousel',
           body: 'LinkedIn accepts a document post — a PDF up to 100 MB that readers swipe through in the feed. Attach one and the agent posts it as a carousel. No other platform Antwork supports takes a document at all.',
         },
         {
-          title: 'A document can ride with images, video cannot',
-          body: 'You can attach a document alongside images, but images and video can never share a post. Ask for both and the agent has to split them, so it will tell you before it drafts rather than after it fails.',
+          title: 'A document post is the PDF alone',
+          body: `A document post carries one PDF and the text, nothing else: images attached to it are not sent. A regular post takes up to ${LINKEDIN_MAX_IMAGES} images or one video, never both, so a PDF, a photo set and a clip are three separate posts.`,
         },
         {
           title: 'Long actually works here',
@@ -1054,14 +2137,18 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         label: 'Servidores MCP de LinkedIn comparados: cuáles publican con la API oficial y cuáles controlan tu navegador',
         href: '/compare/linkedin-mcp-servers',
       },
+      toolLink: {
+        label: 'Formateador de texto para LinkedIn: negrita, cursiva y listas para el post, antes de programarlo',
+        href: '/tools/linkedin-text-formatter',
+      },
       only: [
         {
           title: 'Un PDF es un carrusel',
           body: 'LinkedIn acepta publicaciones de documento: un PDF de hasta 100 MB que se desliza en el feed. Adjunta uno y el agente lo publica como carrusel. Ninguna otra plataforma compatible con Antwork acepta documentos.',
         },
         {
-          title: 'Un documento puede ir con imágenes, el vídeo no',
-          body: 'Puedes adjuntar un documento junto a imágenes, pero imágenes y vídeo nunca comparten publicación. Si pides ambos el agente tiene que separarlos, y te lo dice antes de redactar en lugar de después de fallar.',
+          title: 'Una publicación de documento es solo el PDF',
+          body: `Una publicación de documento lleva un PDF y el texto, nada más: las imágenes que le adjuntes no se envían. Una publicación normal admite hasta ${LINKEDIN_MAX_IMAGES} imágenes o un vídeo, nunca las dos cosas, así que un PDF, unas fotos y un vídeo son tres publicaciones distintas.`,
         },
         {
           title: 'Aquí lo largo sí funciona',
@@ -1107,6 +2194,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   x: {
     en: {
       lede: 'X is the only platform that does not count characters the way you do, and the only one where a GIF is its own kind of attachment.',
+      compareLink: {
+        label: 'X MCP servers compared: which post with their own approved app, and which need your developer keys',
+        href: '/compare/x-mcp-servers',
+      },
       only: [
         {
           title: 'The counter does not match yours',
@@ -1162,6 +2253,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
     },
     es: {
       lede: 'X es la única plataforma que no cuenta los caracteres como los cuentas tú, y la única donde un GIF es un tipo de adjunto propio.',
+      compareLink: {
+        label: 'Servidores MCP de X comparados: cuáles publican con su propia app aprobada y cuáles piden tus claves de desarrollador',
+        href: '/compare/x-mcp-servers',
+      },
       only: [
         {
           title: 'El contador no coincide con el tuyo',
@@ -1340,7 +2435,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   },
   instagram: {
     en: {
-      lede: 'Instagram is one of only two places here where images and video can share a post, and the only one that will not take a PNG.',
+      lede: 'Instagram mixes images and video in one carousel, and is the only platform here that will not take a PNG.',
       compareLink: {
         label: 'Instagram MCP servers compared: which publish through Instagram\'s official API, and which scrape or automate DMs',
         href: '/compare/instagram-mcp-servers',
@@ -1402,7 +2497,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
     },
     es: {
-      lede: 'Instagram es uno de los dos únicos sitios de aquí donde imágenes y vídeo comparten publicación, y el único que no acepta un PNG.',
+      lede: 'Instagram mezcla imágenes y vídeo en un mismo carrusel, y es la única plataforma de aquí que no acepta un PNG.',
       compareLink: {
         label: 'Servidores MCP de Instagram comparados: cuáles publican con la API oficial de Instagram y cuáles extraen datos o automatizan mensajes',
         href: '/compare/instagram-mcp-servers',
@@ -1467,6 +2562,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   threads: {
     en: {
       lede: 'Threads carries twice as much media in a single post as anything else here, on one of the tightest text limits.',
+      compareLink: {
+        label: "Meta and Threads MCP servers compared: what Meta's official MCP does, and which servers post to Threads",
+        href: '/compare/meta-mcp-servers',
+      },
       only: [
         {
           title: 'Twenty items in one post',
@@ -1474,7 +2573,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'The text is the caption, not the post',
-          body: 'Five hundred characters is the second tightest limit here. The agent drafts to it instead of writing long and trimming, because on Threads the media carries the post and the text introduces it.',
+          body: 'Five hundred characters is one of the tightest limits here. The agent drafts to it instead of writing long and trimming, because on Threads the media carries the post and the text introduces it.',
         },
         {
           title: 'The largest payload Antwork will build',
@@ -1495,6 +2594,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
     },
     es: {
       lede: 'Threads lleva el doble de medios en una sola publicación que cualquier otra de aquí, con uno de los límites de texto más estrechos.',
+      compareLink: {
+        label: 'Servidores MCP de Meta y Threads comparados: qué hace el MCP oficial de Meta y cuáles publican en Threads',
+        href: '/compare/meta-mcp-servers',
+      },
       only: [
         {
           title: 'Veinte elementos en una publicación',
@@ -1502,7 +2605,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'El texto es el pie, no la publicación',
-          body: 'Quinientos caracteres es el segundo límite más estrecho de aquí. El agente redacta a esa medida en vez de escribir largo y recortar, porque en Threads los medios sostienen la publicación y el texto la presenta.',
+          body: 'Quinientos caracteres es uno de los límites más estrechos de aquí. El agente redacta a esa medida en vez de escribir largo y recortar, porque en Threads los medios sostienen la publicación y el texto la presenta.',
         },
         {
           title: 'La carga más grande que construye Antwork',
@@ -1525,6 +2628,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   tiktok: {
     en: {
       lede: 'TikTok is the only video platform here that will take a landscape or a square cut, not just a vertical one.',
+      compareLink: {
+        label: 'TikTok MCP servers compared: which can post publicly, and which only read or scrape',
+        href: '/compare/tiktok-mcp-servers',
+      },
       only: [
         {
           title: 'It is not vertical-only',
@@ -1536,7 +2643,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'The largest frame of any platform here',
-          body: 'Up to 4096 by 4096, the highest resolution ceiling Antwork will accept anywhere, with ten minutes of runtime at 4 GB. Nothing you export will be too detailed for it.',
+          body: `Up to 4096 by 4096, the highest resolution ceiling Antwork will accept anywhere, with up to ${TIKTOK_MAX_MINUTES} minutes of runtime. TikTok takes files up to 4 GB; Antwork's own upload limit is ${UPLOAD_CAP}, which still holds a ${TIKTOK_MAX_MINUTES}-minute 1080p export.`,
         },
         {
           title: 'More caption than the format suggests',
@@ -1544,7 +2651,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
       ],
       keyFacts: [
-        { title: 'Video posts', body: 'One video per post. Claude or ChatGPT writes the caption and hook.' },
+        { title: 'Video posts', body: `One video per post, up to ${UPLOAD_CAP}. Claude or ChatGPT writes the caption and hook.` },
         { title: 'Public, through Direct Post', body: 'You choose who can see each post, as TikTok requires.' },
       ],
       promptGroups: {
@@ -1559,9 +2666,9 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           'Move tomorrow\'s TikTok to Sunday.',
         ],
         learn: [
-          'How are my TikTok posts doing compared with last month?',
-          'Which of my recent TikToks got the most views?',
-          'Take the hook from my best TikTok and write three more like it.',
+          'Did my last TikTok go out? If not, tell me why.',
+          'Show me every TikTok I posted through Antwork this month.',
+          'Here are two captions I like. Write the next three in that style.',
         ],
       },
       cannot: [
@@ -1569,18 +2676,24 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Browse the For You feed',
         'Follow, like or comment on other accounts',
         'Send direct messages',
+        'Delete a video once it is live',
+        'Read views or likes yet (TikTok is reviewing the permission)',
         'Post anything you have not approved',
       ],
       card: { who: 'Public, through Direct Post', posts: 'Video posts' },
       prompts: [
-        'Write a TikTok caption for this video in my voice, with a hook in the first line.',
-        'Schedule this TikTok for Friday evening and tell me why that slot.',
-        'Take the hook from my best TikTok and write three more like it.',
-        'How are my TikTok posts doing compared to last month?',
+        'Write a TikTok caption for this video, with a hook in the first line.',
+        'Schedule this TikTok for Friday at 6pm.',
+        'Give me three opening hooks for this TikTok and pick the strongest.',
+        'Did my last TikTok go out? If not, tell me why.',
       ],
     },
     es: {
       lede: 'TikTok es la única plataforma de vídeo de aquí que acepta un montaje apaisado o cuadrado, no solo vertical.',
+      compareLink: {
+        label: 'Servidores MCP de TikTok comparados: cuáles publican en público y cuáles solo leen o extraen datos',
+        href: '/compare/tiktok-mcp-servers',
+      },
       only: [
         {
           title: 'No es solo vertical',
@@ -1592,7 +2705,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'El fotograma más grande de todas las de aquí',
-          body: 'Hasta 4096 por 4096, el tope de resolución más alto que Antwork acepta en ningún sitio, con diez minutos de duración y 4 GB. Nada de lo que exportes le va a resultar demasiado detallado.',
+          body: `Hasta 4096 por 4096, el tope de resolución más alto que Antwork acepta en ningún sitio, con hasta ${TIKTOK_MAX_MINUTES} minutos de duración. TikTok acepta archivos de hasta 4 GB; el límite de subida de Antwork es ${UPLOAD_CAP}, que da de sobra para ${TIKTOK_MAX_MINUTES} minutos en 1080p.`,
         },
         {
           title: 'Más pie del que parece',
@@ -1600,7 +2713,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
       ],
       keyFacts: [
-        { title: 'Publicaciones de vídeo', body: 'Un vídeo por publicación. El asistente escribe el texto y el gancho.' },
+        { title: 'Publicaciones de vídeo', body: `Un vídeo por publicación, de hasta ${UPLOAD_CAP}. El asistente escribe el texto y el gancho.` },
         { title: 'En público, con Direct Post', body: 'Tú eliges quién ve cada publicación, como exige TikTok.' },
       ],
       promptGroups: {
@@ -1615,9 +2728,9 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           'Pasa el TikTok de mañana al domingo.',
         ],
         learn: [
-          '¿Cómo van mis TikToks frente al mes pasado?',
-          '¿Cuál de mis TikToks recientes tuvo más visualizaciones?',
-          'Coge el gancho de mi mejor TikTok y escribe tres más parecidos.',
+          '¿Salió mi último TikTok? Si no, dime por qué.',
+          'Enséñame todos los TikToks que publiqué con Antwork este mes.',
+          'Estos son dos textos que me gustan. Escribe los tres siguientes en ese estilo.',
         ],
       },
       cannot: [
@@ -1625,14 +2738,16 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Navegar por el feed Para ti',
         'Seguir, dar me gusta o comentar en otras cuentas',
         'Enviar mensajes directos',
+        'Borrar un vídeo ya publicado',
+        'Leer visualizaciones o me gusta todavía (TikTok está revisando el permiso)',
         'Publicar nada que no hayas aprobado',
       ],
       card: { who: 'En público, con Direct Post', posts: 'Publicaciones de vídeo' },
       prompts: [
-        'Escribe un pie de TikTok para este vídeo con mi voz y un gancho en la primera línea.',
-        'Programa este TikTok para el viernes por la tarde y dime por qué esa franja.',
-        'Coge el gancho de mi mejor TikTok y escribe tres más en esa línea.',
-        '¿Cómo van mis publicaciones de TikTok comparadas con el mes pasado?',
+        'Escribe un pie de TikTok para este vídeo con un gancho en la primera línea.',
+        'Programa este TikTok para el viernes a las 18:00.',
+        'Dame tres ganchos de apertura para este TikTok y elige el mejor.',
+        '¿Salió mi último TikTok? Si no, dime por qué.',
       ],
     },
   },
@@ -1808,6 +2923,247 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
     },
   },
+  bluesky: {
+    en: {
+      lede: 'Bluesky is the only platform here that counts characters the way people see them, and the only one Antwork connects with an app password.',
+      only: [
+        {
+          title: `${n(PLATFORM_TEXT_LIMITS.bluesky, 'en')} characters, counted as you see them`,
+          body: `Bluesky counts graphemes, so an emoji or an accented letter is one character, not two or four. The agent writes to ${n(PLATFORM_TEXT_LIMITS.bluesky, 'en')} of those, a little more room than X and far less than anywhere else here.`,
+        },
+        {
+          title: 'An app password, not a sign-in screen',
+          body: 'You make an app password in Bluesky (Settings, Privacy and security, App passwords) and paste it into Antwork once. Antwork keeps only the session Bluesky issues, never the password, and revoking it in Bluesky disconnects Antwork.',
+        },
+        {
+          title: 'Video needs a confirmed email',
+          body: `${BLUESKY_MAX_VIDEOS === 1 ? 'One video' : `Up to ${BLUESKY_MAX_VIDEOS} videos`} per post, up to ${BLUESKY_VIDEO_SIZE} and ${BLUESKY_VIDEO_LENGTH}. Bluesky refuses video from an account whose email is not confirmed, so confirm it before the first one.`,
+        },
+        {
+          title: 'No view counts',
+          body: 'Bluesky does not report views or impressions to anyone. Antwork reads likes, reposts, replies and quotes, so the agent judges a post by how people answered it rather than how many saw it.',
+        },
+      ],
+      card: { who: 'Your account, via an app password', posts: `Up to ${BLUESKY_MAX_IMAGES} images or ${BLUESKY_MAX_VIDEOS} video` },
+      prompts: [
+        `Turn this LinkedIn post into a Bluesky post under ${n(PLATFORM_TEXT_LIMITS.bluesky, 'en')} characters.`,
+        'Post this screenshot to Bluesky with a one-line caption.',
+        'Schedule a Bluesky post about our launch for tomorrow at 9.',
+        'Which of my Bluesky posts got the most replies?',
+      ],
+    },
+    es: {
+      lede: 'Bluesky es la única plataforma de aquí que cuenta los caracteres tal como se ven, y la única que Antwork conecta con una contraseña de aplicación.',
+      only: [
+        {
+          title: `${n(PLATFORM_TEXT_LIMITS.bluesky, 'es')} caracteres, contados como se ven`,
+          body: `Bluesky cuenta grafemas, así que un emoji o una letra con tilde es un carácter, no dos ni cuatro. El agente escribe hasta ${n(PLATFORM_TEXT_LIMITS.bluesky, 'es')} de esos, algo más de margen que X y mucho menos que en el resto.`,
+        },
+        {
+          title: 'Una contraseña de aplicación, no una pantalla de acceso',
+          body: 'Creas una contraseña de aplicación en Bluesky (Ajustes, Privacidad y seguridad, Contraseñas de aplicación) y la pegas una vez en Antwork. Antwork solo guarda la sesión que emite Bluesky, nunca la contraseña, y si la revocas en Bluesky, Antwork se desconecta.',
+        },
+        {
+          title: 'El vídeo pide un email confirmado',
+          body: `${BLUESKY_MAX_VIDEOS === 1 ? 'Un vídeo' : `Hasta ${BLUESKY_MAX_VIDEOS} vídeos`} por publicación, de hasta ${BLUESKY_VIDEO_SIZE} y ${BLUESKY_VIDEO_LENGTH}. Bluesky rechaza vídeos de una cuenta sin el email confirmado, así que confírmalo antes del primero.`,
+        },
+        {
+          title: 'Sin recuento de vistas',
+          body: 'Bluesky no da vistas ni impresiones a nadie. Antwork lee me gusta, reposts, respuestas y citas, así que el agente valora una publicación por cómo respondió la gente y no por cuántos la vieron.',
+        },
+      ],
+      card: { who: 'Tu cuenta, con contraseña de aplicación', posts: `Hasta ${BLUESKY_MAX_IMAGES} imágenes o ${BLUESKY_MAX_VIDEOS} vídeo` },
+      prompts: [
+        `Convierte esta publicación de LinkedIn en una de Bluesky de menos de ${n(PLATFORM_TEXT_LIMITS.bluesky, 'es')} caracteres.`,
+        'Publica esta captura en Bluesky con una línea de texto.',
+        'Programa una publicación de Bluesky sobre el lanzamiento para mañana a las 9.',
+        '¿Cuál de mis publicaciones de Bluesky tuvo más respuestas?',
+      ],
+    },
+  },
+
+  // Read against src/lib/platforms/discord (webhook publisher, no fetcher,
+  // no metrics) and the `discord` rules, 2026-10-26.
+  discord: {
+    en: {
+      lede: 'Discord is the only platform here that posts to a channel through a webhook, with nobody signed in.',
+      only: [
+        {
+          title: 'A webhook, not an account',
+          body: 'In Discord you open Server Settings, then Integrations, then Webhooks, make a webhook for the channel and copy its URL (you need the Manage Webhooks permission). Paste it into Antwork once. Posts appear under the name and avatar you gave the webhook, and deleting the webhook in Discord stops Antwork posting there.',
+        },
+        {
+          title: 'Mentions never ping',
+          body: 'Antwork sends every message with mentions switched off, so @everyone, @here and role mentions in a post show as text and notify nobody. A draft cannot page a whole server by accident.',
+        },
+        {
+          title: `${DISCORD_FILE_SIZE} per file, whatever the server`,
+          body: `Up to ${DISCORD_MAX_ITEMS} images and videos in one message, mixed, each at most ${DISCORD_FILE_SIZE}: Discord's limit for a server without boosts. A boosted server takes bigger files, but a webhook cannot tell which kind it posts to, so Antwork holds every file to the floor.`,
+        },
+        {
+          title: 'It posts, and that is all',
+          body: 'A webhook can send and delete its own messages and nothing else. Antwork cannot read the channel, so there are no reaction counts and no past posts for the agent to match: give it an announcement you liked as the example.',
+        },
+      ],
+      card: { who: 'One channel, via its webhook', posts: `Text and up to ${DISCORD_MAX_ITEMS} images or videos` },
+      prompts: [
+        'Announce this release in our Discord channel, short, with the changelog link.',
+        'Post these three screenshots to Discord with one line each.',
+        'Schedule a Discord post reminding everyone about Friday\'s community call, for Friday at 9.',
+        'Turn my LinkedIn post about the launch into a Discord announcement.',
+      ],
+    },
+    es: {
+      lede: 'Discord es la única plataforma de aquí que publica en un canal mediante un webhook, sin nadie que inicie sesión.',
+      only: [
+        {
+          title: 'Un webhook, no una cuenta',
+          body: 'En Discord abres Ajustes del servidor, luego Integraciones y luego Webhooks, creas un webhook para el canal y copias su URL (necesitas el permiso Gestionar webhooks). La pegas una vez en Antwork. Los mensajes salen con el nombre y el avatar que le diste al webhook, y si lo borras en Discord, Antwork deja de publicar allí.',
+        },
+        {
+          title: 'Las menciones nunca avisan',
+          body: 'Antwork envía cada mensaje con las menciones desactivadas, así que @everyone, @here y las menciones a roles se ven como texto y no notifican a nadie. Un borrador no puede avisar a todo un servidor por error.',
+        },
+        {
+          title: `${DISCORD_FILE_SIZE} por archivo, sea cual sea el servidor`,
+          body: `Hasta ${DISCORD_MAX_ITEMS} imágenes y vídeos en un mensaje, mezclados, de ${DISCORD_FILE_SIZE} como mucho cada uno: el límite de Discord para un servidor sin mejoras. Un servidor mejorado admite archivos más grandes, pero un webhook no sabe en cuál publica, así que Antwork aplica el mínimo a todos.`,
+        },
+        {
+          title: 'Publica, y nada más',
+          body: 'Un webhook puede enviar y borrar sus propios mensajes y nada más. Antwork no puede leer el canal, así que no hay recuento de reacciones ni mensajes anteriores que imitar: dale al agente como ejemplo un anuncio que te gustara.',
+        },
+      ],
+      card: { who: 'Un canal, mediante su webhook', posts: `Texto y hasta ${DISCORD_MAX_ITEMS} imágenes o vídeos` },
+      prompts: [
+        'Anuncia esta versión en nuestro canal de Discord, corto, con el enlace al changelog.',
+        'Publica estas tres capturas en Discord con una línea cada una.',
+        'Programa un mensaje en Discord para recordar la llamada de la comunidad del viernes, el viernes a las 9.',
+        'Convierte mi post de LinkedIn sobre el lanzamiento en un anuncio para Discord.',
+      ],
+    },
+  },
+
+  // Read against src/lib/platforms/mastodon (OAuth per server, fetcher,
+  // metrics), weighted-count.ts and the `mastodon` rules, 2026-10-26.
+  mastodon: {
+    en: {
+      lede: 'Mastodon is the only platform here where you pick the server, and the server sets the character limit.',
+      only: [
+        {
+          title: 'Any server, signed in on its own page',
+          body: 'You name your server, mastodon.social or any other, and sign in on that server\'s own login and consent screen. Antwork registers itself with each server the first time someone from it connects, so a small or self-run server works the same as the big ones.',
+        },
+        {
+          title: 'Your server sets the limit',
+          body: `${n(PLATFORM_TEXT_LIMITS.mastodon, 'en')} characters is Mastodon's default, and a server can choose its own. Antwork reads your server's limit when you connect and publishes up to it.`,
+        },
+        {
+          title: 'A link costs the same however long it is',
+          body: `Every link counts as ${MASTODON_URL_LENGTH} characters, and a mention of someone on another server, @name@server.social, counts only as @name. Antwork measures a draft the way your server will.`,
+        },
+        {
+          title: 'Counted where you live',
+          body: 'Posts go out public. Favourites, boosts and replies are counted as your home server sees them, so a reply from another server counts once it reaches yours. Mastodon counts no views for anyone.',
+        },
+      ],
+      card: { who: 'Your account, on any server', posts: `Up to ${MASTODON_MAX_IMAGES} images or 1 video` },
+      prompts: [
+        'Rewrite this X post for Mastodon, with a couple of hashtags people there would follow.',
+        'Post this screenshot to Mastodon with one line on what it shows.',
+        'Schedule a Mastodon post about the new release for Tuesday at 10.',
+        'Which of my Mastodon posts got the most boosts?',
+      ],
+    },
+    es: {
+      lede: 'Mastodon es la única plataforma de aquí donde eliges el servidor, y es el servidor quien fija el límite de caracteres.',
+      only: [
+        {
+          title: 'Cualquier servidor, con su propio acceso',
+          body: 'Indicas tu servidor, mastodon.social o cualquier otro, e inicias sesión en la pantalla de acceso y permisos de ese servidor. Antwork se registra en cada servidor la primera vez que alguien de allí se conecta, así que un servidor pequeño o propio funciona igual que los grandes.',
+        },
+        {
+          title: 'Tu servidor fija el límite',
+          body: `${n(PLATFORM_TEXT_LIMITS.mastodon, 'es')} caracteres es el valor por defecto de Mastodon, y cada servidor puede elegir el suyo. Antwork lee el límite de tu servidor al conectarte y publica hasta ese límite.`,
+        },
+        {
+          title: 'Un enlace cuesta lo mismo sea cual sea su longitud',
+          body: `Cada enlace cuenta como ${MASTODON_URL_LENGTH} caracteres, y una mención a alguien de otro servidor, @nombre@servidor.social, cuenta solo como @nombre. Antwork mide el borrador como lo hará tu servidor.`,
+        },
+        {
+          title: 'Contado desde tu servidor',
+          body: 'Las publicaciones salen públicas. Los favoritos, impulsos y respuestas se cuentan como los ve tu servidor, así que una respuesta desde otro servidor cuenta cuando llega al tuyo. Mastodon no cuenta visualizaciones para nadie.',
+        },
+      ],
+      card: { who: 'Tu cuenta, en cualquier servidor', posts: `Hasta ${MASTODON_MAX_IMAGES} imágenes o 1 vídeo` },
+      prompts: [
+        'Reescribe este post de X para Mastodon, con un par de hashtags que allí se sigan.',
+        'Publica esta captura en Mastodon con una línea sobre lo que muestra.',
+        'Programa una publicación de Mastodon sobre la nueva versión para el martes a las 10.',
+        '¿Cuál de mis publicaciones de Mastodon tuvo más impulsos?',
+      ],
+    },
+  },
+
+  // Read against src/lib/platforms/telegram (Antwork's bot, channels only,
+  // subscriber count, no per-post metrics) and the `telegram` rules, 2026-10-26.
+  telegram: {
+    en: {
+      lede: 'Telegram is the only platform here where Antwork posts through its own bot, and the only one with a shorter limit once you attach media.',
+      only: [
+        {
+          title: 'Antwork\'s bot, made an admin',
+          body: 'Add Antwork\'s bot to your channel as an administrator with Post messages (and Delete messages, so a post deleted in Antwork leaves the channel too), then name the channel: its @username, or its numeric id for a private one. No password or token of yours is involved. Groups and personal chats cannot be connected.',
+        },
+        {
+          title: 'Two limits, never split',
+          body: `A text post takes ${n(PLATFORM_TEXT_LIMITS.telegram, 'en')} characters; a caption on a photo, video or album takes ${n(TELEGRAM_CAPTION, 'en')}. Antwork never splits a long text into a caption and a second message, so a post with media is held to the caption limit from the draft on.`,
+        },
+        {
+          title: `Albums of up to ${TELEGRAM_MAX_ITEMS}`,
+          body: `Two to ${TELEGRAM_MAX_ITEMS} photos and MP4 videos go out together as one album, with the text on the first item. Photos up to ${TELEGRAM_PHOTO_SIZE}, videos up to ${TELEGRAM_VIDEO_SIZE}.`,
+        },
+        {
+          title: 'Plain text, and a subscriber count',
+          body: 'Text goes out exactly as written, with no Markdown or HTML formatting applied. Antwork reads the channel\'s subscriber count and nothing per post: no views, no reactions, and no past posts for the agent to match.',
+        },
+      ],
+      card: { who: 'A channel you administer', posts: `Text, or up to ${TELEGRAM_MAX_ITEMS} photos and videos` },
+      prompts: [
+        'Post this week\'s update to my Telegram channel, in short paragraphs.',
+        'Send these four photos to Telegram as one album with a short caption.',
+        'Schedule a Telegram post with the event details for Thursday at 18:00.',
+        'Turn my newsletter intro into a Telegram post that fits the caption limit with this image.',
+      ],
+    },
+    es: {
+      lede: 'Telegram es la única plataforma de aquí donde Antwork publica con su propio bot, y la única con un límite más corto cuando adjuntas archivos.',
+      only: [
+        {
+          title: 'El bot de Antwork, como administrador',
+          body: 'Añade el bot de Antwork a tu canal como administrador con Publicar mensajes (y Eliminar mensajes, para que un post borrado en Antwork desaparezca también del canal) y luego indica el canal: su @usuario, o su id numérico si es privado. No interviene ninguna contraseña ni token tuyo. No se pueden conectar grupos ni chats personales.',
+        },
+        {
+          title: 'Dos límites, sin dividir',
+          body: `Un post de texto admite ${n(PLATFORM_TEXT_LIMITS.telegram, 'es')} caracteres; el pie de una foto, un vídeo o un álbum, ${n(TELEGRAM_CAPTION, 'es')}. Antwork nunca parte un texto largo en un pie y un segundo mensaje, así que un post con archivos se ajusta al límite del pie desde el borrador.`,
+        },
+        {
+          title: `Álbumes de hasta ${TELEGRAM_MAX_ITEMS}`,
+          body: `De dos a ${TELEGRAM_MAX_ITEMS} fotos y vídeos MP4 salen juntos como un álbum, con el texto en el primero. Fotos de hasta ${TELEGRAM_PHOTO_SIZE}, vídeos de hasta ${TELEGRAM_VIDEO_SIZE}.`,
+        },
+        {
+          title: 'Texto plano y el número de suscriptores',
+          body: 'El texto sale tal cual lo escribes, sin aplicar formato Markdown ni HTML. Antwork lee el número de suscriptores del canal y nada por post: ni visualizaciones, ni reacciones, ni mensajes anteriores que el agente pueda imitar.',
+        },
+      ],
+      card: { who: 'Un canal que administras', posts: `Texto, o hasta ${TELEGRAM_MAX_ITEMS} fotos y vídeos` },
+      prompts: [
+        'Publica la novedad de esta semana en mi canal de Telegram, en párrafos cortos.',
+        'Envía estas cuatro fotos a Telegram como un álbum con un pie corto.',
+        'Programa un post de Telegram con los detalles del evento para el jueves a las 18:00.',
+        'Convierte la intro de mi newsletter en un post de Telegram que quepa en el pie con esta imagen.',
+      ],
+    },
+  },
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1827,6 +3183,24 @@ const LEAF_OCT10_UPDATED = '2026-10-10'
  * connect Claude to LinkedIn for free?".
  */
 const LEAF_OCT12_UPDATED = '2026-10-12'
+/**
+ * Claude x LinkedIn and Claude x TikTok, deepened 2026-10-21 to the standard of
+ * the Claude x YouTube leaf (the template for the
+ * others): price-first snippet, the self-hosted alternative named in
+ * the answer, and FAQ on the mechanics people ask about (formats, settings,
+ * limits, what is not possible yet). Every number below is read from the
+ * rules the publisher and the daily cap enforce.
+ */
+const LEAF_OCT21_UPDATED = '2026-10-21'
+/**
+ * ChatGPT x TikTok added, and ChatGPT x Instagram / X / Facebook and Claude x
+ * YouTube rewritten so each has a question that answers it, including the
+ * ones whose honest answer is no.
+ */
+const LEAF_OCT22_UPDATED = '2026-10-22'
+/** What a file attached in the ChatGPT chat can weigh: the link-fetch cap ("100 MB"). */
+const CHATGPT_FILE_CAP = formatUploadCap(MAX_URL_FETCH_UPLOAD_BYTES)
+
 
 /**
  * Keyed `<client>/<platform>`, one entry per `AUTOMATION_LEAF_PAGES` pair.
@@ -1836,9 +3210,12 @@ const LEAF_OCT12_UPDATED = '2026-10-12'
 export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
   'claude-desktop/linkedin': {
     en: {
-      title: 'LinkedIn Connector for Claude: Post to LinkedIn From Claude | Antwork',
+      // Retitled 2026-10-21 to the YouTube leaf's shape: the query names first
+      // (`linkedin mcp`, `claude linkedin connector`), then the price, the
+      // usual follow-up question.
+      title: 'LinkedIn MCP & Connector for Claude, Free to Start | Antwork',
       description:
-        'Yes, Claude can post to LinkedIn. Antwork is a LinkedIn connector for Claude: paste one URL, approve LinkedIn once over OAuth, and Claude drafts, schedules and publishes to your profile or Company Page. No API key, no browser extension.',
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: Claude drafts, schedules and publishes to your LinkedIn profile or Company Page via LinkedIn's API.`,
       h1: ['Post to LinkedIn from', 'Claude', ''],
       subhead:
         'Claude drafts your next LinkedIn post in the chat, shows it to you, and schedules or publishes it to your profile or Company Page once you approve. No copying drafts between tabs.',
@@ -1856,7 +3233,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `and reads the engagement on posts you own. It does not comment or reply, search ` +
         `or scrape profiles, enrich leads, send connection requests, or send direct messages.`,
       native:
-        'Anthropic does not publish a first-party LinkedIn connector, but Claude supports custom connectors over MCP and Antwork is one. You add it from Claude\'s own connector settings and its tools become available like any other: no browser extension, no API key, and no intermediate workflow to maintain.',
+        `Neither Anthropic nor LinkedIn publishes a LinkedIn connector or MCP server for Claude, so every option is ` +
+        `third-party. Most LinkedIn MCP servers on GitHub either drive your logged-in browser session, which ` +
+        `LinkedIn's User Agreement prohibits, or need you to register your own LinkedIn developer app and paste ` +
+        `its token. Antwork is hosted on LinkedIn's official API instead: you add it from Claude's connector ` +
+        `settings, approve LinkedIn on its own consent screen, and its tools appear like any other.`,
       faq: [
         {
           question: 'Is there a LinkedIn connector for Claude?',
@@ -1910,14 +3291,46 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `open your inbox or your direct messages, and it cannot look up anyone else's profile. You can ` +
             `revoke the connection from LinkedIn at any time and the token stops working immediately.`,
         },
-    
+        {
+          question: 'Can Claude post a PDF carousel to LinkedIn?',
+          answer:
+            `Yes. Attach a PDF and Antwork publishes it as a LinkedIn document post, the carousel readers swipe ` +
+            `through in the feed, up to ${LINKEDIN_PDF_SIZE}. A document post is the PDF and your text only, so ` +
+            `post images separately: a regular post takes up to ${LINKEDIN_MAX_IMAGES} images, or one video, ` +
+            `never both.`,
+        },
+        {
+          question: 'Can Claude tag people or Company Pages in a LinkedIn post?',
+          answer:
+            `Yes, when Antwork has their LinkedIn ID. A mention goes out as a real LinkedIn tag when the post ` +
+            `carries the person's or Page's LinkedIn URN; give Claude the URN and it attaches the tag, and in the ` +
+            `Antwork composer typing @ offers the accounts connected to your workspace. A name without an ID is ` +
+            `posted as plain text, and a PDF document post carries no tags.`,
+        },
+        {
+          question: 'Does Claude read my past LinkedIn posts to match my voice?',
+          answer:
+            `For a Company Page, yes: Antwork reads the Page's recent posts from LinkedIn and Claude writes to ` +
+            `match them. For a personal profile, LinkedIn does not let apps read your post history, so Claude ` +
+            `learns from the posts you publish through Antwork. Until there are some, paste two or three posts ` +
+            `you like into the chat and Claude follows those.`,
+        },
+        {
+          question: 'How many LinkedIn posts can Claude schedule?',
+          answer:
+            `On the free plan, each LinkedIn account can publish up to ${DAILY_POST_CAPS.free.linkedin} posts in ` +
+            `any 24 hours, with up to ${QUEUED_POST_CAPS.free} waiting on the calendar. Each post can run to ` +
+            `${PLATFORM_TEXT_LIMITS.linkedin.toLocaleString('en-US')} characters. Antwork publishes at the time ` +
+            `you gave Claude, whether or not the chat is still open, and you can move or cancel a scheduled post ` +
+            `from the chat or the web app.`,
+        },
       ],
-      updated: LEAF_OCT12_UPDATED,
+      updated: LEAF_OCT21_UPDATED,
     },
     es: {
-      title: 'Conector de LinkedIn para Claude: publica en LinkedIn desde Claude | Antwork',
+      title: 'MCP y conector de LinkedIn para Claude, gratis | Antwork',
       description:
-        'Sí, Claude puede publicar en LinkedIn. Antwork es un conector de LinkedIn para Claude: pegas una URL, apruebas LinkedIn una vez por OAuth y Claude redacta, programa y publica en tu perfil o tu Página de empresa. Sin clave de API ni extensión.',
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: Claude redacta, programa y publica en tu perfil o Página de empresa de LinkedIn con su API oficial.`,
       h1: ['Publica en LinkedIn desde', 'Claude', ''],
       subhead:
         'Claude redacta tu próxima publicación de LinkedIn en el chat, te la enseña y la programa o publica en tu perfil o tu Página de empresa cuando la apruebas. Sin copiar borradores entre pestañas.',
@@ -1935,7 +3348,12 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `engagement de las publicaciones que son tuyas. No comenta ni responde, no busca ` +
         `ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.`,
       native:
-        'Anthropic no publica un conector propio de LinkedIn, pero Claude admite conectores personalizados sobre MCP y Antwork es uno. Lo añades desde los ajustes de conectores de Claude y sus herramientas quedan disponibles como las demás: sin extensión de navegador, sin clave de API y sin un flujo intermedio que mantener.',
+        `Ni Anthropic ni LinkedIn publican un conector o servidor MCP de LinkedIn para Claude, así que todas las ` +
+        `opciones son de terceros. La mayoría de servidores MCP de LinkedIn en GitHub manejan tu sesión abierta ` +
+        `del navegador, algo que prohíbe el Acuerdo de Usuario de LinkedIn, o te piden registrar tu propia app de ` +
+        `desarrollador de LinkedIn y pegar su token. Antwork, en cambio, está alojado sobre la API oficial de ` +
+        `LinkedIn: lo añades desde los ajustes de conectores de Claude, apruebas LinkedIn en su propia pantalla ` +
+        `de consentimiento y sus herramientas aparecen como las demás.`,
       faq: [
         {
           question: '¿Existe un conector de LinkedIn para Claude?',
@@ -1990,9 +3408,42 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `nadie más. Puedes revocar la conexión desde LinkedIn cuando quieras y el token deja de funcionar ` +
             `al instante.`,
         },
-    
+        {
+          question: '¿Puede Claude publicar un carrusel en PDF en LinkedIn?',
+          answer:
+            `Sí. Adjunta un PDF y Antwork lo publica como publicación de documento de LinkedIn, el carrusel que ` +
+            `se desliza en el feed, de hasta ${LINKEDIN_PDF_SIZE}. Una publicación de documento lleva solo el PDF ` +
+            `y tu texto, así que las imágenes van aparte: una publicación normal admite hasta ` +
+            `${LINKEDIN_MAX_IMAGES} imágenes o un vídeo, nunca las dos cosas.`,
+        },
+        {
+          question: '¿Puede Claude etiquetar a personas o Páginas de empresa en LinkedIn?',
+          answer:
+            `Sí, cuando Antwork tiene su identificador de LinkedIn. Una mención sale como etiqueta real de ` +
+            `LinkedIn cuando la publicación lleva el URN de LinkedIn de esa persona o Página; dale el URN a ` +
+            `Claude y añade la etiqueta, y en el editor de Antwork, al escribir @, te ofrece las cuentas ` +
+            `conectadas a tu espacio. Un nombre sin identificador se publica como texto normal, y una publicación ` +
+            `de documento en PDF no lleva etiquetas.`,
+        },
+        {
+          question: '¿Lee Claude mis publicaciones anteriores de LinkedIn para imitar mi voz?',
+          answer:
+            `En una Página de empresa, sí: Antwork lee de LinkedIn las publicaciones recientes de la Página y ` +
+            `Claude escribe en esa línea. En un perfil personal, LinkedIn no deja que las apps lean tu historial, ` +
+            `así que Claude aprende de las publicaciones que haces a través de Antwork. Mientras no haya ninguna, ` +
+            `pega en el chat dos o tres publicaciones que te gusten y Claude las sigue.`,
+        },
+        {
+          question: '¿Cuántas publicaciones de LinkedIn puede programar Claude?',
+          answer:
+            `En el plan gratuito, cada cuenta de LinkedIn puede publicar hasta ${DAILY_POST_CAPS.free.linkedin} ` +
+            `veces en 24 horas, con hasta ${QUEUED_POST_CAPS.free} publicaciones esperando en el calendario. ` +
+            `Cada una puede llegar a ${PLATFORM_TEXT_LIMITS.linkedin.toLocaleString('es-ES')} caracteres. ` +
+            `Antwork publica a la hora que le diste a Claude, aunque el chat ya esté cerrado, y puedes mover o ` +
+            `cancelar una publicación programada desde el chat o la app web.`,
+        },
       ],
-      updated: LEAF_OCT12_UPDATED,
+      updated: LEAF_OCT21_UPDATED,
     },
   },
   'claude-desktop/instagram': {
@@ -2023,7 +3474,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post to social media?',
           answer:
-            'Yes, through a connector. With Antwork, Claude publishes to Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook and Pinterest from the same conversation, each account connected once over that platform\'s own OAuth. Drafting and publishing are separate steps, so nothing goes out until you say so.',
+            'Yes, through a connector. With Antwork, Claude publishes to Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook, Pinterest and Bluesky from the same conversation, each account connected once through that platform\'s own sign-in. Drafting and publishing are separate steps, so nothing goes out until you say so.',
         },
         {
           question: 'Can I connect a personal Instagram account?',
@@ -2060,7 +3511,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar en redes sociales?',
           answer:
-            'Sí, mediante un conector. Con Antwork, Claude publica en Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook y Pinterest desde la misma conversación, con cada cuenta conectada una vez por el OAuth de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.',
+            'Sí, mediante un conector. Con Antwork, Claude publica en Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook, Pinterest y Bluesky desde la misma conversación, con cada cuenta conectada una vez con el inicio de sesión de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.',
         },
         {
           question: '¿Puedo conectar una cuenta personal de Instagram?',
@@ -2149,18 +3600,20 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
   },
   'claude-desktop/tiktok': {
     en: {
-      title: 'Claude TikTok Connector: Post to TikTok From Claude, Publicly | Antwork',
+      // Retitled 2026-10-21 to the YouTube leaf's shape: `tiktok mcp` first,
+      // then the public-posting angle and the price.
+      title: 'TikTok MCP for Claude: Public Posts, Free to Start | Antwork',
       description:
-        'Yes, Claude can post to TikTok, and the posts can be public. Antwork is a TikTok-audited app: connect TikTok once over its own login and Claude writes captions, schedules and publishes your videos from the chat.',
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: Claude writes the caption and posts your video to TikTok, public included, through TikTok\'s Direct Post API.`,
       h1: ['Post to TikTok from', 'Claude', ''],
       subhead:
         'Claude writes the caption and the hook for your video, you choose who can see it, and it goes out now or on schedule from the chat, publicly, through TikTok\'s Direct Post API.',
       answer:
-        'Yes. Claude can post to TikTok through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect TikTok once on TikTok\'s own login screen, and from then on Claude writes the caption and hook, schedules and publishes your videos from inside the conversation. Antwork uses TikTok\'s official Content Posting API as an app that has passed TikTok\'s audit, which matters here: TikTok restricts apps that have not passed it to private posts, so many do-it-yourself TikTok setups for Claude can only post videos that nobody else can see.',
+        'Yes. Claude can post to TikTok through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect TikTok once on TikTok\'s own login screen, and from then on Claude writes the caption and hook, schedules and publishes your videos from inside the conversation. Antwork posts through its own TikTok app on TikTok\'s Direct Post API, and that matters here: TikTok limits unaudited apps to private posts, so a do-it-yourself TikTok MCP server on your own developer app can only post videos that nobody else can see.',
       boundary:
-        'Antwork publishes and schedules videos to your own TikTok account and reads the engagement on your own posts. It does not make or edit the video, browse the For You feed, follow, like or comment on other accounts, or send direct messages.',
+        'Antwork publishes and schedules videos to your own TikTok account. It does not make or edit the video, post photo carousels, send drafts to your TikTok inbox, delete a video once it is live, browse the For You feed, follow, like or comment on other accounts, or send direct messages. TikTok view and like counts are not available yet.',
       native:
-        'Claude does not post to TikTok on its own, and Anthropic does not ship a TikTok connector. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other. Because Antwork\'s TikTok app is audited, the audience options TikTok offers your account include public, not only private.',
+        'Claude does not post to TikTok on its own, and Anthropic does not ship a TikTok connector. TikTok\'s own MCP server, from TikTok for Business, runs ads rather than organic posts. The open-source TikTok MCP servers on GitHub run on your own TikTok developer app, and TikTok limits an unaudited app to private posts. Antwork is hosted on its own TikTok app instead: you add it from Claude\'s connector settings, sign in with TikTok, and the audience options TikTok offers your account include public.',
       faq: [
         {
           question: 'Can Claude post to TikTok?',
@@ -2170,7 +3623,25 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Will my TikTok posts be public?',
           answer:
-            'They can be. Antwork has passed TikTok\'s audit, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so you pick it in Antwork, from the settings link Claude gives you with the draft, before it goes out.',
+            'They can be. Antwork posts through TikTok\'s Direct Post API, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so before it goes out Claude asks you, with the options TikTok offers your account, and never picks for you.',
+        },
+        {
+          question: 'Do I need a TikTok developer account or API key?',
+          answer:
+            'No. A self-hosted TikTok MCP server needs your own TikTok developer app, its client key and secret, and TikTok\'s audit before anything you post can be public. Antwork already runs its own TikTok app, so you only sign in with the TikTok account you post from and approve the permissions it asks for.',
+        },
+        {
+          question: 'What can I set on a TikTok post?',
+          answer:
+            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. Claude asks you each one in the chat every time you post, and shows TikTok\'s music usage declaration for you to agree to; it cannot choose them for you. You can also set them in Antwork.',
+        },
+        {
+          question: 'How long can a TikTok video be?',
+          answer:
+            `Up to ${TIKTOK_MAX_MINUTES} minutes, or less if TikTok allows your account less: Antwork asks TikTok ` +
+            `for your account's own maximum before it posts. The file can be up to ${UPLOAD_CAP}, Antwork's upload ` +
+            `limit, in ${TIKTOK_FORMATS.join(', ')}, at ${TIKTOK_RATIOS}. The caption can run to ` +
+            `${PLATFORM_TEXT_LIMITS.tiktok.toLocaleString('en-US')} characters.`,
         },
         {
           question: 'Can Claude make the TikTok video for me?',
@@ -2178,26 +3649,36 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'No. Claude writes the caption, the hook and the hashtags; the video is yours. Attach it on the post Claude drafts, or pick one already in your Antwork media library.',
         },
         {
+          question: 'Can Claude see how my TikToks performed?',
+          answer:
+            'Not yet. Reading views, likes and your past videos needs two more TikTok permissions, and TikTok is still reviewing Antwork\'s request for them. Until then Claude can draft, schedule and publish, and tell you whether each post went out, but not how it did. It also cannot read your earlier TikToks, so paste a caption or two you like and Claude will match them.',
+        },
+        {
+          question: 'Can Claude delete a TikTok after it is posted?',
+          answer:
+            'No. TikTok\'s API gives apps no way to delete a video, so a live TikTok is removed in the TikTok app. A draft or a scheduled post that has not gone out yet can be deleted from the chat.',
+        },
+        {
           question: 'How do I set up Claude for TikTok?',
           answer:
             'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect TikTok. TikTok\'s own login opens; approve it and Claude can draft and post from then on. The free Claude plan allows one custom connector.',
         },
       ],
-      updated: LEAF_ADDED_UPDATED,
+      updated: LEAF_OCT21_UPDATED,
     },
     es: {
-      title: 'Conector de TikTok para Claude: publica en TikTok desde Claude, en público | Antwork',
+      title: 'MCP de TikTok para Claude: en público y gratis | Antwork',
       description:
-        'Sí, Claude puede publicar en TikTok, y en público. Antwork es una app auditada por TikTok: conecta TikTok una vez con su propio inicio de sesión y Claude escribe los textos, programa y publica tus vídeos desde el chat.',
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: Claude escribe el texto y publica tu vídeo en TikTok, también en público, con la API Direct Post de TikTok.`,
       h1: ['Publica en TikTok desde', 'Claude', ''],
       subhead:
         'Claude escribe el texto y el gancho de tu vídeo, tú eliges quién puede verlo y sale ahora o programado desde el chat, en público, a través de la API Direct Post de TikTok.',
       answer:
-        'Sí. Claude puede publicar en TikTok a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok, y a partir de ahí Claude escribe el texto y el gancho, programa y publica tus vídeos desde la conversación. Antwork usa la API oficial de publicación de TikTok como app que ha pasado la auditoría de TikTok, y eso importa: TikTok limita a las apps que no la han pasado a publicaciones privadas, así que muchas configuraciones caseras de TikTok para Claude solo pueden publicar vídeos que no ve nadie más.',
+        'Sí. Claude puede publicar en TikTok a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok, y a partir de ahí Claude escribe el texto y el gancho, programa y publica tus vídeos desde la conversación. Antwork publica con su propia app de TikTok sobre la API Direct Post de TikTok, y eso importa: TikTok limita a publicaciones privadas a las apps sin auditar, así que un servidor MCP de TikTok casero, con tu propia app de desarrollador, solo puede publicar vídeos que no ve nadie más.',
       boundary:
-        'Antwork publica y programa vídeos en tu propia cuenta de TikTok y lee el engagement de tus propias publicaciones. No crea ni edita el vídeo, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos.',
+        'Antwork publica y programa vídeos en tu propia cuenta de TikTok. No crea ni edita el vídeo, no publica carruseles de fotos, no envía borradores a tu bandeja de TikTok, no borra un vídeo ya publicado, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos. Las visualizaciones y los me gusta de TikTok aún no están disponibles.',
       native:
-        'Claude no publica en TikTok por sí solo, y Anthropic no ofrece un conector de TikTok. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás. Como la app de TikTok de Antwork está auditada, las opciones de audiencia que TikTok ofrece a tu cuenta incluyen la pública, no solo la privada.',
+        'Claude no publica en TikTok por sí solo, y Anthropic no ofrece un conector de TikTok. El servidor MCP propio de TikTok, de TikTok for Business, gestiona anuncios, no publicaciones orgánicas. Los servidores MCP de TikTok de código abierto en GitHub funcionan con tu propia app de desarrollador de TikTok, y TikTok limita a publicaciones privadas a una app sin auditar. Antwork, en cambio, está alojado sobre su propia app de TikTok: lo añades desde los ajustes de conectores de Claude, inicias sesión con TikTok y las opciones de audiencia que TikTok ofrece a tu cuenta incluyen la pública.',
       faq: [
         {
           question: '¿Puede Claude publicar en TikTok?',
@@ -2207,7 +3688,25 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Serán públicas mis publicaciones de TikTok?',
           answer:
-            'Pueden serlo. Antwork ha pasado la auditoría de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que la eliges en la publicación que redacta Claude antes de que salga.',
+            'Pueden serlo. Antwork publica con la API Direct Post de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que antes de que salga Claude te pregunta, con las opciones que TikTok ofrece a tu cuenta, y nunca la elige por ti.',
+        },
+        {
+          question: '¿Necesito una cuenta de desarrollador de TikTok o una clave de API?',
+          answer:
+            'No. Un servidor MCP de TikTok autoalojado necesita tu propia app de desarrollador de TikTok, su clave y su secreto de cliente, y pasar la auditoría de TikTok antes de que lo que publiques pueda ser público. Antwork ya tiene su propia app de TikTok, así que solo inicias sesión con la cuenta de TikTok desde la que publicas y apruebas los permisos que pide.',
+        },
+        {
+          question: '¿Qué puedo ajustar en una publicación de TikTok?',
+          answer:
+            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. Claude te pregunta cada uno en el chat cada vez que publicas, y te muestra la declaración de uso de música de TikTok para que la aceptes; no puede elegirlos por ti. También puedes ajustarlos en Antwork.',
+        },
+        {
+          question: '¿Cuánto puede durar un vídeo de TikTok?',
+          answer:
+            `Hasta ${TIKTOK_MAX_MINUTES} minutos, o menos si TikTok permite menos a tu cuenta: Antwork le pregunta a ` +
+            `TikTok el máximo de tu cuenta antes de publicar. El archivo puede pesar hasta ${UPLOAD_CAP}, el límite ` +
+            `de subida de Antwork, en ${TIKTOK_FORMATS.join(', ')}, con formato ${TIKTOK_RATIOS}. El texto puede ` +
+            `llegar a ${PLATFORM_TEXT_LIMITS.tiktok.toLocaleString('es-ES')} caracteres.`,
         },
         {
           question: '¿Puede Claude hacer el vídeo de TikTok por mí?',
@@ -2215,19 +3714,38 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'No. Claude escribe el texto, el gancho y los hashtags; el vídeo es tuyo. Adjúntalo en la publicación que redacta Claude o elige uno que ya tengas en tu biblioteca de medios de Antwork.',
         },
         {
+          question: '¿Puede Claude ver qué tal han ido mis TikToks?',
+          answer:
+            'Todavía no. Leer visualizaciones, me gusta y tus vídeos anteriores requiere dos permisos más de TikTok, y TikTok aún está revisando la solicitud de Antwork. Hasta entonces Claude puede redactar, programar y publicar, y decirte si cada publicación salió, pero no cómo funcionó. Tampoco puede leer tus TikToks anteriores, así que pega uno o dos textos que te gusten y Claude los imitará.',
+        },
+        {
+          question: '¿Puede Claude borrar un TikTok ya publicado?',
+          answer:
+            'No. La API de TikTok no deja que las apps borren vídeos, así que un TikTok publicado se borra desde la app de TikTok. Un borrador o una publicación programada que aún no ha salido sí se puede borrar desde el chat.',
+        },
+        {
           question: '¿Cómo configuro Claude para TikTok?',
           answer:
             'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte TikTok. Se abre el propio inicio de sesión de TikTok; apruébalo y Claude podrá redactar y publicar desde entonces. El plan gratuito de Claude permite un conector personalizado.',
         },
       ],
-      updated: LEAF_ADDED_UPDATED,
+      updated: LEAF_OCT21_UPDATED,
     },
   },
   'claude-desktop/youtube': {
     en: {
-      title: 'YouTube MCP for Claude: Upload Videos to YouTube From Claude | Antwork',
+      // Retitled 2026-10-21 so the snippet answers the price ("which one is
+      // free?") before anything else.
+      // And 2026-10-22: the title carries both phrasings of the connector
+      // ("claude youtube connector", "connect youtube to claude"), in the
+      // LinkedIn leaf's shape.
+      // And 2026-11-05: the title now opens with that phrase, the leaf's own
+      // query, as the ChatGPT leaves do.
+      // 2026-11-20 (#3146): the query is asked as a question, so the
+      // description now opens with the answer.
+      title: 'YouTube MCP & Connector for Claude, Upload Free | Antwork',
       description:
-        'Yes, Claude can upload to YouTube. Antwork is a hosted YouTube connector for Claude: sign in with Google once, no Google Cloud project or API key, and you choose public, unlisted or private for each video.',
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: Claude uploads and schedules videos to your YouTube channel. No Google Cloud project, no API key.`,
       h1: ['Post to YouTube from', 'Claude', ''],
       subhead:
         'Claude writes the title and description for your video, you pick public, unlisted or private, and it uploads to your channel now or on schedule once you approve.',
@@ -2256,20 +3774,45 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post YouTube Shorts?',
           answer:
-            'Yes. YouTube decides what is a Short: a vertical video of three minutes or less. Antwork uploads it the same way as a long video and adds the #Shorts tag to any video of three minutes or less. Videos can be up to 1 GB, which is Antwork\'s limit rather than YouTube\'s.',
+            `Yes. YouTube decides what is a Short: a vertical video of three minutes or less. Antwork uploads it the same way as a long video and adds the #Shorts tag to any video of three minutes or less. Videos can be up to ${UPLOAD_CAP}, which is Antwork's limit rather than YouTube's.`,
         },
         {
           question: 'Can Claude make the video for me?',
           answer:
             'No. Claude writes the title, the description and the hashtags; the video is yours. Attach it on the post Claude drafts, or pick one already in your Antwork media library.',
         },
+        {
+          question: 'How do I connect YouTube to Claude?',
+          answer:
+            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL) and sign in to Antwork. Then ask Claude to connect YouTube: Google\'s own sign-in opens, you pick the account that owns your channel and approve the upload permission, and Claude can upload to that channel from then on. The free Claude plan allows one custom connector.',
+        },
+        {
+          question: 'How do I upload a video through Claude?',
+          answer:
+            `Ask Claude for the post and it drafts the title and description. The draft comes with a link that opens it in Antwork with the media picker open, where you add the video file, up to ${UPLOAD_CAP}, or pick one already in your library. Then tell Claude to publish now or give it a day and time, up to ${MAX_SCHEDULE_DAYS} days ahead.`,
+        },
+        {
+          question: 'Can Claude watch or summarise YouTube videos?',
+          answer:
+            'Not through Antwork, which uploads to your channel rather than reading other videos. Summarising a video is a different kind of YouTube MCP server, usually one that downloads the video\'s subtitles for Claude to read; our comparison of YouTube MCP servers lists both kinds.',
+        },
+        {
+          question: 'Can Claude read my YouTube analytics?',
+          answer:
+            'For your own channel, yes: Antwork reads the views and likes on your videos every few hours, so Claude can tell you which ones did best and what to post next. It is not a full YouTube Analytics export, and it does not read other channels.',
+        },
+        {
+          question: 'Does it work with Claude Code?',
+          answer:
+            `Yes, it is the same server. In a terminal, run ${getClientFacts('claude-code').install}, then /mcp to sign in, and connect YouTube the same way.`,
+        },
       ],
-      updated: LEAF_OCT10_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
     es: {
-      title: 'MCP de YouTube para Claude: sube vídeos a YouTube desde Claude | Antwork',
+      title: 'MCP y conector de YouTube para Claude, gratis | Antwork',
       description:
-        'Sí, Claude puede subir vídeos a YouTube. Antwork es un conector de YouTube alojado para Claude: inicias sesión con Google una vez, sin proyecto de Google Cloud ni clave de API, y eliges público, oculto o privado en cada vídeo.',
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: Claude sube y programa vídeos en tu canal de YouTube. Sin proyecto de Google Cloud ni clave de API.`,
       h1: ['Publica en YouTube desde', 'Claude', ''],
       subhead:
         'Claude escribe el título y la descripción de tu vídeo, tú eliges si es público, oculto o privado, y se sube a tu canal ahora o programado cuando lo apruebas.',
@@ -2298,15 +3841,40 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar YouTube Shorts?',
           answer:
-            'Sí. Qué es un Short lo decide YouTube: un vídeo vertical de tres minutos o menos. Antwork lo sube igual que un vídeo largo y añade la etiqueta #Shorts a cualquier vídeo de tres minutos o menos. Los vídeos pueden pesar hasta 1 GB, que es un límite de Antwork y no de YouTube.',
+            `Sí. Qué es un Short lo decide YouTube: un vídeo vertical de tres minutos o menos. Antwork lo sube igual que un vídeo largo y añade la etiqueta #Shorts a cualquier vídeo de tres minutos o menos. Los vídeos pueden pesar hasta ${UPLOAD_CAP}, que es un límite de Antwork y no de YouTube.`,
         },
         {
           question: '¿Puede Claude hacer el vídeo por mí?',
           answer:
             'No. Claude escribe el título, la descripción y los hashtags; el vídeo es tuyo. Adjúntalo en la publicación que redacta Claude o elige uno que ya tengas en tu biblioteca de medios de Antwork.',
         },
+        {
+          question: '¿Puede Claude ver vídeos de YouTube?',
+          answer:
+            'No a través de Antwork, que sube vídeos a tu canal en vez de leer otros. Resumir un vídeo es trabajo de otro tipo de servidor MCP de YouTube, normalmente uno que descarga los subtítulos del vídeo para que Claude los lea; nuestra comparativa de servidores MCP de YouTube recoge los dos tipos.',
+        },
+        {
+          question: '¿Cómo conecto Claude con YouTube?',
+          answer:
+            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor) e inicia sesión en Antwork. Después pídele a Claude que conecte YouTube: se abre el propio inicio de sesión de Google, eliges la cuenta de tu canal y apruebas el permiso de subida, y desde entonces Claude puede subir vídeos a ese canal. El plan gratuito de Claude permite un conector personalizado.',
+        },
+        {
+          question: '¿Cómo subo un vídeo a través de Claude?',
+          answer:
+            `Pídele a Claude la publicación y redacta el título y la descripción. El borrador trae un enlace que lo abre en Antwork con el selector de medios abierto, donde añades el archivo de vídeo, de hasta ${UPLOAD_CAP}, o eliges uno de tu biblioteca. Después dile a Claude que lo publique ya o dale un día y una hora, hasta con ${MAX_SCHEDULE_DAYS} días de antelación.`,
+        },
+        {
+          question: '¿Puede Claude leer mis estadísticas de YouTube?',
+          answer:
+            'De tu propio canal, sí: Antwork lee las visualizaciones y los me gusta de tus vídeos cada pocas horas, así que Claude puede decirte cuáles funcionaron mejor y qué publicar después. No es una exportación completa de YouTube Analytics y no lee otros canales.',
+        },
+        {
+          question: '¿Funciona con Claude Code?',
+          answer:
+            `Sí, es el mismo servidor. En una terminal, ejecuta ${getClientFacts('claude-code').install}, luego /mcp para iniciar sesión, y conecta YouTube del mismo modo.`,
+        },
       ],
-      updated: LEAF_OCT10_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
   },
   'claude-desktop/x': {
@@ -2389,16 +3957,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     en: {
       title: 'ChatGPT LinkedIn Integration: Post to LinkedIn From ChatGPT | Antwork',
       description:
-        'Yes, ChatGPT can post to LinkedIn. Add Antwork as an app in ChatGPT\'s Developer mode, approve LinkedIn once over OAuth, and ChatGPT drafts, schedules and publishes from the chat. No API key, no browser extension.',
+        'Yes, ChatGPT can post to LinkedIn. Connect Antwork from ChatGPT\'s app directory, approve LinkedIn once over OAuth, and ChatGPT drafts, schedules and publishes from the chat. No API key, no browser extension.',
       h1: ['Post to LinkedIn from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts your next LinkedIn post in the chat, shows it to you, and schedules or publishes it to your profile or a Page you manage once you approve.',
       answer:
-        'Yes. ChatGPT can post to LinkedIn through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and approve LinkedIn once on LinkedIn\'s own OAuth screen. From then on ChatGPT reads your recent LinkedIn posts, drafts new ones in that voice, and schedules or publishes them to your profile or a Page you manage from inside the conversation. Antwork calls LinkedIn\'s official API with the scopes you granted, so there is no API key, no browser extension and no copying drafts between tabs.',
+        'Yes. ChatGPT can post to LinkedIn through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and approve LinkedIn once on LinkedIn\'s own OAuth screen. From then on ChatGPT reads your recent LinkedIn posts, drafts new ones in that voice, and schedules or publishes them to your profile or a Page you manage from inside the conversation. Antwork calls LinkedIn\'s official API with the scopes you granted, so there is no API key, no browser extension and no copying drafts between tabs.',
       boundary:
         'Antwork is a publishing app, not a prospecting one. It drafts, schedules and publishes posts, and reads the engagement on posts you own. It does not comment or reply, look up or scrape profiles, enrich leads, send connection requests, or send direct messages.',
       native:
-        'OpenAI\'s LinkedIn app for ChatGPT is for looking people up: title, company and follower count. Publishing is not part of it. ChatGPT can add other apps over MCP in Developer mode, and Antwork is one built for posting: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+        'OpenAI\'s LinkedIn app for ChatGPT is for looking people up: title, company and follower count. Publishing is not part of it. ChatGPT\'s app directory also lists Antwork, an official app built for posting: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
         {
           question: 'Can I use ChatGPT for LinkedIn?',
@@ -2413,7 +3981,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I give my LinkedIn profile to ChatGPT?',
           answer:
-            'Connect it rather than paste it. Turn on Developer mode (Settings, then Security and login), create an app in Plugins with Antwork\'s server URL, sign in to Antwork, then ask ChatGPT to connect LinkedIn. LinkedIn\'s own consent screen opens, and once you approve it ChatGPT can post to that profile. You can revoke the connection from LinkedIn at any time.',
+            'Connect it rather than paste it. Open Antwork in ChatGPT\'s app directory, click Connect and sign in to Antwork, then ask ChatGPT to connect LinkedIn. LinkedIn\'s own consent screen opens, and once you approve it ChatGPT can post to that profile. You can revoke the connection from LinkedIn at any time.',
         },
       ],
       updated: LEAF_UPDATED,
@@ -2421,16 +3989,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'ChatGPT y LinkedIn: publica en LinkedIn desde ChatGPT | Antwork',
       description:
-        'Sí, ChatGPT puede publicar en LinkedIn. Añade Antwork como app en el Modo Desarrollador de ChatGPT, aprueba LinkedIn una vez por OAuth y ChatGPT redacta, programa y publica desde el chat. Sin clave de API ni extensión.',
+        'Sí, ChatGPT puede publicar en LinkedIn. Conecta Antwork desde el directorio de apps de ChatGPT, aprueba LinkedIn una vez por OAuth y ChatGPT redacta, programa y publica desde el chat. Sin clave de API ni extensión.',
       h1: ['Publica en LinkedIn desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT redacta tu próxima publicación de LinkedIn en el chat, te la enseña y la programa o publica en tu perfil o en una Página que gestionas cuando la apruebas.',
       answer:
-        'Sí. ChatGPT puede publicar en LinkedIn a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y apruebas LinkedIn una vez en la propia pantalla de OAuth de LinkedIn. A partir de ahí ChatGPT lee tus publicaciones recientes de LinkedIn, redacta nuevas con esa voz y las programa o publica en tu perfil o en una Página que gestiones, desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos que concediste, así que no hay clave de API, ni extensión de navegador, ni copiar borradores entre pestañas.',
+        'Sí. ChatGPT puede publicar en LinkedIn a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y apruebas LinkedIn una vez en la propia pantalla de OAuth de LinkedIn. A partir de ahí ChatGPT lee tus publicaciones recientes de LinkedIn, redacta nuevas con esa voz y las programa o publica en tu perfil o en una Página que gestiones, desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos que concediste, así que no hay clave de API, ni extensión de navegador, ni copiar borradores entre pestañas.',
       boundary:
         'Antwork es una app de publicación, no de prospección. Redacta, programa y publica, y lee el engagement de las publicaciones que son tuyas. No comenta ni responde, no busca ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.',
       native:
-        'La app de LinkedIn de OpenAI para ChatGPT sirve para buscar personas: cargo, empresa y número de seguidores. Publicar no entra en lo que hace. ChatGPT puede añadir otras apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+        'La app de LinkedIn de OpenAI para ChatGPT sirve para buscar personas: cargo, empresa y número de seguidores. Publicar no entra en lo que hace. El directorio de apps de ChatGPT también incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
         {
           question: '¿Puedo usar ChatGPT para LinkedIn?',
@@ -2445,7 +4013,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo le doy mi perfil de LinkedIn a ChatGPT?',
           answer:
-            'Conéctalo en vez de pegarlo. Activa el Modo Desarrollador (Ajustes, luego Seguridad e inicio de sesión), crea una app en Plugins con la URL del servidor de Antwork, inicia sesión en Antwork y pídele a ChatGPT que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn y, al aprobarla, ChatGPT puede publicar en ese perfil. Puedes revocar la conexión desde LinkedIn cuando quieras.',
+            'Conéctalo en vez de pegarlo. Abre Antwork en el directorio de apps de ChatGPT, haz clic en Connect, inicia sesión en Antwork y pídele a ChatGPT que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn y, al aprobarla, ChatGPT puede publicar en ese perfil. Puedes revocar la conexión desde LinkedIn cuando quieras.',
         },
       ],
       updated: LEAF_UPDATED,
@@ -2455,23 +4023,26 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     en: {
       // Retitled 2026-10-15: Google's AI Overview answers this query with analytics
       // connectors, so the snippet has to say this one publishes.
-      title: 'Connect ChatGPT to Instagram: Post, Schedule and Reels | Antwork',
+      // Retitled again 2026-10-21 for the price follow-up ("which one is
+      // free?"): the title says free and the description opens with the free
+      // allowance.
+      title: 'Connect ChatGPT to Instagram: Post & Schedule Free | Antwork',
       description:
-        'ChatGPT can post to Instagram for you: captions in your voice, photos, carousels and Reels, published or scheduled when you approve. Free to start, no API key.',
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts, posts and schedules your Instagram photos, carousels and Reels once you approve. No API key.`,
       h1: ['Post to Instagram from', 'ChatGPT', ''],
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
       answer:
-        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels and Reels from inside the conversation, through Instagram\'s official publishing API. No password shared, no API key, no browser extension. Most guides to connecting ChatGPT to Instagram describe analytics connectors, which bring your Instagram numbers into the chat but do not publish; Antwork is the publishing side.',
+        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels and Reels from inside the conversation, through Instagram\'s official publishing API. No password shared, no API key, no browser extension. Most guides to connecting ChatGPT to Instagram describe analytics connectors, which bring your Instagram numbers into the chat but do not publish; Antwork is the publishing side.',
       boundary:
         'Antwork publishes and schedules to your own Instagram account and reads the engagement on your own posts. It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.',
       native:
-        'ChatGPT does not post to Instagram on its own. It can add apps over MCP in Developer mode, and Antwork is one built for publishing: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+        'ChatGPT does not post to Instagram on its own. Its app directory lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
         {
           question: 'How do I connect ChatGPT with Instagram?',
           answer:
-            'Turn on Developer mode in ChatGPT (Settings, then Security and login), open Plugins, press + and create an app with Antwork\'s server URL, then sign in to Antwork. Ask ChatGPT to connect Instagram and approve Instagram\'s login screen with your Business or Creator account. There is no API key at any point.',
+            'Open Antwork in ChatGPT\'s app directory, click Connect, then sign in to Antwork and approve the permissions. Ask ChatGPT to connect Instagram and approve Instagram\'s login screen with your Business or Creator account. There is no API key at any point.',
         },
         {
           question: 'Can ChatGPT post on Instagram for me?',
@@ -2493,27 +4064,39 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             'No. Instagram only lets third-party apps publish to professional accounts, Business or Creator. Switching an account to Creator is free and done in Instagram\'s own settings.',
         },
+        {
+          question: 'Can ChatGPT access Instagram links or public Instagram data?',
+          answer:
+            'Not through Antwork. Antwork works on the Instagram account you connect: it publishes to it and reads the likes, comments and views on its own posts, so ChatGPT can tell you what worked. It does not open Instagram links, read other accounts or collect public data. That is a job for a scraping or analytics tool, which is a different kind of connector.',
+        },
+        {
+          question: 'Is there a free way to connect ChatGPT to Instagram?',
+          answer:
+            `Yes. Antwork is free for ${PLANS.free.accounts} connected social accounts with no card, and each ` +
+            `Instagram account can publish up to ${DAILY_POST_CAPS.free.instagram} posts a day on the free plan. ` +
+            `Connecting it from ChatGPT's app directory costs nothing, and there is no API key or developer account to set up.`,
+        },
       ],
-      updated: LEAF_OCT12_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
     es: {
-      title: 'Conecta ChatGPT con Instagram: publica, programa y sube Reels | Antwork',
+      title: 'Conecta ChatGPT con Instagram: publica gratis | Antwork',
       description:
-        'ChatGPT puede publicar en Instagram por ti: pies de foto con tu voz, fotos, carruseles y Reels, publicados o programados cuando lo apruebas. Gratis para empezar, sin clave de API.',
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT redacta, publica y programa tus fotos, carruseles y Reels de Instagram cuando lo apruebas.`,
       h1: ['Publica en Instagram desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
       answer:
-        'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles y Reels desde la conversación, mediante la API oficial de publicación de Instagram. Sin compartir contraseña, sin clave de API y sin extensión de navegador. La mayoría de guías para conectar ChatGPT con Instagram describen conectores de analítica, que traen tus números de Instagram al chat pero no publican; Antwork es la parte que publica.',
+        'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles y Reels desde la conversación, mediante la API oficial de publicación de Instagram. Sin compartir contraseña, sin clave de API y sin extensión de navegador. La mayoría de guías para conectar ChatGPT con Instagram describen conectores de analítica, que traen tus números de Instagram al chat pero no publican; Antwork es la parte que publica.',
       boundary:
         'Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.',
       native:
-        'ChatGPT no publica en Instagram por sí solo. Puede añadir apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+        'ChatGPT no publica en Instagram por sí solo. Su directorio de apps incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
         {
           question: '¿Cómo conecto ChatGPT con Instagram?',
           answer:
-            'Activa el Modo Desarrollador en ChatGPT (Ajustes, luego Seguridad e inicio de sesión), abre Plugins, pulsa + y crea una app con la URL del servidor de Antwork; después inicia sesión en Antwork. Pídele a ChatGPT que conecte Instagram y aprueba la pantalla de inicio de sesión de Instagram con tu cuenta de Empresa o Creador. En ningún momento hay una clave de API.',
+            'Abre Antwork en el directorio de apps de ChatGPT y haz clic en Connect; después inicia sesión en Antwork y aprueba los permisos. Pídele a ChatGPT que conecte Instagram y aprueba la pantalla de inicio de sesión de Instagram con tu cuenta de Empresa o Creador. En ningún momento hay una clave de API.',
         },
         {
           question: '¿Puede ChatGPT publicar en Instagram por mí?',
@@ -2535,8 +4118,21 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             'No. Instagram solo permite que apps de terceros publiquen en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis y se hace en los propios ajustes de Instagram.',
         },
+        {
+          question: '¿Puede ChatGPT abrir enlaces de Instagram o leer datos públicos?',
+          answer:
+            'No a través de Antwork. Antwork trabaja sobre la cuenta de Instagram que conectas: publica en ella y lee los me gusta, comentarios y visualizaciones de sus propias publicaciones, para que ChatGPT te diga qué funcionó. No abre enlaces de Instagram, no lee otras cuentas ni recoge datos públicos. Eso es trabajo de una herramienta de scraping o de analítica, que es otro tipo de conector.',
+        },
+        {
+          question: '¿Hay una forma gratuita de conectar ChatGPT con Instagram?',
+          answer:
+            `Sí. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales conectadas, sin tarjeta, y cada ` +
+            `cuenta de Instagram puede publicar hasta ${DAILY_POST_CAPS.free.instagram} publicaciones al día en el ` +
+            `plan gratuito. Conectarla desde el directorio de apps de ChatGPT no cuesta nada, y no hay clave de API ` +
+            `ni cuenta de desarrollador que configurar.`,
+        },
       ],
-      updated: LEAF_OCT12_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
   },
   'chatgpt/x': {
@@ -2545,18 +4141,18 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // 2026-10-21: the title and description lead with the price, the usual
       // follow-up question.
       // And 2026-10-22: the title is the connect query ("connect chatgpt to x").
-      title: 'ChatGPT X (Twitter) Integration: Post and Schedule From ChatGPT | Antwork',
+      title: 'Connect ChatGPT to X (Twitter): Post & Schedule Free | Antwork',
       description:
-        'ChatGPT can post to X for you: drafts in your voice, fitted to X\'s character limit, published or scheduled when you approve. Free to start, no API key.',
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts X posts in your voice, fits them to the limit, and posts or schedules them once you approve.`,
       h1: ['Post to X (Twitter) from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts posts in the voice of your recent ones, fits them to X\'s limit, and schedules or publishes them to your account once you approve, then shows you how they did.',
       answer:
-        'Yes. ChatGPT can post to X (formerly Twitter) through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on ChatGPT drafts posts in your voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. No API key, no browser extension, no copying drafts into x.com.',
+        'Yes. ChatGPT can post to X (formerly Twitter) through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on ChatGPT drafts posts in your voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. No API key, no browser extension, no copying drafts into x.com.',
       boundary:
         'Antwork publishes and schedules to your own X account and reads the engagement on your own posts. It does not follow, like, repost or reply on your behalf, read your direct messages, or search and scrape other accounts.',
       native:
-        'ChatGPT does not post to X on its own. It can add apps over MCP in Developer mode, and Antwork is one built for publishing: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+        'ChatGPT does not post to X on its own. Its app directory lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
         {
           question: 'Can ChatGPT post to X (Twitter) automatically?',
@@ -2566,29 +4162,47 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Is there a ChatGPT app for X?',
           answer:
-            'ChatGPT has no built-in way to post to X. Antwork adds one as an MCP app in Developer mode, using X\'s official API and a token you approve on X\'s own consent screen. You can revoke it from X at any time.',
+            'ChatGPT has no built-in way to post to X. Antwork adds one as an official app in ChatGPT\'s app directory, using X\'s official API and a token you approve on X\'s own consent screen. You can revoke it from X at any time.',
         },
         {
           question: 'Will ChatGPT get the X character count right?',
           answer:
             'Yes, because Antwork checks it rather than ChatGPT guessing. X weighs characters instead of counting them: links count as a fixed length however long they are, and characters outside the Latin range count double. Antwork counts the way X\'s server does, so a draft that fits is a draft that posts.',
         },
+        {
+          question: 'How do I connect ChatGPT to X?',
+          answer:
+            'Open Antwork in ChatGPT\'s app directory, click Connect, then sign in to Antwork and approve the permissions. Ask ChatGPT to connect X; X\'s own authorization screen opens, and once you approve it ChatGPT can post to that account. There is no API key and no X developer account to set up.',
+        },
+        {
+          question: 'Is there a free way to post to X from ChatGPT?',
+          answer:
+            `Yes. Antwork is free for ${PLANS.free.accounts} connected social accounts with no card, and each X ` +
+            `account can publish up to ${DAILY_POST_CAPS.free.x} posts a day on the free plan, ` +
+            `${DAILY_POST_CAPS.paid.x} on a paid one. Each post can run to ${PLATFORM_TEXT_LIMITS.x} characters ` +
+            `as X counts them, and you do not pay for X API access yourself.`,
+        },
+        {
+          question: 'Can ChatGPT read X posts?',
+          answer:
+            'Only your own, through Antwork. Once your X account is connected, ChatGPT can read the engagement on the posts you published, to tell you which ones did best. Antwork does not search X, read other accounts\' posts or open X links, and it needs your own account connected to do anything.',
+        },
       ],
-      updated: LEAF_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
     es: {
-      title: 'ChatGPT y X (Twitter): publica y programa desde ChatGPT | Antwork',
+      title: 'Conecta ChatGPT con X (Twitter): publica gratis | Antwork',
       description:
-        'ChatGPT puede publicar en X por ti: borradores con tu voz, ajustados al límite de caracteres de X, publicados o programados cuando lo apruebas. Gratis para empezar, sin clave de API.',
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT redacta posts de X con tu voz, los ajusta al límite y los publica o programa cuando lo apruebas.`,
       h1: ['Publica en X (Twitter) desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT redacta posts con la voz de los recientes, los ajusta al límite de X y los programa o publica en tu cuenta cuando los apruebas, y luego te enseña cómo han ido.',
       answer:
-        'Sí. ChatGPT puede publicar en X (antes Twitter) a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí ChatGPT redacta publicaciones con tu voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. Sin clave de API, sin extensión de navegador y sin copiar borradores en x.com.',
+        'Sí. ChatGPT puede publicar en X (antes Twitter) a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí ChatGPT redacta publicaciones con tu voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. Sin clave de API, sin extensión de navegador y sin copiar borradores en x.com.',
       boundary:
         'Antwork publica y programa en tu propia cuenta de X y lee el engagement de tus propias publicaciones. No sigue, no da me gusta, no republica ni responde en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.',
       native:
-        'ChatGPT no publica en X por sí solo. Puede añadir apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+        'ChatGPT no publica en X por sí solo. Su directorio de apps incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
         {
           question: '¿Puede ChatGPT publicar en X (Twitter) automáticamente?',
@@ -2598,31 +4212,53 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Hay una app de ChatGPT para X?',
           answer:
-            'ChatGPT no trae una forma de publicar en X. Antwork la añade como app MCP en el Modo Desarrollador, usando la API oficial de X y un token que apruebas en la propia pantalla de consentimiento de X. Puedes revocarlo desde X cuando quieras.',
+            'ChatGPT no trae una forma de publicar en X. Antwork la añade como app oficial en el directorio de apps de ChatGPT, usando la API oficial de X y un token que apruebas en la propia pantalla de consentimiento de X. Puedes revocarlo desde X cuando quieras.',
         },
         {
           question: '¿Contará bien ChatGPT los caracteres de X?',
           answer:
             'Sí, porque lo comprueba Antwork en vez de que ChatGPT lo adivine. X pondera los caracteres en lugar de contarlos: los enlaces cuentan una longitud fija sea cual sea su tamaño y los caracteres fuera del alfabeto latino cuentan doble. Antwork cuenta como el servidor de X, así que un borrador que cabe es un borrador que se publica.',
         },
+        {
+          question: '¿Cómo conecto ChatGPT con X?',
+          answer:
+            'Abre Antwork en el directorio de apps de ChatGPT y haz clic en Connect; después inicia sesión en Antwork y aprueba los permisos. Pídele a ChatGPT que conecte X: se abre la propia pantalla de autorización de X y, cuando la apruebas, ChatGPT puede publicar en esa cuenta. No hay clave de API ni cuenta de desarrollador de X que configurar.',
+        },
+        {
+          question: '¿Hay una forma gratuita de publicar en X desde ChatGPT?',
+          answer:
+            `Sí. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales conectadas, sin tarjeta, y cada ` +
+            `cuenta de X puede publicar hasta ${DAILY_POST_CAPS.free.x} posts al día en el plan gratuito, ` +
+            `${DAILY_POST_CAPS.paid.x} en uno de pago. Cada post puede llegar a ${PLATFORM_TEXT_LIMITS.x} ` +
+            `caracteres tal como los cuenta X, y no pagas tú el acceso a la API de X.`,
+        },
+        {
+          question: '¿Puede ChatGPT leer posts de X?',
+          answer:
+            'Solo los tuyos, a través de Antwork. Con tu cuenta de X conectada, ChatGPT puede leer el engagement de los posts que publicaste para decirte cuáles funcionaron mejor. Antwork no busca en X, no lee posts de otras cuentas ni abre enlaces de X, y necesita tu propia cuenta conectada para hacer cualquier cosa.',
+        },
       ],
-      updated: LEAF_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
   },
   'chatgpt/facebook': {
     en: {
-      title: 'ChatGPT Facebook Integration: Post to Your Facebook Page From ChatGPT | Antwork',
+      // Retitled 2026-10-22: the old title ran to 78 characters and was cut in
+      // the SERP.
+      // 2026-11-23 (#3243): the question is how to connect ("connect facebook
+      // pages to chatgpt"), so it gets the Instagram leaf's
+      title: 'Connect ChatGPT to Facebook Pages, Post Free | Antwork',
       description:
-        'Yes, ChatGPT can post to a Facebook Page directly, with no Zapier or Make workflow. Add Antwork as an app in ChatGPT\'s Developer mode, connect your Pages over Facebook\'s own login, and ChatGPT writes, schedules and publishes.',
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts, schedules and posts to the Facebook Pages you manage. No Zapier, no API key.`,
       h1: ['Post to your Facebook Page from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts Page posts in the voice of your recent ones, attaches your images or video, and schedules or publishes them to the Pages you manage once you approve. No workflow to build.',
       answer:
-        'Yes. ChatGPT can post to a Facebook Page directly through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, connect Facebook once on Facebook\'s own login screen and pick the Pages you manage. From then on ChatGPT reads your recent Page posts, writes new ones in that voice, and schedules or publishes them with images or a video from inside the conversation, through Meta\'s official Pages API. There is no Zapier or Make scenario to build, no copying drafts into Meta Business Suite, no API key and no browser extension.',
+        'Yes. ChatGPT can post to a Facebook Page directly through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, connect Facebook once on Facebook\'s own login screen and pick the Pages you manage. From then on ChatGPT reads your recent Page posts, writes new ones in that voice, and schedules or publishes them with images or a video from inside the conversation, through Meta\'s official Pages API. There is no Zapier or Make scenario to build, no copying drafts into Meta Business Suite, no API key and no browser extension.',
       boundary:
         'Antwork publishes and schedules to Facebook Pages you manage and reads the engagement on those Pages\' posts. It does not post to personal profiles or Groups, does not use Messenger or Marketplace, and does not browse or scrape other Pages or people.',
       native:
-        'ChatGPT does not post to Facebook on its own. The usual answers are a scheduler you copy the draft into, like Meta Business Suite, or a Zapier or Make workflow you build and maintain. ChatGPT can also add apps over MCP in Developer mode, and Antwork is one built for publishing: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+        'ChatGPT does not post to Facebook on its own. The usual answers are a scheduler you copy the draft into, like Meta Business Suite, or a Zapier or Make workflow you build and maintain. ChatGPT\'s app directory also lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
         {
           question: 'Can ChatGPT post to Facebook?',
@@ -2642,24 +4278,41 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I connect ChatGPT to Facebook?',
           answer:
-            'Turn on Developer mode in ChatGPT (Settings, then Security and login), open Plugins, press + and create an app with Antwork\'s server URL, then sign in to Antwork. Ask ChatGPT to connect Facebook; Facebook\'s own login opens, and you choose the Pages ChatGPT may post to. There is no API key at any point.',
+            'Open Antwork in ChatGPT\'s app directory, click Connect, then sign in to Antwork and approve the permissions. Ask ChatGPT to connect Facebook; Facebook\'s own login opens, and you choose the Pages ChatGPT may post to. There is no API key at any point.',
+        },
+        {
+          question: 'Is there a ChatGPT Facebook plugin?',
+          answer:
+            'Yes, for publishing. Antwork is an official app in ChatGPT\'s app directory that publishes to Facebook Pages: you open its listing, click Connect, sign in, and connect your Pages on Facebook\'s own login screen.',
+        },
+        {
+          question: 'Can ChatGPT read public Facebook data?',
+          answer:
+            'Not through Antwork. Antwork reads the posts and engagement of the Facebook Pages you connect, so ChatGPT can write in their voice and tell you what worked. It does not read other Pages, people\'s profiles, Groups or any public Facebook data.',
+        },
+        {
+          question: 'Is it free to post to Facebook from ChatGPT?',
+          answer:
+            `Yes, to start. Antwork is free for ${PLANS.free.accounts} connected social accounts with no card, ` +
+            `and each Page can publish up to ${DAILY_POST_CAPS.free.facebook} posts a day on the free plan. ` +
+            `There is no Zapier or Make subscription to add, because ChatGPT drafts and posts directly.`,
         },
       ],
-      updated: LEAF_OCT10_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
     },
     es: {
-      title: 'ChatGPT y Facebook: publica en tu Página de Facebook desde ChatGPT | Antwork',
+      title: 'Conecta ChatGPT con tus Páginas de Facebook, gratis | Antwork',
       description:
-        'Sí, ChatGPT puede publicar directamente en una Página de Facebook, sin flujos de Zapier ni Make. Añade Antwork como app en el Modo Desarrollador de ChatGPT, conecta tus Páginas con el inicio de sesión de Facebook y ChatGPT escribe, programa y publica.',
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT redacta, programa y publica en las Páginas de Facebook que gestionas. Sin Zapier ni clave de API.`,
       h1: ['Publica en tu Página de Facebook desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT redacta posts para tu Página con la voz de los recientes, adjunta tus imágenes o tu vídeo y los programa o publica en las Páginas que gestionas cuando los apruebas. Sin flujos que montar.',
       answer:
-        'Sí. ChatGPT puede publicar directamente en una Página de Facebook a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork, conectas Facebook una vez en la propia pantalla de inicio de sesión de Facebook y eliges las Páginas que gestionas. A partir de ahí ChatGPT lee las publicaciones recientes de tu Página, escribe nuevas con esa voz y las programa o publica con imágenes o un vídeo desde la conversación, mediante la API oficial de Páginas de Meta. No hay que montar un escenario en Zapier o Make, ni copiar borradores en Meta Business Suite, ni pegar una clave de API, ni instalar una extensión de navegador.',
+        'Sí. ChatGPT puede publicar directamente en una Página de Facebook a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork, conectas Facebook una vez en la propia pantalla de inicio de sesión de Facebook y eliges las Páginas que gestionas. A partir de ahí ChatGPT lee las publicaciones recientes de tu Página, escribe nuevas con esa voz y las programa o publica con imágenes o un vídeo desde la conversación, mediante la API oficial de Páginas de Meta. No hay que montar un escenario en Zapier o Make, ni copiar borradores en Meta Business Suite, ni pegar una clave de API, ni instalar una extensión de navegador.',
       boundary:
         'Antwork publica y programa en las Páginas de Facebook que gestionas y lee el engagement de sus publicaciones. No publica en perfiles personales ni en Grupos, no usa Messenger ni Marketplace, y no navega ni extrae datos de otras Páginas o personas.',
       native:
-        'ChatGPT no publica en Facebook por sí solo. Las respuestas habituales son un programador donde pegas el borrador, como Meta Business Suite, o un flujo de Zapier o Make que montas y mantienes tú. ChatGPT también puede añadir apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+        'ChatGPT no publica en Facebook por sí solo. Las respuestas habituales son un programador donde pegas el borrador, como Meta Business Suite, o un flujo de Zapier o Make que montas y mantienes tú. El directorio de apps de ChatGPT también incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
         {
           question: '¿Puede ChatGPT publicar en Facebook?',
@@ -2679,10 +4332,371 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo conecto ChatGPT con Facebook?',
           answer:
-            'Activa el Modo Desarrollador en ChatGPT (Ajustes, luego Seguridad e inicio de sesión), abre Plugins, pulsa + y crea una app con la URL del servidor de Antwork; después inicia sesión en Antwork. Pídele a ChatGPT que conecte Facebook: se abre el propio inicio de sesión de Facebook y eliges las Páginas en las que ChatGPT puede publicar. En ningún momento hay una clave de API.',
+            'Abre Antwork en el directorio de apps de ChatGPT y haz clic en Connect; después inicia sesión en Antwork y aprueba los permisos. Pídele a ChatGPT que conecte Facebook: se abre el propio inicio de sesión de Facebook y eliges las Páginas en las que ChatGPT puede publicar. En ningún momento hay una clave de API.',
+        },
+        {
+          question: '¿Hay un plugin de Facebook para ChatGPT?',
+          answer:
+            'Sí, para publicar. Antwork es una app oficial del directorio de apps de ChatGPT que publica en Páginas de Facebook: abres su ficha, haces clic en Connect, inicias sesión y conectas tus Páginas en la propia pantalla de inicio de sesión de Facebook.',
+        },
+        {
+          question: '¿Puede ChatGPT leer datos públicos de Facebook?',
+          answer:
+            'No a través de Antwork. Antwork lee las publicaciones y el engagement de las Páginas de Facebook que conectas, para que ChatGPT escriba con su voz y te diga qué funcionó. No lee otras Páginas, perfiles de personas, Grupos ni datos públicos de Facebook.',
+        },
+        {
+          question: '¿Es gratis publicar en Facebook desde ChatGPT?',
+          answer:
+            `Sí, para empezar. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales conectadas, sin ` +
+            `tarjeta, y cada Página puede publicar hasta ${DAILY_POST_CAPS.free.facebook} publicaciones al día en ` +
+            `el plan gratuito. No hace falta añadir una suscripción de Zapier o Make, porque ChatGPT redacta y publica directamente.`,
         },
       ],
-      updated: LEAF_OCT10_UPDATED,
+      updated: LEAF_OCT22_UPDATED,
+    },
+  },
+  'chatgpt/tiktok': {
+    en: {
+      // Written to `schedule tiktok posts` (229/mo AI search) and `chatgpt
+      // tiktok` (30/mo): the title says schedule, the snippet says public and free.
+      title: 'Schedule TikTok Posts From ChatGPT, Public & Free | Antwork',
+      description:
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT writes the caption and posts or schedules your TikTok video, public included, through TikTok\'s Direct Post API.`,
+      h1: ['Post to TikTok from', 'ChatGPT', ''],
+      subhead:
+        'ChatGPT writes the caption and the hook for your video, you choose who can see it, and it goes out now or at the time you name, publicly, through TikTok\'s Direct Post API.',
+      answer:
+        'Yes. ChatGPT can post and schedule TikTok videos through Antwork, a Model Context Protocol (MCP) app listed in ChatGPT\'s app directory. You connect Antwork there, sign in, and connect TikTok once on TikTok\'s own login screen. From then on ChatGPT writes the caption and the hook, then publishes your video or schedules it for the day and time you name, from inside the conversation. Antwork posts through its own TikTok app on TikTok\'s Direct Post API. That matters because TikTok restricts unaudited apps to private posts, so a tool on an unaudited app can publish a video that nobody else can see.',
+      boundary:
+        'Antwork publishes and schedules videos to your own TikTok account. It does not make or edit the video, post photo carousels, send drafts to your TikTok inbox, delete a video once it is live, browse the For You feed, follow, like or comment on other accounts, or send direct messages. TikTok view and like counts are not available yet.',
+      native:
+        'ChatGPT does not post to TikTok on its own: without an app it writes a caption you paste into TikTok yourself. TikTok\'s own MCP server, from TikTok for Business, runs ads rather than organic posts. ChatGPT\'s app directory lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key, no TikTok developer account and no browser extension.',
+      faq: [
+        {
+          question: 'Can ChatGPT post to TikTok?',
+          answer:
+            'Yes, with an app connected. With Antwork, ChatGPT writes the caption for a video you provide, shows you the post, and publishes or schedules it to your TikTok account once you approve. Nothing goes out until you ask for it, and ChatGPT asks for your permission before an app writes anything.',
+        },
+        {
+          question: 'How do I schedule TikTok posts from ChatGPT?',
+          answer:
+            `Attach the video, ask for a caption, and give a day and time, such as "schedule it for Friday at 6pm". ` +
+            `ChatGPT saves the post as a draft in Antwork, asks you who can see it and TikTok's other settings, ` +
+            `and it is scheduled once you answer and confirm. Antwork schedules up to ${MAX_SCHEDULE_DAYS} days ahead and ` +
+            `publishes at that time whether or not the chat is still open; you can move or cancel a scheduled post ` +
+            `from the chat or the web app. TikTok's own scheduler, by comparison, reaches 10 days ahead.`,
+        },
+        {
+          question: 'Will my TikTok posts be public?',
+          answer:
+            'They can be. Antwork posts through TikTok\'s Direct Post API, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so before it goes out ChatGPT asks you, with the options TikTok offers your account, and never picks for you.',
+        },
+        {
+          question: 'Can I attach the video in ChatGPT?',
+          answer:
+            `Yes. A video you attach in the ChatGPT conversation, up to ${CHATGPT_FILE_CAP}, goes onto the post. ` +
+            `ChatGPT's mobile apps do not pass the file on, and a larger video, up to ${UPLOAD_CAP}, goes in through ` +
+            `the media link ChatGPT gives you with the draft, which opens the post in Antwork with the media picker open.`,
+        },
+        {
+          question: 'What can I set on a TikTok post?',
+          answer:
+            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. ChatGPT asks you each one in the chat every time you post, and shows TikTok\'s music usage declaration for you to agree to; it cannot choose them for you. You can also set them in Antwork.',
+        },
+        {
+          question: 'How long can a TikTok video be?',
+          answer:
+            `Up to ${TIKTOK_MAX_MINUTES} minutes, or less if TikTok allows your account less: Antwork asks TikTok ` +
+            `for your account's own maximum before it posts. The file can be up to ${UPLOAD_CAP}, Antwork's upload ` +
+            `limit, in ${TIKTOK_FORMATS.join(', ')}, at ${TIKTOK_RATIOS}. The caption can run to ` +
+            `${PLATFORM_TEXT_LIMITS.tiktok.toLocaleString('en-US')} characters.`,
+        },
+        {
+          question: 'How many TikToks can ChatGPT post a day?',
+          answer:
+            `On the free plan, each TikTok account can publish up to ${DAILY_POST_CAPS.free.tiktok} posts in any ` +
+            `24 hours through Antwork, ${DAILY_POST_CAPS.paid.tiktok} on a paid plan, with up to ` +
+            `${QUEUED_POST_CAPS.free} waiting on the calendar for free. TikTok also limits how many posts any app ` +
+            `can make to one creator account in 24 hours.`,
+        },
+        {
+          question: 'Can ChatGPT see how my TikToks performed?',
+          answer:
+            'Not yet. Reading views, likes and your past videos needs two more TikTok permissions, and TikTok is still reviewing Antwork\'s request for them. Until then ChatGPT can draft, schedule and publish, and tell you whether each post went out, but not how it did. Paste a caption or two you like and ChatGPT will match them.',
+        },
+        {
+          question: 'Can ChatGPT delete a TikTok after it is posted?',
+          answer:
+            'No. TikTok\'s API gives apps no way to delete a video, so a live TikTok is removed in the TikTok app. A draft or a scheduled post that has not gone out yet can be deleted from the chat.',
+        },
+      ],
+      updated: LEAF_OCT22_UPDATED,
+    },
+    es: {
+      title: 'Programa TikToks desde ChatGPT, en público y gratis | Antwork',
+      description:
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT escribe el texto y publica o programa tu vídeo de TikTok, también en público, con la API Direct Post de TikTok.`,
+      h1: ['Publica en TikTok desde', 'ChatGPT', ''],
+      subhead:
+        'ChatGPT escribe el texto y el gancho de tu vídeo, tú eliges quién puede verlo, y sale ahora o a la hora que digas, en público, a través de la API Direct Post de TikTok.',
+      answer:
+        'Sí. ChatGPT puede publicar y programar vídeos de TikTok a través de Antwork, una app sobre Model Context Protocol (MCP) que está en el directorio de apps de ChatGPT. Conectas Antwork allí, inicias sesión y conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok. A partir de ahí ChatGPT escribe el texto y el gancho, y publica tu vídeo o lo programa para el día y la hora que digas, desde la conversación. Antwork publica con su propia app de TikTok sobre la API Direct Post de TikTok. Eso importa porque TikTok limita a publicaciones privadas a las apps sin auditar, así que una herramienta con una app sin auditar puede publicar un vídeo que no ve nadie más.',
+      boundary:
+        'Antwork publica y programa vídeos en tu propia cuenta de TikTok. No crea ni edita el vídeo, no publica carruseles de fotos, no envía borradores a tu bandeja de TikTok, no borra un vídeo ya publicado, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos. Las visualizaciones y los me gusta de TikTok aún no están disponibles.',
+      native:
+        'ChatGPT no publica en TikTok por sí solo: sin una app escribe un texto que pegas tú en TikTok. El servidor MCP propio de TikTok, de TikTok for Business, gestiona anuncios, no publicaciones orgánicas. El directorio de apps de ChatGPT incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API, sin cuenta de desarrollador de TikTok y sin extensión de navegador.',
+      faq: [
+        {
+          question: '¿Puede ChatGPT publicar en TikTok?',
+          answer:
+            'Sí, con una app conectada. Con Antwork, ChatGPT escribe el texto de un vídeo que tú aportas, te enseña la publicación y la publica o programa en tu cuenta de TikTok cuando la apruebas. Nada sale hasta que lo pides, y ChatGPT te pide permiso antes de que una app escriba nada.',
+        },
+        {
+          question: '¿Cómo programo publicaciones de TikTok desde ChatGPT?',
+          answer:
+            `Adjunta el vídeo, pide un texto y di el día y la hora, por ejemplo "prográmalo para el viernes a las ` +
+            `18:00". ChatGPT guarda la publicación como borrador en Antwork, te pregunta quién puede verla y los demás ` +
+            `ajustes de TikTok, y se programa cuando respondes y lo confirmas. Antwork programa hasta con ${MAX_SCHEDULE_DAYS} ` +
+            `días de antelación y publica a esa hora aunque el chat ya no esté abierto; puedes mover o cancelar una ` +
+            `publicación programada desde el chat o la web. El programador de TikTok, en comparación, llega a 10 días.`,
+        },
+        {
+          question: '¿Serán públicas mis publicaciones de TikTok?',
+          answer:
+            'Pueden serlo. Antwork publica con la API Direct Post de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que antes de que salga ChatGPT te pregunta, con las opciones que TikTok ofrece a tu cuenta, y nunca la elige por ti.',
+        },
+        {
+          question: '¿Puedo adjuntar el vídeo en ChatGPT?',
+          answer:
+            `Sí. Un vídeo que adjuntas en la conversación de ChatGPT, de hasta ${CHATGPT_FILE_CAP}, va a la ` +
+            `publicación. Las apps móviles de ChatGPT no pasan el archivo, y un vídeo más grande, de hasta ` +
+            `${UPLOAD_CAP}, se añade desde el enlace de medios que te da ChatGPT con el borrador, que abre la ` +
+            `publicación en Antwork con el selector de medios abierto.`,
+        },
+        {
+          question: '¿Qué puedo ajustar en una publicación de TikTok?',
+          answer:
+            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. ChatGPT te pregunta cada uno en el chat cada vez que publicas, y te muestra la declaración de uso de música de TikTok para que la aceptes; no puede elegirlos por ti. También puedes ajustarlos en Antwork.',
+        },
+        {
+          question: '¿Cuánto puede durar un vídeo de TikTok?',
+          answer:
+            `Hasta ${TIKTOK_MAX_MINUTES} minutos, o menos si TikTok permite menos a tu cuenta: Antwork le pregunta a ` +
+            `TikTok el máximo de tu cuenta antes de publicar. El archivo puede pesar hasta ${UPLOAD_CAP}, el límite ` +
+            `de subida de Antwork, en ${TIKTOK_FORMATS.join(', ')}, con formato ${TIKTOK_RATIOS}. El texto puede ` +
+            `llegar a ${PLATFORM_TEXT_LIMITS.tiktok.toLocaleString('es-ES')} caracteres.`,
+        },
+        {
+          question: '¿Cuántos TikToks puede publicar ChatGPT al día?',
+          answer:
+            `En el plan gratuito, cada cuenta de TikTok puede publicar hasta ${DAILY_POST_CAPS.free.tiktok} ` +
+            `publicaciones en cualquier periodo de 24 horas con Antwork, ${DAILY_POST_CAPS.paid.tiktok} en un plan ` +
+            `de pago, con hasta ${QUEUED_POST_CAPS.free} esperando en el calendario en el gratuito. TikTok también ` +
+            `limita cuántas publicaciones puede hacer cualquier app en una cuenta de creador en 24 horas.`,
+        },
+        {
+          question: '¿Puede ChatGPT ver qué tal han ido mis TikToks?',
+          answer:
+            'Todavía no. Leer visualizaciones, me gusta y tus vídeos anteriores requiere dos permisos más de TikTok, y TikTok aún está revisando la solicitud de Antwork. Hasta entonces ChatGPT puede redactar, programar y publicar, y decirte si cada publicación salió, pero no cómo funcionó. Pega uno o dos textos que te gusten y ChatGPT los imitará.',
+        },
+        {
+          question: '¿Puede ChatGPT borrar un TikTok ya publicado?',
+          answer:
+            'No. La API de TikTok no deja que las apps borren vídeos, así que un TikTok publicado se borra desde la app de TikTok. Un borrador o una publicación programada que aún no ha salido sí se puede borrar desde el chat.',
+        },
+      ],
+      updated: LEAF_OCT22_UPDATED,
+    },
+  },
+  // Claude Code x LinkedIn and x Instagram, 2026-10-23. `claude code linkedin`
+  // 40/mo and `claude code instagram` 30/mo (US, Google Ads via DataForSEO,
+  // both LOW competition, peaked at 90 and 70 in March). Asked "How do I post
+  // to LinkedIn/Instagram from Claude Code?", ChatGPT answers with a setup and
+  // cites postiz.com/claude-code/<platform> first, then Lemonpost, Blotato and
+  // Digital Javelina: the page shape it cites exists, and every alternative it
+  // offers to Postiz is "register your own developer app". What it does not
+  // say, and these pages do: no API key or developer app at any point, drafts
+  // in the voice of the account's recent posts, files attached straight from
+  // the repo, and (Instagram) the professional-account rule up front.
+  'claude-code/linkedin': {
+    en: {
+      title: 'Post to LinkedIn From Claude Code: MCP Setup, No API Key | Antwork',
+      description:
+        `Yes, Claude Code can post to LinkedIn. Add Antwork with one command, approve LinkedIn once, and Claude Code drafts, schedules and publishes to your profile or Company Page. Free for ${PLANS.free.accounts} accounts.`,
+      h1: ['Post to LinkedIn from', 'Claude Code', ''],
+      subhead:
+        'Claude Code turns what you shipped (the README, the commits, the release notes) into a LinkedIn post in the voice of your recent ones, shows it to you in the terminal, and schedules or publishes it once you approve.',
+      answer:
+        `Yes. Claude Code can post to LinkedIn through Antwork, a hosted Model Context Protocol (MCP) server. ` +
+        `Run claude mcp add antwork --transport http https://api.antwork.io/mcp, type /mcp in Claude Code to approve ` +
+        `Antwork in the browser, then ask Claude Code to connect LinkedIn and approve it once on LinkedIn's own consent ` +
+        `screen. From then on Claude Code drafts, schedules and publishes posts to your personal profile or a Company ` +
+        `Page you manage, from the terminal. Antwork calls LinkedIn's official API with the scopes you granted, so there ` +
+        `is no API key, no LinkedIn developer app to register and no session cookie to hand over.`,
+      boundary:
+        `Antwork publishes, schedules and reads the engagement on your own LinkedIn posts. It does not comment or reply, ` +
+        `search or scrape profiles, enrich leads, send connection requests or send direct messages.`,
+      native:
+        `Claude Code has no LinkedIn access of its own, and neither Anthropic nor LinkedIn ships a LinkedIn MCP server for ` +
+        `it. The open-source servers on GitHub ask you to register your own LinkedIn developer app and manage its token, ` +
+        `or drive your logged-in browser session, which LinkedIn's User Agreement prohibits. Antwork is hosted on ` +
+        `LinkedIn's official API instead: one command, one browser approval, and its tools appear in Claude Code like any other.`,
+      faq: [
+        {
+          question: 'How do I connect LinkedIn to Claude Code?',
+          answer:
+            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp in your terminal, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect LinkedIn: it returns a link to LinkedIn\'s own consent screen, and once you approve it Claude Code can post to your profile or Company Page. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork-skills and /plugin install antwork-skills@antwork, which connects the server and adds the posting skills in one step.',
+        },
+        {
+          question: 'Can Claude Code write a LinkedIn post from my repository?',
+          answer:
+            'Yes. Claude Code already reads your README, commits and release notes; with Antwork connected it also reads your recent LinkedIn posts, so the draft sounds like you rather than like a changelog. It shows you the draft first and publishes or schedules it only when you ask, as a separate step.',
+        },
+        {
+          question: 'Do I need a LinkedIn API key or developer app?',
+          answer:
+            'No. Antwork is the LinkedIn app: you approve it on LinkedIn\'s consent screen and it posts with the w_member_social scope for your profile and w_organization_social for Company Pages. There is no client ID, secret or token for you to create, paste or rotate.',
+        },
+        {
+          question: 'What do I need to run Claude Code with Antwork?',
+          answer:
+            `Claude Code itself, on a Claude Pro, Max or Team plan or with an Anthropic API key. Antwork is free for ${PLANS.free.accounts} social accounts with no card, so a LinkedIn profile and one more account cost nothing.`,
+        },
+      ],
+      updated: '2026-10-23',
+    },
+    es: {
+      title: 'Publica en LinkedIn desde Claude Code: configuración MCP sin clave de API | Antwork',
+      description:
+        `Sí, Claude Code puede publicar en LinkedIn. Añade Antwork con un comando, aprueba LinkedIn una vez y Claude Code redacta, programa y publica en tu perfil o tu página de empresa. Gratis para ${PLANS.free.accounts} cuentas.`,
+      h1: ['Publica en LinkedIn desde', 'Claude Code', ''],
+      subhead:
+        'Claude Code convierte lo que lanzaste (el README, los commits, las notas de versión) en una publicación de LinkedIn con la voz de tus publicaciones recientes, te la muestra en la terminal y la programa o publica cuando la apruebas.',
+      answer:
+        `Sí. Claude Code puede publicar en LinkedIn a través de Antwork, un servidor de Model Context Protocol (MCP) alojado. ` +
+        `Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, escribe /mcp en Claude Code para aprobar ` +
+        `Antwork en el navegador y después pide a Claude Code que conecte LinkedIn y apruébalo una vez en la propia pantalla de ` +
+        `consentimiento de LinkedIn. A partir de ahí Claude Code redacta, programa y publica en tu perfil personal o en una ` +
+        `página de empresa que gestionas, desde la terminal. Antwork usa la API oficial de LinkedIn con los permisos que concediste, ` +
+        `así que no hay clave de API, ni app de desarrollador de LinkedIn que registrar, ni cookie de sesión que entregar.`,
+      boundary:
+        `Antwork publica, programa y lee el engagement de tus propias publicaciones de LinkedIn. No comenta ni responde, no busca ` +
+        `ni extrae perfiles, no enriquece leads, no envía solicitudes de conexión ni mensajes directos.`,
+      native:
+        `Claude Code no tiene acceso propio a LinkedIn, y ni Anthropic ni LinkedIn ofrecen un servidor MCP de LinkedIn para él. ` +
+        `Los servidores de código abierto de GitHub te piden registrar tu propia app de desarrollador de LinkedIn y gestionar su ` +
+        `token, o manejan tu sesión iniciada en el navegador, algo que el Acuerdo de usuario de LinkedIn prohíbe. Antwork está ` +
+        `alojado sobre la API oficial de LinkedIn: un comando, una aprobación en el navegador, y sus herramientas aparecen en Claude Code como las demás.`,
+      faq: [
+        {
+          question: '¿Cómo conecto LinkedIn a Claude Code?',
+          answer:
+            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp en la terminal, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte LinkedIn: te devuelve un enlace a la propia pantalla de consentimiento de LinkedIn y, al aprobarla, Claude Code puede publicar en tu perfil o tu página de empresa. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork-skills y /plugin install antwork-skills@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
+        },
+        {
+          question: '¿Puede Claude Code escribir una publicación de LinkedIn a partir de mi repositorio?',
+          answer:
+            'Sí. Claude Code ya lee tu README, tus commits y tus notas de versión; con Antwork conectado también lee tus publicaciones recientes de LinkedIn, así que el borrador suena a ti y no a un changelog. Primero te enseña el borrador y solo lo publica o programa cuando se lo pides, como un paso aparte.',
+        },
+        {
+          question: '¿Necesito una clave de API o una app de desarrollador de LinkedIn?',
+          answer:
+            'No. Antwork es la app de LinkedIn: la apruebas en la pantalla de consentimiento de LinkedIn y publica con el permiso w_member_social para tu perfil y w_organization_social para páginas de empresa. No hay client ID, secreto ni token que crear, pegar o renovar.',
+        },
+        {
+          question: '¿Qué necesito para usar Claude Code con Antwork?',
+          answer:
+            `Claude Code, con un plan Claude Pro, Max o Team o con una clave de API de Anthropic. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales sin tarjeta, así que un perfil de LinkedIn y otra cuenta no cuestan nada.`,
+        },
+      ],
+      updated: '2026-10-23',
+    },
+  },
+  'claude-code/instagram': {
+    en: {
+      title: 'Post to Instagram From Claude Code: MCP Setup, No Meta App | Antwork',
+      description:
+        'Yes, Claude Code can post to Instagram. Add Antwork with one command, connect your Business or Creator account once, and Claude Code captions, schedules and publishes photos, carousels and Reels from the terminal.',
+      h1: ['Post to Instagram from', 'Claude Code', ''],
+      subhead:
+        'Point Claude Code at an image or video in your project. It writes the caption in the voice of your recent posts, attaches the file, and schedules or publishes to your Business or Creator account once you approve.',
+      answer:
+        `Yes. Claude Code can post to Instagram through Antwork, a hosted Model Context Protocol (MCP) server. Run ` +
+        `claude mcp add antwork --transport http https://api.antwork.io/mcp, type /mcp in Claude Code to approve Antwork in ` +
+        `the browser, then ask Claude Code to connect Instagram and approve it once on Instagram's own login screen with a ` +
+        `professional account (Business or Creator). From then on Claude Code captions, schedules and publishes posts, ` +
+        `carousels and Reels, attaching images or video straight from files on your disk. Antwork uses Instagram's official ` +
+        `publishing API, so there is no Meta developer app to create, no access token to generate and no public URL to host your media on.`,
+      boundary:
+        'Antwork publishes and schedules to your own Instagram professional account and reads the engagement on your own posts. It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.',
+      native:
+        'Claude Code cannot publish to Instagram by itself, and neither Anthropic nor Meta ships an Instagram MCP server for it. Doing it yourself means a Meta developer app, an access token you refresh, and hosting every image at a public URL before Instagram will take it. Antwork does that part: one command, one approval on Instagram\'s screen, and the files you point Claude Code at go up as they are.',
+      faq: [
+        {
+          question: 'How do I connect Instagram to Claude Code?',
+          answer:
+            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect Instagram: it returns a link to Instagram\'s own login screen, where you approve your Business or Creator account. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork-skills and /plugin install antwork-skills@antwork, which connects the server and adds the posting skills in one step.',
+        },
+        {
+          question: 'Can Claude Code post an image from my project folder?',
+          answer:
+            'Yes. Name the file (for example ./assets/launch.jpg) and Claude Code uploads it to Antwork and attaches it to the draft; videos work the same way for Reels. You do not need to host the file anywhere first. Claude Code shows you the caption and the media before anything is published.',
+        },
+        {
+          question: 'Can I connect a personal Instagram account?',
+          answer:
+            'No. Instagram only lets third-party apps publish to professional accounts, Business or Creator. Switching an account to Creator is free and done in Instagram\'s own settings, and it keeps your followers and posts.',
+        },
+        {
+          question: 'Do I need a Meta developer app or an access token?',
+          answer:
+            'No. Antwork is the app: you approve it on Instagram\'s login screen and it publishes with the permissions you granted. There is no Meta app review, client secret or long-lived token for you to create or refresh.',
+        },
+      ],
+      updated: '2026-10-23',
+    },
+    es: {
+      title: 'Publica en Instagram desde Claude Code: configuración MCP sin app de Meta | Antwork',
+      description:
+        'Sí, Claude Code puede publicar en Instagram. Añade Antwork con un comando, conecta tu cuenta de Empresa o Creador una vez y Claude Code escribe pies de foto, programa y publica fotos, carruseles y Reels desde la terminal.',
+      h1: ['Publica en Instagram desde', 'Claude Code', ''],
+      subhead:
+        'Indica a Claude Code una imagen o un vídeo de tu proyecto. Escribe el pie de foto con la voz de tus publicaciones recientes, adjunta el archivo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
+      answer:
+        `Sí. Claude Code puede publicar en Instagram a través de Antwork, un servidor de Model Context Protocol (MCP) alojado. ` +
+        `Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, escribe /mcp en Claude Code para aprobar ` +
+        `Antwork en el navegador y después pide a Claude Code que conecte Instagram y apruébalo una vez en la propia pantalla de ` +
+        `inicio de sesión de Instagram con una cuenta profesional (Empresa o Creador). A partir de ahí Claude Code escribe pies de ` +
+        `foto, programa y publica posts, carruseles y Reels, adjuntando imágenes o vídeos directamente desde archivos de tu disco. ` +
+        `Antwork usa la API oficial de publicación de Instagram, así que no hay app de desarrollador de Meta que crear, ni token de ` +
+        `acceso que generar, ni URL pública donde alojar tus archivos.`,
+      boundary:
+        'Antwork publica y programa en tu propia cuenta profesional de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.',
+      native:
+        'Claude Code no puede publicar en Instagram por sí solo, y ni Anthropic ni Meta ofrecen un servidor MCP de Instagram para él. Hacerlo tú mismo implica una app de desarrollador de Meta, un token de acceso que renovar y alojar cada imagen en una URL pública antes de que Instagram la acepte. Antwork se encarga de eso: un comando, una aprobación en la pantalla de Instagram, y los archivos que indicas a Claude Code se suben tal cual.',
+      faq: [
+        {
+          question: '¿Cómo conecto Instagram a Claude Code?',
+          answer:
+            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte Instagram: te devuelve un enlace a la propia pantalla de inicio de sesión de Instagram, donde apruebas tu cuenta de Empresa o Creador. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork-skills y /plugin install antwork-skills@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
+        },
+        {
+          question: '¿Puede Claude Code publicar una imagen de la carpeta de mi proyecto?',
+          answer:
+            'Sí. Indica el archivo (por ejemplo ./assets/launch.jpg) y Claude Code lo sube a Antwork y lo adjunta al borrador; los vídeos funcionan igual para Reels. No necesitas alojar el archivo en ningún sitio antes. Claude Code te muestra el pie de foto y el archivo antes de publicar nada.',
+        },
+        {
+          question: '¿Puedo conectar una cuenta personal de Instagram?',
+          answer:
+            'No. Instagram solo permite que apps de terceros publiquen en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis, se hace en los propios ajustes de Instagram y conserva tus seguidores y publicaciones.',
+        },
+        {
+          question: '¿Necesito una app de desarrollador de Meta o un token de acceso?',
+          answer:
+            'No. Antwork es la app: la apruebas en la pantalla de inicio de sesión de Instagram y publica con los permisos que concediste. No hay revisión de app de Meta, secreto de cliente ni token de larga duración que crear o renovar.',
+        },
+      ],
+      updated: '2026-10-23',
     },
   },
 }
@@ -2741,7 +4755,10 @@ export function automationPlatformsForClient(client: string): AutomationPlatform
     displayName: getPlatformFacts(pair.platform).displayName,
     href: hasAutomationLeafPage(client, pair.platform)
       ? `/automate/${automationSlug(client)}/${pair.platform}`
-      : `/socials/${pair.platform}`,
+      : hasSocialsPage(pair.platform)
+        ? `/socials/${pair.platform}`
+        : // A platform with no /socials page: its rules section on /docs/platforms.
+          `/docs/platforms#${pair.platform}`,
   }))
 }
 
@@ -2807,7 +4824,8 @@ const PLATFORM_MARK_OVERRIDE: Record<string, string> = {
 
 /** The mark for a platform, or null when there is no asset for it. */
 export function getPlatformMark(platform: string): Mark | null {
-  const src = PLATFORM_MARK_OVERRIDE[platform] ?? getPlatformConfig(platform)?.logo
+  // The four platforms added after platform-data.ts have no config there; the app's own logo map has them.
+  const src = PLATFORM_MARK_OVERRIDE[platform] ?? getPlatformConfig(platform)?.logo ?? getPlatformLogo(platform)
   if (!src) return null
   // Threads ships as a white glyph; everything else here is full colour.
   return { src, invert: platform === 'threads' }
@@ -2818,4 +4836,113 @@ export function getClientMark(client: string): Mark | null {
   const meta = MCP_CLIENTS.find((c) => c.id === client)
   if (!meta?.logo) return null
   return { src: meta.logo, invert: meta.invert ?? false }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sources: every place you post from                                          */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * `/automate/<source>` is the hub for each place you post FROM, and
+ * `/socials/<platform>` the hub for each place Antwork posts TO. Most sources
+ * are MCP clients and get their hub from the matrix above. The rest are not
+ * clients at all and have a page of their own under `/automate/`: Zapier (the
+ * REST API with a key), and the chat apps that reach Antwork through an agent
+ * (Telegram, WhatsApp). `automation-pages.test.ts` holds this list to the route
+ * directories, so a new standalone page cannot ship without its entry.
+ */
+
+/** The groups, in the order the index pages show them. */
+export const SOURCE_KINDS: readonly SourceKind[] = ['chat', 'coding', 'agent', 'automation', 'messaging']
+
+export const SOURCE_KIND_LABELS: Record<SourceKind, Record<AutomationLocale, { title: string; blurb: string }>> = {
+  chat: {
+    en: { title: 'AI chat apps', blurb: 'Ask in the chat you already use; Antwork connects as a connector or app.' },
+    es: { title: 'Apps de chat con IA', blurb: 'Pídelo en el chat que ya usas; Antwork se conecta como conector o app.' },
+  },
+  coding: {
+    en: { title: 'Coding agents and CLIs', blurb: 'Draft and schedule from the editor or terminal, with one command or one click.' },
+    es: { title: 'Agentes de código y CLI', blurb: 'Redacta y programa desde el editor o la terminal, con un comando o un clic.' },
+  },
+  agent: {
+    en: { title: 'Agents and bots', blurb: 'Agents that run on their own and post through Antwork when you ask them.' },
+    es: { title: 'Agentes y bots', blurb: 'Agentes que funcionan solos y publican a través de Antwork cuando se lo pides.' },
+  },
+  automation: {
+    en: { title: 'Automation tools', blurb: 'Workflows that turn a trigger into a draft. Publishing stays a separate step.' },
+    es: { title: 'Herramientas de automatización', blurb: 'Flujos que convierten un disparador en un borrador. Publicar sigue siendo otro paso.' },
+  },
+  messaging: {
+    en: { title: 'Messaging apps', blurb: 'Message your own agent from your phone, and it drafts and posts through Antwork.' },
+    es: { title: 'Apps de mensajería', blurb: 'Escribe a tu propio agente desde el móvil, y redacta y publica a través de Antwork.' },
+  },
+}
+
+/** A source with a page of its own under `/automate/`, outside the MCP matrix. */
+export interface StandaloneSource {
+  /** The URL segment, and the route directory name under `automate/`. */
+  slug: string
+  name: string
+  logo: string
+  kind: SourceKind
+  /**
+   * Platforms this source cannot post to, though Antwork can. Everything else
+   * in the rules file it reaches, so a new platform is listed by default.
+   */
+  cannotPostTo?: readonly Platform[]
+}
+
+export const AUTOMATE_STANDALONE_SOURCES: readonly StandaloneSource[] = [
+  // Zapier's own app icon (zapier.com/favicon.ico, 192px frame), 2026-10-26.
+  // It reaches every platform through the REST API (integrations/zapier), but
+  // a TikTok post only drafts there: its audience and disclosure are the
+  // owner's choices, per post, so publish/schedule answers
+  // `tiktok_choices_needed` and the post is sent from Antwork.
+  { slug: 'zapier', name: 'Zapier', logo: '/zapier-logo.png', kind: 'automation', cannotPostTo: ['tiktok'] },
+  // Telegram and WhatsApp drive an agent (OpenClaw, Hermes, Muse) that calls
+  // the MCP server, so they reach every platform the MCP clients do.
+  { slug: 'telegram', name: 'Telegram', logo: '/telegram-logo.svg', kind: 'messaging' },
+  { slug: 'whatsapp', name: 'WhatsApp', logo: '/whatsapp-logo.svg', kind: 'messaging' },
+]
+
+/**
+ * The standalone sources that can post to `platform`, for the "Also works
+ * with" tiles on `/socials/<platform>`, each linking to its own page. A source
+ * is never listed on its own platform's page: `/socials/telegram` is about
+ * posting to a channel, and its hero already points to `/automate/telegram`.
+ */
+export function standaloneSourcesForPlatform(platform: string): { client: string; name: string; href: string; logo: string }[] {
+  if (!(platform in PLATFORM_TEXT_LIMITS)) return []
+  return AUTOMATE_STANDALONE_SOURCES.filter(
+    (s) => s.slug !== platform && !(s.cannotPostTo ?? []).includes(platform as Platform)
+  ).map((s) => ({ client: s.slug, name: s.name, href: `/automate/${s.slug}`, logo: s.logo }))
+}
+
+export interface AutomateSource {
+  /** The MCP client id, or the standalone slug. */
+  id: string
+  name: string
+  kind: SourceKind
+  href: string
+  mark: Mark | null
+}
+
+/** Every `/automate` hub, MCP clients first (in MCP_CLIENTS order), then the standalone pages. */
+export function automateSources(): AutomateSource[] {
+  const clients = automationClients().map((id): AutomateSource => {
+    const meta = MCP_CLIENTS.find((c) => c.id === id)!
+    return { id, name: meta.name, kind: meta.sourceKind, href: `/automate/${automationSlug(id)}`, mark: getClientMark(id) }
+  })
+  const standalone = AUTOMATE_STANDALONE_SOURCES.map(
+    (s): AutomateSource => ({ id: s.slug, name: s.name, kind: s.kind, href: `/automate/${s.slug}`, mark: { src: s.logo, invert: false } })
+  )
+  return [...clients, ...standalone]
+}
+
+/** `automateSources()` grouped by kind, in `SOURCE_KINDS` order, empty groups dropped. */
+export function automateSourcesByKind(): { kind: SourceKind; sources: AutomateSource[] }[] {
+  const all = automateSources()
+  return SOURCE_KINDS.map((kind) => ({ kind, sources: all.filter((s) => s.kind === kind) })).filter(
+    (g) => g.sources.length > 0
+  )
 }

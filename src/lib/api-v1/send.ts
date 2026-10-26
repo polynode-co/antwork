@@ -1,0 +1,219 @@
+import type { DocumentSnapshot } from 'firebase-admin/firestore';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
+import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
+import { publishPostById, scheduleStoredPost } from '@/lib/posts/publish-post';
+import { requeueFailedPost } from '@/lib/posts/retry-post';
+import { listPosts } from '@/lib/posts/list-posts';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { accountIssues } from '@/lib/posts/account-guard';
+import { accountRefusal, commitRefusal, guardRefusal, sendRefusal, type SendRefusal } from './commit-refusals';
+import { batchAnswer, type PostResultRow } from './post-batch';
+import { postDetail, postResultLinks } from './post-result';
+import { isWorkspaceMember } from '@/lib/workspace-access';
+
+/**
+ * Sending stored posts from the API: `POST /api/v1/posts/{id}/publish` and
+ * `/schedule`, and the campaign twins, which run the same call per post.
+ *
+ * Never a synchronous wait: the post is committed and its Cloud Task queued,
+ * the answer is a 202, and the caller polls `GET /api/v1/posts/{id}`. (MCP's
+ * `publish_post` polls for 25 seconds because a chat has nobody to poll; a
+ * program does.)
+ */
+
+type Json = Record<string, unknown>;
+
+export type SendMode = ({ kind: 'publish' } | { kind: 'schedule'; at: Date }) & {
+  /** This post's TikTok settings, as the user answered them (`tiktokSettings`). */
+  tiktokSettings?: unknown;
+  /** The key's owner, who is sending: the account check signs nothing for them, but needs who acts. */
+  actorId: string;
+};
+
+/**
+ * `tiktokSettings` from a send body. A single-post endpoint takes the settings
+ * themselves; a campaign endpoint takes them keyed by post id, because each
+ * TikTok post is asked about on its own.
+ */
+export function readTikTokSettings(
+  body: unknown,
+  form: 'post' | 'campaign',
+): { ok: true; settings: unknown } | { ok: false; message: string } {
+  const raw = body && typeof body === 'object' && !Array.isArray(body) ? (body as Json).tiktokSettings : undefined;
+  if (raw === undefined || raw === null) return { ok: true, settings: undefined };
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, message: '`tiktokSettings` must be an object.' };
+  }
+  if (form === 'campaign' && Object.values(raw).some((v) => !v || typeof v !== 'object' || Array.isArray(v))) {
+    return { ok: false, message: '`tiktokSettings` on a campaign is keyed by post id: `{"<postId>": {privacyLevel, ...}}`.' };
+  }
+  return { ok: true, settings: raw };
+}
+
+export type SentOutcome = { ok: true; retried: boolean } | { ok: false; refusal: SendRefusal };
+
+/** A post in one of the caller's workspaces, or null: anyone else's, a deleted one and none all read as missing. */
+export async function loadOwnPost(postId: string, ownerId: string): Promise<DocumentSnapshot | null> {
+  const snap = await getAdminDb().collection('posts').doc(postId).get();
+  const data = snap.exists ? (snap.data() as Json) : undefined;
+  if (!data || data.deletedAt) return null;
+  if (!(await isWorkspaceMember(ownerId, typeof data.workspaceId === 'string' ? data.workspaceId : undefined))) return null;
+  return snap;
+}
+
+/**
+ * Send one stored post. A publish of a failed post is its retry, as on MCP
+ * (`publish_post` on a failed post): the same dispatch guards, then
+ * `requeueFailedPost`, which clears the platform's error and queues it a
+ * minute out.
+ */
+export async function sendStoredPost(snap: DocumentSnapshot, mode: SendMode): Promise<SentOutcome> {
+  const postId = snap.id;
+  const post = snap.data() as Json;
+  const workspaceId = String(post.workspaceId ?? '');
+
+  // The account first, as MCP's send does: a dead token or an account waiting
+  // on payment would otherwise be queued and fail at publish time. A post with
+  // no account is left to the engine's own `not_bound` answer below.
+  if (post.platform && typeof post.accountId === 'string' && post.accountId) {
+    const refused = accountRefusal(await accountIssues(workspaceId, post.accountId, mode.actorId), workspaceId);
+    if (refused) return { ok: false, refusal: refused };
+  }
+
+  if (mode.kind === 'publish' && post.status === 'failed') {
+    if (!post.platform) return { ok: false, refusal: sendRefusal({ kind: 'not_bound' }) };
+    const guard = await dispatchRefusal(postId, post, workspaceId);
+    if (guard) return { ok: false, refusal: guardRefusal(guard) };
+    try {
+      await requeueFailedPost(snap, workspaceId, 'api_retry');
+    } catch (error) {
+      // error-reporting: log-only — a commit refusal is answered with its
+      // code; anything else is rethrown to the route's `apiServerError`.
+      const refused = commitRefusal(error);
+      if (!refused) throw error;
+      return { ok: false, refusal: refused };
+    }
+    return { ok: true, retried: true };
+  }
+
+  const outcome =
+    mode.kind === 'publish'
+      ? await publishPostById({ postId, post, workspaceId, surface: 'api_publish', tiktokSettings: mode.tiktokSettings })
+      : await scheduleStoredPost({ postId, post, workspaceId, surface: 'api_schedule', at: mode.at, tiktokSettings: mode.tiktokSettings });
+  return outcome.ok ? { ok: true, retried: false } : { ok: false, refusal: sendRefusal(outcome.refusal) };
+}
+
+/** `scheduledFor` from a schedule body: a future ISO 8601 time inside the window. */
+export function parseScheduledFor(
+  body: unknown,
+): { ok: true; at: Date } | { ok: false; code: string; message: string } {
+  const raw = body && typeof body === 'object' && !Array.isArray(body) ? (body as Json).scheduledFor : undefined;
+  const at = typeof raw === 'string' ? new Date(raw) : null;
+  if (!at || Number.isNaN(at.getTime())) {
+    return { ok: false, code: 'invalid_scheduled_for', message: '`scheduledFor` is required: an ISO 8601 date and time.' };
+  }
+  if (at <= new Date()) {
+    return { ok: false, code: 'scheduled_for_in_past', message: '`scheduledFor` must be in the future. Use /publish to send it now.' };
+  }
+  if (isBeyondScheduleHorizon(at)) {
+    return {
+      ok: false,
+      code: 'scheduled_for_too_far',
+      message: `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead.`,
+    };
+  }
+  return { ok: true, at };
+}
+
+/** Posts one campaign call sends, as MCP's `_MAX_CAMPAIGN_POSTS`: a campaign is one post per target. */
+export const MAX_CAMPAIGN_POSTS = 10;
+
+/**
+ * The caller's posts in a campaign, oldest first, or why there are none to
+ * send. Read through `listPosts` (A1), which keeps only the owner's live posts,
+ * so another owner's campaign id finds nothing, as a missing one does.
+ */
+export async function loadCampaign(
+  ownerId: string,
+  campaignId: string,
+): Promise<{ ok: true; snaps: DocumentSnapshot[] } | { ok: false; status: number; code: string; message: string }> {
+  const listed = await listPosts({ ownerId, filters: { campaignId }, limit: MAX_CAMPAIGN_POSTS + 1 });
+  const posts = listed.ok ? listed.posts : [];
+  if (!posts.length) {
+    return { ok: false, status: 404, code: 'campaign_not_found', message: `No campaign \`${campaignId}\` on this account.` };
+  }
+  if (posts.length > MAX_CAMPAIGN_POSTS) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'too_many_posts',
+      message: `One call sends at most ${MAX_CAMPAIGN_POSTS} posts, and this campaign has more. Send them one by one with /api/v1/posts/{id}/publish or /schedule.`,
+    };
+  }
+  const db = getAdminDb();
+  const snaps = await Promise.all([...posts].reverse().map((p) => db.collection('posts').doc(p.id).get()));
+  return { ok: true, snaps };
+}
+
+/**
+ * Send every post of a campaign, each on its own: one refused or failing post
+ * does not stop the others (a `post_result` per post, the create's shape).
+ * `accepted` posts are queued; poll each with `GET /api/v1/posts/{id}`.
+ */
+export async function sendCampaign(
+  snaps: DocumentSnapshot[],
+  campaignId: string,
+  mode: SendMode,
+  ownerId: string,
+): Promise<{ status: number; body: unknown }> {
+  const rows: PostResultRow[] = [];
+  const perPost = (mode.tiktokSettings ?? {}) as Record<string, unknown>;
+  for (const snap of snaps) {
+    const post = snap.data() as Json;
+    const workspaceId = String(post.workspaceId ?? '');
+    const base = {
+      object: 'post_result' as const,
+      id: snap.id,
+      accountId: (post.accountId as string | undefined) ?? null,
+      platform: (post.platform as string | undefined) ?? null,
+    };
+    let sent: SentOutcome;
+    try {
+      sent = await sendStoredPost(snap, { ...mode, tiktokSettings: perPost[snap.id] });
+    } catch (error) {
+      // One post's Cloud Tasks failure is ours to look at, and must not stop
+      // the rest of the campaign.
+      await reportServerError(error, 'api.v1.campaigns.send', { distinctId: ownerId });
+      rows.push({
+        ...base,
+        status: 'failed',
+        reason: 'schedule_failed',
+        message: 'This post could not be queued. Retry it with /api/v1/posts/{id}/publish or /schedule.',
+        readiness: null,
+        ...postResultLinks(workspaceId, snap.id),
+      });
+      continue;
+    }
+    const fresh = (await snap.ref.get()).data() as Json;
+    const detail = await postDetail(snap.id, fresh);
+    rows.push(
+      sent.ok
+        ? { ...base, status: 'accepted', reason: null, message: null, readiness: detail.readiness, editUrl: detail.editUrl, settingsUrl: detail.settingsUrl, retried: sent.retried }
+        : {
+            ...base,
+            status: 'rejected',
+            reason: sent.refusal.code,
+            message: sent.refusal.message,
+            readiness: detail.readiness,
+            editUrl: detail.editUrl,
+            settingsUrl: detail.settingsUrl,
+            ...(sent.refusal.details?.tiktokChoices
+              ? { tiktokChoices: sent.refusal.details.tiktokChoices as Record<string, unknown> }
+              : {}),
+            ...(sent.refusal.details?.problems ? { problems: sent.refusal.details.problems as unknown[] } : {}),
+          },
+    );
+  }
+  return batchAnswer(rows, campaignId, 'campaignId');
+}

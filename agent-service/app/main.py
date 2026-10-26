@@ -24,6 +24,7 @@ from app.analytics.client_identity import request_client_name, request_protocol_
 from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT, NEXTJS_PUBLIC_URL
 from app.logging_config import configure_logging
+from app.mcp import api_key_policy
 from app.mcp.api_keys import (
     API_KEY_CLIENT_NAME,
     is_api_key_client,
@@ -299,6 +300,27 @@ def _client_address(headers: dict[bytes, bytes], scope: Scope) -> str:
     return client[0] if client else "unknown"
 
 
+def _api_key_policy_refusal(refusal: dict) -> StarletteJSONResponse:
+    """The REST API's answer for the same refusal, in this endpoint's error shape."""
+    if refusal.get("code") == "rate_limit_daily":
+        return StarletteJSONResponse(
+            {
+                "error": "rate_limit_daily",
+                "error_description": refusal.get("message") or "Daily request limit reached for this API key.",
+            },
+            status_code=429,
+            headers={"Retry-After": str(max(1, int(refusal.get("retryAfter") or 0) + 1))},
+        )
+    return StarletteJSONResponse(
+        {
+            "error": "subscription_inactive",
+            "error_description": refusal.get("message")
+            or "The account behind this API key does not have an active subscription.",
+        },
+        status_code=403,
+    )
+
+
 def _too_many_requests(retry_after: float) -> StarletteJSONResponse:
     return StarletteJSONResponse(
         {"error": "rate_limited", "error_description": "Too many requests. Retry later."},
@@ -567,6 +589,18 @@ class MCPRoutingMiddleware:
             await response(scope, receive, send)
             return
 
+        # An API key answers to the same policy on /mcp as on the REST API:
+        # the owner's subscription, and the `api_usage` daily count and
+        # ceiling, owned by Next.js (`app/mcp/api_key_policy.py`). After the
+        # GET 405, so a client's probe of the dead SSE channel is not counted.
+        if token_data.get("authMethod") == "api_key":
+            refusal = await asyncio.to_thread(
+                api_key_policy.admit, token_data["keyId"], token_data["userId"]
+            )
+            if refusal:
+                await _api_key_policy_refusal(refusal)(scope, receive, send)
+                return
+
         # Everything past the auth check runs inside a reporting boundary.
         #
         # This covers the newest code on the hottest path — the body pre-read,
@@ -758,6 +792,11 @@ class MCPRoutingMiddleware:
             # "Claude", indistinguishable from claude.ai, and claude.ai alone
             # splits across the several names it sends.
             client_surface=surface,
+            # Set only by packages that ship Antwork pre-wired (the antwork-skills
+            # plugin); None for everyone who added the connector by hand.
+            install_source=mcp_sdk.install_source(
+                dict(scope.get("headers", [])).get(mcp_sdk.INSTALL_SOURCE_HEADER)
+            ),
             auth_method=token_data.get("authMethod") or "oauth",
         )
 

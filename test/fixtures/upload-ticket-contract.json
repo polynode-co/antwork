@@ -1,0 +1,38 @@
+{
+  "collection": "upload_tickets",
+  "ticketId": "q6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6s",
+  "doc": {
+    "uid": "u1",
+    "wid": "ws1",
+    "post_ids": [
+      "p0",
+      "p1",
+      "p2",
+      "p3",
+      "p4",
+      "p5",
+      "p6",
+      "p7",
+      "p8",
+      "p9",
+      "p10",
+      "p11",
+      "p12",
+      "p13",
+      "p14",
+      "p15",
+      "p16",
+      "p17",
+      "p18",
+      "p19"
+    ],
+    "expireAt": {
+      "__timestamp": "2026-10-22T10:10:00.000Z"
+    },
+    "used": false,
+    "createdAt": {
+      "__serverTimestamp": true
+    }
+  },
+  "now": "2026-10-22T10:00:00.000Z"
+}

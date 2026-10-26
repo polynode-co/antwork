@@ -1,0 +1,339 @@
+{
+  "_comment": "MCP set_default_workspace and resolve_workspace_id's auto-promotion, against setDefaultWorkspace (src/lib/workspaces/default-workspace.ts). `request` is the call the tool makes (null: none); `promotesFirst` means resolve_workspace_id's auto-promotion (onlyIfUnset) goes first, as the Python write did. `expected` (the tool's answer) and `userAfter` (the user document it leaves) were recorded through the old Python write on 2026-10-24, before it was deleted. `route` and `routeUserAfter` are the internal route's answer to `request` and the document it leaves, written by test/unit/internal-default-workspace.test.ts with DEFAULT_WORKSPACE_CONTRACT_WRITE=1; the jest requires routeUserAfter == userAfter, the pytest requires the tool fed `route` to answer `expected`. `<now>` stands for the write time.",
+  "store": {
+    "users": {
+      "u1": {
+        "email": "a@x.com",
+        "defaultWorkspaceId": "ws-a"
+      },
+      "u2": {
+        "email": "b@x.com"
+      }
+    },
+    "workspaces": {
+      "ws-a": {
+        "name": "Acme",
+        "ownerId": "u1",
+        "members": [
+          "u1"
+        ],
+        "isActive": true
+      },
+      "ws-b": {
+        "name": "Beta",
+        "ownerId": "u2",
+        "members": [
+          "u1",
+          "u2"
+        ],
+        "isActive": true
+      },
+      "ws-c": {
+        "name": "Gone",
+        "ownerId": "u1",
+        "members": [
+          "u1"
+        ],
+        "isActive": false,
+        "deletedAt": "2026-10-01T00:00:00Z"
+      },
+      "ws-d": {
+        "name": "Delta",
+        "ownerId": "u2",
+        "members": [
+          "u2"
+        ],
+        "isActive": true
+      },
+      "ws-e": {
+        "name": "Solo",
+        "ownerId": "u3",
+        "members": [
+          "u3"
+        ],
+        "isActive": true
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "set by id",
+      "kind": "tool",
+      "userId": "u1",
+      "args": {
+        "workspace_id": "ws-b"
+      },
+      "request": {
+        "workspaceId": "ws-b",
+        "onlyIfUnset": false
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-b",
+        "name": "Beta"
+      },
+      "userAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceId": "ws-b",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": false,
+          "changed": true,
+          "workspaceId": "ws-b",
+          "name": "Beta"
+        }
+      },
+      "routeUserAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceId": "ws-b",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      }
+    },
+    {
+      "name": "set by name",
+      "kind": "tool",
+      "userId": "u1",
+      "args": {
+        "workspace_id": "acme"
+      },
+      "request": {
+        "workspaceId": "ws-a",
+        "onlyIfUnset": false
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-a",
+        "name": "Acme"
+      },
+      "userAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceId": "ws-a",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": false,
+          "changed": true,
+          "workspaceId": "ws-a",
+          "name": "Acme"
+        }
+      },
+      "routeUserAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceId": "ws-a",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      }
+    },
+    {
+      "name": "set on an account with no default yet",
+      "kind": "tool",
+      "userId": "u2",
+      "args": {
+        "workspace_id": "ws-d"
+      },
+      "request": {
+        "workspaceId": "ws-d",
+        "onlyIfUnset": false
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-d",
+        "name": "Delta"
+      },
+      "userAfter": {
+        "email": "b@x.com",
+        "defaultWorkspaceId": "ws-d",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": false,
+          "changed": true,
+          "workspaceId": "ws-d",
+          "name": "Delta"
+        }
+      },
+      "routeUserAfter": {
+        "email": "b@x.com",
+        "defaultWorkspaceId": "ws-d",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "promotesFirst": true
+    },
+    {
+      "name": "set on an account without a user document",
+      "kind": "tool",
+      "userId": "u3",
+      "args": {
+        "workspace_id": "ws-e"
+      },
+      "request": {
+        "workspaceId": "ws-e",
+        "onlyIfUnset": false
+      },
+      "expected": {
+        "success": true,
+        "workspaceId": "ws-e",
+        "name": "Solo"
+      },
+      "userAfter": {
+        "defaultWorkspaceId": "ws-e",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": false,
+          "changed": true,
+          "workspaceId": "ws-e",
+          "name": "Solo"
+        }
+      },
+      "routeUserAfter": {
+        "defaultWorkspaceId": "ws-e",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      }
+    },
+    {
+      "name": "clear with null",
+      "kind": "tool",
+      "userId": "u1",
+      "args": {
+        "workspace_id": null
+      },
+      "request": {
+        "workspaceId": null,
+        "onlyIfUnset": false
+      },
+      "expected": {
+        "success": true,
+        "cleared": true
+      },
+      "userAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": true
+        }
+      },
+      "routeUserAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      }
+    },
+    {
+      "name": "clear with blank",
+      "kind": "tool",
+      "userId": "u1",
+      "args": {
+        "workspace_id": "   "
+      },
+      "request": {
+        "workspaceId": null,
+        "onlyIfUnset": false
+      },
+      "expected": {
+        "success": true,
+        "cleared": true
+      },
+      "userAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": true
+        }
+      },
+      "routeUserAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      }
+    },
+    {
+      "name": "a soft-deleted workspace is not found",
+      "kind": "tool",
+      "userId": "u1",
+      "args": {
+        "workspace_id": "ws-c"
+      },
+      "request": null,
+      "expected": {
+        "error": "Workspace not found or access denied."
+      },
+      "userAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceId": "ws-a"
+      }
+    },
+    {
+      "name": "auto-promotion: the first named workspace becomes the default",
+      "kind": "promote",
+      "userId": "u2",
+      "args": {
+        "workspace_id": "delta"
+      },
+      "request": {
+        "workspaceId": "ws-d",
+        "onlyIfUnset": true
+      },
+      "expected": "ws-d",
+      "userAfter": {
+        "email": "b@x.com",
+        "defaultWorkspaceId": "ws-d",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "cleared": false,
+          "changed": true,
+          "workspaceId": "ws-d",
+          "name": "Delta"
+        }
+      },
+      "routeUserAfter": {
+        "email": "b@x.com",
+        "defaultWorkspaceId": "ws-d",
+        "defaultWorkspaceSwitchedAt": "<now>",
+        "updatedAt": "<now>"
+      }
+    },
+    {
+      "name": "auto-promotion: an existing default is left alone",
+      "kind": "promote",
+      "userId": "u1",
+      "args": {
+        "workspace_id": "ws-b"
+      },
+      "request": null,
+      "expected": "ws-b",
+      "userAfter": {
+        "email": "a@x.com",
+        "defaultWorkspaceId": "ws-a"
+      }
+    }
+  ]
+}

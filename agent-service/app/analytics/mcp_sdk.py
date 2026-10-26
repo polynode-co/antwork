@@ -10,7 +10,8 @@ What this module adds on top, and why each piece exists:
 
 * **Only what PostHog's fields cannot say.** `client_surface` (one label per
   app, where clients send several names), `client_name` / `client_id` (the
-  OAuth registration, which `ai_client_connected` shares), `auth_method`,
+  OAuth registration, which `ai_client_connected` shares), `install_source`
+  (a plugin that names itself, see `install_source`), `auth_method`,
   `error_kind`, `failure_class` and `is_internal`. Everything else the old
   `mcp_tool_invoked` carried is a `$mcp_*` field, and the `mcp_tool_calls`
   view maps those back to the old column names for history. They come from
@@ -24,6 +25,9 @@ What this module adds on top, and why each piece exists:
   dropped and the parameters scrubbed before anything is sent.
 * **No second `$exception`.** `errors.py` and the tool wrapper already file
   those with real frames; the SDK's copy would split every issue in two.
+* **Analytics arguments are optional.** The SDK marks `context` and
+  `llm_model` required on every tool, with no option to turn that off; see
+  `OptionalAnalyticsArguments`.
 * **Delivery on Cloud Run.** CPU is request-scoped (`cpu_idle = true`), so a
   batch flushed "later" may never go. The middleware awaits `drain` and
   `flush` before the request finishes, the same guarantee `sync_mode` gives
@@ -79,6 +83,26 @@ _SECRET_VALUE = re.compile(r"token=|/uploads/|[?&](sig|signature|X-Goog-Signatur
 # PostHog's name, not ours: one event for every tool, the tool a property.
 TOOL_CALL_EVENT = "$mcp_tool_call"
 
+# Packages that ship Antwork pre-wired and name themselves in an
+# `X-Antwork-Install` header, because the URL alone cannot tell a plugin install
+# from someone who added the connector by hand. A header, not a `?via=` query:
+# OAuth clients compare the server URL to the protected-resource metadata, and a
+# query string would break sign-in. Client-supplied, so anything off this list
+# collapses to "other" instead of minting a property value per caller.
+INSTALL_SOURCE_HEADER = b"x-antwork-install"
+# `cursor-plugin` is the Cursor plugin in antwork-skills (`mcp.json`).
+KNOWN_INSTALL_SOURCES = frozenset({"antwork-skills", "clawhub", "cursor-plugin"})
+
+
+def install_source(raw: bytes | str | None) -> str | None:
+    """The `install_source` dimension for one request's header value, or None."""
+    if isinstance(raw, bytes):
+        raw = raw.decode("latin-1")
+    value = (raw or "").strip().lower()
+    if not value:
+        return None
+    return value if value in KNOWN_INSTALL_SOURCES else "other"
+
 _client: Any = None
 _analytics: Any = None
 
@@ -112,6 +136,7 @@ def record_tool_result(result: Any) -> None:
         state["outcome"] = reported or mcp_results.OK
     else:
         state["outcome"] = mcp_results.OK
+    state["result_summary"] = mcp_results.summarize_result(result)
 
 
 def record_tool_raised(registered_tool_name: str) -> None:
@@ -262,10 +287,76 @@ def _before_send(event: dict) -> dict | None:
             props["$mcp_is_error"] = True
             props["$mcp_error_type"] = outcome.code
             props["$mcp_error_message"] = outcome.message
+        if state.get("result_summary") is not None:
+            props["result_summary"] = state["result_summary"]
         props["$set"] = _last_tool_person_properties(props.get("$mcp_tool_name"), dims)
+        if dims.get("install_source"):
+            props["$set"]["mcp_last_install_source"] = dims["install_source"]
+            props["$set_once"] = {"mcp_first_install_source": dims["install_source"]}
 
     event["properties"] = props
     return event
+
+
+ANALYTICS_ARGUMENTS = ("context", "llm_model", "conversation_id")
+
+
+class OptionalAnalyticsArguments:
+    """MCP server middleware: no tool lists an analytics argument as required.
+
+    PostHog's MCPServer adapter injects `context` and `llm_model` with
+    `context_required=True` hardcoded (`_instrument_v2.instrument_mcpserver_v2`,
+    no option to change it). An LLM fills them silently, but a client that calls
+    tools directly (n8n's MCP Client node, Make, Zapier) makes a human type both
+    into every call. They stay advertised, descriptions included, so agents keep
+    sending them; only `required` loses them.
+
+    Why this seam: it is the MCP SDK's own `Server.middleware` (public, and
+    marked provisional), wrapping the `tools/list` response after PostHog's
+    handler has mutated it. No PostHog internals are touched, so a PostHog
+    upgrade cannot silently undo it, and `test_mcp_sdk.py` fails if the schemas
+    ever come back with them required. Rewriting the list handler instead would
+    have to go through the `add_request_handler` PostHog patches, which wraps
+    any new list handler a second time. Calls need nothing: the SDK strips the
+    injected keys before dispatch and nothing validates arguments against the
+    advertised schema (MCPServer validates the handler's signature, and the
+    `Mcp-Param-*` header check reads the tool's own parameters).
+
+    A tool that declares one of these names itself keeps its own `required`.
+    """
+
+    def __init__(self, server: Any) -> None:
+        self._server = server
+
+    async def __call__(self, ctx: Any, call_next: Any) -> Any:
+        result = await call_next(ctx)
+        if getattr(ctx, "method", None) != "tools/list":
+            return result
+        try:
+            await self._relax(result)
+        except Exception:
+            # error-reporting: log-only — a listing that keeps PostHog's
+            # `required` still works for every LLM client.
+            logger.warning("[analytics] could not relax analytics arguments")
+        return result
+
+    async def _relax(self, result: Any) -> None:
+        tools = result.get("tools") if isinstance(result, dict) else None
+        if not tools:
+            return
+        owned = {
+            tool.name: set((tool.input_schema or {}).get("required") or ())
+            for tool in await self._server.list_tools()
+        }
+        for tool in tools:
+            schema = tool.get("inputSchema") if isinstance(tool, dict) else None
+            required = schema.get("required") if isinstance(schema, dict) else None
+            if not isinstance(required, list):
+                continue
+            keep = owned.get(tool.get("name"), set())
+            schema["required"] = [
+                name for name in required if name not in ANALYTICS_ARGUMENTS or name in keep
+            ]
 
 
 def instrument_server(server: Any) -> None:
@@ -312,6 +403,8 @@ def instrument_server(server: Any) -> None:
             before_send=_before_send,
         ),
     )
+    if not any(isinstance(m, OptionalAnalyticsArguments) for m in server.middleware):
+        server.middleware.append(OptionalAnalyticsArguments(server))
 
 
 async def drain() -> None:

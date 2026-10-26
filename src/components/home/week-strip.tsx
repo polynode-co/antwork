@@ -1,14 +1,13 @@
 'use client'
 
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, Sparkles } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { AccountAvatar } from '@/components/workspace/account-avatar'
-import { ManagerSetupForm, useManagerClient } from '@/components/home/manager-setup-form'
 import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 import { cn } from '@/lib/utils'
 import type { WeekDay, WeekTip } from '@/lib/home/week'
+import { formatRate, TIME_BANDS } from '@/lib/metrics/analytics-summary'
+import { getPlatformDisplayName } from '@/lib/platform-utils'
 import type { SocialAccount } from '@/types/database'
 
 /**
@@ -16,8 +15,7 @@ import type { SocialAccount } from '@/types/database'
  *
  * Today and the six days after it. A day shows what goes out, or an empty
  * slot with "+ Draft", carrying a tip from what has worked when there is one
- * (see `buildWeek`). The always-on manager lives in the footer: it exists to
- * fill exactly these empty days, so its setup opens here, on demand.
+ * (see `buildWeek`).
  */
 export function WeekStrip({
   days,
@@ -31,9 +29,6 @@ export function WeekStrip({
   locale: string
 }) {
   const t = useTranslations('home.week')
-  const tm = useTranslations('home.manager')
-  const [setupOpen, setSetupOpen] = useState(false)
-  const managerClient = useManagerClient()
   const scheduled = days.reduce((n, d) => n + d.posts.length, 0)
   const empty = days.filter((d) => d.posts.length === 0).length
   const dayFmt = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' })
@@ -67,7 +62,7 @@ export function WeekStrip({
             <div className="flex items-center justify-between">
               <span className="font-ibm-plex text-[14px] font-bold text-ink">{dayFmt.format(day.date)}</span>
               {day.isToday && (
-                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-flame">{t('today')}</span>
+                <span className="font-sans text-[11.5px] font-semibold text-flame">{t('today')}</span>
               )}
             </div>
 
@@ -108,51 +103,38 @@ export function WeekStrip({
         ))}
       </ol>
 
-      <div className="border-t-[1.5px] border-ink bg-band">
-        <button
-          type="button"
-          onClick={() => setSetupOpen((v) => !v)}
-          aria-expanded={setupOpen}
-          className="w-full flex items-center gap-3 px-[18px] py-3 text-left"
-        >
-          <span className="w-7 h-7 shrink-0 rounded-[4px] bg-flame-tint flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-flame" aria-hidden />
-          </span>
-          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span className="font-sans text-[13px] font-semibold text-ink">{tm('title')}</span>
-            <span className="font-sans text-[12px] leading-[1.4] text-ink-soft">{tm('body', { client: (managerClient.options.length === 1 && managerClient.client.name) || tm('yourAi') })}</span>
-          </span>
-          <span className="flex items-center gap-1 font-sans text-[12px] font-semibold text-ink shrink-0">
-            {tm('setUp')}
-            <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', setupOpen && 'rotate-180')} aria-hidden />
-          </span>
-        </button>
-        {setupOpen && (
-          <div className="px-[18px] pb-4 pt-1">
-            <ManagerSetupForm />
-          </div>
-        )}
-      </div>
     </section>
   )
 }
 
 function TipSlot({ tip, base, locale }: { tip: WeekTip; base: string; locale: string }) {
   const t = useTranslations('home.week')
-  const tw = useTranslations('home.working')
-  const { pattern } = tip
+  const tFormat = useTranslations('analytics.v2.formatPlural')
   const day = (d: number) => new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(new Date(2026, 0, 4 + d))
-  const params = { lift: pattern.lift.toFixed(1), n: pattern.n, day: pattern.value !== undefined ? day(pattern.value) : '', from: '', to: '' }
+  // The same claim the "Do more of this" panel makes, in a line that fits a day.
+  let line: string
+  let href = `${base}/compose`
+  if (tip.type === 'bestDay') {
+    const band = TIME_BANDS.find((b) => b.key === tip.bandKey)
+    line = t('tipSlot', {
+      day: day(tip.weekday),
+      from: band ? String(band.startHour).padStart(2, '0') : '',
+      to: band ? String(band.endHour).padStart(2, '0') : '',
+      rate: formatRate(tip.rate),
+    })
+  } else {
+    const f = tip.finding
+    line = t('tipFormat', { format: tFormat(f.format), network: getPlatformDisplayName(f.platform), multiple: f.multiple.toFixed(1) })
+    href = `${base}/compose?postId=${encodeURIComponent(f.bestPostId)}&reuse=true`
+  }
   return (
     <div className="flex-1 min-h-[64px] flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-[4px] border border-flame bg-flame-tint text-center">
-      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-flame">
+      <span className="font-sans text-[11.5px] font-semibold text-flame">
         {t(tip.type === 'bestDay' ? 'tipBestDay' : 'tipWorks')}
       </span>
-      <span className="font-sans text-[12px] leading-[1.35] text-ink">
-        {tw(`patterns.${pattern.kind}.title`, params)}: {t('tipLift', params)}
-      </span>
+      <span className="font-sans text-[12px] leading-[1.35] text-ink">{line}</span>
       <Link
-        href={`${base}/compose` as never}
+        href={href as never}
         className="mt-0.5 px-3 py-1.5 rounded-[4px] bg-ink font-sans text-[12px] font-semibold text-white hover:opacity-90"
       >
         + {t('draft')}

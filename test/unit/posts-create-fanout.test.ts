@@ -29,12 +29,14 @@ import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post'
 import { validateTokensForScheduledDate } from '@/lib/services/token-validation-service'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
+import { isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access'
 
 const ACCOUNTS: Record<string, { platform: string; accountName: string; workspaceId: string }> = {
   'acc-li': { platform: 'linkedin', accountName: 'Iker on LinkedIn', workspaceId: 'ws-1' },
   'acc-x': { platform: 'x', accountName: '@antwork', workspaceId: 'ws-1' },
   'acc-th': { platform: 'threads', accountName: '@antwork.io', workspaceId: 'ws-1' },
   'acc-other-ws': { platform: 'x', accountName: 'Someone else', workspaceId: 'ws-2' },
+  'acc-tt': { platform: 'tiktok', accountName: '@antwork', workspaceId: 'ws-1' },
 }
 
 /** Every doc `commitPost` was asked to write, in order. */
@@ -72,6 +74,11 @@ jest.mock('@/lib/firebase-admin', () => {
 
 jest.mock('@/lib/api-auth', () => ({
   verifyAuthAndSubscription: jest.fn(async () => ({ userId: 'user-1' })),
+}))
+
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
+  isWorkspaceMember: jest.fn(async () => true),
 }))
 
 jest.mock('@/lib/posts/commit-post', () => {
@@ -140,6 +147,17 @@ beforeEach(() => {
   postSeq = 0
   tokenCheck.mockResolvedValue({ errors: [], warnings: [], results: [] })
   schedulePost.mockResolvedValue('projects/p/locations/l/queues/q/tasks/t')
+})
+
+describe('workspace membership', () => {
+  it('403s, writing nothing, when the caller is not a member of the workspace', async () => {
+    ;(isWorkspaceMember as jest.Mock).mockResolvedValueOnce(false)
+    const res = await post(base({ accountId: 'acc-li' }))
+    expect(res.status).toBe(403)
+    expect(isWorkspaceMember).toHaveBeenCalledWith('user-1', expect.any(String))
+    expect(committed).toHaveLength(0)
+    expect(schedulePost).not.toHaveBeenCalled()
+  })
 })
 
 describe('single account — the contract that already existed', () => {
@@ -451,5 +469,66 @@ describe('single-target failure shapes', () => {
     expect(committed).toHaveLength(1)
     expect(committed[0].accountId).toBeUndefined()
     expect(schedulePost).not.toHaveBeenCalled()
+  })
+})
+
+describe('the dispatch guards (dispatch-guards.ts), after the checks above', () => {
+  const VIDEO = 'https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws-1%2Fmedia%2Fclip.mp4?alt=media'
+
+  it('refuses a TikTok post with no audience chosen, alone, and keeps the LinkedIn one', async () => {
+    const res = await post(base({ accountIds: ['acc-tt', 'acc-li'], content: { text: 'Launch clip', mediaUrls: [VIDEO] } }))
+    const json = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(committed.map(c => c.accountId)).toEqual(['acc-li'])
+    expect(json.posts.find((p: { ref: string }) => p.ref === 'acc-tt')).toMatchObject({
+      status: 'rejected',
+      reason: 'tiktok_privacy_required',
+    })
+  })
+
+  it('lets it through once the audience is set', async () => {
+    const res = await post(
+      base({
+        accountIds: ['acc-tt'],
+        content: { text: 'Launch clip', mediaUrls: [VIDEO] },
+        platformMetadata: { 'acc-tt': { privacyLevel: 'PUBLIC_TO_EVERYONE' } },
+      }),
+    )
+    expect(res.status).toBe(200)
+    expect(committed.map(c => c.accountId)).toEqual(['acc-tt'])
+  })
+
+  it('counts hashtags the publisher folds in against the limit', async () => {
+    // 270 characters pass X's own check; the tags make it 280+ once folded.
+    const res = await post(
+      base({ accountIds: ['acc-x', 'acc-li'], content: { text: 'x'.repeat(270), hashtags: ['launch', 'shipping'] } }),
+    )
+    const json = await res.json()
+    expect(committed.map(c => c.accountId)).toEqual(['acc-li'])
+    expect(json.posts.find((p: { ref: string }) => p.ref === 'acc-x')).toMatchObject({
+      status: 'rejected',
+      reason: 'text_too_long',
+    })
+  })
+
+  it('does not run for drafts', async () => {
+    const res = await post(
+      base({ accountIds: ['acc-tt'], content: { text: 'Launch clip', mediaUrls: [VIDEO] }, status: 'draft', isDraft: true }),
+    )
+    expect(res.status).toBe(200)
+  })
+})
+
+describe('a member posting in a workspace someone else owns', () => {
+  it('bills the workspace owner and records the member as the author', async () => {
+    // Members are free: the post carries the owner's quota, and `createdBy`
+    // says who wrote it.
+    ;(workspaceBillingOwner as jest.Mock).mockResolvedValueOnce('owner-1')
+    const res = await post(base({ accountId: 'acc-li' }))
+
+    expect(res.status).toBe(200)
+    expect(commitPost).toHaveBeenCalledWith(expect.objectContaining({ ownerId: 'owner-1' }))
+    expect(committed[0]).toMatchObject({ ownerId: 'owner-1', createdBy: 'user-1', updatedBy: 'user-1' })
   })
 })

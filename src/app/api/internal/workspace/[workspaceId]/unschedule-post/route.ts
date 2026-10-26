@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp, FieldValue } from 'firebase-admin/firestore';
-import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
+import { unschedulePostById } from '@/lib/posts/unschedule-post';
 
 const adminDb = getAdminDb();
 
@@ -40,8 +39,7 @@ export async function POST(
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
 
-    const postRef = adminDb.collection('posts').doc(postId);
-    const postDoc = await postRef.get();
+    const postDoc = await adminDb.collection('posts').doc(postId).get();
     if (!postDoc.exists) {
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
@@ -70,19 +68,7 @@ export async function POST(
       return NextResponse.json({ success: true, postId, alreadyDraft: true });
     }
 
-    const cloudTaskName = postData.cloudTaskName as string | undefined;
-    if (cloudTaskName) {
-      await CloudTasksService.cancelScheduledPost(cloudTaskName);
-    }
-
-    const updateData: Record<string, unknown> = {
-      status: 'draft',
-      updatedAt: Timestamp.now(),
-    };
-    if (cloudTaskName) {
-      updateData.cloudTaskName = FieldValue.delete();
-    }
-    await postRef.update(updateData);
+    await unschedulePostById(postId, postData);
 
     return NextResponse.json({ success: true, postId });
   } catch (error) {

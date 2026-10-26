@@ -22,7 +22,12 @@ describe('isPinterestLink', () => {
   })
 
   it('matches the MCP option cap', () => {
-    expect(read('agent-service/app/mcp/platform_options.py')).toContain(`PINTEREST_LINK_MAX = ${PINTEREST_LINK_MAX}`)
+    // `postSettings` in platform-rules.json is the table both the agent
+    // (`platform_options.py`) and the drafts route (`draft-input.ts`) read.
+    const settings = JSON.parse(read('src/lib/platforms/common/platform-rules.json')).postSettings
+    expect(settings.pinterestLinkMaxLength).toBe(PINTEREST_LINK_MAX)
+    const link = settings.fields.pinterest.find((f: { key: string }) => f.key === 'link')
+    expect(link.maxLength).toBe(PINTEREST_LINK_MAX)
   })
 })
 

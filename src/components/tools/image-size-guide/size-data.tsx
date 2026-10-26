@@ -26,6 +26,16 @@ const durationMinutes = (platform: string) => {
   return seconds ? String(seconds / 60) : '';
 };
 
+/** The file formats the publisher uploads, `.jpg` / `.jpeg` → "JPEG". */
+const formats = (platform: string, type: 'image' | 'video') => {
+  const extensions = getPlatformSpecs(platform)?.mediaTypes[type]?.extensions ?? [];
+  const names = extensions.map((ext) => {
+    const bare = ext.replace(/^\./, '').toUpperCase();
+    return bare === 'JPG' ? 'JPEG' : bare;
+  });
+  return [...new Set(names)].join(', ');
+};
+
 /** The Shorts row is about the Shorts boundary, not YouTube's upload ceiling.
  *  Reading `maxDurationSeconds` here said "Máx 3 minutes" only for as long as
  *  the two happened to be the same number. */
@@ -74,7 +84,6 @@ export const platformSizesData: Record<Platform, ImageSize[]> = {
     { nameKey: 'feedPostPortrait', width: 1080, height: 1350, aspectRatio: '4:5' },
     { nameKey: 'stories', width: 1080, height: 1920, aspectRatio: '9:16' },
     { nameKey: 'reels', width: 1080, height: 1920, aspectRatio: '9:16' },
-    { nameKey: 'igtvCover', width: 420, height: 654, aspectRatio: '1:1.55' },
     { nameKey: 'carousel', width: 1080, height: 1080, aspectRatio: '1:1' },
   ],
   linkedin: [
@@ -173,7 +182,34 @@ export const HEADLINE_SIZE: Record<Platform, string> = {
   pinterest: 'standardPin',
 };
 
+/**
+ * The leaves that open with a side-by-side of the formats people confuse.
+ * "instagram post size" is asked as one question with four answers (feed post,
+ * carousel, Story, Reel), so its leaf lays them out in one table before the
+ * cards. Each row is a `nameKey` above; the "use it for" line is copy, under
+ * `leaves.<platform>.compare.use.<nameKey>`.
+ */
+export const COMPARE_ROWS: Partial<Record<Platform, string[]>> = {
+  instagram: ['feedPostPortrait', 'feedPostSquare', 'feedPostLandscape', 'carousel', 'stories', 'reels'],
+};
+
 export const formatDims = (size: ImageSize) => `${size.width} × ${size.height}`;
+
+export function sizeByKey(platform: Platform, nameKey: string): ImageSize | undefined {
+  return platformSizesData[platform].find((s) => s.nameKey === nameKey);
+}
+
+/**
+ * The hub's own placeholders: each platform's headline size, as
+ * `{instagram}` "1080 × 1350", `{x}` "1500 × 500", and the two Instagram
+ * shapes its hero contrasts. The hub copy used to type these.
+ */
+export function hubParams(): Record<string, string> {
+  const params: Record<string, string> = {};
+  for (const platform of GUIDE_PLATFORMS) params[platform] = formatDims(headlineSize(platform));
+  params.instagramStory = formatDims(sizeByKey('instagram', 'stories')!);
+  return params;
+}
 
 export function headlineSize(platform: Platform): ImageSize {
   const key = HEADLINE_SIZE[platform];
@@ -194,10 +230,18 @@ export function headlineSize(platform: Platform): ImageSize {
  * placeholder in the leaf copy to a key this returns.
  */
 export function sizeParams(platform: Platform): Record<string, string | number> {
+  const specs = getPlatformSpecs(platform)?.mediaTypes;
   const params: Record<string, string | number> = {
     count: platformSizesData[platform].length,
     maxImage: mediaNote(platform, 'image'),
     maxVideo: mediaNote(platform, 'video'),
+    // What the publisher accepts, from the rules file: how many items one post
+    // carries, the image formats and ratios it uploads, the video ceiling.
+    maxItems: String(specs?.image?.maxItemsPerPost ?? ''),
+    imageFormats: formats(platform, 'image'),
+    videoFormats: formats(platform, 'video'),
+    imageRatios: (specs?.image?.aspectRatios ?? []).join(', '),
+    maxVideoMinutes: durationMinutes(platform),
   };
   for (const size of platformSizesData[platform]) {
     params[size.nameKey] = formatDims(size);

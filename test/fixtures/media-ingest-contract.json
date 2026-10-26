@@ -1,0 +1,339 @@
+{
+  "workspaceId": "ws1",
+  "actorId": "u1",
+  "cases": [
+    {
+      "name": "png_from_a_cdn",
+      "url": "https://cdn.example.com/images/launch.png?w=1200",
+      "remote": {
+        "bytes": "iVBORw0KGgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "mediaId": "m1",
+          "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fupload-1790000000000-a1b2c3d4.png?alt=media&token=tok-0000",
+          "type": "image",
+          "mimeType": "image/png",
+          "size": 208,
+          "durationSeconds": null
+        },
+        "record": {
+          "workspaceId": "ws1",
+          "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fupload-1790000000000-a1b2c3d4.png?alt=media&token=tok-0000",
+          "name": "launch.png",
+          "type": "image",
+          "size": 208,
+          "uploadedBy": "u1",
+          "usedInPosts": 0,
+          "tags": [],
+          "uploadedAt": "date"
+        }
+      }
+    },
+    {
+      "name": "video_without_an_extension",
+      "url": "https://cdn.example.com/clip",
+      "remote": {
+        "bytes": "AAAAGGZ0eXBpc29tAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "mediaId": "m1",
+          "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fupload-1790000000000-a1b2c3d4.mp4?alt=media&token=tok-0000",
+          "type": "video",
+          "mimeType": "video/mp4",
+          "size": 312,
+          "durationSeconds": null
+        },
+        "record": {
+          "workspaceId": "ws1",
+          "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fupload-1790000000000-a1b2c3d4.mp4?alt=media&token=tok-0000",
+          "name": "clip",
+          "type": "video",
+          "size": 312,
+          "uploadedBy": "u1",
+          "usedInPosts": 0,
+          "tags": [],
+          "uploadedAt": "date"
+        }
+      }
+    },
+    {
+      "name": "pdf",
+      "url": "https://example.com/deck.pdf",
+      "remote": {
+        "bytes": "JVBERi0xLjcKeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg="
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "mediaId": "m1",
+          "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fupload-1790000000000-a1b2c3d4.pdf?alt=media&token=tok-0000",
+          "type": "document",
+          "mimeType": "application/pdf",
+          "size": 209,
+          "durationSeconds": null
+        },
+        "record": {
+          "workspaceId": "ws1",
+          "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fupload-1790000000000-a1b2c3d4.pdf?alt=media&token=tok-0000",
+          "name": "deck.pdf",
+          "type": "document",
+          "size": 209,
+          "uploadedBy": "u1",
+          "usedInPosts": 0,
+          "tags": [],
+          "uploadedAt": "date"
+        }
+      }
+    },
+    {
+      "name": "video_named_like_one_but_an_image",
+      "url": "https://example.com/still.mp4",
+      "remote": {
+        "bytes": "iVBORw0KGgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "mediaId": "m1",
+          "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fupload-1790000000000-a1b2c3d4.png?alt=media&token=tok-0000",
+          "type": "video",
+          "mimeType": "image/png",
+          "size": 208,
+          "durationSeconds": null
+        },
+        "record": {
+          "workspaceId": "ws1",
+          "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fupload-1790000000000-a1b2c3d4.png?alt=media&token=tok-0000",
+          "name": "still.mp4",
+          "type": "video",
+          "size": 208,
+          "uploadedBy": "u1",
+          "usedInPosts": 0,
+          "tags": [],
+          "uploadedAt": "date"
+        }
+      }
+    },
+    {
+      "name": "a_chat_page",
+      "url": "https://chatgpt.com/share/abc",
+      "remote": {
+        "bytes": "PCFET0NUWVBFIGh0bWw+PGh0bWw+PGJvZHk+Y2hhdDwvYm9keT48L2h0bWw+ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA=="
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "not_a_file"
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "an_svg",
+      "url": "https://example.com/logo.svg",
+      "remote": {
+        "bytes": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "unsupported_type"
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "a_truncated_image",
+      "url": "https://example.com/a.png",
+      "remote": {
+        "bytes": "iVBORw0KGgoAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "empty_file",
+            "size": 28
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "an_image_over_the_image_cap",
+      "url": "https://example.com/huge.png",
+      "remote": {
+        "bytes": "iVBORw0KGgo=",
+        "repeat": 10485760
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "too_large",
+            "size": 10485768,
+            "maxSize": 10485760
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "not_found",
+      "url": "https://example.com/gone.png",
+      "remote": {
+        "status": 404
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "remote_http_error",
+            "status": 404
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "forbidden",
+      "url": "https://example.com/private.png",
+      "remote": {
+        "status": 403
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "remote_http_error",
+            "status": 403
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "server_error",
+      "url": "https://example.com/a.png",
+      "remote": {
+        "status": 502
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "remote_http_error",
+            "status": 502
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "empty",
+      "url": "https://example.com/empty.png",
+      "remote": {
+        "bytes": ""
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "empty_file",
+            "size": 0
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "metadata_server",
+      "url": "http://169.254.169.254/computeMetadata/v1/",
+      "remote": {
+        "throw": "blocked"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "blocked_url"
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "a_host_that_does_not_resolve",
+      "url": "https://nope.invalid/a.png",
+      "remote": {
+        "throw": "nxdomain"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "blocked_url"
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "over_the_url_cap",
+      "url": "https://example.com/long.mp4",
+      "remote": {
+        "throw": "too_large"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "too_large",
+            "maxSize": 104857600
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "slow_host",
+      "url": "https://slow.example.com/a.png",
+      "remote": {
+        "throw": "timeout"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "fetch_timeout"
+          }
+        },
+        "record": null
+      }
+    },
+    {
+      "name": "connection_reset",
+      "url": "https://example.com/a.png",
+      "remote": {
+        "throw": "reset"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "failure": {
+            "code": "fetch_failed"
+          }
+        },
+        "record": null
+      }
+    }
+  ]
+}

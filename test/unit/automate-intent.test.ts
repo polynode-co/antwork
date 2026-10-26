@@ -16,7 +16,8 @@ describe('automateConnectIntent', () => {
   })
 
   it('only ever names a platform on the connect allowlist', () => {
-    expect(automateConnectIntent('/automate/claude/bluesky')).toBeNull()
+    expect(automateConnectIntent('/automate/claude/mastodon')).toBe('mastodon')
+    expect(automateConnectIntent('/automate/claude/reddit')).toBeNull()
     expect(automateConnectIntent('/automate/claude/..')).toBeNull()
     expect(automateConnectIntent('/automate/claude/instagram/extra')).toBeNull()
     expect(automateConnectIntent('/automate/claude/https:%2F%2Fevil.com')).toBeNull()
@@ -33,6 +34,6 @@ describe('loginHrefFor', () => {
 
   it('is the plain /login everywhere else', () => {
     expect(loginHrefFor('/pricing')).toBe('/login')
-    expect(loginHrefFor('/automate/claude/bluesky')).toBe('/login')
+    expect(loginHrefFor('/automate/claude/reddit')).toBe('/login')
   })
 })

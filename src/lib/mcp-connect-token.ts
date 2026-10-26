@@ -78,3 +78,49 @@ export function verifyMcpConnectToken(
 
   return { uid: c.uid, wid: c.wid, intent, exp: c.exp };
 }
+
+/**
+ * How long a connect link works: Python `SOCIAL_CONNECT_TTL`. The link sits in
+ * a chat or an email while the user reads, switches tabs, or goes to make
+ * their Instagram a Professional account first.
+ */
+export const SOCIAL_CONNECT_TTL_SECONDS = 900;
+
+function b64url(buffer: Buffer): string {
+  return buffer.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * `json.dumps(payload, separators=(",", ":"))`, byte for byte: Python escapes
+ * every character above U+007F as `\uXXXX` (lowercase hex, surrogate pairs
+ * for astral ones), which `JSON.stringify` does not.
+ */
+function pythonCompactJson(value: Record<string, unknown>): string {
+  return JSON.stringify(value).replace(/[\u0080-\uffff]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
+
+/**
+ * Sign a `social-connect` claim: the TypeScript twin of Python
+ * `mint_connect_token` (`agent-service/app/mcp/connect_token.py`), producing
+ * the identical token for the same inputs and clock, so either side's links
+ * pass `verifyMcpConnectToken`. `connect-token-fixture.test.ts` and
+ * `tests/mcp/test_connect_token_fixture.py` hold both to one fixture.
+ *
+ * Throws when `MCP_CONNECT_SECRET` is unset, as the Python one does: a link
+ * that cannot verify is worse than an error.
+ */
+export function mintConnectToken(
+  userId: string,
+  workspaceId: string,
+  options: { ttlSeconds?: number; nowMs?: number; secret?: string } = {},
+): string {
+  const secret = options.secret ?? process.env.MCP_CONNECT_SECRET;
+  if (!secret) throw new Error('MCP_CONNECT_SECRET is not configured; cannot mint MCP-flow tokens.');
+  const exp = Math.floor((options.nowMs ?? Date.now()) / 1000) + (options.ttlSeconds ?? SOCIAL_CONNECT_TTL_SECONDS);
+  // Key order is the token's: uid, wid, intent, exp.
+  const payloadB64 = b64url(
+    Buffer.from(pythonCompactJson({ uid: userId, wid: workspaceId, intent: 'social-connect', exp }), 'utf-8'),
+  );
+  const sig = crypto.createHmac('sha256', secret).update(payloadB64).digest();
+  return `${payloadB64}.${b64url(sig)}`;
+}

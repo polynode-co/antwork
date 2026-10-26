@@ -5,7 +5,6 @@ import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Bot, Check, Copy, Share2, Sparkles, type LucideIcon } from 'lucide-react'
 
-import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
@@ -30,7 +29,7 @@ import { cn } from '@/lib/utils'
 export type FirstRunSurface = 'posts' | 'calendar' | 'analytics' | 'media' | 'compose'
 
 /** What is still missing, in the order a new user has to do it. */
-export type FirstRunStep = 'ai' | 'accounts' | 'prompt' | 'write'
+export type FirstRunStep = 'ai' | 'accounts' | 'prompt'
 
 /**
  * The next step, or null when there is nothing to say (or nothing known yet).
@@ -40,33 +39,28 @@ export type FirstRunStep = 'ai' | 'accounts' | 'prompt' | 'write'
  * something false.
  */
 export function useFirstRunStep(): FirstRunStep | null {
-  const { userProfile } = useAuth()
   const { currentWorkspace, scheduledPosts, loading, postsLoading } = useWorkspace()
   const { socialAccounts, loading: accountsLoading } = useSocialAccounts()
 
   const postsKnown = Boolean(currentWorkspace) && !loading && !postsLoading
   const hasPosts = scheduledPosts.length > 0
-  const aiOptedOut = Boolean(userProfile?.aiOptOutAt)
 
   // Only listen while the guide could still show. The poller is shared and
   // refcounted, so this costs nothing on Connections, which already runs it,
   // and nothing at all once the workspace has a post.
-  const clients = useConnectedClientsPolling('authenticated', postsKnown && !hasPosts && !aiOptedOut)
+  const clients = useConnectedClientsPolling('authenticated', postsKnown && !hasPosts)
 
   if (!postsKnown || hasPosts || accountsLoading) return null
-  if (!aiOptedOut) {
-    if (clients === null) return null
-    if (clients.length === 0) return 'ai'
-  }
+  if (clients === null) return null
+  if (clients.length === 0) return 'ai'
   if (socialAccounts.length === 0) return 'accounts'
-  return aiOptedOut ? 'write' : 'prompt'
+  return 'prompt'
 }
 
 const STEP_ICON: Record<FirstRunStep, LucideIcon> = {
   ai: Bot,
   accounts: Share2,
   prompt: Sparkles,
-  write: Sparkles,
 }
 
 /**
@@ -121,7 +115,7 @@ function StarterPrompt({ className }: { className?: string }) {
   )
 }
 
-function useStepAction(step: FirstRunStep, surface: FirstRunSurface) {
+function useStepAction(step: FirstRunStep) {
   const t = useTranslations('firstRun')
   const router = useRouter()
   const params = useParams()
@@ -136,10 +130,7 @@ function useStepAction(step: FirstRunStep, surface: FirstRunSurface) {
       go: () => router.push(`/workspace/${workspaceId}/connections#add-account`),
     }
   }
-  // Writing by hand happens on Compose; pointing Compose at itself is a dead click.
-  if (step === 'write' && surface !== 'compose') {
-    return { label: t('actions.write'), go: () => router.push(`/workspace/${workspaceId}/compose`) }
-  }
+  // 'prompt' acts through its own copy button, not a link.
   return null
 }
 
@@ -154,7 +145,7 @@ export function FirstRunEmptyState({
   step: FirstRunStep
 }) {
   const t = useTranslations('firstRun')
-  const action = useStepAction(step, surface)
+  const action = useStepAction(step)
 
   return (
     <AppEmptyState
@@ -187,11 +178,9 @@ export function FirstRunEmptyState({
 export function FirstRunBanner({ surface, className }: { surface: FirstRunSurface; className?: string }) {
   const step = useFirstRunStep()
   const t = useTranslations('firstRun')
-  const action = useStepAction(step ?? 'prompt', surface)
+  const action = useStepAction(step ?? 'prompt')
 
   if (step === null) return null
-  // On Compose, someone who writes by hand is already where they should be.
-  if (surface === 'compose' && step === 'write') return null
   // Compose has its own "No accounts connected" block next to the editor with
   // the same button; the strip above it made two of them on one screen.
   if (surface === 'compose' && step === 'accounts') return null

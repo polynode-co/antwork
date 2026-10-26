@@ -288,11 +288,34 @@ describe('users', () => {
 });
 
 describe('workspaces', () => {
-  it('lets a member read and write', async () => {
+  it('lets a member read', async () => {
     await assertSucceeds(getDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`)));
-    await assertSucceeds(
-      updateDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`), { name: 'Renamed' })
-    );
+  });
+
+  // Every edit goes through PATCH /api/workspace/[id] (`editWorkspace`), the
+  // function MCP and the REST API use, so the browser writes nothing here.
+  it('denies a member writing the identity or settings from the client', async () => {
+    for (const patch of [
+      { name: 'Renamed' },
+      { website: 'https://example.com' },
+      { logoUrl: '' },
+      { 'settings.defaultPostingSchedule.timezone': 'Europe/Madrid' },
+      { 'settings.defaultPostingSchedule.preferredTimes': ['09:00'] },
+      { 'settings.tagOutboundLinks': true },
+      { settings: { tagOutboundLinks: true } },
+    ]) {
+      await assertFails(updateDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`), patch));
+      await assertFails(updateDoc(doc(asUser(env, OWNER), `workspaces/${WS}`), patch));
+    }
+  });
+
+  it('denies a member rewriting ownership or membership', async () => {
+    await assertFails(updateDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`), { ownerId: MEMBER }));
+    await assertFails(updateDoc(doc(asUser(env, MEMBER), `workspaces/${WS}`), { members: [MEMBER] }));
+  });
+
+  it('denies deleting a workspace from the client, even the owner', async () => {
+    await assertFails(deleteDoc(doc(asUser(env, OWNER), `workspaces/${WS}`)));
   });
 
   it('denies a non-member reading or writing', async () => {
@@ -347,8 +370,12 @@ describe('posts', () => {
     await assertFails(getDoc(doc(asUser(env, OUTSIDER), 'posts/post_1')));
   });
 
-  it('lets the author update their post', async () => {
-    await assertSucceeds(
+  // Every post write goes through the server (`createPosts`, `updatePost`,
+  // `attachMedia`, `deletePostWithCascade`), whose Admin SDK these rules do
+  // not govern. The composer's draft saves moved to /api/posts/draft; nothing
+  // in the browser writes a post any more, so the rules deny it outright.
+  it('denies the author updating their own draft', async () => {
+    await assertFails(
       updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
         content: { text: 'edited' },
       })
@@ -363,8 +390,8 @@ describe('posts', () => {
     );
   });
 
-  it('lets a workspace member create a post they own', async () => {
-    await assertSucceeds(
+  it('denies a workspace member creating a draft they own', async () => {
+    await assertFails(
       setDoc(doc(asUser(env, MEMBER), 'posts/post_new'), {
         ownerId: MEMBER,
         workspaceId: WS,
@@ -375,17 +402,12 @@ describe('posts', () => {
   });
 
   // Committing a post consumes plan quota, which is enforced server-side in
-  // commitPost. If the browser could write these statuses, the quota would hold
-  // on every path except the one anyone can reach from the console.
-  it('denies the author flipping their own post to scheduled', async () => {
+  // commitPost. These were the field guards before client writes were denied
+  // altogether; they stay as the cases that matter most.
+  it('denies the author flipping their own post to scheduled or published', async () => {
     await assertFails(
-      updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
-        status: 'scheduled',
-      })
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), { status: 'scheduled' })
     );
-  });
-
-  it('denies the author flipping their own post to published', async () => {
     await assertFails(
       updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
         status: 'published',
@@ -394,11 +416,9 @@ describe('posts', () => {
     );
   });
 
-  it('lets the author move a post back to draft', async () => {
-    await assertSucceeds(
-      updateDoc(doc(asUser(env, OWNER), 'posts/post_scheduled'), {
-        status: 'draft',
-      })
+  it('denies the author moving a scheduled post back to draft (its task would stay queued)', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_scheduled'), { status: 'draft' })
     );
   });
 
@@ -406,14 +426,6 @@ describe('posts', () => {
     await assertFails(
       updateDoc(doc(asUser(env, OWNER), 'posts/post_scheduled'), {
         cloudTaskName: 'projects/p/locations/l/queues/q/tasks/forged',
-      })
-    );
-  });
-
-  it('denies the author reassigning a post to someone else', async () => {
-    await assertFails(
-      updateDoc(doc(asUser(env, OWNER), 'posts/post_1'), {
-        ownerId: MEMBER,
       })
     );
   });
@@ -429,16 +441,6 @@ describe('posts', () => {
     );
   });
 
-  it('denies creating a post with no status at all', async () => {
-    await assertFails(
-      setDoc(doc(asUser(env, MEMBER), 'posts/post_statusless'), {
-        ownerId: MEMBER,
-        workspaceId: WS,
-        content: { text: 'no status' },
-      })
-    );
-  });
-
   it('denies creating a post in a workspace the caller is not in', async () => {
     await assertFails(
       setDoc(doc(asUser(env, OUTSIDER), 'posts/post_bad'), {
@@ -450,32 +452,12 @@ describe('posts', () => {
     );
   });
 
-  it('denies creating a post attributed to another owner', async () => {
-    await assertFails(
-      setDoc(doc(asUser(env, MEMBER), 'posts/post_bad2'), {
-        ownerId: OWNER,
-        workspaceId: WS,
-        content: { text: 'spoofed' },
-      })
-    );
-  });
-
-  it('lets the author delete their post', async () => {
-    await assertSucceeds(deleteDoc(doc(asUser(env, OWNER), 'posts/post_1')));
-  });
-
-  it('lets a workspace member delete a post they did not author', async () => {
-    await assertSucceeds(deleteDoc(doc(asUser(env, MEMBER), 'posts/post_1')));
-  });
-
-  // Guards the campaigns cleanup. `campaignId` is a plain grouping field with
-  // no document behind it; a post carrying one must delete exactly like any
-  // other. This is the case that would break if a lookup against a
-  // non-existent `campaigns` collection were reintroduced.
-  it('deletes a post carrying a campaignId exactly like a plain post', async () => {
-    await assertSucceeds(
-      deleteDoc(doc(asUser(env, MEMBER), 'posts/post_campaign'))
-    );
+  // A scheduled post owns a Cloud Task only /api/posts/delete cancels.
+  it('denies deleting a post from the client, author or member, campaign or not', async () => {
+    await assertFails(deleteDoc(doc(asUser(env, OWNER), 'posts/post_1')));
+    await assertFails(deleteDoc(doc(asUser(env, MEMBER), 'posts/post_1')));
+    await assertFails(deleteDoc(doc(asUser(env, MEMBER), 'posts/post_campaign')));
+    await assertFails(deleteDoc(doc(asUser(env, OWNER), 'posts/post_scheduled')));
   });
 
   it('denies a non-member deleting a post, with or without a campaignId', async () => {
@@ -484,11 +466,37 @@ describe('posts', () => {
       deleteDoc(doc(asUser(env, OUTSIDER), 'posts/post_campaign'))
     );
   });
+
+  // A post the composer still holds can vanish under it: the composer's own
+  // send deletes the draft it replaced, and MCP or another tab can delete it
+  // too. Every rule here reads `resource.data`, which errors on a missing
+  // document, so the composer's next write surfaced as "Missing or
+  // insufficient permissions". Reading a
+  // missing post is allowed so the client can see it is gone and stop; it
+  // reveals nothing, as there is no document to read.
+  it('lets a signed-in user see that a post no longer exists', async () => {
+    const snap = await assertSucceeds(getDoc(doc(asUser(env, MEMBER), 'posts/post_gone')));
+    expect(snap.exists()).toBe(false);
+  });
+
+  it('still denies an anonymous read of a missing post', async () => {
+    await assertFails(getDoc(doc(asAnon(env), 'posts/post_gone')));
+  });
+
+  it('still denies writing to a missing post', async () => {
+    await assertFails(
+      updateDoc(doc(asUser(env, OWNER), 'posts/post_gone'), { text: 'x' })
+    );
+    await assertFails(deleteDoc(doc(asUser(env, OWNER), 'posts/post_gone')));
+  });
 });
 
 describe('social_accounts', () => {
-  it('lets the owner read their account', async () => {
-    await assertSucceeds(
+  // The documents hold OAuth tokens and rules cannot hide fields, so nobody
+  // reads them from a browser, the owner included. The app reads through
+  // /api/workspace/[id]/social-accounts and /api/socials/owned, without them.
+  it('denies the owner reading their account', async () => {
+    await assertFails(
       getDoc(doc(asUser(env, OWNER), 'social_accounts/acct_1'))
     );
   });
@@ -507,9 +515,8 @@ describe('social_accounts', () => {
     );
   });
 
-  // Deliberate and worth stating: access is by ownerId, NOT workspace
-  // membership. A colleague in the same workspace cannot read another member's
-  // OAuth tokens.
+  // A member sees the workspace's accounts through the server, never the
+  // documents, so they never hold the owner's tokens.
   it('denies a workspace member reading an account they do not own', async () => {
     await assertFails(
       getDoc(doc(asUser(env, MEMBER), 'social_accounts/acct_1'))
@@ -602,6 +609,9 @@ describe('default deny', () => {
     // Media-upload tickets (agent-service `app/uploads/tickets.py`).
     'upload_tickets',
     'dataDeletionRequests',
+    // Daily follower counts per account (src/lib/metrics/follower-snapshots.ts);
+    // read through the analytics route, never by the client.
+    'account_metric_snapshots',
   ];
 
   it.each(serverOnly)('denies client access to %s', async (collection) => {

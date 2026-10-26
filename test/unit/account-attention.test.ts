@@ -201,25 +201,21 @@ describe('every publish gate asks the same question', () => {
   })
 
   it('both MCP gates ask it too', () => {
+    // The dispatch check and the platform-posts read, which the agent's routes
+    // run since 2026-10-24; the agent keeps no copy of the rule.
+    expect(read('src/lib/posts/account-guard.ts')).toContain('tokenCanPublish(')
+    expect(read('src/lib/platforms/common/workspace-platform-posts.ts')).toContain('tokenCanPublish(')
     const server = read('agent-service/app/mcp/server.py')
-    expect(server).toContain('def _token_can_publish')
-    // Pre-flight health, and the voice-context filter that silently dropped an
-    // expiring account out of the posts a draft is supposed to sound like.
-    expect((server.match(/_token_can_publish\(/g) ?? []).length).toBeGreaterThanOrEqual(3)
+    expect(server).not.toContain('_CANNOT_PUBLISH')
     expect(server).not.toContain('tokenHealthStatus") in ("healthy", None)')
   })
 
-  it('Python and TypeScript block the same states', () => {
+  it('does not list expiring_soon as blocking', () => {
     const ts = read('src/lib/socials/account-attention.ts')
-    const py = read('agent-service/app/mcp/server.py')
     for (const state of ['expired', 'needs_reconnection']) {
       expect([state, ts.includes(`'${state}'`)]).toEqual([state, true])
-      expect([state, py.includes(`"${state}"`)]).toEqual([state, true])
     }
-    // And neither may list expiring_soon as blocking.
     expect(ts.slice(ts.indexOf('CANNOT_PUBLISH = new Set'), ts.indexOf('CANNOT_PUBLISH = new Set') + 90))
-      .not.toContain('expiring_soon')
-    expect(py.slice(py.indexOf('_CANNOT_PUBLISH = {'), py.indexOf('_CANNOT_PUBLISH = {') + 60))
       .not.toContain('expiring_soon')
   })
 })

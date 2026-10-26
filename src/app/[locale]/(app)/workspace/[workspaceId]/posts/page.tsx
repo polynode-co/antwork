@@ -4,7 +4,7 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronDown, FileText, RefreshCw, Search, SlidersHorizontal, SquarePen } from 'lucide-react'
+import { ChevronDown, FileText, RefreshCw, Search, SlidersHorizontal, SquarePen, Bot } from 'lucide-react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -14,7 +14,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
-import { PageShell } from '@/components/ui/app-page'
+import { PageHeader, PageShell, segmentInGroup } from '@/components/ui/app-page'
 import { RaisedButton } from '@/components/ui/raised-button'
 import {
   Select,
@@ -33,12 +33,17 @@ import {
   getPostOverallStatus,
   getPostPlatformAccounts,
   getPlatformDisplayName,
+  madeByOf,
+  type MadeBy,
 } from '@/components/posts/shared/table-utils'
+import { META_TEXT } from '@/components/ui/text-styles'
 
 type StatusTab = 'all' | 'draft' | 'scheduled' | 'published' | 'failed'
 
 const TABS: StatusTab[] = ['all', 'draft', 'scheduled', 'published', 'failed']
 const ALL_ACCOUNTS = 'all'
+const ANY_AUTHOR = 'any'
+type MadeByFilter = MadeBy | typeof ANY_AUTHOR
 
 export default function PostsPage() {
   const params = useParams()
@@ -55,6 +60,7 @@ export default function PostsPage() {
 
   const [statusTab, setStatusTab] = React.useState<StatusTab>('all')
   const [accountId, setAccountId] = React.useState<string>(ALL_ACCOUNTS)
+  const [madeBy, setMadeBy] = React.useState<MadeByFilter>(ANY_AUTHOR)
   const [query, setQuery] = React.useState('')
   const [page, setPage] = React.useState(1)
   const [rowsPerPage, setRowsPerPage] = React.useState(25)
@@ -78,6 +84,7 @@ export default function PostsPage() {
     mountedWorkspace.current = workspaceId
     setStatusTab('all')
     setAccountId(ALL_ACCOUNTS)
+    setMadeBy(ANY_AUTHOR)
     setQuery('')
   }, [workspaceId])
 
@@ -114,6 +121,13 @@ export default function PostsPage() {
     [scheduledPosts, workspaceId, socialAccounts]
   )
 
+  // Only the surfaces this workspace's posts actually came from, so the filter
+  // never offers an option that empties the list.
+  const authors = React.useMemo(() => {
+    const seen = new Set(rows.map((r) => madeByOf(r.post)).filter((m): m is MadeBy => !!m))
+    return (['agent', 'web', 'api'] as const).filter((m) => seen.has(m))
+  }, [rows])
+
   const counts = React.useMemo(
     () => ({
       all: rows.length,
@@ -133,6 +147,7 @@ export default function PostsPage() {
         if (row.platformStatus !== want) return false
       }
       if (accountId !== ALL_ACCOUNTS && row.post.accountId !== accountId) return false
+      if (madeBy !== ANY_AUTHOR && madeByOf(row.post) !== madeBy) return false
       if (needle) {
         const account = row.platformAccounts[0]?.account
         const haystack = [
@@ -147,7 +162,7 @@ export default function PostsPage() {
       }
       return true
     })
-  }, [rows, statusTab, accountId, query])
+  }, [rows, statusTab, accountId, madeBy, query])
 
   // Clustered before pagination: a fan-out is ONE entry on the page, so a page
   // boundary cannot cut a campaign in half and show it as two partial ones.
@@ -174,7 +189,7 @@ export default function PostsPage() {
 
   React.useEffect(() => {
     setPage(1)
-  }, [statusTab, accountId, query, rowsPerPage])
+  }, [statusTab, accountId, madeBy, query, rowsPerPage])
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
@@ -228,50 +243,45 @@ export default function PostsPage() {
 
   return (
     <PageShell bleed>
-      {/* Topbar */}
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-[18px] border-b border-[#D8D3C9]">
-        <div className="flex items-center gap-3">
-          <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
-            {t('title')}
-          </h1>
-          {hasAnyPosts && (
-            <span className="px-2 py-[5px] bg-band border border-[#D8D3C9] rounded-[3px] font-mono text-[10px] font-semibold tracking-[0.09em] text-ink-muted">
-              {t('countChip', { count: counts.all })}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            aria-label={t('refresh')}
-            title={t('refresh')}
-            className="w-9 h-9 flex items-center justify-center bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
-          >
-            <RefreshCw className={cn('w-[15px] h-[15px]', isRefreshing && 'animate-spin')} />
-          </button>
-          <RaisedButton
-            variant="primary"
-            onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-            className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
-          >
-            <SquarePen className="w-3.5 h-3.5" />
-            {t('newPost')}
-          </RaisedButton>
-        </div>
-      </header>
+      <div className="shrink-0 px-4 sm:px-6 md:px-10 pt-6 md:pt-8">
+        <PageHeader look="landing"
+          eyebrow={hasAnyPosts ? t('eyebrowCount', { count: counts.all }) : t('title')}
+          title={t('title')}
+          description={t('lede')}
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                aria-label={t('refresh')}
+                title={t('refresh')}
+                className="w-10 h-10 flex items-center justify-center bg-paper border border-rule rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
+              >
+                <RefreshCw className={cn('w-[15px] h-[15px]', isRefreshing && 'animate-spin')} />
+              </button>
+              <RaisedButton
+                variant="primary"
+                onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+                className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
+              >
+                <SquarePen className="w-3.5 h-3.5" />
+                {t('newPost')}
+              </RaisedButton>
+            </>
+          }
+        />
+      </div>
 
       {/* Toolbar */}
       {hasAnyPosts && (
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-3.5 border-b border-rule">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 md:px-10 pt-5 pb-4">
           {/* Five segments at their natural width are wider than a phone, and
               the page frame is `overflow-hidden`, so Published and Failed sat
               past the right edge with no way to reach them. The strip scrolls
-              instead; the negative margin gives its hard shadow back the 2px
-              that `overflow-x` would otherwise clip. */}
-          <div className="min-w-0 max-w-full overflow-x-auto pb-[3px] -mb-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex w-max shadow-[0_2px_0_0_theme(colors.lift)] border-[1.5px] border-ink rounded-[4px] overflow-hidden">
+              instead. */}
+          <div className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex w-max" role="group" aria-label={t('statusTabs')}>
               {TABS.map((tab, i) => {
                 const active = statusTab === tab
                 return (
@@ -280,19 +290,26 @@ export default function PostsPage() {
                     type="button"
                     onClick={() => setStatusTab(tab)}
                     aria-pressed={active}
-                    className={cn(
-                      'shrink-0 whitespace-nowrap flex items-center gap-[7px] px-[15px] py-[9px] font-sans text-[13px] transition-colors',
-                      i < TABS.length - 1 && 'border-r-[1.5px] border-ink',
-                      active
-                        ? 'bg-flame-tint text-ink font-semibold'
-                        : 'bg-paper text-ink-soft hover:bg-band'
+                    className={segmentInGroup(
+                      active,
+                      i,
+                      cn(
+                        'shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold',
+                        !active && 'text-ink',
+                        i === 0 && 'rounded-l-[4px]',
+                        i === TABS.length - 1 && 'rounded-r-[4px]'
+                      )
                     )}
                   >
                     {t(`status.${tab}`)}
                     <span
                       className={cn(
-                        'font-mono text-[11px] font-semibold tabular-nums',
-                        active ? 'text-flame' : 'text-[#8C857D]'
+                        'font-mono text-[11px] font-normal tabular-nums',
+                        active
+                          ? 'text-paper/70'
+                          : tab === 'failed' && counts.failed > 0
+                            ? 'text-danger'
+                            : 'text-[#8C857D]'
                       )}
                     >
                       {counts[tab]}
@@ -303,8 +320,8 @@ export default function PostsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2 w-[230px] max-w-full px-3 py-[7px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] focus-within:border-ink transition-colors">
+          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-[240px] px-3 py-[9px] bg-paper border border-rule rounded-[4px] focus-within:border-ink transition-colors">
               <Search className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
               <input
                 type="search"
@@ -322,12 +339,14 @@ export default function PostsPage() {
               onChange={setAccountId}
               allLabel={t('allAccounts')}
             />
+
+            <MadeByFilterSelect authors={authors} value={madeBy} onChange={setMadeBy} />
           </div>
         </div>
       )}
 
       {/* Rows */}
-      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8 pb-8">
+      <div className={cn('flex-1 min-h-0 overflow-auto px-4 sm:px-6 md:px-10 pb-8', !hasAnyPosts && 'pt-6')}>
         {!isLoading && !hasAnyPosts && firstRunStep ? (
           <FirstRunEmptyState surface="posts" step={firstRunStep} />
         ) : !isLoading && !hasAnyPosts ? (
@@ -386,8 +405,8 @@ export default function PostsPage() {
 
       {/* Footer */}
       {hasAnyPosts && !isLoading && ordered.length + failedRows.length > 0 && (
-        <footer className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-3.5 bg-band border-t border-[#D8D3C9]">
-          <span className="font-sans text-[13px] text-ink-soft">
+        <footer className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 md:px-10 py-3 border-t border-rule">
+          <span className="font-mono text-[12px] text-ink-muted">
             {t('pagination.showingOf', {
               shown: pageRows.length + failedRows.length,
               total: ordered.length + failedRows.length,
@@ -413,7 +432,7 @@ export default function PostsPage() {
                 />
               </div>
             )}
-            <span className="font-mono text-[10px] font-semibold tracking-[0.11em] text-[#8C857D]">
+            <span className={META_TEXT}>
               {t('pagination.rows')}
             </span>
             <Select
@@ -422,7 +441,7 @@ export default function PostsPage() {
             >
               <SelectTrigger
                 aria-label={t('pagination.rows')}
-                className="w-auto h-auto gap-2 px-[11px] py-[7px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-mono text-[12px] font-semibold text-ink"
+                className="w-auto h-auto gap-2 px-[11px] py-[7px] bg-paper border border-rule rounded-[4px] font-mono text-[12px] font-semibold text-ink"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -497,7 +516,7 @@ function AccountFilter({
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
         aria-label={allLabel}
-        className="w-auto h-auto gap-2 px-3 py-[7px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] text-ink-soft [&>svg:last-child]:hidden"
+        className="w-auto h-auto gap-2 px-3 py-[9px] bg-paper border border-rule rounded-[4px] font-sans text-[13px] text-ink [&>svg:last-child]:hidden"
       >
         <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
         <SelectValue />
@@ -508,6 +527,46 @@ function AccountFilter({
         {accounts.map((account) => (
           <SelectItem key={account.id} value={account.id}>
             {account.accountHandle || account.accountName || getPlatformDisplayName(account.platform)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/**
+ * Filters by who wrote the post: the agent, the web composer, or the API.
+ * Hidden until the workspace holds posts from more than one of them, because
+ * a filter with one real option only ever narrows to everything.
+ */
+function MadeByFilterSelect({
+  authors,
+  value,
+  onChange,
+}: {
+  authors: readonly MadeBy[]
+  value: MadeByFilter
+  onChange: (value: MadeByFilter) => void
+}) {
+  const t = useTranslations('posts.madeBy')
+  if (authors.length < 2) return null
+
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as MadeByFilter)}>
+      <SelectTrigger
+        aria-label={t('filterLabel')}
+        className="w-auto h-auto gap-2 px-3 py-[9px] bg-paper border border-rule rounded-[4px] font-sans text-[13px] text-ink [&>svg:last-child]:hidden"
+      >
+        <Bot className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
+        <span className="text-ink-muted">{t('filterPrefix')}</span>
+        <SelectValue />
+        <ChevronDown className="w-3 h-3 shrink-0 text-[#8C857D]" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ANY_AUTHOR}>{t('any')}</SelectItem>
+        {authors.map((author) => (
+          <SelectItem key={author} value={author}>
+            {t(author)}
           </SelectItem>
         ))}
       </SelectContent>

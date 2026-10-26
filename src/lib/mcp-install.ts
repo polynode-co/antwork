@@ -25,7 +25,17 @@ export type McpClientId =
   | 'windsurf'
   | 'codex'
   | 'gemini-cli'
+  | 'antigravity'
   | 'openclaw'
+  | 'hermes'
+  | 'grok'
+  | 'muse'
+  | 'grok-bot'
+  | 'n8n'
+  | 'make'
+  | 'perplexity'
+  | 'le-chat'
+  | 'gemini-app'
 
 export type InstallMethod =
   | { kind: 'deeplink'; url: string; labelKey: string }
@@ -42,8 +52,18 @@ export type InstallMethod =
   | { kind: 'paste-config'; config: string; descriptionKey: string; settingsPath?: string }
   | { kind: 'paste-url'; url: string; descriptionKey: string }
 
+/**
+ * What kind of place a reader drives Antwork from. Groups the sources on
+ * `/automate` and `/integrations`, so a new client lands in its group by
+ * declaring this, not by someone editing either page. Sources that are not MCP
+ * clients (Zapier, the messaging apps) declare it in `AUTOMATE_STANDALONE_SOURCES`.
+ */
+export type SourceKind = 'chat' | 'coding' | 'agent' | 'automation' | 'messaging'
+
 export interface McpClientMeta {
   id: McpClientId
+  /** Which group this client sits in on `/automate` and `/integrations`. */
+  sourceKind: SourceKind
   name: string
   logo: string
   invert?: boolean
@@ -63,6 +83,19 @@ export interface McpClientMeta {
   /** Still supported, and still has its `/automate` page, but not offered as a
    *  card. Windsurf left the grid on 2026-09-26, when Codex took its place. */
   hideFromInstallGrid?: boolean
+  /** Extra names matched only exactly, case-insensitively, never as a
+   *  substring: a registration name too generic to look for inside other
+   *  names (the Gemini app registers as "Google"). */
+  exactMatchNames?: string[]
+  /** Keep this client out of the substring pass altogether, so it is matched
+   *  only by an exact `name`, `matchNames` or `exactMatchNames` entry. For a
+   *  name that is an ordinary word inside other apps' names ("Make" in
+   *  "Makerkit"). */
+  exactOnly?: boolean
+  /** Other names the app may register with in dynamic client registration,
+   *  matched like `name` by `matchMcpClient`. For an app whose registration
+   *  name is not known yet, or that was renamed (Le Chat is now Vibe). */
+  matchNames?: string[]
 }
 
 /** The file, poster and subtitle tracks of a recorded walkthrough. The hub page
@@ -90,14 +123,6 @@ export const CLAUDE_WALKTHROUGH: WalkthroughMedia = {
   aspect: WINDOW_ASPECT,
 }
 
-export const CHATGPT_WALKTHROUGH: WalkthroughMedia = {
-  file: 'chatgpt-setup-2026-09-c.mp4',
-  poster: '/automate/chatgpt-setup-poster.jpg',
-  captions: { en: '/automate/chatgpt-setup.en.vtt', es: '/automate/chatgpt-setup.es.vtt' },
-  duration: 66,
-  aspect: WINDOW_ASPECT,
-}
-
 const cursorConfig = JSON.stringify({ url: ANTWORK_MCP_URL })
 // btoa works in both browser and modern Node — Buffer would break the client bundle.
 const cursorDeeplink = `cursor://anysphere.cursor-deeplink/mcp/install?name=${ANTWORK_MCP_NAME}&config=${btoa(cursorConfig)}`
@@ -115,11 +140,11 @@ const vscodeDeeplink = `vscode:mcp/install?${encodeURIComponent(vscodeConfig)}`
 // now bounces a link carrying them to /settings/connectors, which since the
 // Customize move is a dead end that reads "Connectors have moved". So the link
 // stays bare and we copy the URL to the clipboard on click instead.
-const claudeAiDeeplink = 'https://claude.ai/customize/connectors?modal=add-custom-connector'
+export const CLAUDE_AI_ADD_CONNECTOR_URL = 'https://claude.ai/customize/connectors?modal=add-custom-connector'
 
-// ChatGPT's create-app form on the Plugins page, the one "+ → Create app"
-// opens. It only exists with Developer mode on, which stays the prerequisite.
-const chatgptDeeplink = 'https://chatgpt.com/plugins#settings/Connectors?create-connector=true&redirectAfter=%2Fplugins'
+// Antwork's official app in ChatGPT's app directory. Its Connect button replaces the Developer-mode "Create app" form,
+// so there is no URL to paste and no prerequisite.
+export const CHATGPT_APP_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80'
 
 const fullJsonConfig = JSON.stringify(
   {
@@ -134,6 +159,7 @@ const fullJsonConfig = JSON.stringify(
 export const MCP_CLIENTS: McpClientMeta[] = [
   {
     id: 'claude-desktop',
+    sourceKind: 'chat',
     name: 'Claude',
     logo: '/claude-logo.png',
     stepKeys: [
@@ -143,7 +169,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     ],
     install: {
       kind: 'deeplink-copy',
-      deeplinkUrl: claudeAiDeeplink,
+      deeplinkUrl: CLAUDE_AI_ADD_CONNECTOR_URL,
       labelKey: 'aiNative.mcpInstall.claudeDesktop.buttonLabel',
       // URL is what's pre-loaded into the clipboard since it's the long/painful
       // value to retype; the name is short ("antwork") and just shown below.
@@ -169,6 +195,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'chatgpt',
+    sourceKind: 'chat',
     name: 'ChatGPT',
     logo: '/mcp-clients/chatgpt-logo.png',
     invert: true,
@@ -178,40 +205,15 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       'aiNative.mcpInstall.chatgpt.step3',
     ],
     install: {
-      kind: 'deeplink-copy',
-      deeplinkUrl: chatgptDeeplink,
+      kind: 'deeplink',
+      url: CHATGPT_APP_URL,
       labelKey: 'aiNative.mcpInstall.chatgpt.buttonLabel',
-      clipboardValue: ANTWORK_MCP_URL,
-      fields: [
-        { value: ANTWORK_MCP_NAME, labelKey: 'aiNative.mcpInstall.chatgpt.nameLabel' },
-        { value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.chatgpt.urlLabel' },
-      ],
     },
     attachInstallAfterStep: 1,
-    // The gate is Developer mode, not the plan. The steps used to send people to
-    // Apps & Connectors → Create app and warn that Free could not do this at all;
-    // both were wrong. The connector is added from Plugins in the left sidebar,
-    // and a Free account was observed completing the flow, so the prerequisite
-    // names the toggle and treats the documented plan list as advisory.
-    //
-    // Developer mode is not step one. It was, asserting a Settings → Apps &
-    // Connectors → Advanced settings path that nobody here has confirmed and
-    // that contradicted the very next step's "left sidebar → Plugins". It is a
-    // precondition, which is what the requirement block above the steps is for,
-    // so the numbered list now starts where the user actually starts clicking.
-    prerequisite: {
-      labelKey: 'aiNative.mcpInstall.chatgpt.prereqLabel',
-      detailKey: 'aiNative.mcpInstall.chatgpt.prereqDetail',
-      learnMoreUrl: 'https://developers.openai.com/api/docs/guides/developer-mode',
-    },
-    walkthrough: {
-      href: '/automate/chatgpt',
-      labelKey: 'aiNative.mcpInstall.chatgpt.walkthrough',
-      media: CHATGPT_WALKTHROUGH,
-    },
   },
   {
     id: 'claude-code',
+    sourceKind: 'coding',
     name: 'Claude Code',
     logo: '/claude-code-bot-icon.png',
     stepKeys: [
@@ -231,6 +233,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'codex',
+    sourceKind: 'coding',
     name: 'Codex',
     logo: '/mcp-clients/codex-logo.png',
     stepKeys: [
@@ -249,6 +252,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'openclaw',
+    sourceKind: 'agent',
     name: 'OpenClaw',
     logo: '/openclaw-logo.png',
     stepKeys: [
@@ -262,7 +266,162 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     },
   },
   {
+    id: 'hermes',
+    sourceKind: 'agent',
+    name: 'Hermes Agent',
+    logo: '/mcp-clients/hermes-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.hermes.step1',
+      'aiNative.mcpInstall.hermes.step2',
+    ],
+    install: {
+      kind: 'command',
+      // `hermes mcp add <name> --url <url> --auth oauth` registers a remote
+      // server; on first connect Hermes opens the browser and waits for the
+      // OAuth callback on a loopback port, which our dynamic client
+      // registration accepts. `hermes mcp login <name>` re-runs that flow.
+      // Sources (2026-10-21):
+      // hermes-agent.nousresearch.com/docs/reference/cli-commands
+      // hermes-agent.nousresearch.com/docs/user-guide/features/mcp
+      command: `hermes mcp add ${ANTWORK_MCP_NAME} --url ${ANTWORK_MCP_URL} --auth oauth`,
+      descriptionKey: 'aiNative.mcpInstall.hermes.description',
+    },
+    // Built from Hermes's docs and not yet run end to end by us, so it gets
+    // its /automate page but no install card until someone has connected
+    // through it.
+    hideFromInstallGrid: true,
+  },
+  {
+    id: 'grok',
+    sourceKind: 'chat',
+    name: 'Grok',
+    logo: '/mcp-clients/grok-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.grok.step1',
+      'aiNative.mcpInstall.grok.step2',
+      'aiNative.mcpInstall.grok.step3',
+    ],
+    install: {
+      kind: 'deeplink-copy',
+      // grok.com/connectors, then New Connector, then Custom: enter the MCP
+      // server URL and complete any authentication it asks for. The server has
+      // to be reachable over the public internet, which ours is. The docs say
+      // nothing about prefilling the dialog, so we open the page bare and copy
+      // the URL, like the Claude handoff. Source (2026-10-21):
+      // https://docs.x.ai/grok/connectors
+      deeplinkUrl: 'https://grok.com/connectors',
+      labelKey: 'aiNative.mcpInstall.grok.buttonLabel',
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [{ value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.grok.urlLabel' }],
+    },
+    attachInstallAfterStep: 1,
+    // Built from xAI's docs and not yet run end to end by us, so it gets its
+    // /automate page but no install card until someone has connected through it.
+    hideFromInstallGrid: true,
+  },
+  {
+    id: 'muse',
+    sourceKind: 'agent',
+    name: 'Meta Muse',
+    logo: '/mcp-clients/muse-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.muse.step1',
+      'aiNative.mcpInstall.muse.step2',
+      'aiNative.mcpInstall.muse.step3',
+    ],
+    // Meta publishes no connector docs (2026-10-21). Third-party guides agree
+    // on a remote custom connector: a public HTTPS URL over streamable HTTP,
+    // added from a chat message ("Add my ... connector: <url>") or, in some
+    // builds, Settings > Connectors > Add custom connector, then an OAuth
+    // sign-in link. Sources: anythingmcp.com/guides/clients/muse,
+    // postiz.com/blog/meta-muse-ai-connectors-schedule-social-media-posts.
+    // No web URL to open, so the URL is copied. US and Canada only so far.
+    install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.muse.description' },
+    attachInstallAfterStep: 1,
+    // Not yet run end to end by us, so it gets its /automate page but no
+    // install card until someone has connected through it.
+    hideFromInstallGrid: true,
+  },
+  {
+    id: 'grok-bot',
+    sourceKind: 'agent',
+    name: 'Grok Bot',
+    // xAI's own Grok mark; Grok Bot has no separate asset of ours.
+    logo: '/mcp-clients/grok-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.grokBot.step1',
+      'aiNative.mcpInstall.grokBot.step2',
+      'aiNative.mcpInstall.grokBot.step3',
+    ],
+    // Run end to end by us on 2026-10-24: send Grok Bot the server URL, it
+    // looks for Antwork in its plugin catalog, then offers "Add Antwork as a
+    // connector?"; the sign-in card opens Antwork's consent page. xAI's Grok
+    // Bot docs do not mention custom connectors. It signs in through Cursor's
+    // cloud-agent callback and registers as "Cursor" (see
+    // CURSOR_CLOUD_CLIENT_NAME).
+    install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.grokBot.description' },
+    attachInstallAfterStep: 1,
+    // Kept out of the install grid, like Grok and Muse: its page carries it.
+    hideFromInstallGrid: true,
+  },
+  {
+    // n8n's MCP Client Tool node, a tool sub-node of the AI Agent node. Field
+    // labels are from the node's own source (Endpoint, Server Transport with
+    // "HTTP Streamable", Authentication with "MCP OAuth2" / "Bearer Auth"),
+    // because the docs page still shows the v1 "SSE Endpoint" field. The MCP
+    // OAuth2 credential has "Use Dynamic Client Registration" on by default,
+    // which our /oauth/register accepts. Sources (2026-10-24):
+    // https://docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolmcp/
+    // https://docs.n8n.io/integrations/builtin/credentials/mcp/
+    // github.com/n8n-io/n8n packages/@n8n/nodes-langchain/nodes/mcp/McpClientTool/McpClientTool.node.ts
+    // github.com/n8n-io/n8n packages/@n8n/nodes-langchain/nodes/mcp/shared/descriptions.ts
+    id: 'n8n',
+    sourceKind: 'automation',
+    name: 'n8n',
+    logo: '/mcp-clients/n8n-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.n8n.step1',
+      'aiNative.mcpInstall.n8n.step2',
+      'aiNative.mcpInstall.n8n.step3',
+    ],
+    install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.n8n.description' },
+    attachInstallAfterStep: 1,
+    // Built from n8n's docs and source, not yet run end to end by us: it gets
+    // its /automate page but no install card until someone has connected.
+    hideFromInstallGrid: true,
+  },
+  {
+    // Make's MCP Client app (open beta): a connection with MCP Server set to
+    // "+ New MCP Server", the URL, and the "API Key / Access token" field; the
+    // modules are "Call a tool" and "Execute an action with AI". Make's docs do
+    // not say how the key is sent; a connection that registers as
+    // `make-app-mcp-client` authenticates with an Antwork API key, which
+    // /mcp accepts as a Bearer token (agent-service/app/mcp/api_keys.py).
+    // Source (2026-10-24): https://apps.make.com/mcp-client (apps.make.com/c5ZhYquO55e90hoCJ0rzt)
+    id: 'make',
+    sourceKind: 'automation',
+    name: 'Make',
+    logo: '/mcp-clients/make-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.make.step1',
+      'aiNative.mcpInstall.make.step2',
+      'aiNative.mcpInstall.make.step3',
+    ],
+    install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.make.description' },
+    attachInstallAfterStep: 1,
+    // Not offered as a card: setup needs an API key and a scenario, which the
+    // install grid's one-step cards do not describe. Its /automate page does.
+    hideFromInstallGrid: true,
+    // "make" is inside "Makerkit" or "Homemaker", so only Make's own names
+    // count (the plain name "Make", which it registers as over OAuth when the
+    // key field is blank, matches already): its handshake name and the
+    // forms a user might type in ?setup=.
+    exactMatchNames: ['make-app-mcp-client', 'Make MCP', 'Make MCP Client'],
+    exactOnly: true,
+  },
+  {
     id: 'cursor',
+    sourceKind: 'coding',
     name: 'Cursor',
     logo: '/cursor-logo.png',
     stepKeys: ['aiNative.mcpInstall.cursor.step1'],
@@ -270,6 +429,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'vscode',
+    sourceKind: 'coding',
     name: 'VS Code',
     logo: '/vscode-logo.png',
     stepKeys: ['aiNative.mcpInstall.vscode.step1'],
@@ -282,6 +442,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'windsurf',
+    sourceKind: 'coding',
     name: 'Windsurf',
     logo: '/mcp-clients/windsurf-logo.png',
     invert: true,
@@ -300,7 +461,11 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   },
   {
     id: 'gemini-cli',
+    sourceKind: 'coding',
     name: 'Gemini CLI',
+    // Its MCP handshake name. Longer than the Gemini app's "Gemini", so the
+    // substring pass keeps it here.
+    matchNames: ['gemini-cli', 'Gemini Code Assist'],
     logo: '/mcp-clients/gemini-logo.png',
     stepKeys: [
       'aiNative.mcpInstall.geminiCli.step1',
@@ -325,6 +490,180 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       command: `gemini mcp add --scope user --transport http ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL} --skip-trust`,
       descriptionKey: 'aiNative.mcpInstall.geminiCli.description',
     },
+    // Since 2026-06-18 Gemini CLI serves only API-key, Vertex and Code Assist
+    // Standard/Enterprise users; personal Google accounts were moved to
+    // Antigravity CLI, which has its own entry and its own /automate/antigravity
+    // hub. /automate/gemini-cli covers only the users Gemini CLI still serves.
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.geminiCli.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.geminiCli.prereqDetail',
+      learnMoreUrl: '/automate/gemini-cli',
+    },
+  },
+  {
+    // Antigravity CLI (`agy`), which replaced Gemini CLI for personal Google
+    // accounts on 2026-06-18; Workspace accounts sign in too. Run end to end by
+    // us on 2026-10-24 with 1.4.7: `agy mcp add` writes `serverUrl` to
+    // ~/.gemini/config/mcp_config.json, the server shows "Unauthorized [Auth
+    // Needed]" in /mcp until Authenticate, and DCR registers it as "Google
+    // Antigravity" (matched by the "Antigravity" substring). Its own hub,
+    // /automate/antigravity, since 2026-10-26 (it was a section of the Gemini
+    // CLI page before). Off the install grid.
+    id: 'antigravity',
+    sourceKind: 'coding',
+    name: 'Antigravity',
+    logo: '/mcp-clients/antigravity-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.antigravity.step1',
+      'aiNative.mcpInstall.antigravity.step2',
+      'aiNative.mcpInstall.antigravity.step3',
+    ],
+    install: {
+      kind: 'command',
+      command: `agy mcp add ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}`,
+      descriptionKey: 'aiNative.mcpInstall.antigravity.description',
+    },
+    hideFromInstallGrid: true,
+  },
+  {
+    // Perplexity, from its help center only (read 2026-10-24); not yet run end
+    // to end by us. Custom remote connectors live on the Plugins page
+    // (perplexity.ai/computer/plugins, or Customize, then Connectors, where
+    // Plugins has not rolled out): Add custom, then Connector, then Add MCP
+    // connector, Remote; Name and an HTTPS MCP Server URL; Authentication
+    // OAuth, API Key or None (OAuth discovers our endpoints and registers
+    // dynamically); Transport Streamable HTTP or SSE; tick the
+    // acknowledgement, Add, then click the card to authenticate. Its OAuth
+    // callback is https://www.perplexity.ai/rest/connections/oauth_callback
+    // (enterprise.perplexity.ai on the Enterprise subdomain). Members of an
+    // Enterprise organization need an admin to switch on "Allow members to add
+    // custom connectors", off by default. The help center does not say which
+    // individual plans can add one; on 2026-10-26 a Free account's Connectors
+    // page had no custom option at all. Sources:
+    // https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors
+    // https://www.perplexity.ai/help-center/en/articles/2026100703-where-did-connectors-and-skills-go
+    // The DCR client name is not known yet; "Perplexity" is assumed.
+    id: 'perplexity',
+    name: 'Perplexity',
+    sourceKind: 'chat',
+    logo: '/mcp-clients/perplexity-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.perplexity.step1',
+      'aiNative.mcpInstall.perplexity.step2',
+      'aiNative.mcpInstall.perplexity.step3',
+    ],
+    install: {
+      kind: 'deeplink-copy',
+      // The help center links the Plugins page directly; nothing prefills the
+      // form, so we open it bare and copy the URL, like Claude and Grok.
+      deeplinkUrl: 'https://www.perplexity.ai/computer/plugins',
+      labelKey: 'aiNative.mcpInstall.perplexity.buttonLabel',
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [{ value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.perplexity.urlLabel' }],
+    },
+    attachInstallAfterStep: 1,
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.perplexity.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.perplexity.prereqDetail',
+      learnMoreUrl: 'https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors',
+    },
+    // Built from Perplexity's docs and not yet run end to end by us, so it
+    // gets its /automate page but no install card until someone has connected
+    // through it.
+    hideFromInstallGrid: true,
+  },
+  {
+    // Mistral's assistant: Le Chat until 2026-08-12, now Vibe ("Le Chat has
+    // become Vibe", same chat.mistral.ai URL and login; its own site says "Get
+    // Mistral Vibe"). Id and URL keep `le-chat`, the name people search for.
+    // Mistral's docs (read 2026-10-24) describe the form as a Custom MCP
+    // Connector tab; the live UI (2026-10-26, below) differs. Per the docs:
+    // Connector name (unique, no spaces or special characters), Server URL,
+    // optional Description, then Connect; the auth method is auto-detected,
+    // OAuth 2.1 with dynamic client registration among them. Admin-only; on
+    // Free, Pro and Student plans the account owner is the admin. Each user can
+    // set every function to ask each time or Always allow. The docs do not say
+    // where the Connectors page sits, give no deep link to it, and name no
+    // OAuth callback. Sources:
+    // https://docs.mistral.ai/vibe/work/connectors/mcp-connectors
+    // https://help.mistral.ai/en/articles/682992-le-chat-is-now-vibe
+    // https://docs.mistral.ai/vibe (chat.mistral.ai remains the entry point)
+    // Run end to end 2026-10-26 on a Free account: Connectors > Marketplace >
+    // "Add a custom connector" (Connector name, Server, Description), auth
+    // auto-detected as OAuth 2.1, DCR registered as `mistral-mcp-client`, and
+    // list_social_accounts answered from a chat. Matched by "Mistral".
+    id: 'le-chat',
+    name: 'Mistral Vibe',
+    sourceKind: 'chat',
+    matchNames: ['Le Chat', 'Mistral'],
+    logo: '/mcp-clients/mistral-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.leChat.step1',
+      'aiNative.mcpInstall.leChat.step2',
+      'aiNative.mcpInstall.leChat.step3',
+    ],
+    install: {
+      kind: 'deeplink-copy',
+      deeplinkUrl: 'https://chat.mistral.ai/connections/marketplace',
+      labelKey: 'aiNative.mcpInstall.leChat.buttonLabel',
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [
+        { value: ANTWORK_MCP_NAME, labelKey: 'aiNative.mcpInstall.leChat.nameLabel' },
+        { value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.leChat.urlLabel' },
+      ],
+    },
+    attachInstallAfterStep: 1,
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.leChat.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.leChat.prereqDetail',
+      learnMoreUrl: 'https://docs.mistral.ai/vibe/work/connectors/mcp-connectors',
+    },
+    // Verified, but not offered as a card: its /automate page carries it.
+    hideFromInstallGrid: true,
+  },
+  {
+    // The Gemini app (gemini.google.com), from Google's help center only (read
+    // 2026-10-26), not run end to end by us: the option did not show on our
+    // account. https://support.google.com/gemini/answer/17209137 documents
+    // custom apps as: 18 or over and in the US, a personal Google account (not
+    // work or school), Keep Activity on, English only, and added only in the
+    // web app (then usable on mobile too). Settings, then Connected Apps
+    // (gemini.google.com/apps), under Custom apps Add a custom app, enter the
+    // MCP server URL, Next, and follow the on-screen sign-in; manual
+    // credentials under Advanced features are only for a server without
+    // dynamic client registration, which we support. The article names no
+    // plan and no OAuth callback; agent-service's test assumes Google's
+    // oauth-redirect.googleusercontent.com/r/ shape. In the chat, @ picks the
+    // app for a prompt. A client registering as "Google" with MCP handshake
+    // "Gemini" is most likely this app; agent-service labels that handshake `gemini_app`.
+    id: 'gemini-app',
+    name: 'Gemini',
+    sourceKind: 'chat',
+    // "Google" alone is too generic to look for inside other names.
+    matchNames: ['Google Gemini', 'Gemini app'],
+    exactMatchNames: ['Google'],
+    logo: '/mcp-clients/gemini-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.geminiApp.step1',
+      'aiNative.mcpInstall.geminiApp.step2',
+      'aiNative.mcpInstall.geminiApp.step3',
+    ],
+    install: {
+      kind: 'deeplink-copy',
+      // The help center links Connected Apps here; nothing prefills the form.
+      deeplinkUrl: 'https://gemini.google.com/apps',
+      labelKey: 'aiNative.mcpInstall.geminiApp.buttonLabel',
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [{ value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.geminiApp.urlLabel' }],
+    },
+    attachInstallAfterStep: 1,
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.geminiApp.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.geminiApp.prereqDetail',
+      learnMoreUrl: 'https://support.google.com/gemini/answer/17209137',
+    },
+    // Built from Google's docs and not yet run end to end by us.
+    hideFromInstallGrid: true,
   },
 ]
 
@@ -348,7 +687,13 @@ const SURFACE_CLIENT: Record<string, McpClientId> = {
   cursor: 'cursor',
   vscode: 'vscode',
   gemini_cli: 'gemini-cli',
+  gemini_app: 'gemini-app',
+  antigravity_cli: 'antigravity',
   openclaw: 'openclaw',
+  n8n: 'n8n',
+  make: 'make',
+  perplexity: 'perplexity',
+  mistral: 'le-chat',
 }
 
 /**
@@ -365,15 +710,33 @@ export function resolveMcpClient(client: { clientName: string; surface?: string 
   return matchMcpClient(client.clientName)
 }
 
+/**
+ * The consent-screen name for a sign-in through Cursor's cloud-agent callback,
+ * which Grok Bot uses while registering as "Cursor". The registration cannot
+ * tell Grok Bot from Cursor's own cloud agents, so the screen names both. Set
+ * by `_consent_client_name` in agent-service/app/oauth/router.py.
+ */
+export const CURSOR_CLOUD_CLIENT_NAME = 'Grok Bot or Cursor'
+
 export function matchMcpClient(rawName: string): McpClientMeta | undefined {
-  const lower = rawName.toLowerCase()
+  // Names two apps on purpose; matching it to either would undo that.
+  if (rawName === CURSOR_CLOUD_CLIENT_NAME) return undefined
+  const lower = rawName.trim().toLowerCase()
   // exact name
-  const exact = MCP_CLIENTS.find((c) => c.name.toLowerCase() === lower)
+  const names = (c: McpClientMeta) => [c.name, ...(c.matchNames ?? [])].map((n) => n.toLowerCase())
+  const exact = MCP_CLIENTS.find(
+    (c) => names(c).includes(lower) || c.exactMatchNames?.some((n) => n.toLowerCase() === lower)
+  )
   if (exact) return exact
-  // contains — prefer the longest matching name so "Claude Code" beats "Claude".
-  const candidates = MCP_CLIENTS.filter((c) => lower.includes(c.name.toLowerCase()))
-  if (candidates.length > 0) {
-    return candidates.reduce((a, b) => (b.name.length > a.name.length ? b : a))
+  // contains — prefer the longest matching name so "Claude Code" beats "Claude"
+  // and "Gemini CLI" beats the Gemini app's "Gemini". `exactOnly` clients and
+  // `exactMatchNames` stay out of this pass.
+  let best: { client: McpClientMeta; length: number } | undefined
+  for (const c of MCP_CLIENTS) {
+    if (c.exactOnly) continue
+    for (const n of names(c)) {
+      if (lower.includes(n) && (!best || n.length > best.length)) best = { client: c, length: n.length }
+    }
   }
-  return undefined
+  return best?.client
 }

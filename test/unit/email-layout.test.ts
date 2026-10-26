@@ -10,7 +10,6 @@ import { emailPanel, emailShell, emailText, escapeHtml } from '@/lib/email-layou
 import { welcomeEn, welcomeEs } from '@/lib/emails/lifecycle/welcome'
 import {
   renderDataDeletionConfirmation,
-  renderDataDeletionNotification,
   renderDataDeletionVerification,
 } from '@/lib/emails/data-deletion'
 
@@ -101,17 +100,6 @@ describe('every email is a complete document in the brand shell', () => {
         deletedAccountsCount: 1,
         deletedPlatforms: ['linkedin'],
         statusUrl: 'https://antwork.io/s',
-      }),
-    ],
-    [
-      'deletion notification',
-      renderDataDeletionNotification({
-        requestorEmail: 'a@example.com',
-        userId: null,
-        confirmationCode: 'DEL-1',
-        accounts: [
-          { platform: 'linkedin', accountName: 'A', accountHandle: 'a', accountId: 'acc-1' },
-        ],
       }),
     ],
   ]

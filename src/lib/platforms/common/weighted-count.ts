@@ -4,9 +4,10 @@
  * X does not count characters; it counts *weight*. Three rules, each of which
  * `text.length` gets wrong in a different direction:
  *
- *  1. Latin text and common punctuation cost 1. Everything else — CJK, Arabic,
- *     Cyrillic, emoji — costs 2. Counting naively lets a 280-character Japanese
- *     post through that X rejects at 560.
+ *  1. Code points up to U+10FF (Latin, Greek, Cyrillic, Arabic, Hebrew and
+ *     the other alphabets in that block) and common punctuation cost 1.
+ *     Everything else (CJK, emoji) costs 2. Counting naively lets a
+ *     280-character Japanese post through that X rejects at 560.
  *  2. Every link is rewritten to t.co and billed at a flat 23, whatever its
  *     real length. A 120-character tracking URL costs 23, so counting it
  *     literally refuses a post X would have accepted; a 10-character bare
@@ -15,8 +16,7 @@
  *     family emoji is seven code points and eleven UTF-16 units; X charges 2.
  *
  * The rules live in `platform-rules.json` so the Python MCP server applies the
- * same ones — `weighted_count.py` is a direct port, and
- * `test_weighted_count_parity.py` fails the build if the two ever disagree.
+ * same ones; the MCP tools count through `post-readiness.ts`, which calls this.
  *
  * Two documented approximations, both in the URL rule, because X matches links
  * against the full IANA TLD list and we do not carry one:
@@ -144,26 +144,117 @@ function emojiClusterLength(cps: number[], i: number): number {
 }
 
 /**
- * Whether `platform` counts by weight rather than by characters (today: X).
+ * Platforms whose limit counts GRAPHEMES — what a reader sees as one
+ * character — rather than code points: Bluesky's 300. An emoji built from
+ * seven code points is one grapheme, and so is "é" typed as `e` + U+0301.
+ */
+const GRAPHEME_COUNTED = new Set<string>(rules.graphemeCounted as string[]);
+
+/**
+ * Platforms that count graphemes but bill every link at a flat length:
+ * Mastodon's 500 (`StatusLengthValidator`). Mastodon also counts a remote
+ * mention, `@name@server.social`, as just `@name`.
  *
- * For these a plain character count is not a bound in either direction — a
- * long URL costs 23 — so nothing should hard-cap their text by `.length`.
+ * Only scheme-qualified links get the flat rate there (its extractor runs
+ * with `extract_url_without_protocol: false`), so a bare `antwork.io` is
+ * counted letter by letter. Trailing punctuation is left out of the link and
+ * counted, which can only over-count by a character, never let a post through
+ * the server refuses.
+ */
+const GRAPHEME_URL_LENGTH = rules.graphemeUrlLength as Record<string, number>;
+const SCHEMED_URL = /https?:\/\/[^\s<>"']+/gi;
+const TRAILING_PUNCTUATION = /[.,:;!?)\]}'"]+$/;
+const REMOTE_MENTION = /(?<![=/\w])@([a-z0-9_]+(?:[a-z0-9_.-]+[a-z0-9_]+)?)@[\w.-]+\w/gi;
+
+/** `text` as Mastodon measures it: each link as `urlLength` x's, remote mentions without their server. */
+function mastodonCountable(text: string, urlLength: number): string {
+  const placeholder = 'x'.repeat(urlLength);
+  return text
+    .replace(SCHEMED_URL, (url) => {
+      const tail = url.match(TRAILING_PUNCTUATION)?.[0] ?? '';
+      return placeholder + tail;
+    })
+    .replace(REMOTE_MENTION, '@$1');
+}
+
+/**
+ * Whether `platform` counts by something other than characters: weight (X),
+ * graphemes (Bluesky) or graphemes with flat-rate links (Mastodon).
+ *
+ * For these a plain `.length` is not a bound in either direction — a long URL
+ * costs 23 on X, a family emoji is eleven UTF-16 units and one grapheme on
+ * Bluesky — so nothing should hard-cap their text by `.length`.
  */
 export function hasWeightedCount(platform: string): boolean {
-  return Object.prototype.hasOwnProperty.call(CONFIG, platform);
+  return (
+    Object.prototype.hasOwnProperty.call(CONFIG, platform) ||
+    GRAPHEME_COUNTED.has(platform) ||
+    Object.prototype.hasOwnProperty.call(GRAPHEME_URL_LENGTH, platform)
+  );
+}
+
+const COMBINING_MARK = /\p{M}/u;
+const TAG_START = 0xe0020;
+const TAG_END = 0xe007f;
+
+/** Code points that attach to the grapheme before them (UAX #29 Extend/ZWJ/SpacingMark). */
+function extendsPrevious(cp: number): boolean {
+  return (
+    cp === ZWJ ||
+    (cp >= TAG_START && cp <= TAG_END) ||
+    COMBINING_MARK.test(String.fromCodePoint(cp))
+  );
+}
+
+/**
+ * Number of graphemes in `text`.
+ *
+ * Not `Intl.Segmenter`, for the reason the emoji rules above are hand-rolled:
+ * The MCP tools run these same rules through `post-readiness.ts`, so the composer and the MCP tool
+ * reach the same number, where Segmenter and Python's `regex` module could
+ * disagree. Covers what post copy contains: emoji clusters (ZWJ sequences,
+ * skin tones, flags, keycaps, tag flags), combining accents, CRLF. Hangul
+ * jamo sequences and Indic conjuncts are counted per code point, an
+ * over-count, so the error only ever refuses early, never lets a post through
+ * that Bluesky rejects.
+ */
+export function graphemeLength(text: string | null | undefined): number {
+  const cps = Array.from(text ?? '').map(ch => ch.codePointAt(0) as number);
+  let count = 0;
+  for (let i = 0; i < cps.length; ) {
+    count += 1;
+    if (cps[i] === 0x0d && cps[i + 1] === 0x0a) {
+      i += 2;
+      continue;
+    }
+    i += Math.max(1, emojiClusterLength(cps, i));
+    while (i < cps.length && extendsPrevious(cps[i])) i += 1;
+  }
+  return count;
 }
 
 /**
  * Weighted length of `text` for `platform`.
  *
- * Platforms without a weighting config count code points, which is what every
- * caller assumed all along — so this is safe to use everywhere, not just for X.
+ * Bluesky counts graphemes (`graphemeLength`); Mastodon graphemes with every
+ * link at 23 (`mastodonCountable`). Platforms without any of these configs
+ * count code points, which is what every caller assumed all along — so this is
+ * safe to use everywhere, not just for X.
  * Note it counts CODE POINTS, not UTF-16 units, so an astral character outside
  * an emoji cluster costs 1 unit rather than JavaScript's 2.
  */
 export function weightedLength(platform: string, text: string | null | undefined): number {
   const config = CONFIG[platform];
   const source = text ?? '';
+
+  if (GRAPHEME_COUNTED.has(platform)) {
+    return graphemeLength(source);
+  }
+
+  const urlLength = GRAPHEME_URL_LENGTH[platform];
+  if (urlLength !== undefined) {
+    return graphemeLength(mastodonCountable(source, urlLength));
+  }
 
   if (!config) {
     return Array.from(source).length;
@@ -210,4 +301,18 @@ function weighSegment(
   }
 
   return weight;
+}
+
+/**
+ * X's counting constants, as the rules file carries them, for copy that has
+ * to state them (the character counter's Twitter page). `undefined` for a
+ * platform that counts plain code points or graphemes.
+ */
+export function countingRules(platform: string):
+  | { defaultWeight: number; lightWeight: number; transformedUrlLength: number }
+  | undefined {
+  const config = CONFIG[platform];
+  if (!config) return undefined;
+  const { defaultWeight, lightWeight, transformedUrlLength } = config;
+  return { defaultWeight, lightWeight, transformedUrlLength };
 }

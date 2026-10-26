@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { isPreflightRejection, MEDIA_DELETED_MESSAGE, parsePlatformError, PreflightRejectionError, wasRecognised } from '@/lib/platforms/common/error-parser'
+import { isPreflightRejection, MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, parsePlatformError, PreflightRejectionError, wasRecognised } from '@/lib/platforms/common/error-parser'
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 
@@ -29,6 +29,24 @@ describe('media deleted from the library is a refusal, not a transient failure',
   it('which the parser recognises, so no $exception is filed', () => {
     const error = new PreflightRejectionError(MEDIA_DELETED_MESSAGE)
     expect(isPreflightRejection(error)).toBe(true)
+    expect(wasRecognised(parsePlatformError(error, 'instagram'))).toBe(true)
+  })
+})
+
+/**
+ * 2026-10-16: a CloudFront JPEG attached over MCP reached the Instagram
+ * publisher, which threw a plain "Expected Firebase Storage URL" Error: retried
+ * as transient and filed `publish:instagram:unclassified`.
+ */
+describe('media Antwork does not store is a refusal, not a transient failure', () => {
+  it('instagram refuses with MEDIA_NOT_IN_LIBRARY_MESSAGE', () => {
+    const src = read('src/lib/platforms/instagram/publisher.ts')
+    expect(src).toContain('new PreflightRejectionError(MEDIA_NOT_IN_LIBRARY_MESSAGE)')
+    expect(src).not.toContain('Expected Firebase Storage URL')
+  })
+
+  it('which the parser recognises, so no $exception is filed', () => {
+    const error = new PreflightRejectionError(MEDIA_NOT_IN_LIBRARY_MESSAGE)
     expect(wasRecognised(parsePlatformError(error, 'instagram'))).toBe(true)
   })
 })

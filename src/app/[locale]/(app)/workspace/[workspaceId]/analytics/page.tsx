@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
-import { Download, Share2 } from 'lucide-react'
-import { PageShell } from '@/components/ui/app-page'
+import { useLocale, useTranslations } from 'next-intl'
+import { Share2 } from 'lucide-react'
+import { PageHeader, PageShell } from '@/components/ui/app-page'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
 import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
@@ -11,180 +11,328 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PlanUpgradeDialog } from '@/components/billing/plan-upgrade-dialog'
 import { useSubscription } from '@/hooks/use-subscription'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
-import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/analytics/account-filter'
-import { RangePicker, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
-import { RaisedButton } from '@/components/ui/raised-button'
+import { getPlatformDisplayName } from '@/lib/platform-utils'
+import { RangeSegments, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
+import { AccountTabs, accountTabLabel } from '@/components/workspace/analytics/account-tabs'
+import { OutcomeTiles, useTileSource } from '@/components/workspace/analytics/outcome-tiles'
+import { HistoryChart, type AccountMetric } from '@/components/workspace/analytics/account-history'
+import { AccountBreakdown } from '@/components/workspace/analytics/account-breakdown'
+import { AccountsTable, StatusChip, useAccountKind } from '@/components/workspace/analytics/accounts-table'
+import { NetworkTrends } from '@/components/workspace/analytics/network-trends'
+import { BestPosts } from '@/components/workspace/analytics/best-posts'
+import { TimingHeatmap } from '@/components/workspace/analytics/timing-heatmap'
+import { NotMeasuredPanel } from '@/components/workspace/analytics/not-measured-panel'
+import { AccountView } from '@/components/workspace/analytics/account-view'
+import { formatChange, keyMetricBasis, useMetricLabel } from '@/components/workspace/analytics/analytics-ui'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
-import { KpiRow } from '@/components/workspace/analytics/kpi-row'
-import { DailyImpressionsChart } from '@/components/workspace/analytics/daily-impressions-chart'
-import { PlatformDonut } from '@/components/workspace/analytics/platform-donut'
-import { TopPostsPanel } from '@/components/workspace/analytics/top-posts-panel'
-import { SlotHeatmapPanel } from '@/components/workspace/analytics/slot-heatmap'
+import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
+import { granularityFor, sumSeries, type Granularity } from '@/lib/metrics/analytics-buckets'
 import {
-  buildSlotHeatmap,
-  kpiDeltas,
-  rowsInSlot,
-  summariseKpis,
-  TIME_BANDS,
-} from '@/lib/metrics/analytics-summary'
+  accountStatus,
+  bestFormatFinding,
+  bestPosts,
+  buildSummary,
+  formatFinding,
+  keyMetricSeries,
+  notMeasured,
+  outcomeTiles,
+  rowsByAccount,
+  SHOWN_TILES,
+  type Summary,
+  type TileKey,
+} from '@/lib/metrics/analytics-overview'
+import { keyMetricFor } from '@/lib/metrics/key-metric'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
-import type { EngagementChartDay, ImpressionsDay } from '@/lib/metrics/daily-impressions'
-import { EngagementSeriesChart } from '@/components/workspace/analytics/engagement-series-chart'
+import type { AccountSeries, WorkspaceSeries } from '@/lib/metrics/account-series'
 
 /**
- * The route returns the lifetime performance rows plus the per-day engagement
- * series. The series is optional on the type because the route degrades to an
- * empty one rather than failing the page when its snapshot query cannot run.
+ * Workspace analytics, v2.
+ *
+ * Two kinds of view behind one tab bar, the tab in the URL (`?account=`) so a
+ * view survives a reload and can be linked:
+ *
+ *   All accounts   the outcomes a one-brand operator posts for (followers,
+ *                  site visits, reach, saves and shares), what to do more
+ *                  of, and every account judged by what matters on its own
+ *                  network.
+ *   One account    every metric that account's platform reports, each one's
+ *                  history beside the previous window, and every post.
+ *
+ * Two reads feed it, each failing alone:
+ *
+ *   /analytics/performance  posts published in the window with their
+ *                           lifetime totals. The post tables, best posts,
+ *                           formats, timing and account statuses.
+ *   /analytics/series       what each account EARNED per day, this window
+ *                           and the one before. Tiles, growth, trends and
+ *                           history charts.
+ *
+ * The honesty rules of the page this replaces still hold. A dash, never a
+ * zero, for anything not measured. Reach-family numbers are never added
+ * across different bases: the reach tile counts one basis and names the
+ * networks it left out. Every sentence compares numbers shown on the page,
+ * with a floor of posts before it says anything.
  */
-type AnalyticsResponse = WorkspacePerformance & {
-  engagementDaily?: EngagementChartDay[]
-  impressionsSeries?: ImpressionsDay[]
+
+/** A finished read, stamped with the request it answered. */
+type Load<T> = { key: string; state: 'ready' | 'error'; data: T | null }
+
+const ACCOUNT_PARAM = 'account'
+/** Fired after this page pushes a new `?account=`, which `popstate` does not report. */
+const ACCOUNT_EVENT = 'analytics:account'
+
+function readAccountParam(): string | null {
+  return new URLSearchParams(window.location.search).get(ACCOUNT_PARAM)
 }
 
-/**
- * Workspace analytics.
- *
- * Rebuilt around one question the old page could not answer: what does this
- * number mean? It reported a single "Total Impressions" that summed LinkedIn
- * impressions, TikTok views, Facebook reach and a Pinterest 30-day window, then
- * divided engagement by it — and plotted a 7-day rolling AVERAGE of single-digit
- * daily deltas, which is where the 0.6 on the y-axis came from.
- *
- * Three things changed:
- *
- *   Per platform, never summed. There is no workspace-wide figure except the
- *   post count, because it is the only quantity that genuinely adds up.
- *
- *   Posts, not days. A workspace can have few published posts;
- *   a daily series over that is mostly
- *   structural zeros, and smoothing it destroys the metric rather than
- *   clarifying it.
- *
- *   A dash, never a zero, for anything a platform cannot report. Every number
- *   on screen goes through MetricTile, which only accepts a MetricCell.
- *
- * What one window cannot answer is "am I improving", so two things sit either
- * side of the cards: each total carries its change against the preceding window
- * of equal length, and — once there are enough months to read a direction from
- * — a trend section buckets the same rows by calendar month. Both are derived
- * from the rows the table lists, so the chart cannot contradict the number
- * above it.
- */
-/** Index-aligned with `Date.getDay()`, so Sunday is 0. */
-const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
+function subscribeToAccount(onChange: () => void): () => void {
+  window.addEventListener('popstate', onChange)
+  window.addEventListener(ACCOUNT_EVENT, onChange)
+  return () => {
+    window.removeEventListener('popstate', onChange)
+    window.removeEventListener(ACCOUNT_EVENT, onChange)
+  }
+}
+
+function daysIn(range: DateRange): number {
+  return Math.round((Date.parse(range.to) - Date.parse(range.from)) / 864e5) + 1
+}
 
 export default function AnalyticsPage() {
   const t = useTranslations('analytics')
+  const tv = useTranslations('analytics.v2')
+  const locale = useLocale()
   const firstRunStep = useFirstRunStep()
   const { currentWorkspace, loading } = useWorkspace()
   const { user } = useAuth()
+  const label = useMetricLabel()
+  const kind = useAccountKind()
 
-  const [range, setRange] = React.useState<DateRange>(() => rangeForDays(90))
-  const [filter, setFilter] = React.useState<AccountFilter>({})
-  // Narrows the posts panel only, and stays client-side: the slot is a slice of
-  // rows already fetched, so re-querying would be a round trip to learn nothing.
-  const [slot, setSlot] = React.useState<{ weekday: number; bandKey: string } | null>(null)
-  const [data, setData] = React.useState<AnalyticsResponse | null>(null)
-  const [accountOptions, setAccountOptions] = React.useState<WorkspacePerformance['accounts']>([])
-  // `locked`: the owner's plan has no analytics (Free); the route says so with a 402.
-  const [state, setState] = React.useState<'idle' | 'loading' | 'error' | 'locked'>('idle')
+  const [range, setRange] = React.useState<DateRange>(() => rangeForDays(30))
+  const [performanceLoad, setPerformance] = React.useState<Load<WorkspacePerformance> | null>(null)
+  const [seriesLoad, setSeries] = React.useState<Load<WorkspaceSeries> | null>(null)
+  // The owner's plan has no analytics (Free on the plans); both routes say so
+  // with a 402, and the page shows the upgrade instead of a load failure.
+  const [locked, setLocked] = React.useState(false)
   const [upgradeOpen, setUpgradeOpen] = React.useState(false)
   const { subscription } = useSubscription()
   const tPlans = useTranslations('plans')
 
   const workspaceId = currentWorkspace?.id
 
+  // The tab lives in the URL, so a view survives a reload and can be linked.
+  // Not `useSearchParams`, as the posts page explains: the hook would make
+  // this page need a Suspense boundary to prerender. The server snapshot is
+  // "All accounts", so hydration matches and the tab appears right after.
+  const accountId = React.useSyncExternalStore(subscribeToAccount, readAccountParam, () => null)
+
+  const selectAccount = React.useCallback((next: string | null) => {
+    const url = new URL(window.location.href)
+    if (next) url.searchParams.set(ACCOUNT_PARAM, next)
+    else url.searchParams.delete(ACCOUNT_PARAM)
+    window.history.pushState({}, '', url.toString())
+    window.dispatchEvent(new Event(ACCOUNT_EVENT))
+    window.scrollTo({ top: 0 })
+  }, [])
+
+  // Each read is stamped with the window it asked for; one whose stamp is not
+  // the current window is still loading, and its last answer stays on screen
+  // meanwhile rather than flashing the page empty.
+  const requestKey = `${workspaceId}:${range.from}:${range.to}`
+  const loadingOf = <T,>(load: Load<T> | null) =>
+    !load || load.key !== requestKey ? 'loading' : load.state
+  // Another workspace's answer is never shown, not even while loading.
+  const sameWorkspace = <T,>(load: Load<T> | null) =>
+    load && load.key.startsWith(`${workspaceId}:`) ? load.data : null
+  const performance = { state: loadingOf(performanceLoad), data: sameWorkspace(performanceLoad) }
+  const series = { state: loadingOf(seriesLoad), data: sameWorkspace(seriesLoad) }
+
+  // One authenticated GET, the same shape for both reads.
+  const load = React.useCallback(
+    async <T,>(path: string, params: Record<string, string>): Promise<T> => {
+      if (!user || !workspaceId) throw new Error('not signed in')
+      const token = await user.getIdToken()
+      const res = await fetch(`/api/workspace/${workspaceId}/analytics/${path}?${new URLSearchParams(params)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (res.status === 402) setLocked(true)
+      if (!res.ok) throw new Error(`${path} ${res.status}`)
+      setLocked(false)
+      return (await res.json()) as T
+    },
+    [user, workspaceId],
+  )
+
   React.useEffect(() => {
     if (!workspaceId || !user) return
     let cancelled = false
-
-    ;(async () => {
-      setState('loading')
-      try {
-        const token = await user.getIdToken()
-        const res = await fetch(
-          `/api/workspace/${workspaceId}/analytics/performance?${new URLSearchParams({
-            from: range.from,
-            to: range.to,
-            compare: '1',
-            ...(filter.accountId ? { accountId: filter.accountId } : {}),
-            ...(filter.platform ? { platform: filter.platform } : {}),
-          })}`,
-          { headers: { Authorization: `Bearer ${token}` } },
-        )
-        if (res.status === 402) {
-          if (!cancelled) setState('locked')
-          return
-        }
-        if (!res.ok) throw new Error(`performance ${res.status}`)
-        const json = (await res.json()) as AnalyticsResponse
-        if (!cancelled) {
-          setData(json)
-          // Narrowing to one account narrows nothing about which accounts
-          // EXIST, so the filter keeps the full list it was last given.
-          if (!filter.platform && !filter.accountId) setAccountOptions(json.accounts)
-          setState('idle')
-        }
-      } catch {
-        // error-reporting: log-only — the fetch either succeeded or the user
-        // sees the error state below. The route already reports its own
-        // failures with frames via serverErrorResponse.
-        if (!cancelled) setState('error')
-      }
-    })()
-
+    const key = `${workspaceId}:${range.from}:${range.to}`
+    load<WorkspacePerformance>('performance', { from: range.from, to: range.to, compare: '1' })
+      .then((data) => !cancelled && setPerformance({ key, state: 'ready', data }))
+      .catch(() => {
+        // error-reporting: log-only — the post sections hide and say so; the
+        // route reports its own failures with frames via serverErrorResponse.
+        if (!cancelled) setPerformance({ key, state: 'error', data: null })
+      })
     return () => {
       cancelled = true
     }
-  }, [workspaceId, user, range.from, range.to, filter.platform, filter.accountId])
+  }, [workspaceId, user, range.from, range.to, load])
 
-  // Every panel is derived from one fetch, so a range or filter change has no
-  // selection to invalidate — the handlers are plain setters again.
-  // A slot selected against one cohort means nothing against another, so it is
-  // dropped where the cohort changes rather than in an effect chasing it.
-  const changeRange = (next: DateRange) => {
-    setSlot(null)
-    setRange(next)
-  }
-  const changeFilter = (next: AccountFilter) => {
-    setSlot(null)
-    setFilter(next)
-  }
+  React.useEffect(() => {
+    if (!workspaceId || !user) return
+    let cancelled = false
+    const key = `${workspaceId}:${range.from}:${range.to}`
+    load<WorkspaceSeries>('series', { from: range.from, to: range.to })
+      .then((data) => !cancelled && setSeries({ key, state: 'ready', data }))
+      .catch(() => {
+        // error-reporting: log-only — the charts hide and say so; the route
+        // reports its own failures with frames via serverErrorResponse.
+        if (!cancelled) setSeries({ key, state: 'error', data: null })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [workspaceId, user, range.from, range.to, load])
 
-  // All three come from `data.rows` / `data.platforms`, the same source the
-  // cards and the table read, so nothing on the page can contradict anything
-  // else about the same window.
-  const kpis = React.useMemo(
-    () => (data ? summariseKpis(data.platforms) : null),
-    [data],
+  const perf = performance.data
+  const rows = React.useMemo(() => perf?.rows ?? [], [perf])
+  const accounts = React.useMemo(() => perf?.accounts ?? [], [perf])
+  const tabAccounts = React.useMemo(() => accounts.filter((a) => a.isActive), [accounts])
+  const grouped = React.useMemo(() => rowsByAccount(rows), [rows])
+  const seriesById = React.useMemo(
+    () => new Map<string, AccountSeries>((series.data?.accounts ?? []).map((a) => [a.accountId, a])),
+    [series.data],
   )
-  const deltas = React.useMemo(
+  const days = React.useMemo(() => series.data?.days ?? [], [series.data])
+  const span = daysIn(range)
+
+  // An account id that is not one of this workspace's tabs reads as "All".
+  const account = accountId ? tabAccounts.find((a) => a.id === accountId) ?? null : null
+
+  /* ---------------------------------------------------------------- All -- */
+
+  const tiles = React.useMemo(
     () =>
-      kpis
-        ? kpiDeltas(kpis, data?.previous ? summariseKpis(data.previous) : null)
+      series.data
+        ? outcomeTiles(series.data.accounts, { current: series.data.days.length, previous: series.data.previousDays.length })
         : null,
-    [kpis, data],
+    [series.data],
   )
-  const heatmap = React.useMemo(
-    () => (data ? buildSlotHeatmap(data.rows) : null),
-    [data],
+  // The big chart under the tiles draws the selected tile's history, all
+  // accounts added up. It replaced "Audience growth", a stack of every
+  // account's daily follower gains in its own colour that read as noise.
+  const [tileKey, setTileKey] = React.useState<TileKey>(SHOWN_TILES[0])
+  // Daily unless the reader picks weekly or monthly.
+  const [chartGranularity, setChartGranularity] = React.useState<Granularity | null>(null)
+  const [compare, setCompare] = React.useState(false)
+  const tileSource = useTileSource()
+  const tileMetric: AccountMetric | null = React.useMemo(() => {
+    const tile = tiles?.find((x) => x.key === tileKey)
+    if (!tile) return null
+    const signed = tile.key === 'followers'
+    return {
+      // The chart only uses the key to format values; these read as plain counts.
+      key: tile.key === 'followers' ? 'followers' : tile.key === 'engagement' ? 'engagement' : 'reach',
+      label: tv(`tiles.${tile.key}.label`),
+      value: tile.value,
+      changeText: signed ? null : formatChange(tile.change),
+      direction: tile.change,
+      pair: tile.pair.current.some((v) => v !== null) || tile.pair.previous.some((v) => v !== null) ? tile.pair : undefined,
+      source: tileSource(tile),
+    }
+  }, [tiles, tileKey, tv, tileSource])
+  const publishedDays = React.useMemo(
+    () => rows.map((r) => r.publishedAt?.slice(0, 10)).filter((d): d is string => Boolean(d)),
+    [rows],
   )
 
-  /**
-   * The window as a CSV, built from the rows already on screen.
-   *
-   * No round trip: a second fetch could return a different cohort from the one
-   * the reader is looking at, and an export that disagrees with the page is
-   * worse than no export.
-   */
-  const exportCsv = () => {
-    if (!data) return
-    const blob = new Blob([buildAnalyticsCsv(data.rows)], { type: 'text/csv;charset=utf-8' })
+  const heatmap = React.useMemo(() => buildSlotHeatmap(rows), [rows])
+  const format = React.useMemo(() => bestFormatFinding(rows, tabAccounts), [rows, tabAccounts])
+  const best = React.useMemo(() => bestPosts(rows, tabAccounts), [rows, tabAccounts])
+  const gaps = React.useMemo(
+    () => notMeasured(tabAccounts, rows, new Map(tabAccounts.map((a) => [a.id, seriesById.get(a.id)?.followers ?? null]))),
+    [tabAccounts, rows, seriesById],
+  )
+  const tableAccounts = React.useMemo(
+    () => accounts.filter((a) => a.isActive || (grouped.get(a.id)?.length ?? 0) > 0),
+    [accounts, grouped],
+  )
+
+  /* ------------------------------------------------------------ Summary -- */
+
+  const accountRows = React.useMemo(() => (account ? (grouped.get(account.id) ?? []) : []), [account, grouped])
+  const accountSeries = account ? seriesById.get(account.id) : undefined
+
+  const summary: Summary | null = React.useMemo(() => {
+    if (!perf && !series.data) return null
+    if (!account) {
+      const tile = (key: string) => tiles?.find((x) => x.key === key)?.value ?? null
+      return buildSummary({ followers: tile('followers'), visits: tile('visits'), format })
+    }
+    const metric = keyMetricFor(account.platform, accountRows)
+    const pair = metric && accountSeries ? keyMetricSeries(accountSeries, metric) : undefined
+    return buildSummary({
+      followers: accountSeries ? sumSeries(accountSeries.followerGains.current) : null,
+      visits: accountSeries?.metrics.linkClicks ? sumSeries(accountSeries.metrics.linkClicks.current) : null,
+      format: metric ? formatFinding(accountRows, account.platform, metric) : null,
+      trend: metric && pair ? { metric, current: sumSeries(pair.current), previous: sumSeries(pair.previous) } : undefined,
+    })
+  }, [perf, series.data, account, tiles, format, accountRows, accountSeries])
+
+  const summaryText = (s: Summary | null): string | undefined => {
+    if (!s) return undefined
+    if (s.thin) return tv('summary.thin')
+    const parts: string[] = []
+    const direction = (s.followers ?? 0) >= 0 ? 'up' : 'down'
+    if (account && s.followers !== null) {
+      parts.push(tv('summary.accountFollowers', { direction, count: Math.abs(s.followers), days: span }))
+      if (s.visits !== null) parts.push(tv('summary.visitsOnly', { visits: s.visits }))
+    } else if (s.followers !== null && s.visits !== null) {
+      parts.push(tv('summary.followersAndVisits', { direction, count: Math.abs(s.followers), visits: s.visits }))
+    } else if (s.followers !== null) {
+      parts.push(tv('summary.followersOnly', { direction, count: Math.abs(s.followers) }))
+    } else if (s.visits !== null) {
+      parts.push(tv('summary.visitsOnly', { visits: s.visits }))
+    }
+    if (s.highlight?.kind === 'format') {
+      parts.push(
+        tv('summary.format', {
+          network: getPlatformDisplayName(s.highlight.platform),
+          format: tv(`formatPlural.${s.highlight.format}`),
+          multiple: s.highlight.multiple.toFixed(1),
+          metric: label(s.highlight.metric, keyMetricBasis(s.highlight.platform, s.highlight.metric), true),
+        }),
+      )
+    } else if (s.highlight?.kind === 'trend') {
+      parts.push(
+        tv('summary.trend', {
+          metric: label(s.highlight.metric, account ? keyMetricBasis(account.platform, s.highlight.metric) : undefined),
+          direction: s.highlight.change > 0 ? 'up' : 'down',
+          pct: Math.round(Math.abs(s.highlight.change) * 100),
+          days: span,
+        }),
+      )
+    }
+    return parts.join(' ')
+  }
+
+  /* --------------------------------------------------------------- CSV -- */
+
+  const exportCsv = (scope: 'all' | 'account') => {
+    if (!perf) return
+    const list = scope === 'account' && account ? accountRows : rows
+    const labelFor = (id: string) => {
+      const a = accounts.find((x) => x.id === id)
+      return a ? accountTabLabel(a) : undefined
+    }
+    const blob = new Blob([buildAnalyticsCsv(list, labelFor)], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = csvFilename(data.window)
+    link.download = csvFilename(perf.window, scope === 'account' && account ? accountTabLabel(account) : undefined)
     link.style.display = 'none'
     document.body.appendChild(link)
     link.click()
@@ -194,105 +342,68 @@ export default function AnalyticsPage() {
     }, 100)
   }
 
-  // The NEWEST read in the window — when these numbers were last actually
-  // refreshed, which is what the "Synced" label claims.
-  //
-  // Never the oldest. This badge once showed the stalest stamp: the cron only
-  // queries posts inside its `maxAgeDays` window, so a post's `fetchedAt`
-  // freezes permanently once it ages out, and the default range here is wider
-  // than that window — so the badge pinned itself to a frozen post and never
-  // moved. On prd it read 87 days stale while the cron had in fact refreshed at
-  // 06:00 that morning.
-  //
-  // The stalest stamp was then shown separately as an "Oldest counter" badge,
-  // removed 2026-09-02: it needed a tooltip to mean anything, and the fact it
-  // was reaching for — that a post stops refreshing once it ages out — now
-  // belongs on the post itself, where the reader is looking at the frozen
-  // number. See `refreshCadence` in the post details modal.
-  //
-  // Note this is deliberately NOT "when did the cron last run". For a range
-  // that is entirely in the past the cron runs on schedule and touches nothing
-  // in view, so its run time would be a lie about these numbers; the newest
-  // stamp in the window is the truth, and it equals the cron's last run
-  // whenever the window holds a post the cron still refreshes.
-  const syncedAt = React.useMemo(() => {
-    const newest = (data?.platforms ?? []).map((p) => p.syncedAt).filter(Boolean) as string[]
-    return newest.length ? newest.reduce((a, b) => (b > a ? b : a)) : null
-  }, [data])
-
   if (loading || !currentWorkspace) {
     return <BrandedLoading variant="fullscreen" />
   }
 
-  const platforms = data?.platforms ?? []
-  const rows = data?.rows ?? []
+  const windowLabel = (() => {
+    if ([7, 14, 30, 90, 365].includes(span) && range.to === rangeForDays(span).to) return t('range.lastDays', { days: span })
+    const fmt = (value: string) =>
+      new Date(`${value}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+    return `${fmt(range.from)} – ${fmt(range.to)}`
+  })()
 
-  const slotRows = slot ? rowsInSlot(rows, slot) : rows
-  const slotBand = slot ? TIME_BANDS.find((b) => b.key === slot.bandKey) : undefined
-  const slotLabel =
-    slot && slotBand
-      ? t('topPosts.inSlot', {
-          day: t(`heatmap.dayLong.${DAY_KEYS[slot.weekday]}`),
-          from: slotBand.startHour,
-          to: slotBand.endHour,
-        })
-      : undefined
+  // Until BOTH first reads have answered. With either one enough, the faster
+  // read (performance) drew "Do more of this" alone at the top for seconds,
+  // then the series landed and the tiles and growth chart pushed it down.
+  // A failed read counts as answered, so one failure never holds the page.
+  // After the first answer, a range change keeps the last numbers on screen.
+  const firstLoad = (performance.state === 'loading' && !perf) || (series.state === 'loading' && !series.data)
+  const noAccounts = performance.state === 'ready' && accounts.length === 0
+  const nothingYet =
+    performance.state === 'ready' &&
+    rows.length === 0 &&
+    !(series.data?.accounts ?? []).some(
+      (a) => Object.keys(a.metrics).length > 0 || a.followerGains.current.some((v) => v !== null),
+    )
+  const seriesFailed = series.state === 'error'
+  const perfFailed = performance.state === 'error'
+  const granularity = granularityFor(days.length)
 
   return (
-    <PageShell bleed>
-      {/* Topbar. The controls move up beside the title: they answer "whose
-          posts, over what window", which is the first question the numbers
-          below raise, and the old strip put them under a heading that then had
-          nothing left to say. */}
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-4 border-b border-[#D8D3C9]">
-        <div className="flex items-center gap-3">
-          <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
-            {t('title')}
-          </h1>
-          {syncedAt && (
-            <span className="flex items-center gap-1.5 rounded-[3px] bg-band px-[9px] py-[5px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-flame" />
-              <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-ink-muted">
-                {t('syncedAt', { at: new Date(syncedAt).toLocaleString() })}
-              </span>
-            </span>
-          )}
-        </div>
+    // More air between sections than the app default, so each reads as its own
+    // block; full width like the other workspace pages, not PageShell's 1280px.
+    <PageShell className="max-w-none gap-8 md:gap-10">
+      <PageHeader
+        look="landing"
+        eyebrow={
+          account
+            ? `${t('title')} · ${kind(account)} · ${windowLabel}`
+            : `${t('title')} · ${windowLabel} · ${tv('tabs.all')}`
+        }
+        title={account ? accountTabLabel(account) : tv('title')}
+        description={summaryText(summary)}
+        actions={<RangeSegments range={range} onChange={setRange} />}
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <AccountFilterPicker accounts={accountOptions} value={filter} onChange={changeFilter} />
-          <RangePicker range={range} onChange={changeRange} />
-          <RaisedButton
-            variant="primary"
-            onClick={exportCsv}
-            disabled={!data || rows.length === 0}
-            className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
-          >
-            <Download className="w-3.5 h-3.5" />
-            {t('export')}
-          </RaisedButton>
-        </div>
-      </header>
+      {tabAccounts.length > 0 && <AccountTabs accounts={tabAccounts} selected={account?.id ?? null} onSelect={selectAccount} />}
 
-      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8 py-[22px] flex flex-col gap-[18px]">
-      {state === 'loading' && !data && <BrandedLoading variant="inline" />}
+      {firstLoad && !noAccounts && <BrandedLoading variant="inline" />}
 
-      {/* A failed fetch used to render as a page full of zeros, indistinguishable
-          from a genuinely empty workspace. */}
-      {state === 'locked' && (
+      {locked && (
         <AppEmptyState
           icon={Share2}
           art={<Anty pose="carrying" height={120} />}
           title={tPlans('analyticsLocked.title')}
           description={tPlans('analyticsLocked.body')}
           action={
-            <RaisedButton
-              variant="primary"
+            <button
+              type="button"
               onClick={() => setUpgradeOpen(true)}
-              className="px-4 py-2.5 font-sans text-[13px] font-semibold"
+              className="bg-flame px-4 py-2.5 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
             >
               {tPlans('analyticsLocked.cta')}
-            </RaisedButton>
+            </button>
           }
         />
       )}
@@ -305,72 +416,146 @@ export default function AnalyticsPage() {
         accountsHeld={(subscription?.plans?.accountsUsed ?? 0) + (subscription?.plans?.accountsPaused ?? 0)}
       />
 
-      {state === 'error' && (
-        <AppEmptyState
-          icon={Share2}
-          title={t('empty.noAccounts')}
-          description={t('empty.noAccountsBody')}
-        />
+      {perfFailed && seriesFailed && !locked && (
+        <AppEmptyState icon={Share2} title={tv('loadFailed.title')} description={tv('loadFailed.body')} />
       )}
 
-      {data && platforms.length === 0 && state !== 'error' && firstRunStep && (
-        <FirstRunEmptyState surface="analytics" step={firstRunStep} />
+      {noAccounts && firstRunStep && <FirstRunEmptyState surface="analytics" step={firstRunStep} />}
+      {noAccounts && !firstRunStep && (
+        <AppEmptyState icon={Share2} title={t('empty.noAccounts')} description={t('empty.noAccountsBody')} />
       )}
 
-      {data && platforms.length === 0 && state !== 'error' && !firstRunStep && (
-        <AppEmptyState
-          icon={Share2}
-          art={<Anty pose="carrying" height={120} />}
-          title={t('empty.noPublished')}
-          description={t('empty.noPublishedBody')}
-        />
-      )}
-
-      {platforms.length > 0 && kpis && deltas && heatmap && (
+      {!noAccounts && !firstLoad && !locked && !(perfFailed && seriesFailed) && (
         <>
-          <KpiRow totals={kpis} deltas={deltas} compareLabel={t('kpi.compare')} />
+          {(perfFailed || seriesFailed) && (
+            <p className="border border-rule bg-band px-4 py-3 font-sans text-[12.5px] text-ink-soft">
+              {tv(perfFailed ? 'loadFailed.posts' : 'loadFailed.series')}
+            </p>
+          )}
 
-          {/* The two time charts share this row, half each. They are the only
-              things in it: with the donut here too, three items competed for
-              the width and the row overflowed the page. */}
-          <div className="flex w-full flex-col gap-4 lg:flex-row">
-            {/* Both are what was EARNED each day: engagement from the snapshot
-                series, impressions from the platform where it has a daily
-                figure (LinkedIn profiles) and the snapshot estimate elsewhere. */}
-            <EngagementSeriesChart series={data?.engagementDaily ?? []} />
-            <DailyImpressionsChart series={data?.impressionsSeries ?? []} />
-          </div>
+          {account ? (
+            <>
+              <div className="-mt-2 flex flex-wrap items-center gap-3">
+                <StatusChip
+                  status={accountStatus(account, accountRows, accountSeries?.followers ?? null)}
+                  platform={account.platform}
+                  since={account.connectedAt}
+                />
+              </div>
+              <AccountView
+                key={`${account.id}:${range.from}:${range.to}:${days.length}`}
+                account={account}
+                rows={accountRows}
+                series={seriesFailed ? undefined : accountSeries}
+                days={days}
+                workspaceId={workspaceId ?? ''}
+                onExport={() => exportCsv('account')}
+              />
+            </>
+          ) : (
+            <>
+              {nothingYet && (
+                <AppEmptyState
+                  icon={Share2}
+                  art={<Anty pose="carrying" height={120} />}
+                  title={t('empty.noPublished')}
+                  description={t('empty.noPublishedBody')}
+                />
+              )}
 
-          {/* Top posts takes what is left after the two fixed-width panels,
-              which is why it is the only flexible item in the row.
+              {tiles && (
+                <OutcomeTiles tiles={tiles} days={span} dayKeys={days} selected={tileKey} onSelect={setTileKey} />
+              )}
 
-              `min-h` rather than `h`: the heatmap is a fixed grid — six bands of
-              38px plus its header and weekday labels — and at 330px its labels
-              rendered 17px BELOW the panel border, outside the box. Letting the
-              row stretch to its tallest child sizes it correctly and keeps
-              doing so if a band is ever added. Top posts still fills the height
-              and scrolls its list internally. */}
-          <div className="flex w-full flex-col gap-4 lg:min-h-[330px] lg:flex-row">
-            <TopPostsPanel
-              rows={slotRows}
-              workspaceId={workspaceId ?? ''}
-              filterLabel={slotLabel}
-              onClearFilter={() => setSlot(null)}
-            />
-            <PlatformDonut
-              platforms={platforms}
-              selected={filter.platform}
-              /* Reuses the account filter rather than adding a second notion of
-                 "current platform" — the dropdown then shows what the donut did,
-                 and there is one place to clear it. */
-              onSelect={(platform) => changeFilter(platform ? { platform } : {})}
-            />
-            <SlotHeatmapPanel heatmap={heatmap} selected={slot} onSelect={setSlot} />
-          </div>
+              <div className="flex w-full flex-col gap-5 lg:flex-row lg:items-stretch">
+                {tileMetric && (
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <HistoryChart
+                      className="flex-1"
+                      metric={tileMetric}
+                      days={days}
+                      publishedDays={publishedDays}
+                      granularity={chartGranularity ?? 'day'}
+                      onGranularity={setChartGranularity}
+                      compare={compare}
+                      onCompare={setCompare}
+                      below={(hovered) => {
+                        const tile = tiles?.find((x) => x.key === tileKey)
+                        return tile ? (
+                          <AccountBreakdown
+                            tileKey={tile.key}
+                            parts={tile.parts}
+                            accounts={accounts}
+                            days={days}
+                            hovered={hovered}
+                            onSelect={selectAccount}
+                          />
+                        ) : null
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
 
+              {/* "Do more of this" moved to Home, where the next post is decided. */}
+              {perf && (
+                <Link
+                  href={`/workspace/${workspaceId}/home` as never}
+                  className="-mt-4 flex items-center justify-between gap-3 border border-rule bg-band px-4 py-3 font-sans text-[13px] text-ink-soft transition-colors hover:bg-[#F3EEE4] md:-mt-6"
+                >
+                  <span>{tv('toHome.body')}</span>
+                  <span className="shrink-0 font-semibold text-ink">{tv('toHome.cta')} →</span>
+                </Link>
+              )}
+
+              {perf && (
+                <AccountsTable
+                  accounts={tableAccounts}
+                  rows={grouped}
+                  series={seriesById}
+                  onSelect={selectAccount}
+                  actions={
+                    rows.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => exportCsv('all')}
+                        className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-soft hover:text-ink"
+                      >
+                        {tv('accounts.export')}
+                      </button>
+                    ) : undefined
+                  }
+                />
+              )}
+
+              {series.data && days.length > 0 && (
+                <NetworkTrends
+                  accounts={tabAccounts}
+                  series={seriesById}
+                  rows={grouped}
+                  days={days}
+                  granularity={granularity}
+                  onSelect={selectAccount}
+                />
+              )}
+
+              {perf && <BestPosts posts={best} workspaceId={workspaceId ?? ''} />}
+
+              {perf && (
+                <div className="flex w-full flex-col gap-5 lg:flex-row">
+                  <TimingHeatmap
+                    heatmap={heatmap}
+                    title={tv('timing.title')}
+                    note={tv('timing.sub')}
+                    className="w-full"
+                  />
+                  <NotMeasuredPanel gaps={gaps} accounts={accounts} className="w-full lg:w-[400px] lg:shrink-0" />
+                </div>
+              )}
+            </>
+          )}
         </>
       )}
-      </div>
     </PageShell>
   )
 }

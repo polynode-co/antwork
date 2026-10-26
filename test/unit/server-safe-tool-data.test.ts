@@ -28,6 +28,10 @@ const SHARED_MODULES = [
   'src/components/tools/engagement-calculator/benchmarks.ts',
   'src/components/tools/engagement-calculator/leaves.ts',
   'src/components/tools/thread-maker/split.ts',
+  'src/components/tools/character-counter/leaves.ts',
+  'src/components/tools/hashtag-generator/hashtag-rules.ts',
+  'src/components/tools/hashtag-generator/niches.ts',
+  'src/components/tools/hashtag-generator/generate.ts',
 ]
 
 describe('modules a server page imports data from', () => {

@@ -160,10 +160,12 @@ describe('first-account setup', () => {
     expect(step).toContain("t('pick.abandoned'")
   })
 
-  it('counts a copied first prompt from the step', () => {
+  it('counts the hand-off back to the AI from the step, link or copy', () => {
     const step = readFileSync(join(process.cwd(), 'src/app/[locale]/(app)/setup/first-account/page.tsx'), 'utf8')
-    expect(step).toContain("activation.aiFirstPromptCopied(clientMeta?.id ?? 'other', {")
-    expect(step).toContain("surface: 'first_account',")
+    const handoff = readFileSync(join(process.cwd(), 'src/components/onboarding/ai-handoff.tsx'), 'utf8')
+    expect(handoff).toContain("activation.aiFirstPromptCopied(clientId ?? 'other', {")
+    expect(step).toContain('surface="first_account"')
+    expect(handoff).toContain("onClick={() => void copy('open_app')}")
   })
 
   it('asks the Instagram question before a ?connect=instagram auto-start, as the button does', () => {

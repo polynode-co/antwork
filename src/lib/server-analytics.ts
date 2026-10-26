@@ -161,7 +161,13 @@ export async function captureServer(
   distinctId: string | undefined | null,
   event: EventName,
   properties?: ServerEventProperties,
-  person?: { set?: Record<string, unknown>; setOnce?: Record<string, unknown> }
+  person?: { set?: Record<string, unknown>; setOnce?: Record<string, unknown> },
+  /**
+   * `surface` for an event the app records on another surface's behalf: a
+   * draft the agent service hands to Next.js is still an MCP `post_created`,
+   * and every funnel splits on this. Defaults to `app`.
+   */
+  options?: { surface?: 'mcp' }
 ): Promise<void> {
   const posthog = getPostHogServerClient()
   if (!posthog || !distinctId) {
@@ -183,7 +189,7 @@ export async function captureServer(
         ...properties,
         // Every funnel query splits on this. The browser sets it as a super
         // property; server events have to carry it explicitly.
-        surface: 'app',
+        surface: options?.surface ?? 'app',
         server: true,
         is_internal: isInternal,
         // The server is authoritative for facts the browser cannot see —

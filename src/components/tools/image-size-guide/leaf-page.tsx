@@ -13,7 +13,9 @@ import RelatedTools from '@/components/tools/related-tools';
 import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import { LeafSizes } from './size-cards';
 import LeafLinks from './leaf-links';
-import { PLATFORM_LOGO, type Platform, platformSizesData, sizeGuideHref, sizeParams } from './size-data';
+import {
+  COMPARE_ROWS, PLATFORM_LOGO, type Platform, formatDims, platformSizesData, sizeByKey, sizeGuideHref, sizeParams,
+} from './size-data';
 
 /**
  * `/tools/image-size-guide/<slug>`: one platform's sizes, aimed at the query
@@ -59,6 +61,10 @@ export default function ImageSizeLeafPage({ locale, platform }: { locale: string
 
   const params = sizeParams(platform);
   const name = tc(`platforms.${platform}`);
+  const compareRows = (COMPARE_ROWS[platform] ?? []).flatMap((key) => {
+    const size = sizeByKey(platform, key);
+    return size ? [size] : [];
+  });
   const Logo = PLATFORM_LOGO[platform];
 
   const faqs = (t.raw('faq') as unknown[]).map((_, i) => ({
@@ -133,6 +139,51 @@ export default function ImageSizeLeafPage({ locale, platform }: { locale: string
           </div>
         </div>
       </section>
+
+      {compareRows.length > 0 && (
+        <section className="px-4 pb-14">
+          <div className="container mx-auto">
+            <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+              {tLeaf('compare.eyebrow')}
+            </p>
+            <h2 className="font-ibm-plex text-[26px] md:text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A] mb-3">
+              {t('compare.title')}
+            </h2>
+            <p className="text-[15px] leading-[24px] text-[#555555] max-w-2xl mb-6">{t('compare.intro', params)}</p>
+            <div className="overflow-x-auto border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] bg-[#FDFCF9]">
+              <table className="w-full min-w-[560px] text-left">
+                <thead>
+                  <tr className="border-b border-[#D8D3C9] bg-[#FAF7F1]">
+                    {(['format', 'pixels', 'ratio', 'use'] as const).map((col) => (
+                      <th
+                        key={col}
+                        scope="col"
+                        className="font-mono text-[10px] font-semibold tracking-[1.2px] text-[#8C857D] uppercase px-5 py-3"
+                      >
+                        {tLeaf(`compare.columns.${col}`)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {compareRows.map((row) => (
+                    <tr key={row.nameKey} className="border-b border-[#E5E2DC] last:border-b-0">
+                      <th scope="row" className="px-5 py-3.5 text-[14px] font-semibold text-[#1A1A1A]">
+                        {tc(`imageTypes.${row.nameKey}`)}
+                      </th>
+                      <td className="px-5 py-3.5 font-mono text-[13px] text-[#1A1A1A] whitespace-nowrap">{formatDims(row)}</td>
+                      <td className="px-5 py-3.5 font-mono text-[13px] text-[#555555] whitespace-nowrap">{row.aspectRatio}</td>
+                      <td className="px-5 py-3.5 text-[13.5px] leading-[20px] text-[#555555]">
+                        {t(`compare.use.${row.nameKey}`, params)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="px-4 pb-16">
         <div className="container mx-auto">

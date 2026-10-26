@@ -82,7 +82,8 @@ describe('the shared rule', () => {
   })
 
   it('applies only to the platforms listed in photosOrOneVideo', () => {
-    expect(rules.photosOrOneVideo).toEqual(['facebook'])
+    // Bluesky's embed is one of images OR one video, never both.
+    expect(rules.photosOrOneVideo).toEqual(['facebook', 'bluesky', 'mastodon'])
     expect(findMediaMixProblemForUrls('instagram', [PHOTO_A, VIDEO_A])).toBeNull()
     expect(findMediaMixProblemForUrls('threads', [PHOTO_A, VIDEO_A])).toBeNull()
     expect(findMediaMixProblemForUrls('linkedin', [PHOTO_A, VIDEO_A])).toBeNull()
@@ -121,17 +122,6 @@ describe('every surface that checks media runs it', () => {
   it('posts/create refuses the target before writing it', () => {
     const create = read('src/lib/posts/create-posts.ts')
     expect(create).toMatch(/findMediaMixProblemForUrls\(platform, mediaUrls\)[\s\S]{0,200}reject\(target, 'unsupported_media'/)
-  })
-
-  it('posts/update records it as a validation warning', () => {
-    expect(read('src/app/api/posts/update/route.ts')).toContain('findMediaMixProblemForUrls(platformName, mediaUrls)')
-  })
-
-  it('the MCP guard uses the same sentence', () => {
-    const py = read('agent-service/app/mcp/platform_rules.py')
-    expect(py).toContain('posts take photos or one video, not both. "')
-    expect(py).toContain('"Remove the video or the photos."')
-    expect(py).toContain('_RULES.get("photosOrOneVideo", [])')
   })
 })
 

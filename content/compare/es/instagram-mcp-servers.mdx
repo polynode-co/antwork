@@ -3,7 +3,7 @@ title: "Los mejores servidores MCP de Instagram en 2026: 12 comparados por lo qu
 seoTitle: "Mejores servidores MCP de Instagram en 2026 (12 comparados)"
 description: "No existe un servidor MCP oficial de Instagram. Revisamos 12 de terceros con su propia documentación y las reglas de la API de Meta: cuáles publican Reels y Stories, cuáles responden mensajes directos, cuáles hacen scraping y cuáles ponen en riesgo tu cuenta."
 date: "2026-10-12"
-updated: "2026-10-12"
+updated: "2026-10-21"
 author: "Iker G."
 tags: ["Instagram MCP", "MCP", "Instagram", "Claude", "ChatGPT"]
 shortTitle: "Servidores MCP de Instagram"
@@ -58,7 +58,7 @@ published: true
 
 **No existe un servidor MCP oficial de Instagram.** Meta no ha publicado ninguno, y ni Anthropic ni OpenAI incluyen un conector de Instagram. Todo "MCP de Instagram" que puedes instalar es de terceros, y hacen cosas muy distintas: unos publican posts, Reels y Stories a través de la API de Meta, otros responden tus mensajes directos y comentarios, otros entran con tu contraseña y se comportan como la app de Instagram, y otros solo extraen datos públicos.
 
-Esta página ordena los doce que más aparecen usando solo dos fuentes: **la documentación de cada proveedor** y **la documentación para desarrolladores de Meta** sobre Instagram Platform. Todo se revisó el 12 de octubre de 2026, y cada fila enlaza al lugar de donde sale el dato. Para servidores que publican en todas las redes, no solo en Instagram, consulta [servidores MCP para redes sociales comparados](/es/compare/social-media-mcp-servers).
+Esta página ordena los doce que más aparecen usando solo dos fuentes: **la documentación de cada proveedor** y **la documentación para desarrolladores de Meta** sobre Instagram Platform. Todo se revisó el 12 de octubre de 2026, y cada fila enlaza al lugar de donde sale el dato. Para servidores que publican en todas las redes, no solo en Instagram, consulta [servidores MCP para redes sociales comparados](/es/compare/social-media-mcp-servers). Qué hacen los servidores MCP de la propia Meta, y cuáles publican también en Threads, está en [servidores MCP de Meta y Threads](/es/compare/meta-mcp-servers).
 
 ## Los tres tipos de servidor MCP de Instagram
 
@@ -191,7 +191,7 @@ Si tu objetivo es publicar, ninguno de estos es la herramienta adecuada, tenga l
 Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cámbiala por la de tu proveedor. Sea cual sea el servidor, la cuenta de Instagram tiene que ser de Empresa o Creador. Cambiarla es gratis desde los ajustes de la app de Instagram.
 
 - **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp`, inicia sesión y pídele a Claude que conecte Instagram. La guía completa está en [cómo conectar Claude a Instagram](/es/automate/claude/instagram).
-- **ChatGPT:** activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí. Guía: [cómo conectar ChatGPT a Instagram](/es/automate/chatgpt/instagram).
+- **ChatGPT:** Antwork es una app oficial del directorio de ChatGPT: abre [su ficha](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), pulsa Connect, inicia sesión y aprueba el acceso. Para un servidor que no está en el directorio, activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí. Guía: [cómo conectar ChatGPT a Instagram](/es/automate/chatgpt/instagram).
 - **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y luego `/mcp` para iniciar sesión.
 - **Cursor:** añade la URL como servidor MCP remoto en los ajustes de MCP de Cursor.
 

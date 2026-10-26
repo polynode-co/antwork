@@ -5,11 +5,12 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { Link } from '@/i18n/routing';
 import {
-  ArrowUpRight, Bold, Calculator, Clock, Gauge, Grid3x3, Hash, Image as ImageIcon, Lightbulb, ListOrdered, Target, Type, Zap,
+  ArrowUpRight, Bold, Calculator, Clock, Gauge, Grid3x3, Hash, Image as ImageIcon, Lightbulb, ListOrdered, Tags, Target, Type, Zap,
 } from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
 import { ToolFooterAction } from '@/components/tools/tool-cta';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
 
 export const revalidate = 3600;
 
@@ -57,6 +58,7 @@ const toolConfigs: ToolConfig[] = [
   { slug: 'engagement-calculator', translationKey: 'engagementCalculator', icon: Calculator, badgeKey: 'mostUsed' },
   { slug: 'linkedin-text-formatter', translationKey: 'linkedinFormatter', icon: Bold, badgeKey: 'new' },
   { slug: 'post-ideas', translationKey: 'postIdeas', icon: Lightbulb, badgeKey: 'new' },
+  { slug: 'hashtag-generator', translationKey: 'hashtagGenerator', icon: Tags, badgeKey: 'new' },
   { slug: 'instagram-grid-planner', translationKey: 'instagramGridPlanner', icon: Grid3x3, badgeKey: 'new' },
   { slug: 'thread-maker', translationKey: 'threadMaker', icon: ListOrdered, badgeKey: 'new' },
   { slug: 'font-generator', translationKey: 'fontGenerator', icon: Type },
@@ -205,7 +207,7 @@ export default async function ToolsPage({
                     {tFeatures(`${key}.title`)}
                   </h3>
                   <p className="text-[13.5px] leading-[21px] text-[#555555]">
-                    {tFeatures(`${key}.description`)}
+                    {tFeatures(`${key}.description`, { count: Object.keys(PLATFORM_TEXT_LIMITS).length })}
                   </p>
                 </div>
               );

@@ -118,9 +118,7 @@
             "height": 1080
           },
           "maxItemsPerPost": 9,
-          "canMixWith": [
-            "document"
-          ],
+          "canMixWith": [],
           "required": false
         },
         "video": {
@@ -155,14 +153,12 @@
           "maxSizeBytes": 104857600,
           "maxSizeHuman": "100 MB",
           "maxItemsPerPost": 1,
-          "canMixWith": [
-            "image"
-          ],
+          "canMixWith": [],
           "required": false
         }
       },
       "canMixImageAndVideo": false,
-      "canMixDocumentWithMedia": true,
+      "canMixDocumentWithMedia": false,
       "maxTotalItems": 9
     },
     "facebook": {
@@ -505,6 +501,191 @@
       "canMixImageAndVideo": false,
       "canMixDocumentWithMedia": false,
       "maxTotalItems": 1
+    },
+    "bluesky": {
+      "platform": "bluesky",
+      "displayName": "Bluesky",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "maxSizeBytes": 10485760,
+          "maxSizeHuman": "10 MB",
+          "maxResolution": {
+            "width": 2000,
+            "height": 2000
+          },
+          "maxItemsPerPost": 4,
+          "canMixWith": [],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4"
+          ],
+          "mimeTypes": [
+            "video/mp4"
+          ],
+          "maxSizeBytes": 104857600,
+          "maxSizeHuman": "100 MB",
+          "maxDurationSeconds": 180,
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": false,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 4
+    },
+    "discord": {
+      "platform": "discord",
+      "displayName": "Discord",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".gif",
+            ".webp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp"
+          ],
+          "maxSizeBytes": 10485760,
+          "maxSizeHuman": "10 MB",
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "video"
+          ],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4",
+            ".mov",
+            ".webm"
+          ],
+          "mimeTypes": [
+            "video/mp4",
+            "video/quicktime",
+            "video/webm"
+          ],
+          "maxSizeBytes": 10485760,
+          "maxSizeHuman": "10 MB",
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "image"
+          ],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": true,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 10
+    },
+    "mastodon": {
+      "platform": "mastodon",
+      "displayName": "Mastodon",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "maxSizeBytes": 10485760,
+          "maxSizeHuman": "10 MB",
+          "maxItemsPerPost": 4,
+          "canMixWith": [],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4",
+            ".mov"
+          ],
+          "mimeTypes": [
+            "video/mp4",
+            "video/quicktime"
+          ],
+          "maxSizeBytes": 41943040,
+          "maxSizeHuman": "40 MB",
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": false,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 4
+    },
+    "telegram": {
+      "platform": "telegram",
+      "displayName": "Telegram",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "maxSizeBytes": 10485760,
+          "maxSizeHuman": "10 MB",
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "video"
+          ],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4"
+          ],
+          "mimeTypes": [
+            "video/mp4"
+          ],
+          "maxSizeBytes": 52428800,
+          "maxSizeHuman": "50 MB",
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "image"
+          ],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": true,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 10
     }
   },
   "textLimits": {
@@ -515,7 +696,14 @@
     "instagram": 2200,
     "youtube": 5000,
     "tiktok": 2200,
-    "pinterest": 800
+    "pinterest": 800,
+    "bluesky": 300,
+    "discord": 2000,
+    "mastodon": 500,
+    "telegram": 4096
+  },
+  "captionLimits": {
+    "telegram": 1024
   },
   "derivedTitleLimits": {
     "youtube": 100
@@ -548,11 +736,19 @@
       "transformedUrlLength": 23
     }
   },
+  "graphemeCounted": [
+    "bluesky"
+  ],
+  "graphemeUrlLength": {
+    "mastodon": 23
+  },
   "captionOptional": [
     "tiktok"
   ],
   "photosOrOneVideo": [
-    "facebook"
+    "facebook",
+    "bluesky",
+    "mastodon"
   ],
   "uploadLimits": {
     "imageBytes": 10485760,
@@ -568,7 +764,11 @@
       "facebook": 25,
       "tiktok": 15,
       "pinterest": 15,
-      "youtube": 10
+      "youtube": 10,
+      "bluesky": 50,
+      "discord": 50,
+      "mastodon": 50,
+      "telegram": 50
     },
     "paid": {
       "x": 50,
@@ -578,10 +778,229 @@
       "facebook": 35,
       "tiktok": 25,
       "pinterest": 25,
-      "youtube": 25
+      "youtube": 25,
+      "bluesky": 150,
+      "discord": 150,
+      "mastodon": 150,
+      "telegram": 150
     }
   },
   "connectRequirements": {
-    "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account."
+    "instagram": "Instagram connects only a Professional account (Business or Creator); a personal account is refused on Instagram's own sign-in screen. No Facebook Page is involved. Switching a personal account is free in the Instagram app: Settings > Account type and tools > Switch to professional account. Step-by-step guide to share with the user: https://antwork.io/docs/instagram-professional",
+    "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work.",
+    "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles.",
+    "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
+    "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's."
+  },
+  "mentions": {
+    "x": {
+      "links": "handle"
+    },
+    "threads": {
+      "links": "handle"
+    },
+    "instagram": {
+      "links": "handle",
+      "maxPerPost": 20
+    },
+    "tiktok": {
+      "links": "handle"
+    },
+    "youtube": {
+      "links": "handle"
+    },
+    "linkedin": {
+      "links": "tagged"
+    },
+    "facebook": {
+      "links": "none"
+    },
+    "pinterest": {
+      "links": "none"
+    },
+    "bluesky": {
+      "links": "handle"
+    },
+    "discord": {
+      "links": "none"
+    },
+    "mastodon": {
+      "links": "handle"
+    },
+    "telegram": {
+      "links": "handle"
+    }
+  },
+  "postSettings": {
+    "titleMaxLength": 100,
+    "pinterestLinkMaxLength": 2048,
+    "actionKeys": {
+      "pinterest": [
+        "newBoardName"
+      ]
+    },
+    "fields": {
+      "instagram": [
+        {
+          "key": "publishType",
+          "label": "Publish as",
+          "type": "enum",
+          "options": [
+            {
+              "value": "timeline",
+              "label": "Feed post"
+            },
+            {
+              "value": "story",
+              "label": "Story"
+            }
+          ],
+          "default": "timeline"
+        },
+        {
+          "key": "postToGrid",
+          "label": "Also show Reels on the profile grid",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "facebook": [
+        {
+          "key": "publishType",
+          "label": "Publish as",
+          "type": "enum",
+          "options": [
+            {
+              "value": "timeline",
+              "label": "Feed post"
+            },
+            {
+              "value": "story",
+              "label": "Story"
+            }
+          ],
+          "default": "timeline"
+        }
+      ],
+      "pinterest": [
+        {
+          "key": "pinTitle",
+          "label": "Pin title",
+          "type": "text",
+          "maxLength": 100,
+          "placeholder": "Optional"
+        },
+        {
+          "key": "link",
+          "label": "Destination link",
+          "type": "url",
+          "maxLength": 2048,
+          "placeholder": "https://…"
+        }
+      ],
+      "youtube": [
+        {
+          "key": "privacyStatus",
+          "label": "Visibility",
+          "type": "enum",
+          "options": [
+            {
+              "value": "public",
+              "label": "Public"
+            },
+            {
+              "value": "unlisted",
+              "label": "Unlisted"
+            },
+            {
+              "value": "private",
+              "label": "Private"
+            }
+          ],
+          "default": "public"
+        },
+        {
+          "key": "title",
+          "label": "Video title",
+          "type": "text",
+          "maxLength": 100,
+          "placeholder": "Defaults to the first 100 characters of the post"
+        },
+        {
+          "key": "categoryId",
+          "label": "Category",
+          "type": "enum",
+          "options": [
+            {
+              "value": "1",
+              "label": "Film & Animation"
+            },
+            {
+              "value": "2",
+              "label": "Autos & Vehicles"
+            },
+            {
+              "value": "10",
+              "label": "Music"
+            },
+            {
+              "value": "15",
+              "label": "Pets & Animals"
+            },
+            {
+              "value": "17",
+              "label": "Sports"
+            },
+            {
+              "value": "19",
+              "label": "Travel & Events"
+            },
+            {
+              "value": "20",
+              "label": "Gaming"
+            },
+            {
+              "value": "22",
+              "label": "People & Blogs"
+            },
+            {
+              "value": "23",
+              "label": "Comedy"
+            },
+            {
+              "value": "24",
+              "label": "Entertainment"
+            },
+            {
+              "value": "25",
+              "label": "News & Politics"
+            },
+            {
+              "value": "26",
+              "label": "Howto & Style"
+            },
+            {
+              "value": "27",
+              "label": "Education"
+            },
+            {
+              "value": "28",
+              "label": "Science & Technology"
+            },
+            {
+              "value": "29",
+              "label": "Nonprofits & Activism"
+            }
+          ],
+          "default": "22"
+        },
+        {
+          "key": "madeForKids",
+          "label": "Made for kids",
+          "type": "bool",
+          "default": null
+        }
+      ]
+    }
   }
 }

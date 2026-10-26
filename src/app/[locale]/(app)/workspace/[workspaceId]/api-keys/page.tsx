@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { BookOpen, Check, Copy, KeyRound, Loader, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { PageShell, SectionHeading } from '@/components/ui/app-page'
+import { PageHeader, PageShell, SectionHeading } from '@/components/ui/app-page'
 import {
   Panel,
   PanelHeader,
@@ -149,35 +149,32 @@ export default function ApiKeysPage() {
 
   return (
     <PageShell bleed>
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-[18px] border-b border-[#D8D3C9]">
-        <div className="flex items-center gap-3">
-          <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
-            {t('title')}
-          </h1>
-          {keys.length > 0 && (
-            <span className="px-2 py-[5px] bg-band border border-[#D8D3C9] rounded-[3px] font-mono text-[10px] font-semibold tracking-[0.09em] text-ink-muted">
-              {revoked.length > 0
+      <div className="shrink-0 px-4 sm:px-6 md:px-10 pt-6 md:pt-8">
+        <PageHeader
+          look="landing"
+          eyebrow={
+            keys.length === 0
+              ? t('eyebrow')
+              : revoked.length > 0
                 ? t('countChipWithRevoked', { active: active.length, revoked: revoked.length })
-                : t('countChip', { active: active.length })}
-            </span>
-          )}
-        </div>
-
-        <Link
-          href="/docs/api"
-          className="inline-flex items-center gap-2 px-[13px] py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
-        >
-          <BookOpen className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />
-          {t('docs')}
-        </Link>
-      </header>
+                : t('countChip', { active: active.length })
+          }
+          title={t('title')}
+          description={t('subtitle')}
+          actions={
+            <Link
+              href="/docs/api"
+              className="inline-flex items-center gap-2 px-[13px] py-[9px] bg-paper border border-rule rounded-[4px] font-sans text-[13px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
+            >
+              <BookOpen className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />
+              {t('docs')}
+            </Link>
+          }
+        />
+      </div>
 
       <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8 pb-8">
         <div className="flex flex-col gap-6 max-w-3xl pt-6">
-          <p className="font-sans text-[14px] leading-[22px] text-ink-soft max-w-[640px]">
-            {t('subtitle')}
-          </p>
-
           {/* The one-time reveal. Ink-edged with the flame strip, which is the
               app's loudest surface, because this is the only moment the secret
               exists anywhere outside the reader's clipboard. */}

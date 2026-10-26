@@ -18,6 +18,19 @@ const COLUMNS = [
   'shares',
   'engagement',
   'engagement_rate',
+  // Appended, so a sheet built on the columns above keeps working.
+  'reach',
+  'saves',
+  'clicks',
+  'link_clicks',
+  'profile_visits',
+  'follows',
+  'bookmarks',
+  'watch_time_seconds',
+  'avg_watch_time_seconds',
+  // Appended for the per-account table: what kind of post, and from where.
+  'format',
+  'account',
 ] as const;
 
 /**
@@ -42,7 +55,14 @@ function measured(cell: { state?: string; value?: unknown } | undefined): number
   return cell?.state === 'measured' && typeof cell.value === 'number' ? cell.value : null;
 }
 
-export function buildAnalyticsCsv(rows: PerformanceRow[]): string {
+/**
+ * `accountLabel` names the account a row was published from (its handle);
+ * rows without one, or without a resolver, leave the column empty.
+ */
+export function buildAnalyticsCsv(
+  rows: PerformanceRow[],
+  accountLabel: (accountId: string) => string | undefined = () => undefined,
+): string {
   const lines = [COLUMNS.join(',')];
 
   for (const row of rows) {
@@ -58,6 +78,17 @@ export function buildAnalyticsCsv(rows: PerformanceRow[]): string {
         csvField(measured(row.metrics.shares)),
         csvField(row.engagement),
         csvField(row.rate === null ? null : row.rate.toFixed(2)),
+        csvField(measured(row.metrics.reach)),
+        csvField(measured(row.metrics.saves)),
+        csvField(measured(row.metrics.clicks)),
+        csvField(measured(row.metrics.linkClicks)),
+        csvField(measured(row.metrics.profileVisits)),
+        csvField(measured(row.metrics.follows)),
+        csvField(measured(row.metrics.bookmarks)),
+        csvField(measured(row.metrics.watchTimeSeconds)),
+        csvField(row.avgWatchTimeSeconds ?? null),
+        csvField(row.format ?? null),
+        csvField(row.accountId ? (accountLabel(row.accountId) ?? null) : null),
       ].join(',')
     );
   }
@@ -65,6 +96,8 @@ export function buildAnalyticsCsv(rows: PerformanceRow[]): string {
   return lines.join('\n');
 }
 
-export function csvFilename(window: { from: string; to: string }): string {
-  return `antwork-analytics-${window.from}-to-${window.to}.csv`;
+export function csvFilename(window: { from: string; to: string }, account?: string): string {
+  const day = (iso: string) => iso.slice(0, 10);
+  const who = account ? `-${account.replace(/[^a-z0-9._-]+/gi, '').toLowerCase()}` : '';
+  return `antwork-analytics${who}-${day(window.from)}-to-${day(window.to)}.csv`;
 }

@@ -3,7 +3,7 @@ title: "Best Social Media MCP Servers in 2026: 8 Compared for Claude and ChatGPT
 seoTitle: "Best Social Media MCP Servers in 2026 (8 Compared)"
 description: "Buffer, Metricool, Postiz, Ayrshare, Zernio, AdaptlyPost, Hootsuite and Antwork all run a social media MCP server. We checked each against its own docs: how it signs in, where it posts, what it costs."
 date: "2026-10-10"
-updated: "2026-10-10"
+updated: "2026-10-21"
 author: "Iker G."
 tags: ["Social media MCP", "MCP", "Claude", "ChatGPT", "Buffer MCP", "Metricool MCP"]
 shortTitle: "Social media MCP servers"
@@ -46,7 +46,7 @@ faqs:
   - question: "What is the best social media MCP server for Claude?"
     answer: "It depends on the job. For publishing with OAuth and no API key, Buffer, Metricool, Postiz, Zernio, AdaptlyPost, Hootsuite and Antwork all work as claude.ai custom connectors. For analytics and competitor research, Metricool. For an open-source tool you host yourself, Postiz. Avoid API-key-only servers in claude.ai: Ayrshare's docs say personal connectors there cannot send the header it requires."
   - question: "Can I use a social media MCP server with ChatGPT?"
-    answer: "Yes, if it is a hosted server with a public URL. Metricool says it is a verified app in ChatGPT's Apps section. Buffer, Postiz and Antwork say they work with ChatGPT. For the others, the vendor's MCP page does not mention ChatGPT, so check before you rely on it."
+    answer: "Yes, if it is a hosted server with a public URL. Metricool says it is a verified app in ChatGPT's Apps section, and Antwork is an official app in ChatGPT's directory. Buffer and Postiz say they work with ChatGPT. For the others, the vendor's MCP page does not mention ChatGPT, so check before you rely on it."
   - question: "Is there a free social media MCP server?"
     answer: "Buffer's and Metricool's MCPs both work on their Free plans. Zernio makes the first two connected accounts free, and Antwork's Free plan covers 2 accounts and 10 posts a month. Postiz is open source (AGPL-3.0), so self-hosting it costs no licence fee, while its hosted plans start at $29 a month."
   - question: "Which social media MCP servers can I self-host?"
@@ -56,7 +56,7 @@ published: true
 
 **Most social media tools now ship an MCP server.** That means you can connect them to Claude or ChatGPT and ask for a post in plain language instead of opening a dashboard. They are not interchangeable, though. They sign in differently, post to different networks, and gate MCP behind very different plans.
 
-This page compares the eight hosted servers that come up when people ask an AI assistant which one to use. One source per fact: **the vendor's own documentation or pricing page**, linked in every row. Everything was checked on **10 October 2026**. If you only care about LinkedIn, we went deeper in [LinkedIn MCP servers compared](/compare/linkedin-mcp-servers).
+This page compares the eight hosted servers that come up when people ask an AI assistant which one to use. One source per fact: **the vendor's own documentation or pricing page**, linked in every row. Everything was checked on **10 October 2026**. If you only care about LinkedIn, we went deeper in [LinkedIn MCP servers compared](/compare/linkedin-mcp-servers). For Facebook, Instagram and Threads, and what Meta's own MCP servers do, see [Meta and Threads MCP servers](/compare/meta-mcp-servers).
 
 ## Pick by job
 
@@ -71,7 +71,7 @@ This page compares the eight hosted servers that come up when people ask an AI a
 
 | Server | Sign-in | Hosted or self-host | Posts to | Schedules | Analytics through MCP | Cheapest plan with MCP | In Claude's or ChatGPT's directory |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/docs/mcp) | OAuth, no API key | Hosted | LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube, Pinterest | Yes | Yes, per-post engagement | Free: 2 accounts, 10 posts a month; Pro $19/month, Business $29/month ([pricing](/pricing)) | Not listed; added by URL |
+| [Antwork](/docs/mcp) | OAuth, no API key | Hosted | LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube, Pinterest, Bluesky | Yes | Yes, per-post engagement | Free: 2 accounts, 10 posts a month; Pro $19/month, Business $29/month ([pricing](/pricing)) | ChatGPT: [official app](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80); Claude: added by URL |
 | [Buffer](https://developers.buffer.com/guides/integrations/claude.html) | OAuth, "No API key needed" | Hosted | "Every channel Buffer supports" ([blog](https://buffer.com/resources/how-to-post-on-social-media-from-claude/)) | Yes | Insights, per its [MCP page](https://buffer.com/mcp) | Free: "included on every plan" ([MCP page](https://buffer.com/mcp)) | Claude: found under Browse Connectors, per Buffer's guide |
 | [Metricool](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) | OAuth (API key header for n8n) | Hosted | Facebook, Instagram, Threads, Pinterest, TikTok, YouTube, Twitch, Bluesky, Google Business; X is an add-on, LinkedIn not on Free ([pricing](https://metricool.com/pricing/)) | Yes (Free: up to 20 posts) | Yes, metrics and reports | Free ([plan requirements](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) | ChatGPT: "verified connector" in Apps ([guide](https://help.metricool.com/how-to-connect-metricools-mcp-with-chatgpt-0lrl3)) |
 | [Postiz](https://postiz.com/mcp) | OAuth, "No API key needed"; API key only for its CLI and some connectors | Hosted, or self-host (AGPL-3.0) | 30 channels on its [pricing page](https://postiz.com/pricing), from LinkedIn and X to Reddit, Discord and WordPress | Yes | Yes in its Claude directory connector, per its [MCP page](https://postiz.com/mcp) | $29/month (Standard, 5 channels), 7-day trial | Claude: "One click from the Claude directory" |
@@ -86,9 +86,9 @@ This page compares the eight hosted servers that come up when people ask an AI a
 
 <Vendor name="Antwork" docs="/docs/mcp" ours>
 
-A hosted server at `https://api.antwork.io/mcp`. You add the URL to your AI app, sign in, and connect your social accounts once, with no API key anywhere. It posts to LinkedIn (profiles and company pages), X, Instagram, Facebook Pages, Threads, TikTok, YouTube and Pinterest, with images, video and LinkedIn PDF carousels. Every post lands as a draft first; scheduling and publishing are separate steps you ask for. Before drafting, your AI reads that account's recent posts and their engagement, so there is no voice profile to fill in. It works in Claude, ChatGPT, Claude Code, Cursor, VS Code, Windsurf, Codex and Gemini CLI.
+A hosted server at `https://api.antwork.io/mcp`. You add the URL to your AI app (in ChatGPT, open [its directory listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80) and click Connect instead), sign in, and connect your social accounts once, with no API key anywhere. It posts to LinkedIn (profiles and company pages), X, Instagram, Facebook Pages, Threads, TikTok, YouTube and Pinterest, with images, video and LinkedIn PDF carousels. Every post lands as a draft first; scheduling and publishing are separate steps you ask for. Before drafting, your AI reads that account's recent posts and their engagement, so there is no voice profile to fill in. It works in Claude, ChatGPT, Claude Code, Cursor, VS Code, Windsurf, Codex and Gemini CLI.
 
-<Limits>Eight networks, so no Bluesky, Reddit or Mastodon. No social inbox, no DMs, no competitor research, no ads, and it cannot be self-hosted. Above ten accounts, Zernio and Antwork Business both charge $3 for each extra account.</Limits>
+<Limits>{{platformCount}} networks, but no Reddit. No social inbox, no DMs, no competitor research, no ads, and it cannot be self-hosted. Above ten accounts, Zernio and Antwork Business both charge $3 for each extra account.</Limits>
 
 </Vendor>
 
@@ -139,7 +139,7 @@ Four servers, one per product: Perch for publishing, analytics and the planner, 
 The steps are the same for any hosted OAuth server. Here they are with Antwork's URL; swap in your vendor's.
 
 - **Claude (claude.ai and Claude Desktop):** Settings → Connectors → Add custom connector, paste `https://api.antwork.io/mcp`, then sign in when asked. Walkthroughs: [Claude to LinkedIn](/automate/claude/linkedin), [Claude to Instagram](/automate/claude/instagram), [Claude to TikTok](/automate/claude/tiktok).
-- **ChatGPT:** turn on Developer mode in Settings → Security and login, open Plugins in the sidebar, click +, and paste the URL. ChatGPT only accepts remote servers, so local GitHub servers will not work here. Walkthroughs: [ChatGPT to LinkedIn](/automate/chatgpt/linkedin), [ChatGPT to X](/automate/chatgpt/x).
+- **ChatGPT:** Antwork is an official app in ChatGPT's directory: open [its listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), click Connect, sign in and approve. For a server that is not listed, turn on Developer mode in Settings → Security and login, open Plugins in the sidebar, click +, and paste the URL. ChatGPT only accepts remote servers, so local GitHub servers will not work here. Walkthroughs: [ChatGPT to LinkedIn](/automate/chatgpt/linkedin), [ChatGPT to X](/automate/chatgpt/x).
 - **Claude Code:** `claude mcp add antwork --transport http https://api.antwork.io/mcp`, then `/mcp` to sign in.
 - **Cursor, VS Code, Windsurf:** add the URL as a remote MCP server in the editor's MCP settings.
 

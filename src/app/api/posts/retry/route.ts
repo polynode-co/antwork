@@ -7,6 +7,7 @@ import { PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { dailyCapCode, dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
+import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
 
 const adminDb = getAdminDb();
 
@@ -47,6 +48,14 @@ export async function POST(request: NextRequest) {
     }
     if (!postData.platform) {
       return NextResponse.json({ error: 'Post is not bound to an account.' }, { status: 400 });
+    }
+
+    // A retry of a post the platform will reject again (over the limit, the
+    // media wrong) is refused here with what to fix, not queued to fail.
+    const guardRefusal = await dispatchRefusal(postId, postData, postData.workspaceId as string);
+    if (guardRefusal) {
+      // error-reporting: log-only — a platform rule the post breaks, shown as the toast.
+      return NextResponse.json({ error: String(guardRefusal.message), code: guardRefusal.error }, { status: 400 });
     }
 
     try {

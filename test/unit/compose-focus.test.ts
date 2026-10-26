@@ -11,10 +11,11 @@ import { suggestedTimes, tomorrowISODate } from '@/lib/compose/suggested-times'
 const read = (rel: string) => fs.readFileSync(path.join(__dirname, '../..', rel), 'utf8')
 
 describe('parseComposeFocus', () => {
-  it('accepts the three targets the MCP links use', () => {
+  it('accepts the four targets the MCP links use', () => {
     expect(parseComposeFocus('media')).toBe('media')
     expect(parseComposeFocus('settings')).toBe('settings')
     expect(parseComposeFocus('schedule')).toBe('schedule')
+    expect(parseComposeFocus('publish')).toBe('publish')
   })
 
   it('tolerates case and whitespace', () => {
@@ -72,6 +73,12 @@ describe('composeFocusAction', () => {
     expect(composeFocusAction('settings', phone)).toBe('open-options-drawer')
   })
 
+  it('selects Post now for a publish link, and never sends', () => {
+    expect(composeFocusAction('publish', desktop)).toBe('select-post-now')
+    expect(composeFocusAction('publish', phone)).toBe('select-post-now')
+    expect(composeFocusAction('publish', { isMobile: false, readOnly: true })).toBeNull()
+  })
+
   it('opens no editor on a read-only (scheduled) post, but still shows its options', () => {
     expect(composeFocusAction('media', { isMobile: false, readOnly: true })).toBeNull()
     expect(composeFocusAction('schedule', { isMobile: true, readOnly: true })).toBeNull()
@@ -86,6 +93,12 @@ describe('compose page wiring', () => {
     expect(page).toContain('readComposeFocus(window.location.search)')
     expect(page).toContain('withoutComposeFocus(window.location.href)')
     expect(page).toContain('focusRequest={focusRequest}')
+  })
+
+  it('keeps a publish link on Post now through the draft reloading, until the user switches', () => {
+    expect(page).toContain("if (focus === 'publish') postNowFromLinkRef.current = true")
+    expect(page).toContain("setPublishMode(postNowFromLinkRef.current ? 'now' : 'schedule')")
+    expect(page).toContain("if (mode === 'schedule') postNowFromLinkRef.current = false")
   })
 
   it('counts an honoured link as compose_deep_link_opened with focus and platform', () => {

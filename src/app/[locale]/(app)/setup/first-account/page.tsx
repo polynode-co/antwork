@@ -4,8 +4,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { collection, getDocs, query, where } from 'firebase/firestore'
-import { ArrowUpRight, Check, Copy, Plus } from 'lucide-react'
+import { ArrowUpRight, Check, Plus } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { WorkspaceNameField } from '@/components/workspace/workspace-name-field'
@@ -15,10 +14,11 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AccountPickerModal, isPickerPlatform } from '@/components/connections/account-picker-modal'
 import { InstagramAccountCheck, instagramCheckNeeded } from '@/components/socials/instagram-account-check'
 import { useRouter } from '@/i18n/routing'
-import { db } from '@/lib/firebase'
-import { activation, trackEvent } from '@/lib/analytics'
+import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { matchMcpClient } from '@/lib/mcp-install'
+import { firstAccountIntent } from '@/lib/connections/first-account-prompt'
+import { AiHandoff } from '@/components/onboarding/ai-handoff'
 import { includedRemaining, normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { clearPendingConnect, markConnectStarted, takeAbandonedConnect } from '@/lib/connections/pending-connect'
@@ -33,6 +33,7 @@ import {
   markFirstAccountSetup,
   parseSetupClient,
 } from '@/lib/connections/first-account-setup'
+import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
 
 /**
  * "Where should <client> post?" — the tab the consent page opens for an account
@@ -53,6 +54,10 @@ const PLATFORMS: { id: ConnectPlatform; logo: string }[] = [
   { id: 'youtube', logo: '/youtube-logo.svg' },
   { id: 'threads', logo: '/threads-logo.webp' },
   { id: 'pinterest', logo: '/pinterest-logo.svg' },
+  { id: 'bluesky', logo: '/bluesky-logo.svg' },
+  { id: 'discord', logo: '/discord-logo.svg' },
+  { id: 'mastodon', logo: '/mastodon-logo.svg' },
+  { id: 'telegram', logo: '/telegram-logo.svg' },
 ]
 
 const LOGO = Object.fromEntries(PLATFORMS.map((p) => [p.id, p.logo])) as Record<ConnectPlatform, string>
@@ -123,7 +128,6 @@ function FirstAccountStep() {
   const hasPicker = picker !== null
   const [starting, setStarting] = useState<ConnectPlatform | null>(null)
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
   // A connect started from this step whose provider never called back: the
   // user left Instagram's (or anyone's) screen another way and is back here.
   const [abandoned, setAbandoned] = useState<ConnectPlatform | null>(null)
@@ -164,10 +168,10 @@ function FirstAccountStep() {
   useEffect(() => {
     if (!fromConsent || connected || hasPicker || !user?.uid) return
     let cancelled = false
-    void getDocs(query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid)))
-      .then((snap) => {
+    void fetchOwnedAccounts(user)
+      .then((accounts) => {
         if (cancelled) return
-        const existing = snap.docs.map((d) => d.data()).find((d) => isBillableAccount(d))
+        const existing = accounts.find((d) => isBillableAccount(d))
         const platform = parseConnectIntent(typeof existing?.platform === 'string' ? existing.platform : null)
         if (platform) router.replace(firstAccountPath(client, platform))
       })
@@ -178,7 +182,7 @@ function FirstAccountStep() {
     return () => {
       cancelled = true
     }
-  }, [fromConsent, connected, hasPicker, user?.uid, client, router])
+  }, [fromConsent, connected, hasPicker, user, client, router])
 
   // Re-armed on every visit to the list, so a second "Add another account"
   // comes back here too. The connected screen is the end: it clears it.
@@ -215,9 +219,9 @@ function FirstAccountStep() {
   useEffect(() => {
     if (!user?.uid || !connected) return
     let cancelled = false
-    void getDocs(query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid)))
-      .then((snap) => {
-        if (!cancelled) setBillable(snap.docs.filter((d) => isBillableAccount(d.data())).length)
+    void fetchOwnedAccounts(user)
+      .then((accounts) => {
+        if (!cancelled) setBillable(accounts.filter((d) => isBillableAccount(d)).length)
       })
       .catch(() => {
         // error-reporting: log-only — this only words a hint; without it the
@@ -226,7 +230,7 @@ function FirstAccountStep() {
     return () => {
       cancelled = true
     }
-  }, [user?.uid, connected, socialAccounts.length])
+  }, [user, connected, socialAccounts.length])
   const freeLeft = billable === null ? null : includedRemaining(billable, allowance)
 
   // This route is outside `/workspace/<id>`, so nothing else selects one. /home
@@ -283,22 +287,6 @@ function FirstAccountStep() {
         .sort((a, b) => b.connectedAt.getTime() - a.connectedAt.getTime())[0]
     : undefined
   const handle = account?.accountHandle || account?.accountName || platformName
-  const prompt = t('connected.prompt', { platform: platformName })
-
-  const copyPrompt = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt)
-      activation.aiFirstPromptCopied(clientMeta?.id ?? 'other', {
-        surface: 'first_account',
-        ...(connected ? { platform: connected } : {}),
-      })
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // error-reporting: log-only — clipboard permission denied; the prompt is
-      // on screen to select by hand.
-    }
-  }
 
   const card = 'w-full max-w-[560px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden'
   const title = 'font-ibm-plex text-[25px] sm:text-[30px] leading-[1.1] font-bold text-ink text-center'
@@ -332,21 +320,16 @@ function FirstAccountStep() {
             <div className="px-5 sm:px-9 pb-3">
               <WorkspaceNameField client={client} />
             </div>
-            <div className="px-5 sm:px-9 pb-6">
-              <div className="flex flex-col gap-2.5 px-4 py-3.5 bg-band border border-rule-strong rounded-[4px]">
-                <div className="flex items-center justify-between gap-3">
-                  <p className={`${EYEBROW} text-[#8C857D]`}>{t('connected.tryLabel', { client })}</p>
-                  <button
-                    type="button"
-                    onClick={copyPrompt}
-                    className="flex items-center gap-1.5 h-7 px-2.5 bg-paper border border-rule-strong rounded-[3px] font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted hover:border-ink hover:text-ink transition-colors"
-                  >
-                    {copied ? <Check className="w-3 h-3 text-ok" strokeWidth={2.5} /> : <Copy className="w-3 h-3" />}
-                    {copied ? t('connected.copied') : t('connected.copy')}
-                  </button>
-                </div>
-                <p className="font-mono text-[12.5px] leading-[1.55] text-ink">&ldquo;{prompt}&rdquo;</p>
-              </div>
+            <div className="px-5 sm:px-9 pb-6 flex justify-center">
+              <AiHandoff
+                intent={firstAccountIntent(connected)}
+                client={client}
+                clientId={clientMeta?.id}
+                platformName={platformName}
+                handle={handle}
+                variant="primary"
+                surface="first_account"
+              />
             </div>
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-5 sm:px-9 py-4 bg-band border-t-[1.5px] border-rule-strong">
               <button
@@ -470,6 +453,18 @@ function FirstAccountStep() {
                   />
                 </div>
               )}
+              <div className="flex flex-col items-center gap-2 px-5 sm:px-9 pb-6">
+                <p className="text-[12.5px] text-ink-muted text-center">{t('handoff.connectHint', { client })}</p>
+                <AiHandoff
+                  intent={firstAccountIntent(null)}
+                  client={client}
+                  clientId={clientMeta?.id}
+                  platformName=""
+                  handle=""
+                  variant="neutral"
+                  surface="first_account"
+                />
+              </div>
               <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-5 sm:px-9 py-4 bg-band border-t-[1.5px] border-rule-strong">
                 <p className="text-[12.5px] text-ink-muted text-center sm:text-left">{t('pick.later')}</p>
                 <button

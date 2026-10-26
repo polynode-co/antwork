@@ -11,6 +11,10 @@ import {
   type Segment,
 } from '../changelog-shared'
 import { LIQUID_UNSUBSCRIBE_URL, lifecycleHtml, liquidGreeting, withUtm } from './lifecycle/shell'
+import { PLATFORM_TEXT_LIMITS } from '../platforms/common/text-validations'
+
+/** Counted from the platform list, so a new platform cannot leave the copy behind. */
+const PLATFORM_COUNT = Object.keys(PLATFORM_TEXT_LIMITS).length
 
 /**
  * The monthly "what changed" email, rendered from the changelog files.
@@ -195,7 +199,7 @@ const SEGMENT_COPY: Record<Locale, Record<Segment, SegmentCopy>> = {
       subject: 'Your Antwork account is one step away from posting',
       preheader: 'Connect a social account and your AI can draft, schedule and publish for it.',
       lead:
-        'You signed up for Antwork but have not connected a social account yet. That is the one step left: pick LinkedIn, X, Instagram or any of the eight platforms, approve it on their side, and you are ready.',
+        `You signed up for Antwork but have not connected a social account yet. That is the one step left: pick LinkedIn, X, Instagram or any of the ${PLATFORM_COUNT} platforms, approve it on their side, and you are ready.`,
       cta: 'Connect an account',
       highlightsLabel: 'Connecting got easier this month',
       everything: 'See everything that changed',
@@ -234,7 +238,7 @@ const SEGMENT_COPY: Record<Locale, Record<Segment, SegmentCopy>> = {
       subject: 'A tu cuenta de Antwork le falta un paso para publicar',
       preheader: 'Conecta una red social y tu IA podrá redactar, programar y publicar por ti.',
       lead:
-        'Te registraste en Antwork pero todavía no has conectado ninguna red social. Es el único paso que falta: elige LinkedIn, X, Instagram o cualquiera de las ocho plataformas, apruébalo en su web y listo.',
+        `Te registraste en Antwork pero todavía no has conectado ninguna red social. Es el único paso que falta: elige LinkedIn, X, Instagram o cualquiera de las ${PLATFORM_COUNT} plataformas, apruébalo en su web y listo.`,
       cta: 'Conectar una cuenta',
       highlightsLabel: 'Conectar es más fácil este mes',
       everything: 'Ver todas las novedades',

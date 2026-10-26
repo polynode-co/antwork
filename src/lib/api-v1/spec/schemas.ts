@@ -1,0 +1,727 @@
+import type { JsonSchema } from './types'
+
+/**
+ * Response bodies more than one endpoint returns, as OpenAPI components.
+ *
+ * Each mirrors a builder in `src/lib/api-v1/serialize.ts` field by field; a
+ * field added there is added here in the same change. Plain data, no imports
+ * of values: see `types.ts`.
+ */
+
+const isoDate = { type: ['string', 'null'], format: 'date-time' } as const
+
+export const schemas: { [name: string]: JsonSchema } = {
+  Error: {
+    type: 'object',
+    required: ['error'],
+    properties: {
+      error: {
+        type: 'object',
+        required: ['type', 'code', 'message'],
+        properties: {
+          type: {
+            type: 'string',
+            enum: ['authentication_error', 'permission_error', 'invalid_request_error', 'rate_limit_error', 'api_error'],
+          },
+          code: { type: 'string', description: 'Stable identifier to branch on. See /docs/api/errors.' },
+          message: { type: 'string', description: 'For a human reading a log; may change.' },
+          param: { type: 'string', description: 'The offending field, when one can be named.' },
+          tiktokChoices: { $ref: 'TikTokChoices' },
+          problems: {
+            type: 'array',
+            items: { type: 'object', properties: { field: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' } } },
+            description: '`tiktok_choices_needed` after settings were sent: what was wrong with each.',
+          },
+          settingsUrl: { type: 'string', description: '`tiktok_choices_needed`: the post in the composer with its settings open.' },
+        },
+      },
+    },
+  },
+  Post: {
+    type: 'object',
+    required: ['object', 'id', 'workspaceId', 'status', 'text', 'mediaUrls'],
+    properties: {
+      object: { const: 'post' },
+      id: { type: 'string' },
+      workspaceId: { type: 'string' },
+      accountId: { type: ['string', 'null'] },
+      platform: { type: ['string', 'null'] },
+      campaignId: { type: ['string', 'null'] },
+      goal: { type: ['string', 'null'], description: 'The goal the post is tagged with (Educate, Promote, …).' },
+      status: { type: 'string', enum: ['draft', 'scheduled', 'published', 'failed'] },
+      text: { type: 'string' },
+      mediaUrls: { type: 'array', items: { type: 'string' } },
+      scheduledFor: isoDate,
+      publishedAt: isoDate,
+      publishedUrl: { type: ['string', 'null'] },
+      platformPostId: { type: ['string', 'null'] },
+      error: {
+        type: ['object', 'null'],
+        properties: { message: { type: 'string' }, advice: { type: ['string', 'null'] } },
+      },
+      createdAt: isoDate,
+      updatedAt: isoDate,
+    },
+  },
+  PostDetail: {
+    allOf: [
+      { $ref: 'Post' },
+      {
+        type: 'object',
+        required: ['readiness', 'editUrl', 'settingsUrl'],
+        properties: {
+          readiness: {
+            oneOf: [{ $ref: 'PostReadiness' }, { type: 'null' }],
+            description: 'What it still needs before it can publish. Null once published.',
+          },
+          editUrl: { type: ['string', 'null'], description: 'The post in the Antwork web composer.' },
+          settingsUrl: { type: ['string', 'null'], description: 'The same, with its platform settings open.' },
+        },
+      },
+    ],
+  },
+  PostList: {
+    type: 'object',
+    required: ['object', 'posts', 'nextCursor'],
+    properties: {
+      object: { const: 'list' },
+      posts: { type: 'array', items: { $ref: 'Post' } },
+      nextCursor: { type: ['string', 'null'], description: 'Pass as `cursor` for the next page; null on the last.' },
+    },
+  },
+  PostEntry: {
+    type: 'object',
+    required: ['accountId'],
+    properties: {
+      accountId: { type: 'string', description: 'An account id from GET /accounts. Named twice, two variants.' },
+      text: { type: 'string' },
+      goal: { type: 'string', description: 'A goal to tag the post with, e.g. Educate, Engage, Promote, Entertain.' },
+      hashtags: { type: 'array', items: { type: 'string' }, description: 'Added to the text where the platform publishes them.' },
+      userTags: {
+        type: 'array',
+        items: { type: 'object' },
+        description: 'LinkedIn company Pages (`{company}`) or Instagram people (`{type: "photo_tag", username, x, y}`).',
+      },
+      media: { type: 'array', items: { type: 'string' }, description: "Files in this workspace's media library: media ids or URLs." },
+      options: {
+        type: 'object',
+        description:
+          "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`). For a TikTok post, the user's choices in the `TikTokSettings` shape.",
+      },
+    },
+  },
+  PostReadiness: {
+    type: 'object',
+    required: ['characterCount', 'characterLimit', 'overLimit', 'mediaRequired', 'settingsRequired', 'publishBlocker'],
+    properties: {
+      characterCount: { type: 'integer' },
+      characterLimit: { type: ['integer', 'null'] },
+      overLimit: { type: 'boolean' },
+      mediaRequired: { type: 'boolean' },
+      settingsRequired: { type: 'boolean', description: 'A setting only the account owner picks (TikTok audience) is unset.' },
+      publishBlocker: { type: ['string', 'null'], description: 'The rejection reason a publish would get now, or null.' },
+    },
+  },
+  PostResult: {
+    type: 'object',
+    required: ['object', 'id', 'accountId', 'platform', 'status', 'reason', 'message', 'readiness', 'editUrl', 'settingsUrl'],
+    properties: {
+      object: { const: 'post_result' },
+      id: { type: ['string', 'null'], description: 'Null when the target was rejected before anything was written.' },
+      accountId: { type: ['string', 'null'] },
+      platform: { type: ['string', 'null'] },
+      status: { type: 'string', enum: ['accepted', 'rejected', 'failed'] },
+      reason: { type: ['string', 'null'], description: 'A rejection reason from /docs/api/errors.' },
+      message: { type: ['string', 'null'] },
+      readiness: {
+        oneOf: [{ $ref: 'PostReadiness' }, { type: 'null' }],
+        description: 'What the post still needs before it can publish. Null when nothing was written.',
+      },
+      editUrl: { type: ['string', 'null'], description: 'The post in the Antwork composer.' },
+      settingsUrl: { type: ['string', 'null'], description: 'The post in the composer with its settings open.' },
+      retried: { type: 'boolean', description: 'Campaign publish only: a failed post was requeued (its retry).' },
+      tiktokChoices: { $ref: 'TikTokChoices' },
+      problems: { type: 'array', items: { type: 'object' }, description: 'With `tiktok_choices_needed` after settings were sent.' },
+    },
+  },
+  TikTokChoices: {
+    type: 'object',
+    description:
+      'With `tiktok_choices_needed`: what to put in front of the user before a TikTok post goes. Build the UI from it; never pick for the user.',
+    properties: {
+      creator: { type: 'object', properties: { nickname: { type: ['string', 'null'] }, avatarUrl: { type: ['string', 'null'] } } },
+      privacyLevel: {
+        type: 'object',
+        description: 'No default: `default` is always null.',
+        properties: {
+          default: { type: 'null' },
+          options: { type: 'array', items: { type: 'object', properties: { value: { type: 'string' }, label: { type: 'string' } } } },
+          notWithBrandedContent: { type: 'array', items: { type: 'string' } },
+        },
+      },
+      interactions: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { key: { type: 'string' }, label: { type: 'string' }, default: { const: false }, disabledByCreator: { type: 'boolean' } },
+        },
+      },
+      commercialContent: { type: 'object', description: 'Off by default; once on, at least one of `yourBrand` / `brandedContent`, each with the label TikTok shows.' },
+      aiGenerated: { type: 'object' },
+      maxVideoPostDurationSec: { type: ['integer', 'null'] },
+      videoDurationSec: { type: 'number' },
+      declaration: {
+        type: 'object',
+        description: 'Shown, with its links, and agreed to before `userConsented: true` is sent.',
+        properties: {
+          text: { type: 'string' },
+          textWithBrandedContent: { type: 'string' },
+          links: { type: 'object', additionalProperties: { type: 'string' } },
+          requiresConsent: { const: true },
+        },
+      },
+      preview: { type: 'object', properties: { text: { type: 'string' }, mediaUrls: { type: 'array', items: { type: 'string' } } } },
+      nextStep: { type: 'string' },
+    },
+  },
+  PostBatch: {
+    type: 'object',
+    required: ['object', 'campaignId', 'posts'],
+    properties: {
+      object: { const: 'post_batch' },
+      campaignId: { type: ['string', 'null'] },
+      posts: { type: 'array', items: { $ref: 'PostResult' } },
+    },
+  },
+  PostUpdate: {
+    type: 'object',
+    minProperties: 1,
+    additionalProperties: false,
+    properties: {
+      text: { type: 'string', description: 'The new text. Hashtags already in it stay.' },
+      hashtags: { type: 'array', items: { type: 'string' }, description: 'Added to the text where the platform publishes them (YouTube keeps them as tags).' },
+      goal: { type: 'string', description: 'A goal to tag the post with, e.g. Educate, Engage, Promote, Entertain.' },
+      accountId: { type: 'string', description: 'Move the post to this account; its platform follows.' },
+      options: {
+        type: ['object', 'null'],
+        description: "Platform settings to set, unkeyed (`{privacyStatus: 'unlisted'}`, Pinterest `{boardId}`). A key given `null` is removed; `null` removes them all.",
+      },
+      newBoardName: { type: 'string', description: 'Pinterest: create a board with this name on the account and pin to it.' },
+      scheduledFor: { type: 'string', format: 'date-time', description: 'A scheduled post moves to this time; a draft only keeps it as a proposal.' },
+      status: { const: 'draft', description: 'Move a scheduled post back to draft (its queued publish is cancelled).' },
+    },
+  },
+  PostMedia: {
+    type: 'object',
+    required: ['media'],
+    properties: {
+      media: { type: 'array', maxItems: 20, items: { type: 'string' }, description: "Media ids or URLs from this workspace's library, in order. `[]` clears them." },
+    },
+  },
+  PostSent: {
+    allOf: [
+      { $ref: 'PostDetail' },
+      {
+        type: 'object',
+        required: ['retried'],
+        properties: {
+          retried: { type: 'boolean', description: 'The post had failed and was requeued (a retry) rather than sent fresh.' },
+        },
+      },
+    ],
+  },
+  PostUnscheduled: {
+    allOf: [
+      { $ref: 'PostDetail' },
+      {
+        type: 'object',
+        required: ['unscheduled'],
+        properties: {
+          unscheduled: { type: 'boolean', description: 'False when the post was not scheduled: nothing changed.' },
+        },
+      },
+    ],
+  },
+  ScheduleBody: {
+    type: 'object',
+    required: ['scheduledFor'],
+    properties: {
+      scheduledFor: { type: 'string', format: 'date-time', description: 'When to publish: in the future, at most 30 days ahead.' },
+      tiktokSettings: { $ref: 'TikTokSettings' },
+    },
+  },
+  PublishBody: {
+    type: 'object',
+    properties: {
+      tiktokSettings: { $ref: 'TikTokSettings' },
+    },
+  },
+  CampaignPublishBody: {
+    type: 'object',
+    properties: {
+      tiktokSettings: {
+        type: 'object',
+        additionalProperties: { $ref: 'TikTokSettings' },
+        description: 'Each TikTok post\'s settings, keyed by post id.',
+      },
+    },
+  },
+  CampaignScheduleBody: {
+    type: 'object',
+    required: ['scheduledFor'],
+    properties: {
+      scheduledFor: { type: 'string', format: 'date-time', description: 'When to publish: in the future, at most 30 days ahead.' },
+      tiktokSettings: {
+        type: 'object',
+        additionalProperties: { $ref: 'TikTokSettings' },
+        description: 'Each TikTok post\'s settings, keyed by post id.',
+      },
+    },
+  },
+  TikTokSettings: {
+    type: 'object',
+    description:
+      'The user\'s own choices for one TikTok post, asked from the `tiktokChoices` of a `tiktok_choices_needed` refusal. ' +
+      'Checked against the creator\'s live options; never chosen for the user or reused from another post.',
+    required: ['privacyLevel', 'allowComment', 'commercialContent', 'userConsented'],
+    properties: {
+      privacyLevel: { type: 'string', description: 'One of `tiktokChoices.privacyLevel.options`. No default.' },
+      allowComment: { type: 'boolean' },
+      allowDuet: { type: 'boolean', description: 'Required for a video.' },
+      allowStitch: { type: 'boolean', description: 'Required for a video.' },
+      commercialContent: {
+        type: 'object',
+        required: ['enabled'],
+        properties: {
+          enabled: { type: 'boolean' },
+          yourBrand: { type: 'boolean', description: 'Labelled "Promotional content".' },
+          brandedContent: { type: 'boolean', description: 'Labelled "Paid partnership". Not with `SELF_ONLY`.' },
+        },
+      },
+      aiGenerated: { type: 'boolean' },
+      userConsented: { const: true, description: 'The user agreed to the declaration in `tiktokChoices.declaration`.' },
+    },
+  },
+  PostDeleted: {
+    type: 'object',
+    required: ['object', 'id', 'softDeleted'],
+    properties: {
+      object: { const: 'post_deleted' },
+      id: { type: 'string' },
+      softDeleted: { type: 'boolean' },
+      platformDeletionQueuedFor: { type: 'array', items: { type: 'string' } },
+      platformDeletionUnsupported: { type: 'array', items: { type: 'string' } },
+    },
+  },
+  Account: {
+    type: 'object',
+    required: ['object', 'id', 'workspaceId', 'platform', 'name', 'active', 'tokenHealth'],
+    properties: {
+      object: { const: 'account' },
+      id: { type: 'string' },
+      workspaceId: { type: 'string' },
+      platform: { type: 'string' },
+      name: { type: 'string' },
+      handle: { type: ['string', 'null'] },
+      accountType: { type: ['string', 'null'] },
+      active: { type: 'boolean' },
+      tokenHealth: { type: 'string' },
+      connectedAt: isoDate,
+    },
+  },
+  AccountList: {
+    type: 'object',
+    required: ['object', 'accounts'],
+    properties: {
+      object: { const: 'list' },
+      accounts: { type: 'array', items: { $ref: 'Account' } },
+    },
+  },
+  SettingField: {
+    type: 'object',
+    required: ['key', 'label', 'type'],
+    properties: {
+      key: { type: 'string' },
+      label: { type: 'string' },
+      type: { type: 'string', enum: ['enum', 'bool', 'text', 'url'] },
+      options: { type: 'array', items: { type: 'object', properties: { value: { type: 'string' }, label: { type: 'string' } } } },
+      default: {},
+      maxLength: { type: 'integer' },
+      placeholder: { type: 'string' },
+    },
+  },
+  AccountDetail: {
+    allOf: [
+      { $ref: 'Account' },
+      {
+        type: 'object',
+        required: ['settings'],
+        properties: {
+          settings: { type: 'array', items: { $ref: 'SettingField' } },
+          boards: {
+            type: ['array', 'null'],
+            description: 'Pinterest only. Null when Pinterest refused the lookup.',
+            items: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' } } },
+          },
+          boardsError: { type: 'string' },
+          reconnect: { type: 'boolean' },
+          dailyPostCap: {
+            type: ['object', 'null'],
+            description: "Posts this account may publish per rolling 24 hours on the owner's plan, and what is left. `remaining` subtracts both the posts published in the last 24 hours and those scheduled in the next 24, as the cap check does. `publishedLast24h` and `remaining` are absent when the count could not be read.",
+            properties: {
+              limit: { type: 'integer' },
+              windowHours: { const: 24 },
+              tier: { type: 'string', enum: ['free', 'paid'] },
+              publishedLast24h: { type: 'integer' },
+              scheduledNext24h: { type: 'integer' },
+              remaining: { type: 'integer' },
+            },
+          },
+          recentPosts: {
+            type: 'array',
+            description: 'With `include=recentPosts`: up to 15 of the account’s posts, its voice, text cut at 600 characters.',
+            items: {
+              type: 'object',
+              properties: { text: { type: 'string' }, publishedAt: { type: ['string', 'null'] }, metrics: { type: 'object' } },
+            },
+          },
+          bestTimes: { type: 'object', description: 'With `include=bestTimes`: the suggested posting times the composer shows.' },
+        },
+      },
+    ],
+  },
+  PlatformPosts: {
+    type: 'object',
+    required: ['object', 'accountId', 'platform', 'posts', 'postCount'],
+    properties: {
+      object: { const: 'platform_posts' },
+      accountId: { type: 'string' },
+      workspaceId: { type: 'string' },
+      platform: { type: 'string' },
+      accountName: { type: 'string' },
+      accountHandle: { type: 'string' },
+      unsupported: { const: true, description: 'This account cannot be read back (a LinkedIn personal profile).' },
+      unsupportedReason: { type: 'string' },
+      posts: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            text: { type: 'string' },
+            publishedAt: { type: ['string', 'null'] },
+            engagementMetrics: { type: ['object', 'null'] },
+            mediaType: { type: ['string', 'null'] },
+            permalink: { type: ['string', 'null'] },
+          },
+        },
+      },
+      postCount: { type: 'integer' },
+    },
+  },
+  PlatformPostsFetch: {
+    type: 'object',
+    additionalProperties: false,
+    properties: { maxPosts: { type: 'integer', minimum: 1, maximum: 25, default: 10 } },
+  },
+  Usage: {
+    type: 'object',
+    required: ['object', 'plan', 'posts', 'workspaces'],
+    properties: {
+      object: { const: 'usage' },
+      plan: { type: 'string' },
+      posts: {
+        type: 'object',
+        description: 'Posts committed this billing cycle. With `unlimited: true` nothing is counted: `used` is 0, `limit` and `remaining` null.',
+        properties: {
+          used: { type: 'integer' },
+          limit: { type: ['integer', 'null'] },
+          remaining: { type: ['integer', 'null'] },
+          unlimited: { type: 'boolean' },
+          cycleStart: { type: 'string', format: 'date-time' },
+          cycleEnd: { type: 'string', format: 'date-time' },
+          usageUnavailable: { const: true, description: 'The count could not be taken; `used` is unknown.' },
+        },
+      },
+      workspaces: {
+        type: 'object',
+        properties: {
+          used: { type: 'integer' },
+          limit: { type: ['integer', 'null'] },
+          remaining: { type: ['integer', 'null'] },
+          unlimited: { type: 'boolean' },
+        },
+      },
+    },
+  },
+  Workspace: {
+    type: 'object',
+    required: ['object', 'id', 'name', 'brandVersion'],
+    properties: {
+      object: { const: 'workspace' },
+      id: { type: 'string' },
+      name: { type: 'string' },
+      website: { type: ['string', 'null'] },
+      logoUrl: { type: ['string', 'null'] },
+      timezone: { type: ['string', 'null'] },
+      preferredTimes: { type: 'array', items: { type: 'string', pattern: '^\\d{2}:\\d{2}$' }, description: 'Preferred posting times, HH:MM in `timezone`.' },
+      tagOutboundLinks: { type: 'boolean', description: "UTM tags on links to the workspace's own website when a post publishes." },
+      brandVersion: { type: 'integer', description: 'Bumped when the identity or settings change.' },
+      createdAt: isoDate,
+      updatedAt: isoDate,
+    },
+  },
+  WorkspaceList: {
+    type: 'object',
+    required: ['object', 'workspaces'],
+    properties: {
+      object: { const: 'list' },
+      workspaces: { type: 'array', items: { $ref: 'Workspace' } },
+    },
+  },
+  Platform: {
+    type: 'object',
+    required: ['object', 'id', 'name', 'text', 'media', 'dailyPostCap', 'mentions', 'settings'],
+    properties: {
+      object: { const: 'platform' },
+      id: { type: 'string' },
+      name: { type: 'string' },
+      text: {
+        type: 'object',
+        properties: {
+          limit: { type: ['integer', 'null'] },
+          required: { type: 'boolean' },
+          counting: { type: 'string', enum: ['weighted', 'graphemes', 'characters'] },
+        },
+      },
+      media: {
+        type: 'object',
+        properties: {
+          required: { type: 'boolean' },
+          maxItems: { type: 'integer' },
+          canMixImageAndVideo: { type: 'boolean' },
+          types: {
+            type: 'object',
+            additionalProperties: {
+              type: 'object',
+              properties: {
+                extensions: { type: 'array', items: { type: 'string' } },
+                mimeTypes: { type: 'array', items: { type: 'string' } },
+                maxSizeBytes: { type: 'integer' },
+                maxItems: { type: 'integer' },
+                maxDurationSeconds: { type: ['integer', 'null'] },
+                aspectRatios: { type: 'array', items: { type: 'string' } },
+              },
+            },
+          },
+        },
+      },
+      dailyPostCap: {
+        type: 'object',
+        properties: { free: { type: ['integer', 'null'] }, paid: { type: ['integer', 'null'] } },
+      },
+      mentions: {
+        type: 'object',
+        properties: { links: { type: 'string' }, maxPerPost: { type: ['integer', 'null'] } },
+      },
+      derivedTitleLimit: { type: ['integer', 'null'] },
+      settings: { type: 'array', items: { $ref: 'SettingField' } },
+    },
+  },
+  PlatformList: {
+    type: 'object',
+    required: ['object', 'platforms'],
+    properties: {
+      object: { const: 'list' },
+      platforms: { type: 'array', items: { $ref: 'Platform' } },
+    },
+  },
+  Media: {
+    type: 'object',
+    required: ['object', 'id', 'workspaceId', 'url', 'name', 'type'],
+    properties: {
+      object: { const: 'media' },
+      id: { type: 'string' },
+      workspaceId: { type: 'string' },
+      url: { type: 'string', description: 'What `media` on a post takes.' },
+      name: { type: 'string' },
+      type: { type: 'string', enum: ['image', 'video', 'document'] },
+      size: { type: 'integer' },
+      durationSec: { type: ['number', 'null'] },
+      uploadedAt: isoDate,
+    },
+  },
+  MediaCreate: {
+    type: 'object',
+    description: 'Exactly one of `url` and `upload`.',
+    properties: {
+      url: { type: 'string', description: 'A public link to the image, video or PDF itself; the server fetches it.' },
+      upload: {
+        type: 'object',
+        required: ['filename', 'mimeType', 'size'],
+        description: 'A file you hold: the answer is a one-time `uploadUrl` to PUT its bytes to.',
+        properties: {
+          filename: { type: 'string' },
+          mimeType: { type: 'string', enum: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'video/mp4', 'video/quicktime', 'video/webm', 'application/pdf'] },
+          size: { type: 'integer', description: 'Bytes. Images up to 10 MB, video and PDF up to 1 GB.' },
+        },
+      },
+      workspaceId: { type: 'string', description: 'Required when the account has more than one workspace.' },
+      attachToPostIds: { type: 'array', maxItems: 20, items: { type: 'string' }, description: 'Posts to append the file to.' },
+    },
+  },
+  MediaCreated: {
+    allOf: [
+      { $ref: 'Media' },
+      {
+        type: 'object',
+        properties: {
+          attached: { type: 'array', items: { type: 'string' }, description: 'With `attachToPostIds`: the posts it was added to.' },
+          notAttached: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { postId: { type: 'string' }, reason: { type: 'string' }, message: { type: 'string' } },
+            },
+            description: 'With `attachToPostIds`: the posts it was not added to, and why (a published post).',
+          },
+        },
+      },
+    ],
+  },
+  MediaUpload: {
+    type: 'object',
+    required: ['object', 'uploadUrl', 'method', 'expiresAt', 'attachesTo', 'maxBytes'],
+    properties: {
+      object: { const: 'media_upload' },
+      uploadUrl: { type: 'string', description: 'PUT the raw bytes here, once. Its JSON answer has the `mediaId` and `url`.' },
+      method: { const: 'PUT' },
+      expiresAt: { type: 'string', format: 'date-time', description: 'Start the upload before this; a long upload may finish after it.' },
+      attachesTo: { type: 'array', items: { type: 'string' }, description: 'The posts the file is appended to when it lands.' },
+      maxBytes: { type: 'integer' },
+    },
+  },
+  MediaList: {
+    type: 'object',
+    required: ['object', 'media', 'nextCursor'],
+    properties: {
+      object: { const: 'list' },
+      media: { type: 'array', items: { $ref: 'Media' } },
+      nextCursor: { type: ['string', 'null'] },
+    },
+  },
+  MediaDeleted: {
+    type: 'object',
+    required: ['object', 'id', 'deleted'],
+    properties: { object: { const: 'media_deleted' }, id: { type: 'string' }, deleted: { const: true } },
+  },
+  MetricCell: {
+    type: 'object',
+    required: ['value', 'state'],
+    properties: {
+      value: { type: ['number', 'null'], description: 'Null unless `state` is `measured`; never 0 for unknown.' },
+      state: { type: 'string', description: '`measured`, `unsupported` (the platform cannot supply it), `unreadable` (a carried-forward value), or not yet measured.' },
+      basis: { type: 'string' },
+      reason: { type: 'string' },
+      asOf: { type: 'string', format: 'date-time' },
+    },
+  },
+  EngagementHistory: {
+    type: 'object',
+    required: ['object', 'schema', 'rows', 'rowCount', 'workspaceId', 'days'],
+    properties: {
+      object: { const: 'engagement_history' },
+      schema: {
+        type: 'object',
+        description: 'Column names and BigQuery-style types (STRING, INTEGER, DATE, BOOL); every column is NULLABLE.',
+        properties: {
+          fields: {
+            type: 'array',
+            items: { type: 'object', properties: { name: { type: 'string' }, type: { type: 'string' }, mode: { const: 'NULLABLE' } } },
+          },
+        },
+      },
+      rows: {
+        type: 'array',
+        description:
+          'Workspace: date, platform (`all` for the day), likes, comments, shares, impressions, reachBasis, reach, saves, clicks, bookmarks, linkClicks, profileVisits, follows, watchTimeSeconds, degraded, awaitingPermission. Post: date, platform, cumulative* and daily* for each counter, spanDays, unreadableFields, awaitingPermission.',
+        items: { type: 'object', additionalProperties: { type: ['string', 'number', 'boolean', 'null'] } },
+      },
+      rowCount: { type: 'integer' },
+      workspaceId: { type: 'string' },
+      postId: { type: 'string', description: 'With `postId` only.' },
+      days: { type: ['integer', 'null'] },
+      startDate: { type: 'string', format: 'date' },
+      endDate: { type: 'string', format: 'date' },
+      platforms: { type: 'array', items: { type: 'string' } },
+      platformTotals: { type: 'object', additionalProperties: { type: 'object', additionalProperties: { type: 'number' } } },
+      rangeTotals: { type: 'object', additionalProperties: { type: ['number', 'null'] } },
+      followers: {
+        type: 'object',
+        description: 'A second table, one row per (date, account): date, accountId, accountName, platform, followers (null, never 0, when not counted), dailyChange, approximate, unavailableReason.',
+      },
+      message: { type: 'string', description: 'Present when there is no daily data yet.' },
+    },
+  },
+  Performance: {
+    type: 'object',
+    required: ['object', 'workspaceId', 'window', 'platforms', 'rows', 'rowCount'],
+    properties: {
+      object: { const: 'performance' },
+      workspaceId: { type: 'string' },
+      window: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' } } },
+      accounts: { type: 'array', items: { type: 'object' } },
+      platforms: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            platform: { type: 'string' },
+            postCount: { type: 'integer' },
+            totals: { type: 'object', additionalProperties: { type: ['number', 'null'] } },
+            engagement: { type: ['number', 'null'] },
+            rate: { type: ['number', 'null'] },
+            skipped: { type: 'integer' },
+            syncedAt: { type: ['string', 'null'] },
+            oldestAsOf: { type: ['string', 'null'] },
+          },
+        },
+      },
+      rows: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            postId: { type: 'string' },
+            platform: { type: 'string' },
+            text: { type: 'string' },
+            publishedAt: { type: ['string', 'null'] },
+            accountId: { type: 'string' },
+            campaignId: { type: 'string' },
+            goal: { type: 'string', description: "The post's goal, when it has one." },
+            metrics: { type: 'object', additionalProperties: { $ref: 'MetricCell' } },
+            engagement: { type: ['number', 'null'] },
+            rate: { type: ['number', 'null'] },
+            degraded: { type: 'array', items: { type: 'string' } },
+          },
+        },
+      },
+      rowCount: { type: 'integer' },
+      degradedRows: { type: 'integer' },
+      previous: { type: 'array', description: 'With `compare`: the platform totals over the preceding window.' },
+    },
+  },
+  ConnectUrls: {
+    type: 'object',
+    required: ['object', 'workspaceId', 'urls', 'alreadyConnected', 'notConnected', 'expiresAt'],
+    properties: {
+      object: { const: 'connect_urls' },
+      workspaceId: { type: 'string' },
+      urls: { type: 'object', additionalProperties: { type: 'string' }, description: 'Keyed by platform.' },
+      alreadyConnected: { type: 'array', items: { type: 'string' } },
+      notConnected: { type: 'array', items: { type: 'string' } },
+      requirements: { type: 'object', additionalProperties: { type: 'string' }, description: 'What an account must be for its connect to succeed.' },
+      expiresAt: { type: 'string', format: 'date-time' },
+    },
+  },
+}

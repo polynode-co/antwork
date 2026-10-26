@@ -136,7 +136,7 @@ describe('connect attempts', () => {
       isReconnect: false,
       surface: 'mcp',
     })
-    expect(collectionNames).toEqual([CONNECT_ATTEMPTS_COLLECTION])
+    expect(new Set(collectionNames)).toEqual(new Set([CONNECT_ATTEMPTS_COLLECTION]))
     type Stamp = { toMillis: () => number }
     const [row] = state.added as Array<Record<string, unknown> & { startedAt: Stamp; expireAt: Stamp }>
     expect(row).toMatchObject({
@@ -148,6 +148,23 @@ describe('connect attempts', () => {
       status: 'open',
     })
     expect(row.expireAt.toMillis() - row.startedAt.toMillis()).toBe(7 * 24 * 60 * 60 * 1000)
+  })
+
+  it("replaces the user's earlier open attempt on the platform, so a burst of clicks is one abandon at most", async () => {
+    state.docs = [doc({ status: 'open' }), doc({ status: 'open' })]
+    await recordConnectAttempt({ userId: 'u1', workspaceId: 'w1', platform: 'instagram', isReconnect: false, surface: 'web' })
+    expect(state.wheres).toEqual([
+      ['userId', '==', 'u1'],
+      ['platform', '==', 'instagram'],
+      // Only `open`: an attempt already at the picker came back from the
+      // provider, and walking away from it is still worth counting.
+      ['status', 'in', ['open']],
+    ])
+    expect(state.batchUpdates).toEqual([
+      expect.objectContaining({ status: 'superseded' }),
+      expect.objectContaining({ status: 'superseded' }),
+    ])
+    expect(state.added).toHaveLength(1)
   })
 
   it('never throws when the record cannot be written', async () => {

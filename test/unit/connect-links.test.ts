@@ -1,0 +1,85 @@
+/**
+ * `buildConnectLinks`: the rules MCP `get_connection_urls` and the REST API's
+ * connect-urls share. The links themselves are held to the old Python builder
+ * byte for byte in `internal-connect-urls.test.ts`.
+ */
+
+let comingSoon: string[] = []
+let accounts: Array<Record<string, unknown>> = []
+
+jest.mock('@/lib/connections/connect-intent', () => ({
+  get COMING_SOON_PLATFORMS() {
+    return comingSoon
+  },
+  isConnectComingSoon: (p: string, userId?: string | null) => userId !== 'exempt' && comingSoon.includes(p),
+}))
+jest.mock('@/lib/workspaces/agent-workspace-reads', () => ({
+  workspaceSocialAccountsForAgent: jest.fn(async () => accounts),
+}))
+
+import { buildConnectLinks } from '@/lib/connections/connect-links'
+import { verifyMcpConnectToken } from '@/lib/mcp-connect-token'
+import rules from '@/lib/platforms/common/platform-rules.json'
+
+const env = { ...process.env }
+beforeAll(() => {
+  process.env.MCP_CONNECT_SECRET = 'test-secret'
+  process.env.APP_URL = 'https://dev.antwork.io/'
+})
+afterAll(() => {
+  process.env = env
+})
+beforeEach(() => {
+  comingSoon = []
+  accounts = []
+})
+
+describe('buildConnectLinks', () => {
+  it('links every platform, TikTok, Bluesky and Telegram included, to /connect/<platform> with a token for this user and workspace', async () => {
+    const links = await buildConnectLinks('u1', 'ws1')
+    expect(Object.keys(links.urls)).toEqual(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram'])
+    const url = new URL(links.urls.tiktok)
+    expect(url.origin + url.pathname).toBe('https://dev.antwork.io/connect/tiktok')
+    expect(verifyMcpConnectToken(url.searchParams.get('mcpToken'))).toMatchObject({ uid: 'u1', wid: 'ws1' })
+    expect(links.comingSoon).toEqual({})
+  })
+
+  it('holds a coming-soon platform out of the links, except for an exempt user', async () => {
+    comingSoon = ['tiktok']
+    const held = await buildConnectLinks('u1', 'ws1')
+    expect(held.urls.tiktok).toBeUndefined()
+    expect(Object.keys(held.comingSoon)).toEqual(['tiktok'])
+    expect(held.notConnected).not.toContain('tiktok')
+    expect((await buildConnectLinks('exempt', 'ws1')).urls.tiktok).toEqual(expect.any(String))
+  })
+
+  it('sorts connected and not-connected platforms, and still names a connected platform that takes no new link', async () => {
+    comingSoon = ['tiktok']
+    accounts = [{ platform: 'tiktok' }, { platform: 'linkedin' }, { platform: 'linkedin' }]
+    const links = await buildConnectLinks('u1', 'ws1')
+    expect(links.alreadyConnected).toEqual(['linkedin', 'tiktok'])
+    expect(links.notConnected).toEqual(['bluesky', 'discord', 'facebook', 'instagram', 'mastodon', 'pinterest', 'telegram', 'threads', 'x', 'youtube'])
+  })
+
+  it('states each linked platform\'s account requirement as a fact', async () => {
+    const links = await buildConnectLinks('u1', 'ws1')
+    expect(links.requirements.instagram).toContain('Business or Creator')
+    expect(links.requirements.bluesky).toContain('app password')
+    expect(links.requirements.discord).toContain('webhook')
+    expect(links.requirements.mastodon).toContain('server')
+    expect(links.requirements.telegram).toContain('administrator')
+    expect(Object.keys(links.requirements).every((p) => p in links.urls)).toBe(true)
+    for (const note of Object.values(rules.connectRequirements as Record<string, string>)) {
+      expect(note).not.toMatch(/\b(must|should|ask|call|tell)\b/i)
+    }
+  })
+
+  it('refuses to build links that could not verify', async () => {
+    delete process.env.MCP_CONNECT_SECRET
+    try {
+      await expect(buildConnectLinks('u1', 'ws1')).rejects.toThrow('MCP_CONNECT_SECRET')
+    } finally {
+      process.env.MCP_CONNECT_SECRET = 'test-secret'
+    }
+  })
+})

@@ -39,6 +39,7 @@ jest.mock('@/lib/api-auth', () => ({
   verifyAuthAndSubscription: (...a: unknown[]) => verifyAuthAndSubscription(...(a as [])),
 }))
 jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
   isWorkspaceMember: (...a: unknown[]) => isWorkspaceMember(...(a as [])),
 }))
 jest.mock('@/lib/api-error', () => ({

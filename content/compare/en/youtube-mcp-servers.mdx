@@ -3,7 +3,7 @@ title: "Best YouTube MCP Servers in 2026: 12 Compared by Whether They Upload"
 seoTitle: "Best YouTube MCP Servers in 2026 (12 Compared)"
 description: "We found no official YouTube MCP server, so we checked 12 third-party ones against their own docs and YouTube's API rules: which upload videos, which only read transcripts, and which need your own Google Cloud project."
 date: "2026-10-13"
-updated: "2026-10-13"
+updated: "2026-10-21"
 author: "Iker G."
 tags: ["YouTube MCP", "MCP", "YouTube", "Claude", "ChatGPT"]
 shortTitle: "YouTube MCP servers"
@@ -49,7 +49,7 @@ faqs:
   - question: "Are uploads from an MCP server forced to private?"
     answer: "Not any more. Google's videos.insert documentation, updated on 8 October 2026, says 'Videos uploaded from unverified API projects are not restricted to private viewing mode.' If you do not set a privacy status, the upload 'defaults to public', although some uploads 'might default to private based on creator account settings'."
   - question: "Can I upload to YouTube from Claude or ChatGPT?"
-    answer: "Yes, with a hosted server, because Claude on the web and ChatGPT only reach remote MCP servers. Add Antwork in Claude as a custom connector or in ChatGPT's developer mode with https://api.antwork.io/mcp, or use Composio, Zapier, Metricool, post bridge or Postiz. Local GitHub servers work in Claude Desktop, Claude Code, Cursor or VS Code."
+    answer: "Yes, with a hosted server, because Claude on the web and ChatGPT only reach remote MCP servers. Add Antwork in Claude as a custom connector with https://api.antwork.io/mcp or in ChatGPT from its listing in the plugin directory, or use Composio, Zapier, Metricool, post bridge or Postiz. Local GitHub servers work in Claude Desktop, Claude Code, Cursor or VS Code."
   - question: "Is there a free YouTube MCP server?"
     answer: "Yes. All six GitHub servers here are free under the MIT license; the cost is setup time and your own Google Cloud project for the ones that upload. Antwork's Free plan covers 2 connected accounts and 10 posts a month, and Metricool says its MCP works on its Free plan."
 published: true
@@ -113,7 +113,7 @@ Three practical consequences:
 
 <Vendor name="Antwork" docs="/docs/mcp" ours>
 
-A hosted MCP server at `https://api.antwork.io/mcp`, added to Claude as a custom connector, to ChatGPT in developer mode, or to Claude Code, Cursor and VS Code by URL. YouTube connects with Google's own sign-in and no Google Cloud project of your own. Videos and Shorts upload the same way, landscape or vertical, as public, unlisted or private, and every post lands as a draft first: publishing is a step you ask for. The same account also posts to LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok and Pinterest. Walkthrough: [Claude to YouTube](/automate/claude/youtube).
+A hosted MCP server at `https://api.antwork.io/mcp`, added to Claude as a custom connector, to ChatGPT from [its directory listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), or to Claude Code, Cursor and VS Code by URL. YouTube connects with Google's own sign-in and no Google Cloud project of your own. Videos and Shorts upload the same way, landscape or vertical, as public, unlisted or private, and every post lands as a draft first: publishing is a step you ask for. The same account also posts to LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok and Pinterest. Walkthrough: [Claude to YouTube](/automate/claude/youtube).
 
 <Limits>Antwork caps a video at 1 GB, far below YouTube's 256 GB, because the upload finishes inside one request on Antwork's servers. Unless you set a title, the first 100 characters of the text become the title. No playlists, comments or custom thumbnails yet.</Limits>
 
@@ -184,8 +184,8 @@ A Python server with 40 tools across the YouTube Data, Analytics and Reporting A
 
 ## How to connect a YouTube MCP server
 
-- **Hosted, in Claude:** Customize, then Connectors, then Add custom connector, and paste the server's URL. For Antwork that is `https://api.antwork.io/mcp`.
-- **Hosted, in ChatGPT:** turn on developer mode and create an app with the server's MCP URL and OAuth. See [the best ChatGPT plugins for social media](/compare/chatgpt-plugins-social-media) for which plugins are in ChatGPT's own directory.
+- **Hosted, in Claude:** Customize, then Connectors, then Add custom connector, and paste the server's URL. For Antwork that is `https://api.antwork.io/mcp`; the walkthrough is in [how to upload to YouTube from Claude](/automate/claude/youtube).
+- **Hosted, in ChatGPT:** for a server in ChatGPT's directory, such as Antwork, open [its listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80) and click Connect. Otherwise turn on developer mode and create an app with the server's MCP URL and OAuth. See [the best ChatGPT plugins for social media](/compare/chatgpt-plugins-social-media) for which plugins are in ChatGPT's own directory.
 - **Self-hosted:** create a Google Cloud project, enable the YouTube Data API, create an OAuth client, then add the server to Claude Desktop, Claude Code, Cursor or VS Code following its README.
 
 <TryPrompt prompt="Upload my latest video to YouTube as unlisted, with a title and description in my usual style. Show me the draft first." />

@@ -367,6 +367,8 @@ class TestFailureClass:
             "Provide at least one post_id: a post ID string or a list of post ID strings.",
             # get_post_context — a platform with no connected account (2026-10-09).
             "No active instagram account in this workspace.",
+            # fetch_platform_posts — a platform not connected (2026-10-21).
+            "No connected instagram account found.",
             # A stale tool list calling a cut tool (2026-10-17).
             "`request_upload_url` no longer exists. Use `add_media(upload={})`, "
             "which returns the upload address. Refresh this server's tool list.",
@@ -381,6 +383,9 @@ class TestFailureClass:
             "That link is a web page, not a file: a chat or share page (for "
             "example a chatgpt.com or claude.ai conversation link) or a gallery "
             "page. Pass a direct link to the image, video or PDF itself.",
+            # add_media(url=...) past its rate limit, from Make.com (2026-10-25).
+            "Too many URL uploads in a short time. Try again in 5 minute(s), "
+            "or use `add_media(upload={})` for local files.",
         ):
             outcome = mcp_results.read_tool_outcome(
                 200, "application/json", _result({"error": message})
@@ -421,3 +426,64 @@ class TestFailureClass:
         assert mcp_results.is_oversized_request(
             mcp_results.read_tool_outcome(503, "application/json", b"")
         ) is False
+
+
+class TestSummarizeResult:
+    def test_keeps_shape_flags_and_codes(self):
+        summary = mcp_results.summarize_result({
+            "postId": "AbC123xyz",
+            "text": "Launching our spring line today",
+            "editUrl": "https://antwork.io/workspace/w/compose?postId=AbC123xyz",
+            "scheduled": False,
+            "overLimit": True,
+            "status": "draft",
+            "charactersRemaining": -12,
+            "posts": [
+                {"id": "a", "status": "scheduled", "mediaRequired": True},
+                {"id": "b", "status": "failed", "mediaRequired": False},
+            ],
+            "activeWorkspace": {"id": "w", "name": "My Brand", "recentWorkspaceSwitch": True},
+        })
+        assert summary["keys"] == sorted(
+            ["postId", "text", "editUrl", "scheduled", "overLimit", "status", "charactersRemaining", "posts", "activeWorkspace"]
+        )
+        assert summary["scheduled"] is False
+        assert summary["overLimit"] is True
+        assert summary["status"] == "draft"
+        assert summary["charactersRemaining"] == -12
+        assert summary["posts"] == 2
+        assert summary["posts[]"] == {"status": {"scheduled": 1, "failed": 1}, "mediaRequired": 1}
+        assert summary["activeWorkspace"] == {"recentWorkspaceSwitch": True}
+
+    def test_no_text_ids_or_urls_leave(self):
+        summary = mcp_results.summarize_result({
+            "postId": "AbC123xyz",
+            "text": "Launching our spring line today",
+            "editUrl": "https://antwork.io/x",
+            "error": "Post not found. Check the id.",
+            "platform": "instagram",
+            "accounts": [{"accountHandle": "my_brand", "platform": "instagram"}],
+        })
+        dumped = json.dumps(summary)
+        for leaked in ("AbC123xyz", "spring", "antwork.io", "Post not found", "my_brand"):
+            assert leaked not in dumped
+        assert summary["platform"] == "instagram"
+        assert summary["accounts[]"] == {"platform": {"instagram": 1}}
+
+    def test_id_keyed_maps_do_not_leak_ids(self):
+        summary = mcp_results.summarize_result({
+            "postIdByAccount": {"Ex4mpleAcc0untId0010": "Pz7", "Ex4mpleAcc0untId0011": "Pq8"},
+            "Ex4mpleAcc0untId0010": True,
+        })
+        dumped = json.dumps(summary)
+        assert "Kq9x" not in dumped and "sb3H" not in dumped
+        assert summary["otherKeys"] == 1
+
+    def test_capped(self):
+        summary = mcp_results.summarize_result({f"key{chr(97 + i % 26)}{chr(97 + i // 26)}": [{"status": f"code{chr(97 + j % 26)}{chr(97 + j // 26)}"} for j in range(50)] for i in range(60)})
+        assert len(json.dumps(summary)) <= 2000
+        assert len(summary["keys"]) == 40
+        assert summary["otherKeys"] == 20
+
+    def test_not_a_dict(self):
+        assert mcp_results.summarize_result("text") is None

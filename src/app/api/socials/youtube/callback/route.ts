@@ -18,6 +18,7 @@ import {
 } from '@/lib/socials/provision-over-allowance';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
+import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -50,7 +51,11 @@ export async function GET(request: NextRequest) {
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
       return respondToBadConnectState('youtube', state);
     }
-    const { workspaceId, userId, onboarding } = stateData;
+    const { workspaceId, userId: actorId, onboarding } = stateData;
+    // Members are free: the workspace owner pays for every account, so billing,
+    // the allowance and the duplicate checks below all run as the owner. The
+    // signed-in member who connected it is `connectedBy`.
+    const userId = await workspaceBillingOwner(workspaceId, actorId);
 
     const clientId = process.env.YOUTUBE_CLIENT_ID;
     const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
@@ -152,6 +157,7 @@ export async function GET(request: NextRequest) {
     const sessionData: Record<string, unknown> = {
       platform: 'youtube',
       userId,
+      actorId,
       workspaceId,
       accessToken: access_token,
       refreshToken: refresh_token || null,
@@ -217,6 +223,7 @@ export async function GET(request: NextRequest) {
           // when it is free and owns the write when it is not.
           const gated = await gateReconnect({
             userId,
+            actorId,
             workspaceId,
             platform: 'youtube',
             accountFields: accountData,
@@ -233,7 +240,7 @@ export async function GET(request: NextRequest) {
           // This branch had NO limit check. `youtube/select` enforced one, but
           // the single-channel onboarding auto-connect bypassed it entirely.
           try {
-            await checkSocialAccountLimit(userId, 1, 'youtube');
+            await checkSocialAccountLimit(userId, 1, 'youtube', actorId);
           } catch (limitError) {
             // Re-thrown carrying the payload: the handler that can open a
             // checkout is the outer catch, which cannot see `accountData`.
@@ -247,6 +254,7 @@ export async function GET(request: NextRequest) {
           await adminDb.collection('social_accounts').add({
             workspaceId,
             ownerId: userId,
+            connectedBy: actorId,
             platform: 'youtube',
             accountId,
             ...accountData,

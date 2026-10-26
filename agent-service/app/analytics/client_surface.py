@@ -23,13 +23,34 @@ _SURFACES: tuple[tuple[str, str], ...] = (
     ("cursor", "cursor"),
     ("visualstudiocode", "vscode"),
     ("vscode", "vscode"),
-    ("gemini", "gemini_cli"),
+    # Antigravity CLI replaced Gemini CLI for personal Google accounts on
+    # 2026-06-18; checked first in case its handshake name also says Gemini.
+    ("antigravity", "antigravity_cli"),
+    # Gemini CLI shakes hands as `gemini-cli-mcp-client`. Any other name with
+    # Gemini in it is the Gemini app (gemini.google.com custom apps): a client
+    # registering as "Google" with handshake "Gemini" (1.0.0) is the app, and
+    # was labelled gemini_cli until this split.
+    ("geminicli", "gemini_cli"),
+    # Code Assist users run the CLI (or its IDE agent), not the app.
+    ("geminicodeassist", "gemini_cli"),
+    ("gemini", "gemini_app"),
     ("openclaw", "openclaw"),
+    # Workflow tools. Make's MCP Client app shakes hands as
+    # `make-app-mcp-client`; a bare "make" would catch
+    # any name containing the word, so the needle is "makeapp". For n8n's MCP Client
+    # Tool, "n8n" is specific enough alone.
+    ("makeapp", "make"),
+    ("n8n", "n8n"),
     ("claudeios", "claude_mobile"),
     ("claudeandroid", "claude_mobile"),
     ("chatgpt", "chatgpt"),
     ("openai", "chatgpt"),
     ("antworkcli", "antwork_cli"),
+    # From vendor docs: assumed to carry the vendor's name. Mistral's app was Le Chat
+    # until 2026-08-12 and is now Vibe; "vibe" alone is too generic to match.
+    ("perplexity", "perplexity"),
+    ("mistral", "mistral"),
+    ("lechat", "mistral"),
     ("claude", "claude_web"),
     ("anthropic", "claude_web"),
 )

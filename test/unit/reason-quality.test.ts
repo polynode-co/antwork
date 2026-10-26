@@ -33,6 +33,11 @@ const MAX_REUSE = 8
  */
 const FAMILIES: Array<{ prefix: string; max: number; why: string }> = [
   {
+    prefix: 'the route reported its own failure',
+    max: 20,
+    why: 'every MCP tool that reads or writes through a Next.js internal route catches the same uncoded 5xx, which `serverErrorResponse` already filed as an `$exception`; logging it with exc_info would file a second',
+  },
+  {
     prefix: 'the state blob is only read to pick a nicer redirect',
     max: 20,
     why: 'every OAuth callback decodes `state` the same way, for the same reason',

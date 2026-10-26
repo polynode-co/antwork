@@ -28,7 +28,7 @@ export function PlatformOptionChip({ platform }: { platform: string }) {
       {logo && (
         <Image src={logo} alt="" width={11} height={11} className="w-[11px] h-[11px] object-contain" />
       )}
-      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.09em] text-ink-muted whitespace-nowrap">
+      <span className="font-sans text-[12.5px] font-semibold text-ink-soft whitespace-nowrap">
         {getPlatformDisplayName(platform)}
       </span>
     </span>
@@ -104,7 +104,7 @@ export function PlatformOptionLabel({
 }) {
   return (
     <span className="flex flex-col gap-1">
-      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+      <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
         {children}
       </span>
       {description && (

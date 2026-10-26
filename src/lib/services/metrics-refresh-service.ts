@@ -1,15 +1,17 @@
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { capabilityFor, capabilityVariantFor, type CapabilityVariant } from '@/lib/metrics/capabilities';
 import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
-import { isFacebookStoryPost } from '@/lib/platforms/facebook/story';
-import { isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
+import { tiktokAnalyticsRequestedFor } from '@/lib/socials/tiktok-scopes';
+import { facebookPublishType, isFacebookStoryPost } from '@/lib/platforms/facebook/story';
+import { isLossyTikTokVideoId, isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
 import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
 import { capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits';
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured';
+import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs';
 
 // Re-exported: the refresh's own tests read it from here.
 export { hasUnmeasuredField };
@@ -62,7 +64,7 @@ interface RefreshOnePostOutcome {
   status: 'updated' | 'skipped' | 'failed';
   platformMetrics: Record<string, PostMetrics>;
   errors: Array<{ postId: string; platform: string; error: string }>;
-  skipReason?: 'not_published' | 'no_active_bound_account' | 'facebook_story' | 'tiktok_awaiting_video_id';
+  skipReason?: 'not_published' | 'no_active_bound_account' | 'facebook_story' | 'instagram_story_expired' | 'tiktok_awaiting_video_id' | 'tiktok_requires_scope';
   /** `platform:reason` for each read that left fields unavailable. */
   unreadable?: string[];
 }
@@ -139,6 +141,7 @@ export function applyMonotonicGuard(
   ctx: GuardContext = {},
 ): GuardedMetrics {
   const unavailable = new Set<CumulativeMetricField>(fetched.unavailable ?? []);
+  const inapplicable = new Set<CumulativeMetricField>(fetched.inapplicable ?? []);
   const degradedFields: CumulativeMetricField[] = [];
   const rebasedFields: CumulativeMetricField[] = [];
 
@@ -210,6 +213,14 @@ export function applyMonotonicGuard(
       continue;
     }
 
+    // The post's type cannot have this field (watch time on a photo). Nothing
+    // was missed, so nothing is degraded; a value stored before the field was
+    // known to be inapplicable is kept rather than deleted.
+    if (inapplicable.has(field)) {
+      if (prev != null) metrics[field] = prev;
+      continue;
+    }
+
     if (unavailable.has(field)) {
       degradedFields.push(field);
       if (prev != null) metrics[field] = prev;
@@ -248,6 +259,18 @@ export function applyMonotonicGuard(
     // A field once read as a real 0 and then degraded loses at most that one
     // day's delta here, which is the cheaper error.
     if (ctx.previousDegraded?.includes(field) && (prev ?? 0) === 0 && raw > 0) {
+      rebasedFields.push(field);
+      metrics[field] = raw;
+      continue;
+    }
+
+    // A field this post has never had a value for, on a post that HAS been
+    // read before: a metric the pipeline started collecting after the post
+    // was published (link clicks, profile visits, follows, watch time), or a
+    // LinkedIn counter first read today. Its first reading is the post's whole
+    // lifetime, and the rollup would diff it against nothing and book all of
+    // it on today. Same remedy as a basis change: take it, skip one delta.
+    if (prev == null && previous != null && raw > 0) {
       rebasedFields.push(field);
       metrics[field] = raw;
       continue;
@@ -447,6 +470,11 @@ async function refreshOnePost(
   if (isFacebookStoryPost(post)) {
     return { status: 'skipped', platformMetrics, errors, skipReason: 'facebook_story' };
   }
+  // An Instagram story's media object is deleted 24 hours after it goes up,
+  // and its insights with it: every later read is "does not exist".
+  if (isExpiredInstagramStory(post)) {
+    return { status: 'skipped', platformMetrics, errors, skipReason: 'instagram_story_expired' };
+  }
   const unreadable: string[] = [];
 
   let anyUpdated = false;
@@ -457,6 +485,7 @@ async function refreshOnePost(
     : undefined;
 
   let awaitingTikTokVideo = false;
+  let tiktokRequiresScope = false;
 
   for (const [platform, status] of Object.entries(post.platformStatus)) {
     if (!isMetricsSupportedPlatform(platform)) continue;
@@ -464,8 +493,11 @@ async function refreshOnePost(
     if (!postId || !boundAccount || boundAccount.platform !== platform) continue;
 
     // A TikTok publish id reads as "not found" from the video query; the video
-    // id has to be fetched first, and only a public post ever gets one.
-    if (platform === 'tiktok' && isTikTokPublishId(postId)) {
+    // id has to be fetched first, and only a public post ever gets one. A
+    // rounded id (stored before `parseTikTokStatusJson`) is fetched again from
+    // the publish id kept beside it; `videoIdExact` stops a real id that
+    // happens to look rounded from being fetched on every tick.
+    if (platform === 'tiktok' && tiktokVideoIdNeedsResolving(postId, status as PlatformSuccess)) {
       const videoId = await resolveTikTokVideo(post, boundAccount, postId, status as PlatformSuccess);
       if (!videoId) {
         awaitingTikTokVideo = true;
@@ -474,15 +506,30 @@ async function refreshOnePost(
       postId = videoId;
     }
 
+    // Query Videos needs `video.list`, which only the accounts in
+    // `tiktok-scopes.ts` are asked for. Any other
+    // TikTok token cannot hold it, so asking is a guaranteed 401 every tick.
+    // No row is written: the read model shows `requires_elevated_scope`.
+    if (platform === 'tiktok' && !tiktokAnalyticsRequestedFor(boundAccount.ownerId)) {
+      tiktokRequiresScope = true;
+      continue;
+    }
+
     try {
       const fetcher = METRICS_FETCHERS[platform];
-      const metrics = await fetcher(boundAccount, postId);
+      const stored = post.platformMetrics?.[platform as MetricsPlatformKey];
+      const metrics = await fetcher(boundAccount, postId, {
+        isVideo: postHasVideo(post),
+        publishedAt: toDate(post.publishedAt),
+        previous: stored
+          ? { metrics: stored.metrics, fetchedAt: toDate(stored.fetchedAt) }
+          : undefined,
+      });
       if (metrics.unavailable?.length) {
         unreadable.push(`${platform}:${metrics.unavailableReason ?? 'unspecified'}`);
       }
 
       // Never let a cumulative counter move backwards — see applyMonotonicGuard.
-      const stored = post.platformMetrics?.[platform as MetricsPlatformKey];
       const previous = stored?.metrics;
       const { metrics: collected, degradedFields, rebasedFields } = applyMonotonicGuard(
         metrics,
@@ -526,6 +573,9 @@ async function refreshOnePost(
         // a value that counted something else. Without this the first Instagram
         // `views` read books the post's entire lifetime as one day.
         ...(rebasedFields.length ? { rebasedFields } : {}),
+        // Read by `buildMetricCells`, which shows these as "not available for
+        // this type" rather than as a counter it never managed to fetch.
+        ...(metrics.inapplicable?.length ? { inapplicableFields: metrics.inapplicable } : {}),
       };
       if (metrics.basis) {
         basisByPlatform[platform] = metrics.basis as Record<string, string>;
@@ -556,7 +606,11 @@ async function refreshOnePost(
           status: 'skipped',
           platformMetrics,
           errors,
-          skipReason: awaitingTikTokVideo ? 'tiktok_awaiting_video_id' : 'no_active_bound_account',
+          skipReason: awaitingTikTokVideo
+            ? 'tiktok_awaiting_video_id'
+            : tiktokRequiresScope
+              ? 'tiktok_requires_scope'
+              : 'no_active_bound_account',
         };
   }
 
@@ -603,6 +657,21 @@ async function refreshOnePost(
 const TIKTOK_NON_PUBLIC = new Set(['SELF_ONLY', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR']);
 
 /**
+ * Whether a TikTok post's stored id has to be fetched from TikTok: it is still
+ * the publish id, or it is a video id rounded by `response.json()` before
+ * `parseTikTokStatusJson`, with the publish id kept beside it to ask again.
+ * `videoIdExact` stops a real id that happens to look rounded from being
+ * fetched on every tick.
+ */
+export function tiktokVideoIdNeedsResolving(
+  postId: string,
+  status: Pick<PlatformSuccess, 'publishId' | 'videoIdExact'>,
+): boolean {
+  if (isTikTokPublishId(postId)) return true;
+  return !!status.publishId && !status.videoIdExact && isLossyTikTokVideoId(postId);
+}
+
+/**
  * Whether a TikTok post still holding its publish id is worth a status/fetch.
  * Unknown privacy (older posts) is asked; a non-public one never is, since the
  * answer can only be an empty list.
@@ -639,7 +708,9 @@ async function resolveTikTokVideo(
     await post._ref.update({
       'platformStatus.tiktok.postId': result.videoId,
       'platformStatus.tiktok.publishId': publishId,
-      ...(url ? { 'platformStatus.tiktok.publishedUrl': url } : {}),
+      'platformStatus.tiktok.videoIdExact': true,
+      // A link built on a rounded id, or on a display name, goes with it.
+      'platformStatus.tiktok.publishedUrl': url ?? FieldValue.delete(),
     });
     log.info('tiktok video id resolved', { job: 'metrics_refresh', postId: post.id });
     return result.videoId;
@@ -653,6 +724,16 @@ async function resolveTikTokVideo(
     });
     return null;
   }
+}
+
+const INSTAGRAM_STORY_LIFETIME_MS = 24 * 60 * 60 * 1000;
+
+/** Instagram's publish type is stored per account in `platformMetadata`, as Facebook's is. */
+function isExpiredInstagramStory(post: ScheduledPost, now = new Date()): boolean {
+  if ((post.platform || '').toLowerCase() !== 'instagram') return false;
+  if (facebookPublishType(post.platformMetadata, post.accountId) !== 'story') return false;
+  const publishedAt = toDate(post.publishedAt);
+  return !!publishedAt && now.getTime() - publishedAt.getTime() > INSTAGRAM_STORY_LIFETIME_MS;
 }
 
 async function loadWorkspaceAccounts(workspaceId: string): Promise<SocialAccount[]> {
@@ -672,6 +753,36 @@ async function loadWorkspaceAccounts(workspaceId: string): Promise<SocialAccount
       lastHealthCheckAt: data.lastHealthCheckAt?.toDate?.(),
     } as SocialAccount;
   });
+}
+
+/**
+ * Whether the post went out with a video, from its media URLs' extensions.
+ * `undefined` when it has media whose type the URL does not reveal, so a
+ * fetcher that gates on it can ask rather than guess.
+ */
+export function postHasVideo(post: Pick<ScheduledPost, 'content'>): boolean | undefined {
+  const urls = post.content?.mediaUrls ?? [];
+  if (urls.length === 0) return false;
+  const kinds = urls.map((u) => {
+    try {
+      return detectMediaTypeFromPath(decodeURIComponent(u.split('?')[0]));
+    } catch {
+      // error-reporting: log-only — a malformed URL only costs the hint
+      return detectMediaTypeFromPath(u.split('?')[0]);
+    }
+  });
+  if (kinds.includes('video')) return true;
+  return kinds.every((k) => k !== null) ? false : undefined;
+}
+
+/** Firestore hands back a Timestamp or a Date. */
+function toDate(value: unknown): Date | undefined {
+  if (value instanceof Date) return value;
+  if (value && typeof value === 'object' && 'toDate' in value) {
+    const d = (value as { toDate: () => unknown }).toDate();
+    return d instanceof Date ? d : undefined;
+  }
+  return undefined;
 }
 
 function hydratePost(doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFirestore.DocumentSnapshot): PostWithRef {

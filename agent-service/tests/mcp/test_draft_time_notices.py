@@ -29,7 +29,6 @@ def _patched():
         patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
         patch.object(server, "create_draft_post", return_value="post-1"),
         patch.object(server, "get_user_id", return_value="user-1"),
-        patch.object(server, "_check_account_health", side_effect=lambda *_a: []),
         patch.object(server, "_stamp_connections", side_effect=lambda payload, *_a, **_k: payload),
         patch("app.firestore.social_accounts.get_social_account", side_effect={"acc-tt": TIKTOK}.get),
         patch.object(server.analytics, "capture_async"),
@@ -47,23 +46,11 @@ def _run(coro):
             p.stop()
 
 
-def test_a_tiktok_draft_says_the_audience_is_still_to_choose():
-    result = _run(server.create_post(text="A clip.", account_id="acc-tt"))
-    assert result["settingsRequired"]["setting"] == "privacyLevel"
-
-
-def test_a_tiktok_campaign_row_carries_the_same_notice():
-    result = _run(server.create_campaign(variants=[{"account_id": "acc-tt", "text": "A clip."}]))
-    row = next(r for r in result["posts"] if r.get("accountId") == "acc-tt")
-    assert row["settingsRequired"]["setting"] == "privacyLevel"
-
-
 def test_connection_urls_say_to_wait_for_the_user_not_to_poll():
     with (
         patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
         patch.object(server, "get_user_id", return_value="user-1"),
-        patch("app.mcp.connect_token.mint_connect_token", return_value="tok"),
-        patch.object(server, "get_workspace_social_accounts", return_value=[]),
+        patch.object(server.nextjs_client, "connect_urls", return_value={"urls": {}, "accounts": []}),
         patch.object(server, "cache_social_accounts"),
         patch.object(server, "_stamp_connections", side_effect=lambda payload, *_a, **_k: payload),
     ):

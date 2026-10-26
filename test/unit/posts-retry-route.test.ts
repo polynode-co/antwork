@@ -26,7 +26,8 @@ jest.mock('firebase-admin/firestore', () => ({
 jest.mock('@/lib/api-auth', () => ({
   verifyAuthAndSubscription: jest.fn(async () => ({ userId: 'user-1' })),
 }))
-jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn(async () => member) }))
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId), isWorkspaceMember: jest.fn(async () => member) }))
 jest.mock('@/lib/posts/commit-post', () => ({
   commitPost: jest.fn(),
   PostQuotaExceededError: class extends Error {},
@@ -48,7 +49,14 @@ describe('POST /api/posts/retry', () => {
   })
 
   it('re-queues a failed post a minute out, clearing its platform errors', async () => {
-    stored = { workspaceId: 'ws-1', ownerId: 'user-1', platform: 'linkedin', status: 'failed', cloudTaskName: 'task-1' }
+    stored = {
+      workspaceId: 'ws-1',
+      ownerId: 'user-1',
+      platform: 'linkedin',
+      status: 'failed',
+      cloudTaskName: 'task-1',
+      content: { text: 'Hello' },
+    }
 
     const res = await retry()
 
