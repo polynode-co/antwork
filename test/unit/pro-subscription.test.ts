@@ -202,11 +202,11 @@ describe('enforcePlanAccountLimit', () => {
     expect(events).toContain('plan_accounts_paused')
   })
 
-  it("holds a new sign-up inside the derived trial to Pro's 3", async () => {
+  it("holds a new sign-up inside the derived trial to Pro's 5", async () => {
     userCreatedAtMs = Date.now() - 2 * DAY
-    seed(3)
-    expect(await enforcePlanAccountLimit('u1')).toEqual({ paused: 0, restored: 0 })
     seed(5)
+    expect(await enforcePlanAccountLimit('u1')).toEqual({ paused: 0, restored: 0 })
+    seed(7)
     expect(await enforcePlanAccountLimit('u1')).toEqual({ paused: 2, restored: 0 })
   })
 
@@ -280,8 +280,8 @@ describe('syncProSubscription', () => {
     expect(stripeCalls).toEqual(['create'])
   })
 
-  it('bills no extras on Pro, which pauses above 3 instead', async () => {
-    seed(5)
+  it('bills no extras on Pro, which pauses above 5 instead', async () => {
+    seed(7)
     await syncProSubscription(subscription('active', 'sub_1', 'price_builder_m'))
     expect(stripeCalls).toEqual([])
     expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(2)
@@ -315,7 +315,7 @@ describe('changePaidPlan', () => {
     expect(events).toContain('plan_changed')
   })
 
-  it('moves Business down to Pro, dropping the extras and pausing above 3', async () => {
+  it('moves Business down to Pro, dropping the extras and pausing above 5', async () => {
     userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
     liveSubscription = {
       id: 'sub_1',
@@ -333,7 +333,7 @@ describe('changePaidPlan', () => {
       { id: 'si_extra', deleted: true },
     ])
     expect(userDoc.proPlan).toBe('builder')
-    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(9)
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(7)
   })
 })
 

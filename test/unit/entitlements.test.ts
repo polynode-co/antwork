@@ -23,11 +23,11 @@ describe('plan figures', () => {
   it('are the ones the pricing review settled on', () => {
     expect(PLANS.free).toEqual({ accounts: 2, postsPerMonth: 10, analytics: false })
     expect(PLANS.builder).toEqual({
-      accounts: 3,
+      accounts: 5,
       postsPerMonth: null,
       analytics: true,
-      monthlyUsd: 15,
-      yearlyUsd: 144,
+      monthlyUsd: 19,
+      yearlyUsd: 180,
     })
     expect(PLANS.business).toEqual({
       accounts: 10,
@@ -59,7 +59,7 @@ describe('resolvePlanEntitlements', () => {
     const end = NOW + 3 * DAY
     expect(resolvePlanEntitlements({ proTrialEndsAt: new Date(end) }, NOW)).toEqual({
       tier: 'trial',
-      accountLimit: 3,
+      accountLimit: 5,
       postsPerMonth: null,
       analytics: true,
       trialEndsAt: end,
@@ -84,7 +84,7 @@ describe('resolvePlanEntitlements', () => {
         resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus, proPlan: 'builder' }, NOW)
       ).toEqual({
         tier: 'builder',
-        accountLimit: 3,
+        accountLimit: 5,
         postsPerMonth: null,
         analytics: true,
         trialEndsAt: null,

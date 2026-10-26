@@ -128,7 +128,7 @@ export function hasProAccess(
  * Which paid plan a live subscription is on. `proPlan` is written with the
  * subscription by the webhook; a live subscription without it (written before
  * Pro existed) reads as Business, the only paid plan there was, so a payer
- * is never cut to Pro's 3 accounts by a missing field.
+ * is never cut to Pro's 5 accounts by a missing field.
  */
 export function paidPlanOf(user: Record<string, unknown> | undefined): PaidPlan | null {
   if (!hasPaidPro(user)) return null;

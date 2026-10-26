@@ -5,11 +5,11 @@
     "analytics": false
   },
   "builder": {
-    "accounts": 3,
+    "accounts": 5,
     "postsPerMonth": null,
     "analytics": true,
-    "monthlyUsd": 15,
-    "yearlyUsd": 144
+    "monthlyUsd": 19,
+    "yearlyUsd": 180
   },
   "business": {
     "accounts": 10,
