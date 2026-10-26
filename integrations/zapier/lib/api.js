@@ -21,6 +21,9 @@ const PLATFORM_NAMES = {
   tiktok: 'TikTok',
   pinterest: 'Pinterest',
   bluesky: 'Bluesky',
+  discord: 'Discord',
+  mastodon: 'Mastodon',
+  telegram: 'Telegram',
 };
 
 const platformName = (id) =>
