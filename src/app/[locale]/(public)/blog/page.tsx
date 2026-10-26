@@ -3,6 +3,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { getAllPosts } from '@/lib/blog';
 import { generatePageMetadata } from '@/lib/seo';
 import { BlogListing } from '@/components/blog/blog-listing';
+import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { START_HERE } from '@/lib/blog-start-here';
 
 // Use ISR for caching with dynamic rendering for locale headers
@@ -92,6 +93,7 @@ export default async function BlogPage({
       totalPosts={allPosts.length}
       page={page}
       totalPages={totalPages}
+      footer={<LandingFooter />}
     />
   );
 }

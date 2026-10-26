@@ -36,15 +36,18 @@ export function LandingHeader() {
   const pathname = usePathname()
   const scrolled = useScrolled()
 
-  // Four links, 2026-10-22, in this order:
-  // Pricing, How it works, Features, Docs, Platforms.
-  // Platforms and Features left: Features is a second hash into the landing
-  // beside How it works, and the networks are listed on /automate and in the
-  // footer. AI agents is new: /automate is the guide to posting from an AI,
-  // and the header never pointed at it. Re-check its clicks after 30 days.
+  // Five links, 2026-10-26, on the site's one model: where you post from
+  // (/automate), where Antwork posts to (/socials), then the price and the
+  // reference. Everything else, including the
+  // hubs, is in the footer rather than beside them. The footer carries every
+  // hub by name; the header names only the two indexes, so it needs no edit as
+  // sources and networks land.
+  // Locale-aware links: plain <a href="/pricing"> sent a reader on /es to
+  // the English page.
   const navLinks = [
     { href: '/#how-it-works', label: t('nav.howItWorks') },
-    { href: '/automate', label: t('nav.aiAgents') },
+    { href: '/automate', label: t('nav.aiApps') },
+    { href: '/socials', label: t('nav.networks') },
     { href: '/pricing', label: t('nav.pricing') },
     { href: '/docs', label: t('nav.docs') },
   ]
@@ -136,7 +139,7 @@ export function LandingHeader() {
             {navLinks.map((link) => {
               const current = isCurrent(link.href)
               return (
-                <a
+                <Link
                   key={link.label}
                   href={link.href}
                   aria-current={current ? 'page' : undefined}
@@ -149,7 +152,7 @@ export function LandingHeader() {
                   )}
                 >
                   {link.label}
-                </a>
+                </Link>
               )
             })}
           </nav>
@@ -308,7 +311,7 @@ export function LandingHeader() {
           {navLinks.map((link) => {
             const current = isCurrent(link.href)
             return (
-              <a
+              <Link
                 key={link.label}
                 href={link.href}
                 onClick={() => setOpen(false)}
@@ -324,7 +327,7 @@ export function LandingHeader() {
                 <ArrowRight
                   className={cn('w-[15px] h-[15px] shrink-0', current ? 'text-flame' : 'text-[#8C857D]')}
                 />
-              </a>
+              </Link>
             )
           })}
 

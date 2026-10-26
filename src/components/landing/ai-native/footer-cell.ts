@@ -1,6 +1,6 @@
 import type React from 'react'
 
-// Apart from landing-footer.tsx, a client module: a server page importing a
+// Apart from landing-footer-view.tsx, a client module: a server page importing a
 // value from there gets a client reference, not the string.
 
 /**
