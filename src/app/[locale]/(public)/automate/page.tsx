@@ -33,6 +33,8 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
 import { networkHref, orbitAgents, orbitCopy, orbitNetworks } from '@/components/landing/v5/constellation-marks'
 
+const PLATFORM_COUNT = Object.keys(PLATFORM_TEXT_LIMITS).length
+
 export const revalidate = 3600
 
 /**
@@ -69,8 +71,8 @@ export async function generateMetadata({
       ? 'Automatiza tus redes desde la IA que ya usas | Antwork'
       : 'Automate your socials from the AI you already use | Antwork',
     description: isEs
-      ? 'Conecta Antwork a Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code, Gemini CLI o Antigravity CLI y publica en nueve plataformas sin salir del chat.'
-      : 'Connect Antwork to Claude, ChatGPT, Cursor, VS Code, Codex, OpenClaw, Claude Code, Gemini CLI or Antigravity CLI and post to nine platforms without leaving the chat.',
+      ? `Conecta Antwork a Claude, ChatGPT, Claude Code, Codex, Cursor, n8n, Make, Zapier y más, y publica en ${PLATFORM_COUNT} plataformas desde la herramienta que ya usas.`
+      : `Connect Antwork to Claude, ChatGPT, Claude Code, Codex, Cursor, n8n, Make, Zapier and more, and post to ${PLATFORM_COUNT} platforms from the tool you already use.`,
     type: 'docs',
     path: '/automate',
     noIndex: isDev,
@@ -86,7 +88,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const localePath = isEs ? '/es' : ''
   const t = LABELS[l]
 
-  const platformCount = Object.keys(PLATFORM_TEXT_LIMITS).length
+  const platformCount = PLATFORM_COUNT
 
   const platforms = (Object.keys(PLATFORM_TEXT_LIMITS) as (keyof typeof PLATFORM_TEXT_LIMITS)[]).map(
     (slug) => {
@@ -144,11 +146,10 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
             {t.h1a} <span className="text-flame">{t.h1b}</span>
           </>
         }
-        lede={t.lede}
+        lede={t.lede(platformCount)}
         chips={[
           { label: t.chipClients, value: String(clients.length) },
           { label: t.chipPlatforms, value: String(platformCount) },
-          { label: t.chipKeys, value: '0' },
           { label: t.chipStart, value: t.chipStartValue, accent: true },
         ]}
         cta={{
@@ -253,13 +254,13 @@ const LABELS = {
     eyebrow: 'Automate',
     chipClients: 'Clients',
     chipPlatforms: 'Platforms',
-    chipKeys: 'API keys',
     chipStart: 'To start',
     chipStartValue: 'free',
     heroSecondary: 'Pick your AI',
     h1a: 'Automate your socials from',
     h1b: 'the AI you already use',
-    lede: 'Antwork connects over MCP, so drafting, scheduling and publishing happen in the assistant you already work in. One consent screen, no API key, and the same nine platforms whichever one you pick.',
+    lede: (p: number) =>
+      `Drafting, scheduling and publishing happen in the tool you already work in. AI apps connect over MCP with one consent screen and no API key; automation tools like Make and Zapier use an Antwork API key. Every one reaches the same ${p} platforms.`,
     counts: (c: number, p: number) => `${c} clients · ${p} platforms`,
     installKind: {
       command: 'One command',
@@ -310,13 +311,13 @@ const LABELS = {
     eyebrow: 'Automatiza',
     chipClients: 'Clientes',
     chipPlatforms: 'Plataformas',
-    chipKeys: 'Claves API',
     chipStart: 'Empezar',
     chipStartValue: 'gratis',
     heroSecondary: 'Elige tu IA',
     h1a: 'Automatiza tus redes desde',
     h1b: 'la IA que ya usas',
-    lede: 'Antwork se conecta por MCP, así que redactar, programar y publicar ocurre en el asistente en el que ya trabajas. Una pantalla de consentimiento, sin claves de API, y las mismas nueve plataformas elijas el que elijas.',
+    lede: (p: number) =>
+      `Redactar, programar y publicar ocurre en la herramienta en la que ya trabajas. Las apps de IA se conectan por MCP con una pantalla de consentimiento y sin clave de API; herramientas de automatización como Make y Zapier usan una clave de API de Antwork. Todas llegan a las mismas ${p} plataformas.`,
     counts: (c: number, p: number) => `${c} clientes · ${p} plataformas`,
     installKind: {
       command: 'Un comando',
