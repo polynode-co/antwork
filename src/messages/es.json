@@ -5427,265 +5427,6 @@
       "github": "GitHub"
     }
   },
-  "features": {
-    "learnMore": "Más información",
-    "aiContent": {
-      "meta": {
-        "title": "Generador de Posts para Redes Sociales con IA en Claude y ChatGPT | Antwork",
-        "description": "Usa Claude, ChatGPT o Cursor como generador de posts para redes sociales. Antwork le pasa los posts recientes de cada cuenta para que el borrador suene a ti, y luego lo programa y publica."
-      },
-      "hero": {
-        "title": "Generador de Posts para Redes Sociales con IA",
-        "subtitle": "Los posts los escribe tu propia IA. Claude, ChatGPT, Cursor o el asistente que conectes redacta para LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky y Telegram, con la voz de cada cuenta, y Antwork los guarda, programa y publica.",
-        "cta": "Conecta tu IA gratis"
-      },
-      "demo": {
-        "title": "Míralo en un chat real",
-        "description": "Pide un post a tu IA, revisa el borrador en el chat y ábrelo en Antwork con un enlace"
-      },
-      "howItWorks": {
-        "title": "Cómo funciona",
-        "steps": [
-          {
-            "title": "Dile a tu IA de qué quieres publicar",
-            "description": "Un lanzamiento, una lección, un enlace, una nota a medias. Pídelo en el chat que ya usas, para una cuenta o para varias a la vez."
-          },
-          {
-            "title": "Lee cómo escribe cada cuenta",
-            "description": "Antwork entrega a tu IA hasta 15 posts recientes de la cuenta para la que escribes, con lo que rindió cada uno. El borrador sigue los ganchos, la longitud y el tono de esa cuenta, no una voz genérica de IA."
-          },
-          {
-            "title": "Revisa y edita",
-            "description": "Cámbialo en la conversación (\"más corto\", \"sin emoji\", \"empieza con el dato\") o abre el borrador en el editor de Antwork desde el enlace de la respuesta."
-          },
-          {
-            "title": "Programa o publica",
-            "description": "No sale nada hasta que tú lo digas. Apruébalo y tu IA lo programa o lo publica, un post o el conjunto entero en un solo paso."
-          }
-        ]
-      },
-      "highlights": {
-        "title": "Por qué tu IA, con Antwork",
-        "subtitle": "Antwork no tiene un modelo de escritura propio. Le da a la IA en la que ya confías el contexto y la publicación.",
-        "items": [
-          {
-            "title": "Doce plataformas, una petición",
-            "description": "Una idea se convierte en un borrador distinto para cada cuenta que elijas, escrito para esa plataforma y su límite de caracteres."
-          },
-          {
-            "title": "El modelo que prefieras",
-            "description": "Usa Claude, ChatGPT, Cursor, VS Code o Claude Code. Antwork funciona igual en todos, así que cambiar de IA no significa empezar de cero."
-          },
-          {
-            "title": "La voz de cada cuenta",
-            "description": "Tu LinkedIn personal y la página de tu empresa suenan distinto, porque cada borrador se escribe a partir de los posts recientes de esa cuenta."
-          },
-          {
-            "title": "Ideas a partir de lo que funcionó",
-            "description": "Pide ideas y tu IA parte de tus posts con mejores resultados y de lo que no has tocado últimamente, no de una lista genérica."
-          }
-        ]
-      },
-      "useCases": {
-        "title": "Qué se escribe con ello",
-        "subtitle": "Tres peticiones que vemos cada semana",
-        "cases": [
-          {
-            "title": "Liderazgo de opinión en LinkedIn",
-            "description": "\"Convierte esta nota en un post de LinkedIn con mi voz.\" El borrador usa cómo abres y cierras de verdad tus posts ahí."
-          },
-          {
-            "title": "Lanzamientos en todas tus cuentas",
-            "description": "\"Anuncia la nueva función en LinkedIn, X e Instagram.\" Cada cuenta recibe su propio texto, guardado como una campaña que programas de una vez."
-          },
-          {
-            "title": "Una semana de contenido en un chat",
-            "description": "\"Planifica la semana que viene: tres posts, dos plataformas.\" Primero acordáis los enfoques y luego los borradores llegan a tu calendario."
-          }
-        ]
-      },
-      "faq": {
-        "title": "Preguntas frecuentes",
-        "items": [
-          {
-            "question": "¿Qué es un generador de posts para redes sociales con IA?",
-            "answer": "Una herramienta que redacta posts listos para publicar con IA. Con Antwork, el generador es el asistente que ya usas (Claude, ChatGPT, Cursor y otros). Antwork lo conecta con tus cuentas, le da los posts recientes de cada cuenta para que el borrador suene a ti, y después programa y publica lo que apruebas."
-          },
-          {
-            "question": "¿Es gratis?",
-            "answer": "Sí. Tus dos primeras cuentas conectadas son gratis para siempre, sin límite mensual de posts. A partir de dos cuentas son 5 $ por cuenta al mes. Para escribir usas tu propia suscripción de IA."
-          },
-          {
-            "question": "¿En qué se diferencia de otras herramientas de escritura con IA?",
-            "answer": "La mayoría escribe desde un prompt genérico, así que todo suena a IA. Antwork no tiene voz propia: tu IA lee los posts recientes de esa cuenta concreta y sus resultados antes de escribir. Y el borrador no se queda en una ventana de chat: se guarda en tu espacio de trabajo, listo para programar o publicar."
-          },
-          {
-            "question": "¿Puedo usarlo como generador de posts de Instagram con IA?",
-            "answer": "Sí. Pide a tu IA un texto para Instagram y lo escribe con la voz de tu cuenta y dentro de los límites de Instagram. Instagram necesita imagen o vídeo, así que el borrador te avisa si falta; tu IA puede adjuntar un archivo o un enlace, o lo añades en Antwork."
-          },
-          {
-            "question": "¿Sirve también como generador de posts de LinkedIn con IA?",
-            "answer": "Sí, y trata un perfil personal y una página de empresa como voces distintas. Si gestionas las dos, cada borrador se escribe a partir de los posts de la cuenta en la que se va a publicar."
-          },
-          {
-            "question": "¿Puedo generar posts de Facebook con IA?",
-            "answer": "Sí. Las páginas de Facebook funcionan igual: tu IA redacta a partir de los posts recientes de la página y Antwork publica como la página."
-          },
-          {
-            "question": "¿Qué asistentes de IA funcionan con Antwork?",
-            "answer": "Cualquier asistente compatible con conectores MCP, incluidos Claude (web, escritorio y Claude Code), ChatGPT, Cursor, VS Code y Codex. Conectas Antwork una vez y tienes el mismo espacio de trabajo en todos."
-          },
-          {
-            "question": "¿Puedo usarlo como generador de ideas de contenido?",
-            "answer": "Sí. Pregunta a tu IA qué publicar esta semana. Puede leer tus posts recientes y sus métricas a través de Antwork, así que las ideas parten de lo que funcionó con tu audiencia y de lo que aún no has tratado."
-          }
-        ]
-      },
-      "related": {
-        "title": "Explora funciones relacionadas"
-      },
-      "cta": {
-        "title": "Tu IA escribe. Antwork publica.",
-        "description": "Conecta Claude, ChatGPT o Cursor y redacta tu primer post con la voz de la cuenta en la que va a salir.",
-        "button": "Conecta tu IA gratis"
-      }
-    },
-    "scheduling": {
-      "meta": {
-        "title": "Programador de Redes Sociales y Calendario | Antwork",
-        "description": "Herramienta gratuita para programar en Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky y Telegram. Programa desde tu IA o desde la web, con calendario de contenido."
-      },
-      "hero": {
-        "title": "Programador de Redes Sociales y Calendario de Contenido",
-        "subtitle": "Programa posts en doce plataformas desde tu IA o desde la web, a las horas que elijas, y ve todo el calendario en un solo sitio.",
-        "cta": "Conecta tu IA"
-      },
-      "demo": {
-        "title": "Mira el programador en acción",
-        "description": "Mira cómo un borrador pasa del chat al calendario y de ahí a cada plataforma"
-      },
-      "howItWorks": {
-        "title": "Cómo funciona la programación",
-        "steps": [
-          {
-            "title": "Redacta",
-            "description": "Tu IA redacta el post con la voz de la cuenta, o lo escribes tú en el editor de Antwork. Añade medios, menciones y hashtags, y elige a qué cuentas va."
-          },
-          {
-            "title": "Elige la hora",
-            "description": "Elige una hora o usa las horas preferidas de tu espacio de trabajo. Todo va en la zona horaria del espacio."
-          },
-          {
-            "title": "Míralo en el calendario",
-            "description": "Cada post programado aparece en el calendario. Detecta huecos, arrastra un post a otro día o pregunta a tu IA qué sale esta semana."
-          },
-          {
-            "title": "Se publica a su hora",
-            "description": "Cada post sale a la hora programada con las reglas de esa plataforma aplicadas. Si uno falla, ves por qué y puedes volver a enviarlo."
-          }
-        ]
-      },
-      "highlights": {
-        "title": "Qué obtienes",
-        "subtitle": "Lo que importa cuando publicas cada semana.",
-        "items": [
-          {
-            "title": "Doce plataformas, una cola",
-            "description": "LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Discord, Mastodon y Telegram, programados desde el mismo sitio."
-          },
-          {
-            "title": "Tus horas de publicación",
-            "description": "Define las horas preferidas una vez por espacio de trabajo. Tu IA las usa cuando dices \"prográmalo para mañana por la mañana\"."
-          },
-          {
-            "title": "Un calendario que puedes arrastrar",
-            "description": "Ve la semana o el mes de un vistazo y mueve un post arrastrándolo. Los huecos se ven antes de convertirse en una semana en silencio."
-          },
-          {
-            "title": "Una campaña entera en un paso",
-            "description": "Una idea en varias cuentas es una campaña. Programa o publica el conjunto de una vez, cada cuenta con su propio texto."
-          }
-        ]
-      },
-      "useCases": {
-        "title": "Quién programa así",
-        "subtitle": "Los tres casos que más vemos.",
-        "cases": [
-          {
-            "title": "Fundadores que publican entre otras tareas",
-            "description": "Pide a tu IA los posts de la semana en una conversación, apruébalos y salen a su hora mientras sigues construyendo."
-          },
-          {
-            "title": "Lanzamientos y campañas",
-            "description": "Coordina un lanzamiento en todas tus cuentas para que salga a la vez, cada post escrito para su plataforma."
-          },
-          {
-            "title": "Creadores con una cadencia constante",
-            "description": "Planifica semanas por adelantado en el calendario y mantén una presencia constante en cada plataforma sin entrar en cada una."
-          }
-        ]
-      },
-      "faq": {
-        "title": "Preguntas frecuentes",
-        "items": [
-          {
-            "question": "¿Qué es un programador de redes sociales y para qué lo necesito?",
-            "answer": "Un programador de redes sociales te deja planificar posts por adelantado y los publica por ti a la hora que fijes, en varias plataformas. Antwork programa en Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky y Telegram, desde tu asistente de IA o desde la web."
-          },
-          {
-            "question": "¿Cuál es la mejor hora para publicar en redes sociales?",
-            "answer": "Depende de la plataforma y de tu audiencia. Como punto de partida, las mañanas y primeras horas de la tarde entre semana suelen funcionar en LinkedIn y Facebook, y las tardes-noches en Instagram y TikTok. Nuestra herramienta gratuita de mejor hora para publicar muestra las referencias publicadas por plataforma en tu zona horaria. En Antwork defines tus propias horas preferidas por espacio de trabajo, y los resultados de tus posts te dicen qué funcionó."
-          },
-          {
-            "question": "¿Cómo programo posts en varias plataformas?",
-            "answer": "Pide a tu IA un post para varias cuentas o elígelas en el editor. Cada cuenta recibe su propio borrador, escrito para esa plataforma. Apruébalos y programa el conjunto en un paso; cada uno se publica a su hora tras comprobar los límites de caracteres y las reglas de medios de la plataforma."
-          },
-          {
-            "question": "¿Qué es un calendario de contenido y cómo creo uno?",
-            "answer": "Un calendario de contenido es un plan visual de qué sale, cuándo y dónde. En Antwork se crea solo: cada post programado aparece en el calendario, y puedes arrastrar posts entre días, filtrar por cuenta o pedir a tu IA que te enseñe lo planificado."
-          },
-          {
-            "question": "¿Puedo publicar automáticamente en todas las redes a la vez?",
-            "answer": "Sí. Una campaña pone una idea en varias cuentas con un texto distinto para cada una, y puedes programar o publicar la campaña entera de una vez. Si un post falla en una plataforma, los demás salen igual."
-          },
-          {
-            "question": "¿Hay un programador de redes sociales gratis?",
-            "answer": "Sí, y no es una prueba. Tus 2 primeras cuentas son gratis para siempre, sin límite mensual de posts y con todas las funciones: programación multiplataforma, calendario de contenido, analítica y publicación en las 12 plataformas. Sin tarjeta. Cada cuenta a partir de la segunda cuesta 5 $ al mes, y desconectar una baja la factura."
-          },
-          {
-            "question": "¿Cómo ahorra tiempo la automatización de redes sociales?",
-            "answer": "Quita la parte repetitiva: entrar en cada app, adaptar la misma idea a cada plataforma y publicar en el momento justo. Con Antwork puedes planificar una semana en una conversación con tu IA, aprobar los borradores y dejar que la programación haga el resto."
-          },
-          {
-            "question": "¿Qué diferencia a Antwork de otros programadores de redes sociales?",
-            "answer": "Antwork funciona dentro de la IA que ya usas. Puedes redactar, programar y revisar resultados desde Claude, ChatGPT o Cursor, y los borradores siguen la voz de cada cuenta porque tu IA lee antes sus posts recientes. La web está para el calendario, los medios y lo que prefieras hacer a mano."
-          }
-        ]
-      },
-      "related": {
-        "title": "Explora funciones relacionadas"
-      },
-      "cta": {
-        "title": "¿Listo para programar tus publicaciones?",
-        "description": "Conecta tu IA y programa tu primera semana en todas las plataformas que usas.",
-        "button": "Empieza a programar gratis"
-      }
-    },
-    "list": {
-      "aiContent": {
-        "title": "Generador de posts con IA",
-        "description": "Tu IA redacta cada post con la voz de esa cuenta."
-      },
-      "scheduling": {
-        "title": "Programación y calendario",
-        "description": "Programa un post o una campaña entera y míralo en el calendario."
-      },
-      "analytics": {
-        "title": "Analítica",
-        "description": "Resultados por post en todas tus cuentas conectadas."
-      }
-    }
-  },
   "tools": {
     "meta": {
       "title": "Herramientas Gratis para Redes Sociales | Antwork",
@@ -8620,6 +8361,7 @@
         "cli": "CLI",
         "platformSpecs": "Especificaciones",
         "skills": "Skills para agentes",
+        "zapier": "Zapier",
         "automate": "Automatiza con IA",
         "github": "GitHub",
         "blog": "Blog",
@@ -8894,6 +8636,18 @@
         "step3": "Inicia sesión en la tarjeta de Antwork que te muestra y aprueba la conexión. La pantalla de consentimiento nombra a Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor. Después pídele una publicación.",
         "description": "La URL del servidor MCP que le das a Grok Bot"
       },
+      "n8n": {
+        "step1": "Copia la URL del servidor MCP de abajo.",
+        "step2": "En n8n, añade un MCP Client Tool a tu nodo AI Agent. Pega la URL en Endpoint y elige HTTP Streamable en Server Transport.",
+        "step3": "En Authentication elige MCP OAuth2 con Use Dynamic Client Registration activado, inicia sesión en Antwork y aprueba la conexión. El flujo guarda borradores; tú los publicas desde Antwork.",
+        "description": "La URL del servidor MCP para el campo Endpoint del nodo"
+      },
+      "make": {
+        "step1": "En Antwork, abre Ajustes, luego Desarrollador, y crea una clave de API. Cópiala, solo se muestra una vez. Copia también la URL del servidor MCP de abajo.",
+        "step2": "En tu escenario de Make, añade un módulo MCP Client y pulsa Create a connection. En MCP Server elige + New MCP Server, pega la URL en URL y la clave en API Key / Access token, y pulsa Save.",
+        "step3": "Usa Call a tool con create_post para guardar un borrador. El escenario guarda borradores; tú los publicas desde Antwork.",
+        "description": "La URL del servidor MCP para el campo URL de Make"
+      },
       "perplexity": {
         "step1": "Pulsa Conectar y abriremos la página de Plugins de Perplexity con la URL MCP copiada en tu portapapeles. Si no ves Plugins, usa Customize y luego Connectors.",
         "step2": "Pulsa Add custom, luego Connector, luego Add MCP connector, y elige Remote. Llámalo Antwork, pega la URL como MCP Server URL, elige OAuth y Streamable HTTP, marca la casilla de confirmación y pulsa Add.",
@@ -8987,7 +8741,7 @@
         },
         "q6": {
           "q": "¿Hay límite de publicaciones o espacios de trabajo?",
-          "a": "Los borradores, los espacios de trabajo, las campañas y los medios son ilimitados, y no hay tope mensual de publicaciones. Cada cuenta conectada puede publicar hasta un máximo diario por plataforma, por ejemplo 15 al día en X y 50 en Threads e Instagram, fijado por lo que toleran las propias plataformas. Las cuentas de pago tienen límites más altos. Cada cuenta puede tener además hasta 100 publicaciones programadas a la vez, o 1.000 en un plan de pago. La tabla completa está en la página de Límites."
+          "a": "Los borradores, los espacios de trabajo, las campañas y los medios son ilimitados, y no hay tope mensual de publicaciones. Los miembros del equipo también son gratis: los invitas desde los ajustes del espacio de trabajo, y quien es propietario del espacio paga sus cuentas conectadas. Cada cuenta conectada puede publicar hasta un máximo diario por plataforma, por ejemplo 15 al día en X y 50 en Threads e Instagram, fijado por lo que toleran las propias plataformas. Las cuentas de pago tienen límites más altos. Cada cuenta puede tener además hasta 100 publicaciones programadas a la vez, o 1.000 en un plan de pago. La tabla completa está en la página de Límites."
         },
         "q7": {
           "q": "¿Cómo se paga?",
@@ -9003,29 +8757,6 @@
         "sub": "{free} cuentas gratis. No hace falta tarjeta.",
         "docs": "Ver documentación"
       }
-    },
-    "calendarDemo": {
-      "title": "Calendario",
-      "week": "11 – 17 ago",
-      "accountCount": "3 cuentas",
-      "accountsLabel": "Cuentas",
-      "connect": "Conectar cuenta",
-      "days": {
-        "mon": "Lun",
-        "tue": "Mar",
-        "wed": "Mié",
-        "thu": "Jue",
-        "fri": "Vie"
-      },
-      "posts": {
-        "a": "Por qué elegimos MCP primero",
-        "b": "Notas de lanzamiento, semana 32",
-        "c": "Cómo lo construimos",
-        "d": "Resumen semanal",
-        "flying": "Lo que he lanzado esta semana"
-      },
-      "footerHint": "Arrastra para reprogramar",
-      "confirm": "Programado · jue 15:00 · LinkedIn"
     },
     "firstPrompt": {
       "eyebrow": "Prueba esto primero",
@@ -9326,6 +9057,150 @@
       "sizes": "Guía de tamaños de imagen"
     }
   },
+  "docsZapier": {
+    "meta": {
+      "title": "Antwork para Zapier: redacta, programa y publica posts desde un Zap | Antwork",
+      "description": "Conecta Antwork con Zapier mediante una clave de API. Crea borradores desde cualquier disparador, prográmalos o publícalos en tus cuentas sociales, busca un post y lanza un Zap cuando un post se publica."
+    },
+    "header": {
+      "title": "Antwork para Zapier",
+      "subtitle": "Convierte cualquier disparador de Zapier en un borrador de Antwork y después prográmalo o publícalo en tus cuentas sociales conectadas. Cada post empieza como borrador, y nada se hace público salvo que tu Zap tenga un paso que lo envíe.",
+      "cta": "Añade Antwork a tu cuenta de Zapier",
+      "chips": {
+        "statusLabel": "Estado",
+        "statusInvite": "Beta, solo con invitación",
+        "statusPublic": "Disponible",
+        "authLabel": "Acceso",
+        "authValue": "Clave de API"
+      }
+    },
+    "overview": {
+      "title": "Qué hace",
+      "body": "Antwork redacta, programa y publica posts en las cuentas sociales que conectas. La integración con Zapier lo lleva a cualquier Zap: una fila nueva en una hoja, una respuesta de un formulario, una entrada de RSS o un lanzamiento pueden convertirse en un borrador de Antwork, y un paso posterior del mismo Zap puede programarlo o publicarlo.",
+      "headers": {
+        "name": "Paso",
+        "desc": "Qué hace"
+      },
+      "triggersTitle": "Disparador",
+      "actionsTitle": "Acciones",
+      "searchTitle": "Búsqueda",
+      "steps": {
+        "newPublishedPost": "Lanza un Zap cuando un post se publica en una cuenta social a través de Antwork. Filtros opcionales: espacio de trabajo y cuenta social. Necesita `read`.",
+        "createDraftPost": "Guarda un borrador para una cuenta social, con URLs de medios y una hora propuesta opcionales. Nunca publica. Necesita `write`, y `media` para las URLs de medios.",
+        "schedulePost": "Programa un post existente. Se hace público en la cuenta social a la hora que indiques. Necesita `publish`.",
+        "publishPost": "Publica un post existente en ese momento. Necesita `publish`.",
+        "findPost": "Busca un post de Antwork por su ID. Necesita `read`."
+      }
+    },
+    "access": {
+      "title": "Cómo acceder",
+      "inviteBody": "La integración está en beta y, por ahora, se accede con invitación. Abre el enlace de invitación con tu sesión de Zapier iniciada, acéptala y Antwork aparecerá entre tus apps al crear un Zap.",
+      "publicBody": "Busca Antwork al añadir un paso a un Zap y elígelo en la lista de apps de Zapier.",
+      "link": "Añade Antwork a tu cuenta de Zapier",
+      "accountNote": "También necesitas una cuenta de Antwork con al menos una cuenta social conectada. Registrarse es gratis.",
+      "signup": "Crea una cuenta de Antwork"
+    },
+    "connect": {
+      "title": "Conecta tu cuenta",
+      "intro": "Zapier inicia sesión en Antwork con una clave de API. La creas una vez en Antwork y la pegas en Zapier.",
+      "step1": "En Antwork, abre tu espacio de trabajo y ve a **Configuración > Desarrollador > Gestionar claves de API**.",
+      "step2": "Crea una clave y ponle un nombre, por ejemplo `Zapier`. Cópiala en ese momento: empieza por `ak_` y solo se muestra una vez, porque Antwork guarda únicamente su hash.",
+      "step3": "En Zapier, añade un paso de Antwork, elige conectar una cuenta nueva y pega la clave en **API Key**. Zapier nombra la conexión con tu espacio de trabajo.",
+      "scopesTitle": "Permisos que necesita cada paso",
+      "scopesBody": "Una clave lleva permisos (scopes), y todos incluyen `read`. Las claves creadas en Configuración llevan los cuatro, así que una sola clave sirve para todos los pasos de Antwork en Zapier.",
+      "scopeHeaders": {
+        "name": "Permiso",
+        "desc": "Lo usa"
+      },
+      "scopes": {
+        "read": "Todos los pasos: la prueba de conexión, los desplegables de espacio y cuenta, New Published Post y Find Post.",
+        "write": "Create Draft Post.",
+        "publish": "Schedule Post y Publish Post Now.",
+        "media": "Las URLs de medios de Create Draft Post."
+      },
+      "callout": "Una clave es tuya y llega a todos los espacios de trabajo que tienes. Para cortar el acceso de Zapier, revoca la clave en el mismo sitio donde la creaste."
+    },
+    "behavior": {
+      "title": "Cómo se comporta cada paso",
+      "draftTitle": "Create Draft Post",
+      "draft1": "Siempre guarda un borrador. Nunca publica, envíe lo que envíe el disparador.",
+      "draft2": "Una cuenta social por paso. Para publicar la misma idea en varias cuentas, añade un paso Create Draft Post por cuenta, cada uno con un texto escrito para esa plataforma. Nunca se envía un mismo texto a varias cuentas.",
+      "draft3": "Las URLs de medios son enlaces públicos a imágenes, vídeos o PDF. Antwork descarga cada uno en tu biblioteca de medios y después lo adjunta al borrador. Necesita el permiso `media`.",
+      "draft4": "Proposed Time solo guarda una hora en el borrador. No programa nada; para eso añade Schedule Post.",
+      "draft5": "La salida incluye el Post ID para el siguiente paso, un enlace para editar el borrador en Antwork, y si el texto supera el límite de caracteres o la plataforma aún necesita medios, para que un filtro de Zapier pueda parar antes de enviar.",
+      "scheduleTitle": "Schedule Post",
+      "schedule": "Recibe un Post ID y una hora de publicación (Publish At), en el futuro y como mucho a {days} días vista. El post se hace público en la cuenta social a esa hora. Puedes desprogramarlo desde Antwork.",
+      "publishTitle": "Publish Post Now (Goes Public)",
+      "publish": "Recibe un Post ID y lo publica en la cuenta social al momento. El post es público en cuanto se ejecuta el paso, y no se puede deshacer desde Zapier.",
+      "findTitle": "Find Post",
+      "find": "Busca un post por su ID. Si ningún post coincide, la búsqueda no devuelve resultado en lugar de un error, así que el Zap puede ramificar según eso.",
+      "triggerTitle": "New Published Post",
+      "trigger": "Un disparador por sondeo: Zapier consulta en Antwork los posts recién publicados con la frecuencia de tu plan de Zapier, así que un Zap arranca unos minutos después de que el post se publique, no en el mismo segundo. Deja vacíos el espacio y la cuenta para vigilarlos todos.",
+      "tiktokTitle": "Posts de TikTok",
+      "tiktok": "TikTok pide al titular de la cuenta que elija la audiencia, las interacciones y la divulgación de cada post, así que esas decisiones son tuyas, post a post, y Zapier nunca las toma. Create Draft Post funciona con TikTok, pero Schedule Post y Publish Post Now sobre un post de TikTok fallan con un enlace al post en Antwork, donde eliges los ajustes y lo envías.",
+      "repeatsTitle": "Pasos repetidos",
+      "repeats": "Cada paso que crea o envía algo lleva una clave formada por el Zap, el paso y sus datos. Si Zapier repite un paso, Antwork devuelve la primera respuesta en lugar de crear un segundo borrador o publicar dos veces. En la práctica:",
+      "repeats1": "El mismo Zap enviando datos idénticos dos veces en 24 horas crea un solo post, no dos.",
+      "repeats2": "Volver a ejecutar Publish Post Now sobre el mismo post en 24 horas devuelve el primer resultado en lugar de reintentarlo. Para reintentar un post fallido, hazlo desde Antwork."
+    },
+    "errors": {
+      "title": "Errores y soluciones",
+      "intro": "Cuando Antwork rechaza un paso, Zapier muestra el mensaje de Antwork con una pista. Los más comunes:",
+      "headers": {
+        "name": "Error",
+        "desc": "Qué hacer"
+      },
+      "rows": {
+        "insufficientScope": "A la clave le falta el permiso que necesita este paso. Crea una clave en Configuración > Desarrollador > Gestionar claves de API y vuelve a conectar Antwork en Zapier.",
+        "unauthorized": "La clave se revocó o ya no es válida. Zapier te pide reconectar: crea una clave nueva y pégala en la conexión.",
+        "rateLimited": "Demasiadas peticiones en poco tiempo. Zapier espera el tiempo que indica Antwork y reintenta solo.",
+        "textTooLong": "El texto supera el límite de caracteres de la plataforma. Acórtalo antes de publicar.",
+        "mediaRequired": "La plataforma necesita medios: {list}. Añade una URL de medios al borrador.",
+        "tiktok": "Elige los ajustes de TikTok en el post dentro de Antwork y publícalo o prográmalo desde allí.",
+        "pinterest": "Los pines de Pinterest necesitan un tablero. Elige uno en el post dentro de Antwork.",
+        "tokenInvalid": "Hay que reconectar la cuenta social en Antwork, en Conexiones.",
+        "subscription": "Tu suscripción de Antwork está inactiva. Reactívala en Facturación.",
+        "inFlight": "La misma petición sigue en curso. Zapier la reintenta en breve."
+      },
+      "limitsBody": "Los límites de caracteres y los formatos de medios de cada red están en la referencia de plataformas, y los límites de peticiones en la introducción a la API REST.",
+      "platformsLink": "Especificaciones de plataformas",
+      "limitsLink": "Límites de la API REST",
+      "imageOrVideo": "imagen o vídeo",
+      "video": "vídeo"
+    },
+    "faq": {
+      "title": "Preguntas",
+      "free": {
+        "q": "¿Es gratis?",
+        "a": "La integración no cuesta nada extra. Las {count} primeras cuentas sociales conectadas en Antwork son gratis, y cada una a partir de ahí se factura por cuenta. Tus Zaps cuentan además para los límites de tu plan de Zapier, como cualquier otra app."
+      },
+      "approval": {
+        "q": "¿Zapier publica sin mi aprobación?",
+        "a": "No. Create Draft Post solo guarda un borrador. Un post sale únicamente si tu Zap incluye un paso Schedule Post o Publish Post Now para él, así que sin esos pasos cada post te espera en Antwork."
+      },
+      "networks": {
+        "q": "¿Con qué redes sociales funciona?",
+        "a": "Con todas las redes en las que publica Antwork: {list}. Los posts de TikTok se pueden redactar desde Zapier; eliges sus ajustes de TikTok y los envías desde Antwork."
+      },
+      "several": {
+        "q": "¿Un paso puede publicar en varias cuentas?",
+        "a": "No. Un paso Create Draft Post es una cuenta, así que añade un paso por cuenta y escribe el texto para esa plataforma."
+      }
+    },
+    "help": {
+      "title": "Ayuda y enlaces",
+      "body": "Los pasos de Zapier funcionan sobre la API REST pública de Antwork, así que la referencia de la API describe cada campo y error con más detalle.",
+      "api": "Referencia de la API REST",
+      "keys": "Claves de API y permisos",
+      "terms": "Términos del servicio",
+      "privacy": "Política de privacidad",
+      "support": "¿Dudas, o un Zap que no se comporta como esperas? Escribe a"
+    },
+    "crossLinks": {
+      "api": "API REST",
+      "platforms": "Especificaciones de plataformas"
+    }
+  },
   "docsIndex": {
     "meta": {
       "title": "Documentación de Antwork",
@@ -9384,6 +9259,11 @@
         "name": "Skills de agente",
         "lede": "Un plugin de Claude Code de código abierto que envuelve las tools MCP en flujos más completos: redacción, calendarios, campañas, auditorías.",
         "meta": "MIT · se instala con un comando"
+      },
+      "zapier": {
+        "name": "Zapier",
+        "lede": "Crea borradores desde cualquier disparador de Zapier, prográmalos o publícalos, busca un post o lanza un Zap cuando uno se publica.",
+        "meta": "Beta · clave de API"
       },
       "api": {
         "name": "Introducción",

@@ -76,6 +76,8 @@ export function LandingFooter({
     { label: 'Grok', href: '/automate/grok' },
     { label: 'Grok Bot', href: '/automate/grok-bot' },
     { label: 'Meta Muse', href: '/automate/muse' },
+    { label: 'n8n', href: '/automate/n8n' },
+    { label: 'Make', href: '/automate/make' },
     { label: 'Perplexity', href: '/automate/perplexity' },
     { label: 'Mistral Vibe', href: '/automate/le-chat' },
   ]
@@ -142,6 +144,7 @@ export function LandingFooter({
         { label: t('links.developersSocialApi'), href: '/developers/social-media-api' },
         { label: t('links.mcpServer'), href: '/docs/mcp' },
         { label: t('links.skills'), href: '/docs/skills' },
+        { label: t('links.zapier'), href: '/docs/zapier' },
         { label: t('links.troubleshooting'), href: '/docs/mcp/troubleshooting' },
         {
           label: t('links.github'),

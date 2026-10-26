@@ -28,6 +28,12 @@ _SURFACES: tuple[tuple[str, str], ...] = (
     ("antigravity", "antigravity_cli"),
     ("gemini", "gemini_cli"),
     ("openclaw", "openclaw"),
+    # Workflow tools. Make's MCP Client app shakes hands as
+    # `make-app-mcp-client`; a bare "make" would catch
+    # any name containing the word, so the needle is "makeapp". For n8n's MCP Client
+    # Tool, "n8n" is specific enough alone.
+    ("makeapp", "make"),
+    ("n8n", "n8n"),
     ("claudeios", "claude_mobile"),
     ("claudeandroid", "claude_mobile"),
     ("chatgpt", "chatgpt"),

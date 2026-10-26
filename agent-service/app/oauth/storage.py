@@ -274,8 +274,22 @@ def create_auth_request(
     return expires_at
 
 
+def _is_code_shape(code: str | None) -> bool:
+    """Whether `code` can be a document id at all.
+
+    Codes are `secrets.token_urlsafe`, so never empty and never containing "/".
+    Anything else is a malformed or probing request, and handing it to
+    Firestore raised "A document must have an even number of path elements"
+    as a 500 and an `$exception` on /oauth/token (prd 2026-10-24). It is a
+    refused grant, the same as an unknown code.
+    """
+    return bool(code) and "/" not in code
+
+
 def get_auth_request(code: str) -> dict[str, Any] | None:
     """Retrieve and validate an auth request. Returns None if expired or missing."""
+    if not _is_code_shape(code):
+        return None
     doc = get_db().collection(AUTH_REQUESTS_COLLECTION).document(code).get()
     if not doc.exists:
         return None
@@ -291,6 +305,8 @@ def get_auth_request(code: str) -> dict[str, Any] | None:
 
 def set_auth_request_user(code: str, user_id: str) -> bool:
     """Set the user_id on an auth request after consent. Returns False if code not found."""
+    if not _is_code_shape(code):
+        return False
     doc_ref = get_db().collection(AUTH_REQUESTS_COLLECTION).document(code)
     doc = doc_ref.get()
     if not doc.exists:

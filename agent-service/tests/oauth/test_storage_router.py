@@ -571,6 +571,19 @@ class TestCursorCloudConsentName:
         assert router._consent_client_name(None, "https://example.com/cb") == "Unknown App"
 
 
+class TestMalformedAuthCode:
+    """A code Firestore cannot use as a document id is a refused grant, not a 500."""
+
+    @pytest.mark.parametrize("code", ["", "a/b", "/", "x/y/z"])
+    def test_lookup_refuses_without_touching_firestore(self, code, monkeypatch):
+        db = MagicMock()
+        monkeypatch.setattr(storage, "get_db", lambda: db)
+        assert storage.get_auth_request(code) is None
+        assert storage.consume_auth_request(code) is None
+        assert storage.set_auth_request_user(code, "uid") is False
+        db.collection.assert_not_called()
+
+
 class TestPerplexityCallbackRegisters:
     """Perplexity's help center gives one fixed OAuth callback for custom
     connectors, plus its Enterprise-subdomain twin (read 2026-10-24,

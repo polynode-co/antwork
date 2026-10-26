@@ -521,25 +521,3 @@ export const blogPostingStructuredData = (options: {
   }
 }
 
-export const featureStructuredData = (options: {
-  name: string
-  description: string
-  url: string
-  locale?: string
-}) => {
-  const { name, description, url, locale = 'en' } = options
-  return {
-    "@context": "https://schema.org",
-    "@type": "SoftwareFeature",
-    "name": name,
-    "description": description,
-    "url": url,
-    "inLanguage": locale === 'es' ? 'es' : 'en',
-    "isPartOf": {
-      "@type": "SoftwareApplication",
-      "name": siteConfig.name,
-      "url": siteConfig.url,
-    },
-  }
-}
-

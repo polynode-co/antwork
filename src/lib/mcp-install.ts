@@ -31,6 +31,8 @@ export type McpClientId =
   | 'grok'
   | 'muse'
   | 'grok-bot'
+  | 'n8n'
+  | 'make'
   | 'perplexity'
   | 'le-chat'
 
@@ -70,6 +72,10 @@ export interface McpClientMeta {
   /** Still supported, and still has its `/automate` page, but not offered as a
    *  card. Windsurf left the grid on 2026-09-26, when Codex took its place. */
   hideFromInstallGrid?: boolean
+  /** Match this client only by an exact name, case-insensitively: its own
+   *  `name` or one of these. It never wins the substring pass, for a name that
+   *  is an ordinary word inside other apps' names ("Make" in "Makerkit"). */
+  exactMatchNames?: string[]
   /** Other names the app may register with in dynamic client registration,
    *  matched like `name` by `matchMcpClient`. For an app whose registration
    *  name is not known yet, or that was renamed (Le Chat is now Vibe). */
@@ -334,6 +340,58 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     hideFromInstallGrid: true,
   },
   {
+    // n8n's MCP Client Tool node, a tool sub-node of the AI Agent node. Field
+    // labels are from the node's own source (Endpoint, Server Transport with
+    // "HTTP Streamable", Authentication with "MCP OAuth2" / "Bearer Auth"),
+    // because the docs page still shows the v1 "SSE Endpoint" field. The MCP
+    // OAuth2 credential has "Use Dynamic Client Registration" on by default,
+    // which our /oauth/register accepts. Sources (2026-10-24):
+    // https://docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolmcp/
+    // https://docs.n8n.io/integrations/builtin/credentials/mcp/
+    // github.com/n8n-io/n8n packages/@n8n/nodes-langchain/nodes/mcp/McpClientTool/McpClientTool.node.ts
+    // github.com/n8n-io/n8n packages/@n8n/nodes-langchain/nodes/mcp/shared/descriptions.ts
+    id: 'n8n',
+    name: 'n8n',
+    logo: '/mcp-clients/n8n-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.n8n.step1',
+      'aiNative.mcpInstall.n8n.step2',
+      'aiNative.mcpInstall.n8n.step3',
+    ],
+    install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.n8n.description' },
+    attachInstallAfterStep: 1,
+    // Built from n8n's docs and source, not yet run end to end by us: it gets
+    // its /automate page but no install card until someone has connected.
+    hideFromInstallGrid: true,
+  },
+  {
+    // Make's MCP Client app (open beta): a connection with MCP Server set to
+    // "+ New MCP Server", the URL, and the "API Key / Access token" field; the
+    // modules are "Call a tool" and "Execute an action with AI". Make's docs do
+    // not say how the key is sent; a connection that registers as
+    // `make-app-mcp-client` authenticates with an Antwork API key, which
+    // /mcp accepts as a Bearer token (agent-service/app/mcp/api_keys.py).
+    // Source (2026-10-24): https://apps.make.com/mcp-client (apps.make.com/c5ZhYquO55e90hoCJ0rzt)
+    id: 'make',
+    name: 'Make',
+    logo: '/mcp-clients/make-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.make.step1',
+      'aiNative.mcpInstall.make.step2',
+      'aiNative.mcpInstall.make.step3',
+    ],
+    install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.make.description' },
+    attachInstallAfterStep: 1,
+    // Not offered as a card: setup needs an API key and a scenario, which the
+    // install grid's one-step cards do not describe. Its /automate page does.
+    hideFromInstallGrid: true,
+    // "make" is inside "Makerkit" or "Homemaker", so only Make's own names
+    // count (the plain name "Make", which it registers as over OAuth when the
+    // key field is blank, matches already): its handshake name and the
+    // forms a user might type in ?setup=.
+    exactMatchNames: ['make-app-mcp-client', 'Make MCP', 'Make MCP Client'],
+  },
+  {
     id: 'cursor',
     name: 'Cursor',
     logo: '/cursor-logo.png',
@@ -547,6 +605,8 @@ const SURFACE_CLIENT: Record<string, McpClientId> = {
   gemini_cli: 'gemini-cli',
   antigravity_cli: 'antigravity',
   openclaw: 'openclaw',
+  n8n: 'n8n',
+  make: 'make',
   perplexity: 'perplexity',
   mistral: 'le-chat',
 }
@@ -576,14 +636,18 @@ export const CURSOR_CLOUD_CLIENT_NAME = 'Grok Bot or Cursor'
 export function matchMcpClient(rawName: string): McpClientMeta | undefined {
   // Names two apps on purpose; matching it to either would undo that.
   if (rawName === CURSOR_CLOUD_CLIENT_NAME) return undefined
-  const lower = rawName.toLowerCase()
+  const lower = rawName.trim().toLowerCase()
   // exact name
   const names = (c: McpClientMeta) => [c.name, ...(c.matchNames ?? [])].map((n) => n.toLowerCase())
-  const exact = MCP_CLIENTS.find((c) => names(c).includes(lower))
+  const exact = MCP_CLIENTS.find(
+    (c) => names(c).includes(lower) || c.exactMatchNames?.some((n) => n.toLowerCase() === lower)
+  )
   if (exact) return exact
   // contains — prefer the longest matching name so "Claude Code" beats "Claude".
+  // Clients with `exactMatchNames` stay out of this pass.
   let best: { client: McpClientMeta; length: number } | undefined
   for (const c of MCP_CLIENTS) {
+    if (c.exactMatchNames) continue
     for (const n of names(c)) {
       if (lower.includes(n) && (!best || n.length > best.length)) best = { client: c, length: n.length }
     }

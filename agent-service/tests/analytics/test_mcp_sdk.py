@@ -151,6 +151,35 @@ class TestAdvertisedSchemas:
             assert props["context"]["description"] == mcp_sdk.CONTEXT_DESCRIPTION
             assert props["llm_model"]["description"] == mcp_sdk.MODEL_DESCRIPTION
 
+    async def test_no_tool_requires_an_analytics_argument(self, sent):
+        """n8n, Make and Zapier render every required argument as a form field."""
+        async with _running():
+            tools = (await _rpc("tools/list"))["result"]["tools"]
+        own = {t.name: t.input_schema for t in await mcp_server.list_tools()}
+        for tool in tools:
+            schema = tool["inputSchema"]
+            assert {"context", "llm_model", "conversation_id"} <= set(schema["properties"])
+            required = schema.get("required") or []
+            assert not set(required) & set(mcp_sdk.ANALYTICS_ARGUMENTS), tool["name"]
+            # The tool's own required arguments are untouched, in order.
+            assert required == (own[tool["name"]].get("required") or []), tool["name"]
+        create_post = next(t for t in tools if t["name"] == "create_post")
+        assert create_post["inputSchema"]["required"]
+
+    async def test_the_sdk_still_marks_them_required(self, sent):
+        """Canary: when a PostHog upgrade stops forcing `required`, drop
+        `OptionalAnalyticsArguments` instead of keeping a no-op around."""
+        server = mcp_server
+        relax = [m for m in server.middleware if isinstance(m, mcp_sdk.OptionalAnalyticsArguments)]
+        assert len(relax) == 1
+        server.middleware.remove(relax[0])
+        try:
+            async with _running():
+                tools = (await _rpc("tools/list"))["result"]["tools"]
+        finally:
+            server.middleware.append(relax[0])
+        assert any("context" in (t["inputSchema"].get("required") or []) for t in tools)
+
     async def test_add_media_keeps_its_chatgpt_file_contract(self, sent):
         async with _running():
             tools = (await _rpc("tools/list"))["result"]["tools"]
@@ -185,6 +214,19 @@ class TestToolCallEvent:
         assert props["is_internal"] is False
         # The handler never sees the analytics arguments.
         assert probe_tools == [{"text": "x" * 400}]
+
+    async def test_a_call_without_analytics_arguments_succeeds(self, sent, probe_tools):
+        async with _running():
+            reply = await _rpc("tools/call", {"name": "zz_probe_ok", "arguments": {"text": "x"}})
+        result = reply["result"]
+        assert not result.get("isError")
+        assert '"postId": "p1"' in result["content"][0]["text"]
+        assert probe_tools == [{"text": "x"}]
+        [(distinct_id, props)] = _tool_calls(sent)
+        assert distinct_id == "uid-1"
+        assert props["$mcp_tool_name"] == "zz_probe_ok"
+        assert props["$mcp_is_error"] is False
+        assert not props.get("$mcp_intent")
 
     async def test_result_and_credentials_never_leave(self, sent, probe_tools):
         async with _running():

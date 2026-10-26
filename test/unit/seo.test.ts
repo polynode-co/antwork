@@ -6,7 +6,6 @@ import {
   collectionPageStructuredData,
   breadcrumbStructuredData,
   blogPostingStructuredData,
-  featureStructuredData,
   generatePageMetadata,
   localeAlternates,
   siteConfig,
@@ -195,19 +194,6 @@ describe('seo structured-data builders', () => {
       expect(post.dateModified).toBe('2026-02-02');
       expect(post.image).toBe('https://antwork.io/img.png');
       expect(post['inLanguage']).toBe('es');
-    });
-  });
-
-  describe('featureStructuredData', () => {
-    it('is a SoftwareFeature that is part of the app', () => {
-      const feature = featureStructuredData({
-        name: 'Scheduling',
-        description: 'Plan posts',
-        url: 'https://antwork.io/features/scheduling',
-      });
-      expect(feature['@type']).toBe('SoftwareFeature');
-      expect(feature.isPartOf['@type']).toBe('SoftwareApplication');
-      expect(feature['inLanguage']).toBe('en');
     });
   });
 });

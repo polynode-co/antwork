@@ -23,8 +23,16 @@ from app.analytics.client_surface import client_surface
         ("antigravity-client", "antigravity_cli"),
         # Must not fall through to gemini if a later build names both.
         ("antigravity-gemini-mcp", "antigravity_cli"),
-        # Not yet seen in prd: assumed handshake names for Perplexity and
-        # Mistral Vibe (formerly Le Chat).
+        # Make's MCP Client app.
+        ("make-app-mcp-client", "make"),
+        # Any handshake naming n8n.
+        ("n8n-mcp-client-tool", "n8n"),
+        ("n8n", "n8n"),
+        # The needle is "makeapp", not "make": unrelated names stay other.
+        ("makerkit-agent", "other"),
+        # Mistral Vibe (formerly Le Chat) registers as this.
+        ("mistral-mcp-client", "mistral"),
+        # Assumed handshake names for Perplexity.
         ("perplexity-mcp-client", "perplexity"),
         ("Perplexity", "perplexity"),
         ("mistral-vibe", "mistral"),

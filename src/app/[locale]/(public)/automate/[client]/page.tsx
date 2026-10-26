@@ -103,7 +103,7 @@ export async function generateMetadata({ params }: { params: Promise<PageParams>
   return generatePageMetadata({
     locale,
     title: t.metaTitle(c.name, isChatApp(client)),
-    description: t.metaDescription(c.name),
+    description: t.metaDescription(c.name, client),
     type: 'docs',
     path: `/automate/${slug}`,
     noIndex: isDev,
@@ -183,7 +183,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         eyebrow={t.heroEyebrow(c.name, chatApp)}
         title={title}
         lede={t.subhead(client, c.name, platformList)}
-        fine={t.fine}
+        fine={client === 'make' ? t.fineWithKey : t.fine}
         mark={<Mark mark={clientMark} label={c.name} size="lg" />}
         cta={{
           // A one-click client's install IS the primary action, so the button
@@ -221,6 +221,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               client={client}
               script={{ ask: t.terminalAsk, drafted: t.terminalDrafted, lines: t.terminalLines, confirm: t.terminalConfirm }}
             />
+          ) : isWorkflowTool(client) ? (
+            <WorkflowProof t={t} appName={c.name} />
           ) : client === 'grok' || client === 'muse' || client === 'grok-bot' || client === 'perplexity' || client === 'le-chat' ? (
             // A chat app, so the chat proof rather than a terminal. Drawn, not
             // recorded: we have not run Antwork in Grok end to end.
@@ -364,6 +366,16 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             <p className="font-sans text-[14px] leading-[21px] text-ink">{t.mobileTip(client)}</p>
           </div>
         ) : null}
+        {WORKFLOW_TEMPLATES[client] ? (
+          <a
+            href={WORKFLOW_TEMPLATES[client]}
+            download
+            className="self-start inline-flex items-center gap-1.5 font-sans text-[14px] font-semibold text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+          >
+            {t.templateLink(c.name)}
+            <ArrowUpRight aria-hidden="true" className="w-[14px] h-[14px]" strokeWidth={2.5} />
+          </a>
+        ) : null}
         {clientAngle.video ? (
           <div className="flex flex-col md:flex-row md:items-center gap-6 pt-2">
             <video
@@ -396,6 +408,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </>
       )}
 
+      {/* A workflow tool runs unattended and only drafts: chat prompts that
+          schedule, and a table weighing "an automation tool" against Antwork,
+          would both contradict the page. */}
+      {isWorkflowTool(client) ? null : (
+        <>
       {/* Cross-account prompts: the thing a single-platform guide cannot show. */}
       <Band id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle} sub={t.promptsSub(c.name)}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -491,6 +508,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </table>
         </div>
       </Band>
+        </>
+      )}
 
       <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)}>
         <FaqAccordion items={faq} />
@@ -601,6 +620,16 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 type Labels = (typeof LABELS)['en'] | (typeof LABELS)['es']
 
 /** Claude, ChatGPT and Grok: chat apps, named as a connector / app rather than an MCP server. */
+/** n8n and Make: automation tools that call Antwork from a workflow, unattended. */
+function isWorkflowTool(client: string): boolean {
+  return client === 'n8n' || client === 'make'
+}
+
+/** An importable workflow for a workflow tool's hub, served from /public. */
+const WORKFLOW_TEMPLATES: Partial<Record<string, string>> = {
+  n8n: '/templates/n8n/rss-to-antwork-drafts.json',
+}
+
 function isChatApp(client: string): boolean {
   return (
     client === 'claude-desktop' ||
@@ -682,6 +711,29 @@ function CampaignProof({ t, client, appName }: { t: Labels; client: string; appN
   )
 }
 
+/** The proof for n8n and Make: one run of a workflow, ending on a draft. Drawn,
+ *  not recorded: we have not run Antwork in either end to end. */
+function WorkflowProof({ t, appName }: { t: Labels; appName: string }) {
+  return (
+    <div className="flex flex-col bg-[#1A1917] border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-[#262420]">
+        {['#E8695C', '#E9B949', '#6FB76A'].map((c) => (
+          <span key={c} className="w-[9px] h-[9px] rounded-full" style={{ background: c }} aria-hidden="true" />
+        ))}
+        <span className="ml-1 font-mono text-[11px] text-[#8E877C]">{t.workflowRun(appName)}</span>
+      </div>
+      <div className="flex flex-col gap-2.5 p-5 font-mono text-[12.5px] leading-[19px]">
+        <p className="text-[#F2EDE4]">{t.workflowTrigger}</p>
+        <p className="text-[#E9B949]">● antwork · get_post_context</p>
+        <p className="text-[#E9B949]">● antwork · create_post</p>
+        <p className="font-semibold text-[#F2EDE4]">{t.workflowDrafted}</p>
+        <p className="pl-3 text-[#CFC8BD] break-words">{t.workflowDraft}</p>
+        <p className="font-semibold text-[#FF8A4C]">{t.workflowNext}</p>
+      </div>
+    </div>
+  )
+}
+
 /** The proof for IDE apps (Cursor, VS Code), and for Hermes Agent, whose own UI
  *  we have not recorded: the same campaign, as the text it is there. */
 function IdeTerminal({ t, appName }: { t: Labels; appName: string }) {
@@ -724,17 +776,28 @@ const LABELS = {
     eyebrow: 'Automate',
     metaTitle: (c: string, chatApp: boolean) =>
       chatApp ? `${c} Social Media Connector: Post to Every Platform From ${c} | Antwork` : `Social Media MCP Server for ${c} | Antwork`,
-    metaDescription: (c: string) =>
-      `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky once, then draft, schedule and publish from ${c}. No API key; free for 2 accounts.`,
+    metaDescription: (c: string, client: string) =>
+      isWorkflowTool(client)
+        ? `Draft social posts from ${c} workflows with Antwork's MCP server: Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky. Workflows save drafts; you publish. Free for 2 accounts.`
+        : `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky once, then draft, schedule and publish from ${c}. No API key; free for 2 accounts.`,
     h1: (c: string) => `Post to social media from ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) =>
       client === 'claude-desktop' ? 'Updated 9 October 2026 · works in claude.ai, desktop and mobile' : 'Updated 9 October 2026',
     subhead: (client: string, c: string, list: string) =>
-      isChatApp(client)
+      isWorkflowTool(client)
+        ? `Add Antwork to a ${c} workflow and every run saves a draft for ${list}, written in that account's voice. Workflows create drafts only; publishing stays your step in Antwork.`
+        : isChatApp(client)
         ? `Connect ${list} once, then ask ${c} to draft, schedule and publish to all of them from one chat. Each post is written for its platform, and nothing goes out until you approve it.`
         : `Add Antwork to ${c}, then draft, schedule and publish to ${list} without leaving it: launch posts from a changelog, the same idea written for each account.`,
     fine: 'Free for 2 social accounts. No card, no API key.',
+    fineWithKey: 'Free for 2 social accounts. No card.',
+    templateLink: (c: string) => `Download the RSS to drafts workflow for ${c}`,
+    workflowRun: (c: string) => `${c} · execution`,
+    workflowTrigger: 'RSS Feed Trigger · 1 new item: "Our autumn menu is in"',
+    workflowDrafted: 'Draft saved in Antwork (not published):',
+    workflowDraft: 'LinkedIn: "After three months of testing, our autumn menu is in. What changed, and why."',
+    workflowNext: 'Review and publish it in Antwork.',
     connect: (c: string) => `Connect ${c}`,
     pickPlatform: 'Pick your platform',
     shortAnswer: 'The short answer',
@@ -746,7 +809,11 @@ const LABELS = {
       `${c} does not post to social media on its own. Antwork is a Model Context Protocol (MCP) ${
         client === 'chatgpt' ? 'app' : client === 'claude-desktop' || client === 'grok' || client === 'muse' || client === 'grok-bot' || client === 'perplexity' || client === 'le-chat' ? 'connector' : 'server'
       } you add ${
-        client === 'claude-desktop'
+        client === 'n8n'
+          ? 'as an MCP Client Tool on an AI Agent node'
+          : client === 'make'
+            ? 'as an MCP Client connection with an Antwork API key'
+          : client === 'claude-desktop'
           ? "in Claude's connector settings"
           : client === 'grok'
             ? 'as a custom connector at grok.com'
@@ -765,9 +832,11 @@ const LABELS = {
               : kind === 'deeplink'
                 ? 'with one click'
                 : 'by pasting a config snippet'
-      }. You connect each account once on that platform's own login screen, and from then on ${c} drafts, schedules and publishes to ${list} from ${
-        chatApp ? 'the conversation' : 'where you already work'
-      }, through each platform's official API.`,
+      }. You connect each account once on that platform's own login screen, and from then on ${
+        isWorkflowTool(client)
+          ? `each ${c} run saves drafts for ${list}, and you publish them from Antwork through each platform's official API.`
+          : `${c} drafts, schedules and publishes to ${list} from ${chatApp ? 'the conversation' : 'where you already work'}, through each platform's official API.`
+      }`,
     facts: (n: number) => [
       { title: `${n} platforms, one connector`, body: 'Every account you connect is there in the same chat.' },
       { title: 'One idea, a post per account', body: "Each version is written for its platform and that account's voice." },
@@ -872,6 +941,10 @@ const LABELS = {
     installHow: (id: string, kind: InstallKind) =>
       id === 'claude-desktop' || id === 'grok' || id === 'muse' || id === 'grok-bot' || id === 'perplexity' || id === 'le-chat'
         ? 'One connector URL'
+        : id === 'n8n'
+          ? 'An MCP Client Tool node'
+          : id === 'make'
+            ? 'An MCP Client connection'
         : id === 'chatgpt'
           ? 'The official ChatGPT app'
           : kind === 'command'
@@ -922,17 +995,28 @@ const LABELS = {
     eyebrow: 'Automatiza',
     metaTitle: (c: string, chatApp: boolean) =>
       chatApp ? `Conector de redes sociales para ${c}: publica en todas desde ${c} | Antwork` : `Servidor MCP de redes sociales para ${c} | Antwork`,
-    metaDescription: (c: string) =>
-      `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para 2 cuentas.`,
+    metaDescription: (c: string, client: string) =>
+      isWorkflowTool(client)
+        ? `Redacta publicaciones desde flujos de ${c} con el servidor MCP de Antwork: Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky. Los flujos guardan borradores; tú publicas. Gratis para 2 cuentas.`
+        : `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para 2 cuentas.`,
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) =>
       client === 'claude-desktop' ? 'Actualizado el 9 de octubre de 2026 · funciona en claude.ai, escritorio y móvil' : 'Actualizado el 9 de octubre de 2026',
     subhead: (client: string, c: string, list: string) =>
-      isChatApp(client)
+      isWorkflowTool(client)
+        ? `Añade Antwork a un flujo de ${c} y cada ejecución guarda un borrador para ${list}, escrito con el tono de esa cuenta. Los flujos solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.`
+        : isChatApp(client)
         ? `Conecta ${list} una vez y pídele a ${c} que redacte, programe y publique en todas desde un solo chat. Cada publicación se escribe para su plataforma, y nada sale hasta que la apruebas.`
         : `Añade Antwork a ${c} y redacta, programa y publica en ${list} sin salir de él: lanzamientos a partir de un changelog, la misma idea escrita para cada cuenta.`,
     fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
+    fineWithKey: 'Gratis para 2 cuentas sociales. Sin tarjeta.',
+    templateLink: (c: string) => `Descarga el flujo de RSS a borradores para ${c}`,
+    workflowRun: (c: string) => `${c} · ejecución`,
+    workflowTrigger: 'RSS Feed Trigger · 1 elemento nuevo: "Ya está aquí nuestra carta de otoño"',
+    workflowDrafted: 'Borrador guardado en Antwork (sin publicar):',
+    workflowDraft: 'LinkedIn: "Tras tres meses de pruebas, ya está aquí nuestra carta de otoño. Qué ha cambiado y por qué."',
+    workflowNext: 'Revísalo y publícalo en Antwork.',
     connect: (c: string) => `Conecta ${c}`,
     pickPlatform: 'Elige tu plataforma',
     shortAnswer: 'La respuesta corta',
@@ -944,7 +1028,11 @@ const LABELS = {
       `${c} no publica en redes sociales por sí solo. Antwork es ${
         client === 'chatgpt' ? 'una app' : client === 'claude-desktop' || client === 'grok' || client === 'muse' || client === 'grok-bot' || client === 'perplexity' || client === 'le-chat' ? 'un conector' : 'un servidor'
       } sobre Model Context Protocol (MCP) que añades ${
-        client === 'claude-desktop'
+        client === 'n8n'
+          ? 'como MCP Client Tool en un nodo AI Agent'
+          : client === 'make'
+            ? 'como conexión de MCP Client con una clave de API de Antwork'
+          : client === 'claude-desktop'
           ? 'en los ajustes de conectores de Claude'
           : client === 'grok'
             ? 'como conector personalizado en grok.com'
@@ -963,9 +1051,11 @@ const LABELS = {
               : kind === 'deeplink'
                 ? 'con un clic'
                 : 'pegando un fragmento de configuración'
-      }. Conectas cada cuenta una vez en la propia pantalla de inicio de sesión de su plataforma, y a partir de ahí ${c} redacta, programa y publica en ${list} desde ${
-        chatApp ? 'la conversación' : 'donde ya trabajas'
-      }, a través de la API oficial de cada plataforma.`,
+      }. Conectas cada cuenta una vez en la propia pantalla de inicio de sesión de su plataforma, y a partir de ahí ${
+        isWorkflowTool(client)
+          ? `cada ejecución de ${c} guarda borradores para ${list}, y tú los publicas desde Antwork a través de la API oficial de cada plataforma.`
+          : `${c} redacta, programa y publica en ${list} desde ${chatApp ? 'la conversación' : 'donde ya trabajas'}, a través de la API oficial de cada plataforma.`
+      }`,
     facts: (n: number) => [
       { title: `${n} plataformas, un conector`, body: 'Todas las cuentas que conectas están en el mismo chat.' },
       { title: 'Una idea, una publicación por cuenta', body: 'Cada versión se escribe para su plataforma y con la voz de esa cuenta.' },
@@ -1070,6 +1160,10 @@ const LABELS = {
     installHow: (id: string, kind: InstallKind) =>
       id === 'claude-desktop' || id === 'grok' || id === 'muse' || id === 'grok-bot' || id === 'perplexity' || id === 'le-chat'
         ? 'Una URL de conector'
+        : id === 'n8n'
+          ? 'Un nodo MCP Client Tool'
+          : id === 'make'
+            ? 'Una conexión de MCP Client'
         : id === 'chatgpt'
           ? 'La app oficial de ChatGPT'
           : kind === 'command'

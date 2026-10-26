@@ -217,6 +217,24 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok-bot', platform: 'facebook' },
   { client: 'grok-bot', platform: 'pinterest' },
   { client: 'grok-bot', platform: 'bluesky' },
+  { client: 'n8n', platform: 'linkedin' },
+  { client: 'n8n', platform: 'x' },
+  { client: 'n8n', platform: 'instagram' },
+  { client: 'n8n', platform: 'threads' },
+  { client: 'n8n', platform: 'tiktok' },
+  { client: 'n8n', platform: 'youtube' },
+  { client: 'n8n', platform: 'facebook' },
+  { client: 'n8n', platform: 'pinterest' },
+  { client: 'n8n', platform: 'bluesky' },
+  { client: 'make', platform: 'linkedin' },
+  { client: 'make', platform: 'x' },
+  { client: 'make', platform: 'instagram' },
+  { client: 'make', platform: 'threads' },
+  { client: 'make', platform: 'tiktok' },
+  { client: 'make', platform: 'youtube' },
+  { client: 'make', platform: 'facebook' },
+  { client: 'make', platform: 'pinterest' },
+  { client: 'make', platform: 'bluesky' },
   { client: 'perplexity', platform: 'linkedin' },
   { client: 'perplexity', platform: 'x' },
   { client: 'perplexity', platform: 'instagram' },
@@ -1321,6 +1339,171 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         {
           question: '¿Publicará Grok Bot algo sin preguntarme?',
           answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, programar o publicar es un paso aparte que tú pides, y Grok Bot pregunta antes de hacer cambios.',
+        },
+      ],
+    },
+  },
+  // n8n: the OAuth path was run end to end by us on 2026-10-26 (self-hosted
+  // n8n, MCP Client node, DCR on): Server URL https://api.antwork.io, then
+  // Connect, consent, list_social_accounts, create_post (draft), delete_post.
+  // Save before Connect fails with "OAuth url is not a valid URL". The rest
+  // is from its docs and the node source. Field labels are the MCP Client Tool node's own
+  // (McpClientTool.node.ts in github.com/n8n-io/n8n, defaultVersion 1.4):
+  // Endpoint, Server Transport "HTTP Streamable", Authentication "MCP OAuth2"
+  // or "Bearer Auth", Tools to Include "Selected". The MCP OAuth2 credential's
+  // "Use Dynamic Client Registration" is on by default
+  // (docs.n8n.io/integrations/builtin/credentials/mcp/). The docs page for the
+  // node still shows the v1 "SSE Endpoint" field
+  // (docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolmcp/).
+  n8n: {
+    en: {
+      lede: 'n8n reaches Antwork through its MCP Client Tool, attached to an AI Agent node. The agent reads each account\'s recent posts and saves drafts in that voice. Workflows create drafts only; publishing stays your step in Antwork.',
+      steps: [
+        {
+          title: 'Add the MCP Client Tool',
+          body: `On your AI Agent node, add an MCP Client Tool. Paste ${ANTWORK_MCP_URL} into Endpoint and set Server Transport to HTTP Streamable.`,
+        },
+        {
+          title: 'Sign in with MCP OAuth2',
+          body: 'Set Authentication to MCP OAuth2 and create a credential: keep Use Dynamic Client Registration on, enter https://api.antwork.io as Server URL, then click Connect (not Save; n8n fills the rest during Connect). Sign in to Antwork and approve n8n. n8n registers itself, so there is no client ID to create.',
+        },
+        {
+          title: 'Give the agent drafting tools only',
+          body: 'Set Tools to Include to Selected and pick get_post_context and create_post. The agent can then read and draft, and cannot schedule or publish. You review and publish the drafts in Antwork.',
+        },
+      ],
+      faq: [
+        {
+          question: 'Is there a workflow I can import?',
+          answer: 'Yes: antwork.io/templates/n8n/rss-to-antwork-drafts.json. Import it into n8n and it polls an RSS feed, then an AI Agent with the Antwork MCP Client Tool drafts one post per new item. Set the feed URL, attach any chat model to the agent, pick your account and connect the MCP OAuth2 credential. It only saves drafts.',
+        },
+        {
+          question: 'Can it run unattended without the OAuth sign-in?',
+          answer: `Yes. Create an API key in Antwork under Settings, then Developer, and set the node's Authentication to Bearer Auth with that key as the Bearer Token. Antwork's server at ${ANTWORK_MCP_URL} accepts the key as a Bearer token. A key reaches everything your account reaches, so keep Tools to Include limited to the drafting tools.`,
+        },
+        {
+          question: 'Will the workflow publish anything?',
+          answer: 'Not unless you build it to. create_post saves a draft, and only schedule_post or publish_post sends one. Leave those two out of Tools to Include and the workflow can only draft; you publish from Antwork. If you do want a workflow to publish, add publish_post on purpose, knowing every run then posts.',
+        },
+        {
+          question: 'Which chat model does the agent need?',
+          answer: 'Any model n8n can attach to an AI Agent node. Antwork does not write the posts; the model does, from the recent posts get_post_context returns for that account.',
+        },
+      ],
+    },
+    es: {
+      lede: 'n8n llega a Antwork con su MCP Client Tool, conectado a un nodo AI Agent. El agente lee las publicaciones recientes de cada cuenta y guarda borradores con ese tono. Los flujos solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.',
+      steps: [
+        {
+          title: 'Añade el MCP Client Tool',
+          body: `En tu nodo AI Agent, añade un MCP Client Tool. Pega ${ANTWORK_MCP_URL} en Endpoint y elige HTTP Streamable en Server Transport.`,
+        },
+        {
+          title: 'Inicia sesión con MCP OAuth2',
+          body: 'En Authentication elige MCP OAuth2 y crea una credencial: deja activado Use Dynamic Client Registration, pon https://api.antwork.io en Server URL y pulsa Connect (no Save; n8n completa el resto al conectar). Inicia sesión en Antwork y aprueba n8n. n8n se registra solo, así que no hay ningún client ID que crear.',
+        },
+        {
+          title: 'Dale al agente solo herramientas de borrador',
+          body: 'En Tools to Include elige Selected y marca get_post_context y create_post. El agente puede leer y redactar, pero no programar ni publicar. Tú revisas y publicas los borradores en Antwork.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Hay un flujo que pueda importar?',
+          answer: 'Sí: antwork.io/templates/n8n/rss-to-antwork-drafts.json. Impórtalo en n8n y vigila un feed RSS; después un AI Agent con el MCP Client Tool de Antwork redacta una publicación por cada elemento nuevo. Pon la URL del feed, conecta cualquier modelo de chat al agente, elige tu cuenta y conecta la credencial MCP OAuth2. Solo guarda borradores.',
+        },
+        {
+          question: '¿Puede funcionar sin supervisión y sin el inicio de sesión OAuth?',
+          answer: `Sí. Crea una clave de API en Antwork en Ajustes, luego Desarrollador, y en Authentication del nodo elige Bearer Auth con esa clave como Bearer Token. El servidor de Antwork en ${ANTWORK_MCP_URL} acepta la clave como token Bearer. Una clave llega a todo lo que llega tu cuenta, así que deja Tools to Include limitado a las herramientas de borrador.`,
+        },
+        {
+          question: '¿Publicará algo el flujo?',
+          answer: 'No, salvo que lo construyas para eso. create_post guarda un borrador, y solo schedule_post o publish_post lo envían. Deja esas dos fuera de Tools to Include y el flujo solo podrá redactar; tú publicas desde Antwork. Si quieres que un flujo publique, añade publish_post a propósito, sabiendo que cada ejecución publicará.',
+        },
+        {
+          question: '¿Qué modelo de chat necesita el agente?',
+          answer: 'Cualquier modelo que n8n pueda conectar a un nodo AI Agent. Antwork no escribe las publicaciones; las escribe el modelo, a partir de las publicaciones recientes que get_post_context devuelve para esa cuenta.',
+        },
+      ],
+    },
+  },
+  // Make, from its MCP Client app docs only (apps.make.com/mcp-client, read
+  // 2026-10-24; open beta): a connection with MCP Server "+ New MCP Server",
+  // URL, and "API Key / Access token"; modules "Call a tool" (Tool Name,
+  // Arguments) and "Execute an action with AI" (Tools, Task). Run end to end
+  // on prd 2026-10-26: with an Antwork API key in API Key / Access token, Call
+  // a tool listed the tools and ran list_social_accounts. With the field blank
+  // Make signs in over OAuth instead: it registers, the user allows it, our
+  // token endpoint answers 200, and Make still reports "OAuth flow incomplete:
+  // Access token is missing" and never calls /mcp. So the key is required.
+  make: {
+    en: {
+      lede: 'Make reaches Antwork through its MCP Client app, authenticated with an Antwork API key. A scenario can read an account\'s recent posts and save drafts. Scenarios create drafts only; publishing stays your step in Antwork.',
+      steps: [
+        {
+          title: 'Create an Antwork API key',
+          body: 'In Antwork, open Settings, then Developer, and create a key named after the scenario. Copy it now: it is shown once.',
+        },
+        {
+          title: 'Create the MCP Client connection',
+          body: `In your scenario, add an MCP Client module and click Create a connection. In MCP Server pick + New MCP Server, paste ${ANTWORK_MCP_URL} into URL and your key into API Key / Access token, then Save. Leave the key out and Make starts a sign-in it does not finish.`,
+        },
+        {
+          title: 'Save drafts with Call a tool',
+          body: 'Use the Call a tool module with create_post, mapping the text from earlier modules. Each run saves a draft; you review and publish it in Antwork.',
+        },
+      ],
+      faq: [
+        {
+          question: 'Which module should I use?',
+          answer: 'Call a tool runs one Antwork tool with the arguments you map, so the scenario does exactly what you built: create_post for a draft, get_post_context to read an account first. Execute an action with AI lets a model choose the tools; if you use it, select only get_post_context and create_post under Tools.',
+        },
+        {
+          question: 'Where do I get the account_id for create_post?',
+          answer: 'Run Call a tool once with list_social_accounts or get_post_context. Each account in the result has its id, which you then map into create_post.',
+        },
+        {
+          question: 'Will the scenario publish anything?',
+          answer: 'Not unless you build it to. create_post saves a draft, and only schedule_post or publish_post sends one. Leave those out and the scenario can only draft; you publish from Antwork. A key reaches everything your account reaches, so name it after the scenario and revoke it in Antwork if you stop using it.',
+        },
+        {
+          question: 'Is the MCP Client app available on my Make plan?',
+          answer: 'Make lists the MCP Client app as an open beta, and says its functionality and pricing may change. Check your plan in Make before building on it.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Make llega a Antwork con su app MCP Client, autenticada con una clave de API de Antwork. Un escenario puede leer las publicaciones recientes de una cuenta y guardar borradores. Los escenarios solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.',
+      steps: [
+        {
+          title: 'Crea una clave de API de Antwork',
+          body: 'En Antwork, abre Ajustes, luego Desarrollador, y crea una clave con el nombre del escenario. Cópiala ya: solo se muestra una vez.',
+        },
+        {
+          title: 'Crea la conexión de MCP Client',
+          body: `En tu escenario, añade un módulo MCP Client y pulsa Create a connection. En MCP Server elige + New MCP Server, pega ${ANTWORK_MCP_URL} en URL y tu clave en API Key / Access token, y pulsa Save. Sin la clave, Make abre un inicio de sesión que no llega a completar.`,
+        },
+        {
+          title: 'Guarda borradores con Call a tool',
+          body: 'Usa el módulo Call a tool con create_post y mapea el texto desde módulos anteriores. Cada ejecución guarda un borrador; tú lo revisas y lo publicas en Antwork.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Qué módulo uso?',
+          answer: 'Call a tool ejecuta una herramienta de Antwork con los argumentos que mapeas, así que el escenario hace exactamente lo que construiste: create_post para un borrador, get_post_context para leer antes una cuenta. Execute an action with AI deja que un modelo elija las herramientas; si lo usas, marca solo get_post_context y create_post en Tools.',
+        },
+        {
+          question: '¿De dónde saco el account_id para create_post?',
+          answer: 'Ejecuta una vez Call a tool con list_social_accounts o get_post_context. Cada cuenta del resultado trae su id, que después mapeas en create_post.',
+        },
+        {
+          question: '¿Publicará algo el escenario?',
+          answer: 'No, salvo que lo construyas para eso. create_post guarda un borrador, y solo schedule_post o publish_post lo envían. Déjalas fuera y el escenario solo podrá redactar; tú publicas desde Antwork. Una clave llega a todo lo que llega tu cuenta, así que ponle el nombre del escenario y revócala en Antwork si dejas de usarlo.',
+        },
+        {
+          question: '¿Está la app MCP Client en mi plan de Make?',
+          answer: 'Make presenta la app MCP Client como beta abierta y avisa de que su funcionamiento y su precio pueden cambiar. Comprueba tu plan en Make antes de construir sobre ella.',
         },
       ],
     },

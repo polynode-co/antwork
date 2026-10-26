@@ -1,4 +1,4 @@
-import { matchMcpClient, MCP_CLIENTS } from '@/lib/mcp-install';
+import { matchMcpClient, MCP_CLIENTS, resolveMcpClient } from '@/lib/mcp-install';
 
 describe('matchMcpClient', () => {
   it('matches an exact client name (case-insensitively)', () => {
@@ -33,6 +33,28 @@ describe('matchMcpClient', () => {
     for (const client of MCP_CLIENTS) {
       expect(matchMcpClient(client.name)?.id).toBe(client.id);
     }
+  });
+});
+
+describe('Make', () => {
+  // Make registers over OAuth only when its key field is left blank, and a
+  // loose "make" substring would mislabel other apps' registrations.
+  it('is matched from its own names', () => {
+    expect(matchMcpClient('Make')?.id).toBe('make');
+    expect(matchMcpClient('make')?.id).toBe('make');
+    expect(matchMcpClient('Make MCP')?.id).toBe('make');
+    expect(matchMcpClient('make-app-mcp-client')?.id).toBe('make');
+  });
+
+  it('is not matched from names that merely contain "make"', () => {
+    expect(matchMcpClient('Makerkit')).toBeUndefined();
+    expect(matchMcpClient('Homemaker')).toBeUndefined();
+    expect(matchMcpClient('Make Me Rich')).toBeUndefined();
+  });
+
+  it('still resolves from the make surface whatever the client name', () => {
+    expect(resolveMcpClient({ clientName: 'Antwork', surface: 'make' })?.id).toBe('make');
+    expect(resolveMcpClient({ clientName: 'Makerkit', surface: null })).toBeUndefined();
   });
 });
 
