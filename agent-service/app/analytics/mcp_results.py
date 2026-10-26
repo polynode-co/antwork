@@ -186,7 +186,9 @@ _EXPECTED_CODES = frozenset(
 # the workspaces and the retry sets the default), `publish_post` called with no
 # target, and `add_media(url=...)` given a chat or gallery page instead of a
 # file, and on 2026-10-21 `fetch_platform_posts` for a platform the workspace
-# has not connected. Do NOT add a pattern here
+# has not connected, and on 2026-10-25 the `add_media(url=...)` rate limit
+# ("Too many URL uploads in a short time"), which a Make.com scenario hit ten
+# times in two minutes. Do NOT add a pattern here
 # speculatively — a phrase nothing in prd has said is a phrase that will match
 # something we did not intend.
 _EXPECTED_MESSAGE = re.compile(
@@ -195,7 +197,8 @@ _EXPECTED_MESSAGE = re.compile(
     r"did not send|cannot be called|\bneeds an? |provide at least|"
     r"no antwork account found|no active \w+ account|no connected \w+ account found|"
     r"unknown \w+ setting|"
-    r"no longer exists|^multiple workspaces|^pass post_ids|is a web page, not a file)",
+    r"no longer exists|^multiple workspaces|^pass post_ids|is a web page, not a file|"
+    r"^too many url uploads)",
     re.IGNORECASE,
 )
 
