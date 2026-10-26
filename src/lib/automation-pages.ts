@@ -46,7 +46,14 @@ import {
   DERIVED_TITLE_LIMITS,
   type Platform,
 } from '@/lib/platforms/common/text-validations'
-import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
+import {
+  ANTWORK_MCP_NAME,
+  ANTWORK_MCP_URL,
+  CLAUDE_WALKTHROUGH,
+  MCP_CLIENTS,
+  type McpClientId,
+  type SourceKind,
+} from '@/lib/mcp-install'
 import { getPlatformConfig } from '@/components/socials/platform-data'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
@@ -4334,4 +4341,89 @@ export function getClientMark(client: string): Mark | null {
   const meta = MCP_CLIENTS.find((c) => c.id === client)
   if (!meta?.logo) return null
   return { src: meta.logo, invert: meta.invert ?? false }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sources: every place you post from                                          */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * `/automate/<source>` is the hub for each place you post FROM, and
+ * `/socials/<platform>` the hub for each place Antwork posts TO. Most sources
+ * are MCP clients and get their hub from the matrix above. The rest are not
+ * clients at all and have a page of their own under `/automate/`: Zapier (the
+ * REST API with a key), and the chat apps that reach Antwork through an agent
+ * (Telegram, WhatsApp). `automation-pages.test.ts` holds this list to the route
+ * directories, so a new standalone page cannot ship without its entry.
+ */
+
+/** The groups, in the order the index pages show them. */
+export const SOURCE_KINDS: readonly SourceKind[] = ['chat', 'coding', 'agent', 'automation', 'messaging']
+
+export const SOURCE_KIND_LABELS: Record<SourceKind, Record<AutomationLocale, { title: string; blurb: string }>> = {
+  chat: {
+    en: { title: 'AI chat apps', blurb: 'Ask in the chat you already use; Antwork connects as a connector or app.' },
+    es: { title: 'Apps de chat con IA', blurb: 'Pídelo en el chat que ya usas; Antwork se conecta como conector o app.' },
+  },
+  coding: {
+    en: { title: 'Coding agents and CLIs', blurb: 'Draft and schedule from the editor or terminal, with one command or one click.' },
+    es: { title: 'Agentes de código y CLI', blurb: 'Redacta y programa desde el editor o la terminal, con un comando o un clic.' },
+  },
+  agent: {
+    en: { title: 'Agents and bots', blurb: 'Agents that run on their own and post through Antwork when you ask them.' },
+    es: { title: 'Agentes y bots', blurb: 'Agentes que funcionan solos y publican a través de Antwork cuando se lo pides.' },
+  },
+  automation: {
+    en: { title: 'Automation tools', blurb: 'Workflows that turn a trigger into a draft. Publishing stays a separate step.' },
+    es: { title: 'Herramientas de automatización', blurb: 'Flujos que convierten un disparador en un borrador. Publicar sigue siendo otro paso.' },
+  },
+  messaging: {
+    en: { title: 'Messaging apps', blurb: 'Message your own agent from your phone, and it drafts and posts through Antwork.' },
+    es: { title: 'Apps de mensajería', blurb: 'Escribe a tu propio agente desde el móvil, y redacta y publica a través de Antwork.' },
+  },
+}
+
+/** A source with a page of its own under `/automate/`, outside the MCP matrix. */
+export interface StandaloneSource {
+  /** The URL segment, and the route directory name under `automate/`. */
+  slug: string
+  name: string
+  logo: string
+  kind: SourceKind
+}
+
+export const AUTOMATE_STANDALONE_SOURCES: readonly StandaloneSource[] = [
+  // Zapier's own app icon (zapier.com/favicon.ico, 192px frame), 2026-10-26.
+  { slug: 'zapier', name: 'Zapier', logo: '/zapier-logo.png', kind: 'automation' },
+  { slug: 'telegram', name: 'Telegram', logo: '/telegram-logo.svg', kind: 'messaging' },
+  { slug: 'whatsapp', name: 'WhatsApp', logo: '/whatsapp-logo.svg', kind: 'messaging' },
+]
+
+export interface AutomateSource {
+  /** The MCP client id, or the standalone slug. */
+  id: string
+  name: string
+  kind: SourceKind
+  href: string
+  mark: Mark | null
+}
+
+/** Every `/automate` hub, MCP clients first (in MCP_CLIENTS order), then the standalone pages. */
+export function automateSources(): AutomateSource[] {
+  const clients = automationClients().map((id): AutomateSource => {
+    const meta = MCP_CLIENTS.find((c) => c.id === id)!
+    return { id, name: meta.name, kind: meta.sourceKind, href: `/automate/${automationSlug(id)}`, mark: getClientMark(id) }
+  })
+  const standalone = AUTOMATE_STANDALONE_SOURCES.map(
+    (s): AutomateSource => ({ id: s.slug, name: s.name, kind: s.kind, href: `/automate/${s.slug}`, mark: { src: s.logo, invert: false } })
+  )
+  return [...clients, ...standalone]
+}
+
+/** `automateSources()` grouped by kind, in `SOURCE_KINDS` order, empty groups dropped. */
+export function automateSourcesByKind(): { kind: SourceKind; sources: AutomateSource[] }[] {
+  const all = automateSources()
+  return SOURCE_KINDS.map((kind) => ({ kind, sources: all.filter((s) => s.kind === kind) })).filter(
+    (g) => g.sources.length > 0
+  )
 }

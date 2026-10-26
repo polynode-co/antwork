@@ -135,6 +135,9 @@ export function LandingFooter({
         // `/docs/mcp` is here as well because it is the one page people arrive
         // looking for by name.
         { label: t('links.docs'), href: '/docs' },
+        // Every source, destination and developer surface on one page: the URL
+        // directory reviewers and the Zapier and n8n listings link to.
+        { label: t('links.integrations'), href: '/integrations' },
         // The REST API pitched at developers (2026-10-13): kept, not removed,
         // as the surface for scripts, CI and agents without OAuth.
         { label: t('links.developersApi'), href: '/developers' },

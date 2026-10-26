@@ -315,6 +315,7 @@ export default async function ZapierDocsPage({ params }: { params: Promise<{ loc
         crossLinks={[
           { href: '/docs/api', label: t('crossLinks.api') },
           { href: '/docs/platforms', label: t('crossLinks.platforms') },
+          { href: '/automate/zapier', label: t('crossLinks.automate') },
         ]}
       />
     </>
