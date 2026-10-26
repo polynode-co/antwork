@@ -34,24 +34,47 @@ const accountRef = (fallback: string, { html }: { html: boolean }) =>
     ? `{% if event.properties.account_name %}<strong style='color:#1A1A1A;font-weight:600;'>{{ event.properties.account_name }}</strong>{% else %}${fallback}{% endif %}`
     : `{% if event.properties.account_name %}{{ event.properties.account_name }}{% else %}${fallback}{% endif %}`
 
+/**
+ * `instagram_checkpoint` (a boolean, so the test needs no quotes: inside the
+ * button's href they are HTML-escaped and Liquid would not parse them): Instagram is holding the account until its
+ * owner clears a notice on instagram.com. The token is fine, so the expiry
+ * copy ("has expired, reconnect") was wrong for it and reconnecting does not
+ * help. Each field branches on it.
+ */
+const CHECKPOINT = 'event.properties.instagram_checkpoint'
+const branch = (checkpoint: string, otherwise: string) =>
+  `{% if ${CHECKPOINT} %}${checkpoint}{% else %}${otherwise}{% endif %}`
+
 /** Only the reader can renew it: the platform requires their sign-in. */
 const COPY = {
   en: {
-    heading: `Your ${LIQUID_PLATFORM_NAME} connection ${EXPIRY_CLAUSE.en}`,
+    heading: branch(
+      'Instagram wants you to check your account',
+      `Your ${LIQUID_PLATFORM_NAME} connection ${EXPIRY_CLAUSE.en}`
+    ),
     lead: (ref: string) =>
-      `Scheduled posts to ${ref} will fail until you reconnect. Only you can do it, and it takes ten seconds.`,
+      branch(
+        `Instagram is holding ${ref} until you log in at instagram.com and follow the notice there. Your Antwork connection is fine, so there is nothing to reconnect: once you clear it, scheduled posts go out again.`,
+        `Scheduled posts to ${ref} will fail until you reconnect. Only you can do it, and it takes ten seconds.`
+      ),
     fallback: 'this account',
-    cta: `Reconnect ${LIQUID_PLATFORM_NAME}`,
+    cta: branch('Open Instagram', `Reconnect ${LIQUID_PLATFORM_NAME}`),
     reply: 'Getting this more often than seems right? Reply, that is a bug I want to know about.',
     preheader: 'Ten seconds, and your scheduled posts keep going out.',
     reason: 'You get this because a connected account needs attention.',
   },
   es: {
-    heading: `Tu conexión con ${LIQUID_PLATFORM_NAME} ${EXPIRY_CLAUSE.es}`,
+    heading: branch(
+      'Instagram quiere que revises tu cuenta',
+      `Tu conexión con ${LIQUID_PLATFORM_NAME} ${EXPIRY_CLAUSE.es}`
+    ),
     lead: (ref: string) =>
-      `Los posts programados en ${ref} fallarán hasta que vuelvas a conectarla. Solo tú puedes hacerlo, y son diez segundos.`,
+      branch(
+        `Instagram tiene retenida ${ref} hasta que inicies sesión en instagram.com y sigas el aviso que verás allí. Tu conexión con Antwork funciona, así que no hay nada que reconectar: en cuanto lo resuelvas, los posts programados vuelven a publicarse.`,
+        `Los posts programados en ${ref} fallarán hasta que vuelvas a conectarla. Solo tú puedes hacerlo, y son diez segundos.`
+      ),
     fallback: 'esta cuenta',
-    cta: `Volver a conectar ${LIQUID_PLATFORM_NAME}`,
+    cta: branch('Abrir Instagram', `Volver a conectar ${LIQUID_PLATFORM_NAME}`),
     reply: '¿Te llega esto más a menudo de lo que parece normal? Responde, es un bug que quiero conocer.',
     preheader: 'Diez segundos y tus posts programados siguen publicándose.',
     reason: 'Recibes esto porque una cuenta conectada necesita tu atención.',
@@ -60,7 +83,7 @@ const COPY = {
 
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
-  const url = reconnectUrl(locale)
+  const url = branch('https://www.instagram.com/', reconnectUrl(locale))
   return {
     subject: c.heading,
     preheader: c.preheader,
