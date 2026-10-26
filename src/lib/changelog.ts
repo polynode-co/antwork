@@ -31,23 +31,27 @@ function directory(locale: string): string {
   return path.join(process.cwd(), 'content', 'changelog', locale)
 }
 
-const MEDIA_PATH = /^\/changelog\/[a-z0-9/._-]+\.(png|jpg|gif|mp4)$/
+const IMAGE_PATH = /^\/changelog\/[a-z0-9/._-]+\.(png|jpg|gif)$/
+// Videos never live in the repo (`*.mp4` is git-ignored); like the landing
+// video they sit in the prd Storage bucket's public `landing/` prefix.
+const VIDEO_URL =
+  /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/antwork-app-prd-01\.firebasestorage\.app\/o\/landing%2F[a-z0-9._-]+\.mp4\?alt=media$/
 
-/** The file itself must exist in `public/`, so a typo fails the gate, not the inbox. */
+/** The image must exist in `public/`, so a typo fails the gate, not the inbox. */
 function parseMedia(raw: unknown, where: string): ChangelogMedia {
   const media = (raw ?? {}) as { image?: unknown; video?: unknown; alt?: unknown }
-  const asset = (value: unknown, kind: 'image' | 'video'): string => {
-    const ok = typeof value === 'string' && MEDIA_PATH.test(value) && value.endsWith('.mp4') === (kind === 'video')
-    if (!ok) throw new Error(`${where}.${kind} must be a /changelog/... ${kind === 'video' ? '.mp4' : '.png, .jpg or .gif'} path`)
-    if (!fs.existsSync(path.join(process.cwd(), 'public', value as string))) {
-      throw new Error(`${where}.${kind}: public${value} does not exist`)
-    }
-    return value as string
+  const image = media.image
+  if (typeof image !== 'string' || !IMAGE_PATH.test(image)) {
+    throw new Error(`${where}.image must be a /changelog/... .png, .jpg or .gif path`)
+  }
+  if (!fs.existsSync(path.join(process.cwd(), 'public', image))) throw new Error(`${where}.image: public${image} does not exist`)
+  if (media.video !== undefined && (typeof media.video !== 'string' || !VIDEO_URL.test(media.video))) {
+    throw new Error(`${where}.video must be a Firebase Storage URL under landing/ ending .mp4?alt=media`)
   }
   if (typeof media.alt !== 'string' || !media.alt.trim()) throw new Error(`${where}.alt is required`)
   return {
-    image: asset(media.image, 'image'),
-    ...(media.video !== undefined ? { video: asset(media.video, 'video') } : {}),
+    image,
+    ...(typeof media.video === 'string' ? { video: media.video } : {}),
     alt: media.alt.trim(),
   }
 }
