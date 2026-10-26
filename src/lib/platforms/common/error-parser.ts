@@ -187,6 +187,18 @@ export function isInstagramAspectRatio(message: string): boolean {
   return message.includes('36003') || message.toLowerCase().includes('aspect ratio is not supported')
 }
 
+/**
+ * X refusing a post because Antwork's X API spend cap for the month is
+ * reached: 403, "Your monthly spend cap has been reached", type
+ * `.../2/problems/spend-cap-reached`. X bills per post created, so the cap is
+ * Antwork's, set in the X Developer Console; the user's token is fine, and it
+ * must not read as an expired token that the user has to reconnect.
+ */
+export function isXSpendCap(message: string): boolean {
+  const lower = message.toLowerCase()
+  return lower.includes('spend-cap-reached') || lower.includes('spend cap has been reached')
+}
+
 export function isTikTokUnauditedClient(message: string): boolean {
   return message.toLowerCase().includes('unaudited_client_can_only_post_to_private_accounts');
 }
@@ -240,6 +252,10 @@ export function parsePlatformError(
   // would be read as a bad media file on a post that may have none.
   else if (platform === 'threads' && isThreadsContainerNotReady(errorMessage)) {
     actionableAdvice = "Threads wasn't ready to publish this post yet. This is temporary, and the post will be retried automatically.";
+  }
+  // Before the 403 auth branch, for the reason on `isXSpendCap`.
+  else if ((platform === 'x' || platform === 'twitter') && isXSpendCap(errorMessage)) {
+    actionableAdvice = "Antwork has reached its X posting limit for this month. This is on our side: your X connection is fine, so reconnecting will not help. We're on it; publish this post again later.";
   }
   // Before the 403 auth branch, for the reason on `isInstagramActionBlocked`.
   else if (platform === 'instagram' && isInstagramActionBlocked(errorMessage)) {

@@ -37,6 +37,6 @@ describe("Instagram's action block", () => {
   })
 
   it("is kept out of the publish route's auth error, so it is not token_invalid", () => {
-    expect(PUBLISH).toMatch(/!isTikTokUnaudited && !isInstagramBlocked && quotaKind === null/)
+    expect(PUBLISH).toMatch(/!isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null/)
   })
 })
