@@ -28,6 +28,7 @@ import {
   googleQuotaKind,
   isTikTokUnauditedClient,
   isInstagramActionBlocked,
+  isXSpendCap,
 } from '@/lib/platforms';
 import { isTextRequired } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
@@ -720,9 +721,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // that is not about the token. Permanent for this post (no retry, which
       // would extend the block), never a reconnect.
       const isInstagramBlocked = platform === 'instagram' && isInstagramActionBlocked(publishError.message);
+      // Our X app's monthly spend cap (`isXSpendCap`): a 403 about our
+      // billing, not the token. Permanent until the cap is raised.
+      const isXCapped = platform === 'x' && isXSpendCap(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
-        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && quotaKind === null;
+        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null;
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
       // Our own pre-flight refusal (e.g. video too long). Deterministic: it
