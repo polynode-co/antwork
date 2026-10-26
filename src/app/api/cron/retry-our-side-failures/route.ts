@@ -13,6 +13,9 @@ export const dynamic = 'force-dynamic';
 /** Posts requeued per run. An outage fails every X post; this keeps one run inside its deadline. */
 const BATCH = 50;
 
+/** Slots followed per post before it waits for the next run. Each hop is at least 30 minutes later. */
+const MAX_SLOT_HOPS = 12;
+
 /**
  * Retry posts that failed on our side. Called by Cloud Scheduler hourly.
  *
@@ -38,15 +41,25 @@ const BATCH = 50;
  * keeps the account's posts 30 minutes apart; posts are taken oldest first and
  * each commit is visible to the next guard check, so an account's backlog goes
  * out spaced. Any other refusal (daily cap, plan limit, duplicate) propagates.
+ *
+ * The named slot is only free of the posts the guard read, which stop 30
+ * minutes after the time asked for, so it can land on a post booked further
+ * out. Each refusal reads the
+ * window around the new time, so following it a few hops finds a real gap.
  */
 async function requeueSpaced(doc: QueryDocumentSnapshot, workspaceId: string) {
-  try {
-    await requeueFailedPost(doc, workspaceId, 'internal_retry');
-  } catch (error) {
-    // error-reporting: log-only — rethrown unless it is the burst guard, and
-    // the caller logs what it skips.
-    if (!isPostingGuardRefusal(error) || error.code !== 'posting_too_close' || !error.nextAvailableAt) throw error;
-    await requeueFailedPost(doc, workspaceId, 'internal_retry', error.nextAvailableAt);
+  let at: Date | undefined;
+  for (let hop = 0; ; hop++) {
+    try {
+      await requeueFailedPost(doc, workspaceId, 'internal_retry', at);
+      return;
+    } catch (error) {
+      // error-reporting: log-only — rethrown unless it is the burst guard, and
+      // the caller logs what it skips.
+      if (!isPostingGuardRefusal(error) || error.code !== 'posting_too_close' || !error.nextAvailableAt) throw error;
+      if (hop >= MAX_SLOT_HOPS) throw error;
+      at = error.nextAvailableAt;
+    }
   }
 }
 
