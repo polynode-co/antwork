@@ -49,6 +49,6 @@ describe('authentication', () => {
     const parsed = JSON.parse(err.message);
     expect(parsed.code).toBe('insufficient_scope');
     expect(parsed.status).toBe(403);
-    expect(parsed.message).toMatch(/Settings > API keys/);
+    expect(parsed.message).toMatch(/Settings > Developer > Manage API keys/);
   });
 });

@@ -29,7 +29,7 @@ module.exports = {
       required: true,
       type: 'password',
       helpText:
-        'Create a key in Antwork: open your workspace, then **Settings > API keys** ([docs](https://antwork.io/docs/api/keys)). ' +
+        'Create a key in Antwork: open your workspace, then **Settings > Developer > Manage API keys** ([docs](https://antwork.io/docs/api/keys)). ' +
         'Give it `write` to create drafts, `publish` to schedule or publish, and `media` to attach media URLs. It starts with `ak_`.',
     },
   ],

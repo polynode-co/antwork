@@ -7,7 +7,7 @@
  */
 
 const SCOPE_HINT =
-  'Create a key with that scope in Antwork (workspace Settings > API keys) and reconnect Antwork in Zapier.';
+  'Create a key with that scope in Antwork (Settings > Developer > Manage API keys) and reconnect Antwork in Zapier.';
 
 const HINTS = {
   insufficient_scope: SCOPE_HINT,
@@ -60,7 +60,7 @@ function handleErrors(response, z) {
   }
   if (response.status === 401) {
     throw new z.errors.ExpiredAuthError(
-      `Antwork rejected the API key: ${text} Create a new key in Antwork (workspace Settings > API keys) and reconnect.`,
+      `Antwork rejected the API key: ${text} Create a new key in Antwork (Settings > Developer > Manage API keys) and reconnect.`,
     );
   }
   throw new z.errors.Error(text, code, response.status);

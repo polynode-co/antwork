@@ -62,7 +62,7 @@ zapier push                  # uploads version 1.0.0, private to your account
 
 Test one Zap:
 
-1. In Antwork, open a workspace, then **Settings > API keys**, create a key with `read`, `write`,
+1. In Antwork, open a workspace, then **Settings > Developer > Manage API keys**, create a key with `read`, `write`,
    `publish` and `media` (test workspace first).
 2. In Zapier, **Create Zap**: trigger *Schedule by Zapier* (or any app), action
    **Antwork > Create Draft Post**, connect with the key, pick workspace and account, type text,
