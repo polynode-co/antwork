@@ -18,8 +18,9 @@ import {
   automationSlug,
   clientFromSlug,
   hasAutomationLeafPage,
+  SOURCE_KINDS,
 } from '@/lib/automation-pages'
-import { AI_APP_KINDS, POPULAR_GUIDES, siteNav } from '@/lib/site-nav'
+import { AI_APP_KINDS, POPULAR_GUIDES, SOURCE_GROUPS, siteNav } from '@/lib/site-nav'
 
 /**
  * Guards that the `/automate` cluster is reachable by a crawler.
@@ -44,6 +45,8 @@ const LEAF_ROUTE = join(root, 'src/app/[locale]/(public)/automate/[client]/[plat
 // The footer's links live in its client view; the server half derives the lists.
 const FOOTER = join(root, 'src/components/landing/ai-native/landing-footer-view.tsx')
 const FOOTER_SERVER = join(root, 'src/components/landing/ai-native/landing-footer.tsx')
+const HEADER_SERVER = join(root, 'src/components/landing/ai-native/landing-header.tsx')
+const HEADER_MENUS = join(root, 'src/components/landing/ai-native/header-menus.tsx')
 const NEXT_CONFIG = join(root, 'next.config.mjs')
 const SOCIALS_TEMPLATE = join(root, 'src/components/socials/social-page-template.tsx')
 const AGENT_CARD = join(root, 'src/components/socials/agent-links-card.tsx')
@@ -138,16 +141,45 @@ describe('/automate link graph', () => {
 
     // A client module importing the server half would pull the whole
     // /automate copy into the browser bundle, and nothing else would notice.
-    it('no client module imports the server footer', () => {
-      const walk = (dir: string): string[] =>
-        readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-          e.isDirectory() ? walk(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []
-        )
-      const offenders = walk(join(root, 'src')).filter((f) => {
-        const src = read(f)
-        return /^['"]use client['"]/.test(src.trimStart()) && /from '@\/components\/landing\/ai-native\/landing-footer'/.test(src)
+    // The header is split the same way, for the same reason.
+    describe.each(['landing-footer', 'landing-header'])('no client module imports the server %s', (mod) => {
+      it('holds', () => {
+        const walk = (dir: string): string[] =>
+          readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+            e.isDirectory() ? walk(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []
+          )
+        const importer = new RegExp(`from '@/components/landing/ai-native/${mod}'|from '\\./${mod}'`)
+        const offenders = walk(join(root, 'src')).filter((f) => {
+          const src = read(f)
+          return /^['"]use client['"]/.test(src.trimStart()) && importer.test(src)
+        })
+        expect(offenders).toEqual([])
       })
-      expect(offenders).toEqual([])
+    })
+
+    // The header's AI agents menu splits the same hubs into four columns.
+    // Every kind lands in exactly one, so a new kind cannot fall out of the
+    // menu unnoticed, and the columns together are every source hub.
+    it('the header menu groups every source hub, each kind once', () => {
+      const grouped = SOURCE_GROUPS.flatMap((g) => [...g.kinds]).sort()
+      expect(grouped).toEqual([...SOURCE_KINDS].sort())
+      const nav = siteNav()
+      expect(nav.sourceGroups.flatMap((g) => g.links.map((l) => l.href)).sort()).toEqual(
+        [...nav.aiApps, ...nav.agents].map((l) => l.href).sort()
+      )
+      for (const link of [...nav.sourceGroups.flatMap((g) => g.links), ...nav.networks]) {
+        expect(link.logo).toBeTruthy()
+        expect(existsSync(join(root, 'public', link.logo!))).toBe(true)
+      }
+    })
+
+    it('the header renders the derived lists, not a hand-kept copy', () => {
+      expect(read(HEADER_SERVER)).toContain('siteNav()')
+      const menus = read(HEADER_MENUS)
+      expect(menus).toContain('nav.sourceGroups')
+      expect(menus).toContain('nav.networks')
+      expect(menus).not.toMatch(/href: '\/automate\/[a-z0-9-]+'/)
+      expect(menus).not.toMatch(/href: '\/socials\/[a-z0-9-]+'/)
     })
 
     // Found by crawling the built site: the index had no contextual inbound

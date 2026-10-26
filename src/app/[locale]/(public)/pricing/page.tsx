@@ -7,7 +7,6 @@ import { PriceList, PricingCalculator, usePricingCalculatorLabels } from '@/comp
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { POST_PLATFORMS } from '@/components/landing/ai-native/posts-to-grid';
 import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install';
-import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { Faq as HouseFaq } from '@/components/marketing/page-sections';
 
 const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
@@ -65,7 +64,7 @@ export default function PricingPage() {
 
   return (
     <div className="bg-paper text-ink min-h-screen">
-      <LandingHeader />
+      {/* The header comes from layout.tsx: it is a server component and this page is not. */}
 
       <main>
         {/* Header. The headline IS the price — there is no second sentence that
