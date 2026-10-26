@@ -5399,16 +5399,7 @@
       "label": "Mostrar cambios de tipo"
     },
     "releasesSince": "{count} versiones desde el {date}",
-    "band": {
-      "eyebrow": "Novedades de {month}",
-      "title": "{count, plural, one {Lo que merece tu tiempo} other {# cosas que merecen tu tiempo}}",
-      "note": "Cada una, en acción. La lista completa está debajo."
-    },
     "latest": "Lo último",
-    "showMore": "{count, plural, one {Ver 1 cambio más} other {Ver # cambios más}}",
-    "showFewer": "Ver menos cambios",
-    "earlier": "Versiones anteriores",
-    "changes": "{count, plural, one {1 cambio} other {# cambios}}",
     "railLabel": "Versiones por mes"
   },
   "about": {
