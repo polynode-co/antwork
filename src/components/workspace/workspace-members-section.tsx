@@ -34,7 +34,7 @@ interface PendingInvite {
   email: string
 }
 
-const INVITE_ERRORS = ['invalid_email', 'already_member', 'seats_full', 'rate_limited', 'email_failed'] as const
+const INVITE_ERRORS = ['invalid_email', 'already_member', 'seats_full', 'rate_limited', 'email_failed', 'teammates_require_upgrade'] as const
 
 /**
  * Who is in the workspace, and inviting more. Members are free and the owner

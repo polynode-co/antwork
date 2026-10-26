@@ -16,6 +16,7 @@ const STATUS: Record<string, number> = {
   already_member: 409,
   seats_full: 409,
   rate_limited: 429,
+  teammates_require_upgrade: 402,
 };
 
 /**
@@ -24,7 +25,7 @@ const STATUS: Record<string, number> = {
  * Invite someone by email. Any member may; members are free and the owner pays.
  * Body: { email, locale? }. 201: { invite: { id, email } }.
  * Refusals answer with a `code`: invalid_email, already_member, seats_full,
- * rate_limited, or email_failed when the invite was made but Resend refused it
+ * rate_limited, teammates_require_upgrade (Free has no teammates), or email_failed when the invite was made but Resend refused it
  * (the invite is revoked again, so nobody holds a seat for a mail that never came).
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {

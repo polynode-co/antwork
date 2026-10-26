@@ -2,12 +2,16 @@
   "free": {
     "accounts": 2,
     "postsPerMonth": 10,
-    "analytics": false
+    "analytics": false,
+    "workspaces": 1,
+    "teammates": false
   },
   "builder": {
     "accounts": 5,
     "postsPerMonth": null,
     "analytics": true,
+    "workspaces": null,
+    "teammates": true,
     "monthlyUsd": 19,
     "yearlyUsd": 180
   },
@@ -15,6 +19,8 @@
     "accounts": 10,
     "postsPerMonth": null,
     "analytics": true,
+    "workspaces": null,
+    "teammates": true,
     "monthlyUsd": 29,
     "yearlyUsd": 276,
     "extraAccountMonthlyUsd": 3,

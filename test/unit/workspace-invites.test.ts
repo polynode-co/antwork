@@ -95,6 +95,11 @@ jest.mock('@/lib/firebase-admin', () => ({
   }),
 }))
 
+let ownerTeammates = true
+jest.mock('@/lib/billing/team-limits', () => ({
+  ownerTeamLimits: async () => ({ workspaceLimit: ownerTeammates ? null : 1, teammates: ownerTeammates }),
+}))
+
 const EMAILS: Record<string, string> = { owner: 'owner@acme.com', member: 'member@acme.com', guest: 'guest@acme.com' }
 
 import {
@@ -107,6 +112,7 @@ import {
 } from '@/lib/workspaces/invites'
 
 beforeEach(() => {
+  ownerTeammates = true
   for (const k of Object.keys(store)) delete store[k]
   store.workspaces = { ws: { name: 'Acme', ownerId: 'owner', members: ['owner'], isActive: true } }
   store.workspace_invites = {}
@@ -234,5 +240,36 @@ describe('listMembers', () => {
     expect(result?.members.map((m) => [m.uid, m.isOwner])).toEqual([['owner', true], ['member', false]])
     expect(result?.invites.map((i) => i.email)).toEqual(['guest@acme.com'])
     expect(await listMembers('ws', 'stranger')).toBeNull()
+  })
+})
+
+describe('teammates on Free', () => {
+  it('refuses to invite when the owner is on Free', async () => {
+    ownerTeammates = false
+    expect(await invite()).toEqual({ ok: false, code: 'teammates_require_upgrade' })
+    expect(store.workspace_invites).toEqual({})
+  })
+
+  it('refuses an invite sent before the owner dropped to Free', async () => {
+    const created = await invite()
+    if (!created.ok) throw new Error(created.code)
+    ownerTeammates = false
+    expect(await acceptInvite({ token: created.token, uid: 'guest', email: 'guest@acme.com' })).toEqual({
+      ok: false,
+      code: 'teammates_require_upgrade',
+    })
+    expect(store.workspaces.ws.members).toEqual(['owner'])
+  })
+
+  it('still lets someone already in reopen their link', async () => {
+    const created = await invite()
+    if (!created.ok) throw new Error(created.code)
+    await acceptInvite({ token: created.token, uid: 'guest', email: 'guest@acme.com' })
+    ownerTeammates = false
+    expect(await acceptInvite({ token: created.token, uid: 'guest', email: 'guest@acme.com' })).toEqual({
+      ok: true,
+      workspaceId: 'ws',
+      alreadyMember: true,
+    })
   })
 })

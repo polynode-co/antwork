@@ -46,6 +46,10 @@ export interface PlanEntitlements {
   postsPerMonth: number | null;
   /** The analytics page and the MCP analytics tools. */
   analytics: boolean;
+  /** Workspaces the user may own. `null` = unlimited. */
+  workspaceLimit: number | null;
+  /** Whether the user's workspaces may have teammates (invites). */
+  teammates: boolean;
   /** When the no-card trial ends (ms), or `null` outside it. */
   trialEndsAt: number | null;
 }
@@ -137,7 +141,13 @@ export function paidPlanOf(user: Record<string, unknown> | undefined): PaidPlan 
 
 function planLimits(plan: 'free' | PaidPlan) {
   const p = PLANS[plan];
-  return { accountLimit: p.accounts, postsPerMonth: p.postsPerMonth, analytics: p.analytics };
+  return {
+    accountLimit: p.accounts,
+    postsPerMonth: p.postsPerMonth,
+    analytics: p.analytics,
+    workspaceLimit: p.workspaces,
+    teammates: p.teammates,
+  };
 }
 
 /**
@@ -155,7 +165,15 @@ export function resolvePlanEntitlements(
   createdAtMs?: number | null
 ): PlanEntitlements {
   if (user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null) {
-    return { tier: 'comped', accountLimit: null, postsPerMonth: null, analytics: true, trialEndsAt: null };
+    return {
+      tier: 'comped',
+      accountLimit: null,
+      postsPerMonth: null,
+      analytics: true,
+      workspaceLimit: null,
+      teammates: true,
+      trialEndsAt: null,
+    };
   }
   const paid = paidPlanOf(user);
   if (paid) return { tier: paid, ...planLimits(paid), trialEndsAt: null };

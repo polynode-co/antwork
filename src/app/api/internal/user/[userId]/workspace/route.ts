@@ -4,6 +4,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { createWorkspaceForUser } from '@/lib/workspace-provisioning';
 import { isSignupHeldError } from '@/lib/signup-gate';
 import { workspaceNameTooLong } from '@/lib/workspace-name-limit';
+import { isWorkspaceLimitError, upgradeUrl } from '@/lib/billing/team-limits';
 
 /**
  * POST /api/internal/user/[userId]/workspace
@@ -61,6 +62,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
     // expected outcome, so it gets a 200 with no workspace; the agent logs it
     // as provisioned-nothing. A named create (the `create_workspace` tool) is
     // a real refusal.
+    // error-reporting: log-only — the plan's workspace limit, an expected refusal
+    if (isWorkspaceLimitError(error)) {
+      return NextResponse.json(
+        {
+          error: 'workspace_limit',
+          message: `Your plan includes ${error.limit} workspace${error.limit === 1 ? '' : 's'}. Pro and Business have unlimited workspaces; upgrading starts at ${upgradeUrl()}`,
+          upgradeUrl: upgradeUrl(),
+        },
+        { status: 402 }
+      );
+    }
     if (isSignupHeldError(error)) {
       return provision
         ? NextResponse.json({ held: true, workspaceId: null, adopted: false })

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'crypto';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
+import { ownerTeamLimits } from '@/lib/billing/team-limits';
 
 /**
  * Inviting people into a workspace.
@@ -73,7 +74,7 @@ async function readWorkspace(workspaceId: string) {
 
 export type CreateInviteResult =
   | { ok: true; inviteId: string; token: string; email: string; workspaceName: string; rotated: boolean }
-  | { ok: false; code: 'not_found' | 'invalid_email' | 'already_member' | 'seats_full' | 'rate_limited' };
+  | { ok: false; code: 'not_found' | 'invalid_email' | 'already_member' | 'seats_full' | 'rate_limited' | 'teammates_require_upgrade' };
 
 /**
  * Invite `email` into the workspace. Any member may invite. Asking again for an
@@ -91,6 +92,8 @@ export async function createInvite(input: {
 
   const workspace = await readWorkspace(input.workspaceId);
   if (!workspace || !workspace.members.includes(input.inviterId)) return { ok: false, code: 'not_found' };
+  // Teammates are a paid-plan feature: Free under the plans model has none.
+  if (!(await ownerTeamLimits(workspace.ownerId)).teammates) return { ok: false, code: 'teammates_require_upgrade' };
 
   // Already in: compare against the members' emails, which live in Auth.
   const memberUsers = workspace.members.length
@@ -138,7 +141,7 @@ export async function createInvite(input: {
 
 export type AcceptInviteResult =
   | { ok: true; workspaceId: string; alreadyMember: boolean }
-  | { ok: false; code: 'invalid' | 'expired' | 'wrong_email'; email?: string };
+  | { ok: false; code: 'invalid' | 'expired' | 'wrong_email' | 'teammates_require_upgrade'; email?: string };
 
 /**
  * Accept an invite as the signed-in user. The token is single-use, and the
@@ -157,6 +160,16 @@ export async function acceptInvite(input: {
   const found = await db.collection(INVITES).where('tokenHash', '==', hashInviteToken(input.token)).limit(1).get();
   if (found.empty) return { ok: false, code: 'invalid' };
   const inviteRef = found.docs[0].ref;
+
+  // An invite sent before the owner dropped to Free cannot add a teammate now.
+  // Someone already in (reopening their link) is not refused.
+  const pending = found.docs[0].data() as InviteRecord;
+  if (pending.status === 'pending') {
+    const ws = await readWorkspace(pending.workspaceId);
+    if (ws && !ws.members.includes(input.uid) && !(await ownerTeamLimits(ws.ownerId)).teammates) {
+      return { ok: false, code: 'teammates_require_upgrade' };
+    }
+  }
 
   const result = await db.runTransaction(async (tx): Promise<AcceptInviteResult> => {
     const inviteSnap = await tx.get(inviteRef);

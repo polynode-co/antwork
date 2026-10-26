@@ -126,6 +126,14 @@ export function CreateWorkspaceModal({
       // error-reporting: log-only — the throw below carries the failure; this
       // only decides whether we can name a reason in it.
       const data = await response.json().catch(() => ({}))
+      // The plan's workspace limit (Free: one): say so and point at the plans.
+      if (response.status === 402 && data.code === 'WORKSPACE_LIMIT') {
+        toast.error(t('limitReached'), {
+          action: { label: t('seePlans'), onClick: () => window.location.assign('/pricing') },
+        })
+        setSubmitting(false)
+        return
+      }
       if (!response.ok || !data.workspaceId) {
         throw new Error(data.error || 'Failed to create workspace')
       }
