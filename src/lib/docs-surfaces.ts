@@ -20,7 +20,7 @@ import { DOCS_ICON } from '@/components/docs/docs-icons'
  * no longer exists fails, and every `key: …, icon:` entry must have a name,
  * lede and meta in both locales under `docsIndex.surfaces`.
  */
-export type DocsSectionKey = 'start' | 'connect' | 'rest' | 'tools' | 'reference'
+export type DocsSectionKey = 'start' | 'connect' | 'rest' | 'tools' | 'reference' | 'help'
 
 /** `DEL` / `PAT` rather than `DELETE` / `PATCH`: the sidebar badge is four characters wide at most. */
 export type DocsMethod = 'GET' | 'POST' | 'DEL' | 'PAT' | 'PUT'
@@ -98,6 +98,18 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/platforms', key: 'platforms', icon: DOCS_ICON.platforms },
       { href: '/docs/instagram-professional', key: 'instagramProfessional', icon: DOCS_ICON.instagramProfessional },
       { href: '/docs/limits', key: 'limits', icon: DOCS_ICON.limits },
+    ],
+  },
+  {
+    // Social accounts and posts. Connecting an AI client has its own page
+    // under `connect`.
+    key: 'help',
+    pages: [
+      { href: '/docs/troubleshooting', key: 'troubleshooting', icon: DOCS_ICON.troubleshooting },
+      { href: '/docs/troubleshooting/connect-account', key: 'tsConnect', icon: DOCS_ICON.tsConnect },
+      { href: '/docs/troubleshooting/instagram-disconnected', key: 'tsInstagram', icon: DOCS_ICON.tsInstagram },
+      { href: '/docs/troubleshooting/post-failed', key: 'tsPostFailed', icon: DOCS_ICON.tsPostFailed },
+      { href: '/docs/troubleshooting/media', key: 'tsMedia', icon: DOCS_ICON.tsMedia },
     ],
   },
 ]

@@ -1,6 +1,6 @@
 import { emailButton, emailHeading, emailText, escapeHtml } from '../../email-layout'
 import type { Locale } from './blocks'
-import { LIQUID_PLATFORM_NAME, bilingualEmail, homeLink, type LocalizedEmail } from './shell'
+import { LIQUID_PLATFORM_NAME, bilingualEmail, homeLink, withUtm, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'first-publish-failed'
@@ -46,6 +46,8 @@ interface FailedCopy {
   preheader: string
   lines: ReasonCopy
   cta: string
+  help: string
+  helpLink: string
   reply: string
   reason: string
 }
@@ -67,6 +69,8 @@ const COPY: Record<Locale, FailedCopy> = {
       other: 'Open it in Antwork to see what happened and try again.',
     },
     cta: 'Open your posts',
+    help: 'Why posts fail, per platform, and what fixes them:',
+    helpLink: 'Why posts fail',
     reply: 'Not sure what went wrong? Reply and tell me, I read every one.',
     reason: 'You get this because a post of yours in Antwork failed to publish.',
   },
@@ -86,6 +90,8 @@ const COPY: Record<Locale, FailedCopy> = {
       other: 'Ábrelo en Antwork para ver qué ha pasado y volver a intentarlo.',
     },
     cta: 'Abrir tus posts',
+    help: 'Los motivos más habituales, por plataforma, y cómo arreglarlos:',
+    helpLink: 'Por qué fallan los posts',
     reply: '¿No sabes qué ha fallado? Responde y cuéntamelo, leo todos.',
     reason: 'Recibes esto porque un post tuyo en Antwork no se pudo publicar.',
   },
@@ -108,6 +114,11 @@ function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   const connectionsUrl = homeLink(locale, 'connections', { campaign: CAMPAIGN, content: 'reconnect' })
   const postsUrl = homeLink(locale, 'posts', { campaign: CAMPAIGN, content: 'open-posts' })
+  // `/docs/troubleshooting/post-failed`: the reasons a post fails.
+  const helpUrl = withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/docs/troubleshooting/post-failed`, {
+    campaign: CAMPAIGN,
+    content: 'help',
+  })
   const htmlLink = (label: string) =>
     `<a href="${escapeHtml(connectionsUrl)}" style="color:#C2410C;font-weight:600;text-decoration:none;">${label}</a>`
   const textLink = (label: string) => `${label} (${connectionsUrl})`
@@ -129,9 +140,22 @@ function render(locale: Locale): LocalizedEmail {
       emailHeading(c.subject),
       emailText(reasonBranch(lines(htmlLink))),
       emailButton(postsUrl, c.cta),
+      emailText(
+        `${c.help} <a href="${escapeHtml(helpUrl)}" style="color:#C2410C;font-weight:600;text-decoration:none;">${c.helpLink}</a>`
+      ),
       emailText(c.reply, { last: true }),
     ].join('\n'),
-    text: [c.subject, '', reasonBranch(lines(textLink)), '', `${c.cta}: ${postsUrl}`, '', c.reply].join('\n'),
+    text: [
+      c.subject,
+      '',
+      reasonBranch(lines(textLink)),
+      '',
+      `${c.cta}: ${postsUrl}`,
+      '',
+      `${c.help} ${helpUrl}`,
+      '',
+      c.reply,
+    ].join('\n'),
   }
 }
 

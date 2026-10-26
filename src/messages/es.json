@@ -9412,6 +9412,31 @@
         "name": "Enlaces de conexión",
         "lede": "Un enlace por plataforma que conecta o vuelve a conectar una cuenta.",
         "meta": "GET /v1/workspaces/{id}/connect-urls"
+      },
+      "troubleshooting": {
+        "name": "Solución de problemas",
+        "lede": "Los problemas que puedes encontrar al conectar, iniciar sesión o publicar, y qué soluciona cada uno.",
+        "meta": "Empieza aquí"
+      },
+      "tsConnect": {
+        "name": "Una cuenta no se conecta",
+        "lede": "Instagram rechazando una cuenta personal, Facebook sin página, YouTube sin canal.",
+        "meta": "Instagram · Facebook · YouTube"
+      },
+      "tsInstagram": {
+        "name": "Instagram se ha desconectado",
+        "lede": "Qué significa cada mensaje de desconexión de Instagram, y por qué las cuentas nuevas se desconectan más.",
+        "meta": "4 mensajes"
+      },
+      "tsPostFailed": {
+        "name": "Un post no se ha publicado",
+        "lede": "Rechazos de Instagram, TikTok y X, los límites de Antwork y cómo reintentar.",
+        "meta": "Por plataforma"
+      },
+      "tsMedia": {
+        "name": "Adjuntar archivos",
+        "lede": "Enlaces que piden iniciar sesión, páginas que no son archivos y qué plataformas necesitan imagen o vídeo.",
+        "meta": "add_media"
       }
     },
     "groups": {
@@ -9424,7 +9449,8 @@
       "connect": "Conecta una IA",
       "rest": "API REST",
       "tools": "Herramientas",
-      "reference": "Referencia"
+      "reference": "Referencia",
+      "help": "Solución de problemas"
     },
     "developersLink": "¿Construyes sobre la API? Lo que Antwork resuelve en cada plataforma"
   },
@@ -10689,5 +10715,367 @@
     "errorTitle": "Algo ha fallado",
     "errorBody": "No hemos podido aceptar la invitación. Recarga la página para intentarlo de nuevo.",
     "goHome": "Ir a Antwork"
+  },
+  "docsTroubleshooting": {
+    "common": {
+      "breadcrumbRoot": "Docs",
+      "breadcrumbSection": "Solución de problemas",
+      "toc": "En esta página",
+      "contactTitle": "Contacto",
+      "contactSubtitle": "¿No está en la lista, o la solución no ha funcionado? Cuéntanos qué ves y lo miramos.",
+      "contactForm": "Enviar un mensaje",
+      "contactLocation": "Antwork · España · UE"
+    },
+    "hub": {
+      "meta": {
+        "title": "Solución de problemas",
+        "description": "Soluciones a los problemas que puedes encontrar con Antwork: cuentas que no se conectan, Instagram que se desconecta, posts que fallan y archivos que tu IA no puede adjuntar."
+      },
+      "header": {
+        "title": "Solución de problemas",
+        "subtitle": "Los problemas que puedes encontrar y qué soluciona cada uno."
+      },
+      "sections": [
+        {
+          "id": "connect",
+          "title": "Una cuenta no se conecta",
+          "body": [
+            "Con Instagram, su pantalla de inicio de sesión rechaza una cuenta personal y no te devuelve a Antwork, así que parece que no ha pasado nada. Facebook necesita una página que administres y YouTube un canal."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/connect-account",
+              "label": "Arreglar una conexión"
+            }
+          ]
+        },
+        {
+          "id": "instagram",
+          "title": "Instagram ha desconectado mi cuenta",
+          "body": [
+            "Instagram decide cuánto dura una conexión, y corta las cuentas nuevas más a menudo que las veteranas. Qué hacer depende de lo que haya dicho Instagram."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/instagram-disconnected",
+              "label": "Qué significa cada mensaje de Instagram"
+            }
+          ]
+        },
+        {
+          "id": "failed",
+          "title": "Un post no se ha publicado",
+          "body": [
+            "Un post fallido dice el motivo en el propio post. Aquí están los motivos, por plataforma."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/post-failed",
+              "label": "Por qué fallan los posts"
+            }
+          ]
+        },
+        {
+          "id": "media",
+          "title": "Mi IA no puede adjuntar una imagen o un vídeo",
+          "body": [
+            "Normalmente el enlace pide iniciar sesión, o es una página web y no el archivo."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/media",
+              "label": "Adjuntar archivos"
+            }
+          ]
+        },
+        {
+          "id": "limits",
+          "title": "Antwork no ha dejado programar un post",
+          "body": [
+            "Cada cuenta tiene un límite diario de publicaciones, y en X y Threads los posts necesitan algo de espacio entre ellos. El aviso dice cuándo puede salir el post."
+          ],
+          "links": [
+            {
+              "href": "/docs/limits",
+              "label": "Límites"
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "title": "Mi IA no llega a Antwork",
+          "body": [
+            "El conector no está añadido, no ha iniciado sesión o apunta a otro espacio de trabajo."
+          ],
+          "links": [
+            {
+              "href": "/docs/mcp/troubleshooting",
+              "label": "Problemas con el conector"
+            }
+          ]
+        }
+      ]
+    },
+    "connect": {
+      "meta": {
+        "title": "Una cuenta no se conecta",
+        "description": "Por qué se atasca o falla la conexión de Instagram, Facebook o YouTube con Antwork, y la solución de cada caso: una cuenta profesional de Instagram, una página de Facebook, un canal de YouTube."
+      },
+      "header": {
+        "title": "Una cuenta no se conecta",
+        "subtitle": "El inicio de sesión de Instagram rechaza una cuenta personal sin devolverte a Antwork, así que la conexión parece atascada. Aquí tienes cada caso y su solución."
+      },
+      "sections": [
+        {
+          "id": "instagram",
+          "title": "Instagram: inicias sesión y no pasa nada",
+          "body": [
+            "Instagram solo conecta cuentas profesionales (de empresa o de creador). Una cuenta personal se rechaza en la propia pantalla de inicio de sesión de Instagram, y Instagram no te devuelve a Antwork, así que la conexión parece atascada. Cambiarla es gratis, conserva tus seguidores y publicaciones, y lleva unos dos minutos en la app de Instagram.",
+            "Además, Instagram inicia sesión con la cuenta que ya tengas abierta en el navegador. Si no es la cuenta en la que quieres publicar, cierra sesión en instagram.com antes, o conecta desde una ventana privada.",
+            "Para Instagram no hace falta ninguna página de Facebook."
+          ],
+          "links": [
+            {
+              "href": "/docs/instagram-professional",
+              "label": "Cambiar a cuenta profesional"
+            }
+          ]
+        },
+        {
+          "id": "facebook",
+          "title": "Facebook: \"Facebook no ha compartido ninguna página con Antwork\"",
+          "body": [
+            "Para publicar en Facebook hace falta una página de Facebook que administres. Ni Antwork ni ninguna otra herramienta puede publicar en perfiles personales: Meta lo desactivó en 2018."
+          ],
+          "steps": [
+            "¿Aún no tienes página? Créala en Facebook. Es gratis y lleva un par de minutos.",
+            "¿Ya tienes una? Conecta de nuevo y, cuando Facebook muestre qué páginas puede usar Antwork, elige Editar acceso (o Editar configuración anterior) y marca tu página. Necesitas control total de la página, no acceso parcial.",
+            "¿La página está en un portfolio empresarial de Meta? Conecta de nuevo: el reintento pide a Facebook acceso empresarial, y así Antwork puede verla."
+          ]
+        },
+        {
+          "id": "youtube",
+          "title": "YouTube: \"no se ha encontrado ningún canal\"",
+          "body": [
+            "La cuenta de Google que elegiste no tiene canal de YouTube. Conecta de nuevo y, en el selector de cuentas de Google, elige la cuenta dueña del canal. Un canal creado como cuenta de marca aparece ahí como una opción aparte."
+          ]
+        },
+        {
+          "id": "denied",
+          "title": "Pulsaste Cancelar o No permitir",
+          "body": [
+            "No se ha conectado ni compartido nada. Conecta de nuevo y acepta los permisos que pide la plataforma: son los que necesitan la publicación y la lectura de las métricas de tus posts."
+          ]
+        },
+        {
+          "id": "others",
+          "title": "Bluesky, Discord, Mastodon y Telegram",
+          "body": [
+            "Estas no usan un inicio de sesión normal. Bluesky pide una contraseña de aplicación (no la de tu cuenta), Discord la URL de un webhook del canal, Mastodon la dirección de tu servidor, y Telegram añade el bot de Antwork a tu canal como administrador. Cada página de conexión te guía."
+          ],
+          "links": [
+            {
+              "href": "/docs/platforms",
+              "label": "Guía de plataformas"
+            }
+          ]
+        }
+      ]
+    },
+    "instagram": {
+      "meta": {
+        "title": "Instagram ha desconectado mi cuenta",
+        "description": "Qué significan los mensajes de desconexión de Instagram (confirmar en instagram.com, sesión invalidada, app eliminada, cuenta desactivada), qué soluciona cada uno y por qué las cuentas nuevas se desconectan más."
+      },
+      "header": {
+        "title": "Instagram ha desconectado mi cuenta",
+        "subtitle": "Instagram decide cuánto dura una conexión. Qué hacer depende de lo que haya dicho, y el email o el post en Antwork te dice cuál es."
+      },
+      "sections": [
+        {
+          "id": "confirm",
+          "title": "\"Log in to www.instagram.com and follow the instructions\"",
+          "body": [
+            "Instagram retiene la cuenta hasta que resuelvas un aviso, normalmente una comprobación de seguridad o una confirmación de que eres tú. Tu conexión con Antwork funciona y no hay nada que reconectar: si reconectas antes de resolverlo, falla igual."
+          ],
+          "steps": [
+            "Abre instagram.com o la app de Instagram con esa cuenta.",
+            "Sigue el aviso que te muestre Instagram.",
+            "Vuelve a publicar el post en Antwork. Los posts programados salen con normalidad en cuanto lo resuelvas."
+          ]
+        },
+        {
+          "id": "invalidated",
+          "title": "\"The session has been invalidated\"",
+          "body": [
+            "El mensaje completo de Instagram dice que la sesión se invalidó porque cambió la contraseña o porque Facebook cambió la sesión por motivos de seguridad. Cambiar la contraseña de Instagram cierra la sesión de todas las apps, y Meta también cierra las sesiones que considera en riesgo.",
+            "Vuelve a conectar la cuenta en Antwork, en Conexiones. Tus posts programados se quedan donde están."
+          ]
+        },
+        {
+          "id": "removed",
+          "title": "\"The user has not authorized application\"",
+          "body": [
+            "Se quitó Antwork de la cuenta en Instagram (Configuración, Apps y sitios web), o la misma cuenta de Instagram se conectó otra vez desde otra cuenta de Antwork, lo que cierra la primera conexión. Vuelve a conectarla desde la cuenta de Antwork con la que quieras publicar."
+          ]
+        },
+        {
+          "id": "disabled",
+          "title": "\"Session key is malformed because of invalid user id\"",
+          "body": [
+            "Instagram ya no reconoce la cuenta, lo que suele significar que se desactivó o se eliminó. Revisa la cuenta en la app de Instagram. Si Instagram la restaura, vuelve a conectarla en Antwork."
+          ]
+        },
+        {
+          "id": "new",
+          "title": "Por qué pasa más con cuentas nuevas",
+          "body": [
+            "Instagram pone a prueba y cierra la sesión de las cuentas creadas hace poco más a menudo que la de las veteranas, a veces a las pocas horas de conectarlas. Meta no publica sus reglas, así que esto son precauciones generales, no normas de Instagram:"
+          ],
+          "steps": [
+            "Usa una cuenta nueva a mano durante un tiempo antes de publicar en ella con cualquier app.",
+            "Empieza con pocos posts al día y ve subiendo.",
+            "Evita cambiar la contraseña o la verificación en dos pasos cuando la conectes.",
+            "Evita iniciar sesión desde una VPN o desde muchos dispositivos a la vez."
+          ]
+        },
+        {
+          "id": "renewal",
+          "title": "Conexiones que simplemente caducan",
+          "body": [
+            "Una conexión de Instagram dura 60 días, y Antwork la renueva sola mientras la cuenta funciona. Solo tienes que reconectar cuando Instagram rechaza esa renovación, y Antwork te avisa por email cuando pasa."
+          ]
+        }
+      ]
+    },
+    "postFailed": {
+      "meta": {
+        "title": "Por qué no se ha publicado un post",
+        "description": "Los motivos por los que falla un post programado en Instagram, TikTok y X, los límites de publicación de Antwork y cómo reintentarlo."
+      },
+      "header": {
+        "title": "Un post no se ha publicado",
+        "subtitle": "Un post fallido dice el motivo en el propio post, en Posts. Aquí están los motivos y qué cambiar."
+      },
+      "sections": [
+        {
+          "id": "instagram",
+          "title": "Instagram",
+          "body": [
+            "Instagram rechaza un post por uno de estos motivos:"
+          ],
+          "steps": [
+            "Acción bloqueada. Instagram está limitando lo que puede hacer la cuenta, a menudo tras muchos posts en poco tiempo. Tu conexión funciona. Espera unas horas antes de volver a intentarlo: publicar mientras está bloqueada puede alargar el bloqueo.",
+            "Relación de aspecto no admitida. Las imágenes del feed deben estar entre 4:5 (vertical) y 1.91:1 (horizontal). Recorta la imagen para que encaje.",
+            "No se pudo procesar el vídeo. Vuelve a exportarlo como MP4 (vídeo H.264, audio AAC) por debajo de 25 Mbps y 300 MB.",
+            "Sin imagen ni vídeo. Los posts de Instagram necesitan una imagen o un vídeo; solo texto no se puede publicar allí."
+          ]
+        },
+        {
+          "id": "tiktok",
+          "title": "TikTok",
+          "body": [
+            "Hasta que TikTok termine de revisar la app de Antwork, solo deja a Antwork publicar en cuentas privadas de TikTok. Tu conexión funciona: pon la cuenta en privado en TikTok, o publica ese vídeo directamente en TikTok.",
+            "TikTok también pide tus elecciones en cada post: quién puede verlo, si los comentarios, dúos y stitches están activados, y si es promocional. Tu IA te pregunta cada vez; Antwork nunca elige por ti. Un post de TikTok necesita un vídeo."
+          ]
+        },
+        {
+          "id": "x",
+          "title": "X",
+          "body": [
+            "X rechaza un post que repite otro que ya está en la cuenta, y un post con más de un cashtag ($SÍMBOLO). Cambia el texto y vuelve a publicarlo.",
+            "Si el post dice que el problema es de Antwork, tu cuenta funciona y no hay nada que reconectar."
+          ]
+        },
+        {
+          "id": "reconnect",
+          "title": "Hay que volver a conectar la cuenta",
+          "body": [
+            "Cuando la plataforma ha cerrado la conexión, todos los posts de esa cuenta fallan igual hasta que la reconectes en Conexiones. En Instagram, mira antes qué ha dicho: algunos mensajes no necesitan reconectar."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/instagram-disconnected",
+              "label": "Los mensajes de Instagram"
+            }
+          ]
+        },
+        {
+          "id": "limits",
+          "title": "Los límites de Antwork",
+          "body": [
+            "Cada cuenta conectada tiene un límite diario de publicaciones en cualquier periodo de 24 horas, y en X y Threads los posts necesitan 30 minutos entre ellos y no pueden repetir uno reciente. Así tu cuenta, y el acceso de Antwork a la plataforma, siguen en regla. El aviso dice cuándo puede salir el post."
+          ],
+          "links": [
+            {
+              "href": "/docs/limits",
+              "label": "Límites"
+            }
+          ]
+        },
+        {
+          "id": "retry",
+          "title": "Reintentar un post fallido",
+          "body": [
+            "Un post fallido se queda en Posts con su motivo. Arregla lo que diga y pulsa Reintentar en el post, o pide a tu IA que lo vuelva a publicar."
+          ]
+        }
+      ]
+    },
+    "media": {
+      "meta": {
+        "title": "Mi IA no puede adjuntar una imagen o un vídeo",
+        "description": "Por qué Antwork rechaza un enlace a un archivo (pide iniciar sesión, o es una página y no el archivo), qué plataformas necesitan imagen o vídeo y otras formas de adjuntarlo."
+      },
+      "header": {
+        "title": "Mi IA no puede adjuntar una imagen o un vídeo",
+        "subtitle": "Tu IA adjunta archivos desde el chat, desde un enlace o con un enlace de subida que le da Antwork."
+      },
+      "sections": [
+        {
+          "id": "login",
+          "title": "\"The host refused the download\"",
+          "body": [
+            "Antwork descarga el archivo del enlace que le pasa tu IA. Un enlace que pide iniciar sesión (un enlace privado de una nube, por ejemplo), o una web que bloquea las descargas automáticas, se rechaza."
+          ],
+          "steps": [
+            "Comparte el archivo en público y usa su enlace directo, o",
+            "Adjunta el archivo en el chat en vez de enlazarlo, o",
+            "Súbelo a Medios en Antwork y elígelo desde ahí."
+          ]
+        },
+        {
+          "id": "page",
+          "title": "\"That link is a web page, not a file\"",
+          "body": [
+            "Antwork necesita el archivo, no una página que lo muestra. Una página de chat o de compartir (un enlace a una conversación de chatgpt.com o claude.ai, por ejemplo) o la página de un post de una red social es una página web. Usa la dirección de la propia imagen o vídeo, o adjunta el archivo directamente."
+          ]
+        },
+        {
+          "id": "required",
+          "title": "Algunas plataformas necesitan el archivo primero",
+          "body": [
+            "TikTok y YouTube necesitan un vídeo; Instagram y Pinterest, una imagen o un vídeo. Un borrador sin él no se puede programar ni publicar, así que añade el archivo antes de escribir el texto."
+          ]
+        },
+        {
+          "id": "format",
+          "title": "Tamaño y formato",
+          "body": [
+            "Cada plataforma tiene sus propios límites de tamaño y formato. Si un archivo se rechaza por su tamaño o formato, mira la fila de esa plataforma."
+          ],
+          "links": [
+            {
+              "href": "/docs/platforms",
+              "label": "Guía de plataformas"
+            },
+            {
+              "href": "/docs/limits",
+              "label": "Límites"
+            }
+          ]
+        }
+      ]
+    }
   }
 }
