@@ -11,6 +11,8 @@ import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { useSubscriptionContext } from '@/contexts/subscription-context';
 import { useAuth } from '@/components/auth/auth-context';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
+import { trackEvent } from '@/lib/analytics';
+import { EVENTS } from '@/lib/events';
 
 type Interval = 'month' | 'year';
 
@@ -291,6 +293,30 @@ export function PlanCards() {
         {paidCard('builder')}
         {paidCard('business')}
       </div>
+      {/* No Agency plan exists yet: this card asks who wants one, and its
+          clicks (AGENCY_PLAN_CLICKED) decide whether to build it. */}
+      <Link
+        href="/contact?topic=sales&subject=Agency%20plan&from=agency_card"
+        onClick={() => trackEvent(EVENTS.AGENCY_PLAN_CLICKED, { interval })}
+        className={raisedCardClass(
+          'group flex flex-col gap-4 rounded-[4px] bg-paper px-5 py-6 sm:px-9 sm:py-7 md:flex-row md:items-center md:justify-between'
+        )}
+      >
+        <div className="flex flex-col gap-1.5 max-w-[640px]">
+          <span className={EYEBROW}>{t('agency.name')}</span>
+          <span className="font-sans text-[18px] font-semibold text-ink">{t('agency.tagline', PRICING_VARS)}</span>
+          <span className="font-sans text-[14px] leading-[1.5] text-ink-soft">{t('agency.body')}</span>
+        </div>
+        <span
+          className={raisedClass(
+            'neutral',
+            'shrink-0 justify-center gap-2 px-5 py-[13px] rounded-[4px] font-sans text-[15px] font-semibold'
+          )}
+        >
+          {t('agency.cta')}
+          <ArrowRight className="w-4 h-4" aria-hidden />
+        </span>
+      </Link>
       <p className="font-sans text-[12.5px] text-[#8C857D] text-center lg:text-right">{t('taxNote')}</p>
     </div>
   );

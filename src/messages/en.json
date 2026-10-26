@@ -8244,6 +8244,12 @@
           "cta": "Get Business",
           "reassure": "Monthly or yearly. Cancel any time."
         },
+        "agency": {
+          "name": "Agency",
+          "tagline": "Running client brands, or more than {business} accounts?",
+          "body": "An Agency plan is in the works, shaped by the agencies that ask. Tell us how many brands and accounts you run and what you need, such as client approvals or client access, and we will set you up.",
+          "cta": "Talk to us"
+        },
         "finePrint": {
           "eyebrow": "The rest of the price list",
           "trialTitle": "{trial}-day Pro trial, no card",

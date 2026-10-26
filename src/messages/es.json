@@ -8244,6 +8244,12 @@
           "cta": "Elegir Business",
           "reassure": "Mensual o anual. Cancela cuando quieras."
         },
+        "agency": {
+          "name": "Agencia",
+          "tagline": "¿Llevas marcas de clientes, o más de {business} cuentas?",
+          "body": "Estamos preparando un plan para agencias, pensado con las agencias que nos escriben. Cuéntanos cuántas marcas y cuentas llevas y qué necesitas, como aprobaciones o acceso para clientes, y te lo dejamos listo.",
+          "cta": "Habla con nosotros"
+        },
         "finePrint": {
           "eyebrow": "El resto de la lista de precios",
           "trialTitle": "{trial} días de Pro, sin tarjeta",
