@@ -685,9 +685,9 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'instagram_tags',
     group: 'platforms',
     label: 'Tag people on Instagram media',
-    web: ok('src/components/workspace/compose/instagram-tags-field.tsx'),
-    mcp: okNote('`user_tags: [{username, platform: "instagram", …}]`, at creation only.', 'create_post'),
-    api: okNote('`posts[].userTags: [{type: "photo_tag", username, x, y}]`, checked as on MCP.', 'POST /api/v1/posts'),
+    web: okNote('Suggests handles tagged before and shows the profile Instagram finds (`GET /api/socials/instagram/tags`).', 'src/components/workspace/compose/instagram-tags-field.tsx'),
+    mcp: okNote('`user_tags: [{username, platform: "instagram", …}]`, at creation only. Handles tagged before are `recentTags` in get_post_context; the result carries `tagChecks`.', 'create_post'),
+    api: okNote('`posts[].userTags: [{type: "photo_tag", username, x, y}]`, checked as on MCP; the result carries `tagChecks`.', 'POST /api/v1/posts'),
   },
   {
     id: 'tiktok_settings',

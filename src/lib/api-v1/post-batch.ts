@@ -1,4 +1,5 @@
 import type { PostReadiness } from './post-result';
+import type { InstagramTagCheck } from '@/lib/platforms/instagram/tag-lookup';
 
 /**
  * The per-target answer of the endpoints that act on several posts at once:
@@ -25,6 +26,8 @@ export interface PostResultRow {
   tiktokChoices?: Record<string, unknown>;
   /** `tiktok_choices_needed` after settings were sent: what was wrong with them. */
   problems?: unknown[];
+  /** Instagram: each tagged handle looked up on Instagram. */
+  tagChecks?: InstagramTagCheck[];
 }
 
 export const rejectedRow = (accountId: string | null, platform: string | null, reason: string, message: string): PostResultRow => ({

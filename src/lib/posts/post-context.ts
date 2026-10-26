@@ -4,6 +4,7 @@ import { bestTimesFor } from '@/lib/best-times/server';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts';
 import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards';
+import { recentInstagramTags } from '@/lib/platforms/instagram/tag-lookup';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
 import { capTierFromUser, dailyCapForTier } from '@/lib/posts/daily-cap';
@@ -460,6 +461,22 @@ async function boardContext(account: Doc): Promise<Doc> {
   return { boards, boardInstruction: boardInstruction(boards), ...(boardsError ? { boardsError } : {}) };
 }
 
+/**
+ * Instagram: the handles this account tagged on its media before, so the
+ * model can offer them (Instagram has no username search). Others: nothing.
+ */
+async function tagContext(workspaceId: string, account: Doc): Promise<Doc> {
+  if (account.platform !== 'instagram' || !account.id) return {};
+  try {
+    const recentTags = await recentInstagramTags(workspaceId, String(account.id));
+    return recentTags.length ? { recentTags } : {};
+  } catch (error) {
+    // Our own query (an index gone missing) is a defect; drafting proceeds without it.
+    await reportServerError(error, 'post_context.recent_tags', { platform: 'instagram' });
+    return {};
+  }
+}
+
 async function capTier(userId: string): Promise<'free' | 'paid'> {
   if (!userId) return 'free';
   try {
@@ -525,12 +542,13 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
   if (!workspace) return { error: 'Workspace not found.' };
 
   const asPlatform = { ...account, platform };
-  const [postsBy, performance, timing, boards, cap] = await Promise.all([
+  const [postsBy, performance, timing, boards, cap, tagged] = await Promise.all([
     contextPosts(workspaceId, [account], CONTEXT_POST_COUNT),
     performanceContext(workspaceId, [asPlatform], TOP_POSTS),
     bestTimesContext(workspaceId, [account]),
     boardContext(account),
     capTier(input.actorId).then((tier) => dailyCapContext(asPlatform, tier)),
+    tagContext(workspaceId, asPlatform),
   ]);
 
   return {
@@ -543,6 +561,7 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
       tokenHealthStatus: tokenHealth(account),
       ...boards,
       ...cap,
+      ...tagged,
     },
     recentPosts: postsBy[sid] ?? [],
     ...(performance[sid] ? { performance: performance[sid] } : {}),
@@ -574,12 +593,13 @@ async function multiAccountContext(workspaceId: string, actorId: string, account
   }
 
   const perAccount = accounts.length === 1 ? CONTEXT_POST_COUNT : CONTEXT_POST_COUNT_MULTI;
-  const [postsBy, performance, timing, boards, tier] = await Promise.all([
+  const [postsBy, performance, timing, boards, tier, tagged] = await Promise.all([
     contextPosts(workspaceId, accounts, perAccount),
     performanceContext(workspaceId, accounts, TOP_POSTS_MULTI),
     bestTimesContext(workspaceId, accounts),
     Promise.all(accounts.map((a) => boardContext(a))),
     capTier(actorId),
+    Promise.all(accounts.map((a) => tagContext(workspaceId, a))),
   ]);
   const caps = await Promise.all(accounts.map((a) => dailyCapContext(a, tier)));
 
@@ -595,6 +615,7 @@ async function multiAccountContext(workspaceId: string, actorId: string, account
         tokenHealthStatus: tokenHealth(account),
         ...boards[i],
         ...caps[i],
+        ...tagged[i],
         recentPosts: postsBy[id] ?? [],
         ...(performance[id] ? { performance: performance[id] } : {}),
         ...(timing[id] ? { bestTimes: timing[id] } : {}),

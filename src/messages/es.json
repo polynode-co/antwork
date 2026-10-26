@@ -4063,7 +4063,10 @@
         "needsMedia": "Añade una foto o un vídeo para etiquetar personas.",
         "photoN": "Foto {n}",
         "invalid": "No es un nombre de usuario de Instagram.",
-        "remove": "Quitar a @{username}"
+        "remove": "Quitar a @{username}",
+        "taggedBefore": "Etiquetadas antes",
+        "found": "Encontrada en Instagram",
+        "unchecked": "No se puede comprobar @{username} (las cuentas personales no se pueden buscar). Puedes etiquetarla igualmente."
       }
     },
     "sidebar": {
