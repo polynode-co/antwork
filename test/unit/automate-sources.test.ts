@@ -51,8 +51,10 @@ describe('automate sources', () => {
   })
 
   it('groups sources by the kind each declares', () => {
-    expect(ids('chat')).toEqual(expect.arrayContaining(['claude-desktop', 'chatgpt', 'grok']))
-    expect(ids('coding')).toEqual(expect.arrayContaining(['claude-code', 'codex', 'cursor', 'vscode', 'gemini-cli']))
+    expect(ids('chat')).toEqual(expect.arrayContaining(['claude-desktop', 'chatgpt', 'grok', 'gemini-app']))
+    expect(ids('coding')).toEqual(
+      expect.arrayContaining(['claude-code', 'codex', 'cursor', 'vscode', 'gemini-cli', 'antigravity'])
+    )
     expect(ids('agent')).toEqual(expect.arrayContaining(['openclaw', 'hermes', 'grok-bot', 'muse']))
     expect(ids('automation')).toEqual(expect.arrayContaining(['n8n', 'make', 'zapier']))
     expect(ids('messaging')).toEqual(expect.arrayContaining(['telegram', 'whatsapp']))

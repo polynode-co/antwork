@@ -70,6 +70,8 @@ export function LandingFooter({
     { label: 'Claude Code', href: '/automate/claude-code' },
     { label: 'Cursor', href: '/automate/cursor' },
     { label: 'VS Code', href: '/automate/vscode' },
+    { label: 'Gemini', href: '/automate/gemini' },
+    { label: 'Antigravity', href: '/automate/antigravity' },
     { label: 'Gemini CLI', href: '/automate/gemini-cli' },
     { label: 'OpenClaw', href: '/automate/openclaw' },
     { label: 'Hermes Agent', href: '/automate/hermes' },

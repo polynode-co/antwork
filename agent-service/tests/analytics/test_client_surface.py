@@ -19,6 +19,11 @@ from app.analytics.client_surface import client_surface
         ("ChatGPT", "chatgpt"),
         ("Antwork CLI", "antwork_cli"),
         ("gemini-cli-mcp-client", "gemini_cli"),
+        ("Gemini CLI", "gemini_cli"),
+        # The Gemini app: registration "Google", handshake "Gemini". Was
+        # gemini_cli before the two were split.
+        ("Gemini", "gemini_app"),
+        ("Google Gemini", "gemini_app"),
         # Antigravity CLI 1.4.7.
         ("antigravity-client", "antigravity_cli"),
         # Must not fall through to gemini if a later build names both.
@@ -49,3 +54,9 @@ def test_client_surface(handshake, expected):
 def test_claude_code_is_not_claude_web():
     # "claude" is a prefix of "claude-code"; the terminal must win.
     assert client_surface("claude-code") != client_surface("claude-ai")
+
+
+def test_gemini_app_is_not_gemini_cli():
+    # "gemini" is a prefix of "gemini-cli"; the terminal must win.
+    assert client_surface("gemini-cli-mcp-client") == "gemini_cli"
+    assert client_surface("Gemini") == "gemini_app"

@@ -42,7 +42,6 @@ export function networkHref(platform: string): string {
  * mark links to, when that is not its own. Antigravity has its own hub, so it
  * needs no `hub`.
  *
- * on 2026-06-18), linking to the Gemini CLI page that now leads with it.
  */
 const ORBIT_CLIENTS: { id: McpClientId; hub?: McpClientId }[] = [
   { id: 'claude-desktop' },
@@ -50,7 +49,7 @@ const ORBIT_CLIENTS: { id: McpClientId; hub?: McpClientId }[] = [
   { id: 'chatgpt' },
   { id: 'codex' },
   { id: 'grok' },
-  { id: 'antigravity', hub: 'gemini-cli' },
+  { id: 'antigravity' },
   { id: 'openclaw' },
   { id: 'vscode' },
 ]

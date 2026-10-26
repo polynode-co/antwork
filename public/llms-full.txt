@@ -6,7 +6,7 @@
 
 Antwork (https://antwork.io) drafts, schedules and publishes social posts to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest and Bluesky.
 
-The primary surface is not a dashboard. Antwork runs an MCP server, so any MCP-aware client — Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Gemini CLI, OpenClaw — connects with one URL and one consent screen and can then draft, schedule, publish and read analytics on the user's behalf. A web app exists for the things a chat window is bad at: the media library, the calendar, and connecting social accounts.
+The primary surface is not a dashboard. Antwork runs an MCP server, so any MCP-aware client — Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Antigravity CLI, Gemini CLI, OpenClaw — connects with one URL and one consent screen and can then draft, schedule, publish and read analytics on the user's behalf. A web app exists for the things a chat window is bad at: the media library, the calendar, and connecting social accounts.
 
 Drafts sound like the account because the model reads that account's own recent published posts before writing. There is no brand questionnaire, no website analysis and no stored voice profile to maintain or refresh.
 
@@ -121,10 +121,12 @@ What it covers, all under https://antwork.io/api/v1:
 - Cursor: https://antwork.io/automate/cursor
 - VS Code: https://antwork.io/automate/vscode
 - Windsurf: https://antwork.io/automate/windsurf
-- Gemini CLI and Antigravity CLI: https://antwork.io/automate/gemini-cli
+- Antigravity CLI: https://antwork.io/automate/antigravity (personal Google accounts since 2026-06-18, and Workspace accounts: agy mcp add, then Authenticate in /mcp)
+- Gemini CLI: https://antwork.io/automate/gemini-cli (with a Gemini API key, Vertex AI or Code Assist Standard/Enterprise)
 - n8n: https://antwork.io/automate/n8n (MCP Client Tool node; workflows save drafts only. Template: https://antwork.io/templates/n8n/rss-to-antwork-drafts.json)
 - Make: https://antwork.io/automate/make (MCP Client app with an Antwork API key; scenarios save drafts only)
 - Perplexity: https://antwork.io/automate/perplexity (a custom remote connector on the Plugins page, OAuth sign-in; not on the Free plan)
+- Gemini app: https://antwork.io/automate/gemini (a custom app in Connected Apps at gemini.google.com, OAuth sign-in with dynamic client registration; Google documents personal accounts, 18+, US, English, Keep Activity on)
 - Mistral Vibe, formerly Le Chat: https://antwork.io/automate/le-chat (a custom MCP connector, Free plan included: Connectors, Marketplace, Add a custom connector; OAuth sign-in)
 - Zapier: https://antwork.io/automate/zapier (Antwork's Zapier app, private beta by invite; REST API with an API key, not MCP. Create Draft Post always saves a draft; only Schedule Post or Publish Post Now sends it. Reference: https://antwork.io/docs/zapier)
 - Telegram: https://antwork.io/automate/telegram (your own Telegram bot run by OpenClaw or Hermes Agent)

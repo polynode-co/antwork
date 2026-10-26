@@ -6,6 +6,7 @@ import {
   CLIENT_ANGLE,
   automationClients,
   automationSlug,
+  clientFromSlug,
   PLATFORM_ANGLE,
   getClientFacts,
   getPlatformFacts,
@@ -412,12 +413,14 @@ describe('n8n and Make', () => {
   })
 })
 
-describe('Perplexity and Mistral Vibe (Le Chat)', () => {
-  // Hubs built from the vendors' docs (2026-10-24) and nothing more until each
-  // flow has been run end to end: no leaf pages and no in-app install card.
+describe('Perplexity, Mistral Vibe (Le Chat) and the Gemini app', () => {
+  // Hubs built from the vendors' docs (2026-10-24, Gemini 2026-10-26) and
+  // nothing more until each flow has been run end to end: no leaf pages and no
+  // in-app install card.
   it.each([
     ['perplexity', 'perplexity', 'https://www.perplexity.ai/computer/plugins'],
     ['le-chat', 'le-chat', 'https://chat.mistral.ai/connections/marketplace'],
+    ['gemini-app', 'gemini', 'https://gemini.google.com/apps'],
   ] as const)('%s has a hub at /automate/%s that opens %s with the URL to paste', (client, slug, deeplinkUrl) => {
     expect(automationClients()).toContain(client)
     expect(automationSlug(client)).toBe(slug)
@@ -450,5 +453,56 @@ describe('Perplexity and Mistral Vibe (Le Chat)', () => {
   it('tells Le Chat readers it is now Vibe', () => {
     expect(CLIENT_ANGLE['le-chat'].en.lede).toContain('Le Chat')
     expect(CLIENT_ANGLE['le-chat'].es.lede).toContain('Le Chat')
+  })
+})
+
+describe('the Gemini app hub', () => {
+  it('is served at /automate/gemini, not under its id', () => {
+    expect(automationSlug('gemini-app')).toBe('gemini')
+    expect(clientFromSlug('gemini')).toBe('gemini-app')
+    expect(clientFromSlug('gemini-app')).toBeNull()
+    // Gemini CLI keeps its own id and URL.
+    expect(automationSlug('gemini-cli')).toBe('gemini-cli')
+    expect(clientFromSlug('gemini-cli')).toBe('gemini-cli')
+  })
+
+  it('states only what Google documents, and no plan', () => {
+    for (const locale of LOCALES) {
+      const prerequisite = CLIENT_ANGLE['gemini-app'][locale].prerequisite ?? ''
+      expect(prerequisite).toMatch(/18/)
+      expect(prerequisite).toMatch(/Keep Activity/)
+      expect(prerequisite).not.toMatch(/AI Pro|Ultra/)
+    }
+    expect(CLIENT_ANGLE['gemini-app'].en.prerequisite).toContain('Google may limit availability by country and plan')
+  })
+})
+
+describe('Antigravity CLI and Gemini CLI', () => {
+  it('each have a hub, Antigravity among the coding sources', () => {
+    expect(automationClients()).toEqual(expect.arrayContaining(['antigravity', 'gemini-cli']))
+    expect(MCP_CLIENTS.find((c) => c.id === 'antigravity')?.sourceKind).toBe('coding')
+    for (const locale of LOCALES) {
+      expect(CLIENT_ANGLE.antigravity[locale].lede.length).toBeGreaterThan(0)
+      expect(JSON.stringify(CLIENT_ANGLE.antigravity[locale])).not.toContain('—')
+      expect(JSON.stringify(CLIENT_ANGLE['gemini-cli'][locale])).not.toContain('—')
+    }
+  })
+
+  it('link to each other', () => {
+    for (const locale of LOCALES) {
+      expect(CLIENT_ANGLE['gemini-cli'][locale].seeAlso?.client).toBe('antigravity')
+      expect(CLIENT_ANGLE.antigravity[locale].seeAlso?.client).toBe('gemini-cli')
+    }
+  })
+
+  it('keeps the verified Antigravity flow and narrows Gemini CLI to the users it still serves', () => {
+    const agy = JSON.stringify(CLIENT_ANGLE.antigravity.en)
+    expect(agy).toContain('Unauthorized [Auth Needed]')
+    expect(agy).toContain('Authenticate')
+    expect(agy).toContain('Workspace')
+    const gemini = CLIENT_ANGLE['gemini-cli'].en
+    expect(gemini.lede).not.toMatch(/agy mcp add/)
+    expect(gemini.prerequisite).toMatch(/API key/)
+    expect(JSON.stringify(gemini.steps)).toContain('/mcp auth antwork')
   })
 })

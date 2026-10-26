@@ -223,7 +223,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             />
           ) : isWorkflowTool(client) ? (
             <WorkflowProof t={t} appName={c.name} />
-          ) : client === 'grok' || client === 'muse' || client === 'grok-bot' || client === 'perplexity' || client === 'le-chat' ? (
+          ) : isConnectorChatApp(client) ? (
             // A chat app, so the chat proof rather than a terminal. Drawn, not
             // recorded: we have not run Antwork in Grok end to end.
             <CampaignProof t={t} client={client} appName={c.name} />
@@ -360,6 +360,20 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           ))}
         </ol>
         )}
+        {/* A sibling hub the reader may have meant (Gemini CLI and Antigravity
+            CLI, split by how you sign in to Google). */}
+        {clientAngle.seeAlso ? (
+          <p className="font-sans text-[15px] leading-[24px] text-ink">
+            {clientAngle.seeAlso.before}
+            <Link
+              href={`/automate/${automationSlug(clientAngle.seeAlso.client)}` as never}
+              className="font-semibold underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+            >
+              {clientAngle.seeAlso.label}
+            </Link>
+            {clientAngle.seeAlso.after}
+          </p>
+        ) : null}
         {t.mobileTip(client) && !videoOnly ? (
           <div className="flex items-start gap-3 px-[18px] py-3.5 bg-flame-tint border border-[#F2C9A8] rounded-[6px]">
             <Smartphone aria-hidden="true" className="w-[18px] h-[18px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
@@ -619,7 +633,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
 type Labels = (typeof LABELS)['en'] | (typeof LABELS)['es']
 
-/** Claude, ChatGPT and Grok: chat apps, named as a connector / app rather than an MCP server. */
 /** n8n and Make: automation tools that call Antwork from a workflow, unattended. */
 function isWorkflowTool(client: string): boolean {
   return client === 'n8n' || client === 'make'
@@ -630,16 +643,24 @@ const WORKFLOW_TEMPLATES: Partial<Record<string, string>> = {
   n8n: '/templates/n8n/rss-to-antwork-drafts.json',
 }
 
-function isChatApp(client: string): boolean {
+/** Chat apps that take Antwork as a custom connector URL, named as a
+ *  connector rather than an MCP server. ChatGPT is a chat app too, but goes
+ *  through its official app. */
+function isConnectorChatApp(client: string): boolean {
   return (
     client === 'claude-desktop' ||
-    client === 'chatgpt' ||
     client === 'grok' ||
     client === 'muse' ||
     client === 'grok-bot' ||
     client === 'perplexity' ||
-    client === 'le-chat'
+    client === 'le-chat' ||
+    client === 'gemini-app'
   )
+}
+
+/** Claude, ChatGPT, Grok and the other chat apps: the chat is the proof. */
+function isChatApp(client: string): boolean {
+  return client === 'chatgpt' || isConnectorChatApp(client)
 }
 
 type SetupStep = { title: string; body: string; copyUrl?: boolean }
@@ -695,7 +716,7 @@ function CampaignProof({ t, client, appName }: { t: Labels; client: string; appN
   ]
   return (
     <ChatWindow
-      host={client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-desktop' ? 'claude.ai' : client === 'grok' ? 'grok.com' : client === 'muse' ? 'Muse' : client === 'grok-bot' ? 'Grok Bot' : client === 'perplexity' ? 'perplexity.ai' : client === 'le-chat' ? 'chat.mistral.ai' : appName}
+      host={client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-desktop' ? 'claude.ai' : client === 'grok' ? 'grok.com' : client === 'muse' ? 'Muse' : client === 'grok-bot' ? 'Grok Bot' : client === 'perplexity' ? 'perplexity.ai' : client === 'le-chat' ? 'chat.mistral.ai' : client === 'gemini-app' ? 'gemini.google.com' : appName}
     >
       <UserTurn>{t.campaignAsk}</UserTurn>
       <ToolChip>{t.campaignTool}</ToolChip>
@@ -803,11 +824,11 @@ const LABELS = {
     shortAnswer: 'The short answer',
     shortQuestion: (c: string) => `Can ${c} manage your social media?`,
     yesLine: (client: string) =>
-      client === 'chatgpt' ? 'Yes, through an app.' : client === 'claude-desktop' || client === 'grok' || client === 'muse' || client === 'grok-bot' || client === 'perplexity' || client === 'le-chat' ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
+      client === 'chatgpt' ? 'Yes, through an app.' : isConnectorChatApp(client) ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
     chatgptListing: 'Antwork in the ChatGPT plugin directory',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} does not post to social media on its own. Antwork is a Model Context Protocol (MCP) ${
-        client === 'chatgpt' ? 'app' : client === 'claude-desktop' || client === 'grok' || client === 'muse' || client === 'grok-bot' || client === 'perplexity' || client === 'le-chat' ? 'connector' : 'server'
+        client === 'chatgpt' ? 'app' : isConnectorChatApp(client) ? 'connector' : 'server'
       } you add ${
         client === 'n8n'
           ? 'as an MCP Client Tool on an AI Agent node'
@@ -825,6 +846,8 @@ const LABELS = {
               ? "as a custom remote connector on Perplexity's Plugins page"
             : client === 'le-chat'
               ? "as a custom MCP connector on Vibe's Connectors page"
+            : client === 'gemini-app'
+              ? "as a custom app in Gemini's Connected Apps settings"
             : client === 'chatgpt'
             ? "from ChatGPT's app directory"
             : kind === 'command'
@@ -939,7 +962,7 @@ const LABELS = {
     otherEyebrow: 'Other AI apps',
     otherTitle: 'Use a different assistant?',
     installHow: (id: string, kind: InstallKind) =>
-      id === 'claude-desktop' || id === 'grok' || id === 'muse' || id === 'grok-bot' || id === 'perplexity' || id === 'le-chat'
+      isConnectorChatApp(id)
         ? 'One connector URL'
         : id === 'n8n'
           ? 'An MCP Client Tool node'
@@ -1022,11 +1045,11 @@ const LABELS = {
     shortAnswer: 'La respuesta corta',
     shortQuestion: (c: string) => `¿Puede ${c} gestionar tus redes sociales?`,
     yesLine: (client: string) =>
-      client === 'chatgpt' ? 'Sí, mediante una app.' : client === 'claude-desktop' || client === 'grok' || client === 'muse' || client === 'grok-bot' || client === 'perplexity' || client === 'le-chat' ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
+      client === 'chatgpt' ? 'Sí, mediante una app.' : isConnectorChatApp(client) ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
     chatgptListing: 'Antwork en el directorio de plugins de ChatGPT',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} no publica en redes sociales por sí solo. Antwork es ${
-        client === 'chatgpt' ? 'una app' : client === 'claude-desktop' || client === 'grok' || client === 'muse' || client === 'grok-bot' || client === 'perplexity' || client === 'le-chat' ? 'un conector' : 'un servidor'
+        client === 'chatgpt' ? 'una app' : isConnectorChatApp(client) ? 'un conector' : 'un servidor'
       } sobre Model Context Protocol (MCP) que añades ${
         client === 'n8n'
           ? 'como MCP Client Tool en un nodo AI Agent'
@@ -1044,6 +1067,8 @@ const LABELS = {
               ? 'como conector remoto personalizado en la página de Plugins de Perplexity'
             : client === 'le-chat'
               ? 'como conector MCP personalizado en la página Connectors de Vibe'
+            : client === 'gemini-app'
+              ? 'como app personalizada en los ajustes de Connected Apps de Gemini'
             : client === 'chatgpt'
             ? 'desde el directorio de apps de ChatGPT'
             : kind === 'command'
@@ -1158,7 +1183,7 @@ const LABELS = {
     otherEyebrow: 'Otras apps de IA',
     otherTitle: '¿Usas otro asistente?',
     installHow: (id: string, kind: InstallKind) =>
-      id === 'claude-desktop' || id === 'grok' || id === 'muse' || id === 'grok-bot' || id === 'perplexity' || id === 'le-chat'
+      isConnectorChatApp(id)
         ? 'Una URL de conector'
         : id === 'n8n'
           ? 'Un nodo MCP Client Tool'
