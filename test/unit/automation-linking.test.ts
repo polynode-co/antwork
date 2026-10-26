@@ -327,7 +327,7 @@ describe('/automate link graph', () => {
 
     // The onward row's docs and pricing links were the footer's, a few pixels
     // lower, and went with it (2026-10-09). The edge that matters is the one up
-    // to the cluster head, which the agent card's "All AI apps" carries.
+    // to the cluster head, which the agent card's "All AI agents" carries.
     it('the socials pages link up to /automate from the agent card', () => {
       expect(read(AGENT_CARD)).toContain('href="/automate"')
       expect(read(SOCIALS_HUB)).toContain('<AgentLinksCard')

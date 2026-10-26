@@ -582,7 +582,7 @@ const LABELS = {
       },
     ],
     linkWhatsApp: 'Publica desde WhatsApp',
-    linkIndex: 'Todas las apps de IA que funcionan con Antwork',
+    linkIndex: 'Todos los agentes de IA que funcionan con Antwork',
     linkSocials: 'Reglas de publicación por red',
     linkDocs: 'Documentación del servidor MCP',
     linkChannelRules: 'Reglas de publicación en canales de Telegram',

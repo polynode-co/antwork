@@ -260,7 +260,7 @@ const LABELS = {
     h1a: 'Automate your socials from',
     h1b: 'the AI you already use',
     lede: (p: number) =>
-      `Drafting, scheduling and publishing happen in the tool you already work in. AI apps connect over MCP with one consent screen and no API key; automation tools like Make and Zapier use an Antwork API key. Every one reaches the same ${p} platforms.`,
+      `Drafting, scheduling and publishing happen in the tool you already work in. AI agents connect over MCP with one consent screen and no API key; automation tools like Make and Zapier use an Antwork API key. Every one reaches the same ${p} platforms.`,
     counts: (c: number, p: number) => `${c} clients · ${p} platforms`,
     installKind: {
       command: 'One command',
@@ -317,7 +317,7 @@ const LABELS = {
     h1a: 'Automatiza tus redes desde',
     h1b: 'la IA que ya usas',
     lede: (p: number) =>
-      `Redactar, programar y publicar ocurre en la herramienta en la que ya trabajas. Las apps de IA se conectan por MCP con una pantalla de consentimiento y sin clave de API; herramientas de automatización como Make y Zapier usan una clave de API de Antwork. Todas llegan a las mismas ${p} plataformas.`,
+      `Redactar, programar y publicar ocurre en la herramienta en la que ya trabajas. Los agentes de IA se conectan por MCP con una pantalla de consentimiento y sin clave de API; herramientas de automatización como Make y Zapier usan una clave de API de Antwork. Todas llegan a las mismas ${p} plataformas.`,
     counts: (c: number, p: number) => `${c} clientes · ${p} plataformas`,
     installKind: {
       command: 'Un comando',
