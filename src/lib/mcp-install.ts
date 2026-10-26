@@ -35,6 +35,7 @@ export type McpClientId =
   | 'make'
   | 'perplexity'
   | 'le-chat'
+  | 'gemini-app'
 
 export type InstallMethod =
   | { kind: 'deeplink'; url: string; labelKey: string }
@@ -82,10 +83,15 @@ export interface McpClientMeta {
   /** Still supported, and still has its `/automate` page, but not offered as a
    *  card. Windsurf left the grid on 2026-09-26, when Codex took its place. */
   hideFromInstallGrid?: boolean
-  /** Match this client only by an exact name, case-insensitively: its own
-   *  `name` or one of these. It never wins the substring pass, for a name that
-   *  is an ordinary word inside other apps' names ("Make" in "Makerkit"). */
+  /** Extra names matched only exactly, case-insensitively, never as a
+   *  substring: a registration name too generic to look for inside other
+   *  names (the Gemini app registers as "Google"). */
   exactMatchNames?: string[]
+  /** Keep this client out of the substring pass altogether, so it is matched
+   *  only by an exact `name`, `matchNames` or `exactMatchNames` entry. For a
+   *  name that is an ordinary word inside other apps' names ("Make" in
+   *  "Makerkit"). */
+  exactOnly?: boolean
   /** Other names the app may register with in dynamic client registration,
    *  matched like `name` by `matchMcpClient`. For an app whose registration
    *  name is not known yet, or that was renamed (Le Chat is now Vibe). */
@@ -411,6 +417,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // key field is blank, matches already): its handshake name and the
     // forms a user might type in ?setup=.
     exactMatchNames: ['make-app-mcp-client', 'Make MCP', 'Make MCP Client'],
+    exactOnly: true,
   },
   {
     id: 'cursor',
@@ -456,6 +463,9 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     id: 'gemini-cli',
     sourceKind: 'coding',
     name: 'Gemini CLI',
+    // Its MCP handshake name. Longer than the Gemini app's "Gemini", so the
+    // substring pass keeps it here.
+    matchNames: ['gemini-cli'],
     logo: '/mcp-clients/gemini-logo.png',
     stepKeys: [
       'aiNative.mcpInstall.geminiCli.step1',
@@ -482,7 +492,8 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     },
     // Since 2026-06-18 Gemini CLI serves only API-key, Vertex and Code Assist
     // Standard/Enterprise users; personal Google accounts were moved to
-    // Antigravity CLI, which takes the server in its /mcp manager instead.
+    // Antigravity CLI, which has its own entry and its own /automate/antigravity
+    // hub. /automate/gemini-cli covers only the users Gemini CLI still serves.
     prerequisite: {
       labelKey: 'aiNative.mcpInstall.geminiCli.prereqLabel',
       detailKey: 'aiNative.mcpInstall.geminiCli.prereqDetail',
@@ -495,8 +506,9 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // us on 2026-10-24 with 1.4.7: `agy mcp add` writes `serverUrl` to
     // ~/.gemini/config/mcp_config.json, the server shows "Unauthorized [Auth
     // Needed]" in /mcp until Authenticate, and DCR registers it as "Google
-    // Antigravity" (matched by the "Antigravity" substring). Documented on the
-    // Gemini CLI page rather than its own, so it stays off the grid.
+    // Antigravity" (matched by the "Antigravity" substring). Its own hub,
+    // /automate/antigravity, since 2026-10-26 (it was a section of the Gemini
+    // CLI page before). Off the install grid.
     id: 'antigravity',
     sourceKind: 'coding',
     name: 'Antigravity',
@@ -609,6 +621,50 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // Verified, but not offered as a card: its /automate page carries it.
     hideFromInstallGrid: true,
   },
+  {
+    // The Gemini app (gemini.google.com), from Google's help center only (read
+    // 2026-10-26), not run end to end by us: the option did not show on our
+    // account. https://support.google.com/gemini/answer/17209137 documents
+    // custom apps as: 18 or over and in the US, a personal Google account (not
+    // work or school), Keep Activity on, English only, and added only in the
+    // web app (then usable on mobile too). Settings, then Connected Apps
+    // (gemini.google.com/apps), under Custom apps Add a custom app, enter the
+    // MCP server URL, Next, and follow the on-screen sign-in; manual
+    // credentials under Advanced features are only for a server without
+    // dynamic client registration, which we support. The article names no
+    // plan and no OAuth callback; agent-service's test assumes Google's
+    // oauth-redirect.googleusercontent.com/r/ shape. In the chat, @ picks the
+    // app for a prompt. A client registering as "Google" with MCP handshake
+    // "Gemini" is most likely this app; agent-service labels that handshake `gemini_app`.
+    id: 'gemini-app',
+    name: 'Gemini',
+    sourceKind: 'chat',
+    // "Google" alone is too generic to look for inside other names.
+    matchNames: ['Google Gemini', 'Gemini app'],
+    exactMatchNames: ['Google'],
+    logo: '/mcp-clients/gemini-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.geminiApp.step1',
+      'aiNative.mcpInstall.geminiApp.step2',
+      'aiNative.mcpInstall.geminiApp.step3',
+    ],
+    install: {
+      kind: 'deeplink-copy',
+      // The help center links Connected Apps here; nothing prefills the form.
+      deeplinkUrl: 'https://gemini.google.com/apps',
+      labelKey: 'aiNative.mcpInstall.geminiApp.buttonLabel',
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [{ value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.geminiApp.urlLabel' }],
+    },
+    attachInstallAfterStep: 1,
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.geminiApp.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.geminiApp.prereqDetail',
+      learnMoreUrl: 'https://support.google.com/gemini/answer/17209137',
+    },
+    // Built from Google's docs and not yet run end to end by us.
+    hideFromInstallGrid: true,
+  },
 ]
 
 /** The clients offered as cards: the install grid and the logo strips that
@@ -631,6 +687,7 @@ const SURFACE_CLIENT: Record<string, McpClientId> = {
   cursor: 'cursor',
   vscode: 'vscode',
   gemini_cli: 'gemini-cli',
+  gemini_app: 'gemini-app',
   antigravity_cli: 'antigravity',
   openclaw: 'openclaw',
   n8n: 'n8n',
@@ -671,11 +728,12 @@ export function matchMcpClient(rawName: string): McpClientMeta | undefined {
     (c) => names(c).includes(lower) || c.exactMatchNames?.some((n) => n.toLowerCase() === lower)
   )
   if (exact) return exact
-  // contains — prefer the longest matching name so "Claude Code" beats "Claude".
-  // Clients with `exactMatchNames` stay out of this pass.
+  // contains — prefer the longest matching name so "Claude Code" beats "Claude"
+  // and "Gemini CLI" beats the Gemini app's "Gemini". `exactOnly` clients and
+  // `exactMatchNames` stay out of this pass.
   let best: { client: McpClientMeta; length: number } | undefined
   for (const c of MCP_CLIENTS) {
-    if (c.exactMatchNames) continue
+    if (c.exactOnly) continue
     for (const n of names(c)) {
       if (lower.includes(n) && (!best || n.length > best.length)) best = { client: c, length: n.length }
     }

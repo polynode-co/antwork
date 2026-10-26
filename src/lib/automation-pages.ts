@@ -79,9 +79,14 @@ export type AutomationLocale = 'en' | 'es'
  * Renamed 2026-10-09. `next.config.mjs` 301s every `/automate/claude-desktop`
  * URL onto its `/automate/claude` successor, and `next-sitemap.config.js`
  * reads this literal, so keep it a flat `'id': 'slug'` map.
+ *
+ * `gemini-app` is the Gemini chat app at gemini.google.com, served at
+ * `/automate/gemini` (what people call it) from the start, so it has no old
+ * URL to redirect. `gemini-cli` keeps its own id and URL.
  */
 export const AUTOMATION_URL_SLUGS: Readonly<Record<string, string>> = {
   'claude-desktop': 'claude',
+  'gemini-app': 'gemini',
 }
 
 /** The URL segment for a client id. */
@@ -112,9 +117,10 @@ export function clientFromSlug(slug: string): string | null {
  * `/socials` pages: their publishers shipped in October (src/lib/platforms/*),
  * every client reaches them through the same `create_post` / `publish_post`
  * tools, and n8n and Make through the same MCP server and REST API. Connecting
- * them is the web app's job, as for every platform. Windsurf and Antigravity
- * stay out because neither has a hub of its own (Antigravity is documented on
- * the Gemini CLI page), and a row here is what creates one.
+ * them is the web app's job, as for every platform. Windsurf stays out because
+ * it has no hub of its own, and a row here is what creates one. Antigravity CLI
+ * and the Gemini app joined on 2026-10-26: Antigravity moved out of the Gemini
+ * CLI page into its own hub, and the Gemini app got one from Google's docs.
  *
  * This is a support matrix, NOT a page list — see `AUTOMATION_LEAF_PAGES` for
  * the pages. It feeds the hub platform grid, the agent block on
@@ -319,6 +325,30 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'le-chat', platform: 'discord' },
   { client: 'le-chat', platform: 'mastodon' },
   { client: 'le-chat', platform: 'telegram' },
+  { client: 'antigravity', platform: 'linkedin' },
+  { client: 'antigravity', platform: 'x' },
+  { client: 'antigravity', platform: 'instagram' },
+  { client: 'antigravity', platform: 'threads' },
+  { client: 'antigravity', platform: 'tiktok' },
+  { client: 'antigravity', platform: 'youtube' },
+  { client: 'antigravity', platform: 'facebook' },
+  { client: 'antigravity', platform: 'pinterest' },
+  { client: 'antigravity', platform: 'bluesky' },
+  { client: 'antigravity', platform: 'discord' },
+  { client: 'antigravity', platform: 'mastodon' },
+  { client: 'antigravity', platform: 'telegram' },
+  { client: 'gemini-app', platform: 'linkedin' },
+  { client: 'gemini-app', platform: 'x' },
+  { client: 'gemini-app', platform: 'instagram' },
+  { client: 'gemini-app', platform: 'threads' },
+  { client: 'gemini-app', platform: 'tiktok' },
+  { client: 'gemini-app', platform: 'youtube' },
+  { client: 'gemini-app', platform: 'facebook' },
+  { client: 'gemini-app', platform: 'pinterest' },
+  { client: 'gemini-app', platform: 'bluesky' },
+  { client: 'gemini-app', platform: 'discord' },
+  { client: 'gemini-app', platform: 'mastodon' },
+  { client: 'gemini-app', platform: 'telegram' },
 ]
 
 /**
@@ -763,6 +793,13 @@ export interface ClientAngle {
   guideSteps?: { title: string; body: string; copyUrl?: boolean }[]
 /** Client-specific questions, rendered on the hub with FAQPage markup. */
   faq?: { question: string; answer: string }[]
+  /**
+   * One sentence sending the reader to a sibling hub they may have meant,
+   * rendered in the setup band as `before` + a link to `client`'s hub + `after`.
+   * Gemini CLI and Antigravity CLI point at each other: which one a reader
+   * needs depends on how they sign in to Google.
+   */
+  seeAlso?: { before: string; label: string; client: string; after: string }
 }
 
 const CLAUDE_VIDEO_BASE = {
@@ -1730,24 +1767,23 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
   },
-  // Google stopped serving Gemini CLI for personal Google accounts (free, AI
-  // Pro, Ultra) on 2026-06-18 and moved them to Antigravity CLI (`agy`); the
-  // `gemini mcp add` command above now only serves API-key, Vertex and Code
-  // Assist Standard/Enterprise users. Antigravity's setup was run end to end
-  // on 2026-10-24 with agy 1.4.7, signed in with a Workspace account: `agy mcp
-  // add` writes `serverUrl` to ~/.gemini/config/mcp_config.json, /mcp shows
-  // Auth Needed until Authenticate, and DCR registers "Google Antigravity".
+  // Gemini CLI, narrowed on 2026-10-26 to the users Google still serves it to.
+  // Google stopped serving it for personal Google accounts (free, AI Pro,
+  // Ultra) on 2026-06-18 and moved them to Antigravity CLI (`agy`), which has
+  // its own hub below; the `gemini mcp add` command in mcp-install.ts now
+  // serves API-key, Vertex and Code Assist Standard/Enterprise users. The flags
+  // and the trust step were verified against 0.61.0 on 2026-09-26.
   'gemini-cli': {
     en: {
-      lede: 'On a personal Google account, Gemini CLI is now Antigravity CLI: Google moved free, AI Pro and Ultra users over on 18 June 2026. Antwork works in both, each with one command. Antigravity takes Workspace accounts too; Gemini CLI is still served for API keys and Code Assist.',
+      lede: 'Gemini CLI takes Antwork with one command, if you run it with a Gemini API key, Vertex AI or a Code Assist Standard or Enterprise licence. Google moved personal Google accounts from Gemini CLI to Antigravity CLI on 18 June 2026.',
       steps: [
         {
-          title: 'Antigravity CLI: add the server, then Authenticate',
-          body: `Run agy mcp add ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL} in your terminal. Start agy and type /mcp: Antwork shows Auth Needed until you sign in, so select it, press Enter, choose Authenticate and approve Google Antigravity in your browser. Antigravity registers itself, so there is no key to create.`,
+          title: 'Trust the folder',
+          body: 'Start gemini in the folder you work in and trust it when it asks: Gemini disables MCP servers in untrusted folders, so Antwork would load as Disabled.',
         },
         {
-          title: 'Gemini CLI: trust the folder, then /mcp auth',
-          body: 'With an API key or Code Assist, run the command above, start gemini and trust the folder when it asks: Gemini disables MCP servers in untrusted folders. Then run /mcp auth antwork and approve the sign-in.',
+          title: 'Sign in with /mcp auth',
+          body: 'Inside Gemini, run /mcp auth antwork and approve the sign-in in your browser. There is no key to create.',
         },
         {
           title: 'Connect the social account',
@@ -1758,27 +1794,34 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           body: 'Drafting and publishing are separate tool calls. The agent writes first and only publishes when you say so.',
         },
       ],
+      prerequisite: 'Gemini CLI signed in with a Gemini API key, Vertex AI or a Code Assist Standard or Enterprise licence.',
+      seeAlso: {
+        before: 'Signed in with a personal Google account? Gemini CLI is now Antigravity CLI for you, so ',
+        label: 'set up Antwork in Antigravity CLI',
+        client: 'antigravity',
+        after: ' instead.',
+      },
       faq: [
         {
           question: 'Does Gemini CLI still work with Antwork?',
-          answer: 'Yes, if you use it with a Gemini API key, Vertex AI or a Code Assist Standard or Enterprise licence. On 18 June 2026 Google stopped serving Gemini CLI for personal Google accounts, free, AI Pro and Ultra alike, and moved them to Antigravity CLI. If gemini now tells you to switch, install Antigravity CLI and add Antwork there; your Antwork account and connected socials stay the same.',
+          answer: 'Yes, if you use it with a Gemini API key, Vertex AI or a Code Assist Standard or Enterprise licence. On 18 June 2026 Google stopped serving Gemini CLI for personal Google accounts, free, AI Pro and Ultra alike, and moved them to Antigravity CLI. If gemini now tells you to switch, install Antigravity CLI and add Antwork there with agy mcp add; your Antwork account and connected socials stay the same.',
         },
         {
-          question: 'Antigravity CLI shows antwork as Unauthorized. What now?',
-          answer: `"Unauthorized [Auth Needed]" next to antwork in /mcp is expected before the first sign-in: select antwork, press Enter and choose Authenticate. If Antigravity then asks for a code, paste the one the browser shows. If you would rather skip OAuth, create an API key in Antwork's settings and add the server with agy mcp add --header "Authorization: Bearer <your key>" ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}.`,
+          question: 'Why does the command need --scope user and --skip-trust?',
+          answer: 'Without --scope user, gemini mcp add run from your home folder reports success and saves nothing, so Antwork never loads. --skip-trust lets that one command run in a folder you have not trusted yet, and it has to come last. The folder you start gemini in still has to be trusted.',
         },
       ],
     },
     es: {
-      lede: 'Con una cuenta personal de Google, Gemini CLI ahora es Antigravity CLI: Google pasó a los usuarios gratuitos, AI Pro y Ultra el 18 de junio de 2026. Antwork funciona en los dos, cada uno con un comando. Antigravity admite también cuentas de Workspace; Gemini CLI sigue funcionando con claves de API y Code Assist.',
+      lede: 'Gemini CLI admite Antwork con un solo comando si lo usas con una clave de API de Gemini, Vertex AI o una licencia de Code Assist Standard o Enterprise. Google pasó las cuentas personales de Google de Gemini CLI a Antigravity CLI el 18 de junio de 2026.',
       steps: [
         {
-          title: 'Antigravity CLI: añade el servidor y autentícalo',
-          body: `Ejecuta agy mcp add ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL} en tu terminal. Inicia agy y escribe /mcp: Antwork aparece como Auth Needed hasta que inicies sesión, así que selecciónalo, pulsa Enter, elige Authenticate y aprueba Google Antigravity en el navegador. Antigravity se registra solo, así que no hay ninguna clave que crear.`,
+          title: 'Confía en la carpeta',
+          body: 'Inicia gemini en la carpeta en la que trabajas y confía en ella cuando te lo pregunte: Gemini desactiva los servidores MCP en carpetas no confiables, así que Antwork se cargaría como Disabled.',
         },
         {
-          title: 'Gemini CLI: confía en la carpeta y usa /mcp auth',
-          body: 'Con una clave de API o Code Assist, ejecuta el comando de arriba, inicia gemini y confía en la carpeta cuando te lo pregunte: Gemini desactiva los servidores MCP en carpetas no confiables. Luego ejecuta /mcp auth antwork y aprueba el acceso.',
+          title: 'Inicia sesión con /mcp auth',
+          body: 'Dentro de Gemini, ejecuta /mcp auth antwork y aprueba el acceso en el navegador. No hay ninguna clave que crear.',
         },
         {
           title: 'Conecta la cuenta social',
@@ -1789,14 +1832,203 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           body: 'Redactar y publicar son llamadas distintas. El agente escribe primero y solo publica cuando se lo dices.',
         },
       ],
+      prerequisite: 'Gemini CLI con una clave de API de Gemini, Vertex AI o una licencia de Code Assist Standard o Enterprise.',
+      seeAlso: {
+        before: '¿Usas una cuenta personal de Google? Para ti Gemini CLI ahora es Antigravity CLI, así que ',
+        label: 'configura Antwork en Antigravity CLI',
+        client: 'antigravity',
+        after: '.',
+      },
       faq: [
         {
           question: '¿Gemini CLI sigue funcionando con Antwork?',
-          answer: 'Sí, si lo usas con una clave de API de Gemini, Vertex AI o una licencia de Code Assist Standard o Enterprise. El 18 de junio de 2026 Google dejó de servir Gemini CLI a las cuentas personales de Google, gratuitas, AI Pro y Ultra, y las pasó a Antigravity CLI. Si gemini te pide cambiar, instala Antigravity CLI y añade Antwork allí; tu cuenta de Antwork y tus redes conectadas siguen igual.',
+          answer: 'Sí, si lo usas con una clave de API de Gemini, Vertex AI o una licencia de Code Assist Standard o Enterprise. El 18 de junio de 2026 Google dejó de servir Gemini CLI a las cuentas personales de Google, gratuitas, AI Pro y Ultra, y las pasó a Antigravity CLI. Si gemini te pide cambiar, instala Antigravity CLI y añade Antwork allí con agy mcp add; tu cuenta de Antwork y tus redes conectadas siguen igual.',
+        },
+        {
+          question: '¿Por qué el comando necesita --scope user y --skip-trust?',
+          answer: 'Sin --scope user, gemini mcp add ejecutado desde tu carpeta personal dice que ha funcionado y no guarda nada, así que Antwork nunca se carga. --skip-trust deja que ese comando se ejecute en una carpeta en la que aún no confías, y tiene que ir al final. La carpeta en la que inicias gemini sigue necesitando tu confianza.',
+        },
+      ],
+    },
+  },
+  // Antigravity CLI (`agy`), its own hub since 2026-10-26 (a section of the
+  // Gemini CLI page before). Run end to end on 2026-10-24 with agy 1.4.7,
+  // signed in with a Workspace account: `agy mcp add` writes `serverUrl` to
+  // ~/.gemini/config/mcp_config.json, /mcp shows "Unauthorized [Auth Needed]"
+  // until Authenticate, and DCR registers "Google Antigravity". Personal
+  // Google accounts (free, AI Pro, Ultra) were moved here from Gemini CLI on
+  // 2026-06-18.
+  antigravity: {
+    en: {
+      lede: 'Antigravity CLI (agy) is where personal Google accounts run Google\'s terminal agent since 18 June 2026, when Google moved free, AI Pro and Ultra users over from Gemini CLI. It takes Workspace accounts too. Antwork goes in with one command and a browser sign-in, with no API key.',
+      steps: [
+        {
+          title: 'Open /mcp in agy',
+          body: 'Start agy and type /mcp. Antwork shows Unauthorized [Auth Needed] until you sign in, which is expected. Select it, press Enter and choose Authenticate.',
+        },
+        {
+          title: 'Approve Antwork in your browser',
+          body: 'The browser opens Antwork\'s consent page for Google Antigravity: approve it. If Antigravity asks for a code, paste the one the browser shows. Antigravity registers itself, so there is no key to create.',
+        },
+        {
+          title: 'Connect the social account',
+          body: 'Ask it to connect your account and it returns a connect link per platform. Authorize once and Antwork refreshes that token for you.',
+        },
+        {
+          title: 'Draft, then publish as a second step',
+          body: 'Drafting and publishing are separate tool calls. The agent writes first and only publishes when you say so.',
+        },
+      ],
+      seeAlso: {
+        before: 'Using Gemini CLI with a Gemini API key, Vertex AI or Code Assist? ',
+        label: 'Follow the Gemini CLI setup',
+        client: 'gemini-cli',
+        after: ' instead.',
+      },
+      faq: [
+        {
+          question: 'Which Google accounts work?',
+          answer: 'Personal Google accounts, free, AI Pro and Ultra, which Google moved from Gemini CLI to Antigravity CLI on 18 June 2026, and Workspace accounts: we ran this setup end to end signed in with one. Your Antwork account and connected socials are the same whichever you use.',
+        },
+        {
+          question: 'Antigravity CLI shows antwork as Unauthorized. What now?',
+          answer: `"Unauthorized [Auth Needed]" next to antwork in /mcp is expected before the first sign-in: select antwork, press Enter and choose Authenticate. If Antigravity then asks for a code, paste the one the browser shows. If you would rather skip OAuth, create an API key in Antwork's settings and add the server with agy mcp add --header "Authorization: Bearer <your key>" ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}.`,
+        },
+        {
+          question: 'I used Antwork in Gemini CLI. What changes?',
+          answer: 'Only where you add it: run agy mcp add once and authenticate in /mcp. Your Antwork account, workspace and connected socials stay as they were.',
+        },
+      ],
+    },
+    es: {
+      lede: 'Antigravity CLI (agy) es donde las cuentas personales de Google usan el agente de terminal de Google desde el 18 de junio de 2026, cuando Google pasó a los usuarios gratuitos, AI Pro y Ultra desde Gemini CLI. Admite también cuentas de Workspace. Antwork se añade con un comando y un inicio de sesión en el navegador, sin clave de API.',
+      steps: [
+        {
+          title: 'Abre /mcp en agy',
+          body: 'Inicia agy y escribe /mcp. Antwork aparece como Unauthorized [Auth Needed] hasta que inicias sesión, y es lo normal. Selecciónalo, pulsa Enter y elige Authenticate.',
+        },
+        {
+          title: 'Aprueba Antwork en el navegador',
+          body: 'El navegador abre la página de consentimiento de Antwork para Google Antigravity: apruébala. Si Antigravity te pide un código, pega el que muestra el navegador. Antigravity se registra solo, así que no hay ninguna clave que crear.',
+        },
+        {
+          title: 'Conecta la cuenta social',
+          body: 'Pídele que conecte tu cuenta y te devuelve un enlace de conexión por plataforma. Autorizas una vez y Antwork renueva ese token por ti.',
+        },
+        {
+          title: 'Redacta, y publica como segundo paso',
+          body: 'Redactar y publicar son llamadas distintas. El agente escribe primero y solo publica cuando se lo dices.',
+        },
+      ],
+      seeAlso: {
+        before: '¿Usas Gemini CLI con una clave de API de Gemini, Vertex AI o Code Assist? ',
+        label: 'Sigue la configuración de Gemini CLI',
+        client: 'gemini-cli',
+        after: '.',
+      },
+      faq: [
+        {
+          question: '¿Qué cuentas de Google funcionan?',
+          answer: 'Las cuentas personales de Google, gratuitas, AI Pro y Ultra, que Google pasó de Gemini CLI a Antigravity CLI el 18 de junio de 2026, y las cuentas de Workspace: hicimos esta configuración de principio a fin con una. Tu cuenta de Antwork y tus redes conectadas son las mismas uses la que uses.',
         },
         {
           question: 'Antigravity CLI muestra antwork como Unauthorized. ¿Qué hago?',
           answer: `"Unauthorized [Auth Needed]" junto a antwork en /mcp es lo normal antes del primer inicio de sesión: selecciona antwork, pulsa Enter y elige Authenticate. Si Antigravity te pide un código, pega el que muestra el navegador. Si prefieres no usar OAuth, crea una clave de API en los ajustes de Antwork y añade el servidor con agy mcp add --header "Authorization: Bearer <tu clave>" ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}.`,
+        },
+        {
+          question: 'Usaba Antwork en Gemini CLI. ¿Qué cambia?',
+          answer: 'Solo dónde lo añades: ejecuta agy mcp add una vez y autentícalo en /mcp. Tu cuenta de Antwork, tu espacio de trabajo y tus redes conectadas siguen como estaban.',
+        },
+      ],
+    },
+  },
+  // The Gemini app (gemini.google.com), from Google's help center only (read
+  // 2026-10-26), not run end to end by us. Sources and the full flow are beside
+  // its entry in mcp-install.ts. Google documents the US, 18+, personal
+  // accounts, English and Keep Activity; it names no plan, so nothing here
+  // claims one.
+  'gemini-app': {
+    en: {
+      lede: 'The Gemini app connects to Antwork as a custom app: add one URL in Connected Apps at gemini.google.com, then sign in on Antwork\'s consent page. There is no API key to generate, copy, or paste.',
+      steps: [
+        {
+          title: 'Open Connected Apps on the web',
+          body: 'Go to gemini.google.com, click Settings at the bottom, then Connected Apps. Custom apps are added only in the web app; once added, Antwork works in the Gemini mobile apps too.',
+        },
+        {
+          title: 'Add Antwork as a custom app',
+          body: `Under Custom apps, click Add a custom app, enter ${ANTWORK_MCP_URL} as the MCP server URL and click Next. Leave Advanced features alone: those credentials are only for servers without dynamic client registration, and Antwork has it.`,
+        },
+        {
+          title: 'Sign in to Antwork',
+          body: 'Follow the on-screen instructions to sign in to Antwork and approve the connection. Then type @ in a chat, pick Antwork, and ask it to connect your account: it gives you a connect link per platform.',
+        },
+      ],
+      prerequisite: 'Google documents custom apps for personal Google accounts only (not work or school), for people 18 or over in the US, in English, with Keep Activity on. Google may limit availability by country and plan.',
+      seeAlso: {
+        before: 'This page is the Gemini chat app. Working in the terminal on a personal Google account? ',
+        label: 'Set up Antwork in Antigravity CLI',
+        client: 'antigravity',
+        after: '.',
+      },
+      faq: [
+        {
+          question: 'Why don\'t I see Custom apps?',
+          answer: 'Check Google\'s requirements first: a personal Google account rather than a work or school one, 18 or over, in the US, Gemini in English, and Keep Activity on, since custom apps are unavailable while it is off. Adding one only works in the web app at gemini.google.com. Google may limit availability by country and plan.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. Gemini registers itself with Antwork\'s sign-in, so leave Advanced features empty, and you approve the connection on Antwork\'s consent page. You can revoke it any time from Settings, then Connected apps, in Antwork, or turn the app off under Custom apps in Gemini.',
+        },
+        {
+          question: 'How do I make Gemini use Antwork?',
+          answer: 'Type @ in a prompt and pick Antwork, then ask in plain words, for example to draft this week\'s LinkedIn post.',
+        },
+        {
+          question: 'Will Gemini post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, and scheduling or publishing is a separate, explicit step you ask for. Google also says Gemini asks you to confirm a custom app\'s write actions.',
+        },
+      ],
+    },
+    es: {
+      lede: 'La app de Gemini se conecta a Antwork como app personalizada: añades una URL en Connected Apps en gemini.google.com y después inicias sesión en la página de consentimiento de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      steps: [
+        {
+          title: 'Abre Connected Apps en la web',
+          body: 'Ve a gemini.google.com, pulsa Settings abajo y luego Connected Apps. Las apps personalizadas solo se añaden en la app web; una vez añadida, Antwork funciona también en las apps móviles de Gemini.',
+        },
+        {
+          title: 'Añade Antwork como app personalizada',
+          body: `En Custom apps, pulsa Add a custom app, introduce ${ANTWORK_MCP_URL} como MCP server URL y pulsa Next. No toques Advanced features: esas credenciales son solo para servidores sin registro dinámico de clientes, y Antwork lo tiene.`,
+        },
+        {
+          title: 'Inicia sesión en Antwork',
+          body: 'Sigue las instrucciones en pantalla para iniciar sesión en Antwork y aprobar la conexión. Después escribe @ en un chat, elige Antwork y pídele que conecte tu cuenta: te da un enlace de conexión por plataforma.',
+        },
+      ],
+      prerequisite: 'Google documenta las apps personalizadas solo para cuentas personales de Google (no de trabajo ni de centro educativo), para mayores de 18 años en EE. UU., en inglés y con Keep Activity activado. Google puede limitar la disponibilidad por país y plan.',
+      seeAlso: {
+        before: 'Esta página es la app de chat de Gemini. ¿Trabajas en la terminal con una cuenta personal de Google? ',
+        label: 'Configura Antwork en Antigravity CLI',
+        client: 'antigravity',
+        after: '.',
+      },
+      faq: [
+        {
+          question: '¿Por qué no veo Custom apps?',
+          answer: 'Revisa primero los requisitos de Google: una cuenta personal de Google y no una de trabajo o de centro educativo, ser mayor de 18 años, estar en EE. UU., Gemini en inglés y Keep Activity activado, porque las apps personalizadas no están disponibles mientras está desactivado. Solo se añaden en la app web, en gemini.google.com. Google puede limitar la disponibilidad por país y plan.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Gemini se registra solo con el inicio de sesión de Antwork, así que deja Advanced features vacío, y apruebas la conexión en la página de consentimiento de Antwork. Puedes revocarla cuando quieras desde Ajustes, luego Apps conectadas, en Antwork, o desactivar la app en Custom apps en Gemini.',
+        },
+        {
+          question: '¿Cómo hago que Gemini use Antwork?',
+          answer: 'Escribe @ en una petición y elige Antwork, y después pídelo con tus palabras, por ejemplo que redacte el post de LinkedIn de esta semana.',
+        },
+        {
+          question: '¿Publicará Gemini algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides. Además, Google indica que Gemini te pide confirmar las acciones de escritura de una app personalizada.',
         },
       ],
     },

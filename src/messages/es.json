@@ -8674,6 +8674,15 @@
         "urlLabel": "Server",
         "prereqLabel": "Solo un administrador puede añadir conectores",
         "prereqDetail": "En los planes Free, Pro y Student el titular de la cuenta es el administrador. En un equipo, pide a tu administrador que añada Antwork."
+      },
+      "geminiApp": {
+        "step1": "Pulsa Conectar y abriremos los ajustes de Connected Apps de Gemini en la web con la URL MCP copiada en tu portapapeles. Las apps personalizadas solo se añaden en gemini.google.com, no en la app móvil.",
+        "step2": "En Custom apps, pulsa Add a custom app, pega la URL como MCP server URL y pulsa Next. No toques Advanced features: Antwork registra Gemini por su cuenta.",
+        "step3": "Sigue el inicio de sesión en Antwork que aparece en pantalla y aprueba la conexión. No hay ninguna clave de API que copiar. Después escribe @ en un chat, elige Antwork y pídele que conecte tu LinkedIn.",
+        "buttonLabel": "Conectar con Gemini",
+        "urlLabel": "MCP server URL",
+        "prereqLabel": "Cuenta personal de Google, EE. UU., mayor de 18",
+        "prereqDetail": "Google documenta las apps personalizadas para cuentas personales de Google (no de trabajo ni de centro educativo) de mayores de 18 años en EE. UU., en inglés y con Keep Activity activado. Google puede limitar la disponibilidad por país y plan."
       }
     },
     "pricingPage": {

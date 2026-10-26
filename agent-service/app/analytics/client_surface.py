@@ -26,7 +26,12 @@ _SURFACES: tuple[tuple[str, str], ...] = (
     # Antigravity CLI replaced Gemini CLI for personal Google accounts on
     # 2026-06-18; checked first in case its handshake name also says Gemini.
     ("antigravity", "antigravity_cli"),
-    ("gemini", "gemini_cli"),
+    # Gemini CLI shakes hands as `gemini-cli-mcp-client`. Any other name with
+    # Gemini in it is the Gemini app (gemini.google.com custom apps): a client
+    # registering as "Google" with handshake "Gemini" (1.0.0) is the app, and
+    # was labelled gemini_cli until this split.
+    ("geminicli", "gemini_cli"),
+    ("gemini", "gemini_app"),
     ("openclaw", "openclaw"),
     # Workflow tools. Make's MCP Client app shakes hands as
     # `make-app-mcp-client`; a bare "make" would catch

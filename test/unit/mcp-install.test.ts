@@ -93,3 +93,28 @@ describe('Gemini CLI install command', () => {
     expect(command).toMatch(/ https:\/\/\S+ --skip-trust$/);
   });
 });
+
+describe('the Gemini app', () => {
+  it('is matched from the names it may register with', () => {
+    expect(matchMcpClient('Gemini')?.id).toBe('gemini-app')
+    expect(matchMcpClient('Google Gemini')?.id).toBe('gemini-app')
+    // Seen in prd: registration "Google", handshake "Gemini" (2026-10-24).
+    expect(matchMcpClient('Google')?.id).toBe('gemini-app')
+  })
+
+  it('does not take Gemini CLI or Antigravity, whose names are longer', () => {
+    expect(matchMcpClient('Gemini CLI')?.id).toBe('gemini-cli')
+    expect(matchMcpClient('Gemini CLI MCP Client')?.id).toBe('gemini-cli')
+    expect(matchMcpClient('gemini-cli-mcp-client')?.id).toBe('gemini-cli')
+    expect(matchMcpClient('Google Antigravity')?.id).toBe('antigravity')
+  })
+
+  it('matches "Google" only exactly', () => {
+    expect(matchMcpClient('Google Workspace MCP')).toBeUndefined()
+  })
+
+  it('resolves from the gemini_app surface, and gemini_cli still from its own', () => {
+    expect(resolveMcpClient({ clientName: 'Google', surface: 'gemini_app' })?.id).toBe('gemini-app')
+    expect(resolveMcpClient({ clientName: 'Gemini CLI MCP Client', surface: 'gemini_cli' })?.id).toBe('gemini-cli')
+  })
+})
