@@ -442,7 +442,8 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // (enterprise.perplexity.ai on the Enterprise subdomain). Members of an
     // Enterprise organization need an admin to switch on "Allow members to add
     // custom connectors", off by default. The help center does not say which
-    // individual plans can add one. Sources:
+    // individual plans can add one; on 2026-10-26 a Free account's Connectors
+    // page had no custom option at all. Sources:
     // https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors
     // https://www.perplexity.ai/help-center/en/articles/2026100703-where-did-connectors-and-skills-go
     // The DCR client name is not known yet; "Perplexity" is assumed.

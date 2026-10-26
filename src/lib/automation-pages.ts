@@ -1346,7 +1346,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           body: 'Click the Antwork card on the Plugins page to start the sign-in. Antwork asks you to sign in and approve the connection. Then ask Perplexity to connect your account, and it gives you a connect link per platform.',
         },
       ],
-      prerequisite: 'In an Enterprise organization, an admin has to allow members to add custom connectors first.',
+      prerequisite: 'Custom connectors are not on Perplexity\'s Free plan. In an Enterprise organization, an admin also has to allow members to add them first.',
       faq: [
         {
           question: 'Where do I add it?',
@@ -1382,7 +1382,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           body: 'Pulsa la tarjeta de Antwork en la página de Plugins para iniciar sesión. Antwork te pide que inicies sesión y apruebes la conexión. Después pide a Perplexity que conecte tu cuenta y te da un enlace de conexión por plataforma.',
         },
       ],
-      prerequisite: 'En una organización Enterprise, un administrador tiene que permitir antes que los miembros añadan conectores personalizados.',
+      prerequisite: 'Los conectores personalizados no están en el plan Free de Perplexity. En una organización Enterprise, además, un administrador tiene que permitir antes que los miembros los añadan.',
       faq: [
         {
           question: '¿Dónde lo añado?',

@@ -8900,8 +8900,8 @@
         "step3": "Click the Antwork card to sign in to Antwork and approve the connection. There is no API key to copy. Then ask Perplexity to connect your LinkedIn.",
         "buttonLabel": "Connect to Perplexity",
         "urlLabel": "MCP Server URL",
-        "prereqLabel": "Enterprise members need their admin to allow custom connectors",
-        "prereqDetail": "In an Enterprise organization, an admin has to turn on Allow members to add custom connectors first. It is off by default."
+        "prereqLabel": "Custom connectors need a plan above Free",
+        "prereqDetail": "Perplexity's Free plan has no custom connectors. In an Enterprise organization, an admin also has to turn on Allow members to add custom connectors, which is off by default."
       },
       "leChat": {
         "step1": "Click Connect and we'll open Mistral Vibe (formerly Le Chat) at its Connectors marketplace with the MCP URL copied to your clipboard. Click Add a custom connector.",
