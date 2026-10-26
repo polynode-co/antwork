@@ -1,5 +1,5 @@
 import { surfaceColors } from '../colors'
-import { emailButton, emailMonoLabel, emailSignature, emailSignatureText, emailText, escapeHtml } from '../email-layout'
+import { emailButton, emailSignature, emailSignatureText, emailText, escapeHtml } from '../email-layout'
 import { parseInline, plainInline, type ChangelogEntry, type ChangelogItem } from '../changelog-shared'
 import { LIQUID_UNSUBSCRIBE_URL, lifecycleHtml, liquidGreeting, withUtm } from './lifecycle/shell'
 
@@ -106,6 +106,21 @@ function inlineHtml(text: string, campaign: string): string {
     .join('')
 }
 
+/**
+ * A featured item's title: the one thing a skimming reader should catch, so a
+ * real heading in ink rather than the grey mono caption. The name is written
+ * for the middle of the subject line ("more AI agents"), so it is capitalised
+ * here.
+ */
+function featureHeading(name: string): string {
+  const title = name.charAt(0).toLocaleUpperCase() + name.slice(1)
+  return (
+    `<h2 style="margin:32px 0 8px;font-family:Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;` +
+    `font-size:19px;line-height:1.3;font-weight:700;letter-spacing:-0.01em;color:${surfaceColors.ink};">` +
+    `<span style="color:${surfaceColors.flame};">&#9632;</span>&nbsp; ${escapeHtml(title)}</h2>`
+  )
+}
+
 /** The month's featured items, newest entry first, in file order within an entry. */
 export function featuredItems(entries: ChangelogEntry[]): Array<ChangelogItem & { featured: string }> {
   return entries.flatMap((e) => e.items).filter((i): i is ChangelogItem & { featured: string } => Boolean(i.featured))
@@ -133,7 +148,7 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
   const features = featured
     .map(
       (i) =>
-        `<div style="margin:28px 0 10px;">${emailMonoLabel(i.featured)}</div>` +
+        featureHeading(i.featured) +
         emailText(inlineHtml(i.text, campaign)) +
         mediaHtml(i, mediaUrl)
     )
