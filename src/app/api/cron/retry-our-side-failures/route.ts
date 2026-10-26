@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
-import { Timestamp } from 'firebase-admin/firestore';
+import { Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { OUR_SIDE_RETRY_WINDOW_MS } from '@/lib/posts/our-side-failure';
+import { isPostingGuardRefusal } from '@/lib/posts/posting-guards';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,29 @@ const BATCH = 50;
  * Reads only marked posts (single-field index on `ourSideFailure.firstAt`), so
  * a normal hour costs one empty query.
  */
+/**
+ * Requeue one post, moving it to the account's next free slot when the burst
+ * guard refuses "now".
+ *
+ * An outage fails every post an account had queued, so their retries all land
+ * on the same minute and the burst guard refuses every one after the first,
+ * so a plain requeue sends one post per account and skips the rest. The
+ * refusal names the earliest slot that
+ * keeps the account's posts 30 minutes apart; posts are taken oldest first and
+ * each commit is visible to the next guard check, so an account's backlog goes
+ * out spaced. Any other refusal (daily cap, plan limit, duplicate) propagates.
+ */
+async function requeueSpaced(doc: QueryDocumentSnapshot, workspaceId: string) {
+  try {
+    await requeueFailedPost(doc, workspaceId, 'internal_retry');
+  } catch (error) {
+    // error-reporting: log-only — rethrown unless it is the burst guard, and
+    // the caller logs what it skips.
+    if (!isPostingGuardRefusal(error) || error.code !== 'posting_too_close' || !error.nextAvailableAt) throw error;
+    await requeueFailedPost(doc, workspaceId, 'internal_retry', error.nextAvailableAt);
+  }
+}
+
 export async function GET() {
   try {
     if (!(await verifyCloudSchedulerRequest())) {
@@ -51,7 +75,7 @@ export async function GET() {
       // Published since, or already requeued and waiting on its task.
       if (data.status !== 'failed' || !data.platform) continue;
       try {
-        await requeueFailedPost(doc, data.workspaceId as string, 'internal_retry');
+        await requeueSpaced(doc, data.workspaceId as string);
         await doc.ref.update({ 'ourSideFailure.attempts': ((data.ourSideFailure?.attempts as number) ?? 0) + 1 });
         requeued++;
       } catch (error) {
