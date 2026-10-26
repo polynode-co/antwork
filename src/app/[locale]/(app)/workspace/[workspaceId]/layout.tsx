@@ -11,6 +11,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/navigation/app-sidebar'
 import { MobileTabBar } from '@/components/navigation/mobile-nav'
+import { FailedPostsBanner } from '@/components/posts/failed-posts-banner'
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -99,6 +100,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
             content. SidebarInset is already `flex flex-col`, so a `flex-1`
             child fills it exactly. */}
         <SidebarInset className="bg-paper min-h-0 h-full overflow-hidden">
+          <FailedPostsBanner workspaceId={workspaceId} />
           {children}
           {/* Phone chrome (below `md`): the bottom tab bar from "Workspace —
               mobile" in antwork.pen. Inside SidebarProvider because its More

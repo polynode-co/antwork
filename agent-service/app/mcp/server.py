@@ -33,6 +33,7 @@ from app.firestore.posts import (
     get_media_by_id,
     get_media_types_by_url,
     get_post_by_id,
+    get_recent_failed_posts,
     get_workspace_posts,
     workspace_has_posts,
 )
@@ -249,6 +250,17 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
     return wid
 
 
+async def _recent_failures(wid: str) -> list[dict[str, Any]]:
+    """`get_recent_failed_posts`, never raising: the list is a courtesy."""
+    try:
+        return await asyncio.to_thread(get_recent_failed_posts, wid)
+    except Exception as e:
+        # error-reporting: log-only — without it the result just omits the
+        # failures; list_posts(status='failed') still shows them.
+        logger.warning("[MCP _recent_failures] read failed: %s", e)
+        return []
+
+
 async def _stamp_connections(
     payload: dict, wid: str, *, full: bool = False, has_active_account: bool | None = None
 ) -> dict[str, Any]:
@@ -262,7 +274,8 @@ async def _stamp_connections(
         the account-wide default workspace changes, from any client). Plus,
         only when they apply, `recentWorkspaceSwitch` (a switch in the last
         two minutes), `workspaceSetup` (nothing connected, so nothing can
-        publish) and the accounts waiting on payment.
+        publish), the accounts waiting on payment, and `recentFailures`
+        (posts that failed to publish in the last three days).
       - The full lists, `workspaceAccounts` and `workspaceHeader`, ride only
         on the tools whose job is the workspace itself (`full=True`:
         list_workspaces, set_default_workspace). list_social_accounts returns
@@ -277,11 +290,12 @@ async def _stamp_connections(
     result carry the whole workspace twice.
     """
     try:
-        connections_ts, switch_ts, pending_payment = await asyncio.gather(
+        connections_ts, switch_ts, pending_payment, recent_failures = await asyncio.gather(
             asyncio.to_thread(get_connections_modified_at, wid),
             get_default_workspace_switched_at(),
             # Concurrent with the stamps so it adds no latency. Never raises.
             _pending_payment_accounts(wid),
+            _recent_failures(wid),
         )
         # gather() runs it as a Task with a copied context, so the memo it
         # wrote is invisible here. Record it in this request's context.
@@ -294,6 +308,12 @@ async def _stamp_connections(
 
     if connections_ts is not None:
         payload["connectionsModifiedAt"] = connections_ts
+
+    # Posts that failed while the owner was elsewhere. The model says so once;
+    # `publish_post` on one retries it. Not on a result that is itself about
+    # failed posts (list_posts(status='failed') already lists them).
+    if recent_failures and "recentFailures" not in payload:
+        payload["recentFailures"] = recent_failures
 
     # Resolved from the per-request memoized workspace list, so the name costs
     # no extra Firestore read.
@@ -627,7 +647,11 @@ mcp = MCPServer(
         "minutes, possibly from another session; the user hears which "
         "workspace is now active once.\n"
         "- `workspaceSetup.hasSocialAccounts: false` means nothing can publish "
-        "yet; get_connection_urls returns the connect links.\n\n"
+        "yet; get_connection_urls returns the connect links.\n"
+        "- `recentFailures` lists posts that failed to publish in the last "
+        "three days, each with its `advice`; the user hears about them once. "
+        "publish_post on one retries it, except one with `autoRetrying`, "
+        "which Antwork is already retrying.\n\n"
         "Drafting, in order:\n"
         "1. get_post_context for the target account (`account_ids` for "
         "several). Its `recentPosts` are that account's voice: sentence "

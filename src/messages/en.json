@@ -3773,6 +3773,12 @@
       "any": "any",
       "filterLabel": "Filter by who made the post",
       "filterPrefix": "Made by:"
+    },
+    "failedBanner": {
+      "title": "{count, plural, one {# post failed to publish.} other {# posts failed to publish.}}",
+      "body": "Each one says why and what to do.",
+      "cta": "See why",
+      "dismiss": "Dismiss"
     }
   },
   "compose": {

@@ -246,6 +246,50 @@ def workspace_has_posts(workspace_id: str) -> bool:
     return any(True for _ in docs)
 
 
+RECENT_FAILURE_WINDOW_S = 3 * 24 * 3600
+RECENT_FAILURE_LIMIT = 5
+
+
+def get_recent_failed_posts(workspace_id: str) -> list[dict[str, Any]]:
+    """Posts in the workspace that failed to publish in the last three days.
+
+    A scheduled post fails while its owner is in another conversation, so the
+    next tool call is where the model can tell them. At most
+    RECENT_FAILURE_LIMIT, newest first, on the (workspaceId, status,
+    updatedAt desc) index: an empty answer bills one read.
+    """
+    import datetime as _dt
+
+    since = _dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(seconds=RECENT_FAILURE_WINDOW_S)
+    docs = (
+        get_db()
+        .collection("posts")
+        .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+        .where(filter=FieldFilter("status", "==", "failed"))
+        .where(filter=FieldFilter("updatedAt", ">=", since))
+        .order_by("updatedAt", direction="DESCENDING")
+        .limit(RECENT_FAILURE_LIMIT)
+        .stream()
+    )
+    out: list[dict[str, Any]] = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        platform = data.get("platform") or ""
+        status = (data.get("platformStatus") or {}).get(platform) or {}
+        item: dict[str, Any] = {
+            "id": doc.id,
+            "platform": platform,
+            "failedAt": _timestamp_to_iso(data.get("updatedAt")),
+        }
+        advice = status.get("actionableAdvice") if isinstance(status, dict) else None
+        if advice:
+            item["advice"] = advice
+        if data.get("ourSideFailure"):
+            item["autoRetrying"] = True
+        out.append(item)
+    return out
+
+
 def get_media_by_id(media_id: str) -> dict[str, Any] | None:
     """Retrieve a single media item by ID. Plain URL, no inline thumbnail."""
     from app.storage.firebase_storage import ensure_firebase_token
