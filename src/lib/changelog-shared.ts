@@ -33,12 +33,13 @@ export interface ChangelogItem {
 /**
  * Email clients do not play video, so `image` is what every inbox shows (an
  * animated GIF loops in most of them) and `video` is what the page plays.
- * Paths are site-absolute, under `public/changelog/`.
+ * `image` is a site path under `public/changelog/`; `video` is a Firebase
+ * Storage URL, because videos never go in the repo.
  */
 export interface ChangelogMedia {
   /** PNG, JPG or GIF. The email's picture, and the page's when there is no video. */
   image: string
-  /** MP4. Played on the page, muted and looping; the email links its picture to the page. */
+  /** MP4 in prd Storage (`landing/`). Played on the page, muted and looping; the email links its picture to the page. */
   video?: string
   /** Describes what the picture shows, for screen readers and images-off inboxes. */
   alt: string

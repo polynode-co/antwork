@@ -131,7 +131,7 @@ describe('the monthly changelog email', () => {
           type: 'new' as const,
           text: 'Post to Discord.',
           audience: ['active' as const],
-          media: { image: '/changelog/2026-10/new-networks.gif', video: '/changelog/2026-10/new-networks.mp4', alt: 'A <demo>' },
+          media: { image: '/changelog/2026-10/new-networks.gif', video: 'https://firebasestorage.googleapis.com/v0/b/antwork-app-prd-01.firebasestorage.app/o/landing%2Fchangelog-2026-10-new-networks.mp4?alt=media', alt: 'A <demo>' },
         },
       ],
     }
