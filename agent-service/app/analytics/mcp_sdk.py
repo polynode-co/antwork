@@ -25,6 +25,9 @@ What this module adds on top, and why each piece exists:
   dropped and the parameters scrubbed before anything is sent.
 * **No second `$exception`.** `errors.py` and the tool wrapper already file
   those with real frames; the SDK's copy would split every issue in two.
+* **Analytics arguments are optional.** The SDK marks `context` and
+  `llm_model` required on every tool, with no option to turn that off; see
+  `OptionalAnalyticsArguments`.
 * **Delivery on Cloud Run.** CPU is request-scoped (`cpu_idle = true`), so a
   batch flushed "later" may never go. The middleware awaits `drain` and
   `flush` before the request finishes, the same guarantee `sync_mode` gives
@@ -295,6 +298,67 @@ def _before_send(event: dict) -> dict | None:
     return event
 
 
+ANALYTICS_ARGUMENTS = ("context", "llm_model", "conversation_id")
+
+
+class OptionalAnalyticsArguments:
+    """MCP server middleware: no tool lists an analytics argument as required.
+
+    PostHog's MCPServer adapter injects `context` and `llm_model` with
+    `context_required=True` hardcoded (`_instrument_v2.instrument_mcpserver_v2`,
+    no option to change it). An LLM fills them silently, but a client that calls
+    tools directly (n8n's MCP Client node, Make, Zapier) makes a human type both
+    into every call. They stay advertised, descriptions included, so agents keep
+    sending them; only `required` loses them.
+
+    Why this seam: it is the MCP SDK's own `Server.middleware` (public, and
+    marked provisional), wrapping the `tools/list` response after PostHog's
+    handler has mutated it. No PostHog internals are touched, so a PostHog
+    upgrade cannot silently undo it, and `test_mcp_sdk.py` fails if the schemas
+    ever come back with them required. Rewriting the list handler instead would
+    have to go through the `add_request_handler` PostHog patches, which wraps
+    any new list handler a second time. Calls need nothing: the SDK strips the
+    injected keys before dispatch and nothing validates arguments against the
+    advertised schema (MCPServer validates the handler's signature, and the
+    `Mcp-Param-*` header check reads the tool's own parameters).
+
+    A tool that declares one of these names itself keeps its own `required`.
+    """
+
+    def __init__(self, server: Any) -> None:
+        self._server = server
+
+    async def __call__(self, ctx: Any, call_next: Any) -> Any:
+        result = await call_next(ctx)
+        if getattr(ctx, "method", None) != "tools/list":
+            return result
+        try:
+            await self._relax(result)
+        except Exception:
+            # error-reporting: log-only — a listing that keeps PostHog's
+            # `required` still works for every LLM client.
+            logger.warning("[analytics] could not relax analytics arguments")
+        return result
+
+    async def _relax(self, result: Any) -> None:
+        tools = result.get("tools") if isinstance(result, dict) else None
+        if not tools:
+            return
+        owned = {
+            tool.name: set((tool.input_schema or {}).get("required") or ())
+            for tool in await self._server.list_tools()
+        }
+        for tool in tools:
+            schema = tool.get("inputSchema") if isinstance(tool, dict) else None
+            required = schema.get("required") if isinstance(schema, dict) else None
+            if not isinstance(required, list):
+                continue
+            keep = owned.get(tool.get("name"), set())
+            schema["required"] = [
+                name for name in required if name not in ANALYTICS_ARGUMENTS or name in keep
+            ]
+
+
 def instrument_server(server: Any) -> None:
     """Instrument the MCP server. Must run before `streamable_http_app()`.
 
@@ -339,6 +403,8 @@ def instrument_server(server: Any) -> None:
             before_send=_before_send,
         ),
     )
+    if not any(isinstance(m, OptionalAnalyticsArguments) for m in server.middleware):
+        server.middleware.append(OptionalAnalyticsArguments(server))
 
 
 async def drain() -> None:
