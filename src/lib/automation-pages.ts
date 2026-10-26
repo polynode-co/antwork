@@ -1325,8 +1325,11 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
   },
-  // n8n, from its docs and the node source only (read 2026-10-24); not yet
-  // run end to end by us. Field labels are the MCP Client Tool node's own
+  // n8n: the OAuth path was run end to end by us on 2026-10-26 (self-hosted
+  // n8n, MCP Client node, DCR on): Server URL https://api.antwork.io, then
+  // Connect, consent, list_social_accounts, create_post (draft), delete_post.
+  // Save before Connect fails with "OAuth url is not a valid URL". The rest
+  // is from its docs and the node source. Field labels are the MCP Client Tool node's own
   // (McpClientTool.node.ts in github.com/n8n-io/n8n, defaultVersion 1.4):
   // Endpoint, Server Transport "HTTP Streamable", Authentication "MCP OAuth2"
   // or "Bearer Auth", Tools to Include "Selected". The MCP OAuth2 credential's
@@ -1344,7 +1347,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           title: 'Sign in with MCP OAuth2',
-          body: 'Set Authentication to MCP OAuth2 and keep Use Dynamic Client Registration on, so n8n registers itself and there is no client ID to create. Sign in to Antwork and approve the connection.',
+          body: 'Set Authentication to MCP OAuth2 and create a credential: keep Use Dynamic Client Registration on, enter https://api.antwork.io as Server URL, then click Connect (not Save; n8n fills the rest during Connect). Sign in to Antwork and approve n8n. n8n registers itself, so there is no client ID to create.',
         },
         {
           title: 'Give the agent drafting tools only',
@@ -1379,7 +1382,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           title: 'Inicia sesión con MCP OAuth2',
-          body: 'En Authentication elige MCP OAuth2 y deja activado Use Dynamic Client Registration, así n8n se registra solo y no hay ningún client ID que crear. Inicia sesión en Antwork y aprueba la conexión.',
+          body: 'En Authentication elige MCP OAuth2 y crea una credencial: deja activado Use Dynamic Client Registration, pon https://api.antwork.io en Server URL y pulsa Connect (no Save; n8n completa el resto al conectar). Inicia sesión en Antwork y aprueba n8n. n8n se registra solo, así que no hay ningún client ID que crear.',
         },
         {
           title: 'Dale al agente solo herramientas de borrador',
