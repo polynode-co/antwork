@@ -408,6 +408,13 @@ export interface SocialAccount {
    * Absent on documents written before this field existed; treat missing as 0.
    */
   unrecoverableSweeps?: number;
+  /**
+   * Last time Instagram refused this account's refresh with its "log in to
+   * www.instagram.com and follow the instructions" checkpoint. The account is
+   * kept publishable (the token works again once the owner clears it); this
+   * only records when it was last seen. See `token-refresh-service`.
+   */
+  instagramCheckpointAt?: Date;
   webhookUrl?: string; // Webhook URL for platforms that support webhooks
   loginType?: 'instagram_business_login' | 'facebook_login'; // Login method used (for Instagram: Business Login vs Facebook Login)
   facebookPageId?: string; // Facebook Page ID (for Instagram accounts connected via Facebook)
