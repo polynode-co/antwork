@@ -167,6 +167,26 @@ export function isInstagramActionBlocked(message: string): boolean {
   return message.includes('2207051')
 }
 
+/**
+ * Instagram holding the account at a checkpoint: 400, "Error validating access
+ * token: You cannot access the app till you log in to www.instagram.com and
+ * follow the instructions given" (prd 2026-10-23 to 10-25, two accounts). The
+ * user clears it in Instagram itself; it read as bad content, and reconnecting
+ * before the checkpoint is cleared fails the same way.
+ */
+export function isInstagramCheckpoint(message: string): boolean {
+  return message.toLowerCase().includes('log in to www.instagram.com')
+}
+
+/**
+ * Instagram refusing a feed image's shape: 400, code 36003, "The aspect ratio
+ * is not supported", which a user retried again and again. Feed
+ * images must sit between 4:5 and 1.91:1.
+ */
+export function isInstagramAspectRatio(message: string): boolean {
+  return message.includes('36003') || message.toLowerCase().includes('aspect ratio is not supported')
+}
+
 export function isTikTokUnauditedClient(message: string): boolean {
   return message.toLowerCase().includes('unaudited_client_can_only_post_to_private_accounts');
 }
@@ -224,6 +244,13 @@ export function parsePlatformError(
   // Before the 403 auth branch, for the reason on `isInstagramActionBlocked`.
   else if (platform === 'instagram' && isInstagramActionBlocked(errorMessage)) {
     actionableAdvice = 'Instagram is limiting what this account can do right now (it says the action is blocked to protect its community). Your connection is fine, so reconnecting will not help. Open Instagram to check for a notice, and try again in a few hours: posting again while blocked can extend it.';
+  }
+  // Before the 400 branch, which would call either one bad content.
+  else if (platform === 'instagram' && isInstagramCheckpoint(errorMessage)) {
+    actionableAdvice = 'Instagram is asking you to confirm something on this account before apps can post. Open instagram.com or the Instagram app, follow the notice there, then publish again.';
+  }
+  else if (platform === 'instagram' && isInstagramAspectRatio(errorMessage)) {
+    actionableAdvice = 'Instagram only accepts feed images between 4:5 (portrait) and 1.91:1 (landscape). Crop the image to fit, then publish again.';
   }
   // TikTok-specific rate limiting errors (check BEFORE generic 403 auth errors)
   else if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {
