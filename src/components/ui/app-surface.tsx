@@ -63,8 +63,7 @@ export const FLAME_RAMP = ['#F1ECE2', '#FAD7B6', '#F7B380', '#F58E50', '#FF6D1F'
  * Warm ordinal rather than hue-rotated: the app's only chart plots platforms,
  * and a rainbow both fights the single-accent language and implies a meaning
  * the categories don't have. Emphasis carries the signal — accent for the
- * focused series, warm neutrals for context — which is the same device
- * landing/ai-native/calendar-demo.tsx already uses.
+ * focused series, warm neutrals for context.
  */
 export const SERIES_COLORS = [
   '#FF6D1F',
