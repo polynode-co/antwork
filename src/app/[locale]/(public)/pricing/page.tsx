@@ -69,9 +69,9 @@ export default function PricingPage() {
 
       <main>
         {/* Header. The headline carries both prices, so nothing has to be read
-            before the numbers mean anything. Left-aligned: it reads as a
-            statement of fact rather than a pitch. */}
-        <section className={`${GUTTER} pt-16 md:pt-[84px] pb-11 flex flex-col items-start gap-5`}>
+            before the numbers mean anything. Centred over the cards, like the
+            plan page at /billing. */}
+        <section className={`${GUTTER} pt-16 md:pt-[84px] pb-8 flex flex-col items-center text-center gap-5`}>
           <span className="font-mono text-[11px] font-semibold tracking-[1.4px] uppercase text-[#8C857D]">
             {t('eyebrow')}
           </span>
