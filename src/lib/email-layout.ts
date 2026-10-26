@@ -106,6 +106,19 @@ export function emailText(html: string, opts: { last?: boolean } = {}): string {
   return `<p style="margin:0 0 ${opts.last ? '0' : '18px'};font-family:${SANS};font-size:${BODY_SIZE};line-height:${LINE_HEIGHT};color:${inkSoft};">${html}</p>`;
 }
 
+/**
+ * A full-width picture, linked when `href` is given. Host it at
+ * `antwork.io/email/` at twice the shown width so it stays sharp; `width` is
+ * the size it is shown at, and `alt` carries the message for clients that
+ * block images.
+ */
+export function emailImage(src: string, alt: string, opts: { width?: number; href?: string } = {}): string {
+  const width = opts.width ?? 576;
+  const img = `<img src="${src}" alt="${escapeHtml(alt)}" width="${width}" style="display:block;width:100%;max-width:${width}px;height:auto;border:0;" />`;
+  const inner = opts.href ? `<a href="${opts.href}" style="text-decoration:none;">${img}</a>` : img;
+  return `<div style="margin:0 0 24px;">${inner}</div>`;
+}
+
 /** The one heading an email gets. Emails are short; a hierarchy is noise. */
 export function emailHeading(text: string): string {
   return `<h1 style="margin:0 0 18px;font-family:${SANS};font-size:22px;line-height:1.3;font-weight:600;letter-spacing:-0.01em;color:${ink};">${text}</h1>`;
