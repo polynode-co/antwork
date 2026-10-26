@@ -8620,6 +8620,7 @@
         "cli": "CLI",
         "platformSpecs": "Especificaciones",
         "skills": "Skills para agentes",
+        "zapier": "Zapier",
         "automate": "Automatiza con IA",
         "github": "GitHub",
         "blog": "Blog",
@@ -9319,6 +9320,150 @@
       "sizes": "Guía de tamaños de imagen"
     }
   },
+  "docsZapier": {
+    "meta": {
+      "title": "Antwork para Zapier: redacta, programa y publica posts desde un Zap | Antwork",
+      "description": "Conecta Antwork con Zapier mediante una clave de API. Crea borradores desde cualquier disparador, prográmalos o publícalos en tus cuentas sociales, busca un post y lanza un Zap cuando un post se publica."
+    },
+    "header": {
+      "title": "Antwork para Zapier",
+      "subtitle": "Convierte cualquier disparador de Zapier en un borrador de Antwork y después prográmalo o publícalo en tus cuentas sociales conectadas. Cada post empieza como borrador, y nada se hace público salvo que tu Zap tenga un paso que lo envíe.",
+      "cta": "Añade Antwork a tu cuenta de Zapier",
+      "chips": {
+        "statusLabel": "Estado",
+        "statusInvite": "Beta, solo con invitación",
+        "statusPublic": "Disponible",
+        "authLabel": "Acceso",
+        "authValue": "Clave de API"
+      }
+    },
+    "overview": {
+      "title": "Qué hace",
+      "body": "Antwork redacta, programa y publica posts en las cuentas sociales que conectas. La integración con Zapier lo lleva a cualquier Zap: una fila nueva en una hoja, una respuesta de un formulario, una entrada de RSS o un lanzamiento pueden convertirse en un borrador de Antwork, y un paso posterior del mismo Zap puede programarlo o publicarlo.",
+      "headers": {
+        "name": "Paso",
+        "desc": "Qué hace"
+      },
+      "triggersTitle": "Disparador",
+      "actionsTitle": "Acciones",
+      "searchTitle": "Búsqueda",
+      "steps": {
+        "newPublishedPost": "Lanza un Zap cuando un post se publica en una cuenta social a través de Antwork. Filtros opcionales: espacio de trabajo y cuenta social. Necesita `read`.",
+        "createDraftPost": "Guarda un borrador para una cuenta social, con URLs de medios y una hora propuesta opcionales. Nunca publica. Necesita `write`, y `media` para las URLs de medios.",
+        "schedulePost": "Programa un post existente. Se hace público en la cuenta social a la hora que indiques. Necesita `publish`.",
+        "publishPost": "Publica un post existente en ese momento. Necesita `publish`.",
+        "findPost": "Busca un post de Antwork por su ID. Necesita `read`."
+      }
+    },
+    "access": {
+      "title": "Cómo acceder",
+      "inviteBody": "La integración está en beta y, por ahora, se accede con invitación. Abre el enlace de invitación con tu sesión de Zapier iniciada, acéptala y Antwork aparecerá entre tus apps al crear un Zap.",
+      "publicBody": "Busca Antwork al añadir un paso a un Zap y elígelo en la lista de apps de Zapier.",
+      "link": "Añade Antwork a tu cuenta de Zapier",
+      "accountNote": "También necesitas una cuenta de Antwork con al menos una cuenta social conectada. Registrarse es gratis.",
+      "signup": "Crea una cuenta de Antwork"
+    },
+    "connect": {
+      "title": "Conecta tu cuenta",
+      "intro": "Zapier inicia sesión en Antwork con una clave de API. La creas una vez en Antwork y la pegas en Zapier.",
+      "step1": "En Antwork, abre tu espacio de trabajo y ve a **Configuración > Desarrollador > Gestionar claves de API**.",
+      "step2": "Crea una clave y ponle un nombre, por ejemplo `Zapier`. Cópiala en ese momento: empieza por `ak_` y solo se muestra una vez, porque Antwork guarda únicamente su hash.",
+      "step3": "En Zapier, añade un paso de Antwork, elige conectar una cuenta nueva y pega la clave en **API Key**. Zapier nombra la conexión con tu espacio de trabajo.",
+      "scopesTitle": "Permisos que necesita cada paso",
+      "scopesBody": "Una clave lleva permisos (scopes), y todos incluyen `read`. Las claves creadas en Configuración llevan los cuatro, así que una sola clave sirve para todos los pasos de Antwork en Zapier.",
+      "scopeHeaders": {
+        "name": "Permiso",
+        "desc": "Lo usa"
+      },
+      "scopes": {
+        "read": "Todos los pasos: la prueba de conexión, los desplegables de espacio y cuenta, New Published Post y Find Post.",
+        "write": "Create Draft Post.",
+        "publish": "Schedule Post y Publish Post Now.",
+        "media": "Las URLs de medios de Create Draft Post."
+      },
+      "callout": "Una clave es tuya y llega a todos los espacios de trabajo que tienes. Para cortar el acceso de Zapier, revoca la clave en el mismo sitio donde la creaste."
+    },
+    "behavior": {
+      "title": "Cómo se comporta cada paso",
+      "draftTitle": "Create Draft Post",
+      "draft1": "Siempre guarda un borrador. Nunca publica, envíe lo que envíe el disparador.",
+      "draft2": "Una cuenta social por paso. Para publicar la misma idea en varias cuentas, añade un paso Create Draft Post por cuenta, cada uno con un texto escrito para esa plataforma. Nunca se envía un mismo texto a varias cuentas.",
+      "draft3": "Las URLs de medios son enlaces públicos a imágenes, vídeos o PDF. Antwork descarga cada uno en tu biblioteca de medios y después lo adjunta al borrador. Necesita el permiso `media`.",
+      "draft4": "Proposed Time solo guarda una hora en el borrador. No programa nada; para eso añade Schedule Post.",
+      "draft5": "La salida incluye el Post ID para el siguiente paso, un enlace para editar el borrador en Antwork, y si el texto supera el límite de caracteres o la plataforma aún necesita medios, para que un filtro de Zapier pueda parar antes de enviar.",
+      "scheduleTitle": "Schedule Post",
+      "schedule": "Recibe un Post ID y una hora de publicación (Publish At), en el futuro y como mucho a {days} días vista. El post se hace público en la cuenta social a esa hora. Puedes desprogramarlo desde Antwork.",
+      "publishTitle": "Publish Post Now (Goes Public)",
+      "publish": "Recibe un Post ID y lo publica en la cuenta social al momento. El post es público en cuanto se ejecuta el paso, y no se puede deshacer desde Zapier.",
+      "findTitle": "Find Post",
+      "find": "Busca un post por su ID. Si ningún post coincide, la búsqueda no devuelve resultado en lugar de un error, así que el Zap puede ramificar según eso.",
+      "triggerTitle": "New Published Post",
+      "trigger": "Un disparador por sondeo: Zapier consulta en Antwork los posts recién publicados con la frecuencia de tu plan de Zapier, así que un Zap arranca unos minutos después de que el post se publique, no en el mismo segundo. Deja vacíos el espacio y la cuenta para vigilarlos todos.",
+      "tiktokTitle": "Posts de TikTok",
+      "tiktok": "TikTok pide al titular de la cuenta que elija la audiencia, las interacciones y la divulgación de cada post, así que esas decisiones son tuyas, post a post, y Zapier nunca las toma. Create Draft Post funciona con TikTok, pero Schedule Post y Publish Post Now sobre un post de TikTok fallan con un enlace al post en Antwork, donde eliges los ajustes y lo envías.",
+      "repeatsTitle": "Pasos repetidos",
+      "repeats": "Cada paso que crea o envía algo lleva una clave formada por el Zap, el paso y sus datos. Si Zapier repite un paso, Antwork devuelve la primera respuesta en lugar de crear un segundo borrador o publicar dos veces. En la práctica:",
+      "repeats1": "El mismo Zap enviando datos idénticos dos veces en 24 horas crea un solo post, no dos.",
+      "repeats2": "Volver a ejecutar Publish Post Now sobre el mismo post en 24 horas devuelve el primer resultado en lugar de reintentarlo. Para reintentar un post fallido, hazlo desde Antwork."
+    },
+    "errors": {
+      "title": "Errores y soluciones",
+      "intro": "Cuando Antwork rechaza un paso, Zapier muestra el mensaje de Antwork con una pista. Los más comunes:",
+      "headers": {
+        "name": "Error",
+        "desc": "Qué hacer"
+      },
+      "rows": {
+        "insufficientScope": "A la clave le falta el permiso que necesita este paso. Crea una clave en Configuración > Desarrollador > Gestionar claves de API y vuelve a conectar Antwork en Zapier.",
+        "unauthorized": "La clave se revocó o ya no es válida. Zapier te pide reconectar: crea una clave nueva y pégala en la conexión.",
+        "rateLimited": "Demasiadas peticiones en poco tiempo. Zapier espera el tiempo que indica Antwork y reintenta solo.",
+        "textTooLong": "El texto supera el límite de caracteres de la plataforma. Acórtalo antes de publicar.",
+        "mediaRequired": "La plataforma necesita medios: {list}. Añade una URL de medios al borrador.",
+        "tiktok": "Elige los ajustes de TikTok en el post dentro de Antwork y publícalo o prográmalo desde allí.",
+        "pinterest": "Los pines de Pinterest necesitan un tablero. Elige uno en el post dentro de Antwork.",
+        "tokenInvalid": "Hay que reconectar la cuenta social en Antwork, en Conexiones.",
+        "subscription": "Tu suscripción de Antwork está inactiva. Reactívala en Facturación.",
+        "inFlight": "La misma petición sigue en curso. Zapier la reintenta en breve."
+      },
+      "limitsBody": "Los límites de caracteres y los formatos de medios de cada red están en la referencia de plataformas, y los límites de peticiones en la introducción a la API REST.",
+      "platformsLink": "Especificaciones de plataformas",
+      "limitsLink": "Límites de la API REST",
+      "imageOrVideo": "imagen o vídeo",
+      "video": "vídeo"
+    },
+    "faq": {
+      "title": "Preguntas",
+      "free": {
+        "q": "¿Es gratis?",
+        "a": "La integración no cuesta nada extra. Las {count} primeras cuentas sociales conectadas en Antwork son gratis, y cada una a partir de ahí se factura por cuenta. Tus Zaps cuentan además para los límites de tu plan de Zapier, como cualquier otra app."
+      },
+      "approval": {
+        "q": "¿Zapier publica sin mi aprobación?",
+        "a": "No. Create Draft Post solo guarda un borrador. Un post sale únicamente si tu Zap incluye un paso Schedule Post o Publish Post Now para él, así que sin esos pasos cada post te espera en Antwork."
+      },
+      "networks": {
+        "q": "¿Con qué redes sociales funciona?",
+        "a": "Con todas las redes en las que publica Antwork: {list}. Los posts de TikTok se pueden redactar desde Zapier; eliges sus ajustes de TikTok y los envías desde Antwork."
+      },
+      "several": {
+        "q": "¿Un paso puede publicar en varias cuentas?",
+        "a": "No. Un paso Create Draft Post es una cuenta, así que añade un paso por cuenta y escribe el texto para esa plataforma."
+      }
+    },
+    "help": {
+      "title": "Ayuda y enlaces",
+      "body": "Los pasos de Zapier funcionan sobre la API REST pública de Antwork, así que la referencia de la API describe cada campo y error con más detalle.",
+      "api": "Referencia de la API REST",
+      "keys": "Claves de API y permisos",
+      "terms": "Términos del servicio",
+      "privacy": "Política de privacidad",
+      "support": "¿Dudas, o un Zap que no se comporta como esperas? Escribe a"
+    },
+    "crossLinks": {
+      "api": "API REST",
+      "platforms": "Especificaciones de plataformas"
+    }
+  },
   "docsIndex": {
     "meta": {
       "title": "Documentación de Antwork",
@@ -9377,6 +9522,11 @@
         "name": "Skills de agente",
         "lede": "Un plugin de Claude Code de código abierto que envuelve las tools MCP en flujos más completos: redacción, calendarios, campañas, auditorías.",
         "meta": "MIT · se instala con un comando"
+      },
+      "zapier": {
+        "name": "Zapier",
+        "lede": "Crea borradores desde cualquier disparador de Zapier, prográmalos o publícalos, busca un post o lanza un Zap cuando uno se publica.",
+        "meta": "Beta · clave de API"
       },
       "api": {
         "name": "Introducción",

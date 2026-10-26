@@ -383,6 +383,9 @@ class TestFailureClass:
             "That link is a web page, not a file: a chat or share page (for "
             "example a chatgpt.com or claude.ai conversation link) or a gallery "
             "page. Pass a direct link to the image, video or PDF itself.",
+            # add_media(url=...) past its rate limit, from Make.com (2026-10-25).
+            "Too many URL uploads in a short time. Try again in 5 minute(s), "
+            "or use `add_media(upload={})` for local files.",
         ):
             outcome = mcp_results.read_tool_outcome(
                 200, "application/json", _result({"error": message})

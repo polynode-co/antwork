@@ -848,6 +848,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           max_attempts: MAX_TASK_ATTEMPTS,
           status_code: parsed.statusCode ?? null,
           response_status: statusCode,
+          // What the platform said, cleaned and clipped. Without it the
+          // dashboard could count Instagram rejections and name none of
+          // them; the post document is the
+          // only other place it lives. A product-event property, not an
+          // $exception fingerprint, so a message here costs nothing.
+          platform_error: parsed.errorMessage ? parsed.errorMessage.slice(0, 160) : null,
+          recognised: wasRecognised(parsed),
         },
       );
 
