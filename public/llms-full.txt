@@ -54,11 +54,17 @@ Separate brands or clients, each with its own connected accounts. The account al
 
 ## Supported platforms
 
-LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky.
+LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky, Mastodon, Discord channels, Telegram channels.
 
 Bluesky connects with an app password, not the account password, and Antwork keeps only the session Bluesky issues. A post takes 300 characters, counted as graphemes, with clickable links, @mentions, #hashtags and link-preview cards, and up to 4 images or 1 MP4 video (100 MB, 3 minutes; Bluesky only accepts video from accounts with a confirmed email). Posts can be deleted from Bluesky through Antwork. Antwork reads likes, reposts, replies, quotes and followers; Bluesky reports no views or impressions. Daily caps: 50 posts per account per rolling 24 hours for free owners, 150 for owners paying for accounts.
 
-What each one accepts — character limits, media formats, file sizes, duration ceilings — is published at https://antwork.io/docs/platforms and read from the same rules file the publishers validate against. Per-platform pages: https://antwork.io/socials
+Mastodon connects through the user's own server: any Mastodon server, signed in on that server's own login and consent screen. 500 characters is Mastodon's default; Antwork reads the server's own limit at connect. Links count as 23 characters and a remote mention counts only its @name. Up to 4 images or 1 video (40 MB), posted public. Antwork reads favourites, boosts and replies as the home server counts them; Mastodon reports no views.
+
+Discord connects one channel through a webhook the user makes in Server Settings > Integrations > Webhooks and pastes into Antwork; nobody signs in. 2,000 characters and up to 10 images and videos per message, each at most 10 MB (the limit for servers without boosts). Mentions never ping: @everyone, @here and roles go out as text. A webhook cannot read the channel, so there are no metrics and no recent posts to draft from.
+
+Telegram publishes to a channel the user administers, through Antwork's own bot added as an administrator with Post messages (and Delete messages, so deletes propagate). The user enters the channel's @username, or its numeric id for a private channel; groups and personal chats cannot be connected. 4,096 characters for text, 1,024 for a caption on media, never split; albums of up to 10 photos and MP4 videos. Antwork reads the channel's subscriber count, nothing per post. Driving Antwork from a Telegram chat (through OpenClaw or Hermes Agent) is a different thing: https://antwork.io/automate/telegram
+
+What each one accepts — character limits, media formats, file sizes, duration ceilings — is published at https://antwork.io/docs/platforms and read from the same rules file the publishers validate against. Per-platform pages: https://antwork.io/socials (one per platform, e.g. https://antwork.io/socials/mastodon)
 
 ---
 

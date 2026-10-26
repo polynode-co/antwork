@@ -22,11 +22,15 @@ export const ORBIT_PLATFORM_NAMES: Record<string, string> = {
   threads: 'Threads',
   pinterest: 'Pinterest',
   bluesky: 'Bluesky',
+  // Not in the orbit, but each page's own orbit is centred on its network.
+  discord: 'Discord',
+  mastodon: 'Mastodon',
+  telegram: 'Telegram',
 }
 
 /**
  * Where a network's mark links: its `/socials` page, or, for a network that has
- * none (Bluesky), its section of the platform reference.
+ * none, its section of the platform reference.
  */
 export function networkHref(platform: string): string {
   return platform in SOCIAL_CONTENT ? `/socials/${platform}` : `/docs/platforms#${platform}`

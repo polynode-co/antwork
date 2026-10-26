@@ -39,10 +39,16 @@ describe('socials <-> tools', () => {
     for (const slug of SOCIAL_SLUGS) assertLinkable(`/socials/${slug}`)
   })
 
-  it('every platform gets at least the best-time leaf and the counter', () => {
+  // The counter reads every limit from the rules file, so it covers every
+  // platform. The best-time tool has studies for the first eight only; Bluesky,
+  // Mastodon, Discord and Telegram get no leaf until a published study does.
+  it('every platform gets the counter, and the eight with best-time data the leaf', () => {
     for (const slug of SOCIAL_SLUGS) {
       const tools = toolsForPlatform(slug).map((l) => l.tool)
-      expect(tools).toEqual(expect.arrayContaining(['best-time-to-post', 'character-counter']))
+      expect(tools).toContain('character-counter')
+    }
+    for (const slug of ['linkedin', 'x', 'instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'pinterest'] as const) {
+      expect(toolsForPlatform(slug).map((l) => l.tool)).toContain('best-time-to-post')
     }
   })
 
@@ -82,7 +88,8 @@ describe('socials <-> tools', () => {
 
   it('every best-time leaf links back to its own platform page', () => {
     for (const slug of SOCIAL_SLUGS) {
-      const leaf = toolsForPlatform(slug).find((l) => l.tool === 'best-time-to-post')!
+      const leaf = toolsForPlatform(slug).find((l) => l.tool === 'best-time-to-post')
+      if (!leaf) continue
       expect(read(join(PUBLIC, leaf.href, 'page.tsx'))).toContain(
         `<PlatformPages locale={locale} platforms={['${slug}']} />`
       )
