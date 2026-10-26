@@ -48,6 +48,8 @@ const X_ROW = 3
 const ROW_GAP = 330
 const FLIP_GAP = 420
 const VIDEO_FLIP_GAP = 450
+/** The longest session on the page, so it plays faster than the other screens. */
+const SPEED = 1.6
 
 /**
  * When each beat happens, in ms from the moment the screen scrolls in. The
@@ -127,7 +129,7 @@ export function ProductShot({ copy }: { copy: ShotCopy }) {
 
 function Session({ copy }: { copy: ShotCopy }) {
   const T = React.useMemo(() => timeline(copy), [copy])
-  const t = useScopeClock(T.end)
+  const t = useScopeClock(T.end, SPEED)
   const composer = composerAt(t, T.messages)
   const typed = (text: string, from: number) => typedAt(text, t, from, TYPE_MS)
 

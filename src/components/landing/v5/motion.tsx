@@ -159,9 +159,10 @@ export function Typed({ i, text, className, speed = 22 }: { i: number; text: str
  * Milliseconds since the surrounding scope came into view, capped at `end`;
  * back to 0 once it has left, and `end` straight away with reduced motion.
  * For screens that mount things as they happen, like a chat whose new
- * messages push the old ones up.
+ * messages push the old ones up. `speed` plays this screen faster than
+ * the others, on top of `PLAYBACK_RATE`.
  */
-export function useScopeClock(end: number) {
+export function useScopeClock(end: number, speed = 1) {
   const { active, reduced } = React.useContext(RevealContext)
   const [t, setT] = React.useState(0)
   React.useEffect(() => {
@@ -173,11 +174,12 @@ export function useScopeClock(end: number) {
     const start = performance.now()
     const id = window.setInterval(() => {
       const ms = performance.now() - start
-      setT(Math.min(ms * PLAYBACK_RATE, end))
-      if (ms * PLAYBACK_RATE >= end) window.clearInterval(id)
+      const rate = PLAYBACK_RATE * speed
+      setT(Math.min(ms * rate, end))
+      if (ms * rate >= end) window.clearInterval(id)
     }, 40)
     return () => window.clearInterval(id)
-  }, [active, reduced, end])
+  }, [active, reduced, end, speed])
   return reduced ? end : t
 }
 
