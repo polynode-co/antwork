@@ -9841,6 +9841,10 @@
         "portalFailed": "Could not open billing. Try again in a moment.",
         "updated": "Your plan is updated.",
         "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
+      },
+      "foundingOffer": {
+        "banner": "Founding offer, for people who were here before the plans: {percent}% off your first year of Pro or Business on yearly billing, until {date}. It is applied at checkout.",
+        "firstYear": "First year. Then {total} a year."
       }
     },
     "switch": {

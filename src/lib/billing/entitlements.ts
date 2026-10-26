@@ -90,6 +90,18 @@ export function trialEnd(
   return typeof createdAtMs === 'number' ? createdAtMs + PLANS.trialDays * 86_400_000 : null;
 }
 
+/**
+ * When the founding offer (`foundingOfferEndsAt`) ends, if it has not passed
+ * yet. Only users moved by `scripts/migrate-to-plans.js --founding-offer` have one.
+ */
+export function activeFoundingOfferEnd(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now()
+): number | null {
+  const end = millis(user?.foundingOfferEndsAt);
+  return end !== null && end > nowMs ? end : null;
+}
+
 /** The trial's end, if it has not passed yet. */
 export function activeTrialEnd(
   user: Record<string, unknown> | undefined,

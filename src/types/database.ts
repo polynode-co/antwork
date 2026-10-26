@@ -75,6 +75,13 @@ export interface User {
    * reads them.
    */
   proTrialEndsAt?: Date;
+  /**
+   * The founding offer for users who were here before the plans: until this
+   * date, a yearly Pro or Business checkout takes `PLANS.foundingOffer`'s
+   * coupon (50% off the first year). Stamped by `scripts/migrate-to-plans.js
+   * --founding-offer`.
+   */
+  foundingOfferEndsAt?: Date;
   proSubscriptionId?: string;
   proStatus?: string;
   proInterval?: 'month' | 'year';

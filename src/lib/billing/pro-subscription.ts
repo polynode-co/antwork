@@ -14,6 +14,7 @@ import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { getBillingModel } from './billing-model';
 import {
   PLANS,
+  activeFoundingOfferEnd,
   activeTrialEnd,
   hasPaidPro,
   isPaidPlan,
@@ -134,6 +135,16 @@ export async function createProCheckoutSession(input: {
   }
 
   const metadata = { firebase_uid: input.userId, flow: PRO_PLAN_FLOW };
+  // The founding offer goes on by itself: the user never types a code. Stripe
+  // takes either a discount or the promotion-code field, never both, and the
+  // coupon is `duration: once`, so on a yearly price it is the first year.
+  const founding = input.interval === 'year' && activeFoundingOfferEnd(user) !== null;
+  const discount: Pick<
+    Stripe.Checkout.SessionCreateParams,
+    'discounts' | 'allow_promotion_codes'
+  > = founding
+    ? { discounts: [{ coupon: PLANS.foundingOffer.couponId }] }
+    : { allow_promotion_codes: true };
   const session = await retryStripeCall(() =>
     stripe.checkout.sessions.create({
       mode: 'subscription',
@@ -145,7 +156,7 @@ export async function createProCheckoutSession(input: {
       // Pinned for the reason `createAccountCheckoutSession` gives: prorations
       // on added accounts must behave like every live subscription.
       subscription_data: { billing_mode: { type: 'classic' }, metadata },
-      allow_promotion_codes: true,
+      ...discount,
       billing_address_collection: 'required',
       automatic_tax: { enabled: true },
       customer_update: { address: 'auto', name: 'auto' },
@@ -159,6 +170,7 @@ export async function createProCheckoutSession(input: {
     plan: input.plan,
     interval: input.interval,
     extra_accounts: extras,
+    founding_offer: founding,
   });
   return { url: session.url, sessionId: session.id };
 }

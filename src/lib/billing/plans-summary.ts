@@ -2,7 +2,12 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { countBillableAccounts, countPausedAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { resolveBillingModel } from './billing-model';
-import { PLANS, resolvePlanEntitlements, type PlanTier } from './entitlements';
+import {
+  PLANS,
+  activeFoundingOfferEnd,
+  resolvePlanEntitlements,
+  type PlanTier,
+} from './entitlements';
 
 function isoOf(value: unknown): string | null {
   if (value && typeof value === 'object' && 'toMillis' in value) {
@@ -32,6 +37,11 @@ export interface PlansSummary {
   cancelAtPeriodEnd: boolean;
   /** Stripe still retrying a failed charge: the card needs updating. */
   pastDue: boolean;
+  /**
+   * Until when a yearly checkout takes the founding offer (50% off the first
+   * year), for users moved onto the plans with it; `null` once they pay or it ends.
+   */
+  foundingOfferEndsAt: string | null;
   plans: { builder: typeof PLANS.builder; business: typeof PLANS.business };
 }
 
@@ -54,6 +64,9 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       getPostQuotaSnapshot(userId),
     ]);
     const interval = data?.proInterval;
+    const offerEnd = entitlements.tier === 'trial' || entitlements.tier === 'free'
+      ? activeFoundingOfferEnd(data)
+      : null;
     return {
       tier: entitlements.tier,
       accountLimit: entitlements.accountLimit,
@@ -68,6 +81,7 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       cancelAtPeriodEnd: data?.proCancelAtPeriodEnd === true,
       amountCents: typeof data?.proAmountCents === 'number' ? data.proAmountCents : null,
       pastDue: data?.proStatus === 'past_due',
+      foundingOfferEndsAt: offerEnd ? new Date(offerEnd).toISOString() : null,
       plans: { builder: PLANS.builder, business: PLANS.business },
     };
   } catch (error) {

@@ -52,3 +52,21 @@ it('shows the trial end for a new sign-up', async () => {
   expect(summary?.tier).toBe('trial')
   expect(Date.parse(summary!.trialEndsAt!)).toBe(createdAtMs + 14 * 86_400_000)
 })
+
+it('carries the founding offer while it runs and the user is not paying', async () => {
+  const end = Date.now() + 10 * 86_400_000
+  userDoc = { billingModel: 'plans', foundingOfferEndsAt: new Date(end) }
+  expect((await getPlansSummary('u1'))?.foundingOfferEndsAt).toBe(new Date(end).toISOString())
+
+  userDoc = { billingModel: 'plans', foundingOfferEndsAt: new Date(Date.now() - 1) }
+  expect((await getPlansSummary('u1'))?.foundingOfferEndsAt).toBeNull()
+
+  userDoc = {
+    billingModel: 'plans',
+    foundingOfferEndsAt: new Date(end),
+    proSubscriptionId: 'sub_1',
+    proStatus: 'active',
+    proPlan: 'builder',
+  }
+  expect((await getPlansSummary('u1'))?.foundingOfferEndsAt).toBeNull()
+})

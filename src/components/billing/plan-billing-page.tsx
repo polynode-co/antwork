@@ -51,7 +51,11 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   const plans = subscription?.plans ?? initial;
   const paid: PaidPlan | null =
     plans.tier === 'builder' || plans.tier === 'business' ? plans.tier : null;
-  const [interval, setBillingInterval] = useState<'month' | 'year'>(plans.proInterval ?? 'month');
+  const offer = plans.foundingOfferEndsAt !== null;
+  const offerOff = 1 - PLANS.foundingOffer.percentOff / 100;
+  const [interval, setBillingInterval] = useState<'month' | 'year'>(
+    plans.proInterval ?? (offer ? 'year' : 'month')
+  );
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmFree, setConfirmFree] = useState(false);
   // A live plan switching in place charges the saved card, so it confirms first.
@@ -337,6 +341,14 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
             ))}
           </div>
         </div>
+        {offer && (
+          <p className="font-sans text-[13px] text-ink border-[1.5px] border-flame rounded-[4px] px-3 py-2">
+            {t('foundingOffer.banner', {
+              percent: PLANS.foundingOffer.percentOff,
+              date: date(plans.foundingOfferEndsAt),
+            })}
+          </p>
+        )}
         <div className="grid gap-3 md:grid-cols-3">
           {PLAN_KEYS.map((key) => {
             const current = isCurrentCard(key);
@@ -354,10 +366,20 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
                 <span className="font-sans text-[20px] font-semibold text-ink tabular-nums">
                   {figures
                     ? interval === 'year'
-                      ? tUpgrade('perYear', { price: usd(figures.yearlyUsd / 12), total: usd(figures.yearlyUsd) })
+                      ? offer
+                        ? tUpgrade('perYear', {
+                            price: usd((figures.yearlyUsd * offerOff) / 12),
+                            total: usd(figures.yearlyUsd * offerOff),
+                          })
+                        : tUpgrade('perYear', { price: usd(figures.yearlyUsd / 12), total: usd(figures.yearlyUsd) })
                       : tUpgrade('perMonth', { price: usd(figures.monthlyUsd) })
                     : t('cards.freePrice')}
                 </span>
+                {figures && interval === 'year' && offer && (
+                  <span className="font-sans text-[12px] text-flame">
+                    {t('foundingOffer.firstYear', { total: usd(figures.yearlyUsd) })}
+                  </span>
+                )}
                 <ul className="font-sans text-[13px] leading-[1.5] text-ink list-disc pl-4 flex-1">
                   {(['accounts', 'posts', 'analytics'] as const).map((line) => (
                     <li key={line}>{t(`cards.${key}.${line}`, PLAN_COPY_VARS)}</li>
