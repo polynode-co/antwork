@@ -88,3 +88,15 @@ describe('character counter leaves', () => {
     }
   })
 })
+
+describe('counter row labels', () => {
+  // The counter lists every platform in the rules file and names each from
+  // the best-time tool's labels; a missing key renders the raw key path
+  // (Telegram did, 2026-10-26).
+  it.each([['en', en], ['es', es]] as const)('names every platform in %s', (_locale, messages) => {
+    const labels = messages.tools.bestTimeToPost.component.platforms as Record<string, string>
+    for (const platform of Object.keys(PLATFORM_TEXT_LIMITS)) {
+      expect(labels[platform === 'x' ? 'twitter' : platform]).toBeTruthy()
+    }
+  })
+})

@@ -6705,7 +6705,8 @@
           "threads": "Threads",
           "bluesky": "Bluesky",
           "discord": "Discord",
-          "mastodon": "Mastodon"
+          "mastodon": "Mastodon",
+          "telegram": "Telegram"
         }
       },
       "hub": {
