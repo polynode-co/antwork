@@ -31,6 +31,8 @@ _SURFACES: tuple[tuple[str, str], ...] = (
     # registering as "Google" with handshake "Gemini" (1.0.0) is the app, and
     # was labelled gemini_cli until this split.
     ("geminicli", "gemini_cli"),
+    # Code Assist users run the CLI (or its IDE agent), not the app.
+    ("geminicodeassist", "gemini_cli"),
     ("gemini", "gemini_app"),
     ("openclaw", "openclaw"),
     # Workflow tools. Make's MCP Client app shakes hands as

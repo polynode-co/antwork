@@ -28,6 +28,7 @@ from app.analytics.client_surface import client_surface
         ("antigravity-client", "antigravity_cli"),
         # Must not fall through to gemini if a later build names both.
         ("antigravity-gemini-mcp", "antigravity_cli"),
+        ("Gemini Code Assist", "gemini_cli"),
         # Make's MCP Client app.
         ("make-app-mcp-client", "make"),
         # Any handshake naming n8n.

@@ -59,7 +59,9 @@ export const AI_TOOL_CLIENT: Partial<Record<AiTool, McpClientId>> = {
   chatgpt: 'chatgpt',
   codex: 'codex',
   cursor: 'cursor',
-  gemini: 'gemini-cli',
+  // The Gemini app, not the CLI: Google moved personal-account CLI users to
+  // Antigravity.
+  gemini: 'gemini-app',
   grok: 'grok',
 }
 

@@ -465,7 +465,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     name: 'Gemini CLI',
     // Its MCP handshake name. Longer than the Gemini app's "Gemini", so the
     // substring pass keeps it here.
-    matchNames: ['gemini-cli'],
+    matchNames: ['gemini-cli', 'Gemini Code Assist'],
     logo: '/mcp-clients/gemini-logo.png',
     stepKeys: [
       'aiNative.mcpInstall.geminiCli.step1',

@@ -106,6 +106,7 @@ describe('the Gemini app', () => {
     expect(matchMcpClient('Gemini CLI')?.id).toBe('gemini-cli')
     expect(matchMcpClient('Gemini CLI MCP Client')?.id).toBe('gemini-cli')
     expect(matchMcpClient('gemini-cli-mcp-client')?.id).toBe('gemini-cli')
+    expect(matchMcpClient('Gemini Code Assist')?.id).toBe('gemini-cli')
     expect(matchMcpClient('Google Antigravity')?.id).toBe('antigravity')
   })
 
