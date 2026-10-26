@@ -92,22 +92,6 @@ function Section({
   )
 }
 
-/** The dark bar above the header: one live product announcement. */
-export function LandingAnnouncement({ locale }: { locale: string }) {
-  const t = (l: L) => (locale === 'es' ? l.es : l.en)
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 bg-[#151412] px-4 py-2.5 text-center">
-      <span className="font-mono text-[12px] md:text-[13px] text-white">{t(LANDING_V5.announcement)}</span>
-      <Link
-        href={'/socials/tiktok' as never}
-        className="rounded-[3px] border border-white px-2.5 py-1 font-mono text-[11.5px] text-white hover:bg-white hover:text-ink"
-      >
-        {t(LANDING_V5.announcementCta)} ›
-      </Link>
-    </div>
-  )
-}
-
 /**
  * The page's closing call to action, rendered in the shared footer's CTA slot
  * so the page does not end on two of them.
