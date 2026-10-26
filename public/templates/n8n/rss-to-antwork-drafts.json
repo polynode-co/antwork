@@ -3,9 +3,9 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## RSS to Antwork drafts\n\nEach new item in the feed becomes one draft post in Antwork. Nothing is published: you review and publish the drafts in Antwork.\n\nBefore you activate it:\n1. **RSS Feed Trigger**: set Feed URL to your feed.\n2. **AI Agent**: attach any chat model to its Chat Model input. In the System Message, change the platform or set your account id.\n3. **Antwork (MCP Client Tool)**: create an MCP OAuth2 credential (keep Use Dynamic Client Registration on) and sign in to Antwork. For unattended runs you can use Bearer Auth with an Antwork API key (Settings, then Developer) instead.\n\nTools to Include is limited to get_post_context and create_post, so the agent can draft but cannot schedule or publish.\n\nSetup guide: https://antwork.io/automate/n8n",
-        "height": 520,
-        "width": 460,
+        "content": "## RSS to Antwork drafts\n\n### How it works\n1. **RSS Feed Trigger** checks your feed every hour for new items.\n2. **AI Agent** gets each item's title, link and summary.\n3. Through the **Antwork** MCP tool it calls get_post_context to read the target account and its recent posts, so the draft matches that account's voice.\n4. It calls create_post to save one draft in Antwork and replies with the draft's edit link. Nothing is published: you review and publish the drafts in Antwork.\n\n### Setup steps\n1. **RSS Feed Trigger**: set Feed URL to your feed.\n2. **AI Agent**: attach any chat model to its Chat Model input. In the System Message, change the platform or set your account id.\n3. **Antwork (MCP Client Tool)**: create an MCP OAuth2 credential (keep Use Dynamic Client Registration on) and sign in to Antwork. For unattended runs you can use Bearer Auth with an Antwork API key (Settings, then Developer) instead.\n\n### Customization\n- Point the System Message at another network Antwork publishes to, such as X, Instagram, Threads, Bluesky or Mastodon.\n- Swap the RSS trigger for another source, such as a sheet or a webhook.\n- Tools to Include is limited to get_post_context and create_post, so the agent can draft but cannot schedule or publish. Keep it that way unless you want the workflow to send posts.\n\nSetup guide: https://antwork.io/automate/n8n",
+        "height": 760,
+        "width": 520,
         "color": 7
       },
       "id": "5b0c4a7e-1f2d-4c3b-9a8e-0d1e2f3a4b01",
@@ -13,8 +13,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -520,
-        -200
+        -600,
+        -260
       ]
     },
     {
