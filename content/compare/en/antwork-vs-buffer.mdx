@@ -10,11 +10,11 @@ image: /compare/antwork-vs-buffer.png
 competitor: "Buffer"
 competitorLogo: "/compare/logos/buffer.png"
 tldr:
-  - "Looking for a Buffer alternative that works with ChatGPT and Claude? Antwork is an MCP server your AI connects to with OAuth and no API key. It drafts, schedules and publishes to 9 networks, it is an official app in ChatGPT's directory, and the first 2 accounts are free."
+  - "Looking for a Buffer alternative that works with ChatGPT and Claude? Antwork is an MCP server your AI connects to with OAuth and no API key. It drafts, schedules and publishes to {{platformCount}} networks, it is an official app in ChatGPT's directory, and the first 2 accounts are free."
   - "Buffer has an official MCP server too, at mcp.buffer.com/mcp, with OAuth and no API key. In Claude you pick Buffer from the connector list; in ChatGPT, Buffer's guide has you turn on Developer mode and add it by URL. Buffer says MCP access is included on every plan, Free too."
   - "Through it your AI can create, schedule, edit and delete posts, save ideas, manage templates and read post metrics, on the 12 networks Buffer supports."
   - "Antwork is an MCP server too, built only for that job: your AI reads each account's recent posts before drafting, sends one campaign to several accounts with a different text per account, and shows each draft in the chat with a link to open it in Antwork."
-  - "Buffer is the better pick for Mastodon, Substack or Google Business Profile, a community inbox, or a team that also wants a polished scheduler app. Antwork is the better pick if the chat is where you work and you post a lot on a few accounts: 2 accounts free with no monthly post cap, then $5 a month each."
+  - "Buffer is the better pick for Substack or Google Business Profile, a community inbox, or a team that also wants a polished scheduler app. Antwork is the better pick if the chat is where you work and you post a lot on a few accounts: 2 accounts free with no monthly post cap, then $5 a month each."
   - "Every Buffer fact below links to Buffer's own page, last verified on 22 October 2026."
 faqs:
   - question: "Does Buffer have an MCP server?"
@@ -34,7 +34,7 @@ faqs:
 published: true
 ---
 
-**Want a Buffer alternative that works with ChatGPT and Claude? Antwork is one: an MCP server your AI connects to with OAuth and no API key, which drafts, schedules and publishes to 9 networks, free for the first 2 accounts.** In ChatGPT it is an official app in the directory; in Claude you add it by URL.
+**Want a Buffer alternative that works with ChatGPT and Claude? Antwork is one: an MCP server your AI connects to with OAuth and no API key, which drafts, schedules and publishes to {{platformCount}} networks, free for the first 2 accounts.** In ChatGPT it is an official app in the directory; in Claude you add it by URL.
 
 **Does Buffer have an MCP server? Yes.** Buffer runs an official one at `https://mcp.buffer.com/mcp`, also with OAuth and no API key. In Claude you pick Buffer from the connector list; in ChatGPT, Buffer's own guide has you turn on Developer mode and add the server by URL. So the real question in 2026 is not "can my AI post through Buffer" but which MCP server fits how you work. Antwork's whole product is an MCP server for Claude, ChatGPT and the other AI apps, so this page starts there and then covers the plain scheduler comparison.
 
@@ -52,7 +52,7 @@ What Buffer's MCP does comes from Buffer's own pages: the [Buffer MCP page](http
 | :--- | :--- | :--- |
 | **Server** | Official, remote: `https://mcp.buffer.com/mcp` | Official, remote: `https://api.antwork.io/mcp` |
 | **Sign-in** | OAuth, "No API key needed", for Claude, ChatGPT, Cursor, Perplexity and others. Buffer's help center says only n8n and tools it does not list need a Buffer API key. Buffer notes a connection covers the whole account, with no per-organization scoping | OAuth. You paste the URL into your AI app and sign in to Antwork. No API key anywhere in the setup |
-| **Platforms** | 12: Instagram, Facebook, TikTok, LinkedIn, X, YouTube, Threads, Pinterest, Google Business Profile, Bluesky, Mastodon, Substack | 9: LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube, Pinterest, Bluesky |
+| **Platforms** | 12: Instagram, Facebook, TikTok, LinkedIn, X, YouTube, Threads, Pinterest, Google Business Profile, Bluesky, Mastodon, Substack | {{platformCount}}: {{platformList}} |
 | **Drafting** | Your AI writes the text; it can list your recent posts with metrics if asked. Buffer also ships a `review_weekly_posts` prompt | Before drafting, one call hands your AI up to 15 of the account's most recent posts with their engagement, so drafts start from how that account already writes |
 | **Several accounts at once** | `create_post` targets one channel per call | One campaign writes a separate post per account, each with its own text, and schedules or publishes them together |
 | **Scheduling** | Create, schedule, publish now, edit, delete; manage the queue; ideas and post templates | Draft, schedule, publish now, edit, delete; each draft shown in the chat with a link to Antwork's composer |
@@ -64,7 +64,7 @@ What Buffer's MCP does comes from Buffer's own pages: the [Buffer MCP page](http
 
 ### Where Buffer's MCP is the better choice
 
-- **You post to Mastodon, Substack or Google Business Profile.** Antwork does not.
+- **You post to Substack or Google Business Profile.** Antwork does not.
 - **You already run your team on Buffer.** Its MCP drives the same queue, ideas, templates and approval workflow your team sees in the app, and the Team plan has access levels and content approvals.
 - **You want a community inbox** for comments and replies. Antwork has none.
 - **You want the shortest setup in Claude.** Buffer is in Claude's connector list, so you search for it and click Connect. Antwork is added as a custom connector by pasting its URL.
@@ -135,7 +135,7 @@ Each client's channels add to Buffer's bill. Antwork gives each client a workspa
 - **Campaigns across accounts** with a different text per account.
 
 ### Antwork Cons
-- **9 networks**: no Mastodon, Substack or Google Business Profile.
+- **{{platformCount}} networks**: no Substack or Google Business Profile.
 - **No community inbox** for replying to comments.
 - **No link-in-bio tool** like Buffer's Start Page.
 - **Younger product**, less mature than Buffer's 15-year-old scheduler.
@@ -160,7 +160,7 @@ Each client's channels add to Buffer's bill. Antwork gives each client a workspa
 - You run an agency and send campaigns across many accounts.
 
 **Choose Buffer if:**
-- You post to Mastodon, Substack or Google Business Profile.
+- You post to Substack or Google Business Profile.
 - Your team already works in Buffer and you want the AI to drive that same queue.
 - You need a community inbox or a link-in-bio tool.
 - You want a polished scheduler app first and MCP as a bonus.

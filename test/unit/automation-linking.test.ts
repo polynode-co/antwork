@@ -10,6 +10,8 @@ import {
   PLATFORM_ANGLE,
   automationClients,
   AUTOMATION_URL_SLUGS,
+  AUTOMATE_STANDALONE_SOURCES,
+  standaloneSourcesForPlatform,
   automationClientsForPlatform,
   automationPlatformsForClient,
   automationSlug,
@@ -225,6 +227,31 @@ describe('/automate link graph', () => {
       // Every platform in the rules file now has a pair, so this guards the
       // render-nothing path with a platform Antwork does not post to at all.
       expect(automationClientsForPlatform('myspace')).toEqual([])
+    })
+
+    // Zapier, Telegram and WhatsApp have their own /automate pages but no rows
+    // in the matrix, so the socials card used to leave them out.
+    it('the socials route adds the standalone sources', () => {
+      expect(read(join(root, 'src/components/socials/social-route.tsx'))).toContain('standaloneSourcesForPlatform(slug)')
+    })
+
+    it('every standalone source is listed where it can post, linking to its own page', () => {
+      for (const platform of Object.keys(PLATFORM_TEXT_LIMITS)) {
+        const links = standaloneSourcesForPlatform(platform)
+        for (const s of AUTOMATE_STANDALONE_SOURCES) {
+          const listed = links.find((l) => l.client === s.slug)
+          const expected = s.slug !== platform && !(s.cannotPostTo ?? []).includes(platform as never)
+          expect([platform, s.slug, Boolean(listed)]).toEqual([platform, s.slug, expected])
+          if (listed) {
+            expect(listed.href).toBe(`/automate/${s.slug}`)
+            expect(existsSync(join(root, 'public', s.logo))).toBe(true)
+          }
+        }
+      }
+      expect(standaloneSourcesForPlatform('telegram').map((l) => l.client)).not.toContain('telegram')
+      expect(standaloneSourcesForPlatform('tiktok').map((l) => l.client)).not.toContain('zapier')
+      expect(standaloneSourcesForPlatform('linkedin').map((l) => l.client)).toEqual(['zapier', 'telegram', 'whatsapp'])
+      expect(standaloneSourcesForPlatform('myspace')).toEqual([])
     })
 
     it('every platform Antwork posts to has a pair', () => {

@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import readingTime from 'reading-time';
+import { developersApiTokens, fillTokens } from '@/lib/developers-api-facts';
 
 /**
  * How each competitor bills, for the roundup table on `/compare`.
@@ -160,7 +161,12 @@ export function getComparePostBySlug(slug: string, locale: string = 'en'): Compa
     locale,
     `${slug}.mdx`
   );
-  return readComparePostFile(fullPath, slug);
+  // Antwork's own platform count and list are `{{platformCount}}` /
+  // `{{platformList}}` holes, filled from the rules file, so a new platform
+  // cannot leave a comparison quoting the old number. Competitor figures stay
+  // typed, next to the vendor URL they were read from.
+  const tokens = developersApiTokens(locale === 'es' ? 'es' : 'en');
+  return readComparePostFile(fullPath, slug, (raw) => fillTokens(raw, tokens));
 }
 
 /**

@@ -5470,7 +5470,7 @@
           },
           "multiPlatform": {
             "title": "Pensadas para donde publica Antwork",
-            "description": "Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest y Threads, y Bluesky en el contador de caracteres. Antwork publica en las nueve."
+            "description": "El contador de caracteres comprueba las {count} plataformas en las que publica Antwork, de Instagram, TikTok y LinkedIn a Bluesky, Mastodon y Telegram."
           }
         }
       },

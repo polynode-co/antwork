@@ -5470,7 +5470,7 @@
           },
           "multiPlatform": {
             "title": "Built for where Antwork publishes",
-            "description": "Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest and Threads, with Bluesky in the character counter. Antwork publishes to all nine."
+            "description": "The character counter checks all {count} platforms Antwork publishes to, from Instagram, TikTok and LinkedIn to Bluesky, Mastodon and Telegram."
           }
         }
       },

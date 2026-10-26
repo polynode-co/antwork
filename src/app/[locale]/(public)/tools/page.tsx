@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
 import { ToolFooterAction } from '@/components/tools/tool-cta';
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
 
 export const revalidate = 3600;
 
@@ -205,7 +206,7 @@ export default async function ToolsPage({
                     {tFeatures(`${key}.title`)}
                   </h3>
                   <p className="text-[13.5px] leading-[21px] text-[#555555]">
-                    {tFeatures(`${key}.description`)}
+                    {tFeatures(`${key}.description`, { count: Object.keys(PLATFORM_TEXT_LIMITS).length })}
                   </p>
                 </div>
               );

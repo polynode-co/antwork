@@ -1677,7 +1677,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         es: 'Esta página trata de publicar en un canal de Telegram; para manejar Antwork desde un chat de Telegram, con un asistente que responde allí, mira su propia página.',
       },
       href: '/automate/telegram',
-      label: { en: 'Antwork from a Telegram chat', es: 'Antwork desde un chat de Telegram' },
+      label: { en: 'Post from a Telegram chat', es: 'Publica desde un chat de Telegram' },
     },
     chat: {
       from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
