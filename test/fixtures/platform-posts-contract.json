@@ -1,0 +1,1672 @@
+{
+  "_comment": "MCP fetch_platform_posts against fetchWorkspacePlatformPosts (src/lib/platforms/common/workspace-platform-posts.ts) behind the internal workspace/[id]/platform-posts route. `platformPosts` is what each account's platform read answers (a list, or `throw` / `refuse` for a read that fails). `request` is the body the tool sends (null: refused before any call). `expected` (the tool's answer, stamps stubbed) and `expectedCache` (the accounts left for the connection stamps) were recorded on 2026-10-24 through the old Python merge, before it was deleted; `route` is the route's answer, written by test/unit/internal-platform-posts.test.ts with PLATFORM_POSTS_CONTRACT_WRITE=1. The pytest requires the tool fed `route` to answer `expected`.",
+  "store": {
+    "social_accounts": {
+      "acc-li-person": {
+        "workspaceId": "ws-a",
+        "platform": "linkedin",
+        "accountName": "Ann",
+        "accountHandle": "ann",
+        "accountType": "personal",
+        "isActive": true,
+        "tokenHealthStatus": "healthy"
+      },
+      "acc-li-org": {
+        "workspaceId": "ws-a",
+        "platform": "linkedin",
+        "accountName": "Acme Inc",
+        "accountHandle": "acme-inc",
+        "accountType": "organization",
+        "isActive": true
+      },
+      "acc-x": {
+        "workspaceId": "ws-a",
+        "platform": "x",
+        "accountName": "Acme",
+        "accountHandle": "acme",
+        "isActive": true,
+        "tokenHealthStatus": "expiring_soon",
+        "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media"
+      },
+      "acc-th-broken": {
+        "workspaceId": "ws-a",
+        "platform": "threads",
+        "accountName": "Th",
+        "accountHandle": "th",
+        "isActive": true,
+        "tokenHealthStatus": "expired"
+      },
+      "acc-ig-throws": {
+        "workspaceId": "ws-a",
+        "platform": "instagram",
+        "accountName": "IG",
+        "accountHandle": "ig",
+        "accountType": "business",
+        "isActive": true
+      },
+      "acc-fb-refused": {
+        "workspaceId": "ws-a",
+        "platform": "facebook",
+        "accountName": "FB",
+        "accountHandle": "fb",
+        "isActive": true
+      },
+      "acc-off": {
+        "workspaceId": "ws-a",
+        "platform": "x",
+        "accountName": "Old",
+        "accountHandle": "old",
+        "isActive": false
+      },
+      "acc-other": {
+        "workspaceId": "ws-b",
+        "platform": "x",
+        "accountName": "Else",
+        "accountHandle": "else",
+        "isActive": true
+      }
+    }
+  },
+  "platformPosts": {
+    "acc-li-org": [
+      {
+        "id": "li1",
+        "text": "Org post one",
+        "publishedAt": "2026-10-20T09:00:00.000Z",
+        "engagementMetrics": {
+          "likes": 4
+        },
+        "mediaType": null,
+        "permalink": "https://linkedin.com/li1"
+      },
+      {
+        "id": "li2",
+        "text": "Org post two",
+        "publishedAt": "2026-10-18T09:00:00.000Z",
+        "engagementMetrics": {
+          "likes": 1
+        },
+        "mediaType": "image",
+        "permalink": "https://linkedin.com/li2"
+      }
+    ],
+    "acc-x": [
+      {
+        "id": "x1",
+        "text": "Shipping",
+        "publishedAt": "2026-10-22T10:00:00.000Z",
+        "engagementMetrics": {
+          "likes": 9,
+          "replies": 2
+        },
+        "mediaType": null,
+        "permalink": "https://x.com/acme/status/x1"
+      },
+      {
+        "id": "x2",
+        "text": "Again",
+        "publishedAt": "2026-10-21T10:00:00.000Z",
+        "engagementMetrics": {
+          "likes": 3
+        },
+        "mediaType": null,
+        "permalink": "https://x.com/acme/status/x2"
+      },
+      {
+        "id": "x3",
+        "text": "Third",
+        "publishedAt": "2026-10-19T10:00:00.000Z",
+        "engagementMetrics": {},
+        "mediaType": "video",
+        "permalink": "https://x.com/acme/status/x3"
+      }
+    ],
+    "acc-th-broken": [
+      {
+        "id": "th1",
+        "text": "Never read",
+        "publishedAt": "2026-10-01T10:00:00.000Z",
+        "engagementMetrics": {},
+        "mediaType": null,
+        "permalink": null
+      }
+    ],
+    "acc-ig-throws": "throw",
+    "acc-fb-refused": "refuse"
+  },
+  "cases": [
+    {
+      "name": "every connected account",
+      "args": {},
+      "request": {
+        "maxPosts": 10
+      },
+      "expected": {
+        "accounts": [
+          {
+            "accountId": "acc-fb-refused",
+            "platform": "facebook",
+            "accountName": "FB",
+            "accountHandle": "fb",
+            "posts": [],
+            "postCount": 0
+          },
+          {
+            "accountId": "acc-ig-throws",
+            "platform": "instagram",
+            "accountName": "IG",
+            "accountHandle": "ig",
+            "posts": [],
+            "postCount": 0
+          },
+          {
+            "accountId": "acc-li-org",
+            "platform": "linkedin",
+            "accountName": "Acme Inc",
+            "accountHandle": "acme-inc",
+            "posts": [
+              {
+                "id": "li1",
+                "text": "Org post one",
+                "publishedAt": "2026-10-20T09:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 4
+                },
+                "mediaType": null,
+                "permalink": "https://linkedin.com/li1"
+              },
+              {
+                "id": "li2",
+                "text": "Org post two",
+                "publishedAt": "2026-10-18T09:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 1
+                },
+                "mediaType": "image",
+                "permalink": "https://linkedin.com/li2"
+              }
+            ],
+            "postCount": 2
+          },
+          {
+            "accountId": "acc-li-person",
+            "platform": "linkedin",
+            "accountName": "Ann",
+            "accountHandle": "ann",
+            "unsupported": true,
+            "unsupportedReason": "LinkedIn doesn't expose an API for personal accounts to read their own posts (the r_member_social scope is closed). Only LinkedIn Organization pages can be fetched this way.",
+            "posts": [],
+            "postCount": 0
+          },
+          {
+            "accountId": "acc-th-broken",
+            "platform": "threads",
+            "accountName": "Th",
+            "accountHandle": "th",
+            "posts": [],
+            "postCount": 0
+          },
+          {
+            "accountId": "acc-x",
+            "platform": "x",
+            "accountName": "Acme",
+            "accountHandle": "acme",
+            "posts": [
+              {
+                "id": "x1",
+                "text": "Shipping",
+                "publishedAt": "2026-10-22T10:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 9,
+                  "replies": 2
+                },
+                "mediaType": null,
+                "permalink": "https://x.com/acme/status/x1"
+              },
+              {
+                "id": "x2",
+                "text": "Again",
+                "publishedAt": "2026-10-21T10:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 3
+                },
+                "mediaType": null,
+                "permalink": "https://x.com/acme/status/x2"
+              },
+              {
+                "id": "x3",
+                "text": "Third",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "engagementMetrics": {},
+                "mediaType": "video",
+                "permalink": "https://x.com/acme/status/x3"
+              }
+            ],
+            "postCount": 3
+          }
+        ],
+        "totalPosts": 5,
+        "workspaceId": "ws-a"
+      },
+      "expectedCache": [
+        {
+          "id": "acc-fb-refused",
+          "platform": "facebook",
+          "accountName": "FB",
+          "accountHandle": "fb",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-ig-throws",
+          "platform": "instagram",
+          "accountName": "IG",
+          "accountHandle": "ig",
+          "accountType": "business",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-org",
+          "platform": "linkedin",
+          "accountName": "Acme Inc",
+          "accountHandle": "acme-inc",
+          "accountType": "organization",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-person",
+          "platform": "linkedin",
+          "accountName": "Ann",
+          "accountHandle": "ann",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-th-broken",
+          "platform": "threads",
+          "accountName": "Th",
+          "accountHandle": "th",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "expired",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-x",
+          "platform": "x",
+          "accountName": "Acme",
+          "accountHandle": "acme",
+          "accountType": "personal",
+          "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media&sig=test",
+          "tokenHealthStatus": "expiring_soon",
+          "expiresAt": null,
+          "connectedAt": null
+        }
+      ],
+      "route": {
+        "status": 200,
+        "body": {
+          "accounts": [
+            {
+              "accountId": "acc-fb-refused",
+              "platform": "facebook",
+              "accountName": "FB",
+              "accountHandle": "fb",
+              "posts": [],
+              "postCount": 0
+            },
+            {
+              "accountId": "acc-ig-throws",
+              "platform": "instagram",
+              "accountName": "IG",
+              "accountHandle": "ig",
+              "posts": [],
+              "postCount": 0
+            },
+            {
+              "accountId": "acc-li-org",
+              "platform": "linkedin",
+              "accountName": "Acme Inc",
+              "accountHandle": "acme-inc",
+              "posts": [
+                {
+                  "id": "li1",
+                  "text": "Org post one",
+                  "publishedAt": "2026-10-20T09:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 4
+                  },
+                  "mediaType": null,
+                  "permalink": "https://linkedin.com/li1"
+                },
+                {
+                  "id": "li2",
+                  "text": "Org post two",
+                  "publishedAt": "2026-10-18T09:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 1
+                  },
+                  "mediaType": "image",
+                  "permalink": "https://linkedin.com/li2"
+                }
+              ],
+              "postCount": 2
+            },
+            {
+              "accountId": "acc-li-person",
+              "platform": "linkedin",
+              "accountName": "Ann",
+              "accountHandle": "ann",
+              "unsupported": true,
+              "unsupportedReason": "LinkedIn doesn't expose an API for personal accounts to read their own posts (the r_member_social scope is closed). Only LinkedIn Organization pages can be fetched this way.",
+              "posts": [],
+              "postCount": 0
+            },
+            {
+              "accountId": "acc-th-broken",
+              "platform": "threads",
+              "accountName": "Th",
+              "accountHandle": "th",
+              "posts": [],
+              "postCount": 0
+            },
+            {
+              "accountId": "acc-x",
+              "platform": "x",
+              "accountName": "Acme",
+              "accountHandle": "acme",
+              "posts": [
+                {
+                  "id": "x1",
+                  "text": "Shipping",
+                  "publishedAt": "2026-10-22T10:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 9,
+                    "replies": 2
+                  },
+                  "mediaType": null,
+                  "permalink": "https://x.com/acme/status/x1"
+                },
+                {
+                  "id": "x2",
+                  "text": "Again",
+                  "publishedAt": "2026-10-21T10:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 3
+                  },
+                  "mediaType": null,
+                  "permalink": "https://x.com/acme/status/x2"
+                },
+                {
+                  "id": "x3",
+                  "text": "Third",
+                  "publishedAt": "2026-10-19T10:00:00.000Z",
+                  "engagementMetrics": {},
+                  "mediaType": "video",
+                  "permalink": "https://x.com/acme/status/x3"
+                }
+              ],
+              "postCount": 3
+            }
+          ],
+          "totalPosts": 5,
+          "activeAccounts": [
+            {
+              "id": "acc-fb-refused",
+              "platform": "facebook",
+              "accountName": "FB",
+              "accountHandle": "fb",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-ig-throws",
+              "platform": "instagram",
+              "accountName": "IG",
+              "accountHandle": "ig",
+              "accountType": "business",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-li-org",
+              "platform": "linkedin",
+              "accountName": "Acme Inc",
+              "accountHandle": "acme-inc",
+              "accountType": "organization",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-li-person",
+              "platform": "linkedin",
+              "accountName": "Ann",
+              "accountHandle": "ann",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-th-broken",
+              "platform": "threads",
+              "accountName": "Th",
+              "accountHandle": "th",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "expired",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-x",
+              "platform": "x",
+              "accountName": "Acme",
+              "accountHandle": "acme",
+              "accountType": "personal",
+              "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media",
+              "tokenHealthStatus": "expiring_soon",
+              "expiresAt": null,
+              "connectedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one platform with a personal and an organization account",
+      "args": {
+        "platform": "linkedin"
+      },
+      "request": {
+        "platform": "linkedin",
+        "maxPosts": 10
+      },
+      "expected": {
+        "accounts": [
+          {
+            "accountId": "acc-li-org",
+            "platform": "linkedin",
+            "accountName": "Acme Inc",
+            "accountHandle": "acme-inc",
+            "posts": [
+              {
+                "id": "li1",
+                "text": "Org post one",
+                "publishedAt": "2026-10-20T09:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 4
+                },
+                "mediaType": null,
+                "permalink": "https://linkedin.com/li1"
+              },
+              {
+                "id": "li2",
+                "text": "Org post two",
+                "publishedAt": "2026-10-18T09:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 1
+                },
+                "mediaType": "image",
+                "permalink": "https://linkedin.com/li2"
+              }
+            ],
+            "postCount": 2
+          },
+          {
+            "accountId": "acc-li-person",
+            "platform": "linkedin",
+            "accountName": "Ann",
+            "accountHandle": "ann",
+            "unsupported": true,
+            "unsupportedReason": "LinkedIn doesn't expose an API for personal accounts to read their own posts (the r_member_social scope is closed). Only LinkedIn Organization pages can be fetched this way.",
+            "posts": [],
+            "postCount": 0
+          }
+        ],
+        "totalPosts": 2,
+        "workspaceId": "ws-a"
+      },
+      "expectedCache": [
+        {
+          "id": "acc-fb-refused",
+          "platform": "facebook",
+          "accountName": "FB",
+          "accountHandle": "fb",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-ig-throws",
+          "platform": "instagram",
+          "accountName": "IG",
+          "accountHandle": "ig",
+          "accountType": "business",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-org",
+          "platform": "linkedin",
+          "accountName": "Acme Inc",
+          "accountHandle": "acme-inc",
+          "accountType": "organization",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-person",
+          "platform": "linkedin",
+          "accountName": "Ann",
+          "accountHandle": "ann",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-th-broken",
+          "platform": "threads",
+          "accountName": "Th",
+          "accountHandle": "th",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "expired",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-x",
+          "platform": "x",
+          "accountName": "Acme",
+          "accountHandle": "acme",
+          "accountType": "personal",
+          "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media&sig=test",
+          "tokenHealthStatus": "expiring_soon",
+          "expiresAt": null,
+          "connectedAt": null
+        }
+      ],
+      "route": {
+        "status": 200,
+        "body": {
+          "accounts": [
+            {
+              "accountId": "acc-li-org",
+              "platform": "linkedin",
+              "accountName": "Acme Inc",
+              "accountHandle": "acme-inc",
+              "posts": [
+                {
+                  "id": "li1",
+                  "text": "Org post one",
+                  "publishedAt": "2026-10-20T09:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 4
+                  },
+                  "mediaType": null,
+                  "permalink": "https://linkedin.com/li1"
+                },
+                {
+                  "id": "li2",
+                  "text": "Org post two",
+                  "publishedAt": "2026-10-18T09:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 1
+                  },
+                  "mediaType": "image",
+                  "permalink": "https://linkedin.com/li2"
+                }
+              ],
+              "postCount": 2
+            },
+            {
+              "accountId": "acc-li-person",
+              "platform": "linkedin",
+              "accountName": "Ann",
+              "accountHandle": "ann",
+              "unsupported": true,
+              "unsupportedReason": "LinkedIn doesn't expose an API for personal accounts to read their own posts (the r_member_social scope is closed). Only LinkedIn Organization pages can be fetched this way.",
+              "posts": [],
+              "postCount": 0
+            }
+          ],
+          "totalPosts": 2,
+          "activeAccounts": [
+            {
+              "id": "acc-fb-refused",
+              "platform": "facebook",
+              "accountName": "FB",
+              "accountHandle": "fb",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-ig-throws",
+              "platform": "instagram",
+              "accountName": "IG",
+              "accountHandle": "ig",
+              "accountType": "business",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-li-org",
+              "platform": "linkedin",
+              "accountName": "Acme Inc",
+              "accountHandle": "acme-inc",
+              "accountType": "organization",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-li-person",
+              "platform": "linkedin",
+              "accountName": "Ann",
+              "accountHandle": "ann",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-th-broken",
+              "platform": "threads",
+              "accountName": "Th",
+              "accountHandle": "th",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "expired",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-x",
+              "platform": "x",
+              "accountName": "Acme",
+              "accountHandle": "acme",
+              "accountType": "personal",
+              "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media",
+              "tokenHealthStatus": "expiring_soon",
+              "expiresAt": null,
+              "connectedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one account, fewer posts",
+      "args": {
+        "account_id": "acc-x",
+        "max_posts": 2
+      },
+      "request": {
+        "accountId": "acc-x",
+        "maxPosts": 2
+      },
+      "expected": {
+        "accounts": [
+          {
+            "accountId": "acc-x",
+            "platform": "x",
+            "accountName": "Acme",
+            "accountHandle": "acme",
+            "posts": [
+              {
+                "id": "x1",
+                "text": "Shipping",
+                "publishedAt": "2026-10-22T10:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 9,
+                  "replies": 2
+                },
+                "mediaType": null,
+                "permalink": "https://x.com/acme/status/x1"
+              },
+              {
+                "id": "x2",
+                "text": "Again",
+                "publishedAt": "2026-10-21T10:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 3
+                },
+                "mediaType": null,
+                "permalink": "https://x.com/acme/status/x2"
+              }
+            ],
+            "postCount": 2
+          }
+        ],
+        "totalPosts": 2,
+        "workspaceId": "ws-a"
+      },
+      "expectedCache": [
+        {
+          "id": "acc-fb-refused",
+          "platform": "facebook",
+          "accountName": "FB",
+          "accountHandle": "fb",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-ig-throws",
+          "platform": "instagram",
+          "accountName": "IG",
+          "accountHandle": "ig",
+          "accountType": "business",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-org",
+          "platform": "linkedin",
+          "accountName": "Acme Inc",
+          "accountHandle": "acme-inc",
+          "accountType": "organization",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-person",
+          "platform": "linkedin",
+          "accountName": "Ann",
+          "accountHandle": "ann",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-th-broken",
+          "platform": "threads",
+          "accountName": "Th",
+          "accountHandle": "th",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "expired",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-x",
+          "platform": "x",
+          "accountName": "Acme",
+          "accountHandle": "acme",
+          "accountType": "personal",
+          "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media&sig=test",
+          "tokenHealthStatus": "expiring_soon",
+          "expiresAt": null,
+          "connectedAt": null
+        }
+      ],
+      "route": {
+        "status": 200,
+        "body": {
+          "accounts": [
+            {
+              "accountId": "acc-x",
+              "platform": "x",
+              "accountName": "Acme",
+              "accountHandle": "acme",
+              "posts": [
+                {
+                  "id": "x1",
+                  "text": "Shipping",
+                  "publishedAt": "2026-10-22T10:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 9,
+                    "replies": 2
+                  },
+                  "mediaType": null,
+                  "permalink": "https://x.com/acme/status/x1"
+                },
+                {
+                  "id": "x2",
+                  "text": "Again",
+                  "publishedAt": "2026-10-21T10:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 3
+                  },
+                  "mediaType": null,
+                  "permalink": "https://x.com/acme/status/x2"
+                }
+              ],
+              "postCount": 2
+            }
+          ],
+          "totalPosts": 2,
+          "activeAccounts": [
+            {
+              "id": "acc-fb-refused",
+              "platform": "facebook",
+              "accountName": "FB",
+              "accountHandle": "fb",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-ig-throws",
+              "platform": "instagram",
+              "accountName": "IG",
+              "accountHandle": "ig",
+              "accountType": "business",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-li-org",
+              "platform": "linkedin",
+              "accountName": "Acme Inc",
+              "accountHandle": "acme-inc",
+              "accountType": "organization",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-li-person",
+              "platform": "linkedin",
+              "accountName": "Ann",
+              "accountHandle": "ann",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-th-broken",
+              "platform": "threads",
+              "accountName": "Th",
+              "accountHandle": "th",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "expired",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-x",
+              "platform": "x",
+              "accountName": "Acme",
+              "accountHandle": "acme",
+              "accountType": "personal",
+              "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media",
+              "tokenHealthStatus": "expiring_soon",
+              "expiresAt": null,
+              "connectedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "max_posts is clamped",
+      "args": {
+        "platform": "x",
+        "max_posts": 100
+      },
+      "request": {
+        "platform": "x",
+        "maxPosts": 25
+      },
+      "expected": {
+        "accounts": [
+          {
+            "accountId": "acc-x",
+            "platform": "x",
+            "accountName": "Acme",
+            "accountHandle": "acme",
+            "posts": [
+              {
+                "id": "x1",
+                "text": "Shipping",
+                "publishedAt": "2026-10-22T10:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 9,
+                  "replies": 2
+                },
+                "mediaType": null,
+                "permalink": "https://x.com/acme/status/x1"
+              },
+              {
+                "id": "x2",
+                "text": "Again",
+                "publishedAt": "2026-10-21T10:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 3
+                },
+                "mediaType": null,
+                "permalink": "https://x.com/acme/status/x2"
+              },
+              {
+                "id": "x3",
+                "text": "Third",
+                "publishedAt": "2026-10-19T10:00:00.000Z",
+                "engagementMetrics": {},
+                "mediaType": "video",
+                "permalink": "https://x.com/acme/status/x3"
+              }
+            ],
+            "postCount": 3
+          }
+        ],
+        "totalPosts": 3,
+        "workspaceId": "ws-a"
+      },
+      "expectedCache": [
+        {
+          "id": "acc-fb-refused",
+          "platform": "facebook",
+          "accountName": "FB",
+          "accountHandle": "fb",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-ig-throws",
+          "platform": "instagram",
+          "accountName": "IG",
+          "accountHandle": "ig",
+          "accountType": "business",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-org",
+          "platform": "linkedin",
+          "accountName": "Acme Inc",
+          "accountHandle": "acme-inc",
+          "accountType": "organization",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-person",
+          "platform": "linkedin",
+          "accountName": "Ann",
+          "accountHandle": "ann",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-th-broken",
+          "platform": "threads",
+          "accountName": "Th",
+          "accountHandle": "th",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "expired",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-x",
+          "platform": "x",
+          "accountName": "Acme",
+          "accountHandle": "acme",
+          "accountType": "personal",
+          "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media&sig=test",
+          "tokenHealthStatus": "expiring_soon",
+          "expiresAt": null,
+          "connectedAt": null
+        }
+      ],
+      "route": {
+        "status": 200,
+        "body": {
+          "accounts": [
+            {
+              "accountId": "acc-x",
+              "platform": "x",
+              "accountName": "Acme",
+              "accountHandle": "acme",
+              "posts": [
+                {
+                  "id": "x1",
+                  "text": "Shipping",
+                  "publishedAt": "2026-10-22T10:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 9,
+                    "replies": 2
+                  },
+                  "mediaType": null,
+                  "permalink": "https://x.com/acme/status/x1"
+                },
+                {
+                  "id": "x2",
+                  "text": "Again",
+                  "publishedAt": "2026-10-21T10:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 3
+                  },
+                  "mediaType": null,
+                  "permalink": "https://x.com/acme/status/x2"
+                },
+                {
+                  "id": "x3",
+                  "text": "Third",
+                  "publishedAt": "2026-10-19T10:00:00.000Z",
+                  "engagementMetrics": {},
+                  "mediaType": "video",
+                  "permalink": "https://x.com/acme/status/x3"
+                }
+              ],
+              "postCount": 3
+            }
+          ],
+          "totalPosts": 3,
+          "activeAccounts": [
+            {
+              "id": "acc-fb-refused",
+              "platform": "facebook",
+              "accountName": "FB",
+              "accountHandle": "fb",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-ig-throws",
+              "platform": "instagram",
+              "accountName": "IG",
+              "accountHandle": "ig",
+              "accountType": "business",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-li-org",
+              "platform": "linkedin",
+              "accountName": "Acme Inc",
+              "accountHandle": "acme-inc",
+              "accountType": "organization",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-li-person",
+              "platform": "linkedin",
+              "accountName": "Ann",
+              "accountHandle": "ann",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-th-broken",
+              "platform": "threads",
+              "accountName": "Th",
+              "accountHandle": "th",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "expired",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-x",
+              "platform": "x",
+              "accountName": "Acme",
+              "accountHandle": "acme",
+              "accountType": "personal",
+              "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media",
+              "tokenHealthStatus": "expiring_soon",
+              "expiresAt": null,
+              "connectedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "max_posts below one is one",
+      "args": {
+        "platform": "x",
+        "max_posts": 0
+      },
+      "request": {
+        "platform": "x",
+        "maxPosts": 1
+      },
+      "expected": {
+        "accounts": [
+          {
+            "accountId": "acc-x",
+            "platform": "x",
+            "accountName": "Acme",
+            "accountHandle": "acme",
+            "posts": [
+              {
+                "id": "x1",
+                "text": "Shipping",
+                "publishedAt": "2026-10-22T10:00:00.000Z",
+                "engagementMetrics": {
+                  "likes": 9,
+                  "replies": 2
+                },
+                "mediaType": null,
+                "permalink": "https://x.com/acme/status/x1"
+              }
+            ],
+            "postCount": 1
+          }
+        ],
+        "totalPosts": 1,
+        "workspaceId": "ws-a"
+      },
+      "expectedCache": [
+        {
+          "id": "acc-fb-refused",
+          "platform": "facebook",
+          "accountName": "FB",
+          "accountHandle": "fb",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-ig-throws",
+          "platform": "instagram",
+          "accountName": "IG",
+          "accountHandle": "ig",
+          "accountType": "business",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-org",
+          "platform": "linkedin",
+          "accountName": "Acme Inc",
+          "accountHandle": "acme-inc",
+          "accountType": "organization",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-person",
+          "platform": "linkedin",
+          "accountName": "Ann",
+          "accountHandle": "ann",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-th-broken",
+          "platform": "threads",
+          "accountName": "Th",
+          "accountHandle": "th",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "expired",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-x",
+          "platform": "x",
+          "accountName": "Acme",
+          "accountHandle": "acme",
+          "accountType": "personal",
+          "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media&sig=test",
+          "tokenHealthStatus": "expiring_soon",
+          "expiresAt": null,
+          "connectedAt": null
+        }
+      ],
+      "route": {
+        "status": 200,
+        "body": {
+          "accounts": [
+            {
+              "accountId": "acc-x",
+              "platform": "x",
+              "accountName": "Acme",
+              "accountHandle": "acme",
+              "posts": [
+                {
+                  "id": "x1",
+                  "text": "Shipping",
+                  "publishedAt": "2026-10-22T10:00:00.000Z",
+                  "engagementMetrics": {
+                    "likes": 9,
+                    "replies": 2
+                  },
+                  "mediaType": null,
+                  "permalink": "https://x.com/acme/status/x1"
+                }
+              ],
+              "postCount": 1
+            }
+          ],
+          "totalPosts": 1,
+          "activeAccounts": [
+            {
+              "id": "acc-fb-refused",
+              "platform": "facebook",
+              "accountName": "FB",
+              "accountHandle": "fb",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-ig-throws",
+              "platform": "instagram",
+              "accountName": "IG",
+              "accountHandle": "ig",
+              "accountType": "business",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-li-org",
+              "platform": "linkedin",
+              "accountName": "Acme Inc",
+              "accountHandle": "acme-inc",
+              "accountType": "organization",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-li-person",
+              "platform": "linkedin",
+              "accountName": "Ann",
+              "accountHandle": "ann",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-th-broken",
+              "platform": "threads",
+              "accountName": "Th",
+              "accountHandle": "th",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "expired",
+              "expiresAt": null,
+              "connectedAt": null
+            },
+            {
+              "id": "acc-x",
+              "platform": "x",
+              "accountName": "Acme",
+              "accountHandle": "acme",
+              "accountType": "personal",
+              "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media",
+              "tokenHealthStatus": "expiring_soon",
+              "expiresAt": null,
+              "connectedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a platform with nothing connected",
+      "args": {
+        "platform": "pinterest"
+      },
+      "request": {
+        "platform": "pinterest",
+        "maxPosts": 10
+      },
+      "expected": {
+        "error": "No connected pinterest account found."
+      },
+      "expectedCache": [
+        {
+          "id": "acc-fb-refused",
+          "platform": "facebook",
+          "accountName": "FB",
+          "accountHandle": "fb",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-ig-throws",
+          "platform": "instagram",
+          "accountName": "IG",
+          "accountHandle": "ig",
+          "accountType": "business",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-org",
+          "platform": "linkedin",
+          "accountName": "Acme Inc",
+          "accountHandle": "acme-inc",
+          "accountType": "organization",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-person",
+          "platform": "linkedin",
+          "accountName": "Ann",
+          "accountHandle": "ann",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-th-broken",
+          "platform": "threads",
+          "accountName": "Th",
+          "accountHandle": "th",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "expired",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-x",
+          "platform": "x",
+          "accountName": "Acme",
+          "accountHandle": "acme",
+          "accountType": "personal",
+          "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media&sig=test",
+          "tokenHealthStatus": "expiring_soon",
+          "expiresAt": null,
+          "connectedAt": null
+        }
+      ],
+      "route": {
+        "status": 404,
+        "body": {
+          "error": "no_connected_account",
+          "message": "No connected pinterest account found."
+        }
+      }
+    },
+    {
+      "name": "an account that is not connected",
+      "args": {
+        "account_id": "acc-off"
+      },
+      "request": {
+        "accountId": "acc-off",
+        "maxPosts": 10
+      },
+      "expected": {
+        "error": "No connected account found with id acc-off."
+      },
+      "expectedCache": [
+        {
+          "id": "acc-fb-refused",
+          "platform": "facebook",
+          "accountName": "FB",
+          "accountHandle": "fb",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-ig-throws",
+          "platform": "instagram",
+          "accountName": "IG",
+          "accountHandle": "ig",
+          "accountType": "business",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-org",
+          "platform": "linkedin",
+          "accountName": "Acme Inc",
+          "accountHandle": "acme-inc",
+          "accountType": "organization",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-person",
+          "platform": "linkedin",
+          "accountName": "Ann",
+          "accountHandle": "ann",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-th-broken",
+          "platform": "threads",
+          "accountName": "Th",
+          "accountHandle": "th",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "expired",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-x",
+          "platform": "x",
+          "accountName": "Acme",
+          "accountHandle": "acme",
+          "accountType": "personal",
+          "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media&sig=test",
+          "tokenHealthStatus": "expiring_soon",
+          "expiresAt": null,
+          "connectedAt": null
+        }
+      ],
+      "route": {
+        "status": 404,
+        "body": {
+          "error": "no_connected_account",
+          "message": "No connected account found with id acc-off."
+        }
+      }
+    },
+    {
+      "name": "an account and a platform that do not match",
+      "args": {
+        "platform": "linkedin",
+        "account_id": "acc-x"
+      },
+      "request": {
+        "platform": "linkedin",
+        "accountId": "acc-x",
+        "maxPosts": 10
+      },
+      "expected": {
+        "error": "No connected account found with id acc-x."
+      },
+      "expectedCache": [
+        {
+          "id": "acc-fb-refused",
+          "platform": "facebook",
+          "accountName": "FB",
+          "accountHandle": "fb",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-ig-throws",
+          "platform": "instagram",
+          "accountName": "IG",
+          "accountHandle": "ig",
+          "accountType": "business",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-org",
+          "platform": "linkedin",
+          "accountName": "Acme Inc",
+          "accountHandle": "acme-inc",
+          "accountType": "organization",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-li-person",
+          "platform": "linkedin",
+          "accountName": "Ann",
+          "accountHandle": "ann",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "healthy",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-th-broken",
+          "platform": "threads",
+          "accountName": "Th",
+          "accountHandle": "th",
+          "accountType": "personal",
+          "profileImageUrl": "",
+          "tokenHealthStatus": "expired",
+          "expiresAt": null,
+          "connectedAt": null
+        },
+        {
+          "id": "acc-x",
+          "platform": "x",
+          "accountName": "Acme",
+          "accountHandle": "acme",
+          "accountType": "personal",
+          "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/x.png?alt=media&sig=test",
+          "tokenHealthStatus": "expiring_soon",
+          "expiresAt": null,
+          "connectedAt": null
+        }
+      ],
+      "route": {
+        "status": 404,
+        "body": {
+          "error": "no_connected_account",
+          "message": "No connected account found with id acc-x."
+        }
+      }
+    },
+    {
+      "name": "an unknown platform is refused before any call",
+      "args": {
+        "platform": "myspace"
+      },
+      "request": null,
+      "expected": {
+        "error": "Invalid platforms: {'myspace'}. Valid: ['bluesky', 'discord', 'facebook', 'instagram', 'linkedin', 'mastodon', 'pinterest', 'telegram', 'threads', 'tiktok', 'x', 'youtube']"
+      },
+      "expectedCache": null
+    }
+  ]
+}

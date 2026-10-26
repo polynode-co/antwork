@@ -4,16 +4,20 @@ import React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
+  Bot,
   CalendarPlus,
   ChevronDown,
   Clock,
+  Code2,
   Copy,
   ExternalLink,
   Eye,
   FileText,
   Film,
   Heart,
+  Layers,
   MessageCircle,
+  Monitor,
   MoreVertical,
   Paperclip,
   Pencil,
@@ -43,6 +47,7 @@ import {
   getPostOverallStatus,
   getPublishedLink,
   isVideoUrl,
+  madeByOf,
   type PostPlatformRow,
 } from '../shared/table-utils'
 import {
@@ -53,6 +58,8 @@ import {
   type PostGroupKey,
 } from '../shared/post-groups'
 import { PlatformAvatar } from './platform-avatar'
+import { COLUMN_HEAD, GROUP_LABEL } from '@/components/ui/text-styles'
+import { useWorkspaceMemberNames } from '@/hooks/use-workspace-member-names'
 
 export type PostRow = PostPlatformRow & {
   platformAccounts: Array<{ platform: string; account: SocialAccount | null }>
@@ -128,19 +135,26 @@ export function PostsTable({
   return (
     <>
       {loading ? (
-        <>
+        <div className="bg-white border border-rule rounded-[4px]">
           <ColumnHead />
           <RowSkeletons />
-        </>
+        </div>
       ) : clusters.length === 0 ? (
         empty ?? null
       ) : (
-        <>
+        // One ruled table, the landing's product shot at app scale: a band
+        // header of mono labels, then each lifecycle group as a band row
+        // inside the same frame rather than a separate card per group.
+        <div className="bg-white border border-rule rounded-[4px]">
           <ColumnHead />
           {sections.map((section) => (
-            <section key={section.key} className="pt-5" aria-labelledby={`group-${section.key}`}>
+            <section
+              key={section.key}
+              aria-labelledby={`group-${section.key}`}
+              className="border-t border-rule first-of-type:border-t-0"
+            >
               <GroupHeading group={section.key} count={section.clusters.length} />
-              <div className="bg-white border border-rule rounded-[6px] overflow-hidden divide-y divide-rule">
+              <div className="divide-y divide-rule">
                 {section.clusters.map((cluster) =>
                   cluster.rows.length > 1 ? (
                     <CampaignRow key={cluster.key} cluster={cluster} {...rowProps} />
@@ -151,7 +165,7 @@ export function PostsTable({
               </div>
             </section>
           ))}
-        </>
+        </div>
       )}
 
       {previewMedia && (
@@ -174,21 +188,30 @@ export function PostsTable({
 
 /* -------------------------------------------------------------------------- */
 
-const HEAD_LABEL = 'font-mono text-[10px] font-semibold tracking-[0.12em] text-[#8C857D]'
+const HEAD_LABEL = COLUMN_HEAD
 // Shared by the head, the rows and the skeletons, so the columns line up.
+// Account gets a column of its own from `xl`, Made by and Performance from
+// `2xl`; narrower, they ride under the post text. The breakpoints are the
+// viewport's, and the app sidebar takes ~220px of it: with all six fixed
+// columns (814px) on from `lg`/`xl`, a 1280px window left the post text about
+// 40px wide (prd, 2026-10-24). These thresholds keep it near 300px.
 const COL = {
-  when: 'sm:w-[150px] shrink-0',
-  state: 'sm:w-[120px] shrink-0',
-  perf: 'hidden lg:flex lg:w-[170px] shrink-0',
+  when: 'sm:w-[200px] shrink-0',
+  account: 'hidden xl:flex xl:w-[180px] shrink-0 min-w-0',
+  madeBy: 'hidden 2xl:flex 2xl:w-[104px] shrink-0',
+  state: 'sm:w-[116px] shrink-0',
+  perf: 'hidden 2xl:flex 2xl:w-[150px] shrink-0',
   actions: 'w-[64px] shrink-0',
 }
 
 function ColumnHead() {
   const t = useTranslations('posts.table')
   return (
-    <div className="hidden sm:flex items-center gap-5 px-4 pt-4 pb-2.5 border-b border-[#D8D3C9] sticky top-0 z-10 bg-paper">
-      <span className={cn(HEAD_LABEL, 'flex-1')}>{t('post')}</span>
+    <div className="hidden sm:flex items-center gap-4 px-4 py-2.5 bg-band border-b border-rule rounded-t-[4px] sticky top-0 z-10">
       <span className={cn(HEAD_LABEL, COL.when)}>{t('when')}</span>
+      <span className={cn(HEAD_LABEL, COL.account)}>{t('account')}</span>
+      <span className={cn(HEAD_LABEL, 'flex-1')}>{t('post')}</span>
+      <span className={cn(HEAD_LABEL, COL.madeBy)}>{t('madeBy')}</span>
       <span className={cn(HEAD_LABEL, COL.state)}>{t('state')}</span>
       <span className={cn(HEAD_LABEL, COL.perf)}>{t('performance')}</span>
       <span className={COL.actions} aria-hidden />
@@ -199,13 +222,10 @@ function ColumnHead() {
 function GroupHeading({ group, count }: { group: PostGroupKey; count: number }) {
   const t = useTranslations('posts.groups')
   return (
-    <div className="flex items-center gap-2.5 px-1 pb-2.5">
-      <h2 id={`group-${group}`} className="font-sans text-[14px] font-semibold text-ink">
-        {t(group)}
+    <div className="flex items-center gap-3 px-4 py-2 bg-band/60 border-b border-rule">
+      <h2 id={`group-${group}`} className={GROUP_LABEL}>
+        {t(group)} <span className="font-normal text-ink-muted tabular-nums">· {count}</span>
       </h2>
-      <span className="px-2 py-[2px] rounded-full bg-band font-mono text-[10px] font-semibold text-ink-muted tabular-nums">
-        {count}
-      </span>
       {group === 'drafts' && (
         <span className="font-sans text-[12px] text-ink-muted">{t('noDateSet')}</span>
       )}
@@ -215,25 +235,25 @@ function GroupHeading({ group, count }: { group: PostGroupKey; count: number }) 
 
 function RowSkeletons() {
   return (
-    <div aria-busy="true" className="pt-5">
-      <div className="bg-white border border-rule rounded-[6px] overflow-hidden divide-y divide-rule">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex items-start gap-5 px-4 py-3.5">
-            <div className="flex-1 flex gap-3.5">
-              <Skeleton className="w-12 h-12 shrink-0" />
-              <div className="flex-1 flex flex-col gap-2">
-                <Skeleton className="h-4 w-full max-w-[520px]" />
-                <Skeleton className="h-3 w-40" />
-              </div>
-            </div>
-            <div className={cn(COL.when, 'hidden sm:flex flex-col gap-1.5')}>
-              <Skeleton className="h-3.5 w-16" />
-              <Skeleton className="h-3 w-20" />
-            </div>
-            <Skeleton className="hidden sm:block h-6 w-[92px] shrink-0 sm:mr-7" />
+    <div aria-busy="true" className="divide-y divide-rule">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4 px-4 py-3">
+          <div className={cn(COL.when, 'hidden sm:flex flex-col gap-1.5')}>
+            <Skeleton className="h-3.5 w-20" />
           </div>
-        ))}
-      </div>
+          <div className={COL.account}>
+            <Skeleton className="h-3.5 w-28" />
+          </div>
+          <div className="flex-1 flex items-center gap-3">
+            <Skeleton className="w-10 h-10 shrink-0" />
+            <Skeleton className="h-4 w-full max-w-[420px]" />
+          </div>
+          <div className={COL.madeBy}>
+            <Skeleton className="h-3.5 w-16" />
+          </div>
+          <Skeleton className="hidden sm:block h-6 w-[92px] shrink-0 sm:mr-[84px]" />
+        </div>
+      ))}
     </div>
   )
 }
@@ -268,7 +288,7 @@ function Row({
 }: RowHandlers & {
   row: PostRow
   group: PostGroupKey
-  /** Rendered underneath an expanded campaign, so it drops the date column. */
+  /** Rendered underneath an expanded campaign, on the campaign's rail. */
   nested?: boolean
 }) {
   const { now, hideActions, onRowClick, onEditPost, onReusePost, onSchedule, onOpenMedia } = handlers
@@ -281,43 +301,62 @@ function Row({
   return (
     <div
       className={cn(
-        'group flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-5 px-4 py-3.5 transition-colors',
+        'group flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 px-4 py-3 transition-colors',
         onRowClick && 'cursor-pointer hover:bg-band/60',
-        // Inside a campaign the date is the campaign's, printed once above.
-        // The rail is what tells the eye these rows belong to the entry.
-        nested && 'pl-6 sm:pl-8 border-l-2 border-l-[#D8D3C9] bg-band/40'
+        // The rail is what tells the eye these rows belong to the campaign
+        // row above them.
+        nested && 'border-l-2 border-l-flame/60 bg-band/30'
       )}
       onClick={onRowClick ? () => onRowClick(post) : undefined}
     >
-      <div className="flex-1 min-w-0 flex gap-3.5">
+      {/* First in the DOM so a phone reads the post before its metadata; the
+          `sm:order-*` classes put it back in its column on wide screens. */}
+      <div className="flex-1 min-w-0 flex items-center gap-3 sm:order-3">
         <Thumb post={post} onOpen={onOpenMedia} />
-        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+        <div className="flex-1 min-w-0 flex flex-col gap-1">
           <PostText post={post} />
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            {first && <AccountMark platform={first.platform} account={first.account} />}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 empty:hidden">
+            {first && (
+              <span className="xl:hidden inline-flex min-w-0">
+                <AccountMark platform={first.platform} account={first.account} />
+              </span>
+            )}
+            <span className="2xl:hidden inline-flex">
+              <MadeBy post={post} compact />
+            </span>
             <MediaCount post={post} onOpen={onOpenMedia} />
             <PublishedLink post={post} first={first} />
           </div>
         </div>
       </div>
 
-      {/* `sm:contents` dissolves this wrapper at the breakpoint, so the right
-          hand columns become their own on wide screens and share one line
+      {/* `sm:contents` dissolves this wrapper at the breakpoint, so the
+          remaining cells become columns on wide screens and share one line
           under the content on narrow ones. */}
       <div className="flex items-center justify-between gap-3 sm:contents">
-        {nested ? (
-          <span className={cn(COL.when, 'hidden sm:block')} aria-hidden />
-        ) : (
-          <When post={post} group={group} now={now} onSchedule={hideActions ? undefined : onSchedule} />
-        )}
+        <When
+          post={post}
+          group={group}
+          now={now}
+          onSchedule={hideActions ? undefined : onSchedule}
+          className="sm:order-1"
+        />
 
-        <div className={cn(COL.state, 'sm:pt-0.5')}>
-          <StatusChip status={CHIP_STATUS[status] ?? 'draft'} label={tStatus(status)} className="rounded-full" />
+        <div className={cn(COL.account, 'sm:order-2')}>
+          {first && <AccountMark platform={first.platform} account={first.account} />}
+        </div>
+
+        <div className={cn(COL.madeBy, 'sm:order-4')}>
+          <MadeBy post={post} />
+        </div>
+
+        <div className={cn(COL.state, 'sm:order-5')}>
+          <StatusChip status={CHIP_STATUS[status] ?? 'draft'} label={tStatus(status)} />
         </div>
 
         <Performance post={post} />
 
-        <div className={cn(COL.actions, 'flex items-center justify-end gap-1')}>
+        <div className={cn(COL.actions, 'sm:order-7 flex items-center justify-end gap-1')}>
           {!hideActions && (
             <>
               <QuickActions post={post} onEditPost={onEditPost} onReusePost={onReusePost} label={t} />
@@ -373,31 +412,44 @@ function CampaignRow({ cluster, ...handlers }: RowHandlers & { cluster: PostClus
           }
         }}
         className={cn(
-          'flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-5 px-4 py-3.5',
-          'transition-colors cursor-pointer hover:bg-band/60',
-          open && 'bg-band/60'
+          'flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 px-4 py-3 bg-band/60',
+          'transition-colors cursor-pointer hover:bg-band',
+          open && 'bg-band'
         )}
       >
-        <div className="flex-1 min-w-0 flex gap-3.5">
+        <div className="flex-1 min-w-0 flex items-center gap-3 sm:order-3">
           <Thumb post={lead.post} onOpen={onOpenMedia} />
-          <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-            <PostText post={lead.post} />
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-              <AccountStack rows={rows} />
-              <span className="font-mono text-[11px] text-ink-muted">
+          <div className="flex-1 min-w-0 flex flex-col gap-1">
+            <span className="flex items-center gap-2 min-w-0">
+              <Layers className="w-3.5 h-3.5 shrink-0 text-flame" aria-hidden />
+              <span className="font-sans text-[13px] font-semibold text-ink shrink-0">{t('campaign')}</span>
+              <span className="font-mono text-[11px] text-ink-muted whitespace-nowrap">
                 {t('campaignAccounts', { count: rows.length })}
               </span>
               {tailored && <Tag>{t('campaignTailored')}</Tag>}
+            </span>
+            <PostText post={lead.post} lines={1} />
+            <div className="xl:hidden flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              <AccountStack rows={rows} />
               <MediaCount post={lead.post} onOpen={onOpenMedia} />
             </div>
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-3 sm:contents">
-          <When post={lead.post} group={group} now={now} />
+          <When post={lead.post} group={group} now={now} className="sm:order-1" />
 
-          <div className={cn(COL.state, 'sm:pt-0.5 flex flex-col items-start gap-1')}>
-            <StatusChip status={CHIP_STATUS[headline] ?? 'draft'} label={tStatus(headline)} className="rounded-full" />
+          <div className={cn(COL.account, 'sm:order-2 items-center gap-2')}>
+            <AccountStack rows={rows} />
+            <MediaCount post={lead.post} onOpen={onOpenMedia} />
+          </div>
+
+          <div className={cn(COL.madeBy, 'sm:order-4')}>
+            {new Set(rows.map((r) => r.post.createdVia)).size === 1 && <MadeBy post={lead.post} />}
+          </div>
+
+          <div className={cn(COL.state, 'sm:order-5 flex flex-col items-start gap-1')}>
+            <StatusChip status={CHIP_STATUS[headline] ?? 'draft'} label={tStatus(headline)} />
             {!uniform && (
               <span className="font-mono text-[10px] text-ink-muted tabular-nums">
                 {t('campaignMixed', { count: settled, total: rows.length })}
@@ -407,7 +459,7 @@ function CampaignRow({ cluster, ...handlers }: RowHandlers & { cluster: PostClus
 
           <CampaignPerformance rows={rows} />
 
-          <div className={cn(COL.actions, 'flex justify-end sm:pt-1')}>
+          <div className={cn(COL.actions, 'sm:order-7 flex justify-end')}>
             <ChevronDown
               className={cn('w-4 h-4 text-ink-muted transition-transform', open && 'rotate-180')}
               aria-hidden
@@ -425,6 +477,50 @@ function CampaignRow({ cluster, ...handlers }: RowHandlers & { cluster: PostClus
 }
 
 /**
+ * Who wrote the post: the user's agent over MCP, the web composer, or the
+ * REST API. Read from `createdVia`, which names the surface and not the
+ * client, so "Agent" is as specific as this can honestly get. Posts from
+ * before the field existed show a dash.
+ */
+function MadeBy({ post, compact }: { post: ScheduledPost; compact?: boolean }) {
+  const t = useTranslations('posts.madeBy')
+  const via = madeByOf(post)
+  // In a shared workspace, also who: the member who wrote it.
+  const names = useWorkspaceMemberNames()
+  const author = names && post.createdBy ? names[post.createdBy] : undefined
+  if (!via) {
+    return compact ? null : (
+      <span className="font-mono text-[11px] text-[#C9C2B7]" aria-hidden>—</span>
+    )
+  }
+  const Icon = via === 'agent' ? Bot : via === 'api' ? Code2 : Monitor
+  const line = (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 whitespace-nowrap',
+        compact ? 'font-mono text-[11px] text-ink-muted' : 'font-sans text-[13px] text-ink'
+      )}
+    >
+      <Icon
+        className={cn('shrink-0', compact ? 'w-3 h-3' : 'w-3.5 h-3.5', via === 'agent' ? 'text-flame' : 'text-[#8C857D]')}
+        aria-hidden
+      />
+      {t(via)}
+      {author && compact && <span className="truncate"> · {author}</span>}
+    </span>
+  )
+  // The column is narrow, so the member's name goes on its own line.
+  return author && !compact ? (
+    <span className="flex flex-col min-w-0">
+      {line}
+      <span className="font-sans text-[12px] text-ink-muted truncate">{author}</span>
+    </span>
+  ) : (
+    line
+  )
+}
+
+/**
  * Which state speaks for a campaign whose posts disagree.
  *
  * Most urgent first, so one failure out of four is what the row reports. The
@@ -433,10 +529,15 @@ function CampaignRow({ cluster, ...handlers }: RowHandlers & { cluster: PostClus
  */
 const MIXED_ORDER = ['failed', 'scheduled', 'draft', 'success'] as const
 
-function PostText({ post }: { post: ScheduledPost }) {
+function PostText({ post, lines = 2 }: { post: ScheduledPost; lines?: 1 | 2 }) {
   const t = useTranslations('posts.table')
   return (
-    <p className="font-sans text-[14px] leading-[21px] text-ink line-clamp-2 break-words">
+    <p
+      className={cn(
+        'font-sans text-[14px] leading-[21px] text-ink break-words',
+        lines === 1 ? 'line-clamp-1' : 'line-clamp-2'
+      )}
+    >
       {post.content.text || <span className="italic text-ink-muted">{t('noContent')}</span>}
     </p>
   )
@@ -462,7 +563,7 @@ function Thumb({ post, onOpen }: { post: ScheduledPost; onOpen: (urls: string[],
   const urls = post.content.mediaUrls ?? []
   const url = urls[0]
   const [broken, setBroken] = React.useState(false)
-  const box = 'w-12 h-12 shrink-0 rounded-[4px] border border-rule bg-band overflow-hidden flex items-center justify-center'
+  const box = 'w-10 h-10 shrink-0 rounded-[4px] border border-rule bg-band overflow-hidden flex items-center justify-center'
 
   if (!url || broken) {
     return (
@@ -556,12 +657,14 @@ function When({
   group,
   now,
   onSchedule,
+  className,
 }: {
   post: ScheduledPost
   group: PostGroupKey
   now: Date
   /** Present when the viewer may schedule; turns "no date" into the control. */
   onSchedule?: (post: ScheduledPost) => void
+  className?: string
 }) {
   const t = useTranslations('posts.table')
   const tRel = useTranslations('posts.relative')
@@ -572,7 +675,7 @@ function When({
   if (!hasDate(post)) {
     const edited = post.updatedAt ?? post.createdAt
     return (
-      <div className={cn(COL.when, 'flex flex-row sm:flex-col items-center sm:items-start gap-2 sm:gap-1')}>
+      <div className={cn(COL.when, 'flex flex-row sm:flex-col items-center sm:items-start gap-2 sm:gap-1', className)}>
         {onSchedule ? (
           <button
             type="button"
@@ -602,15 +705,17 @@ function When({
   const days = daysUntil(at, now)
 
   return (
-    <div className={cn(COL.when, 'flex flex-row sm:flex-col items-baseline sm:items-start gap-2 sm:gap-[3px]')}>
-      <span className="font-sans text-[13px] font-semibold text-ink whitespace-nowrap">
+    <div className={cn(COL.when, 'flex flex-row sm:flex-col items-baseline sm:items-start gap-2 sm:gap-[3px]', className)}>
+      {/* "Thu, 29 Oct · 12:00" in mono. The month stays: the list spans
+          months, and a bare "Thu 29" would not say which. */}
+      <span className="font-mono text-[12px] text-ink whitespace-nowrap tabular-nums">
         {at.toLocaleDateString(locale, {
+          weekday: 'short',
           day: 'numeric',
           month: 'short',
           ...(sameYear ? {} : { year: 'numeric' }),
         })}
-      </span>
-      <span className="font-mono text-[11px] text-ink-muted whitespace-nowrap">
+        <span className="text-ink-muted"> · </span>
         {at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
       </span>
       {showsRelativeTime(group) && (
@@ -657,8 +762,8 @@ function AccountMark({
 
   return (
     <span className="inline-flex items-center gap-2 min-w-0">
-      <PlatformAvatar platform={platform} />
-      <span className="font-mono text-[11px] text-ink-muted truncate max-w-[220px]">
+      <PlatformAvatar platform={platform} size={20} />
+      <span className="font-sans text-[13px] text-ink truncate max-w-[220px]">
         {handle.startsWith('@') ? handle : `@${handle}`}
       </span>
     </span>
@@ -727,7 +832,7 @@ function Metrics({ metrics }: { metrics: ReturnType<typeof getAggregatedMetrics>
   const t = useTranslations('posts.table')
   if (!metrics) {
     return (
-      <div className={cn(COL.perf, 'sm:pt-1')}>
+      <div className={cn(COL.perf, 'sm:order-6')}>
         <span className="font-mono text-[11px] text-[#C9C2B7]" aria-hidden>—</span>
       </div>
     )
@@ -738,7 +843,7 @@ function Metrics({ metrics }: { metrics: ReturnType<typeof getAggregatedMetrics>
     { icon: MessageCircle, value: metrics.comments, label: t('metricComments') },
   ]
   return (
-    <div className={cn(COL.perf, 'sm:pt-1 items-center gap-3.5')}>
+    <div className={cn(COL.perf, 'sm:order-6 items-center gap-3.5')}>
       {items.map(({ icon: Icon, value, label }) => (
         <span key={label} className="inline-flex items-center gap-1" title={label}>
           <Icon className="w-3 h-3 text-[#8C857D]" aria-hidden />

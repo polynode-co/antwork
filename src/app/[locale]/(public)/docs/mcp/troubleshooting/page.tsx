@@ -16,6 +16,7 @@ import {
   troubleshootCommands,
   type TroubleshootSection,
 } from '@/lib/mcp-troubleshooting'
+import { CHATGPT_APP_URL } from '@/lib/mcp-install'
 
 /**
  * The failures, on a URL someone can be sent.
@@ -75,6 +76,7 @@ export default async function McpTroubleshootingPage({
   const commandLabel = t('troubleshooting.commandLabel')
   const copyLabel = t('troubleshooting.copy')
   const copiedLabel = t('troubleshooting.copied')
+  const chatgptListing = t('troubleshooting.chatgptListing')
 
   const sections: DocsSection[] = groups.map((group) => ({
     id: group.id,
@@ -87,6 +89,15 @@ export default async function McpTroubleshootingPage({
           <div key={item.id} id={item.id} className="flex flex-col gap-3 scroll-mt-24">
             <Sub>{item.title}</Sub>
             <P>{renderInlineCode(fillTroubleshootCopy(item.body, prompt))}</P>
+            {/* Every ChatGPT answer here says "find it in the directory"; the
+                listing itself is one click, and a link crawlers can follow. */}
+            {item.id.startsWith('chatgpt-') ? (
+              <P>
+                <a href={CHATGPT_APP_URL} target="_blank" rel="noopener noreferrer" className="text-[#FF6D1F] underline hover:no-underline">
+                  {chatgptListing}
+                </a>
+              </P>
+            ) : null}
             {troubleshootCommands(item.command).map((line) => (
               <Pre
                 key={line}

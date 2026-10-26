@@ -3,7 +3,7 @@
 import React from 'react'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
-import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import { Calendar, CalendarClock, Zap, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X, Share2, LayoutGrid, Plus } from 'lucide-react'
@@ -24,8 +24,9 @@ import { useTiktokCreatorInfo } from './use-tiktok-creator-info'
 import { DateTimePicker } from './date-time-picker'
 import { SuggestedTimeChips } from './suggested-time-chips'
 import { tomorrowISODate, type SuggestedTime } from '@/lib/compose/suggested-times'
-import { SocialAccount } from '@/types/database'
+import { SocialAccount, UserTag } from '@/types/database'
 import { useTranslations } from 'next-intl'
+import { InstagramTagsField } from './instagram-tags-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -102,6 +103,12 @@ interface ComposeActionsProps {
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
   isContentValid?: boolean
   platformValidations?: Record<string, boolean> // Per-platform validation status (accountId -> isValid)
+  /**
+   * The validation bar's message while a selected account breaks a TikTok
+   * rule only the publisher refuses (`ValidationBar`'s `onSendBlockChange`).
+   * Post and Schedule are disabled, for every account, until it is fixed.
+   */
+  sendBlockedReason?: string | null
   // Review mode props
   reviewDecision?: 'approve' | 'draft' | 'discard' | null
   onApprove?: () => void
@@ -126,6 +133,11 @@ interface ComposeActionsProps {
   onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }> // accountId -> config
+  /** The post's tags; Instagram people tags are edited in its options. */
+  userTags?: UserTag[]
+  onUserTagsChange?: (tags: UserTag[]) => void
+  /** The post's media, for placing Instagram tags on it. */
+  mediaUrls?: string[]
   onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig> // accountId -> config
@@ -174,6 +186,7 @@ export function ComposeActions({
   canSelectPlatform: _canSelectPlatform,
   isContentValid = true,
   platformValidations = {},
+  sendBlockedReason = null,
   // Review mode props
   reviewDecision,
   onApprove,
@@ -197,6 +210,9 @@ export function ComposeActions({
   onInstagramReelConfigChange,
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs = {},
+  userTags = [],
+  onUserTagsChange,
+  mediaUrls = [],
   onInstagramFacebookPostConfigChange,
   // YouTube configuration props
   youtubeConfigs = {},
@@ -525,8 +541,7 @@ export function ComposeActions({
       })
       
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to create board')
+        throw await apiResponseError(response, 'Failed to create board')
       }
       
       const data = await response.json()
@@ -604,7 +619,7 @@ export function ComposeActions({
       {/* Review Actions - Only show in review mode */}
       {!destinationOnly && mode === 'review' && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('reviewDecision')}</span>
+          <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('reviewDecision')}</span>
           {reviewDecision ? (
             <div className={`
               relative overflow-hidden  border-l-4 px-4 py-3.5
@@ -718,7 +733,7 @@ export function ComposeActions({
       {!hideDestinations && (mode === 'compose' || mode === 'review') && postAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('publishPost')}</span>
+            <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('publishPost')}</span>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -783,7 +798,7 @@ export function ComposeActions({
         >
           <div className="flex items-start justify-between gap-5 px-5 py-[17px] border-b-[1.5px] border-ink">
             <div className="flex flex-col gap-[5px]">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm">
+              <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
                 {t('board')}
               </span>
               <DialogTitle className="font-sans text-[19px] font-bold leading-none text-ink">
@@ -813,11 +828,11 @@ export function ComposeActions({
               <div className="flex items-center gap-1.5">
                 <label
                   htmlFor="pinterest-board-name"
-                  className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm"
+                  className="font-sans text-[12.5px] font-semibold text-ink-soft"
                 >
                   {t('boardName')}
                 </label>
-                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-flame">
+                <span className="font-sans text-[11.5px] font-semibold text-flame">
                   {t('required')}
                 </span>
               </div>
@@ -834,7 +849,7 @@ export function ComposeActions({
             <div className="flex flex-col gap-[7px]">
               <label
                 htmlFor="pinterest-board-description"
-                className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm"
+                className="font-sans text-[12.5px] font-semibold text-ink-soft"
               >
                 {t('boardDescription')}
               </label>
@@ -962,6 +977,16 @@ export function ComposeActions({
                               onInstagramReelConfigChange(account.id, { postToGrid: checked })
                             }
                           }}
+                        />
+                      )}
+
+                      {platform === 'instagram' && onUserTagsChange && (
+                        <InstagramTagsField
+                          userTags={userTags}
+                          onUserTagsChange={onUserTagsChange}
+                          mediaUrls={mediaUrls}
+                          publishType={publishType}
+                          disabled={isReadOnly}
                         />
                       )}
                     </div>
@@ -1184,8 +1209,6 @@ export function ComposeActions({
                 ] as const
                 const brandedNotPrivate =
                   tiktokConfig.brandedContent === true && privacyLevel === 'SELF_ONLY'
-                const anyDisclosure =
-                  tiktokConfig.brandedContent === true || tiktokConfig.brandOrganic === true
 
                 const privacyHint =
                   privacyLevel === 'PUBLIC_TO_EVERYONE' ? t('tooltips.tiktokPrivacyPublic')
@@ -1345,10 +1368,12 @@ export function ComposeActions({
                     )}
 
                     {/* Consent copy TikTok's guidelines require to be shown
-                        before posting. The branded variant names the Branded
-                        Content Policy as well as Music Usage. */}
+                        before posting. Branded content (a paid partnership)
+                        adds the Branded Content Policy; promoting your own
+                        brand keeps the Music Usage wording alone, as TikTok's
+                        guidelines word it (`TIKTOK_DECLARATION`). */}
                     <PlatformOptionNote>
-                      {anyDisclosure ? t('tiktokConsentBranded') : t('tiktokConsent')}
+                      {tiktokConfig.brandedContent === true ? t('tiktokConsentBranded') : t('tiktokConsent')}
                     </PlatformOptionNote>
                   </div>
                 )
@@ -1494,7 +1519,7 @@ export function ComposeActions({
               selected half is tinted and carries the platform accent instead. */}
           {onPublishModeChange && (
             <div className="flex flex-col gap-3 w-full">
-              <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">
+              <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
                 {t('whenToPublish')}
               </span>
               <div className={cn(
@@ -1565,11 +1590,12 @@ export function ComposeActions({
             // selected, one bad variant excludes that account and the rest
             // still send — the label says how many, so it is not a surprise.
             const nothingSendable = editPlatforms.length === 0 || sendableAccounts.length === 0
-            const isDisabled = isReadOnly || noAccounts || !scheduledDate || !scheduledTime || isSavingDraft || nothingSendable
+            const isDisabled = isReadOnly || noAccounts || !scheduledDate || !scheduledTime || isSavingDraft || nothingSendable || Boolean(sendBlockedReason)
             const getDisabledReason = () => {
               if (isReadOnly) return t('disabledReasons.postIsScheduled')
               if (noAccounts) return t('disabledReasons.noAccountsConnected')
               if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
+              if (sendBlockedReason) return sendBlockedReason
               if (nothingSendable) {
                 if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
                 return t('disabledReasons.contentValidationFailed')
@@ -1617,12 +1643,13 @@ export function ComposeActions({
           {onPostNow && publishMode === 'now' && (() => {
             const noAccounts = socialAccounts.length === 0
             const nothingSendable = editPlatforms.length === 0 || sendableAccounts.length === 0
-            const isDisabled = isReadOnly || noAccounts || isPosting || isSavingDraft || nothingSendable
+            const isDisabled = isReadOnly || noAccounts || isPosting || isSavingDraft || nothingSendable || Boolean(sendBlockedReason)
             const getDisabledReason = () => {
               if (isReadOnly) return t('disabledReasons.postIsScheduled')
               if (noAccounts) return t('disabledReasons.noAccountsConnected')
               if (isPosting) return t('disabledReasons.currentlyPosting')
               if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
+              if (sendBlockedReason) return sendBlockedReason
               if (nothingSendable) {
                 if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
                 return t('disabledReasons.contentValidationFailed')
@@ -1674,7 +1701,7 @@ export function ComposeActions({
       {/* Date/Time Picker for Review Mode - hide when compose-style date picker is shown */}
       {!destinationOnly && mode === 'review' && !onPublishModeChange && editDate !== undefined && editTime !== undefined && (
         <div className={cn("flex flex-col gap-4 w-full min-w-0", isReadOnly && "opacity-50 cursor-not-allowed [&_*]:pointer-events-none")}>
-          <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('chooseDateTime')}</span>
+          <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('chooseDateTime')}</span>
           <div className="w-full min-w-0">
             <DateTimePicker
               date={editDate}

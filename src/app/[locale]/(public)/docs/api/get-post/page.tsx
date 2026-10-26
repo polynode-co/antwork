@@ -51,9 +51,14 @@ export default async function GetPostPage({ params }: { params: Promise<{ locale
   "platformPostId": "urn:li:share:...",
   "error": null,
   "createdAt": "2026-09-22T10:00:00.000Z",
-  "updatedAt": "2026-10-01T09:00:04.000Z"
+  "updatedAt": "2026-10-01T09:00:04.000Z",
+  "readiness": null,
+  "editUrl": "https://antwork.io/workspace/ws_.../compose?postId=pQ7x...",
+  "settingsUrl": "https://antwork.io/workspace/ws_.../compose?postId=pQ7x...&focus=settings"
 }`}</Pre>
           <P>{renderInlineCode(t('poll.errorBody'))}</P>
+          <P>{renderInlineCode(t('poll.readinessBody'))}</P>
+          <P>{renderInlineCode(t('poll.linksBody'))}</P>
           <P>{renderInlineCode(t('poll.notFoundBody'))}</P>
         </>
       ),

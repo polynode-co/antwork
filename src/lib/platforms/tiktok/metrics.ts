@@ -1,11 +1,23 @@
 import type { SocialAccount } from '@/types/database';
-import { MetricsUnavailableError, unreadablePost, type MetricsFetchResult } from '../common/metrics-fetch';
+import {
+  CUMULATIVE_METRIC_FIELDS,
+  MetricsUnavailableError,
+  unreadablePost,
+  type MetricsFetchResult,
+} from '../common/metrics-fetch';
 import { refreshTikTokToken } from './token';
 import { isTokenExpired } from '../common/token-utils';
+import { parseTikTokBody, TIKTOK_SCOPE_NOT_AUTHORIZED, tiktokErrorCode } from './api-error';
+
+const VIDEO_QUERY_URL =
+  'https://open.tiktokapis.com/v2/video/query/?fields=like_count,comment_count,share_count,view_count';
 
 /**
- * Fetch engagement metrics for a published TikTok video.
- * Uses TikTok Content Posting API v2 — video query endpoint.
+ * Engagement counters for a published TikTok video, from Query Videos:
+ * `POST /v2/video/query/` with `filters.video_ids`, which needs `video.list`.
+ * https://developers.tiktok.com/doc/tiktok-api-v2-video-query
+ *
+ * which is a property of the token, not a failed read: `requiresScopeResult`.
  */
 export async function fetchTikTokMetrics(
   account: SocialAccount,
@@ -26,50 +38,54 @@ export async function fetchTikTokMetrics(
     throw new Error(`No TikTok access token found for account: ${account.accountName}`);
   }
 
-  // Use the Video Query API to get metrics
-  const url = 'https://open.tiktokapis.com/v2/video/query/';
+  let response = await queryVideo(account.accessToken, platformPostId);
+  let body = parseTikTokBody(await response.text());
 
-  const response = await fetch(`${url}?fields=like_count,comment_count,share_count,view_count`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${account.accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      filters: {
-        video_ids: [platformPostId],
-      },
-    }),
-  });
+  if (tiktokErrorCode(body) === TIKTOK_SCOPE_NOT_AUTHORIZED) return requiresScopeResult();
 
-  if (!response.ok) {
-    const errorText = await response.text();
-
-    if (response.status === 401 && account.refreshToken) {
-      const newToken = await refreshTikTokToken(account);
-      const retryResponse = await fetch(`${url}?fields=like_count,comment_count,share_count,view_count`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${newToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          filters: { video_ids: [platformPostId] },
-        }),
-      });
-      if (!retryResponse.ok) {
-        throw new Error(`TikTok API error (${retryResponse.status}): ${await retryResponse.text()}`);
-      }
-      return mapTikTokMetrics(await retryResponse.json());
-    }
-
-    throw new Error(`TikTok API error (${response.status}): ${errorText}`);
+  if (response.status === 401 && account.refreshToken) {
+    const newToken = await refreshTikTokToken(account);
+    response = await queryVideo(newToken, platformPostId);
+    body = parseTikTokBody(await response.text());
+    if (tiktokErrorCode(body) === TIKTOK_SCOPE_NOT_AUTHORIZED) return requiresScopeResult();
   }
 
-  return mapTikTokMetrics(await response.json());
+  if (!response.ok) {
+    throw new MetricsUnavailableError('tiktok', response.status, tiktokErrorCode(body) ?? 'http_error');
+  }
+
+  return mapTikTokMetrics(body as TikTokVideoQueryResponse);
 }
 
-function mapTikTokMetrics(data: {
+function queryVideo(token: string, videoId: string): Promise<Response> {
+  return fetch(VIDEO_QUERY_URL, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ filters: { video_ids: [videoId] } }),
+  });
+}
+
+/**
+ * The token cannot read video stats. Every field unavailable and no `basis`,
+ * which is what `capabilityVariantFor` reads as `tiktok:basic`: the cells say
+ * `requires_elevated_scope` and the monotonic guard keeps anything measured
+ * before. Tallied as `tiktok:requires_scope`, not counted as a failure.
+ */
+export function requiresScopeResult(): MetricsFetchResult {
+  return {
+    likes: 0,
+    comments: 0,
+    shares: 0,
+    impressions: 0,
+    unavailable: [...CUMULATIVE_METRIC_FIELDS],
+    unavailableReason: 'requires_scope',
+  };
+}
+
+interface TikTokVideoQueryResponse {
   error?: { code?: string; message?: string };
   data?: {
     videos?: Array<{
@@ -79,24 +95,26 @@ function mapTikTokMetrics(data: {
       view_count?: number;
     }>;
   };
-}): MetricsFetchResult {
+}
+
+function mapTikTokMetrics(data: TikTokVideoQueryResponse | null): MetricsFetchResult {
   // TikTok reports API failures in the body of a 200, with `error.code` set to
   // anything but "ok". It was never checked, so a failed read was all zeros.
-  if (data.error?.code && data.error.code !== 'ok') {
-    throw new MetricsUnavailableError('tiktok', 200, data.error.code);
-  }
+  const code = tiktokErrorCode(data);
+  if (code) throw new MetricsUnavailableError('tiktok', 200, code);
 
-  const video = data.data?.videos?.[0];
+  const video = data?.data?.videos?.[0];
   // An empty list is a deleted or private video, not one with no views.
   if (!video) return unreadablePost('not_found');
 
   return {
-    likes: video?.like_count ?? 0,
-    comments: video?.comment_count ?? 0,
-    shares: video?.share_count ?? 0,
-    impressions: video?.view_count ?? 0,
+    likes: video.like_count ?? 0,
+    comments: video.comment_count ?? 0,
+    shares: video.share_count ?? 0,
+    impressions: video.view_count ?? 0,
     // view_count is views. Same field name as LinkedIn impressions, different
-    // quantity — the basis is what stops them being added together.
+    // quantity — the basis is what stops them being added together. Its
+    // presence is also what marks the read `tiktok:elevated`.
     basis: { impressions: 'views' },
   };
 }

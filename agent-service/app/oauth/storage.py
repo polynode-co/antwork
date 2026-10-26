@@ -274,8 +274,22 @@ def create_auth_request(
     return expires_at
 
 
+def _is_code_shape(code: str | None) -> bool:
+    """Whether `code` can be a document id at all.
+
+    Codes are `secrets.token_urlsafe`, so never empty and never containing "/".
+    Anything else is a malformed or probing request, and handing it to
+    Firestore raised "A document must have an even number of path elements"
+    as a 500 and an `$exception` on /oauth/token (prd 2026-10-24). It is a
+    refused grant, the same as an unknown code.
+    """
+    return bool(code) and "/" not in code
+
+
 def get_auth_request(code: str) -> dict[str, Any] | None:
     """Retrieve and validate an auth request. Returns None if expired or missing."""
+    if not _is_code_shape(code):
+        return None
     doc = get_db().collection(AUTH_REQUESTS_COLLECTION).document(code).get()
     if not doc.exists:
         return None
@@ -291,6 +305,8 @@ def get_auth_request(code: str) -> dict[str, Any] | None:
 
 def set_auth_request_user(code: str, user_id: str) -> bool:
     """Set the user_id on an auth request after consent. Returns False if code not found."""
+    if not _is_code_shape(code):
+        return False
     doc_ref = get_db().collection(AUTH_REQUESTS_COLLECTION).document(code)
     doc = doc_ref.get()
     if not doc.exists:
@@ -393,6 +409,10 @@ class RefreshVerification:
     reason: str | None = None
     user_id: str | None = None
     client_id: str | None = None
+    # Set when a rotated token was accepted because its successor never reached
+    # the client: the hash of that undelivered successor, which the rotation
+    # that follows retires. See `_successor_undelivered`.
+    replaces_successor: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -409,9 +429,15 @@ def verify_refresh_token_detailed(token: str) -> RefreshVerification:
     The three rejection reasons are deliberately distinct, because they have
     different fixes: `unknown_token` is a client holding something we never
     issued or already hard-deleted, `expired` is the 30-day TTL doing its job,
-    and `rotated` is a token used past the rotation grace — which, if it ever
-    becomes common, means concurrent refreshes are outracing the grace window
-    and the window is what needs changing.
+    and `rotated` is a token used past the rotation grace whose successor the
+    client already used.
+
+    Past the grace, a rotated token is still accepted while the token it was
+    rotated into has never been presented (`_successor_undelivered`): then the
+    client never kept the new token, and the old one is the only credential it
+    has. Refusing it sends the user back through consent for nothing: a Codex
+    client, for one, can present a token minutes after a 200 refresh whose new
+    token it never used.
     """
     token_hash = _hash(token)
     doc = _get_doc_with_retry(
@@ -435,11 +461,80 @@ def verify_refresh_token_detailed(token: str) -> RefreshVerification:
     revoked_at = data.get("revoked_at")
     if revoked_at:
         revoked_time = _as_datetime(revoked_at)
-        if now > revoked_time + REFRESH_ROTATION_GRACE:
-            get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).delete()
-            return RefreshVerification(data=None, reason="rotated", **owner)
-        logger.info("[OAuth] Refresh token reused within grace period (rotated %s ago)", now - revoked_time)
+        if now <= revoked_time + REFRESH_ROTATION_GRACE:
+            logger.info("[OAuth] Refresh token reused within grace period (rotated %s ago)", now - revoked_time)
+            return RefreshVerification(data=data)
+        successor = data.get("rotated_to")
+        if successor and _successor_undelivered(successor):
+            logger.info(
+                "[OAuth] Rotated refresh token reused %s after rotation; its successor was never used, so it is accepted",
+                now - revoked_time,
+            )
+            return RefreshVerification(data=data, replaces_successor=successor)
+        get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).delete()
+        return RefreshVerification(data=None, reason="rotated", **owner)
     return RefreshVerification(data=data)
+
+
+def _successor_undelivered(successor_hash: str) -> bool:
+    """Whether the token a refresh rotated into has never been used.
+
+    A successor that was ever presented carries `revoked_at` (presenting it
+    rotates it), and one that is gone was rejected or expired. A live, unrotated
+    successor means the client that refreshed never kept it: a dropped response,
+    or a client that refreshes in memory and never writes the new token back
+    (Codex, openai/codex#40267, #45944). The old token is then the client's only
+    credential, and refusing it forces a reconnect for nothing.
+
+    The same rule as Cloudflare's workers-oauth-provider: the previous refresh
+    token stays valid until the new one is first used. Reuse detection still
+    holds once the successor has been used, which is the point where two
+    parties provably hold the grant.
+    """
+    doc = _get_doc_with_retry(
+        get_db().collection(REFRESH_TOKENS_COLLECTION).document(successor_hash)
+    )
+    if not doc.exists:
+        return False
+    data = doc.to_dict() or {}
+    if data.get("revoked_at"):
+        return False
+    return _as_datetime(data["expires_at"]) > datetime.now(timezone.utc)
+
+
+def rotate_refresh_token(
+    old_token: str, new_token: str, *, replaces_successor: str | None = None
+) -> None:
+    """Record that `old_token` was rotated into `new_token`.
+
+    Sets `revoked_at` the first time only, so the grace window keeps counting
+    from the original rotation, and points `rotated_to` at the new token so a
+    later reuse of the old one can tell whether the new one ever arrived.
+
+    `replaces_successor` is the undelivered token a reuse just superseded. It is
+    deleted, but only while still unused, so a successor that got used in the
+    meantime is left alone.
+    """
+    doc_ref = get_db().collection(REFRESH_TOKENS_COLLECTION).document(_hash(old_token))
+    doc = doc_ref.get()
+    if not doc.exists:
+        return
+    data = doc.to_dict() or {}
+    update: dict[str, Any] = {"rotated_to": _hash(new_token)}
+    if not data.get("revoked_at"):
+        update["revoked_at"] = datetime.now(timezone.utc)
+    doc_ref.update(update)
+
+    if replaces_successor:
+        try:
+            succ_ref = get_db().collection(REFRESH_TOKENS_COLLECTION).document(replaces_successor)
+            succ = succ_ref.get()
+            if succ.exists and not (succ.to_dict() or {}).get("revoked_at"):
+                succ_ref.delete()
+        except Exception:
+            # error-reporting: log-only — an orphaned unused token expires on its
+            # own in 30 days; the refresh the client is waiting on succeeded.
+            logger.warning("[OAuth] Could not retire superseded refresh token", exc_info=True)
 
 
 def verify_refresh_token(token: str) -> dict[str, Any] | None:
@@ -495,7 +590,11 @@ def revoke_refresh_token(
     user_id = data.get("user_id")
     client_id = data.get("client_id")
     if data.get("revoked_at"):
-        # Already revoked, skip the update.
+        # Already revoked, skip the update. A deliberate disconnect still drops
+        # `rotated_to`, so this token cannot be revived as the predecessor of an
+        # unused successor (`_successor_undelivered`).
+        if disconnect_client and data.get("rotated_to"):
+            doc_ref.update({"rotated_to": DELETE_FIELD})
         return RevokedGrant(user_id=user_id, client_id=client_id, already_revoked=True)
     doc_ref.update({"revoked_at": datetime.now(timezone.utc)})
 

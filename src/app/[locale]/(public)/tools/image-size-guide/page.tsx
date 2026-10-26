@@ -13,7 +13,7 @@ import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import ToolProse, { type ProseBlock } from '@/components/tools/tool-prose';
 import RelatedTools from '@/components/tools/related-tools';
 import ImageSizeGuide from '@/components/tools/image-size-guide/guide';
-import { GUIDE_PLATFORMS } from '@/components/tools/image-size-guide/size-data';
+import { GUIDE_PLATFORMS, hubParams } from '@/components/tools/image-size-guide/size-data';
 import LeafLinks from '@/components/tools/image-size-guide/leaf-links';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
@@ -35,7 +35,8 @@ export async function generateMetadata({
   return generatePageMetadata({
     locale,
     title: t('title'),
-    description: t('description'),
+    // Every dimension in it is a placeholder filled from `size-data.tsx`.
+    description: t('description', hubParams()),
     type: 'tool',
     path: '/tools/image-size-guide',
     noIndex: isDev,
@@ -101,7 +102,7 @@ export default async function ImageSizeGuidePage({
                 {tHero('title')}
               </h1>
               <p className="text-base leading-[26px] text-[#555555] max-w-2xl">
-                {tHero('description')}
+                {tHero('description', hubParams())}
               </p>
             </div>
 

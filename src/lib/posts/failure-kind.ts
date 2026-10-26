@@ -1,5 +1,5 @@
 import type { PlatformError } from '@/types/database';
-import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient } from '@/lib/platforms/common/error-parser';
+import { UNRECOGNISED_ADVICE, isTikTokUnauditedClient, isInstagramCheckpoint, isXSpendCap } from '@/lib/platforms/common/error-parser';
 
 /**
  * What a failed post needs from the person looking at it.
@@ -25,9 +25,14 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   const advice = (error.actionableAdvice || '').toLowerCase();
 
   if ((platform === 'x' || platform === 'twitter') && code === 402) return 'ours';
+  // Our X app's monthly spend cap (`isXSpendCap`), a 403 that must beat the reconnect line.
+  if ((platform === 'x' || platform === 'twitter') && isXSpendCap(error.errorMessage || '')) return 'ours';
   // TikTok's app-level restriction (`isTikTokUnauditedClient`), not the user's
   // connection. It is a 403, so it must beat the reconnect line below.
   if (platform === 'tiktok' && isTikTokUnauditedClient(error.errorMessage || '')) return 'ours';
+
+  // A 400 the user clears in Instagram, not in the post: neither fix nor reconnect.
+  if (platform === 'instagram' && isInstagramCheckpoint(error.errorMessage || '')) return 'retry';
 
   // The parser's advice already resolved the ambiguous cases (a Google quota
   // arrives as 403 and must not read as an expired token), so it is read first.

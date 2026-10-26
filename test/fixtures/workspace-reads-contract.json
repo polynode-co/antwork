@@ -1,0 +1,642 @@
+{
+  "_comment": "MCP list_workspaces / list_social_accounts contract. `route` is the route's answer (WORKSPACE_READS_CONTRACT_WRITE=1 jest test/unit/internal-workspace-reads.test.ts); `expected` the tool result through the old Python path (WORKSPACE_READS_CONTRACT_WRITE=1 pytest agent-service/tests/mcp/test_workspace_reads_via_next.py). `quota` is what the quota helpers answer per user (absent: they fail).",
+  "now": "2026-10-23T15:00:00Z",
+  "store": {
+    "workspaces": {
+      "ws-a": {
+        "name": "Acme",
+        "ownerId": "u1",
+        "members": [
+          "u1",
+          "u2"
+        ],
+        "logoUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/l.png?alt=media",
+        "website": "https://acme.com",
+        "isActive": true
+      },
+      "ws-b": {
+        "name": "Beta",
+        "ownerId": "u2",
+        "members": [
+          "u2",
+          "u1"
+        ],
+        "logoUrl": null
+      },
+      "ws-c": {
+        "ownerId": "u1",
+        "members": [
+          "u1"
+        ],
+        "isActive": false,
+        "deletedAt": {
+          "__ts": "2026-10-01T00:00:00Z"
+        }
+      },
+      "ws-d": {
+        "name": "Paused",
+        "ownerId": "u1",
+        "members": [
+          "u1"
+        ],
+        "isActive": false
+      },
+      "ws-e": {
+        "name": "Deleted null",
+        "ownerId": "u1",
+        "members": [
+          "u1"
+        ],
+        "isActive": false,
+        "deletedAt": null
+      },
+      "ws-z": {
+        "name": "Not mine",
+        "ownerId": "u9",
+        "members": [
+          "u9"
+        ]
+      }
+    },
+    "users": {
+      "u1": {
+        "email": "a@x.com",
+        "displayName": "Ann",
+        "plan": "pro",
+        "subscriptionStatus": "active",
+        "defaultWorkspaceId": "ws-b"
+      },
+      "u3": {
+        "email": "c@x.com",
+        "defaultWorkspaceId": ""
+      }
+    },
+    "social_accounts": {
+      "acc1": {
+        "workspaceId": "ws-a",
+        "isActive": true,
+        "platform": "linkedin",
+        "accountName": "Acme Inc",
+        "accountHandle": "acme",
+        "accountType": "organization",
+        "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/p.png?alt=media",
+        "tokenHealthStatus": "healthy",
+        "connectedAt": {
+          "__ts": "2026-09-01T10:00:00.5Z"
+        }
+      },
+      "acc2": {
+        "workspaceId": "ws-a",
+        "isActive": true,
+        "platform": "instagram",
+        "accountName": "acme.ig",
+        "expiresAt": {
+          "__ts": "2026-11-01T00:00:00Z"
+        },
+        "tokenHealthStatus": "expiring"
+      },
+      "acc3": {
+        "workspaceId": "ws-a",
+        "isActive": true,
+        "platform": "x",
+        "profileImageUrl": "https://pbs.twimg.com/a.jpg",
+        "tokenHealthStatus": "needs_reconnect"
+      },
+      "acc4": {
+        "workspaceId": "ws-a",
+        "isActive": false,
+        "platform": "threads"
+      },
+      "acc5": {
+        "workspaceId": "ws-b",
+        "isActive": true,
+        "platform": "bluesky",
+        "profileImageUrl": null
+      }
+    },
+    "account_metric_snapshots": {
+      "acc1_2026-09-20": {
+        "accountId": "acc1",
+        "date": "2026-09-20",
+        "followers": 90,
+        "state": "measured"
+      },
+      "acc1_2026-09-25": {
+        "accountId": "acc1",
+        "date": "2026-09-25",
+        "followers": 100,
+        "state": "measured"
+      },
+      "acc1_2026-10-22": {
+        "accountId": "acc1",
+        "date": "2026-10-22",
+        "followers": 130,
+        "state": "measured",
+        "approximate": true
+      },
+      "acc1_2026-10-23": {
+        "accountId": "acc1",
+        "date": "2026-10-23",
+        "followers": null,
+        "state": "unavailable",
+        "reason": "rate_limited"
+      },
+      "acc2_2026-10-22": {
+        "accountId": "acc2",
+        "date": "2026-10-22",
+        "followers": null,
+        "state": "awaiting_permission",
+        "reason": "meta_review"
+      },
+      "acc3_2026-10-23": {
+        "accountId": "acc3",
+        "date": "2026-10-23",
+        "followers": 50,
+        "state": "measured"
+      }
+    }
+  },
+  "quota": {
+    "u1": {
+      "plan": "pro",
+      "used": 12,
+      "limit": 100,
+      "remaining": 88,
+      "cycleStart": "2026-10-01T00:00:00.000Z",
+      "cycleEnd": "2026-11-01T00:00:00.000Z",
+      "workspaces": {
+        "used": 2,
+        "limit": 3,
+        "remaining": 1
+      }
+    },
+    "u3": {
+      "plan": "unlimited",
+      "used": 0,
+      "limit": null,
+      "remaining": null,
+      "cycleStart": "2026-10-01T00:00:00.000Z",
+      "cycleEnd": "2026-11-01T00:00:00.000Z",
+      "workspaces": {
+        "used": 0,
+        "limit": null,
+        "remaining": null
+      },
+      "indexUnavailable": true
+    }
+  },
+  "cases": [
+    {
+      "name": "member of two, default set, quota",
+      "kind": "workspaces",
+      "userId": "u1",
+      "activeWorkspace": "ws-a",
+      "route": {
+        "status": 200,
+        "body": {
+          "workspaces": [
+            {
+              "id": "ws-a",
+              "name": "Acme",
+              "ownerId": "u1",
+              "logoUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/l.png?alt=media",
+              "website": "https://acme.com"
+            },
+            {
+              "id": "ws-b",
+              "name": "Beta",
+              "ownerId": "u2",
+              "logoUrl": "",
+              "website": ""
+            },
+            {
+              "id": "ws-d",
+              "name": "Paused",
+              "ownerId": "u1",
+              "logoUrl": "",
+              "website": ""
+            },
+            {
+              "id": "ws-e",
+              "name": "Deleted null",
+              "ownerId": "u1",
+              "logoUrl": "",
+              "website": ""
+            }
+          ],
+          "defaultWorkspaceId": "ws-b",
+          "account": {
+            "userId": "u1",
+            "email": "a@x.com",
+            "displayName": "Ann",
+            "plan": "pro",
+            "subscriptionStatus": "active",
+            "quota": {
+              "posts": {
+                "used": 12,
+                "limit": 100,
+                "remaining": 88,
+                "cycleEnd": "2026-11-01T00:00:00.000Z",
+                "unlimited": false
+              },
+              "workspaces": {
+                "used": 2,
+                "limit": 3,
+                "remaining": 1,
+                "unlimited": false
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspaces": [
+          {
+            "id": "ws-a",
+            "name": "Acme",
+            "ownerId": "u1",
+            "logoUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/l.png?alt=media",
+            "website": "https://acme.com",
+            "isDefault": false,
+            "isOwner": true
+          },
+          {
+            "id": "ws-b",
+            "name": "Beta",
+            "ownerId": "u2",
+            "logoUrl": "",
+            "website": "",
+            "isDefault": true,
+            "isOwner": false
+          },
+          {
+            "id": "ws-d",
+            "name": "Paused",
+            "ownerId": "u1",
+            "logoUrl": "",
+            "website": "",
+            "isDefault": false,
+            "isOwner": true
+          },
+          {
+            "id": "ws-e",
+            "name": "Deleted null",
+            "ownerId": "u1",
+            "logoUrl": "",
+            "website": "",
+            "isDefault": false,
+            "isOwner": true
+          }
+        ],
+        "totalCount": 4,
+        "defaultWorkspaceId": "ws-b",
+        "account": {
+          "userId": "u1",
+          "email": "a@x.com",
+          "displayName": "Ann",
+          "plan": "pro",
+          "subscriptionStatus": "active",
+          "quota": {
+            "posts": {
+              "used": 12,
+              "limit": 100,
+              "remaining": 88,
+              "cycleEnd": "2026-11-01T00:00:00.000Z",
+              "unlimited": false
+            },
+            "workspaces": {
+              "used": 2,
+              "limit": 3,
+              "remaining": 1,
+              "unlimited": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "no user doc, quota fails",
+      "kind": "workspaces",
+      "userId": "u2",
+      "activeWorkspace": null,
+      "route": {
+        "status": 200,
+        "body": {
+          "workspaces": [
+            {
+              "id": "ws-a",
+              "name": "Acme",
+              "ownerId": "u1",
+              "logoUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/l.png?alt=media",
+              "website": "https://acme.com"
+            },
+            {
+              "id": "ws-b",
+              "name": "Beta",
+              "ownerId": "u2",
+              "logoUrl": "",
+              "website": ""
+            }
+          ],
+          "defaultWorkspaceId": null,
+          "account": {
+            "userId": "u2",
+            "email": "",
+            "displayName": "",
+            "plan": "",
+            "subscriptionStatus": ""
+          }
+        }
+      },
+      "expected": {
+        "workspaces": [
+          {
+            "id": "ws-a",
+            "name": "Acme",
+            "ownerId": "u1",
+            "logoUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/l.png?alt=media",
+            "website": "https://acme.com",
+            "isDefault": false,
+            "isOwner": false
+          },
+          {
+            "id": "ws-b",
+            "name": "Beta",
+            "ownerId": "u2",
+            "logoUrl": "",
+            "website": "",
+            "isDefault": false,
+            "isOwner": true
+          }
+        ],
+        "totalCount": 2,
+        "defaultWorkspaceId": null,
+        "account": {
+          "userId": "u2",
+          "email": "",
+          "displayName": "",
+          "plan": "",
+          "subscriptionStatus": ""
+        }
+      }
+    },
+    {
+      "name": "unlimited, empty default, index unavailable",
+      "kind": "workspaces",
+      "userId": "u3",
+      "activeWorkspace": null,
+      "route": {
+        "status": 200,
+        "body": {
+          "workspaces": [],
+          "defaultWorkspaceId": null,
+          "account": {
+            "userId": "u3",
+            "email": "c@x.com",
+            "displayName": "",
+            "plan": "",
+            "subscriptionStatus": "",
+            "quota": {
+              "posts": {
+                "used": 0,
+                "limit": null,
+                "remaining": null,
+                "cycleEnd": "2026-11-01T00:00:00.000Z",
+                "unlimited": true,
+                "usageUnavailable": true
+              },
+              "workspaces": {
+                "used": 0,
+                "limit": null,
+                "remaining": null,
+                "unlimited": true
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "workspaces": [],
+        "totalCount": 0,
+        "defaultWorkspaceId": null,
+        "account": {
+          "userId": "u3",
+          "email": "c@x.com",
+          "displayName": "",
+          "plan": "",
+          "subscriptionStatus": "",
+          "quota": {
+            "posts": {
+              "used": 0,
+              "limit": null,
+              "remaining": null,
+              "cycleEnd": "2026-11-01T00:00:00.000Z",
+              "unlimited": true,
+              "usageUnavailable": true
+            },
+            "workspaces": {
+              "used": 0,
+              "limit": null,
+              "remaining": null,
+              "unlimited": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "accounts with followers",
+      "kind": "accounts",
+      "userId": "u1",
+      "activeWorkspace": "ws-a",
+      "route": {
+        "status": 200,
+        "body": {
+          "accounts": [
+            {
+              "id": "acc1",
+              "platform": "linkedin",
+              "accountName": "Acme Inc",
+              "accountHandle": "acme",
+              "accountType": "organization",
+              "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/p.png?alt=media",
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": "2026-09-01T10:00:00.500000+00:00"
+            },
+            {
+              "id": "acc2",
+              "platform": "instagram",
+              "accountName": "acme.ig",
+              "accountHandle": "",
+              "accountType": "personal",
+              "profileImageUrl": "",
+              "tokenHealthStatus": "expiring",
+              "expiresAt": "2026-11-01T00:00:00+00:00",
+              "connectedAt": null
+            },
+            {
+              "id": "acc3",
+              "platform": "x",
+              "accountName": "",
+              "accountHandle": "",
+              "accountType": "personal",
+              "profileImageUrl": "https://pbs.twimg.com/a.jpg",
+              "tokenHealthStatus": "needs_reconnect",
+              "expiresAt": null,
+              "connectedAt": null
+            }
+          ],
+          "followers": {
+            "acc1": {
+              "count": 130,
+              "asOf": "2026-10-22",
+              "change": 30,
+              "changeSince": "2026-09-25",
+              "approximate": true
+            },
+            "acc2": {
+              "count": null,
+              "state": "awaiting_permission",
+              "reason": "meta_review"
+            },
+            "acc3": {
+              "count": 50,
+              "asOf": "2026-10-23",
+              "change": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "accounts": [
+          {
+            "id": "acc1",
+            "platform": "linkedin",
+            "accountName": "Acme Inc",
+            "accountHandle": "acme",
+            "accountType": "organization",
+            "profileImageUrl": "https://firebasestorage.googleapis.com/v0/b/b/o/p.png?alt=media&sig=test",
+            "tokenHealthStatus": "healthy",
+            "expiresAt": null,
+            "connectedAt": "2026-09-01T10:00:00.500000+00:00",
+            "reauthUrl": "https://antwork.io/connect/linkedin?workspaceId=ws-a&userId=u1&mcpToken=tok-u1-ws-a&reauthenticate=true&accountId=acc1",
+            "followers": {
+              "count": 130,
+              "asOf": "2026-10-22",
+              "change": 30,
+              "changeSince": "2026-09-25",
+              "approximate": true
+            }
+          },
+          {
+            "id": "acc2",
+            "platform": "instagram",
+            "accountName": "acme.ig",
+            "accountHandle": "",
+            "accountType": "personal",
+            "profileImageUrl": "",
+            "tokenHealthStatus": "expiring",
+            "expiresAt": "2026-11-01T00:00:00+00:00",
+            "connectedAt": null,
+            "reauthUrl": "https://antwork.io/connect/instagram?workspaceId=ws-a&userId=u1&mcpToken=tok-u1-ws-a&reauthenticate=true&accountId=acc2",
+            "followers": {
+              "count": null,
+              "state": "awaiting_permission",
+              "reason": "meta_review"
+            }
+          },
+          {
+            "id": "acc3",
+            "platform": "x",
+            "accountName": "",
+            "accountHandle": "",
+            "accountType": "personal",
+            "profileImageUrl": "https://pbs.twimg.com/a.jpg",
+            "tokenHealthStatus": "needs_reconnect",
+            "expiresAt": null,
+            "connectedAt": null,
+            "reauthUrl": "https://antwork.io/connect/x?workspaceId=ws-a&userId=u1&mcpToken=tok-u1-ws-a&reauthenticate=true&accountId=acc3",
+            "followers": {
+              "count": 50,
+              "asOf": "2026-10-23",
+              "change": null
+            }
+          }
+        ],
+        "totalCount": 3,
+        "workspaceId": "ws-a"
+      }
+    },
+    {
+      "name": "one account, null avatar",
+      "kind": "accounts",
+      "userId": "u1",
+      "activeWorkspace": "ws-b",
+      "route": {
+        "status": 200,
+        "body": {
+          "accounts": [
+            {
+              "id": "acc5",
+              "platform": "bluesky",
+              "accountName": "",
+              "accountHandle": "",
+              "accountType": "personal",
+              "profileImageUrl": null,
+              "tokenHealthStatus": "healthy",
+              "expiresAt": null,
+              "connectedAt": null
+            }
+          ],
+          "followers": {
+            "acc5": {
+              "count": null,
+              "state": "not_collected"
+            }
+          }
+        }
+      },
+      "expected": {
+        "accounts": [
+          {
+            "id": "acc5",
+            "platform": "bluesky",
+            "accountName": "",
+            "accountHandle": "",
+            "accountType": "personal",
+            "profileImageUrl": null,
+            "tokenHealthStatus": "healthy",
+            "expiresAt": null,
+            "connectedAt": null,
+            "reauthUrl": "https://antwork.io/connect/bluesky?workspaceId=ws-b&userId=u1&mcpToken=tok-u1-ws-b&reauthenticate=true&accountId=acc5",
+            "followers": {
+              "count": null,
+              "state": "not_collected"
+            }
+          }
+        ],
+        "totalCount": 1,
+        "workspaceId": "ws-b"
+      }
+    },
+    {
+      "name": "no accounts",
+      "kind": "accounts",
+      "userId": "u1",
+      "activeWorkspace": "ws-d",
+      "route": {
+        "status": 200,
+        "body": {
+          "accounts": [],
+          "followers": {}
+        }
+      },
+      "expected": {
+        "accounts": [],
+        "totalCount": 0,
+        "workspaceId": "ws-d"
+      }
+    }
+  ]
+}

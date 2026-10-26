@@ -1,0 +1,1507 @@
+{
+  "_comment": "MCP list_media / delete_media contract. `expected` (the tool result) and `request` (what the tool sends the route) are written by agent-service/tests/mcp/test_media_library_via_next.py with MEDIA_LIBRARY_CONTRACT_WRITE=1, the Python path on this store; `route` is the route's answer, written by MEDIA_LIBRARY_CONTRACT_WRITE=1 jest test/unit/internal-media-library.test.ts. `{__ts}` is a Firestore timestamp. `writes` is what the call left in the store (backfills, deletes).",
+  "actorId": "user-1",
+  "store": {
+    "media": {
+      "m01": {
+        "workspaceId": "ws-1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media",
+        "name": "a.jpg",
+        "type": "image",
+        "size": 1200,
+        "uploadedAt": {
+          "__ts": "2026-10-20T10:00:00.123456Z"
+        }
+      },
+      "m02": {
+        "workspaceId": "ws-1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media",
+        "name": "b.mp4",
+        "type": "video",
+        "size": 99000,
+        "uploadedAt": {
+          "__ts": "2026-10-21T09:00:00Z"
+        },
+        "durationSeconds": 12.5,
+        "previewDataUrl": "data:image/png;base64,AAAA"
+      },
+      "m03": {
+        "workspaceId": "ws-1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media",
+        "name": "deck.pdf",
+        "type": "document",
+        "size": 5000,
+        "uploadedAt": {
+          "__ts": "2026-10-19T08:30:00.5Z"
+        }
+      },
+      "m04": {
+        "workspaceId": "ws-1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media",
+        "name": "c.png",
+        "type": "image",
+        "uploadedAt": {
+          "__ts": "2026-10-21T09:00:00Z"
+        }
+      },
+      "m05": {
+        "workspaceId": "ws-1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media",
+        "name": "legacy.jpg",
+        "type": "image",
+        "size": 10,
+        "createdAt": {
+          "__ts": "2025-01-02T03:04:05Z"
+        }
+      },
+      "m06": {
+        "workspaceId": "ws-1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media",
+        "type": "image",
+        "size": 7,
+        "uploadedAt": {
+          "__ts": "2026-10-18T00:00:00Z"
+        }
+      },
+      "m07": {
+        "workspaceId": "ws-1",
+        "url": "https://cdn.example.com/outside.jpg",
+        "name": "outside.jpg",
+        "type": "image",
+        "size": 3,
+        "uploadedAt": {
+          "__ts": "2026-10-17T12:00:00.000001Z"
+        }
+      },
+      "m08": {
+        "workspaceId": "ws-1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media",
+        "name": "legacy2.mp4",
+        "type": "video"
+      },
+      "x01": {
+        "workspaceId": "ws-2",
+        "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-2%2Fz.jpg?alt=media",
+        "name": "z.jpg",
+        "type": "image",
+        "size": 1,
+        "uploadedAt": {
+          "__ts": "2026-10-22T00:00:00Z"
+        }
+      }
+    },
+    "posts": {
+      "p1": {
+        "workspaceId": "ws-1",
+        "status": "scheduled",
+        "scheduledFor": {
+          "__ts": "2026-10-25T09:00:00.250000Z"
+        },
+        "content": {
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media&token=abc"
+          ]
+        }
+      },
+      "p2": {
+        "workspaceId": "ws-1",
+        "status": "draft",
+        "scheduledFor": {
+          "__ts": "2026-10-24T00:00:00Z"
+        },
+        "content": {
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media",
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media"
+          ]
+        }
+      },
+      "p3": {
+        "workspaceId": "ws-1",
+        "status": "published",
+        "content": {
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media&token=t"
+          ]
+        }
+      },
+      "p4": {
+        "workspaceId": "ws-2",
+        "status": "draft",
+        "content": {
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media"
+          ]
+        }
+      }
+    }
+  },
+  "workspaces": {
+    "ws-1": {
+      "ownerId": "user-1"
+    },
+    "ws-2": {
+      "ownerId": "user-2"
+    },
+    "ws-3": {
+      "ownerId": "user-1"
+    }
+  },
+  "cases": [
+    {
+      "name": "everything, first page",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {},
+      "expected": {
+        "media": [
+          {
+            "id": "m04",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media&sig=test",
+            "name": "c.png",
+            "type": "image",
+            "size": 0,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m02",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media&sig=test",
+            "name": "b.mp4",
+            "type": "video",
+            "size": 99000,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m01",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media&sig=test",
+            "name": "a.jpg",
+            "type": "image",
+            "size": 1200,
+            "uploadedAt": "2026-10-20T10:00:00.123456+00:00"
+          },
+          {
+            "id": "m03",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media&sig=test",
+            "name": "deck.pdf",
+            "type": "document",
+            "size": 5000,
+            "uploadedAt": "2026-10-19T08:30:00.500000+00:00"
+          },
+          {
+            "id": "m06",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media&sig=test",
+            "name": "",
+            "type": "image",
+            "size": 7,
+            "uploadedAt": "2026-10-18T00:00:00+00:00"
+          },
+          {
+            "id": "m07",
+            "url": "https://cdn.example.com/outside.jpg",
+            "name": "outside.jpg",
+            "type": "image",
+            "size": 3,
+            "uploadedAt": "2026-10-17T12:00:00.000001+00:00"
+          },
+          {
+            "id": "m05",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media&sig=test",
+            "name": "legacy.jpg",
+            "type": "image",
+            "size": 10,
+            "uploadedAt": null
+          },
+          {
+            "id": "m08",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media&sig=test",
+            "name": "legacy2.mp4",
+            "type": "video",
+            "size": 0,
+            "uploadedAt": null
+          }
+        ],
+        "totalCount": 8,
+        "workspaceId": "ws-1",
+        "nextCursor": null,
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {
+        "media": {
+          "m05": {
+            "uploadedAt": {
+              "__ts": "2025-01-02T03:04:05Z"
+            }
+          },
+          "m08": {
+            "uploadedAt": "__server_timestamp__"
+          }
+        }
+      },
+      "request": {
+        "type": null,
+        "limit": 30,
+        "cursor": null
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m04",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media",
+              "name": "c.png",
+              "type": "image",
+              "size": 0,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m02",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media",
+              "name": "b.mp4",
+              "type": "video",
+              "size": 99000,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m01",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media",
+              "name": "a.jpg",
+              "type": "image",
+              "size": 1200,
+              "uploadedAt": "2026-10-20T10:00:00.123456+00:00"
+            },
+            {
+              "id": "m03",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media",
+              "name": "deck.pdf",
+              "type": "document",
+              "size": 5000,
+              "uploadedAt": "2026-10-19T08:30:00.500000+00:00"
+            },
+            {
+              "id": "m06",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media",
+              "name": "",
+              "type": "image",
+              "size": 7,
+              "uploadedAt": "2026-10-18T00:00:00+00:00"
+            },
+            {
+              "id": "m07",
+              "url": "https://cdn.example.com/outside.jpg",
+              "name": "outside.jpg",
+              "type": "image",
+              "size": 3,
+              "uploadedAt": "2026-10-17T12:00:00.000001+00:00"
+            },
+            {
+              "id": "m05",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media",
+              "name": "legacy.jpg",
+              "type": "image",
+              "size": 10,
+              "uploadedAt": null
+            },
+            {
+              "id": "m08",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media",
+              "name": "legacy2.mp4",
+              "type": "video",
+              "size": 0,
+              "uploadedAt": null
+            }
+          ],
+          "nextCursor": null
+        }
+      }
+    },
+    {
+      "name": "images",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_type": "image"
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m04",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media&sig=test",
+            "name": "c.png",
+            "type": "image",
+            "size": 0,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m01",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media&sig=test",
+            "name": "a.jpg",
+            "type": "image",
+            "size": 1200,
+            "uploadedAt": "2026-10-20T10:00:00.123456+00:00"
+          },
+          {
+            "id": "m06",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media&sig=test",
+            "name": "",
+            "type": "image",
+            "size": 7,
+            "uploadedAt": "2026-10-18T00:00:00+00:00"
+          },
+          {
+            "id": "m07",
+            "url": "https://cdn.example.com/outside.jpg",
+            "name": "outside.jpg",
+            "type": "image",
+            "size": 3,
+            "uploadedAt": "2026-10-17T12:00:00.000001+00:00"
+          },
+          {
+            "id": "m05",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media&sig=test",
+            "name": "legacy.jpg",
+            "type": "image",
+            "size": 10,
+            "uploadedAt": null
+          }
+        ],
+        "totalCount": 5,
+        "workspaceId": "ws-1",
+        "nextCursor": null,
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {
+        "media": {
+          "m05": {
+            "uploadedAt": {
+              "__ts": "2025-01-02T03:04:05Z"
+            }
+          }
+        }
+      },
+      "request": {
+        "type": "image",
+        "limit": 30,
+        "cursor": null
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m04",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media",
+              "name": "c.png",
+              "type": "image",
+              "size": 0,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m01",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media",
+              "name": "a.jpg",
+              "type": "image",
+              "size": 1200,
+              "uploadedAt": "2026-10-20T10:00:00.123456+00:00"
+            },
+            {
+              "id": "m06",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media",
+              "name": "",
+              "type": "image",
+              "size": 7,
+              "uploadedAt": "2026-10-18T00:00:00+00:00"
+            },
+            {
+              "id": "m07",
+              "url": "https://cdn.example.com/outside.jpg",
+              "name": "outside.jpg",
+              "type": "image",
+              "size": 3,
+              "uploadedAt": "2026-10-17T12:00:00.000001+00:00"
+            },
+            {
+              "id": "m05",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media",
+              "name": "legacy.jpg",
+              "type": "image",
+              "size": 10,
+              "uploadedAt": null
+            }
+          ],
+          "nextCursor": null
+        }
+      }
+    },
+    {
+      "name": "pdf alias",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_type": "pdf"
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m03",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media&sig=test",
+            "name": "deck.pdf",
+            "type": "document",
+            "size": 5000,
+            "uploadedAt": "2026-10-19T08:30:00.500000+00:00"
+          }
+        ],
+        "totalCount": 1,
+        "workspaceId": "ws-1",
+        "nextCursor": null,
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {},
+      "request": {
+        "type": "document",
+        "limit": 30,
+        "cursor": null
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m03",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media",
+              "name": "deck.pdf",
+              "type": "document",
+              "size": 5000,
+              "uploadedAt": "2026-10-19T08:30:00.500000+00:00"
+            }
+          ],
+          "nextCursor": null
+        }
+      }
+    },
+    {
+      "name": "documents",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_type": "document"
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m03",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media&sig=test",
+            "name": "deck.pdf",
+            "type": "document",
+            "size": 5000,
+            "uploadedAt": "2026-10-19T08:30:00.500000+00:00"
+          }
+        ],
+        "totalCount": 1,
+        "workspaceId": "ws-1",
+        "nextCursor": null,
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {},
+      "request": {
+        "type": "document",
+        "limit": 30,
+        "cursor": null
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m03",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media",
+              "name": "deck.pdf",
+              "type": "document",
+              "size": 5000,
+              "uploadedAt": "2026-10-19T08:30:00.500000+00:00"
+            }
+          ],
+          "nextCursor": null
+        }
+      }
+    },
+    {
+      "name": "video",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_type": "video"
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m02",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media&sig=test",
+            "name": "b.mp4",
+            "type": "video",
+            "size": 99000,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m08",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media&sig=test",
+            "name": "legacy2.mp4",
+            "type": "video",
+            "size": 0,
+            "uploadedAt": null
+          }
+        ],
+        "totalCount": 2,
+        "workspaceId": "ws-1",
+        "nextCursor": null,
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {
+        "media": {
+          "m08": {
+            "uploadedAt": "__server_timestamp__"
+          }
+        }
+      },
+      "request": {
+        "type": "video",
+        "limit": 30,
+        "cursor": null
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m02",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media",
+              "name": "b.mp4",
+              "type": "video",
+              "size": 99000,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m08",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media",
+              "name": "legacy2.mp4",
+              "type": "video",
+              "size": 0,
+              "uploadedAt": null
+            }
+          ],
+          "nextCursor": null
+        }
+      }
+    },
+    {
+      "name": "type is case sensitive",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_type": "Image"
+      },
+      "expected": {
+        "media": [],
+        "totalCount": 0,
+        "workspaceId": "ws-1",
+        "nextCursor": null,
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {},
+      "request": {
+        "type": "Image",
+        "limit": 30,
+        "cursor": null
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [],
+          "nextCursor": null
+        }
+      }
+    },
+    {
+      "name": "full page has a cursor",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "limit": 2
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m04",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media&sig=test",
+            "name": "c.png",
+            "type": "image",
+            "size": 0,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m02",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media&sig=test",
+            "name": "b.mp4",
+            "type": "video",
+            "size": 99000,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m05",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media&sig=test",
+            "name": "legacy.jpg",
+            "type": "image",
+            "size": 10,
+            "uploadedAt": null
+          },
+          {
+            "id": "m08",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media&sig=test",
+            "name": "legacy2.mp4",
+            "type": "video",
+            "size": 0,
+            "uploadedAt": null
+          }
+        ],
+        "totalCount": 4,
+        "workspaceId": "ws-1",
+        "nextCursor": "m02",
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {
+        "media": {
+          "m05": {
+            "uploadedAt": {
+              "__ts": "2025-01-02T03:04:05Z"
+            }
+          },
+          "m08": {
+            "uploadedAt": "__server_timestamp__"
+          }
+        }
+      },
+      "request": {
+        "type": null,
+        "limit": 2,
+        "cursor": null
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m04",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media",
+              "name": "c.png",
+              "type": "image",
+              "size": 0,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m02",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media",
+              "name": "b.mp4",
+              "type": "video",
+              "size": 99000,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m05",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media",
+              "name": "legacy.jpg",
+              "type": "image",
+              "size": 10,
+              "uploadedAt": null
+            },
+            {
+              "id": "m08",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media",
+              "name": "legacy2.mp4",
+              "type": "video",
+              "size": 0,
+              "uploadedAt": null
+            }
+          ],
+          "nextCursor": "m02"
+        }
+      }
+    },
+    {
+      "name": "second page",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "limit": 2,
+        "cursor": "m04"
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m02",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media&sig=test",
+            "name": "b.mp4",
+            "type": "video",
+            "size": 99000,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m01",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media&sig=test",
+            "name": "a.jpg",
+            "type": "image",
+            "size": 1200,
+            "uploadedAt": "2026-10-20T10:00:00.123456+00:00"
+          }
+        ],
+        "totalCount": 2,
+        "workspaceId": "ws-1",
+        "nextCursor": "m01",
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {},
+      "request": {
+        "type": null,
+        "limit": 2,
+        "cursor": "m04"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m02",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media",
+              "name": "b.mp4",
+              "type": "video",
+              "size": 99000,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m01",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media",
+              "name": "a.jpg",
+              "type": "image",
+              "size": 1200,
+              "uploadedAt": "2026-10-20T10:00:00.123456+00:00"
+            }
+          ],
+          "nextCursor": "m01"
+        }
+      }
+    },
+    {
+      "name": "last page",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "limit": 3,
+        "cursor": "m03"
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m06",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media&sig=test",
+            "name": "",
+            "type": "image",
+            "size": 7,
+            "uploadedAt": "2026-10-18T00:00:00+00:00"
+          },
+          {
+            "id": "m07",
+            "url": "https://cdn.example.com/outside.jpg",
+            "name": "outside.jpg",
+            "type": "image",
+            "size": 3,
+            "uploadedAt": "2026-10-17T12:00:00.000001+00:00"
+          }
+        ],
+        "totalCount": 2,
+        "workspaceId": "ws-1",
+        "nextCursor": null,
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {},
+      "request": {
+        "type": null,
+        "limit": 3,
+        "cursor": "m03"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m06",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media",
+              "name": "",
+              "type": "image",
+              "size": 7,
+              "uploadedAt": "2026-10-18T00:00:00+00:00"
+            },
+            {
+              "id": "m07",
+              "url": "https://cdn.example.com/outside.jpg",
+              "name": "outside.jpg",
+              "type": "image",
+              "size": 3,
+              "uploadedAt": "2026-10-17T12:00:00.000001+00:00"
+            }
+          ],
+          "nextCursor": null
+        }
+      }
+    },
+    {
+      "name": "unknown cursor is page one, no scan",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "limit": 2,
+        "cursor": "gone"
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m04",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media&sig=test",
+            "name": "c.png",
+            "type": "image",
+            "size": 0,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m02",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media&sig=test",
+            "name": "b.mp4",
+            "type": "video",
+            "size": 99000,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          }
+        ],
+        "totalCount": 2,
+        "workspaceId": "ws-1",
+        "nextCursor": "m02",
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {},
+      "request": {
+        "type": null,
+        "limit": 2,
+        "cursor": "gone"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m04",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media",
+              "name": "c.png",
+              "type": "image",
+              "size": 0,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m02",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media",
+              "name": "b.mp4",
+              "type": "video",
+              "size": 99000,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            }
+          ],
+          "nextCursor": "m02"
+        }
+      }
+    },
+    {
+      "name": "another workspace's cursor is page one",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "cursor": "x01"
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m04",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media&sig=test",
+            "name": "c.png",
+            "type": "image",
+            "size": 0,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m02",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media&sig=test",
+            "name": "b.mp4",
+            "type": "video",
+            "size": 99000,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m01",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media&sig=test",
+            "name": "a.jpg",
+            "type": "image",
+            "size": 1200,
+            "uploadedAt": "2026-10-20T10:00:00.123456+00:00"
+          },
+          {
+            "id": "m03",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media&sig=test",
+            "name": "deck.pdf",
+            "type": "document",
+            "size": 5000,
+            "uploadedAt": "2026-10-19T08:30:00.500000+00:00"
+          },
+          {
+            "id": "m06",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media&sig=test",
+            "name": "",
+            "type": "image",
+            "size": 7,
+            "uploadedAt": "2026-10-18T00:00:00+00:00"
+          },
+          {
+            "id": "m07",
+            "url": "https://cdn.example.com/outside.jpg",
+            "name": "outside.jpg",
+            "type": "image",
+            "size": 3,
+            "uploadedAt": "2026-10-17T12:00:00.000001+00:00"
+          }
+        ],
+        "totalCount": 6,
+        "workspaceId": "ws-1",
+        "nextCursor": null,
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {},
+      "request": {
+        "type": null,
+        "limit": 30,
+        "cursor": "x01"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m04",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media",
+              "name": "c.png",
+              "type": "image",
+              "size": 0,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m02",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media",
+              "name": "b.mp4",
+              "type": "video",
+              "size": 99000,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m01",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media",
+              "name": "a.jpg",
+              "type": "image",
+              "size": 1200,
+              "uploadedAt": "2026-10-20T10:00:00.123456+00:00"
+            },
+            {
+              "id": "m03",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media",
+              "name": "deck.pdf",
+              "type": "document",
+              "size": 5000,
+              "uploadedAt": "2026-10-19T08:30:00.500000+00:00"
+            },
+            {
+              "id": "m06",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media",
+              "name": "",
+              "type": "image",
+              "size": 7,
+              "uploadedAt": "2026-10-18T00:00:00+00:00"
+            },
+            {
+              "id": "m07",
+              "url": "https://cdn.example.com/outside.jpg",
+              "name": "outside.jpg",
+              "type": "image",
+              "size": 3,
+              "uploadedAt": "2026-10-17T12:00:00.000001+00:00"
+            }
+          ],
+          "nextCursor": null
+        }
+      }
+    },
+    {
+      "name": "limit clamps to 1",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "limit": 0
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m04",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media&sig=test",
+            "name": "c.png",
+            "type": "image",
+            "size": 0,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m05",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media&sig=test",
+            "name": "legacy.jpg",
+            "type": "image",
+            "size": 10,
+            "uploadedAt": null
+          },
+          {
+            "id": "m08",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media&sig=test",
+            "name": "legacy2.mp4",
+            "type": "video",
+            "size": 0,
+            "uploadedAt": null
+          }
+        ],
+        "totalCount": 3,
+        "workspaceId": "ws-1",
+        "nextCursor": "m04",
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {
+        "media": {
+          "m05": {
+            "uploadedAt": {
+              "__ts": "2025-01-02T03:04:05Z"
+            }
+          },
+          "m08": {
+            "uploadedAt": "__server_timestamp__"
+          }
+        }
+      },
+      "request": {
+        "type": null,
+        "limit": 1,
+        "cursor": null
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m04",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media",
+              "name": "c.png",
+              "type": "image",
+              "size": 0,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m05",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media",
+              "name": "legacy.jpg",
+              "type": "image",
+              "size": 10,
+              "uploadedAt": null
+            },
+            {
+              "id": "m08",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media",
+              "name": "legacy2.mp4",
+              "type": "video",
+              "size": 0,
+              "uploadedAt": null
+            }
+          ],
+          "nextCursor": "m04"
+        }
+      }
+    },
+    {
+      "name": "limit clamps to 100",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "limit": 500
+      },
+      "expected": {
+        "media": [
+          {
+            "id": "m04",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media&sig=test",
+            "name": "c.png",
+            "type": "image",
+            "size": 0,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m02",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media&sig=test",
+            "name": "b.mp4",
+            "type": "video",
+            "size": 99000,
+            "uploadedAt": "2026-10-21T09:00:00+00:00"
+          },
+          {
+            "id": "m01",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media&sig=test",
+            "name": "a.jpg",
+            "type": "image",
+            "size": 1200,
+            "uploadedAt": "2026-10-20T10:00:00.123456+00:00"
+          },
+          {
+            "id": "m03",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media&sig=test",
+            "name": "deck.pdf",
+            "type": "document",
+            "size": 5000,
+            "uploadedAt": "2026-10-19T08:30:00.500000+00:00"
+          },
+          {
+            "id": "m06",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media&sig=test",
+            "name": "",
+            "type": "image",
+            "size": 7,
+            "uploadedAt": "2026-10-18T00:00:00+00:00"
+          },
+          {
+            "id": "m07",
+            "url": "https://cdn.example.com/outside.jpg",
+            "name": "outside.jpg",
+            "type": "image",
+            "size": 3,
+            "uploadedAt": "2026-10-17T12:00:00.000001+00:00"
+          },
+          {
+            "id": "m05",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media&sig=test",
+            "name": "legacy.jpg",
+            "type": "image",
+            "size": 10,
+            "uploadedAt": null
+          },
+          {
+            "id": "m08",
+            "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media&sig=test",
+            "name": "legacy2.mp4",
+            "type": "video",
+            "size": 0,
+            "uploadedAt": null
+          }
+        ],
+        "totalCount": 8,
+        "workspaceId": "ws-1",
+        "nextCursor": null,
+        "libraryUrl": "https://antwork.io/workspace/ws-1/media"
+      },
+      "writes": {
+        "media": {
+          "m05": {
+            "uploadedAt": {
+              "__ts": "2025-01-02T03:04:05Z"
+            }
+          },
+          "m08": {
+            "uploadedAt": "__server_timestamp__"
+          }
+        }
+      },
+      "request": {
+        "type": null,
+        "limit": 100,
+        "cursor": null
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "m04",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fc.png?alt=media",
+              "name": "c.png",
+              "type": "image",
+              "size": 0,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m02",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fb.mp4?alt=media",
+              "name": "b.mp4",
+              "type": "video",
+              "size": 99000,
+              "uploadedAt": "2026-10-21T09:00:00+00:00"
+            },
+            {
+              "id": "m01",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fa.jpg?alt=media",
+              "name": "a.jpg",
+              "type": "image",
+              "size": 1200,
+              "uploadedAt": "2026-10-20T10:00:00.123456+00:00"
+            },
+            {
+              "id": "m03",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fdeck.pdf?alt=media",
+              "name": "deck.pdf",
+              "type": "document",
+              "size": 5000,
+              "uploadedAt": "2026-10-19T08:30:00.500000+00:00"
+            },
+            {
+              "id": "m06",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Fnoname.gif?alt=media",
+              "name": "",
+              "type": "image",
+              "size": 7,
+              "uploadedAt": "2026-10-18T00:00:00+00:00"
+            },
+            {
+              "id": "m07",
+              "url": "https://cdn.example.com/outside.jpg",
+              "name": "outside.jpg",
+              "type": "image",
+              "size": 3,
+              "uploadedAt": "2026-10-17T12:00:00.000001+00:00"
+            },
+            {
+              "id": "m05",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy.jpg?alt=media",
+              "name": "legacy.jpg",
+              "type": "image",
+              "size": 10,
+              "uploadedAt": null
+            },
+            {
+              "id": "m08",
+              "url": "https://firebasestorage.googleapis.com/v0/b/antwork-app-dev-01.firebasestorage.app/o/ws-1%2Flegacy2.mp4?alt=media",
+              "name": "legacy2.mp4",
+              "type": "video",
+              "size": 0,
+              "uploadedAt": null
+            }
+          ],
+          "nextCursor": null
+        }
+      }
+    },
+    {
+      "name": "empty library",
+      "kind": "list",
+      "workspaceId": "ws-3",
+      "args": {},
+      "expected": {
+        "media": [],
+        "totalCount": 0,
+        "workspaceId": "ws-3",
+        "nextCursor": null,
+        "libraryUrl": "https://antwork.io/workspace/ws-3/media"
+      },
+      "writes": {},
+      "request": {
+        "type": null,
+        "limit": 30,
+        "cursor": null
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "items": [],
+          "nextCursor": null
+        }
+      }
+    },
+    {
+      "name": "delete an unused file",
+      "kind": "delete",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_id": "m03"
+      },
+      "expected": {
+        "success": true,
+        "deletedMediaId": "m03"
+      },
+      "writes": {
+        "media": {
+          "m03": null
+        }
+      },
+      "request": {
+        "mediaId": "m03"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "deletedMediaId": "m03"
+        }
+      }
+    },
+    {
+      "name": "delete a file two posts use",
+      "kind": "delete",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_id": "m01"
+      },
+      "expected": {
+        "error": "a.jpg is attached to 2 post(s). Remove it from them first, then delete it.",
+        "usedInPosts": [
+          {
+            "id": "p1",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-25T09:00:00.250000+00:00"
+          },
+          {
+            "id": "p2",
+            "status": "draft",
+            "scheduledFor": "2026-10-24T00:00:00+00:00"
+          }
+        ]
+      },
+      "writes": {},
+      "request": {
+        "mediaId": "m01"
+      },
+      "route": {
+        "status": 409,
+        "body": {
+          "error": "media_in_use",
+          "name": "a.jpg",
+          "usedInPosts": [
+            {
+              "id": "p1",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-25T09:00:00.250000+00:00"
+            },
+            {
+              "id": "p2",
+              "status": "draft",
+              "scheduledFor": "2026-10-24T00:00:00+00:00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "delete a file no post here uses",
+      "kind": "delete",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_id": "m02"
+      },
+      "expected": {
+        "success": true,
+        "deletedMediaId": "m02"
+      },
+      "writes": {
+        "media": {
+          "m02": null
+        }
+      },
+      "request": {
+        "mediaId": "m02"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "deletedMediaId": "m02"
+        }
+      }
+    },
+    {
+      "name": "delete a file with no name, in use",
+      "kind": "delete",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_id": "m06"
+      },
+      "expected": {
+        "error": "That file is attached to 1 post(s). Remove it from them first, then delete it.",
+        "usedInPosts": [
+          {
+            "id": "p3",
+            "status": "published",
+            "scheduledFor": null
+          }
+        ]
+      },
+      "writes": {},
+      "request": {
+        "mediaId": "m06"
+      },
+      "route": {
+        "status": 409,
+        "body": {
+          "error": "media_in_use",
+          "name": "That file",
+          "usedInPosts": [
+            {
+              "id": "p3",
+              "status": "published",
+              "scheduledFor": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "delete another workspace's file",
+      "kind": "delete",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_id": "x01"
+      },
+      "expected": {
+        "error": "Media not found."
+      },
+      "writes": {},
+      "request": {
+        "mediaId": "x01"
+      },
+      "route": {
+        "status": 404,
+        "body": {
+          "error": "media_not_found",
+          "message": "Media not found."
+        }
+      }
+    },
+    {
+      "name": "delete a missing file",
+      "kind": "delete",
+      "workspaceId": "ws-1",
+      "args": {
+        "media_id": "nope"
+      },
+      "expected": {
+        "error": "Media not found."
+      },
+      "writes": {},
+      "request": {
+        "mediaId": "nope"
+      },
+      "route": {
+        "status": 404,
+        "body": {
+          "error": "media_not_found",
+          "message": "Media not found."
+        }
+      }
+    }
+  ]
+}

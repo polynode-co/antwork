@@ -1,0 +1,54 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
+import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
+import { apiServerError } from '@/lib/api-v1/errors';
+import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
+
+/**
+ * `GET /api/v1/usage` — the key owner's plan and quota position.
+ *
+ * The same numbers MCP `list_workspaces` reports as `account.plan` and
+ * `account.quota`, from the same functions the enforcement uses
+ * (`getPostQuotaSnapshot`, `getWorkspaceQuota`): a displayed number that can
+ * drift from the enforced one is worse than none. `unlimited: true` means the
+ * plan has no cap, and then `used` is not counted (0) and `limit` and
+ * `remaining` are null. Daily per-account caps are on `GET /accounts/{id}`.
+ */
+export async function GET(request: NextRequest) {
+  let ownerId: string | undefined;
+
+  try {
+    const auth = await authenticateApiV1(request, { scope: 'read' });
+    if (!auth.ok) return auth.response;
+    ownerId = auth.principal.ownerId;
+    const headers = rateLimitHeaders(auth.rateLimit);
+
+    const [quota, workspaces] = await Promise.all([getPostQuotaSnapshot(ownerId), getWorkspaceQuota(ownerId)]);
+
+    return NextResponse.json(
+      {
+        object: 'usage',
+        plan: quota.plan,
+        posts: {
+          used: quota.used,
+          limit: quota.limit,
+          remaining: quota.remaining,
+          unlimited: quota.limit === null,
+          cycleStart: quota.cycle.start.toISOString(),
+          cycleEnd: quota.cycle.end.toISOString(),
+          // The count could not be taken: `used` is unknown, not zero.
+          ...(quota.indexUnavailable ? { usageUnavailable: true } : {}),
+        },
+        workspaces: {
+          used: workspaces.used,
+          limit: workspaces.limit,
+          remaining: workspaces.remaining,
+          unlimited: workspaces.limit === null,
+        },
+      },
+      { headers },
+    );
+  } catch (error) {
+    return apiServerError(error, 'api.v1.usage', ownerId);
+  }
+}

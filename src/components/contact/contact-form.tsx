@@ -186,9 +186,10 @@ export function ContactForm() {
 
   const quickLinks = [
     { href: '/pricing', label: t('quickLinks.pricing') },
-    { href: '/#features', label: t('quickLinks.features') },
+    { href: '/automate', label: t('quickLinks.features') },
     { href: '/socials', label: t('quickLinks.platforms') },
     { href: '/docs/mcp', label: t('quickLinks.mcp') },
+    { href: '/docs/troubleshooting', label: t('quickLinks.troubleshooting') },
     { href: '/privacy', label: t('quickLinks.privacy') },
     { href: '/terms', label: t('quickLinks.terms') },
   ];

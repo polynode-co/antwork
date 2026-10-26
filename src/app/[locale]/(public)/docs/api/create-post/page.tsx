@@ -17,14 +17,15 @@ import { CodeTabs } from '@/components/docs/code-tabs'
 import { ApiDocsFrame, apiPlatformList, createPostSamples, docsPageMetadata } from '@/components/docs/api-docs'
 import { MAX_TARGETS_PER_REQUEST } from '@/lib/api-v1/constants'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts'
-import { PLATFORM_OPTIONS } from '@/lib/platforms/common/platform-options'
+import { apiOptionKeys, isPublicApiPlatform } from '@/lib/platforms/common/platform-options'
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 
 /**
  * `POST /api/v1/posts`.
  *
- * The platform-options table is generated from the mapper the route uses, so
- * it renders exactly what is accepted — including a platform that accepts
- * nothing, which is a different answer from "not available".
+ * The platform-options table is generated from the `postSettings` table the
+ * route validates against (`apiOptionKeys`), so it renders exactly what is
+ * accepted, including a platform that accepts nothing.
  */
 export const revalidate = 3600
 
@@ -38,9 +39,10 @@ export function generateMetadata({ params }: { params: Promise<{ locale: string 
   })
 }
 
-/** Field types are code. Only `accounts` is required on every request. */
+/** Field types are code. Every request sends `accounts` or `posts`. */
 const FIELDS: ReadonlyArray<{ name: string; type: string; required?: boolean }> = [
-  { name: 'accounts', type: 'string[]', required: true },
+  { name: 'accounts', type: 'string[]' },
+  { name: 'posts', type: 'object[]' },
   { name: 'text', type: 'string' },
   { name: 'texts', type: 'object' },
   { name: 'media', type: 'string[]' },
@@ -68,10 +70,12 @@ export default async function CreatePostPage({ params }: { params: Promise<{ loc
     ),
   }))
 
-  const optionRows = Object.entries(PLATFORM_OPTIONS).map(([platform, fields]) => {
-    const names = Object.keys(fields ?? {})
-    return { name: platform, desc: names.length ? names.map((n) => `\`${n}\``).join(', ') : t('options.none') }
-  })
+  const optionRows = (Object.keys(PLATFORM_TEXT_LIMITS) as Array<keyof typeof PLATFORM_TEXT_LIMITS>)
+    .filter(isPublicApiPlatform)
+    .map((platform) => {
+      const names = apiOptionKeys(platform)
+      return { name: platform, desc: names.length ? names.map((n) => `\`${n}\``).join(', ') : t('options.none') }
+    })
 
   const sections: DocsSection[] = [
     {
@@ -104,7 +108,17 @@ export default async function CreatePostPage({ params }: { params: Promise<{ loc
       "platform": "linkedin",
       "status": "accepted",
       "reason": null,
-      "message": null
+      "message": null,
+      "readiness": {
+        "characterCount": 22,
+        "characterLimit": 3000,
+        "overLimit": false,
+        "mediaRequired": false,
+        "settingsRequired": false,
+        "publishBlocker": null
+      },
+      "editUrl": "https://antwork.io/workspace/ws_1/compose?postId=pQ7x...",
+      "settingsUrl": "https://antwork.io/workspace/ws_1/compose?postId=pQ7x...&focus=settings"
     },
     {
       "object": "post_result",
@@ -113,11 +127,62 @@ export default async function CreatePostPage({ params }: { params: Promise<{ loc
       "platform": "x",
       "status": "rejected",
       "reason": "text_too_long",
-      "message": "@antwork: Text exceeds x character limit"
+      "message": "@antwork: Text exceeds x character limit",
+      "readiness": null,
+      "editUrl": null,
+      "settingsUrl": null
     }
   ]
 }`}</Pre>
           <Callout>{renderInlineCode(t('create.partialCallout'))}</Callout>
+        </>
+      ),
+    },
+    {
+      id: 'entries',
+      title: t('create.entriesTitle'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('create.entriesBody'))}</P>
+          <Pre label="POST /api/v1/posts">{`{
+  "draft": true,
+  "posts": [
+    { "accountId": "acc_linkedin", "text": "Shipped the API today. @Acme", "hashtags": ["buildinpublic"],
+      "userTags": [{ "company": "https://www.linkedin.com/company/acme" }] },
+    { "accountId": "acc_youtube", "text": "How the API works", "media": ["https://firebasestorage.googleapis.com/..."],
+      "options": { "privacyStatus": "unlisted", "title": "The Antwork API in 60 seconds" } },
+    { "accountId": "acc_pinterest", "text": "Ship notes", "media": ["https://firebasestorage.googleapis.com/..."],
+      "options": { "boardId": "1234567890" } }
+  ]
+}`}</Pre>
+        </>
+      ),
+    },
+    {
+      id: 'readiness',
+      title: t('create.readinessTitle'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('create.readinessBody'))}</P>
+          <Pre label="post_result">{`{
+  "object": "post_result",
+  "id": "pQ7x...",
+  "accountId": "acc_tiktok",
+  "platform": "tiktok",
+  "status": "accepted",
+  "reason": null,
+  "message": null,
+  "readiness": {
+    "characterCount": 42,
+    "characterLimit": 2200,
+    "overLimit": false,
+    "mediaRequired": false,
+    "settingsRequired": true,
+    "publishBlocker": "tiktok_privacy_required"
+  },
+  "editUrl": "https://antwork.io/workspace/ws_1/compose?postId=pQ7x...",
+  "settingsUrl": "https://antwork.io/workspace/ws_1/compose?postId=pQ7x...&focus=settings"
+}`}</Pre>
         </>
       ),
     },

@@ -18,6 +18,7 @@ import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToProviderError } from '@/lib/socials/provider-error';
+import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -68,7 +69,11 @@ export async function GET(request: NextRequest) {
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
       return respondToBadConnectState('instagram', state);
     }
-    const { workspaceId, userId } = stateData;
+    const { workspaceId, userId: actorId } = stateData;
+    // Members are free: the workspace owner pays for every account, so billing,
+    // the allowance and the duplicate checks below all run as the owner. The
+    // signed-in member who connected it is `connectedBy`.
+    const userId = await workspaceBillingOwner(workspaceId, actorId);
 
     // Use Instagram App credentials if configured, otherwise fall back to Facebook credentials
     const clientId = process.env.INSTAGRAM_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
@@ -330,6 +335,7 @@ export async function GET(request: NextRequest) {
       // and owns the write when it is not.
         const gated = await gateReconnect({
           userId,
+          actorId,
           workspaceId,
           platform: 'instagram',
           accountFields: accountData,
@@ -346,7 +352,7 @@ export async function GET(request: NextRequest) {
         // Check social account limit before creating new account
         try {
           const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
-          await checkSocialAccountLimit(userId, 1, 'instagram');
+          await checkSocialAccountLimit(userId, 1, 'instagram', actorId);
         } catch (limitError) {
         // error-reporting: log-only — both branches below are product
         // outcomes, not defects: either the user is billed for this account
@@ -382,6 +388,7 @@ export async function GET(request: NextRequest) {
         await adminDb.collection('social_accounts').add({
           ...accountData,
           ownerId: userId,
+          connectedBy: actorId,
           platform: 'instagram',
           connectedAt: Timestamp.now(),
           ...newAccountBillingFields(),

@@ -42,6 +42,6 @@ describe('account picker wiring', () => {
   })
 
   it("scopes the free-reconnect ids to the picker's platform", () => {
-    expect(MODAL).toContain('doc.data().platform === platform')
+    expect(MODAL).toContain('account.platform === platform')
   })
 })

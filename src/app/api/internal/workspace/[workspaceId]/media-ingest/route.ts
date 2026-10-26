@@ -1,0 +1,50 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
+import { serverErrorResponse } from '@/lib/api-error';
+import { isWorkspaceMember } from '@/lib/workspace-access';
+import { ingestUrl } from '@/lib/media/ingest-url';
+
+// error-reporting: log-only — a malformed request from the agent, refused with
+// a code; nothing was fetched.
+const invalid = (message: string) => NextResponse.json({ error: 'invalid_arguments', message }, { status: 400 });
+
+/**
+ * POST /api/internal/workspace/[workspaceId]/media-ingest
+ *
+ * Called by the agent service (OIDC auth) for `add_media(url=…)` once
+ *: fetch the URL (SSRF-safe), store the file and
+ * add it to the library, through `ingestUrl` (`src/lib/media/ingest-url.ts`),
+ * the same function `POST /api/v1/media` uses. Attaching to posts stays with
+ * the agent's `_attach_to_posts`, as before; the per-user URL rate limit
+ * stays in the agent too.
+ *
+ * Body: { actorId, url }
+ * 200:  { mediaId, url, type, mimeType, size, durationSeconds }
+ *     | { failure: { code, status?, size?, maxSize? } } — the agent's
+ *       `UrlUploadFailure`, which it words for the model as it always has.
+ */
+export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const { workspaceId } = await props.params;
+  if (!(await verifyGoogleOidcRequest())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = (await request.json()) as { actorId?: unknown; url?: unknown };
+    if (typeof body.actorId !== 'string' || !body.actorId) return invalid('actorId is required.');
+    if (typeof body.url !== 'string' || !body.url.trim()) return invalid('url is required.');
+
+    if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
+      return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
+    }
+
+    const outcome = await ingestUrl({ workspaceId, userId: body.actorId, sourceUrl: body.url.trim() });
+    if (!outcome.ok) return NextResponse.json({ failure: outcome.failure });
+    return NextResponse.json(outcome.media);
+  } catch (error) {
+    return serverErrorResponse(error, 'api.internal.media_ingest', {
+      body: { error: 'Failed to upload media.' },
+      workspaceId,
+    });
+  }
+}

@@ -1,12 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { collection, getDocs, query, where } from 'firebase/firestore'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '@/components/auth/auth-context'
-import { auth, db } from '@/lib/firebase'
+import { auth } from '@/lib/firebase'
 import { reportHandledError } from '@/lib/error-reporting'
 import { isPermissionDenied } from '@/lib/firestore-errors'
+import { fetchOwnedAccounts, onAccountsChanged } from '@/lib/socials/workspace-accounts-client'
 
 /**
  * How many accounts each of the user's workspaces can publish from.
@@ -44,6 +44,11 @@ export function useWorkspaceAccountCounts() {
   const [revision, setRevision] = useState(0)
 
   const refresh = useCallback(() => setRevision((n) => n + 1), [])
+  // Bumped when another component re-read the accounts: read again from the
+  // shared answer, without a request of our own.
+  const [changed, setChanged] = useState(0)
+  const freshRevision = useRef(0)
+  useEffect(() => onAccountsChanged(() => setChanged((n) => n + 1)), [])
 
   useEffect(() => {
     if (!userId) return
@@ -52,17 +57,17 @@ export function useWorkspaceAccountCounts() {
 
     void (async () => {
       try {
-        const snapshot = await getDocs(
-          query(
-            collection(db, 'social_accounts'),
-            where('ownerId', '==', userId),
-            where('isActive', '==', true)
-          )
-        )
+        if (!user) return
+        // An explicit `refresh` asks the server again, once; a re-read after
+        // another component's fresh read reuses its answer. Without the ref, a
+        // fresh read would notify this hook, re-run it still fresh, and loop.
+        const fresh = revision > freshRevision.current
+        freshRevision.current = revision
+        const owned = await fetchOwnedAccounts(user, { fresh })
 
         const next: Record<string, number> = {}
-        snapshot.forEach((doc) => {
-          const data = doc.data()
+        owned.forEach((data) => {
+          if (data.isActive !== true) return
           // Same exclusion `useSocialAccounts` makes: an account needing
           // reconnection is still connected, but it cannot be published to.
           if (data.tokenHealthStatus === 'needs_reconnection') return
@@ -92,7 +97,7 @@ export function useWorkspaceAccountCounts() {
     return () => {
       cancelled = true
     }
-  }, [userId, revision])
+  }, [userId, user, revision, changed])
 
   // Signed out is "no answer", not the last user's answer — derived rather than
   // cleared in the effect, so signing out cannot render one person's counts to

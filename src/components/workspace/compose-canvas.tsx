@@ -26,7 +26,8 @@ import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { composeFocusAction, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
-import { suggestedTimes as suggestTimes } from '@/lib/compose/suggested-times'
+import { suggestedTimes as suggestTimes, suggestedTimesFromBest } from '@/lib/compose/suggested-times'
+import { useBestTimes } from '@/hooks/use-best-times'
 import {
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -43,6 +44,7 @@ import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail
 import { attachedMediaTypes } from '@/lib/media/attached-media'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
+import type { LiveReadiness } from './compose/server-readiness'
 
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
@@ -84,6 +86,14 @@ interface ComposeCanvasProps {
   // For compose page - pass the current draft post
   draftPost?: ScheduledPost | null
   onDraftUpdate?: (updates: Partial<ScheduledPost>) => Promise<void>
+  /**
+   * accountId -> the server's newest answer that applies to the post on
+   * screen (the live check or a draft save, `server-readiness.ts`): the draft
+   * phase, which the validation bar shows in place of its own checks, and the
+   * send verdict, its only source for empty text, the Pinterest board,
+   * TikTok's rules and the daily cap.
+   */
+  serverReadiness?: Record<string, LiveReadiness>
   // Compose page specific props
   mode?: 'compose' | 'review'
   availableDrafts?: ScheduledPost[]
@@ -249,6 +259,7 @@ export function ComposeCanvas({
   user,
   draftPost,
   onDraftUpdate,
+  serverReadiness,
   mode = 'review',
   availableDrafts = [],
   isLoadingDrafts = false,
@@ -257,9 +268,9 @@ export function ComposeCanvas({
   showDraftSelection = false,
   onSaveDraft,
   isSavingDraft = false,
-  onPostNow,
+  onPostNow: onPostNowProp,
   isPosting = false,
-  onSchedule,
+  onSchedule: onScheduleProp,
   publishMode = 'now',
   scheduledDate = '',
   scheduledTime = '',
@@ -377,6 +388,14 @@ export function ComposeCanvas({
     if (userTagsControlled) onUserTagsChange?.(tags)
     else setLocalUserTags(tags)
   }, [userTagsControlled, onUserTagsChange])
+  // Tags set from the options panel (Instagram people tags) come with no text
+  // edit to carry them into the saved draft, so they save on their own.
+  const setEditUserTagsAndSave = React.useCallback((tags: UserTag[]) => {
+    setEditUserTags(tags)
+    if (!userTagsControlled && draftPost) {
+      void onDraftUpdateRef.current?.({ content: { ...draftPost.content, userTags: tags } })
+    }
+  }, [setEditUserTags, userTagsControlled, draftPost])
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   // Single-account: the picker holds a 0-or-1-element array. In review mode,
@@ -473,6 +492,27 @@ export function ComposeCanvas({
   const [activeAccount, setActiveAccount] = React.useState<string | null>(null)
   const [isContentValid, setIsContentValid] = React.useState(true)
   const [platformValidations, setPlatformValidations] = React.useState<Record<string, boolean>>({})
+  // The bar's message while a selected account breaks a TikTok rule only the
+  // publisher refuses (`ValidationBar`'s `onSendBlockChange`). The buttons are
+  // disabled for it; these wrappers stop every other way in (the phone's
+  // schedule sheet, a stale click) with the same message.
+  const [sendBlockedReason, setSendBlockedReason] = React.useState<string | null>(null)
+  const sendBlockedReasonRef = React.useRef(sendBlockedReason)
+  sendBlockedReasonRef.current = sendBlockedReason
+  const onPostNow = React.useMemo(() => onPostNowProp && (async () => {
+    if (sendBlockedReasonRef.current) {
+      toast.error(sendBlockedReasonRef.current)
+      return
+    }
+    await onPostNowProp()
+  }), [onPostNowProp])
+  const onSchedule = React.useMemo(() => onScheduleProp && (async () => {
+    if (sendBlockedReasonRef.current) {
+      toast.error(sendBlockedReasonRef.current)
+      return
+    }
+    await onScheduleProp()
+  }), [onScheduleProp])
 
   // Stable callback for validation changes - avoids infinite re-render loops
   // from inline arrow functions that create new references every render
@@ -529,7 +569,7 @@ export function ComposeCanvas({
     [keptMediaUrls]
   )
 
-  const uploadAndAttachRef = React.useRef<(files: MediaFile[]) => Promise<void>>(async () => {})
+  const uploadAndAttachRef = React.useRef<(files: MediaFile[], options?: { resumed?: boolean }) => Promise<void>>(async () => {})
 
   /**
    * Upload local files, attach whatever landed, and offer a retry for the rest.
@@ -543,11 +583,20 @@ export function ComposeCanvas({
    * The loading toast stays until the last file settles, then becomes the
    * outcome, so there is always something on screen saying where it stands.
    */
-  const uploadAndAttach = React.useCallback(async (files: MediaFile[]) => {
+  const uploadAndAttach = React.useCallback(async (files: MediaFile[], options?: { resumed?: boolean }) => {
     const uid = user?.uid
     if (!uid || !workspaceId || files.length === 0) return
 
-    const toastId = toast.loading(tMedia('uploading', { count: files.length }))
+    // A phone suspends the request when the page is hidden (switching apps,
+    // locking the screen), and the upload is one PUT, so it dies; a video,
+    // the longest upload, is the likeliest to be caught. Say so up front, and
+    // notice it.
+    const toastId = toast.loading(tMedia('uploading', { count: files.length }), {
+      description: isMobileDevice ? tMedia('keepScreenOpen') : undefined,
+    })
+    let hiddenDuringUpload = document.visibilityState === 'hidden'
+    const noteHidden = () => { if (document.visibilityState === 'hidden') hiddenDuringUpload = true }
+    document.addEventListener('visibilitychange', noteHidden)
     const { getAuth: getAuthForUpload } = await import('firebase/auth')
 
     const stages: ComposeUploadStage[] = files.map(() => 'prepare')
@@ -572,6 +621,7 @@ export function ComposeCanvas({
         })
       })
     )
+    document.removeEventListener('visibilitychange', noteHidden)
 
     const uploaded: string[] = []
     const failed: MediaFile[] = []
@@ -598,7 +648,25 @@ export function ComposeCanvas({
     attachMediaUrls(uploaded)
 
     if (failed.length === 0) {
-      toast.success(tMedia('uploaded', { count: uploaded.length }), { id: toastId })
+      toast.success(tMedia('uploaded', { count: uploaded.length }), { id: toastId, description: undefined })
+      return
+    }
+
+    // Interrupted by the page being hidden: try once more by itself as soon
+    // as the user is back, instead of leaving a Retry button they have to find.
+    if (hiddenDuringUpload && !options?.resumed) {
+      toast.loading(tMedia('uploadResuming'), { id: toastId, description: undefined })
+      await new Promise<void>((resolve) => {
+        if (document.visibilityState === 'visible') return resolve()
+        const onVisible = () => {
+          if (document.visibilityState !== 'visible') return
+          document.removeEventListener('visibilitychange', onVisible)
+          resolve()
+        }
+        document.addEventListener('visibilitychange', onVisible)
+      })
+      toast.dismiss(toastId)
+      await uploadAndAttachRef.current(failed, { resumed: true })
       return
     }
     toast.error(
@@ -617,7 +685,7 @@ export function ComposeCanvas({
         },
       }
     )
-  }, [user?.uid, workspaceId, attachMediaUrls, tMedia])
+  }, [user?.uid, workspaceId, attachMediaUrls, tMedia, isMobileDevice])
   uploadAndAttachRef.current = uploadAndAttach
 
   const handleDocumentPaste = React.useCallback((e: ClipboardEvent) => {
@@ -895,6 +963,13 @@ export function ComposeCanvas({
     }
   }, [editContent, mode, onContentChange])
 
+  // Read, not depended on, by the sync below: depending on them would make a
+  // date picked in the canvas re-run the sync and snap back to the draft's.
+  const editDateRef = React.useRef(editDate)
+  editDateRef.current = editDate
+  const editTimeRef = React.useRef(editTime)
+  editTimeRef.current = editTime
+
   // Track previous draftPost.id to detect when a new draft is loaded
   const prevDraftPostIdRef = React.useRef<string | undefined>(undefined)
   
@@ -941,11 +1016,19 @@ export function ComposeCanvas({
         setKeptMediaUrls(draftMediaUrls)
       }
       
+      // Only when the value moved. This effect runs on every keystroke (the
+      // parent rebuilds draftPost, scheduledFor included, as each character
+      // lands), and an unconditional set queued one more synchronous render
+      // per keystroke while typing fast. Past 50 in a row React threw
+      // "Maximum update depth exceeded" and dropped that keystroke: a letter
+      // about 50 characters into every fast-typed post (2026-10-24).
       if (draftPost.scheduledFor) {
-        setEditDate(draftPost.scheduledFor.toISOString().split('T')[0])
+        const date = draftPost.scheduledFor.toISOString().split('T')[0]
         const hours = draftPost.scheduledFor.getHours().toString().padStart(2, '0')
         const minutes = draftPost.scheduledFor.getMinutes().toString().padStart(2, '0')
-        setEditTime(`${hours}:${minutes}`)
+        const time = `${hours}:${minutes}`
+        if (date !== editDateRef.current) setEditDate(date)
+        if (time !== editTimeRef.current) setEditTime(time)
       }
       
     }
@@ -1020,7 +1103,7 @@ export function ComposeCanvas({
     else setMediaSelectionDialogOpen(true)
   }, [isMobileDevice, mode])
 
-  // Deep-link focus (`?focus=media|settings|schedule`). The page asks once the
+  // Deep-link focus (`?focus=media|settings|schedule|publish`). The page asks once the
   // post is loaded; each request id is honoured once.
   const [datePickerOpenSignal, setDatePickerOpenSignal] = React.useState(0)
   const [optionsFocus, setOptionsFocus] = React.useState<{ accountId?: string; id: number } | null>(null)
@@ -1060,12 +1143,24 @@ export function ComposeCanvas({
         setOptionsFocus({ accountId, id: focusRequest.id })
         setMobileDrawerOpen(true)
         break
+      case 'select-post-now':
+        // "Publish now" from the chat: the rail opens on Post now, and the
+        // user's click on it is what sends. Nothing is published from here.
+        setComposeSidebarCollapsed(false)
+        onPublishModeChange?.('now')
+        break
     }
     onFocusHandled?.(focusRequest.target, action !== null)
   }, [focusRequest, mode, isMobileDevice, isReadOnly, draftPost?.accountId, onPublishModeChange, onSchedule, onFocusHandled])
 
-  // The phone sheet's suggested times, for the desktop date picker too.
-  const suggestedTimes = React.useMemo(() => suggestTimes(scheduledPosts), [scheduledPosts])
+  // The phone sheet's suggested times, for the desktop date picker too: the
+  // first chosen account's best times (lib/best-times) on the chosen day,
+  // else the workspace-wide reading.
+  const bestTimes = useBestTimes(workspaceId, mode === 'compose' ? editPlatforms[0] : undefined)
+  const suggestedTimes = React.useMemo(
+    () => (bestTimes ? suggestedTimesFromBest(bestTimes, scheduledDate) : suggestTimes(scheduledPosts)),
+    [bestTimes, scheduledDate, scheduledPosts],
+  )
 
   const uploadPhoneFiles = React.useCallback(
     async (files: File[]) => {
@@ -1510,6 +1605,7 @@ export function ComposeCanvas({
                     // among the accounts still following it.
                     selectedPlatforms={activeAccount ? [activeAccount] : editPlatforms.filter(id => forkedTexts[id] === undefined)}
                     socialAccounts={socialAccounts}
+                    workspaceId={workspaceId}
                     userTags={editUserTags}
                     onUserTagsChange={setEditUserTags}
                   />
@@ -1553,12 +1649,13 @@ export function ComposeCanvas({
                   socialAccounts={socialAccounts}
                   onValidationChange={handleValidationChange}
                   onPlatformValidationsChange={setPlatformValidations}
-                  pinterestBoardIds={pinterestBoardIds}
                   tiktokConfigs={tiktokConfigs}
                   tiktokMaxDurationSec={tiktokMaxDurations}
                   youtubeConfigs={youtubeConfigs}
                   forkedTexts={forkedTexts}
                   onTailor={isReadOnly ? undefined : handleTailor}
+                  serverReadiness={serverReadiness}
+                  onSendBlockChange={setSendBlockedReason}
                 />
               )}
               </div>
@@ -1623,6 +1720,8 @@ export function ComposeCanvas({
           onInstagramReelConfigChange={onInstagramReelConfigChange}
           instagramFacebookPostConfigs={instagramFacebookPostConfigs}
           onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
+          userTags={editUserTags}
+          onUserTagsChange={setEditUserTagsAndSave}
           youtubeConfigs={youtubeConfigs}
           onYoutubeConfigChange={onYoutubeConfigChange}
           isReadOnly={isReadOnly}
@@ -1648,6 +1747,7 @@ export function ComposeCanvas({
           canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
           isContentValid={mode === 'compose' ? isContentValid : true}
           platformValidations={platformValidations}
+          sendBlockedReason={mode === 'compose' ? sendBlockedReason : null}
           reviewDecision={reviewDecision}
           onApprove={onApprove}
           onMarkAsDraft={onMarkAsDraft}
@@ -1667,6 +1767,7 @@ export function ComposeCanvas({
             editPlatforms={editPlatforms}
             accounts={socialAccounts}
             blocked={mobileBlocked}
+            sendBlockedReason={sendBlockedReason}
             isPosting={isPosting}
             onSchedule={
               onSchedule
@@ -1683,7 +1784,7 @@ export function ComposeCanvas({
             <MobileScheduleSheet
               open={scheduleSheetOpen}
               onOpenChange={setScheduleSheetOpen}
-              posts={scheduledPosts}
+              suggestions={suggestedTimes}
               scheduledDate={scheduledDate ?? ''}
               scheduledTime={scheduledTime ?? ''}
               onDateChange={onScheduledDateChange}
@@ -1782,6 +1883,8 @@ export function ComposeCanvas({
                   onInstagramReelConfigChange={onInstagramReelConfigChange}
                   instagramFacebookPostConfigs={instagramFacebookPostConfigs}
                   onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
+                  userTags={editUserTags}
+                  onUserTagsChange={setEditUserTagsAndSave}
                   youtubeConfigs={youtubeConfigs}
                   onYoutubeConfigChange={onYoutubeConfigChange}
                   isReadOnly={isReadOnly}
@@ -1805,6 +1908,7 @@ export function ComposeCanvas({
                   canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
                   isContentValid={true}
                   platformValidations={platformValidations}
+                  sendBlockedReason={mode === 'compose' ? sendBlockedReason : null}
                   reviewDecision={reviewDecision}
                   onApprove={onApprove}
                   onMarkAsDraft={onMarkAsDraft}

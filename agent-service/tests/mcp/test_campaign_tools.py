@@ -87,7 +87,6 @@ def drafts():
         patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
         patch.object(server, "create_draft_post", side_effect=_create_draft_post),
         patch.object(server, "get_user_id", return_value="user-1"),
-        patch.object(server, "_check_account_health", side_effect=lambda *_a: []),
         patch.object(server, "_stamp_connections", side_effect=lambda payload, *_a, **_k: payload),
         patch("app.firestore.social_accounts.get_social_account", side_effect=ACCOUNTS.get),
         patch.object(server.analytics, "capture_async"),
@@ -99,112 +98,10 @@ async def _create(variants, **kwargs):
     return await server.create_campaign(variants=variants, **kwargs)
 
 
-class TestCreateCampaign:
-    def test_writes_one_independent_post_per_account(self, drafts):
-        result = asyncio.run(
-            _create([
-                {"account_id": "acc-li", "text": "The long version, for LinkedIn."},
-                {"account_id": "acc-x", "text": "The punchy version."},
-                {"account_id": "acc-th", "text": "The casual one."},
-            ])
-        )
-
-        assert result["success"] is True
-        assert len(drafts) == 3
-        assert [d["account_id"] for d in drafts] == ["acc-li", "acc-x", "acc-th"]
-        assert [d["platform"] for d in drafts] == ["linkedin", "x", "threads"]
-
-        # One campaign, shared by all three.
-        campaign = result["campaignId"]
-        assert {d["campaign_id"] for d in drafts} == {campaign}
-
-    def test_each_account_keeps_its_own_copy(self, drafts):
-        # The reason `variants` exists. If this ever collapses to one shared
-        # body, the tool has become the thing it was built not to be.
-        asyncio.run(
-            _create([
-                {"account_id": "acc-li", "text": "Long form, three paragraphs."},
-                {"account_id": "acc-x", "text": "One line."},
-            ])
-        )
-        assert [d["text"] for d in drafts] == ["Long form, three paragraphs.", "One line."]
-
-    def test_shared_media_lands_on_every_post(self, drafts):
-        # Otherwise this is an upload plus one attach_media call per account.
-        asyncio.run(
-            _create(
-                [{"account_id": "acc-li", "text": "a"}, {"account_id": "acc-x", "text": "b"}],
-                media_urls=["https://cdn/img.png"],
-            )
-        )
-        assert all(d["media_urls"] == ["https://cdn/img.png"] for d in drafts)
-
-    def test_reuses_an_existing_campaign_when_given_one(self, drafts):
-        result = asyncio.run(
-            _create([{"account_id": "acc-li", "text": "a"}], campaign_id="camp-existing")
-        )
-        assert result["campaignId"] == "camp-existing"
-        assert drafts[0]["campaign_id"] == "camp-existing"
-
-    def test_one_bad_account_does_not_cancel_the_others(self, drafts):
-        result = asyncio.run(
-            _create([
-                {"account_id": "acc-li", "text": "a"},
-                {"account_id": "acc-gone", "text": "b"},
-                {"account_id": "acc-x", "text": "c"},
-            ])
-        )
-        assert result["success"] is True
-        assert [d["account_id"] for d in drafts] == ["acc-li", "acc-x"]
-        rejected = [r for r in result["posts"] if r["status"] == "rejected"]
-        assert [r["accountId"] for r in rejected] == ["acc-gone"]
-        assert result["createdCount"] == 2
-
-    def test_a_variant_without_an_account_is_rejected_not_guessed(self, drafts):
-        result = asyncio.run(
-            _create([{"account_id": "acc-li", "text": "a"}, {"text": "no account"}])
-        )
-        assert len(drafts) == 1
-        assert any(r["status"] == "rejected" for r in result["posts"])
-
-    def test_refuses_an_empty_variant_list(self, drafts):
-        result = asyncio.run(_create([]))
-        assert "error" in result
-        assert drafts == []
-
-    def test_refuses_more_accounts_than_a_campaign_covers(self, drafts):
-        many = [{"account_id": "acc-li", "text": "a"}] * (server._MAX_CAMPAIGN_POSTS + 1)
-        result = asyncio.run(_create(many))
-        assert result["error"] == "too_many_posts"
-        assert drafts == []
-
-    def test_one_list_of_rows_keyed_by_post_id(self, drafts):
-        # `posts` and `results` used to carry the same drafts twice, one keyed
-        # `id` and the other `postId`. One list now, one key.
-        assert not (_tool("create_campaign").meta or {}).get("ui")
-        result = asyncio.run(
-            _create([{"account_id": "acc-li", "text": "a"}, {"account_id": "acc-x", "text": "b"}])
-        )
-        assert "results" not in result
-        assert [p["postId"] for p in result["posts"]] == ["post-1", "post-2"]
-        assert all("id" not in p for p in result["posts"])
-        assert all("platform" in p and "editUrl" in p for p in result["posts"])
-
-    def test_account_wide_text_appears_once_not_per_row(self, drafts):
-        result = asyncio.run(
-            _create([{"account_id": "acc-li", "text": "a"}, {"account_id": "acc-x", "text": "b"}])
-        )
-        assert "voiceReminder" in result
-        for row in result["posts"]:
-            assert "voiceReminder" not in row
-            assert "platformMediaRules" not in row
-            assert "text" not in row
-        # The follow-up is stated in the server instructions, not per result.
-        assert "nextStep" not in result
-
-    def test_says_these_are_only_drafts(self, drafts):
-        result = asyncio.run(_create([{"account_id": "acc-li", "text": "a"}]))
-        assert result["scheduled"] is False
+# A file in this workspace's storage: create_campaign refuses outside URLs.
+STORED_IMG = (
+    f"https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2F{WID}%2Fmedia%2Fimg.png?alt=media"
+)
 
 
 class TestResolveTargets:
@@ -281,7 +178,6 @@ class TestPublishBatch:
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "publish_post", return_value={"success": True}),
             patch.object(server, "_wait_for_campaign_completion", side_effect=_fake_wait),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
@@ -303,7 +199,6 @@ class TestPublishBatch:
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_workspace_posts", return_value=listed),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "publish_post", return_value={"success": True}),
             patch.object(server, "_wait_for_campaign_completion", side_effect=_fake_wait),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
@@ -319,10 +214,12 @@ class TestPublishBatch:
             "post-2": {"id": "post-2", "workspaceId": WID, "platform": "x", "text": "b" * 400},
         }
 
-        async def _guards(post, _wid, **_k):
-            if post["id"] == "post-2":
-                return {"error": "over_character_limit"}
-            return None
+        def _route(_wid, post_id, **_k):
+            # The route's guards refuse post-2 (the account check, then the
+            # post's own) and queue post-1.
+            if post_id == "post-2":
+                raise server.nextjs_client.InternalRefusal({"error": "over_character_limit"})
+            return {"success": True}
 
         async def _fake_wait(post_platforms, **_kwargs):
             return {"post-1": {"linkedin": {"status": "success", "publishedUrl": "https://li/1"}}}
@@ -330,8 +227,7 @@ class TestPublishBatch:
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=_guards),
-            patch.object(server.nextjs_client, "publish_post", return_value={"success": True}),
+            patch.object(server.nextjs_client, "publish_post", side_effect=_route),
             patch.object(server, "_wait_for_campaign_completion", side_effect=_fake_wait),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
         ):
@@ -357,7 +253,6 @@ class TestPublishBatch:
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "publish_post", side_effect=_raise),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
         ):
@@ -379,7 +274,6 @@ class TestPublishBatch:
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "publish_post", return_value={"success": True}),
             patch.object(server.nextjs_client, "retry_post", return_value={"success": True}),
             patch.object(server, "_wait_for_campaign_completion", side_effect=_fake_wait),
@@ -420,7 +314,6 @@ class TestPublishSingle:
             self.POST,
             post_id="post-1",
             patches={
-                "_campaign_dispatch_guards": {"side_effect": lambda *_a, **_k: None},
                 "_wait_for_publish_completion": {"side_effect": _wait},
             },
             nextjs={"publish_post": {"return_value": {"success": True}}},
@@ -434,9 +327,9 @@ class TestPublishSingle:
         result = self._run(
             self.POST,
             post_ids=["post-1"],
-            patches={
-                "_campaign_dispatch_guards": {
-                    "side_effect": lambda *_a, **_k: {"error": "media_required"}
+            nextjs={
+                "publish_post": {
+                    "side_effect": server.nextjs_client.InternalRefusal({"error": "media_required"})
                 },
             },
         )
@@ -449,11 +342,10 @@ class TestPublishSingle:
         result = self._run(
             {**self.POST, "status": "failed"},
             post_id="post-1",
-            patches={"_campaign_dispatch_guards": {"side_effect": lambda *_a, **_k: None}},
             nextjs={
-                "publish_post": {"side_effect": lambda _w, pid: published.append(pid)},
+                "publish_post": {"side_effect": lambda _w, pid, **_k: published.append(pid)},
                 "retry_post": {
-                    "side_effect": lambda _w, pid: retried.append(pid)
+                    "side_effect": lambda _w, pid, **_k: retried.append(pid)
                     or {"success": True, "scheduledFor": "2026-10-16T10:01:00Z"}
                 },
             },
@@ -464,33 +356,22 @@ class TestPublishSingle:
 
     def test_a_retry_runs_the_same_guards_as_a_publish(self):
         # retry_failed_post checked platform rules only, so a retry against a
-        # dead token queued a task that could only fail again.
-        retried: list[str] = []
-        seen_verbs: list[str] = []
+        # dead token queued a task that could only fail again. The retry route
+        # runs the account check first, signed for whoever is acting.
+        sent: list[dict] = []
 
-        async def _guards(_post, _wid, *, verb):
-            seen_verbs.append(verb)
-            return {"error": "account_needs_reconnect", "issues": []}
+        def _retry(_w, pid, **kwargs):
+            sent.append({"postId": pid, **kwargs})
+            raise server.nextjs_client.InternalRefusal({"error": "account_needs_reconnect", "issues": []})
 
         result = self._run(
             {**self.POST, "status": "failed"},
             post_id="post-1",
-            patches={"_campaign_dispatch_guards": {"side_effect": _guards}},
-            nextjs={"retry_post": {"side_effect": lambda _w, pid: retried.append(pid)}},
+            nextjs={"retry_post": {"side_effect": _retry}},
         )
         assert result["error"] == "account_needs_reconnect"
-        assert retried == []
-        assert seen_verbs == ["retry"]
-
-    def test_over_the_limit_refuses_a_retry_for_real(self):
-        retried: list[str] = []
-        result = self._run(
-            {**self.POST, "status": "failed", "text": "x" * 400},
-            post_id="post-1",
-            nextjs={"retry_post": {"side_effect": lambda _w, pid: retried.append(pid)}},
-        )
-        assert result["error"] == "over_character_limit"
-        assert retried == []
+        assert result["postId"] == "post-1"
+        assert sent == [{"postId": "post-1", "actor_id": "test-user"}]
 
 
 class TestScheduleBatch:
@@ -502,7 +383,6 @@ class TestScheduleBatch:
         with (
             patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
             patch.object(server, "get_post_by_id", side_effect=posts.get),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "schedule_post", return_value={"success": True}),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
         ):
@@ -522,7 +402,6 @@ class TestScheduleBatch:
         with (
             patch.object(server, "get_post_by_id", side_effect=lambda _p: dict(post)),
             patch.object(server, "resolve_workspace_id", side_effect=lambda _w: WID),
-            patch.object(server, "_campaign_dispatch_guards", side_effect=lambda *_a, **_k: None),
             patch.object(server.nextjs_client, "schedule_post", return_value={"success": True, "postId": "post-1"}),
             patch.object(server, "_stamp_connections", side_effect=lambda p, *_a, **_k: p),
         ):

@@ -12,18 +12,21 @@ import {
   getPlatformSpecs,
   isMediaRequired,
   getRequiredMediaTypes,
-  isTextRequired,
   detectMediaTypeFromPath,
   findMediaMixProblemForUrls
 } from '@/lib/platforms/client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
+import { tiktokConfigProblems } from '@/lib/platforms/tiktok/post-settings'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
+import { mentionLimitProblem } from '@/lib/platforms/common/mention-rules'
 import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useVideoDurations } from '@/hooks/use-video-durations'
+import type { LiveReadiness } from './server-readiness'
+import { publishVerdictView } from './publish-verdict-view'
 
 interface ValidationBarProps {
   text?: string // Legacy prop name
@@ -34,14 +37,16 @@ interface ValidationBarProps {
   onValidationChange?: (hasErrors: boolean) => void // Callback to report validation status
   onPlatformValidationsChange?: (validations: Record<string, boolean>) => void // Callback to report per-platform validation (accountId -> isValid)
   className?: string
-  // Pinterest board validation
-  pinterestBoardIds?: Record<string, string> // accountId -> boardId
   // TikTok requires an explicit privacy choice per post; see the check below.
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
   /**
    * Longest video each TikTok creator may post, in seconds (accountId -> cap),
    * from TikTok's creator info. TikTok's sharing guidelines require a video over
-   * the cap to be stopped here, before Post, not refused after it.
+   * the cap to be stopped here, before Post, not refused after it. The server
+   * measures it whenever the library holds the video's length; this browser
+   * measure stays only for a video whose length the library does not hold
+   * (media from before lengths were recorded, a file the upload could not
+   * read), because the server would have to download the file to measure it.
    */
   tiktokMaxDurationSec?: Record<string, number>
   // YouTube's derived-title notice is only true while the title IS derived.
@@ -60,6 +65,35 @@ interface ValidationBarProps {
    * and it is a shorter version written for X.
    */
   onTailor?: (accountId: string) => void
+  /**
+   * accountId -> the server's newest answer that applies to the post on
+   * screen (`server-readiness.ts`): from the live check (`/api/posts/check`,
+   * sent shortly after each change) or a draft save. Two answers from the
+   * engine MCP and the API refuse with:
+   *
+   * - the draft phase (`assessPost`): its verdict on the character limit, the
+   *   media, the @mentions, the TikTok audience and the YouTube title. The
+   *   bar's own text checks cover only the moment between a keystroke and the
+   *   next answer (`textCurrent: false`);
+   * - `publish`, what would stop a send now (`publish-verdict.ts`): empty
+   *   text, a Pinterest account with no board, TikTok's paid-partnership rule
+   *   and creator cap, the daily cap. These, and the TikTok audience, come only
+   *   from the server (but see `tiktokMaxDurationSec`).
+   *
+   * The server's messages are written for the model, so the bar keeps its own
+   * wording and takes the verdict and the numbers.
+   */
+  serverReadiness?: Record<string, LiveReadiness>
+  /**
+   * The bar's message when a selected account breaks a TikTok rule the
+   * publisher, not the send, refuses (paid partnership as "Only me", a video
+   * over the creator's cap), or null. TikTok's Direct Post guidelines require
+   * those stopped before Post, and the send would create the post and fail it
+   * at TikTok, so Post and Schedule are blocked for every account while one
+   * stands. The other blockers exclude only their own account, which the send
+   * refuses per target.
+   */
+  onSendBlockChange?: (reason: string | null) => void
 }
 
 interface PlatformValidation {
@@ -74,6 +108,8 @@ interface PlatformValidation {
   mediaError?: string
   configValid?: boolean
   configError?: string
+  /** A TikTok rule only the publisher refuses: blocks the whole send (see `onSendBlockChange`). */
+  sendBlock?: boolean
   /**
    * Set when the platform will cut a title out of the post body — YouTube only.
    * A notice, not an error: it never blocks publishing and does not affect
@@ -104,12 +140,11 @@ function PlatformMark({ platform, label }: { platform: string; label?: string })
 }
 
 // Stable defaults to avoid infinite re-render loops from useMemo dependency changes
-const STABLE_EMPTY_RECORD: Record<string, string> = {}
-const STABLE_EMPTY_BOARD_IDS: Record<string, string> = {}
 const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const STABLE_EMPTY_TIKTOK_CONFIGS: Record<string, TikTokPostConfig> = {}
 const STABLE_EMPTY_DURATION_CAPS: Record<string, number> = {}
 const STABLE_EMPTY_YOUTUBE_CONFIGS: Record<string, YouTubePostConfig> = {}
+const STABLE_EMPTY_READINESS: Record<string, LiveReadiness> = {}
 
 export function ValidationBar({
   text,
@@ -120,12 +155,13 @@ export function ValidationBar({
   onValidationChange,
   onPlatformValidationsChange,
   className,
-  pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
   tiktokConfigs = STABLE_EMPTY_TIKTOK_CONFIGS,
   tiktokMaxDurationSec = STABLE_EMPTY_DURATION_CAPS,
   youtubeConfigs = STABLE_EMPTY_YOUTUBE_CONFIGS,
   forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
   onTailor,
+  serverReadiness = STABLE_EMPTY_READINESS,
+  onSendBlockChange,
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
 
@@ -236,23 +272,55 @@ export function ValidationBar({
       // shared 1,500-character version still passes on LinkedIn.
       const platformText = forkedTexts[platformId] ?? textToValidate
 
-      // Empty text blocks every platform except the caption-optional ones
-      // (TikTok), which publish a video with no caption.
-      const textIsEmpty = !platformText || platformText.trim().length === 0
+      // The server's answer for the post on screen. Its verdicts win over the
+      // client checks below, and its send verdict is the only source for
+      // empty text, the Pinterest board, TikTok's rules and the daily cap.
+      // `textServer`: the same answer, only when it judged this exact text;
+      // while the user types, the text checks are the bar's own until the
+      // next answer, and the rest of the verdict holds.
+      const server = serverReadiness[platformId]
+      const textServer = server?.textCurrent ? server : undefined
+      const send = publishVerdictView(server?.publish)
 
       // Validate text
-      const textValidation = validateTextForPlatform(platformName, platformText)
+      // With media attached Telegram's limit is its 1024-character caption.
+      const textValidation = validateTextForPlatform(platformName, platformText, undefined, { hasMedia: mediaUrls.length > 0 })
+      if (textServer) {
+        textValidation.characterCount = textServer.chars.characterCount
+        if (textServer.chars.characterLimit) textValidation.maxLength = textServer.chars.characterLimit
+        textValidation.valid = !textServer.chars.overLimit
+      }
 
-      if (textIsEmpty && isTextRequired(platformName)) {
+      // Empty text is the send verdict's (`text_required`, the dispatch
+      // guard): the draft phase saves it. Caption-optional platforms (TikTok)
+      // never get it.
+      if (send.textRequired) {
         textValidation.valid = false
         textValidation.error = t('postTextRequired')
-      } else if (!textValidation.valid && textValidation.error) {
+      } else if (!textValidation.valid) {
         textValidation.error = t('characterLimitExceeded', {
           platform: displayName,
           maxLength: textValidation.maxLength,
           characterCount: textValidation.characterCount,
           overBy: Math.max(0, textValidation.characterCount - textValidation.maxLength)
         })
+      }
+
+      // Instagram refuses a caption with more than 20 @mentions. With the
+      // server's answer, it decides; the shared rule only supplies the numbers.
+      const mentionsBlocked = textServer
+        ? Boolean(textServer.mentions?.blocksPublish)
+        : Boolean(mentionLimitProblem(platformName, platformText))
+      if (textValidation.valid && mentionsBlocked) {
+        const mentionProblem = mentionLimitProblem(platformName, platformText)
+        textValidation.valid = false
+        textValidation.error = mentionProblem
+          ? t('tooManyMentions', {
+              limit: mentionProblem.limit,
+              count: mentionProblem.count,
+              overBy: mentionProblem.count - mentionProblem.limit,
+            })
+          : t('mentionsOverLimit', { platform: displayName })
       }
 
       // Validate media
@@ -307,51 +375,77 @@ export function ValidationBar({
       // Photos and a video in one Facebook post, or two videos. The platform
       // takes one or the other, and the publisher used to send the video and
       // quietly drop the photos.
-      if (mediaValid && hasAnyMedia) {
-        const mix = findMediaMixProblemForUrls(platformName, mediaUrls)
-        if (mix) {
-          mediaValid = false
-          mediaError = mix.kind === 'photos_and_video'
+      const mix = hasAnyMedia ? findMediaMixProblemForUrls(platformName, mediaUrls) : null
+      const mixError = mix
+        ? mix.kind === 'document_and_media'
+          ? t('documentAndMedia', { platform: displayName })
+          : mix.kind === 'photos_and_video'
             ? t('photosAndVideo', { platform: displayName })
             : t('multipleVideos', { platform: displayName, count: mix.videoCount })
-        }
+        : undefined
+      if (mediaValid && mixError) {
+        mediaValid = false
+        mediaError = mixError
+      }
+
+      // The server's media verdict replaces all of the above: it classifies an
+      // extension-less URL from the library, as dispatch does.
+      if (server) {
+        const requirement = server.mediaRequired?.mediaRequirement
+        mediaValid = !server.mediaRequired
+        mediaError = !server.mediaRequired
+          ? undefined
+          : requirement === 'video'
+            ? t(hasAnyMedia ? 'requiresVideoWrongMedia' : 'requiresVideo', { platform: displayName })
+            : requirement === 'media'
+              ? t(hasAnyMedia ? 'requiresMediaWrongMedia' : 'requiresImageOrVideo', { platform: displayName })
+              : mixError ?? t('unsupportedMedia', { platform: displayName })
       }
 
       // Validate platform-specific configuration
       let configValid = true
       let configError: string | undefined
 
-      if (platformName === 'pinterest' && !pinterestBoardIds[platformId]) {
+      // A pin needs a board. The composer picks the first one for the
+      // author, so the send refuses only an account with none
+      // (`pinterestBoardBlocker`), and so does this.
+      if (send.pinterestNoBoard) {
         configValid = false
-        configError = t('pinterestBoardRequired')
+        configError = t('pinterestNoBoards')
       }
 
-      // TikTok refuses a post whose privacy_level is not one of the options it
-      // returned for this creator, and there is no default we are allowed to
-      // pick — so an unanswered picker blocks publishing rather than quietly
-      // becoming "public", which is what it used to do.
-      if (platformName === 'tiktok' && !tiktokConfigs[platformId]?.privacyLevel) {
-        configValid = false
-        configError = t('tiktokPrivacyRequired')
-      }
-
-      // Branded content cannot be private (TikTok's Branded Content Policy).
-      if (
-        platformName === 'tiktok' &&
-        tiktokConfigs[platformId]?.brandedContent &&
-        tiktokConfigs[platformId]?.privacyLevel === 'SELF_ONLY'
-      ) {
-        configValid = false
-        configError = t('tiktokBrandedNotPrivate')
-      }
-
-      const maxSec = tiktokMaxDurationSec[platformId]
-      if (platformName === 'tiktok' && maxSec && longestVideoSec > maxSec) {
-        configValid = false
-        configError = t('tiktokVideoTooLong', {
-          max: formatDuration(maxSec),
-          actual: formatDuration(longestVideoSec),
-        })
+      // TikTok's Direct Post rules. One problem is shown: the video's length,
+      // then paid partnership posted privately, then the audience.
+      let sendBlock = false
+      if (platformName === 'tiktok') {
+        // The audience: the server's `settingsRequired` (the draft phase).
+        const privacyMissing = Boolean(server?.settingsRequired)
+        // The creator's cap: the server's measure when it made one. TikTok
+        // requires the video stopped before Post, so where the server could
+        // not measure (a length the library lacks) the browser measures the
+        // file against the cap the Options panel fetched.
+        const maxSec = tiktokMaxDurationSec[platformId]
+        const clientTooLong = !send.tiktokVideoChecked && maxSec > 0 && longestVideoSec > 0 &&
+          tiktokConfigProblems(
+            tiktokConfigs[platformId],
+            { maxVideoPostDurationSec: maxSec },
+            { videoDurationSec: longestVideoSec },
+          ).some((p) => p.code === 'video_too_long')
+        const tooLong = send.tiktok?.code === 'video_too_long'
+          ? { max: send.tiktok.maxSeconds, actual: send.tiktok.actualSeconds }
+          : clientTooLong
+            ? { max: maxSec, actual: longestVideoSec }
+            : null
+        // Only the publisher refuses these two, after the post is created.
+        sendBlock = Boolean(tooLong || send.tiktok)
+        if (tooLong || send.tiktok || privacyMissing) {
+          configValid = false
+          configError = tooLong
+            ? t('tiktokVideoTooLong', { max: formatDuration(tooLong.max), actual: formatDuration(tooLong.actual) })
+            : send.tiktok?.code === 'branded_not_private'
+              ? t('tiktokBrandedNotPrivate')
+              : t('tiktokPrivacyRequired')
+        }
       }
 
       // Advisory only — deliberately not folded into overallValid.
@@ -362,9 +456,14 @@ export function ValidationBar({
       // would be published as "BODY TEXT - if this sentence is the video
       // title…" — a specific, quoted, wrong prediction.
       const hasExplicitTitle = Boolean(youtubeConfigs[platformId]?.title?.trim())
-      const derivedTitle = hasExplicitTitle
-        ? null
-        : getDerivedTitleWarning(platformName, platformText)
+      const serverTitle = textServer?.derivedTitle
+      const derivedTitle = textServer
+        ? serverTitle && typeof serverTitle.derivedTitle === 'string' && typeof serverTitle.titleLimit === 'number'
+          ? { title: serverTitle.derivedTitle, limit: serverTitle.titleLimit }
+          : null
+        : hasExplicitTitle
+          ? null
+          : getDerivedTitleWarning(platformName, platformText)
       const titleNotice = derivedTitle
         ? t('titleTruncated', {
             platform: displayName,
@@ -391,11 +490,12 @@ export function ValidationBar({
         mediaError,
         configValid,
         configError,
+        sendBlock,
         titleNotice,
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs])
+  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs, serverReadiness])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 
@@ -444,6 +544,19 @@ export function ValidationBar({
     }
   }, [validations])
 
+  // The whole send is blocked while one account breaks a publisher-only
+  // TikTok rule; the reason is this bar's own message for it.
+  const onSendBlockChangeRef = React.useRef(onSendBlockChange)
+  onSendBlockChangeRef.current = onSendBlockChange
+  const blockingValidation = validations.find(v => v.sendBlock && v.configError)
+  const sendBlockReason = blockingValidation
+    ? t('sendBlocked', { platform: blockingValidation.displayName, problem: blockingValidation.configError ?? '' })
+    : null
+  React.useEffect(() => {
+    onSendBlockChangeRef.current?.(sendBlockReason)
+  }, [sendBlockReason])
+  React.useEffect(() => () => onSendBlockChangeRef.current?.(null), [])
+
   // Every reason this post cannot go out, per platform, in the order they have
   // to be fixed.
   //
@@ -471,10 +584,19 @@ export function ValidationBar({
         if (validation.titleNotice) {
           issues.push({ tone: 'notice', message: validation.titleNotice })
         }
+        // A notice, not an error: the figure is a floor, a post scheduled
+        // later can still fit, and the commit check decides. The server's
+        // reading, from the send verdict on this account's saved post.
+        const cap = publishVerdictView(serverReadiness[validation.platformId]?.publish).dailyCap
+        if (cap?.level === 'full') {
+          issues.push({ tone: 'notice', message: t('dailyCapFull', { limit: cap.limit }) })
+        } else if (cap?.level === 'low') {
+          issues.push({ tone: 'notice', message: t('dailyCapLow', { left: cap.left, limit: cap.limit }) })
+        }
         return { validation, issues }
       })
       .filter((entry) => entry.issues.length > 0)
-  }, [uniqueValidations])
+  }, [uniqueValidations, serverReadiness, t])
 
   // Don't show validation bar if no platforms are selected
   if (selectedPlatforms.length === 0) {
@@ -515,11 +637,11 @@ export function ValidationBar({
               <div key={validation.platformId} className="flex flex-col gap-[5px]">
                 <span className="flex items-center gap-[7px]">
                   <PlatformMark platform={validation.platformName} />
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
+                  <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
                     {validation.displayName}
                   </span>
                   <span className={cn(
-                    "font-mono text-[9px] font-semibold uppercase tracking-[0.12em]",
+                    "font-sans text-[12.5px] font-semibold text-ink-soft",
                     blocks ? "text-danger" : "text-ink-warm"
                   )}>
                     {blocks ? t('blocksPublishing') : t('worthKnowing')}
@@ -534,7 +656,7 @@ export function ValidationBar({
                       <button
                         type="button"
                         onClick={() => onTailor(validation.platformId)}
-                        className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-flame hover:underline"
+                        className="font-sans text-[11.5px] font-semibold text-flame hover:underline"
                       >
                         {t('tailorFor', { platform: validation.displayName })}
                       </button>
@@ -611,7 +733,7 @@ export function ValidationBar({
                     side="top"
                     className="bg-paper text-ink border-rule-strong font-sans text-[11px]"
                   >
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm">
+                    <p className="font-sans text-[12.5px] font-semibold text-ink-soft">
                       {validation.displayName}
                     </p>
                     <p className={cn(

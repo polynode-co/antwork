@@ -1,0 +1,313 @@
+{
+  "_comment": "The account check every MCP dispatch runs first, against accountDispatchRefusal / accountIssues (src/lib/posts/account-guard.ts) in the agent's publish-post, schedule-post, retry-post and update-post routes and the drafts route's warnings. `now` and `secret` make the reauth tokens exact. `expected` (the dispatch refusal, null when the post can go) and `expectedIssues` (the issue list behind it) were recorded on 2026-10-24 through the old Python `_account_health_refusal` / `_check_account_health`, before they were deleted. test/unit/account-guard.test.ts requires the TS to answer the same, and the routes to pass it through; agent-service/tests/mcp/test_account_guard_via_next.py requires the tools to relay a route's refusal as they relayed their own.",
+  "now": "2026-10-24T10:00:00.000Z",
+  "secret": "contract-secret",
+  "appUrl": "https://antwork.io",
+  "store": {
+    "social_accounts": {
+      "acc-ok": {
+        "workspaceId": "ws-a",
+        "platform": "linkedin",
+        "accountName": "Ann",
+        "accountHandle": "ann",
+        "isActive": true,
+        "tokenHealthStatus": "healthy"
+      },
+      "acc-unset": {
+        "workspaceId": "ws-a",
+        "platform": "x",
+        "accountName": "",
+        "accountHandle": "xh",
+        "isActive": true
+      },
+      "acc-expiring": {
+        "workspaceId": "ws-a",
+        "platform": "threads",
+        "accountName": "Th",
+        "isActive": true,
+        "tokenHealthStatus": "expiring_soon"
+      },
+      "acc-expired": {
+        "workspaceId": "ws-a",
+        "platform": "instagram",
+        "accountName": "Acme IG",
+        "accountHandle": "acme",
+        "isActive": true,
+        "tokenHealthStatus": "expired"
+      },
+      "acc-broken": {
+        "workspaceId": "ws-a",
+        "platform": "x",
+        "accountName": "",
+        "accountHandle": "",
+        "isActive": true,
+        "tokenHealthStatus": "needs_reconnection"
+      },
+      "acc-pending": {
+        "workspaceId": "ws-a",
+        "platform": "tiktok",
+        "accountName": "Tok",
+        "accountHandle": "tok",
+        "isActive": false,
+        "billingState": "pending_payment",
+        "tokenHealthStatus": "healthy"
+      },
+      "acc-pending-other": {
+        "workspaceId": "ws-b",
+        "platform": "tiktok",
+        "accountName": "Other",
+        "isActive": false,
+        "billingState": "pending_payment"
+      },
+      "acc-off": {
+        "workspaceId": "ws-a",
+        "platform": "facebook",
+        "accountName": "Off",
+        "isActive": false,
+        "tokenHealthStatus": "healthy"
+      },
+      "acc-elsewhere": {
+        "workspaceId": "ws-b",
+        "platform": "linkedin",
+        "accountName": "Else",
+        "isActive": true
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a healthy account can go",
+      "accountId": "acc-ok",
+      "verb": "publish",
+      "expectedIssues": [],
+      "expected": null
+    },
+    {
+      "name": "no stored health counts as healthy",
+      "accountId": "acc-unset",
+      "verb": "publish",
+      "expectedIssues": [],
+      "expected": null
+    },
+    {
+      "name": "an expiring token can still publish",
+      "accountId": "acc-expiring",
+      "verb": "schedule",
+      "expectedIssues": [],
+      "expected": null
+    },
+    {
+      "name": "an expired token needs a reconnect",
+      "accountId": "acc-expired",
+      "verb": "publish",
+      "expectedIssues": [
+        {
+          "accountId": "acc-expired",
+          "platform": "instagram",
+          "accountName": "Acme IG",
+          "accountHandle": "acme",
+          "issue": "needs_reconnect",
+          "tokenHealthStatus": "expired",
+          "reauthUrl": "https://antwork.io/connect/instagram?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A&reauthenticate=true&accountId=acc-expired",
+          "message": "The instagram account \"Acme IG\" needs to be reconnected before posting. Share the reauthUrl with the user."
+        }
+      ],
+      "expected": {
+        "error": "account_needs_reconnect",
+        "message": "Cannot publish: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+        "issues": [
+          {
+            "accountId": "acc-expired",
+            "platform": "instagram",
+            "accountName": "Acme IG",
+            "accountHandle": "acme",
+            "issue": "needs_reconnect",
+            "tokenHealthStatus": "expired",
+            "reauthUrl": "https://antwork.io/connect/instagram?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A&reauthenticate=true&accountId=acc-expired",
+            "message": "The instagram account \"Acme IG\" needs to be reconnected before posting. Share the reauthUrl with the user."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a broken token with no name falls back to the id",
+      "accountId": "acc-broken",
+      "verb": "schedule",
+      "expectedIssues": [
+        {
+          "accountId": "acc-broken",
+          "platform": "x",
+          "accountName": "",
+          "accountHandle": "",
+          "issue": "needs_reconnect",
+          "tokenHealthStatus": "needs_reconnection",
+          "reauthUrl": "https://antwork.io/connect/x?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A&reauthenticate=true&accountId=acc-broken",
+          "message": "The x account \"acc-broken\" needs to be reconnected before posting. Share the reauthUrl with the user."
+        }
+      ],
+      "expected": {
+        "error": "account_needs_reconnect",
+        "message": "Cannot schedule: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+        "issues": [
+          {
+            "accountId": "acc-broken",
+            "platform": "x",
+            "accountName": "",
+            "accountHandle": "",
+            "issue": "needs_reconnect",
+            "tokenHealthStatus": "needs_reconnection",
+            "reauthUrl": "https://antwork.io/connect/x?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A&reauthenticate=true&accountId=acc-broken",
+            "message": "The x account \"acc-broken\" needs to be reconnected before posting. Share the reauthUrl with the user."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an account waiting on payment",
+      "accountId": "acc-pending",
+      "verb": "publish",
+      "expectedIssues": [
+        {
+          "accountId": "acc-pending",
+          "platform": "tiktok",
+          "accountName": "Tok",
+          "accountHandle": "tok",
+          "issue": "pending_payment",
+          "billingState": "pending_payment",
+          "resumeCheckoutUrl": "https://antwork.io/workspace/ws-a/connections",
+          "message": "Connected beyond the plan's free account allowance and waiting on payment. It cannot publish until checkout is finished. Share the resumeCheckoutUrl with the user."
+        }
+      ],
+      "expected": {
+        "error": "account_pending_payment",
+        "message": "Cannot publish: the target account was connected beyond the free account allowance and is waiting on payment. Tell the user and share the resumeCheckoutUrl so they can finish checkout, then try again.",
+        "resumeCheckoutUrl": "https://antwork.io/workspace/ws-a/connections",
+        "issues": [
+          {
+            "accountId": "acc-pending",
+            "platform": "tiktok",
+            "accountName": "Tok",
+            "accountHandle": "tok",
+            "issue": "pending_payment",
+            "billingState": "pending_payment",
+            "resumeCheckoutUrl": "https://antwork.io/workspace/ws-a/connections",
+            "message": "Connected beyond the plan's free account allowance and waiting on payment. It cannot publish until checkout is finished. Share the resumeCheckoutUrl with the user."
+          }
+        ]
+      }
+    },
+    {
+      "name": "waiting on payment in another workspace is not connected here",
+      "accountId": "acc-pending-other",
+      "verb": "retry",
+      "expectedIssues": [
+        {
+          "accountId": "acc-pending-other",
+          "issue": "account_not_connected",
+          "message": "Social account 'acc-pending-other' is not connected to this workspace. Pick a different account or use get_connection_urls."
+        }
+      ],
+      "expected": {
+        "error": "account_needs_reconnect",
+        "message": "Cannot retry: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+        "issues": [
+          {
+            "accountId": "acc-pending-other",
+            "issue": "account_not_connected",
+            "message": "Social account 'acc-pending-other' is not connected to this workspace. Pick a different account or use get_connection_urls."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a disconnected account",
+      "accountId": "acc-off",
+      "verb": "schedule",
+      "expectedIssues": [
+        {
+          "accountId": "acc-off",
+          "issue": "account_not_connected",
+          "message": "Social account 'acc-off' is not connected to this workspace. Pick a different account or use get_connection_urls."
+        }
+      ],
+      "expected": {
+        "error": "account_needs_reconnect",
+        "message": "Cannot schedule: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+        "issues": [
+          {
+            "accountId": "acc-off",
+            "issue": "account_not_connected",
+            "message": "Social account 'acc-off' is not connected to this workspace. Pick a different account or use get_connection_urls."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an account of another workspace",
+      "accountId": "acc-elsewhere",
+      "verb": "publish",
+      "expectedIssues": [
+        {
+          "accountId": "acc-elsewhere",
+          "issue": "account_not_connected",
+          "message": "Social account 'acc-elsewhere' is not connected to this workspace. Pick a different account or use get_connection_urls."
+        }
+      ],
+      "expected": {
+        "error": "account_needs_reconnect",
+        "message": "Cannot publish: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+        "issues": [
+          {
+            "accountId": "acc-elsewhere",
+            "issue": "account_not_connected",
+            "message": "Social account 'acc-elsewhere' is not connected to this workspace. Pick a different account or use get_connection_urls."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an account that does not exist",
+      "accountId": "acc-missing",
+      "verb": "retry",
+      "expectedIssues": [
+        {
+          "accountId": "acc-missing",
+          "issue": "account_not_connected",
+          "message": "Social account 'acc-missing' is not connected to this workspace. Pick a different account or use get_connection_urls."
+        }
+      ],
+      "expected": {
+        "error": "account_needs_reconnect",
+        "message": "Cannot retry: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+        "issues": [
+          {
+            "accountId": "acc-missing",
+            "issue": "account_not_connected",
+            "message": "Social account 'acc-missing' is not connected to this workspace. Pick a different account or use get_connection_urls."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a post with no account",
+      "accountId": null,
+      "verb": "publish",
+      "expectedIssues": [
+        {
+          "issue": "account_not_connected",
+          "message": "Post has no target account. Bind it to a connected account via update_post(account_id=…) before publishing."
+        }
+      ],
+      "expected": {
+        "error": "account_needs_reconnect",
+        "message": "Cannot publish: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+        "issues": [
+          {
+            "issue": "account_not_connected",
+            "message": "Post has no target account. Bind it to a connected account via update_post(account_id=…) before publishing."
+          }
+        ]
+      }
+    }
+  ]
+}

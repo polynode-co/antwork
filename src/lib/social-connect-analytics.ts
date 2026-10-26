@@ -147,6 +147,8 @@ export async function captureSocialConnectStarted(args: {
    * no Pages. Lets the funnel tell a recovered retry from a fresh attempt.
    */
   recovery?: string
+  /** Facebook only: the attempt asked Meta for `business_management`. */
+  businessAccess?: boolean
 }): Promise<void> {
   // The server-side half of abandonment: the sweep in /api/cron/connect-sweep
   // reads this document. Fail-soft on its own, so it never costs the event.
@@ -165,6 +167,7 @@ export async function captureSocialConnectStarted(args: {
       connect_surface: args.surface,
       ...(args.switchAccount ? { switch_account: true } : {}),
       ...(args.recovery ? { from_recovery: args.recovery } : {}),
+      ...(args.businessAccess ? { business_access: true } : {}),
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;

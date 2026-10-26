@@ -1,6 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { log } from '@/lib/log';
+import { isInstagramCheckpoint } from '@/lib/platforms/common/error-parser';
 import type { SocialAccount } from '@/types/database';
 import { refreshLinkedInToken } from '@/lib/platforms/linkedin/token';
 import { refreshXToken } from '@/lib/platforms/x/token';
@@ -9,6 +10,7 @@ import { refreshInstagramToken } from '@/lib/platforms/instagram/token';
 import { refreshTikTokToken } from '@/lib/platforms/tiktok/token';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { refreshThreadsToken } from '@/lib/platforms/threads/token';
+import { refreshBlueskyToken } from '@/lib/platforms/bluesky/token';
 import { isTokenExpired } from '@/lib/platforms/common/token-utils';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { isYouTubeTokenExpired } from '@/lib/platforms/youtube/token';
@@ -28,6 +30,7 @@ const REFRESH_FUNCTIONS: Record<string, (account: SocialAccount) => Promise<stri
   tiktok: refreshTikTokToken,
   pinterest: refreshPinterestToken,
   threads: refreshThreadsToken,
+  bluesky: refreshBlueskyToken,
   // Note: Facebook uses long-lived tokens that are refreshed automatically by Meta
 };
 
@@ -39,7 +42,7 @@ const REFRESH_FUNCTIONS: Record<string, (account: SocialAccount) => Promise<stri
  * requiring a `refreshToken` on them is requiring a field the platform never
  * issues.
  */
-export const PLATFORMS_NEEDING_REFRESH_TOKEN = new Set(['linkedin', 'x', 'youtube', 'tiktok', 'pinterest']);
+export const PLATFORMS_NEEDING_REFRESH_TOKEN = new Set(['linkedin', 'x', 'youtube', 'tiktok', 'pinterest', 'bluesky']);
 
 /**
  * Platform-specific expiration check functions
@@ -52,6 +55,10 @@ const EXPIRATION_CHECK_FUNCTIONS: Record<string, (account: SocialAccount) => boo
   threads: isThreadsTokenExpired,
   tiktok: (account) => isTokenExpired(account, 30 * 24 * 60), // 30 days buffer (refresh token expires in 1 year)
   pinterest: (account) => isTokenExpired(account, 7 * 24 * 60),
+  // `expiresAt` is the REFRESH JWT's expiry (see bluesky/token.ts). Rotating
+  // it a week out keeps an account nobody publishes from alive; the access
+  // JWT is refreshed on demand wherever it is used.
+  bluesky: (account) => isTokenExpired(account, 7 * 24 * 60),
   // Facebook: long-lived tokens, no expiration check needed
 };
 
@@ -110,6 +117,9 @@ export async function refreshTokenWithRetry(
         lastError.message.includes('invalid_grant') ||
         lastError.message.includes('unauthorized_client') ||
         lastError.message.includes('invalid_client') ||
+        // Instagram's checkpoint lasts until the owner acts; retrying in a
+        // second only asks again.
+        isInstagramCheckpoint(lastError.message) ||
         // YouTube-specific: check for OAuth error codes in the message
         (account.platform === 'youtube' && (
           lastError.message.includes('unauthorized_client') ||
@@ -330,7 +340,15 @@ async function attemptRefresh(
         errorMessage.includes('Please reconnect') ||
         errorMessage.includes('invalid_grant');
     
-    if (needsReconnection) {
+    if (isInstagramCheckpoint(errorMessage)) {
+      // Instagram holding the account until its owner clears a notice on
+      // instagram.com. The token is not dead: once they do, it validates and
+      // publishes again, even after nights marked `expired`. So it stays publishable, and the
+      // publish itself says what to do (`isInstagramCheckpoint` advice), rather
+      // than every post being refused and the owner told to reconnect.
+      updateData.tokenHealthStatus = 'healthy';
+      updateData.instagramCheckpointAt = Timestamp.now();
+    } else if (needsReconnection) {
       // Deliberately does NOT set isActive = false. Deactivating hides the account
       // from the Socials page (which filters on isActive), and that page holds the
       // only Reconnect button — so the user could never recover it. tokenHealthStatus

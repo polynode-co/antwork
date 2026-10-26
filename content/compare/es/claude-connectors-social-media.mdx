@@ -76,7 +76,7 @@ Una fuente por dato: **la ficha del conector en el directorio de Claude o la doc
 | [Metricool](https://claude.com/connectors/metricool-social-media-management) | Publicar y medir | Directorio de Claude, verificado por Anthropic | Instagram, Facebook, X, LinkedIn, TikTok, YouTube, Pinterest, Bluesky, Threads, Twitch, Google Business Profile | Sí, programa y edita posts | Inicio de sesión | Funciona en Free ([Metricool](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) |
 | [Taplio](https://claude.com/connectors/taplio) | Publicar en LinkedIn | Directorio de Claude, verificado por Anthropic | LinkedIn | Sí, programa y publica borradores | Cuenta de Taplio conectada a LinkedIn | Un plan de Taplio con acceso a la API; prueba de 7 días ([precios](https://taplio.com/pricing)) |
 | [Typefully](https://claude.com/connectors/typefully) | Escribir y programar | Directorio de Claude, verificado por Anthropic | X, LinkedIn, Threads, Bluesky, Mastodon, Substack | Borradores y cola de publicación | Inicio de sesión | No indicado |
-| [Antwork](/es/docs/mcp) | Borradores desde tus propios posts | Conector personalizado: `https://api.antwork.io/mcp` | LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest | Sí, cuando lo pides | OAuth, sin API key | Gratis: 2 cuentas, 10 publicaciones al mes; Pro 19 $/mes, Business 29 $/mes ([precios](/es/pricing)) |
+| [Antwork](/es/docs/mcp) | Borradores desde tus propios posts | Conector personalizado: `https://api.antwork.io/mcp` | LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest, Bluesky | Sí, cuando lo pides | OAuth, sin API key | Gratis: 2 cuentas, 10 publicaciones al mes; Pro 19 $/mes, Business 29 $/mes ([precios](/es/pricing)) |
 | [Buffer](https://developers.buffer.com/guides/integrations/claude.html) | Tu cola de Buffer | Buscar "Buffer" en Connectors, según la guía de Buffer | Todos los canales que admite Buffer ([blog](https://buffer.com/resources/how-to-post-on-social-media-from-claude/)) | Sí | OAuth, sin API key | Incluido en todos los planes, también el gratuito ([página MCP](https://buffer.com/mcp)) |
 | [Postiz](https://claude.com/plugins/postiz) | Programador open source | Plugin de Claude Code, no un conector | Más de 28 plataformas, incluida Reddit | Sí | API key (`POSTIZ_API_KEY`) | Alojado desde 29 $ al mes, o autoalojado (AGPL-3.0) ([precios](https://postiz.com/pricing)) |
 | [Canva](https://claude.com/connectors/canva) | Diseños | Directorio de Claude, verificado por Anthropic | Diseños, no posts | No | Inicio de sesión | No indicado |
@@ -122,7 +122,7 @@ La hace Typefully, está verificada por Anthropic desde septiembre de 2026 y se 
 
 Un servidor MCP alojado en `https://api.antwork.io/mcp` que se añade como conector personalizado, con OAuth y sin API key. Publica en LinkedIn (perfiles y páginas de empresa), X, Instagram, páginas de Facebook, Threads, TikTok, YouTube y Pinterest. Cada post llega primero como borrador; programar y publicar son pasos aparte que tú pides. Antes de redactar, tu IA lee los posts recientes de esa cuenta y su engagement, así que los borradores parten de cómo ya escribes. La misma URL funciona en ChatGPT, Claude Code, Cursor y VS Code.
 
-<Limits>Todavía no está en el directorio de Claude, así que en el plan gratuito ocupa tu único conector personalizado. Ocho redes, así que no hay Bluesky, Reddit ni Mastodon, ni bandeja de entrada, mensajes directos o anuncios.</Limits>
+<Limits>Todavía no está en el directorio de Claude, así que en el plan gratuito ocupa tu único conector personalizado. {{platformCount}} redes, pero no Reddit, ni bandeja de entrada, mensajes directos o anuncios.</Limits>
 
 </Vendor>
 
@@ -202,7 +202,7 @@ Lo hace Klaviyo, está verificado por Anthropic y se añadió en enero de 2026. 
 - **Por URL (conector personalizado):** Customize, luego Connectors, pulsa + Add, después Add custom connector, y pega la URL del servidor. Para Antwork es `https://api.antwork.io/mcp`. Anthropic limita a un conector personalizado a los usuarios de Free.
 - **En Claude Code:** `claude mcp add antwork --transport http https://api.antwork.io/mcp`, y luego `/mcp` para iniciar sesión.
 
-Guías paso a paso: [Claude con LinkedIn](/es/automate/claude/linkedin), [Claude con Instagram](/es/automate/claude/instagram), [Claude con X](/es/automate/claude/x).
+Guías paso a paso: [Claude con LinkedIn](/es/automate/claude/linkedin), [Claude con Instagram](/es/automate/claude/instagram), [Claude con X](/es/automate/claude/x), [Claude con YouTube](/es/automate/claude/youtube).
 
 <TryPrompt prompt="Lee mis últimos 10 posts de LinkedIn y redacta los 3 siguientes con el mismo estilo. Enséñame los borradores primero." />
 

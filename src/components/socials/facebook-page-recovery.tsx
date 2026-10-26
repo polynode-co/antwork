@@ -120,30 +120,23 @@ export function FacebookPageRecovery({
       </ol>
 
       <div className="flex flex-wrap items-center gap-2.5 pl-[29px]">
-        {/* Business access is the primary retry whenever it is on offer. A plain
-            retry re-sends the grant Meta already holds, so it comes straight
-            back with the same zero Pages unless the user finds "Edit access"
-            on Meta's screen. That is what happened in prd: a
-            user who reached this panel clicked the plain retry, got zero Pages
-            again five seconds later, and never tried business access. Business
-            Login always shows Meta's asset picker, so it also covers the user
-            who simply did not tick their Page the first time. */}
+        {/* Business access is the only retry. A plain retry re-sends the
+            grant Meta already holds, so it comes straight back with the same
+            zero Pages unless the user finds "Edit access" on Meta's screen,
+            so a plain retry from this panel loops back to the same code and
+            never reaches the business-access outcome. Business Login
+            In prd it was a loop: people hit
+            this panel again and again, every retry launched from it came back with
+            outcome (`no_facebook_pages`) never fired once. Business Login
+            always shows Meta's asset picker, so it also covers the user who
+            simply did not tick their Page the first time. */}
         <button
           type="button"
           className={raisedButtonClass('primary', 'sm')}
           onClick={() => onRetry({ businessAccess: true })}
         >
-          {offerBusiness ? t('business.action') : t('retry')}
+          {t('retry')}
         </button>
-        {offerBusiness && (
-          <button
-            type="button"
-            className={raisedButtonClass('neutral', 'sm')}
-            onClick={() => onRetry({ businessAccess: false })}
-          >
-            {t('retry')}
-          </button>
-        )}
       </div>
     </div>
   );

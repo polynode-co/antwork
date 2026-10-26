@@ -1,9 +1,9 @@
 ---
 title: "Publica en redes sociales desde tu código o tu agente, sin crear las apps de cada plataforma"
-seoTitle: "API para publicar en redes sociales: sin revisiones de apps | Antwork"
-description: "La API REST publica hoy en LinkedIn y X, con una clave y un mismo formato de petición. El servidor MCP y las skills de Antwork llegan a ocho redes, incluidas Instagram, Threads y Pinterest, cuyas revisiones de publicación Antwork ya pasó. Sin app de plataforma ni cuenta de desarrollador tuya."
+seoTitle: "Antwork para desarrolladores: API REST y MCP sin revisiones de apps | Antwork"
+description: "La API REST publica en las doce redes que admite Antwork, con una clave y un mismo formato de petición, igual que el servidor MCP y las skills de Antwork, incluidas Instagram, Threads y Pinterest, cuyas revisiones de publicación Antwork ya pasó. Sin app de plataforma ni cuenta de desarrollador tuya."
 date: "2026-10-13"
-updated: "2026-10-13"
+updated: "2026-10-23"
 author: "Iker G."
 tags: ["API de redes sociales", "API de LinkedIn", "API de Instagram", "API de X", "MCP", "Claude Code", "Codex"]
 shortTitle: "API REST"
@@ -27,21 +27,23 @@ shortAnswer:
 disclosure: "Las claves son tokens Bearer (ak_…), se muestran una sola vez y cada una tiene sus permisos. La referencia completa está en la documentación de la API."
 methodology:
   - "La documentación oficial para desarrolladores de cada plataforma, enlazada en cada fila"
-  - "Revisado el 13 de octubre de 2026"
+  - "Revisado el 13 de octubre de 2026; la fila de Bluesky, el 22 de octubre de 2026"
   - "En uso por clientes = clientes de Antwork ya han publicado ahí"
 tldr:
   - "Las revisiones de Meta y Pinterest: hechas. Los clientes de Antwork publican hoy en Instagram, Threads y Pinterest. Meta solo deja que personas sin rol en una app concedan la publicación en Threads después de la revisión de la app, y Pinterest muestra los Pines de las apps en Trial solo a quien los crea."
-  - "LinkedIn y X: sin app tuya, y las dos están en la API REST. Ni app de LinkedIn, ni cuenta de desarrollador de X, ni créditos, ni renovar tokens. Inicias sesión una vez por cuenta. Las otras seis redes van, por ahora, por el servidor MCP y las skills."
+  - "LinkedIn y X: sin app tuya. Ni app de LinkedIn, ni cuenta de desarrollador de X, ni créditos, ni renovar tokens. Inicias sesión una vez por cuenta. Las doce redes están en la API REST. En TikTok el usuario elige la audiencia y los ajustes de cada publicación: la API te da las opciones actuales de TikTok para preguntarle, y envía sus respuestas."
   - "TikTok: auditoría hecha. TikTok aprobó a Antwork para Direct Post el 19 de octubre de 2026, así que las publicaciones pueden salir en público; todavía no hay publicaciones de clientes. YouTube no necesita proyecto de Google Cloud, y Páginas de Facebook todavía no tiene publicaciones de clientes."
 faqs:
   - question: "¿Necesito mi propia app de desarrollador de Meta, LinkedIn o X?"
     answer: "No. Antwork gestiona las apps de cada plataforma y el OAuth. Creas una clave de API de Antwork e inicias sesión una vez en cada cuenta social, desde la app de Antwork."
   - question: "¿En qué plataformas puedo publicar con la API?"
-    answer: "En LinkedIn y X por ahora. Instagram, Threads, Pinterest, Páginas de Facebook, TikTok y YouTube se alcanzan con el servidor MCP y las skills de Antwork, con las mismas cuentas conectadas. Los clientes de Antwork publican hoy en Instagram, Threads, perfiles de LinkedIn, X y Pinterest; Páginas de Facebook, TikTok y YouTube aún no tienen publicaciones de clientes."
+    answer: "En las nueve: Instagram, Threads, Pinterest, Páginas de Facebook, TikTok, YouTube, Bluesky, LinkedIn y X, con la API REST o con el servidor MCP y las skills de Antwork, con las mismas cuentas conectadas. Una publicación de TikTok sale con las elecciones del propio usuario, como exige TikTok: la API devuelve las opciones actuales del creador (`tiktok_choices_needed`) para que tu interfaz pregunte, y recibe las respuestas como `tiktokSettings`. Los clientes de Antwork publican hoy en Instagram, Threads, perfiles de LinkedIn, X y Pinterest; Páginas de Facebook, TikTok, YouTube y Bluesky aún no tienen publicaciones de clientes."
   - question: "¿Pueden ser públicas las publicaciones de TikTok?"
     answer: "Sí. La documentación de TikTok dice que el contenido que publican los clientes sin auditar queda restringido a visualización privada, y TikTok aprobó la auditoría de Direct Post de Antwork el 19 de octubre de 2026. Sigues eligiendo la audiencia de cada publicación entre las opciones que TikTok ofrece a tu cuenta."
   - question: "¿Cómo funciona la autenticación?"
-    answer: "Crea una clave en Ajustes → Desarrollador y envíala como Authorization: Bearer ak_…. Cada clave se muestra una sola vez y tiene sus propios permisos: write basta para borradores y publish hace falta para lo que se publica. Las cuentas sociales en las que puede publicar son las que conectaste en Antwork."
+    answer: "Crea una clave en Ajustes → Desarrollador y envíala como Authorization: Bearer ak_…. Cada clave se muestra una sola vez y tiene sus propios permisos: read lista y lee, write basta para borradores y ediciones, publish hace falta para lo que se publica, y media para subir archivos. Las cuentas sociales en las que puede publicar son las que conectaste en Antwork."
+  - question: "¿Qué más puede hacer la API además de crear publicaciones?"
+    answer: "Editar una publicación, fijar sus medios, publicarla, programarla o desprogramarla, enviar una campaña entera, subir imágenes y vídeos a tu biblioteca de medios, listar y actualizar espacios de trabajo, obtener enlaces para conectar una cuenta nueva, leer el límite diario y las publicaciones recientes de cada cuenta, leer las reglas de una plataforma, y leer el rendimiento por publicación y la interacción por día. La lista completa está en la página de la API de redes sociales, y la API entera está descrita en OpenAPI 3.1 en https://antwork.io/openapi.json."
   - question: "¿Cuánto cuesta?"
     answer: "Lo mismo que la app. El plan Gratis cubre 2 cuentas sociales y 10 publicaciones al mes. Pro cuesta 19 $ al mes o 180 $ al año por 5 cuentas, publicaciones ilimitadas y analíticas. Business cuesta 29 $ al mes o 276 $ al año por 10 cuentas, y cada cuenta por encima de 10 cuesta 3 $ al mes. Las cuentas nuevas empiezan con 14 días de Pro gratis, sin tarjeta. La API no tiene un coste aparte."
   - question: "¿Puede usar esto mi agente de IA en lugar de la API?"
@@ -49,26 +51,27 @@ faqs:
 published: true
 ---
 
-**Cada red tiene su propia puerta.** Meta pide una app y una revisión, LinkedIn separa los perfiles de las páginas de empresa, X vende créditos de API, Pinterest te empieza en el nivel Trial y TikTok deja en privado lo que no está auditado. Antwork ya ha pasado por esas puertas, así que la publicación sale desde la cuenta que conectaste, tanto si tu código llama a la API REST (LinkedIn y X por ahora) como si tu agente llama al servidor MCP (las ocho).
+**Cada red tiene su propia puerta.** Meta pide una app y una revisión, LinkedIn separa los perfiles de las páginas de empresa, X vende créditos de API, Pinterest te empieza en el nivel Trial y TikTok deja en privado lo que no está auditado. Antwork ya ha pasado por esas puertas, así que la publicación sale desde la cuenta que conectaste, tanto si tu código llama a la API REST como si tu agente llama al servidor MCP (las nueve en los dos).
 
 ## Lo que necesitas por tu cuenta, y lo que te quita Antwork
 
 | Plataforma | Por tu cuenta | Requisito oficial | Su límite | Con Antwork | En uso por clientes | API REST |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Instagram](https://developers.facebook.com/docs/instagram-platform/content-publishing) | App de Meta, cuenta profesional de Instagram | Acceso avanzado para publicar | 100 publicaciones por API cada 24 horas | Sin app de Meta que crear | Sí | Aún no, MCP y skills |
-| [Threads](https://developers.facebook.com/docs/threads/get-started) | App de Meta con el caso de uso de Threads | Revisión de la app antes de que la concedan usuarios sin rol | No consta | Sin app de Meta que crear | Sí | Aún no, MCP y skills |
+| [Instagram](https://developers.facebook.com/docs/instagram-platform/content-publishing) | App de Meta, cuenta profesional de Instagram | Acceso avanzado para publicar | 100 publicaciones por API cada 24 horas | Sin app de Meta que crear | Sí | Sí |
+| [Threads](https://developers.facebook.com/docs/threads/get-started) | App de Meta con el caso de uso de Threads | Revisión de la app antes de que la concedan usuarios sin rol | No consta | Sin app de Meta que crear | Sí | Sí |
 | [LinkedIn](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin) | App de LinkedIn con Share on LinkedIn | Autoservicio para perfiles; las páginas de empresa necesitan la [Community Management API](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview), que se revisa | 150 peticiones por miembro al día | Sin app ni renovación de tokens | Sí, perfiles | Sí |
 | [X](https://docs.x.com/x-api/getting-started/about-x-api) | Cuenta de desarrollador y app | Créditos de pago por uso | No consta | Sin cuenta de desarrollador ni créditos | Sí | Sí |
-| [Pinterest](https://developers.pinterest.com/docs/key-concepts/access-tiers/) | App de Pinterest | Revisión del acceso Standard; los Pines en Trial solo los ves tú | Por minuto, por usuario y por app | Acceso Standard | Sí | Aún no, MCP y skills |
-| [Páginas de Facebook](https://developers.facebook.com/docs/pages-api/posts) | App de Meta con Facebook Login | pages_manage_posts y la tarea CREATE_CONTENT de la página | No consta | Sin app de Meta que crear | Disponible, sin publicaciones de clientes todavía | Aún no, MCP y skills |
-| [TikTok](https://developers.tiktok.com/doc/content-posting-api-get-started) | App de TikTok con la Content Posting API | Auditoría; sin ella solo se publica en privado | No consta | Auditoría de Direct Post | Disponible, sin publicaciones de clientes todavía | Aún no, MCP y skills |
-| [YouTube](https://developers.google.com/youtube/v3/getting-started) | Proyecto de Google Cloud y cliente OAuth | Cuota por defecto: 10.000 unidades al día | 100 subidas al día por defecto | Sin proyecto ni cuota que gestionar | Disponible, sin subidas de clientes todavía | Aún no, MCP y skills |
+| [Pinterest](https://developers.pinterest.com/docs/key-concepts/access-tiers/) | App de Pinterest | Revisión del acceso Standard; los Pines en Trial solo los ves tú | Por minuto, por usuario y por app | Acceso Standard | Sí | Sí |
+| [Páginas de Facebook](https://developers.facebook.com/docs/pages-api/posts) | App de Meta con Facebook Login | pages_manage_posts y la tarea CREATE_CONTENT de la página | No consta | Sin app de Meta que crear | Disponible, sin publicaciones de clientes todavía | Sí |
+| [TikTok](https://developers.tiktok.com/doc/content-posting-api-get-started) | App de TikTok con la Content Posting API | Auditoría; sin ella solo se publica en privado | No consta | Auditoría de Direct Post | Disponible, sin publicaciones de clientes todavía | Sale con las elecciones del usuario, preguntadas a partir de las opciones actuales de TikTok |
+| [YouTube](https://developers.google.com/youtube/v3/getting-started) | Proyecto de Google Cloud y cliente OAuth | Cuota por defecto: 10.000 unidades al día | 100 subidas al día por defecto | Sin proyecto ni cuota que gestionar | Disponible, sin subidas de clientes todavía | Sí |
+| [Bluesky](https://docs.bsky.app/docs/get-started) | Una contraseña de aplicación y un cliente de AT Protocol que mantenga viva la sesión | Ninguno: cualquier cuenta puede crear una contraseña de aplicación | [Límites de uso por cuenta](https://docs.bsky.app/docs/advanced-guides/rate-limits) | Sin sesión que renovar; la contraseña de aplicación nunca se guarda | Disponible, sin publicaciones de clientes todavía | Sí |
 
-Cada fila enlaza con la documentación oficial para desarrolladores de la plataforma, revisada el 13 de octubre de 2026. "En uso por clientes" significa que clientes de Antwork ya han publicado ahí. "API REST" es lo que acepta hoy la API pública; todas las plataformas están disponibles con el servidor MCP y las skills.
+Cada fila enlaza con la documentación oficial para desarrolladores de la plataforma, revisada el 13 de octubre de 2026 (Bluesky, el 22 de octubre de 2026). "En uso por clientes" significa que clientes de Antwork ya han publicado ahí. "API REST" es lo que acepta la API pública; todas las plataformas están disponibles también con el servidor MCP y las skills.
 
 ## Tu primera publicación en dos peticiones
 
-Crea una clave en **Ajustes → Desarrollador**, lista las cuentas que conectaste y publica en una cuenta de LinkedIn o X:
+Crea una clave en **Ajustes → Desarrollador**, lista las cuentas que conectaste y publica en cualquiera de ellas:
 
 ```bash
 # 1 · lista las cuentas que conectaste
@@ -82,7 +85,13 @@ curl https://antwork.io/api/v1/posts \
   -d '{"accounts":["<accountId>"],"text":"Hoy hemos lanzado la v2.","scheduledFor":"2026-10-20T09:00:00Z"}'
 ```
 
-Quita `scheduledFor` para publicar al momento, o envía `"draft": true` para guardarla como borrador. Los campos, errores e idempotencia están en la [referencia de la API](/es/docs/api).
+Quita `scheduledFor` para publicar al momento, o envía `"draft": true` para guardarla como borrador. Los campos, errores e idempotencia están en la [referencia de la API](/es/docs/api), y la API entera está descrita en OpenAPI 3.1 en [`/openapi.json`](/openapi.json).
+
+## Más allá de la primera publicación
+
+La misma clave edita y envía lo que creó, así que puede haber un paso de revisión en medio: crea borradores, cámbialos con `PATCH /api/v1/posts/{id}` y envíalos con `/publish` o `/schedule`, una publicación o una campaña entera. Los medios se suben antes con `POST /api/v1/media`, desde un enlace público o con una subida de un solo uso de un archivo que tengas, y la publicación recibe su id de medio. En TikTok, el usuario responde los ajustes de la publicación, entre las opciones que TikTok ofrece a su cuenta, antes de que se pueda enviar: el único paso que TikTok deja en manos de una persona. Cuentas, espacios de trabajo, enlaces de conexión, límites diarios, rendimiento e interacción diaria son lecturas con la misma clave. Todos los endpoints están en la [página de la API de redes sociales](/es/developers/social-media-api#endpoints).
+
+¿Comparas APIs de redes sociales? Mira [Antwork, Ayrshare, Blotato y la API de Buffer lado a lado](/es/developers/social-media-api), con Instagram por la misma clave.
 
 ## ¿Prefieres tu agente?
 

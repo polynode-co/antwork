@@ -83,12 +83,6 @@ export const LISTINGS: readonly Listing[] = [
     status: 'live',
   },
   {
-    id: 'clawhub',
-    name: 'ClawHub',
-    profileUrl: null,
-    status: 'live',
-  },
-  {
     id: 'uneed',
     name: 'Uneed',
     landingPath: '/',
@@ -105,8 +99,15 @@ export const LISTINGS: readonly Listing[] = [
   {
     id: 'tensorblock-awesome',
     name: 'TensorBlock/awesome-mcp-servers',
-    landingPath: '/docs/mcp',
+    landingPath: '/',
     profileUrl: 'https://github.com/TensorBlock/awesome-mcp-servers/blob/main/docs/social-media--content-platforms.md',
+    status: 'live',
+  },
+  {
+    id: 'chatgpt-apps',
+    name: 'ChatGPT apps directory',
+    landingPath: '/',
+    profileUrl: 'https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80',
     status: 'live',
   },
 ]

@@ -21,6 +21,9 @@ const adminDb = getAdminDb();
 interface FacebookSessionData {
   platform: string;
   userId: string;
+  // The member who started the connect; `userId` is the workspace owner, who
+  // pays. Absent on a session minted before teams, where they are the same.
+  actorId?: string;
   workspaceId: string;
   accessToken: string;
   expiresAt?: Timestamp;
@@ -86,7 +89,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Verify the authenticated user owns this session
-    if (sessionData.userId !== authenticatedUserId) {
+    if ((sessionData.actorId ?? sessionData.userId) !== authenticatedUserId) {
       return NextResponse.json(
         { error: 'Unauthorized - session does not belong to authenticated user', code: 'session_owner_mismatch' },
         { status: 403 }
@@ -168,7 +171,7 @@ export async function POST(request: NextRequest) {
       // Check limit for each new account (the function checks total count)
       // We need to verify we have enough slots for all new accounts
       if (newAccounts.length > 0) {
-        await checkSocialAccountLimit(userId, newAccounts.length, 'facebook');
+        await checkSocialAccountLimit(userId, newAccounts.length, 'facebook', authenticatedUserId);
       }
     } catch (error) {
       // Per-account billing: the selection is a purchase. The URL goes back as
@@ -270,6 +273,7 @@ export async function POST(request: NextRequest) {
         const newAccountRef = await adminDb.collection('social_accounts').add({
           workspaceId,
           ownerId: userId,
+          connectedBy: authenticatedUserId,
           platform: 'facebook',
           accountId,
           ...accountData,

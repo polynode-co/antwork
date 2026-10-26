@@ -23,6 +23,16 @@ const NEXT_BAD_REQUESTS = [
     match: 'The router state header was sent but could not be parsed.',
     reason: 'router_state_header_unparseable',
   },
+  {
+    // An RSC request — in practice a `POST /?_rsc=…` carrying a Server Action
+    // id the page does not have — against an ISR page. Next renders its own
+    // plain-text refusal, then finds that is not an RSC payload it can serve and
+    // throws from `app-page-runtime`. It comes from a stale or scripted client,
+    // not a browser.
+    // Only the `text/plain` form: any other content type here would be ours.
+    match: 'Expected RSC response, got text/plain',
+    reason: 'rsc_request_got_plain_text',
+  },
 ] as const
 
 /**

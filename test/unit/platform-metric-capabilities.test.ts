@@ -52,10 +52,18 @@ describe('platform metric capabilities', () => {
   )
 
   it('gives every platform that reports a reach-family number a basis', () => {
+    // Bluesky and Mastodon have no views, impressions or reach at all, for
+    // anyone: nothing in the reach family, and they say so.
+    const noReachFamily = ['bluesky', 'mastodon']
     for (const platform of METRICS_SUPPORTED_PLATFORMS) {
       const basis = reachBasisFor(platform)
-      // Every platform we support reports *something* in the reach family.
-      expect(basis).toBeDefined()
+      if (noReachFamily.includes(platform)) {
+        expect(basis).toBeUndefined()
+        expect(capabilityFor(platform, 'impressions')).toEqual({ supported: false, reason: 'not_exposed_by_api' })
+      } else {
+        // Every other platform reports *something* in the reach family.
+        expect(basis).toBeDefined()
+      }
     }
   })
 

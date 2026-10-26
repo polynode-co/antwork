@@ -3,7 +3,7 @@ title: "Best Pinterest MCP Servers in 2026: 12 Compared for Creating and Schedul
 seoTitle: "Best Pinterest MCP Servers in 2026 (12 Compared)"
 description: "Pinterest's own MCP server is announced but not launched. We checked 12 Pinterest MCP servers against their own docs and Pinterest's API rules: which create Pins, which do carousels and boards, which only scrape, and what they cost."
 date: "2026-10-15"
-updated: "2026-10-15"
+updated: "2026-10-21"
 author: "Iker G."
 tags: ["Pinterest MCP", "MCP", "Pinterest", "Pins", "Claude", "ChatGPT"]
 shortTitle: "Pinterest MCP servers"
@@ -170,7 +170,7 @@ Pinterest's developer page describes an official server at `https://api.pinteres
 The steps are the same for any hosted server. Here they are with Antwork's URL; swap in your vendor's.
 
 - **Claude (claude.ai and Claude Desktop):** Settings → Connectors → Add custom connector, paste `https://api.antwork.io/mcp`, sign in, then ask Claude to connect Pinterest and approve it on Pinterest's own screen. Full steps in [the Claude setup guide](/automate/claude).
-- **ChatGPT:** turn on Developer mode in Settings → Security and login, open Plugins in the sidebar, click +, and paste the URL. ChatGPT only accepts remote servers, so local GitHub servers will not work here. Walkthrough: [the ChatGPT setup guide](/automate/chatgpt).
+- **ChatGPT:** Antwork is an official app in ChatGPT's directory: open [its listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), click Connect, sign in and approve. For a server that is not listed, turn on Developer mode in Settings → Security and login, open Plugins in the sidebar, click +, and paste the URL. ChatGPT only accepts remote servers, so local GitHub servers will not work here. Walkthrough: [the ChatGPT setup guide](/automate/chatgpt).
 - **Claude Code:** run `claude mcp add antwork --transport http https://api.antwork.io/mcp`, then `/mcp` to sign in.
 - **Cursor:** add the URL as a remote MCP server in Cursor's MCP settings.
 

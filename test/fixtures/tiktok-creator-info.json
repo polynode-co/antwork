@@ -1,0 +1,46 @@
+{
+  "_comment": "TikTok creator_info/query responses, in the shape TikTok documents (https://developers.tiktok.com/doc/content-posting-api-reference-query-creator-info). Values are invented.",
+  "publicCreator": {
+    "data": {
+      "creator_avatar_url": "https://p16-sign-va.tiktokcdn.com/avatar.jpeg",
+      "creator_username": "antwork.io",
+      "creator_nickname": "Antwork",
+      "privacy_level_options": ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"],
+      "comment_disabled": false,
+      "duet_disabled": false,
+      "stitch_disabled": false,
+      "max_video_post_duration_sec": 600
+    },
+    "error": { "code": "ok", "message": "", "log_id": "202610230000000000000000000000001" }
+  },
+  "privateCreator": {
+    "data": {
+      "creator_avatar_url": "https://p16-sign-va.tiktokcdn.com/avatar2.jpeg",
+      "creator_username": "private.one",
+      "creator_nickname": "Private One",
+      "privacy_level_options": ["FOLLOWER_OF_CREATOR", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"],
+      "comment_disabled": true,
+      "duet_disabled": true,
+      "stitch_disabled": false,
+      "max_video_post_duration_sec": 60
+    },
+    "error": { "code": "ok", "message": "", "log_id": "202610230000000000000000000000002" }
+  },
+  "unauditedClient": {
+    "data": {
+      "creator_avatar_url": "https://p16-sign-va.tiktokcdn.com/avatar3.jpeg",
+      "creator_username": "tester",
+      "creator_nickname": "Tester",
+      "privacy_level_options": ["SELF_ONLY"],
+      "comment_disabled": false,
+      "duet_disabled": false,
+      "stitch_disabled": false,
+      "max_video_post_duration_sec": 300
+    },
+    "error": { "code": "ok", "message": "", "log_id": "202610230000000000000000000000003" }
+  },
+  "cannotPostNow": {
+    "data": {},
+    "error": { "code": "spam_risk_too_many_posts", "message": "The user has reached the daily post cap.", "log_id": "202610230000000000000000000000004" }
+  }
+}

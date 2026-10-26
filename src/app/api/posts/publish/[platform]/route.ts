@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { capTierFromUser, countRecentPublishes, dailyCapFor } from '@/lib/posts/daily-cap';
 import { tagPostText } from '@/lib/social-utm';
 import { foldHashtags, HASHTAG_FIELD_PLATFORMS } from '@/lib/posts/fold-hashtags';
@@ -17,15 +17,23 @@ import {
   publishToInstagram,
   publishToTikTok,
   publishToPinterest,
+  publishToBluesky,
+  publishToDiscord,
+  publishToMastodon,
+  publishToTelegram,
   parsePlatformError,
   wasRecognised,
   isPreflightRejection,
   isThreadsContainerNotReady,
   googleQuotaKind,
   isTikTokUnauditedClient,
+  isInstagramActionBlocked,
+  isXSpendCap,
 } from '@/lib/platforms';
 import { isTextRequired } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
+import { failureKind } from '@/lib/posts/failure-kind';
+import { isRecoverableOnOurSide } from '@/lib/posts/our-side-failure';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
@@ -227,7 +235,7 @@ async function capturePublishFailure(
 function captureUnattributableFailure(
   platform: string,
   postId: string | undefined,
-  reason: Extract<PublishFailureReason, 'post_not_found' | 'unauthorized' | 'unexpected'>,
+  reason: Extract<PublishFailureReason, 'unauthorized' | 'unexpected'>,
   extra?: Record<string, unknown>,
 ): void {
   log.warn('publish completed', {
@@ -241,7 +249,7 @@ function captureUnattributableFailure(
 }
 
 const SUPPORTED_PLATFORMS = [
-  'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest',
+  'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram',
 ] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
 
@@ -283,6 +291,10 @@ async function publishWithPlatform(
     case 'instagram': return publishToInstagram(account, post);
     case 'tiktok':    return publishToTikTok(account, post);
     case 'pinterest': return publishToPinterest(account, post);
+    case 'bluesky':   return publishToBluesky(account, post);
+    case 'discord':   return publishToDiscord(account, post);
+    case 'mastodon':  return publishToMastodon(account, post);
+    case 'telegram':  return publishToTelegram(account, post);
   }
 }
 
@@ -335,18 +347,27 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     const postRef = adminDb.collection('posts').doc(postId);
     const postSnap = await postRef.get();
     if (!postSnap.exists) {
-      // Usually a deleted post whose task outlived `cancelScheduledPost`
-      // (src/lib/posts/delete-post.ts), which swallows NOT_FOUND. Benign, but
-      // it retries until the attempts run out and there is nothing left to write the failure
-      // on, so the log line is the only possible record.
-      captureUnattributableFailure(platform, postId, 'post_not_found', {
-        retryable: false,
+      // A deleted post whose task outlived it. Nothing failed: the user removed
+      // the post, or the composer replaced it with a fresh document, and the
+      // replacement carries its own task. Answered 200 so Cloud Tasks stops
+      // here; a 404 is retried, and each retry would count as a publish
+      // failure, enough for the publish-failure metric to alert on one deleted
+      // post. Logged as `skipped`, which that metric ignores,
+      // because this line is the only record there can be.
+      log.info('publish completed', {
+        event: 'publish_completed',
+        outcome: 'skipped',
+        platform,
+        reason: 'post_not_found',
+        postId,
         attempt: taskRetryCount(request) + 1,
-        max_attempts: MAX_TASK_ATTEMPTS,
       });
-      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+      return NextResponse.json({ skipped: true, reason: 'post_not_found' });
     }
-    const stored = postSnap.data() as ScheduledPost;
+    // `data()` carries no document id, and a publisher may key on it: Mastodon's
+    // Idempotency-Key was `antwork-undefined` for every post, so Mastodon
+    // answered posts 2-4 of a live test with post 1 (2026-10-24).
+    const stored = { ...(postSnap.data() as ScheduledPost), id: postSnap.id };
     // Hashtags a draft stored apart from its copy (`content.hashtags`, MCP
     // drafts written before the agent service folded them in) go into the text
     // here, since no text publisher reads the array. YouTube keeps them as
@@ -721,9 +742,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // A 403 TikTok gives an unaudited client, not about the user's token. Without the
       // exclusion it reads as `token_invalid` and tells them to reconnect.
       const isTikTokUnaudited = platform === 'tiktok' && isTikTokUnauditedClient(publishError.message);
+      // Instagram's block on the account (`isInstagramActionBlocked`): a 403
+      // that is not about the token. Permanent for this post (no retry, which
+      // would extend the block), never a reconnect.
+      const isInstagramBlocked = platform === 'instagram' && isInstagramActionBlocked(publishError.message);
+      // Our X app's monthly spend cap (`isXSpendCap`): a 403 about our
+      // billing, not the token. Permanent until the cap is raised.
+      const isXCapped = platform === 'x' && isXSpendCap(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
-        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && quotaKind === null;
+        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null;
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
       // Our own pre-flight refusal (e.g. video too long). Deterministic: it
@@ -742,6 +770,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const attempt = taskRetryCount(request);
       const outOfAttempts = attempt >= MAX_TASK_ATTEMPTS - 1;
       const giveUp = isPermanent || outOfAttempts;
+      // Ours and clears once we fix it (our X spend cap): the hourly cron
+      // retries it for the owner. Any other final failure drops the mark, so a
+      // post that later fails for its own reasons is never auto-retried.
+      const autoRetry = giveUp && isRecoverableOnOurSide(platform, parsed);
+      const firstOurSideAt = (post.ourSideFailure?.firstAt as unknown as Timestamp | undefined) ?? Timestamp.now();
 
       await postRef.update({
         [`platformStatus.${platform}`]: cleaned,
@@ -757,6 +790,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         // attempts are actually exhausted: a permanent error on attempt one is
         // a failure, not a dead letter, and conflating them would make every
         // rejected post look like a transport problem.
+        ...(autoRetry
+          ? { ourSideFailure: { firstAt: firstOurSideAt, attempts: post.ourSideFailure?.attempts ?? 0 } }
+          : giveUp && post.ourSideFailure
+            ? { ourSideFailure: FieldValue.delete() }
+            : {}),
         ...(outOfAttempts
           ? {
               deadLetteredAt: Timestamp.now(),
@@ -849,6 +887,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           max_attempts: MAX_TASK_ATTEMPTS,
           status_code: parsed.statusCode ?? null,
           response_status: statusCode,
+          // What the platform said, cleaned and clipped. Without it the
+          // dashboard could count Instagram rejections and name none of
+          // them; the post document is the
+          // only other place it lives. A product-event property, not an
+          // $exception fingerprint, so a message here costs nothing.
+          platform_error: parsed.errorMessage ? parsed.errorMessage.slice(0, 160) : null,
+          recognised: wasRecognised(parsed),
+          // What the owner has to do (`failureKind`), finer than `reason`:
+          // the failure email words an `ours` failure as ours, which
+          // `platform_rejected` cannot say. `auto_retry`: the cron will retry it.
+          failure_kind: failureKind(platform, parsed),
+          auto_retry: autoRetry,
         },
       );
 

@@ -10,4 +10,5 @@ export const homeCard =
 export const homeCardHead =
   'flex items-center justify-between gap-3 min-h-[42px] px-[18px] py-2 bg-band border-b-[1.5px] border-ink'
 
-export const homeCardTitle = 'font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink'
+// Bold sans, not 10px mono capitals: a card is named before it is read (2026-10-23).
+export const homeCardTitle = 'font-sans text-[15px] font-semibold leading-tight tracking-[-0.01em] text-ink'

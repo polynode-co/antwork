@@ -1,0 +1,53 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
+import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
+import { apiError, apiServerError } from '@/lib/api-v1/errors';
+import { resolveWorkspace } from '@/lib/api-v1/workspace';
+import { buildConnectLinks } from '@/lib/connections/connect-links';
+
+/**
+ * `GET /api/v1/workspaces/{id}/connect-urls` — a link per platform that
+ * connects (or reconnects) an account to this workspace.
+ *
+ * `buildConnectLinks` (`src/lib/connections/connect-links.ts`), the builder
+ * behind MCP `get_connection_urls` too, signed for the key's owner. OAuth
+ * itself happens in the browser of whoever opens the link, and the token works
+ * for 15 minutes, so mint links when a person is about to use them rather than
+ * storing them. Disconnecting stays in the web app: it can change what the
+ * account is billed.
+ */
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ workspaceId: string }> },
+) {
+  let ownerId: string | undefined;
+
+  try {
+    const auth = await authenticateApiV1(request, { scope: 'read' });
+    if (!auth.ok) return auth.response;
+    ownerId = auth.principal.ownerId;
+    const headers = rateLimitHeaders(auth.rateLimit);
+    const { workspaceId } = await params;
+
+    const workspace = await resolveWorkspace(ownerId, workspaceId);
+    if (!workspace.ok) {
+      return apiError(404, 'invalid_request_error', 'workspace_not_found', `No workspace \`${workspaceId}\` on this account.`, undefined, headers);
+    }
+
+    const links = await buildConnectLinks(ownerId, workspaceId);
+    return NextResponse.json(
+      {
+        object: 'connect_urls',
+        workspaceId,
+        urls: links.urls,
+        alreadyConnected: links.alreadyConnected,
+        notConnected: links.notConnected,
+        requirements: links.requirements,
+        expiresAt: links.expiresAt,
+      },
+      { headers },
+    );
+  } catch (error) {
+    return apiServerError(error, 'api.v1.workspaces.connect_urls', ownerId);
+  }
+}

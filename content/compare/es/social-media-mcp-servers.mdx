@@ -3,7 +3,7 @@ title: "Los mejores servidores MCP para redes sociales en 2026: 8 comparados par
 seoTitle: "Mejores servidores MCP para redes sociales en 2026 (8 comparados)"
 description: "Buffer, Metricool, Postiz, Ayrshare, Zernio, AdaptlyPost, Hootsuite y Antwork tienen servidor MCP para redes sociales. Revisamos cada uno con su propia documentación: cómo se conecta, dónde publica y cuánto cuesta."
 date: "2026-10-10"
-updated: "2026-10-10"
+updated: "2026-10-21"
 author: "Iker G."
 tags: ["MCP redes sociales", "MCP", "Claude", "ChatGPT", "Buffer MCP", "Metricool MCP"]
 shortTitle: "Servidores MCP para redes sociales"
@@ -46,7 +46,7 @@ faqs:
   - question: "¿Cuál es el mejor servidor MCP de redes sociales para Claude?"
     answer: "Depende de la tarea. Para publicar con OAuth y sin API key, Buffer, Metricool, Postiz, Zernio, AdaptlyPost, Hootsuite y Antwork funcionan como conectores personalizados de claude.ai. Para analítica e investigación de competidores, Metricool. Para una herramienta open source que alojas tú, Postiz. Evita en claude.ai los servidores que solo aceptan API key: la documentación de Ayrshare dice que los conectores personales no pueden enviar la cabecera que exige."
   - question: "¿Puedo usar un servidor MCP de redes sociales con ChatGPT?"
-    answer: "Sí, si es un servidor alojado con URL pública. Metricool dice que es una app verificada en la sección Apps de ChatGPT. Buffer, Postiz y Antwork dicen que funcionan con ChatGPT. En el resto, la página MCP del proveedor no menciona ChatGPT, así que compruébalo antes de contar con ello."
+    answer: "Sí, si es un servidor alojado con URL pública. Metricool dice que es una app verificada en la sección Apps de ChatGPT, y Antwork es una app oficial del directorio de ChatGPT. Buffer y Postiz dicen que funcionan con ChatGPT. En el resto, la página MCP del proveedor no menciona ChatGPT, así que compruébalo antes de contar con ello."
   - question: "¿Hay algún servidor MCP de redes sociales gratis?"
     answer: "Los MCP de Buffer y de Metricool funcionan en sus planes Free. Zernio da gratis las dos primeras cuentas conectadas, y el plan gratis de Antwork cubre 2 cuentas y 10 publicaciones al mes. Postiz es open source (AGPL-3.0), así que alojarlo tú no tiene coste de licencia, y sus planes alojados empiezan en 29 $ al mes."
   - question: "¿Qué servidores MCP de redes sociales puedo alojar yo mismo?"
@@ -56,7 +56,7 @@ published: true
 
 **Casi todas las herramientas de redes sociales tienen ya un servidor MCP.** Eso significa que puedes conectarlas a Claude o ChatGPT y pedir una publicación en lenguaje natural en lugar de abrir un panel. Pero no son intercambiables: inician sesión de forma distinta, publican en redes distintas y meten el MCP en planes muy diferentes.
 
-Esta página compara los ocho servidores alojados que aparecen cuando alguien pregunta a un asistente de IA cuál usar. Una sola fuente por dato: **la documentación o la página de precios del propio proveedor**, enlazada en cada fila. Todo se revisó el **10 de octubre de 2026**. Si solo te interesa LinkedIn, fuimos más a fondo en [servidores MCP de LinkedIn comparados](/es/compare/linkedin-mcp-servers).
+Esta página compara los ocho servidores alojados que aparecen cuando alguien pregunta a un asistente de IA cuál usar. Una sola fuente por dato: **la documentación o la página de precios del propio proveedor**, enlazada en cada fila. Todo se revisó el **10 de octubre de 2026**. Si solo te interesa LinkedIn, fuimos más a fondo en [servidores MCP de LinkedIn comparados](/es/compare/linkedin-mcp-servers). Para Facebook, Instagram y Threads, y qué hacen los servidores MCP de la propia Meta, mira [servidores MCP de Meta y Threads](/es/compare/meta-mcp-servers).
 
 ## Elige por tarea
 
@@ -71,7 +71,7 @@ Esta página compara los ocho servidores alojados que aparecen cuando alguien pr
 
 | Servidor | Inicio de sesión | Alojado o autoalojado | Publica en | Programa | Analítica por MCP | Plan más barato con MCP | En el directorio de Claude o ChatGPT |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/es/docs/mcp) | OAuth, sin API key | Alojado | LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest | Sí | Sí, engagement por post | Gratis: 2 cuentas, 10 publicaciones al mes; Pro 19 $/mes, Business 29 $/mes ([precios](/es/pricing)) | No listado; se añade por URL |
+| [Antwork](/es/docs/mcp) | OAuth, sin API key | Alojado | LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest, Bluesky | Sí | Sí, engagement por post | Gratis: 2 cuentas, 10 publicaciones al mes; Pro 19 $/mes, Business 29 $/mes ([precios](/es/pricing)) | ChatGPT: [app oficial](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80); Claude: se añade por URL |
 | [Buffer](https://developers.buffer.com/guides/integrations/claude.html) | OAuth, "No API key needed" | Alojado | "Every channel Buffer supports", todos los canales de Buffer ([blog](https://buffer.com/resources/how-to-post-on-social-media-from-claude/)) | Sí | Insights, según su [página del MCP](https://buffer.com/mcp) | Free: incluido en todos los planes ([página del MCP](https://buffer.com/mcp)) | Claude: aparece en Browse Connectors, según la guía de Buffer |
 | [Metricool](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) | OAuth (cabecera con API key para n8n) | Alojado | Facebook, Instagram, Threads, Pinterest, TikTok, YouTube, Twitch, Bluesky, Google Business; X es un complemento y LinkedIn no está en Free ([precios](https://metricool.com/pricing/)) | Sí (Free: hasta 20 posts) | Sí, métricas e informes | Free ([requisitos del plan](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) | ChatGPT: "verified connector" en Apps ([guía](https://help.metricool.com/how-to-connect-metricools-mcp-with-chatgpt-0lrl3)) |
 | [Postiz](https://postiz.com/mcp) | OAuth, "No API key needed" (sin API key); API key solo para su CLI y algunos conectores | Alojado, o autoalojado (AGPL-3.0) | 30 canales en su [página de precios](https://postiz.com/pricing), de LinkedIn y X a Reddit, Discord y WordPress | Sí | Sí en su conector del directorio de Claude, según su [página del MCP](https://postiz.com/mcp) | 29 $/mes (Standard, 5 canales), prueba de 7 días | Claude: un clic desde el directorio de Claude |
@@ -86,9 +86,9 @@ Esta página compara los ocho servidores alojados que aparecen cuando alguien pr
 
 <Vendor name="Antwork" docs="/es/docs/mcp" ours>
 
-Un servidor alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA, inicias sesión y conectas tus cuentas sociales una vez, sin API key en ningún momento. Publica en LinkedIn (perfiles y páginas de empresa), X, Instagram, páginas de Facebook, Threads, TikTok, YouTube y Pinterest, con imágenes, vídeo y carruseles PDF en LinkedIn. Cada publicación entra primero como borrador; programar y publicar son pasos aparte que tú pides. Antes de redactar, tu IA lee los posts recientes de esa cuenta y su engagement, así que no hay un perfil de voz que rellenar. Funciona en Claude, ChatGPT, Claude Code, Cursor, VS Code, Windsurf, Codex y Gemini CLI.
+Un servidor alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA (en ChatGPT, abre [su ficha del directorio](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80) y pulsa Connect), inicias sesión y conectas tus cuentas sociales una vez, sin API key en ningún momento. Publica en LinkedIn (perfiles y páginas de empresa), X, Instagram, páginas de Facebook, Threads, TikTok, YouTube y Pinterest, con imágenes, vídeo y carruseles PDF en LinkedIn. Cada publicación entra primero como borrador; programar y publicar son pasos aparte que tú pides. Antes de redactar, tu IA lee los posts recientes de esa cuenta y su engagement, así que no hay un perfil de voz que rellenar. Funciona en Claude, ChatGPT, Claude Code, Cursor, VS Code, Windsurf, Codex y Gemini CLI.
 
-<Limits>Ocho redes, así que nada de Bluesky, Reddit ni Mastodon. Sin bandeja de entrada social, sin mensajes directos, sin investigación de competidores, sin anuncios y sin opción de autoalojarlo. Por encima de diez cuentas, Zernio y Antwork Business cobran lo mismo: 3 $ por cada cuenta extra.</Limits>
+<Limits>{{platformCount}} redes, pero nada de Reddit. Sin bandeja de entrada social, sin mensajes directos, sin investigación de competidores, sin anuncios y sin opción de autoalojarlo. Por encima de diez cuentas, Zernio y Antwork Business cobran lo mismo: 3 $ por cada cuenta extra.</Limits>
 
 </Vendor>
 
@@ -139,7 +139,7 @@ Cuatro servidores, uno por producto: Perch para publicación, analítica y plani
 Los pasos son los mismos para cualquier servidor alojado con OAuth. Aquí van con la URL de Antwork; cámbiala por la de tu proveedor.
 
 - **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp` e inicia sesión cuando te lo pida. Guías: [Claude con LinkedIn](/es/automate/claude/linkedin), [Claude con Instagram](/es/automate/claude/instagram), [Claude con TikTok](/es/automate/claude/tiktok).
-- **ChatGPT:** activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí. Guías: [ChatGPT con LinkedIn](/es/automate/chatgpt/linkedin), [ChatGPT con X](/es/automate/chatgpt/x).
+- **ChatGPT:** Antwork es una app oficial del directorio de ChatGPT: abre [su ficha](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), pulsa Connect, inicia sesión y aprueba el acceso. Para un servidor que no está en el directorio, activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí. Guías: [ChatGPT con LinkedIn](/es/automate/chatgpt/linkedin), [ChatGPT con X](/es/automate/chatgpt/x).
 - **Claude Code:** `claude mcp add antwork --transport http https://api.antwork.io/mcp`, y luego `/mcp` para iniciar sesión.
 - **Cursor, VS Code, Windsurf:** añade la URL como servidor MCP remoto en los ajustes MCP del editor.
 

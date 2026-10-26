@@ -1,32 +1,13 @@
 import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
+import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
-import { isPreflightRejection, MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { isPreflightRejection, MEDIA_DELETED_MESSAGE, MEDIA_NOT_IN_LIBRARY_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { mentionLimitMessage, mentionLimitProblem } from '../common/mention-rules';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
-
-/**
- * Build Instagram user_tags from userTags.
- * Only applies to photo posts (not Reels or Stories).
- * Format: [{"username": "handle", "x": 0.5, "y": 0.5}]
- */
-function buildInstagramUserTags(userTags?: UserTag[]): Array<{ username: string; x: number; y: number }> | null {
-  if (!userTags || userTags.length === 0) return null;
-
-  const igTags = userTags.filter(
-    tag => (!tag.platform || tag.platform === 'instagram') && tag.type === 'photo_tag'
-  );
-
-  if (igTags.length === 0) return null;
-
-  return igTags.map(tag => ({
-    username: tag.username.replace(/^@/, ''), // strip leading @ if present
-    x: tag.x ?? 0.5,
-    y: tag.y ?? 0.5,
-  }));
-}
+import { buildInstagramUserTags } from './user-tags';
 
 const adminDb = getAdminDb();
 
@@ -72,6 +53,10 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   const postText = post.content?.text?.trim() || '';
   const instagramAccountId = account.accountId;
 
+  // Instagram refuses the container outright; say why before uploading.
+  const mentionProblem = mentionLimitProblem('instagram', postText);
+  if (mentionProblem) throw new PreflightRejectionError(mentionLimitMessage(mentionProblem));
+
   // Instagram supports photo posts, video posts, and carousel posts (multiple images)
   // For carousel posts: create individual containers for each image, then a carousel container
   // For single image/video: create a single container
@@ -94,8 +79,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
         if (!firebaseStorageUrl) {
           console.error(`❌ Invalid Firebase Storage URL format for Instagram: ${mediaUrl}`);
-          // Don't silently skip - throw error so user knows what went wrong
-          throw new Error(`Invalid media URL format: ${mediaUrl}. Expected Firebase Storage URL.`);
+          // Not a file we hold: deterministic, so a refusal. As a plain Error it
+          // would be retried as transient.
+          throw new PreflightRejectionError(MEDIA_NOT_IN_LIBRARY_MESSAGE);
         }
 
         console.log(`Extracted Firebase Storage URL: ${firebaseStorageUrl}`);
@@ -435,8 +421,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       } else {
         // For images in carousel
         itemPayload.image_url = mediaItem.url;
-        // Add user_tags for image carousel items
-        const igUserTags = buildInstagramUserTags(post.content.userTags);
+        // People tagged on this image (tags carry the carousel position)
+        const igUserTags = buildInstagramUserTags(post.content.userTags, 'image', i);
         if (igUserTags) {
           itemPayload.user_tags = JSON.stringify(igUserTags);
         }
@@ -583,13 +569,15 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       containerPayload.caption = postText;
     }
 
-    // Add user_tags for photo posts (not Reels, not Stories)
-    if (mediaItem.type === 'image' && publishType !== 'story') {
-      const igUserTags = buildInstagramUserTags(post.content.userTags);
-      if (igUserTags) {
-        containerPayload.user_tags = JSON.stringify(igUserTags);
-        console.log('Adding Instagram user_tags:', igUserTags.length, 'tags');
-      }
+    // People tagged on the media: a photo carries positions, a story may, a
+    // reel takes usernames only (see ./user-tags.ts)
+    const igUserTags = buildInstagramUserTags(
+      post.content.userTags,
+      publishType === 'story' ? 'story' : mediaItem.type === 'video' ? 'reel' : 'image',
+    );
+    if (igUserTags) {
+      containerPayload.user_tags = JSON.stringify(igUserTags);
+      console.log('Adding Instagram user_tags:', igUserTags.length, 'tags');
     }
 
     console.log('Creating Instagram media container...', {

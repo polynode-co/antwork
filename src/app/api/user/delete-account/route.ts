@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, getAdminAuth } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
 import { retryStripeCall } from '@/lib/stripe-retry';
@@ -303,6 +303,23 @@ async function deleteUserWorkspaces(userId: string, db: FirebaseFirestore.Firest
       // still runs
       console.warn(`[User Account Delete] Error hard-deleting workspace ${workspaceId}:`, error);
       // Continue with other workspaces even if one fails
+    }
+  }
+
+  // And out of every workspace they were invited into. Those are someone
+  // else's and stay; only this person's membership goes.
+  const joined = await db.collection('workspaces').where('members', 'array-contains', userId).get();
+  for (const workspaceDoc of joined.docs) {
+    if (workspaceDoc.get('ownerId') === userId) continue;
+    try {
+      await workspaceDoc.ref.update({
+        members: FieldValue.arrayRemove(userId),
+        [`memberJoinedAt.${userId}`]: FieldValue.delete(),
+      });
+    } catch (error) {
+      // error-reporting: log-only — best-effort teardown; the remaining cleanup
+      // still runs
+      console.warn(`[User Account Delete] Error leaving workspace ${workspaceDoc.id}:`, error);
     }
   }
 }

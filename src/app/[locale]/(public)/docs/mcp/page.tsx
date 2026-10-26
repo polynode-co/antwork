@@ -18,6 +18,7 @@ import {
 import { McpClientGrid } from '@/components/docs/mcp-client-grid'
 import { SetupPromptCard } from '@/components/onboarding/setup-prompt-card'
 import { automationClients } from '@/lib/automation-pages'
+import { CHATGPT_APP_URL } from '@/lib/mcp-install'
 
 // Cache for an hour — docs change slowly.
 /**
@@ -194,6 +195,13 @@ export default async function McpDocsPage({
               each instead of two. */}
           <P>{t('quickStart.perClientIntro')}</P>
           <McpClientGrid />
+          <P>
+            {t('quickStart.chatgptListingLead')}{' '}
+            <a href={CHATGPT_APP_URL} target="_blank" rel="noopener noreferrer" className="text-[#FF6D1F] underline hover:no-underline">
+              {t('quickStart.chatgptListingLink')}
+            </a>{' '}
+            {t('quickStart.chatgptListingTail')}
+          </P>
 
           {/* The other eight-ninths of the MCP client list. Same card the
               in-app Connections page renders, and it carries its own copy, so

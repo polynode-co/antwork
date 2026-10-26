@@ -5,20 +5,16 @@ import { generatePageMetadata } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, personStructuredData, softwareApplicationStructuredData, webSiteStructuredData } from '@/lib/seo';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
-import { DEMO_VIDEO_POSTER, DEMO_VIDEO_SRC } from '@/components/landing/ai-native/demo-video';
+import { DEMO_VIDEO_SRC } from '@/components/landing/ai-native/demo-video';
 import { HashScroll } from '@/components/landing/ai-native/hash-scroll';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
-import { LandingV4 } from '@/components/landing/v4/landing-v4';
+import { LandingAnnouncement, LandingV5, landingFooterCta } from '@/components/landing/v5/landing-v5';
 import { IntlScope } from '@/i18n/intl-scope';
 
-// Rendered per request, deliberately, while every other public page is
-// prerendered (#796). `WallOfLove` reads Firestore during render. A build-time
-// render runs inside the Docker build, which is given no Google credentials,
-// and `getWallTestimonials` turns that failure into an empty wall. ISR would
-// then serve the empty copy on the first hit to every cold Cloud Run instance
-// (min instances is 0). Move the wall off the server render before turning
-// this back into `revalidate`.
-export const dynamic = 'force-dynamic';
+// Prerendered like the other public pages. It was rendered per request while
+// it carried the Firestore-backed wall of testimonials, which this page no
+// longer has.
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,
@@ -52,16 +48,13 @@ export default async function LandingPage({
   return (
     <IntlScope scope="home" locale={locale}>
       <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
-        {/* The demo video's poster is this page's LCP element on desktop, and
-            was fetched at default priority (Lighthouse lcp-discovery). React
-            hoists this into <head>. */}
-        <link rel="preload" as="image" href={DEMO_VIDEO_POSTER} fetchPriority="high" />
         <HashScroll />
+        <LandingAnnouncement locale={locale} />
         <LandingHeader />
         <main>
-          <LandingV4 locale={locale} />
+          <LandingV5 locale={locale} />
         </main>
-        <LandingFooter />
+        <LandingFooter cta={landingFooterCta(locale)} />
 
         <StructuredData data={[
           organizationStructuredData(locale),

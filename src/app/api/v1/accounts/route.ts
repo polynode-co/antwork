@@ -4,6 +4,7 @@ import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiServerError } from '@/lib/api-v1/errors';
 import { serializeAccount } from '@/lib/api-v1/serialize';
+import { listWorkspaces } from '@/lib/api-v1/workspace';
 
 /**
  * `GET /api/v1/accounts` — the connected accounts this key can post to.
@@ -28,12 +29,18 @@ export async function GET(request: NextRequest) {
     const workspaceId = url.searchParams.get('workspaceId');
     const platform = url.searchParams.get('platform');
 
-    const snap = await getAdminDb()
-      .collection('social_accounts')
-      .where('ownerId', '==', ownerId)
-      .get();
+    // Every account in every workspace the caller belongs to. Read per
+    // workspace: a member's workspaces hold accounts the owner pays for, so
+    // `ownerId` is not the caller's.
+    const workspaceIds = (await listWorkspaces(ownerId))
+      .map(w => w.id)
+      .filter(id => !workspaceId || id === workspaceId);
+    const snaps = await Promise.all(
+      workspaceIds.map(id => getAdminDb().collection('social_accounts').where('workspaceId', '==', id).get())
+    );
 
-    const accounts = snap.docs
+    const accounts = snaps
+      .flatMap(snap => snap.docs)
       .map(d => ({ id: d.id, data: d.data() as Record<string, unknown> }))
       .filter(row => !workspaceId || row.data.workspaceId === workspaceId)
       .filter(row => !platform || row.data.platform === platform)

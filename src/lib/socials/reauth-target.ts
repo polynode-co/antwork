@@ -12,14 +12,16 @@ import type { Firestore } from 'firebase-admin/firestore';
  * reliable signal for "update THIS doc".
  *
  * Returns the validated target doc id + its stored `accountType`, or `null` when
- * there is no reauth in progress or the id doesn't belong to this owner /
- * workspace / platform.
+ * there is no reauth in progress or the id doesn't belong to this workspace /
+ * platform. Membership is the caller's check: the connect state was minted only
+ * after `resolveConnectPrincipal` confirmed it, and any member may reconnect an
+ * account the workspace owner pays for. `userId` is kept for the signature.
  */
 export async function resolveReauthTargetDoc(
   db: Firestore,
   opts: { reauthAccountId?: string | null; workspaceId: string; userId: string; platform: string }
 ): Promise<{ id: string; accountType: string | null } | null> {
-  const { reauthAccountId, workspaceId, userId, platform } = opts;
+  const { reauthAccountId, workspaceId, platform } = opts;
   if (!reauthAccountId) return null;
 
   const snap = await db.collection('social_accounts').doc(String(reauthAccountId)).get();
@@ -27,7 +29,6 @@ export async function resolveReauthTargetDoc(
   if (
     data &&
     data.workspaceId === workspaceId &&
-    data.ownerId === userId &&
     data.platform === platform
   ) {
     return { id: snap.id, accountType: (data.accountType as string) ?? null };

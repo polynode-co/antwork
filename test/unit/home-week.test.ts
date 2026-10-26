@@ -1,5 +1,5 @@
 import { buildWeek } from '@/lib/home/week'
-import type { Working } from '@/lib/home/insights'
+import type { Finding } from '@/lib/metrics/analytics-overview'
 import type { ScheduledPost } from '@/types/database'
 
 // Thursday 15 Oct 2026, 10:00 local.
@@ -7,7 +7,7 @@ const NOW = new Date(2026, 9, 15, 10, 0).getTime()
 const at = (day: number, hour: number) => new Date(2026, 9, day, hour, 0)
 const post = (id: string, extra: Partial<ScheduledPost>): ScheduledPost =>
   ({ id, content: { text: id }, status: 'scheduled', scheduledFor: at(15, 12), ...extra }) as ScheduledPost
-const none: Working = { state: 'none', rated: 3 }
+const none: Finding[] = []
 
 describe('buildWeek', () => {
   it('is today and the next six days', () => {
@@ -36,27 +36,25 @@ describe('buildWeek', () => {
     expect(week.flatMap((d) => d.posts).map((p) => p.id)).not.toContain('next-week')
   })
 
-  it('puts the best-weekday tip on that empty weekday, and the strongest format tip on another empty day', () => {
-    const working: Working = {
-      state: 'patterns',
-      rated: 20,
-      patterns: [
-        { kind: 'weekday', value: 2, lift: 5.9, n: 14, rest: 6 },
-        { kind: 'short', lift: 2.9, n: 27, rest: 5 },
-        { kind: 'video', lift: 3.3, n: 7, rest: 13 },
-      ],
-    }
-    const week = buildWeek([post('thu', {})], working, NOW)
+  it('puts the best-slot finding on that empty weekday, and the format finding on another empty day', () => {
+    const findings: Finding[] = [
+      { kind: 'insight', insight: { kind: 'bestSlot', weekday: 2, bandKey: '16', rate: 5.8, posts: 3, overall: 5.5, bars: [] } },
+      {
+        kind: 'format',
+        finding: { platform: 'tiktok', format: 'video', metric: 'engagement', multiple: 3.2, average: 13.5, otherAverage: 4.3, posts: 4, bestPostId: 'p1' },
+      },
+    ]
+    const week = buildWeek([post('thu', {})], findings, NOW)
     const tue = week.find((d) => d.date.getDay() === 2)!
-    expect(tue.tip).toMatchObject({ type: 'bestDay', pattern: { kind: 'weekday' } })
+    expect(tue.tip).toMatchObject({ type: 'bestDay', weekday: 2, bandKey: '16', rate: 5.8 })
     const works = week.filter((d) => d.tip?.type === 'works')
     expect(works).toHaveLength(1)
-    expect(works[0].tip?.pattern.kind).toBe('video')
+    expect(works[0].tip).toMatchObject({ type: 'works', finding: { format: 'video', bestPostId: 'p1' } })
     expect(works[0].posts).toEqual([])
     expect(week[0].tip).toBeNull()
   })
 
-  it('gives no tips while it is still learning', () => {
-    expect(buildWeek([], { state: 'learning', rated: 1, needed: 4 }, NOW).every((d) => d.tip === null)).toBe(true)
+  it('gives no tips without findings', () => {
+    expect(buildWeek([], [], NOW).every((d) => d.tip === null)).toBe(true)
   })
 })

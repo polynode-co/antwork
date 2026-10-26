@@ -67,76 +67,60 @@ service cloud.firestore {
     // Workspaces are the primary organizational unit
     match /workspaces/{workspaceId} {
       allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
-      allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
-      // Creation goes through POST /api/workspaces, which is the only place the
-      // plan's workspace limit can be enforced — rules cannot count documents,
-      // so a client-side create is unbounded by construction.
-      allow create: if false;
+      // No client writes. Every workspace write goes through the server (Admin
+      // SDK, which these rules do not govern):
+      // - create: POST /api/workspaces, the only place the plan's workspace
+      //   limit can be enforced (rules cannot count documents);
+      // - identity and settings: PATCH /api/workspace/[id] → `editWorkspace`,
+      //   the function MCP `update_workspace` and the REST API call. The
+      //   browser's `updateDoc` used to let any member rewrite any field —
+      //   `ownerId`, `members`, `plan` included — and skip the shared rules;
+      // - delete: DELETE /api/workspace/[id], which cancels scheduled posts.
+      allow create, update, delete: if false;
     }
 
     // Posts collection
     match /posts/{postId} {
       // Any member of a workspace can read the posts within it.
-      allow read: if isAuthenticated() && 
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
-      
-      // Posts can be updated only by the original author, and only in ways that
-      // cannot commit a post or forge its delivery record.
       //
-      // Committing a post (scheduled / published) consumes plan quota, so it has
-      // to happen server-side through commitPost. Without this clause the browser
-      // could flip status directly and no server check could see it — the quota
-      // would be enforced on every path except the one anybody could reach from
-      // the console. The only live client write is saveDraftPost, which writes
-      // status 'draft' and touches none of the guarded fields.
-      allow update: if isAuthenticated() && isOwner(resource.data.ownerId) &&
-        !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['ownerId', 'workspaceId', 'publishedAt', 'cloudTaskName', 'platformStatus', 'createdVia']) &&
-        (
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) ||
-          request.resource.data.status == 'draft'
-        );
-      
-      // Posts can be deleted by:
-      // 1. The original author (ownerId)
-      // 2. Members of the workspace the post belongs to
-      //
-      // A third clause used to sit between these, granting delete to members of
-      // the post's campaign via get() on a `campaigns` document. That collection
-      // no longer exists — campaigns became a plain `campaignId` grouping field
-      // on the post, with no document of their own.
-      //
-      // Removing it is behaviour-neutral, verified against the emulator: a
-      // workspace member deleting a post that carries a campaignId is allowed
-      // both before and after, and outsiders and unauthenticated callers stay
-      // denied in both. A failed get() on the missing document did not poison
-      // the surrounding `||`. What the clause did cost was a wasted document
-      // read against a collection that cannot exist, on every non-author delete
-      // of a campaign post.
-      //
-      // It is also permissive-neutral by construction: campaigns belonged to
-      // workspaces and shared their members, so anyone that clause could have
-      // covered is already covered by clause 2.
-      allow delete: if isAuthenticated() && (
-        isOwner(resource.data.ownerId) ||
+      // A post that does not exist reads as missing rather than denied. The
+      // composer holds post ids that can be deleted under it (its own send
+      // deletes the draft it replaced; MCP or another tab can too), and with
+      // `resource == null` the membership check errors, so "gone" arrived as
+      // "Missing or insufficient permissions" and filed an `$exception`. An
+      // empty snapshot reveals nothing. Writes to a missing post stay denied.
+      allow read: if isAuthenticated() && (
+        resource == null ||
         request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members
       );
-
-      // A user must be a member of a workspace to create a post in it, and may
-      // only create it as a draft. Committing goes through the server.
-      allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.ownerId &&
-        request.resource.data.status == 'draft' &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
+      
+      // No client writes. Every post write goes through the server (Admin
+      // SDK, which these rules do not govern), so one engine decides it:
+      // `createPosts` / `updatePost` / `attachMedia` / `deletePostWithCascade`.
+      //
+      // - Create and update: the composer's drafts go through /api/posts/draft
+      //   since the browser draft write (`saveDraftPost` /
+      //   `updateDraftIfPresent`) was removed. Before that, these rules let the
+      //   author write a draft and guarded the fields that commit a post or
+      //   forge its delivery record (status, cloudTaskName, platformStatus,
+      //   publishedAt, ownerId, workspaceId, createdVia).
+      // - Delete: a scheduled post owns a Cloud Task that only the server's
+      //   cascade (/api/posts/delete) cancels. A bare client delete left the
+      //   task to fire at a missing post; nothing in the app
+      //   deletes from the client any more.
+      allow create, update, delete: if false;
     }
 
     // Social media accounts collection
     // Social accounts now belong directly to workspaces
     // Note: Server-side API routes use Firebase Admin SDK which bypasses these rules
     match /social_accounts/{accountId} {
-      // Allow owner to read their own social accounts (important for onboarding flow)
-      allow read: if isAuthenticated() && 
-        request.auth.uid == resource.data.ownerId;
+      // No client reads. The documents hold every platform's OAuth tokens and
+      // rules cannot hide fields, so an owner read shipped their tokens to the
+      // browser, and a member read would have shipped the owner's to everyone
+      // they invite. The browser reads through GET /api/workspace/[id]/social-accounts
+      // and GET /api/socials/owned, which leave the credentials out.
+      allow read: if false;
 
       // Server only (Admin SDK). Every create, update and delete goes through an
       // API route: connect callbacks, disconnect, billing, token refresh. A
@@ -187,6 +171,14 @@ service cloud.firestore {
     match /api_usage/{usageId} {
       // Server-only. A client-writable counter is a client-adjustable rate
       // limit.
+      allow read, write: if false;
+    }
+
+    // Mastodon OAuth clients, one per server (`platforms/mastodon/oauth.ts`)
+    match /mastodon_apps/{host} {
+      // Server-only, both ways. Each holds Antwork's client secret on one
+      // Mastodon server; the catch-all below would deny it too, written out
+      // so the next rule added here finds an explicit "no".
       allow read, write: if false;
     }
 

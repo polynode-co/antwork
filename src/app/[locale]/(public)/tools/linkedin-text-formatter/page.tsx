@@ -10,6 +10,7 @@ import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import RelatedTools from '@/components/tools/related-tools';
 import { FaqAccordion } from '@/components/marketing/faq-section';
 import LinkedInFormatter from '@/components/tools/linkedin-formatter/formatter';
+import { Link } from '@/i18n/routing';
 import { LINKEDIN_POST_LIMIT } from '@/components/tools/linkedin-formatter/format';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
@@ -61,6 +62,8 @@ export default async function LinkedInFormatterPage({
   const tFaq = createTranslator(messages, 'tools.linkedinFormatter.faq');
   const tCrumb = createTranslator(messages, 'tools.breadcrumb');
   const faqs = tFaq.raw('items') as { question: string; answer: string }[];
+  const tRelated = createTranslator(messages, 'tools.linkedinFormatter.related');
+  const related = tRelated.raw('links') as { label: string; href: string }[];
 
   return (
     <ToolLayout
@@ -131,6 +134,28 @@ export default async function LinkedInFormatterPage({
             {tFaq('title')}
           </h2>
           <FaqAccordion items={faqs} />
+        </div>
+      </section>
+
+      {/* The pages for the step after formatting: scheduling the post, from
+          LinkedIn's own composer or from an AI app. */}
+      <section className="py-12 px-4 border-t border-[#E5E2DC]">
+        <div className="container mx-auto">
+          <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+            {tRelated('eyebrow')}
+          </p>
+          <h2 className="font-ibm-plex text-[24px] md:text-[28px] font-semibold tracking-[-0.6px] text-[#1A1A1A] mb-5">
+            {tRelated('title')}
+          </h2>
+          <ul className="flex flex-col md:flex-row flex-wrap gap-3 md:gap-x-8">
+            {related.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href as never} className="text-[15px] font-semibold text-[#1A1A1A] underline underline-offset-4 decoration-[#FF6D1F] hover:text-[#FF6D1F]">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

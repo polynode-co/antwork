@@ -42,6 +42,14 @@ export type PlatformCapabilities = Partial<Record<CumulativeMetricField, Capabil
  * `x` splits on whether the token carries `non_public_metrics`. `x/metrics.ts:83`
  * falls back `nonPub -> pub -> 0`, and that final `0` is the fabrication: it
  * means "this token cannot see impressions", not "nobody saw the post".
+ *
+ * `tiktok` splits on whether the token carries `video.list`, without which
+ * Query Videos answers nothing at all (`tiktok/metrics.ts`). The scope is in
+ * the gated list of `src/lib/socials/tiktok-scopes.ts`.
+ *
+ * `youtube` splits on whether the channel granted `yt-analytics.readonly`,
+ * which adds watch time, shares and subscribers gained from the Analytics API
+ * (`youtube/analytics.ts`). See `src/lib/socials/youtube-scopes.ts`.
  */
 export type CapabilityVariant =
   | 'linkedin:personal'
@@ -49,7 +57,10 @@ export type CapabilityVariant =
   | 'facebook:page_post'
   | 'facebook:media_object'
   | 'x:elevated'
-  | 'x:basic';
+  | 'x:basic'
+  | 'tiktok:elevated'
+  | 'tiktok:basic'
+  | 'youtube:analytics';
 
 const BASE: Record<string, PlatformCapabilities> = {
   linkedin: {
@@ -58,6 +69,21 @@ const BASE: Record<string, PlatformCapabilities> = {
     shares: yes(),
     impressions: yes('impressions'),
     clicks: yes(),
+    // Personal posts: memberCreatorPostAnalytics MEMBERS_REACHED. Organization
+    // posts: totalShareStatistics.uniqueImpressionsCount. Both are distinct
+    // members, so reach rather than impressions.
+    reach: yes('reach'),
+    // memberCreatorPostAnalytics POST_SAVE, LINK_CLICKS,
+    // PROFILE_VIEW_FROM_CONTENT and FOLLOWER_GAINED_FROM_CONTENT, all from
+    // LinkedIn-Version 202604. Personal only; see the organization overlay.
+    // https://learn.microsoft.com/en-us/linkedin/marketing/community-management/members/post-statistics
+    saves: yes(),
+    linkClicks: yes(),
+    profileVisits: yes(),
+    follows: yes(),
+    // The member endpoint has no video query type at all, and the
+    // organization one (`videoAnalytics`) is a separate call we do not make.
+    watchTimeSeconds: no('not_exposed_by_api'),
   },
 
   x: {
@@ -66,6 +92,11 @@ const BASE: Record<string, PlatformCapabilities> = {
     shares: yes(),
     impressions: yes('impressions'),
     bookmarks: yes(),
+    // `non_public_metrics.url_link_clicks` and `.user_profile_clicks`, the same
+    // scope and 30-day limit as impressions; see the `x:*` overlays.
+    // https://docs.x.com/x-api/fundamentals/metrics
+    linkClicks: yes(),
+    profileVisits: yes(),
   },
 
   instagram: {
@@ -76,6 +107,13 @@ const BASE: Record<string, PlatformCapabilities> = {
     impressions: yes('views'),
     saves: yes(),
     reach: yes('reach'),
+    // Insights `follows` and `profile_visits` exist for feed posts and stories
+    // but not reels; `ig_reels_video_view_total_time` for reels only. The
+    // fetcher names the ones a post's type cannot have as `inapplicable`.
+    // https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights
+    follows: yes(),
+    profileVisits: yes(),
+    watchTimeSeconds: yes(),
   },
 
   facebook: {
@@ -84,6 +122,8 @@ const BASE: Record<string, PlatformCapabilities> = {
     shares: no('not_exposed_by_api'),
     reach: yes('reach'),
     clicks: yes(),
+    // The "link clicks" share of `post_clicks_by_type`, page posts only.
+    linkClicks: yes(),
   },
 
   threads: {
@@ -96,9 +136,13 @@ const BASE: Record<string, PlatformCapabilities> = {
   youtube: {
     likes: yes(),
     comments: yes(),
-    // `youtube/metrics.ts:71` — "YouTube doesn't expose share count via API".
-    shares: no('not_exposed_by_api'),
     impressions: yes('views'),
+    // The Data API (`videos.list` statistics) has none of these three. The
+    // Analytics API has all of them behind `yt-analytics.readonly`, so they
+    // are supported only under the `youtube:analytics` overlay.
+    shares: no('requires_elevated_scope'),
+    watchTimeSeconds: no('requires_elevated_scope'),
+    follows: no('requires_elevated_scope'),
   },
 
   tiktok: {
@@ -106,6 +150,28 @@ const BASE: Record<string, PlatformCapabilities> = {
     comments: yes(),
     shares: yes(),
     impressions: yes('views'),
+  },
+
+  bluesky: {
+    // `app.bsky.feed.getPosts`: likeCount, replyCount, and repostCount +
+    // quoteCount as shares (bluesky/metrics.ts).
+    likes: yes(),
+    comments: yes(),
+    shares: yes(),
+    // Bluesky counts no views or impressions for anyone, in the app or the
+    // API. Nothing in the reach family (Mastodon is the same).
+    impressions: no('not_exposed_by_api'),
+  },
+
+  mastodon: {
+    // `GET /api/v1/statuses/:id`: favourites_count, replies_count and
+    // reblogs_count as shares (mastodon/metrics.ts), as the account's own
+    // server sees them.
+    likes: yes(),
+    comments: yes(),
+    shares: yes(),
+    // Mastodon counts no views or impressions, for anyone.
+    impressions: no('not_exposed_by_api'),
   },
 
   pinterest: {
@@ -119,12 +185,37 @@ const BASE: Record<string, PlatformCapabilities> = {
     impressions: yes('reach_30d'),
     saves: yes(),
     clicks: yes(),
+    // OUTBOUND_CLICK, PROFILE_VISIT and USER_FOLLOW from the same pin analytics
+    // call. The two profile metrics are absent from Pinterest's video-pin
+    // metric set, so a video pin names them `inapplicable`.
+    // https://developers.pinterest.com/docs/api/v5/pins-analytics
+    //
+    // Same window as every Pinterest number here. That window only shrinks a
+    // count for a pin OLDER than it, and the refresh stops reading a pin at
+    // METRICS_MAX_AGE_DAYS, which is no longer than the window; so every
+    // value we store covers the pin's whole life up to that read, and diffing
+    // two of them is sound. `PINTEREST_ANALYTICS_WINDOW_DAYS` and its test pin
+    // that ordering.
+    linkClicks: yes(),
+    profileVisits: yes(),
+    follows: yes(),
+    // VIDEO_V50_WATCH_TIME exists but its unit is undocumented and it does not
+    // reconcile with VIDEO_AVG_WATCH_TIME x VIDEO_MRC_VIEW in Pinterest's own
+    // example, so no total is derived from it.
   },
 };
 
 const VARIANTS: Partial<Record<CapabilityVariant, PlatformCapabilities>> = {
   'linkedin:personal': { clicks: no('not_exposed_by_api') },
-  'linkedin:organization': { clicks: yes() },
+  'linkedin:organization': {
+    clicks: yes(),
+    // organizationalEntityShareStatistics has impressions, unique impressions,
+    // clicks, likes, comments and shares; nothing finer.
+    saves: no('not_exposed_by_api'),
+    linkClicks: no('not_exposed_by_api'),
+    profileVisits: no('not_exposed_by_api'),
+    follows: no('not_exposed_by_api'),
+  },
 
   'facebook:page_post': {
     // The insights endpoint returns `post_total_media_view_unique` (unique viewers), which is REACH.
@@ -141,10 +232,35 @@ const VARIANTS: Partial<Record<CapabilityVariant, PlatformCapabilities>> = {
     impressions: no('not_available_for_type'),
     reach: no('not_available_for_type'),
     clicks: no('not_available_for_type'),
+    linkClicks: no('not_available_for_type'),
   },
 
-  'x:elevated': { impressions: yes('impressions') },
-  'x:basic': { impressions: no('requires_elevated_scope') },
+  'x:elevated': { impressions: yes('impressions'), linkClicks: yes(), profileVisits: yes() },
+
+  // Query Videos is the only source of TikTok post stats, so without
+  // `video.list` there are none: not zero, unavailable to this token.
+  'tiktok:elevated': {},
+  'tiktok:basic': {
+    likes: no('requires_elevated_scope'),
+    comments: no('requires_elevated_scope'),
+    shares: no('requires_elevated_scope'),
+    impressions: no('requires_elevated_scope'),
+  },
+
+  // reports.query `estimatedMinutesWatched` (x60), `shares`,
+  // `subscribersGained`.
+  // https://developers.google.com/youtube/analytics/metrics
+  'youtube:analytics': {
+    shares: yes(),
+    watchTimeSeconds: yes(),
+    follows: yes(),
+  },
+  // All three come from `non_public_metrics`, so they stand or fall together.
+  'x:basic': {
+    impressions: no('requires_elevated_scope'),
+    linkClicks: no('requires_elevated_scope'),
+    profileVisits: no('requires_elevated_scope'),
+  },
 };
 
 /**
@@ -182,7 +298,12 @@ export function reachBasisFor(platform: string, variant?: CapabilityVariant): Re
 export function capabilityVariantFor(
   platform: string,
   account: { accountType?: string } | undefined,
-  read: { impressions?: number; reach?: number; basis?: Partial<Record<string, ReachBasis>> },
+  read: {
+    impressions?: number;
+    reach?: number;
+    watchTimeSeconds?: number;
+    basis?: Partial<Record<string, ReachBasis>>;
+  },
 ): CapabilityVariant | undefined {
   if (platform === 'linkedin') {
     return account?.accountType === 'organization'
@@ -195,6 +316,20 @@ export function capabilityVariantFor(
     // declaration means the token lacked the scope — which must surface as
     // "requires_elevated_scope", never as zero impressions.
     return read.basis?.impressions ? 'x:elevated' : 'x:basic';
+  }
+
+  if (platform === 'tiktok') {
+    // Same rule as X: the fetcher declares the views basis only when Query
+    // Videos answered, which it does only for a token with `video.list`. A post
+    // the refresh skipped for want of the scope has no row, and reads basic.
+    return read.basis?.impressions ? 'tiktok:elevated' : 'tiktok:basic';
+  }
+
+  if (platform === 'youtube') {
+    // Watch time is written only by an Analytics API read, which only a
+    // channel that granted `yt-analytics.readonly` gets. Without it the Data
+    // API numbers stand alone and the three Analytics fields need the scope.
+    return read.watchTimeSeconds != null ? 'youtube:analytics' : undefined;
   }
 
   if (platform === 'facebook') {

@@ -1,8 +1,13 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { hasRefreshTokenCeiling } from '@/lib/socials/refresh-token-ceiling';
+import { isBlueskyAccessExpired, pdsUrlFor } from '@/lib/platforms/bluesky/token';
+import { isWebhookAlive } from '@/lib/platforms/discord/api';
+import { instanceUrlFor, tokenFor, verifyCredentials } from '@/lib/platforms/mastodon/api';
+import { checkChannelAccess } from '@/lib/platforms/telegram/api';
 
 const adminDb = getAdminDb();
 
@@ -35,7 +40,7 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         const response = await fetch('https://api.linkedin.com/v2/me', {
           headers: {
             'Authorization': `Bearer ${account.accessToken}`,
-            'LinkedIn-Version': '202601',
+            'LinkedIn-Version': LINKEDIN_API_VERSION,
           },
         });
         
@@ -144,6 +149,31 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         return response.ok;
       }
       
+      case 'bluesky': {
+        // The access JWT lives two hours, so most nights it has lapsed. Not
+        // refreshed here, for X's reason: a refresh rotates the refresh JWT,
+        // and two rotations racing (this, a publish) can retire the token the
+        // other just stored. An unexpired refresh JWT (`expiresAt`, judged
+        // below) is the connection; the next refresh finds out if it was
+        // revoked, and flags it then.
+        if (isBlueskyAccessExpired(account)) return true;
+        const response = await fetch(`${pdsUrlFor(account)}/xrpc/com.atproto.server.getSession`, {
+          headers: { Authorization: `Bearer ${account.accessToken}` },
+        });
+        return response.ok;
+      }
+
+      case 'discord':
+        // `GET` on the webhook itself. Only Discord's 401/404 (deleted, or
+        // its URL reset) reads as dead; a 5xx or a blip reads as alive.
+        return await isWebhookAlive({ id: account.accountId, token: account.accessToken });
+      case 'mastodon': {
+        // Tokens do not expire; a revoked one (or a removed app) answers 401.
+        // Through the SSRF guard, since the host is the user's own server.
+        await verifyCredentials(instanceUrlFor(account), tokenFor(account));
+        return true;
+      }
+
       default:
         console.warn(`No health check endpoint defined for platform: ${account.platform} [accountId: ${account.id}]`);
         return true; // Assume healthy if we don't know how to check
@@ -177,6 +207,8 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
     isHealthy: false,
     tokenHealthStatus: 'needs_reconnection',
   };
+
+  if (account.platform === 'telegram') return judgeTelegramHealth(account, result);
   
   // Check if account has access token
   if (!account.accessToken) {
@@ -237,6 +269,13 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
       return result;
     }
 
+    // A Discord probe fails only on a definite "this webhook is gone", and
+    // nothing refreshes a webhook: only a new URL brings it back.
+    if (account.platform === 'discord') {
+      result.tokenHealthStatus = 'needs_reconnection';
+      return result;
+    }
+
     // For other platforms, determine status based on expiration date
     if (daysUntilExpiry <= expiringSoonThresholdDays(account.platform)) {
       result.tokenHealthStatus = 'expiring_soon';
@@ -255,7 +294,10 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
   // working page on day 365 and blocked its publishing, which is the 60-day
   // bug the callback fixed, moved to a year. The probe that just passed is
   // the only real signal.
-  if (account.platform === 'facebook') {
+  //
+  // And Discord: a webhook never expires, so its `expiresAt` is a placeholder
+  // the connect route writes far out; the probe is the whole answer.
+  if (account.platform === 'facebook' || account.platform === 'discord') {
     result.tokenHealthStatus = 'healthy';
   } else if (isActuallyExpired) {
     result.tokenHealthStatus = 'expired';
@@ -270,6 +312,32 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
   result.isHealthy = true;
   result.lastSuccessfulCall = new Date();
   
+  return result;
+}
+
+/**
+ * A Telegram channel has no token of its own: it publishes through Antwork's
+ * bot. Healthy is "the bot is still an administrator there with Post
+ * messages", asked of Telegram (`getChat` + `getChatMember`). The bot losing
+ * the channel, its admin role or the right is `needs_reconnection`, which
+ * only the channel owner can fix. A Telegram outage or our own token failing
+ * is not the account's fault, so it leaves the account healthy.
+ */
+async function judgeTelegramHealth(account: SocialAccount, result: HealthCheckResult): Promise<HealthCheckResult> {
+  try {
+    const access = await checkChannelAccess(account.accountId);
+    if (!access.ok) {
+      result.error = `Telegram bot cannot post to the channel: ${access.problem}`;
+      return result;
+    }
+  } catch (error) {
+    // error-reporting: log-only — Telegram or our bot token failing says
+    // nothing about this channel; the next publish finds out either way
+    console.warn(`[health] Telegram probe failed for ${account.id}:`, error instanceof Error ? error.message : error);
+  }
+  result.isHealthy = true;
+  result.tokenHealthStatus = 'healthy';
+  result.lastSuccessfulCall = new Date();
   return result;
 }
 

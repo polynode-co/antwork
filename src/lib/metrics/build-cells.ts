@@ -32,6 +32,7 @@ export function buildMetricCells(
   const cells = {} as Record<CumulativeMetricField, MetricCell>;
 
   const degraded = new Set<CumulativeMetricField>(stored?.degradedFields ?? []);
+  const inapplicable = new Set<CumulativeMetricField>(stored?.inapplicableFields ?? []);
   const asOf = toIso(stored?.fetchedAt);
   // A row's own `basis` wins over the table — it records what THIS read
   // measured, which is the point for X's scope and a mid-migration platform.
@@ -60,25 +61,34 @@ export function buildMetricCells(
       continue;
     }
 
+    // The platform has the field, this post's type cannot (watch time on a
+    // photo, Instagram profile visits on a reel). The fetcher said so.
+    if (inapplicable.has(field)) {
+      cells[field] = unsupported('not_available_for_type');
+      continue;
+    }
+
     const value = stored.metrics?.[field];
+
+    // The field's own basis first: LinkedIn's and Instagram's `reach` cell is
+    // distinct people even though their headline number is impressions/views.
+    const basis =
+      field === 'impressions' || field === 'reach'
+        ? rowBasis[field] ?? capability.basis ?? reachBasisFor(platform, variant)
+        : undefined;
+
+    // Withheld by the platform, never measured: the 0 (or the absent key, for a
+    // field with no placeholder) is not a reading, so it must not reach the
+    // screen as one. Keeps its basis so the label still says "Views".
+    if (isNeverMeasured(platform, field, stored)) {
+      cells[field] = awaitingPermission({ basis, asOf });
+      continue;
+    }
 
     if (value == null) {
       // Absent because the guard dropped it, or because this post predates the
       // field. Either way it was not measured.
       cells[field] = neverFetched();
-      continue;
-    }
-
-    const basis =
-      field === 'impressions' || field === 'reach'
-        ? rowBasis[field] ?? reachBasisFor(platform, variant)
-        : undefined;
-
-    // Withheld by the platform, never measured: the 0 is the guard's
-    // placeholder, not a reading, so it must not reach the screen as one.
-    // Keeps its basis so the label still says "Views", not "Impressions".
-    if (isNeverMeasured(platform, field, stored)) {
-      cells[field] = awaitingPermission({ basis, asOf });
       continue;
     }
 

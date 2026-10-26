@@ -1,5 +1,5 @@
 /**
- * The eight platforms, as name and mark.
+ * The publishing platforms, as name and mark.
  *
  * Lived inside `social-icon-button.tsx` until the accounts list needed the same
  * logos for its row marks. Deliberately not `getPlatformIconAsset` from
@@ -16,6 +16,10 @@ export type SocialPlatform =
   | 'instagram'
   | 'tiktok'
   | 'pinterest'
+  | 'bluesky'
+  | 'discord'
+  | 'mastodon'
+  | 'telegram'
 
 export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string }> = {
   linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
@@ -26,6 +30,10 @@ export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string
   tiktok: { name: 'TikTok', logo: '/tiktok-logo.svg' },
   youtube: { name: 'YouTube', logo: '/youtube-logo.svg' },
   pinterest: { name: 'Pinterest', logo: '/pinterest-logo.svg' },
+  bluesky: { name: 'Bluesky', logo: '/bluesky-logo.svg' },
+  discord: { name: 'Discord', logo: '/discord-logo.svg' },
+  mastodon: { name: 'Mastodon', logo: '/mastodon-logo.svg' },
+  telegram: { name: 'Telegram', logo: '/telegram-logo.svg' },
 }
 
 /** The order the picker draws them in — the design's row, left to right. */
@@ -38,6 +46,10 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
   'tiktok',
   'youtube',
   'pinterest',
+  'bluesky',
+  'discord',
+  'mastodon',
+  'telegram',
 ]
 
 /**
@@ -67,6 +79,14 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
  *               comes back empty.
  *   tiktok    — the scopes are `video.publish` / `video.upload` only.
  *   pinterest — the publisher requires a numeric `board_id`, chosen in compose.
+ *   bluesky   — signs in with an app password the user creates in Bluesky's
+ *               settings first; the sign-in form refuses the main password.
+ *   discord   — connects a channel webhook, which only someone with Manage
+ *               Webhooks on the server can create.
+ *   mastodon  — asks which server the account lives on before the server's
+ *               own login (`/connect/mastodon/server`).
+ *   telegram  — a channel (not a group) with Antwork's bot added as an admin
+ *               with Post messages; the connect form checks both.
  *
  * linkedin and x are absent deliberately: an account is the only requirement,
  * and both need nothing more.
@@ -82,6 +102,10 @@ export const PLATFORMS_WITH_REQUIREMENT: SocialPlatform[] = [
   'tiktok',
   'youtube',
   'pinterest',
+  'bluesky',
+  'discord',
+  'mastodon',
+  'telegram',
 ]
 
 export function hasRequirement(platform: SocialPlatform): boolean {

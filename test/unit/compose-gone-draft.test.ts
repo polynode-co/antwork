@@ -1,0 +1,76 @@
+/**
+ * The composer writes to post ids it loaded earlier, and those posts can be
+ * deleted underneath it: its own send deletes the draft it replaced, and MCP
+ * or another tab can delete it too. On prd that surfaced as FirebaseError
+ * "Missing or insufficient permissions" under `compose.delete_draft`
+ * (2026-10-16) and `compose.autosave_after_ai_update` (2026-10-21), because
+ * every posts rule reads `resource.data` and a missing post has none.
+ *
+ * The rules side (a missing post reads as missing) is in
+ * test/rules/firestore-rules.test.ts; this covers the client side.
+ */
+
+const docs = new Map<string, Record<string, unknown>>()
+const updateDoc = jest.fn()
+
+jest.mock('firebase/firestore', () => ({
+  collection: jest.fn(),
+  doc: jest.fn((_db: unknown, _col: string, id: string) => ({ id })),
+  addDoc: jest.fn(),
+  updateDoc: (...args: unknown[]) => updateDoc(...args),
+  deleteField: jest.fn(),
+  getDoc: jest.fn(async (ref: { id: string }) => ({
+    exists: () => docs.has(ref.id),
+    data: () => docs.get(ref.id),
+  })),
+  getDocs: jest.fn(),
+  query: jest.fn(),
+  where: jest.fn(),
+  orderBy: jest.fn(),
+  Timestamp: { now: () => ({ seconds: 1 }) },
+  increment: jest.fn(),
+  setDoc: jest.fn(),
+}))
+jest.mock('@/lib/firebase', () => ({
+  db: {},
+  auth: { currentUser: { getIdToken: async () => 'token' } },
+}))
+jest.mock('@/lib/analytics', () => ({ trackEvent: jest.fn() }))
+jest.mock('@/lib/error-reporting', () => ({ reportHandledError: jest.fn() }))
+
+import { DatabaseService } from '@/services/database-service'
+import { ApiResponseError, classifyClientFailure } from '@/lib/client-failure'
+
+beforeEach(() => {
+  docs.clear()
+  updateDoc.mockClear()
+})
+
+// The draft writes (`updateDraftIfPresent`, `saveDraftPost`) moved to
+// /api/posts/draft: a vanished post answers 404 `post_not_found` there
+// (posts-draft-route.test.ts), and the saver turns it into `gone`, which the
+// silent saves skip and the explicit save names (compose-draft-saver.test.ts).
+it('no longer writes drafts from the browser', () => {
+  expect(DatabaseService).not.toHaveProperty('updateDraftIfPresent')
+  expect(DatabaseService).not.toHaveProperty('saveDraftPost')
+  expect(DatabaseService).not.toHaveProperty('updateScheduledPost')
+})
+
+describe('deleteScheduledPost', () => {
+  const realFetch = global.fetch
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it('treats an already-deleted post as done', async () => {
+    global.fetch = jest.fn(async () => new Response('{"error":"Post not found"}', { status: 404 })) as typeof fetch
+    await expect(DatabaseService.deleteScheduledPost('gone')).resolves.toBeUndefined()
+  })
+
+  it('throws a server refusal as an ApiResponseError, which does not file an $exception', async () => {
+    global.fetch = jest.fn(async () => new Response('{"error":"Forbidden"}', { status: 403 })) as typeof fetch
+    const error = await DatabaseService.deleteScheduledPost('p1').catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiResponseError)
+    expect(classifyClientFailure(error)).toEqual({ reason: 'api_403', report: false })
+  })
+})

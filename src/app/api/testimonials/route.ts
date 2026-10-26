@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
-import { EmailService } from '@/services/email-service';
+import { sendAdminNotice } from '@/lib/admin-notice';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { getAdminDb } from '@/lib/firebase-admin';
@@ -131,20 +131,31 @@ export async function POST(request: NextRequest) {
 
     await db.collection(TESTIMONIALS_COLLECTION).doc(userId).set(doc);
 
-    await EmailService.sendTestimonialNotification({
-      id: userId,
-      name,
-      email,
-      role: role || null,
-      company: company || null,
-      rating,
-      text,
-    })
-      // error-reporting: log-only — the testimonial is already saved and the
-      // person has been told so. `sendTestimonialNotification` reports its own
-      // failures with frames; this only stops a mail problem from turning a
-      // successful submission into a 500.
-      .catch(() => {});
+    // The heads-up to Iker, through PostHog (`admin-notice.ts`), with the full
+    // text: "is this real and do I want it on the landing page" is answerable
+    // from the email. It ends with the exact command that publishes it:
+    // approval is a token-guarded POST rather than a link, so a mail scanner
+    // prefetching a URL can never publish a stranger's words. Never throws.
+    const appUrl = process.env.APP_URL || 'https://antwork.io';
+    await sendAdminNotice({
+      kind: 'testimonial_submitted',
+      subject: `💬 New testimonial from ${name}`,
+      lines: [
+        ['Name', name],
+        ['Role', [role, company].filter(Boolean).join(', ')],
+        ['Rating', rating ? '★'.repeat(rating) + '☆'.repeat(5 - rating) : null],
+        ['Contact', email],
+      ],
+      body: [
+        text,
+        '',
+        'Publish it:',
+        `curl -X POST ${appUrl}/api/admin/testimonials/${userId} \\`,
+        '  -H "x-admin-token: $ADMIN_API_TOKEN" \\',
+        '  -H "Content-Type: application/json" \\',
+        `  -d '{"action":"approve"}'`,
+      ].join('\n'),
+    });
 
     return NextResponse.json({ ok: true });
   } catch (error) {

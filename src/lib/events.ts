@@ -45,6 +45,11 @@ export const EVENTS = {
   // run: `method` says whether we could hand off to the system browser by URL
   // scheme or had to fall back to telling the user where the menu item is.
   IN_APP_BROWSER_HANDOFF: 'in_app_browser_handoff',
+  // A connect link from an AI assistant opened its handoff page
+  // (`/connect/<platform>`). `action`: auto_continue (a computer, forwarded at
+  // once), shown, continue, open_in_browser or copy_link. `in_app_browser` is
+  // the first record of which browser these links open in.
+  CONNECT_LINK_OPENED: 'connect_link_opened',
 
   // Activation.
   //
@@ -79,6 +84,13 @@ export const EVENTS = {
   // named after its first account's handle automatically (#1720); this counts
   // the people who give it their brand's real name instead.
   WORKSPACE_RENAMED: 'workspace_renamed',
+  // Team members (members are free; the owner pays). `workspace_id` and
+  // `is_owner` on each. Sent → accepted is the invite funnel; removed and left
+  // are the two ways out.
+  WORKSPACE_INVITE_SENT: 'workspace_invite_sent',
+  WORKSPACE_INVITE_ACCEPTED: 'workspace_invite_accepted',
+  WORKSPACE_MEMBER_REMOVED: 'workspace_member_removed',
+  WORKSPACE_LEFT: 'workspace_left',
   // "Draft one like this" on Home's recent posts, the imported posts of a
   // connected account. `target` is where it opened (claude, chatgpt or
   // compose); `rank` is the post's position, best first.
@@ -98,17 +110,24 @@ export const EVENTS = {
   // the actual drop-off this funnel was missing.
   AI_CONNECT_ATTEMPTED: 'ai_connect_attempted',
   AI_CONNECT_STALLED: 'ai_connect_stalled',
+  // The /automate leaf's Claude setup card after the handoff: the tab became
+  // visible again after Connect and the card turned into the step tracker
+  // (once per session), and which "Stuck?" answer the reader opened (`item`:
+  // connectors | limit | platform). Both carry client_id, platform,
+  // device_type and surface. Together they show where the handoff stalls.
+  SETUP_RETURN_VIEWED: 'setup_return_viewed',
+  SETUP_STUCK_OPENED: 'setup_stuck_opened',
   // The two aids in the install modal: the recorded walkthrough (started, not
   // finished — the start is the decision) and the first prompt offered once a
   // client connects.
   AI_WALKTHROUGH_PLAYED: 'ai_walkthrough_played',
   AI_FIRST_PROMPT_COPIED: 'ai_first_prompt_copied',
-  // The always-on manager's setup prompt, copied or opened in Claude (Home card).
-  MANAGER_SETUP_COPIED: 'manager_setup_copied',
   // A new account was held at its first workspace by the signup gate (`lib/signup-gate.ts`). `reason`: disposable_email | ip_velocity.
   SIGNUP_HELD: 'signup_held',
-  // The user opened or copied the one-off "draft my week now" prompt (AIs that cannot schedule the manager).
-  MANAGER_RUN_OPENED: 'manager_run_opened',
+  // A heads-up to Iker (new signup, held signup, deletion request,
+  // testimonial). The PostHog workflow "Admin notices" emails it; see
+  // `src/lib/admin-notice.ts`. Captured person-less, on one fixed id.
+  ADMIN_NOTICE: 'admin_notice',
   // The intent half of the pair below, emitted by the connect route just before
   // it hands the user to the provider's consent screen.
   //

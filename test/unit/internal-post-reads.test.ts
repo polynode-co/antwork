@@ -1,0 +1,204 @@
+/**
+ * `src/lib/posts/agent-post-reads.ts` behind the internal `list-posts` and
+ * `post-read` routes: MCP `list_posts` and `get_post` once
+ * `POST_READS_VIA_NEXT` is on.
+ *
+ * `test/fixtures/post-reads-contract.json` holds a store and the tool calls,
+ * with what the agent sends the route for each (`request`). `route` is this
+ * route's answer, written here with `POST_READS_CONTRACT_WRITE=1`; the pytest
+ * (`agent-service/tests/mcp/test_post_reads_via_next.py`) records `expected`,
+ * the tool result through the old Python path on the same store, and requires
+ * the tool fed `route` to give exactly that.
+ */
+
+import { readFileSync, writeFileSync } from 'fs'
+import { join } from 'path'
+
+type Doc = Record<string, unknown>
+interface Case {
+  name: string
+  kind: 'list' | 'get'
+  workspaceId: string
+  args: Doc
+  request: Doc
+  expected?: Doc
+  route?: { status: number; body: Doc }
+}
+
+const FIXTURE_PATH = join(process.cwd(), 'test/fixtures/post-reads-contract.json')
+const fixture = JSON.parse(readFileSync(FIXTURE_PATH, 'utf8')) as {
+  now: string
+  actorId: string
+  workspaces: Record<string, { ownerId: string }>
+  store: Record<string, Record<string, Doc>>
+  cases: Case[]
+}
+const RECORD = process.env.POST_READS_CONTRACT_WRITE === '1'
+
+class FakeTs {
+  constructor(readonly iso: string) {}
+  get nanoseconds() {
+    const frac = this.iso.match(/\.(\d+)Z$/)?.[1] ?? ''
+    return Number((frac + '000000000').slice(0, 9))
+  }
+  toDate() {
+    return new Date(Date.parse(this.iso))
+  }
+  toMillis() {
+    return Date.parse(this.iso)
+  }
+}
+
+const decode = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(decode)
+  if (value && typeof value === 'object') {
+    const o = value as Doc
+    if (Object.keys(o).length === 1 && typeof o.__ts === 'string') return new FakeTs(o.__ts)
+    return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, decode(v)]))
+  }
+  return value
+}
+
+/** Firestore's order across types, as far as these docs go: timestamps before strings. */
+const rank = (v: unknown): [number, number | string] =>
+  v instanceof FakeTs ? [0, v.toMillis() * 1e6 + (v.nanoseconds % 1e6)] : [1, String(v)]
+const cmp = (a: unknown, b: unknown) => {
+  const [ra, va] = rank(a)
+  const [rb, vb] = rank(b)
+  return ra - rb || (va < vb ? -1 : va > vb ? 1 : 0)
+}
+
+let store: Record<string, Record<string, Doc>>
+
+function query(coll: string, filters: Array<[string, unknown]> = [], ordered?: string, limit?: number): unknown {
+  return {
+    where: (f: string, op: string, v: unknown) => {
+      if (op !== '==') throw new Error(`op ${op}`)
+      return query(coll, [...filters, [f, v]], ordered, limit)
+    },
+    orderBy: (f: string, dir: string) => {
+      if (dir !== 'desc') throw new Error(`dir ${dir}`)
+      return query(coll, filters, f, limit)
+    },
+    limit: (n: number) => query(coll, filters, ordered, n),
+    get: async () => {
+      let ids = Object.keys(store[coll])
+        .sort()
+        .filter((id) => filters.every(([f, v]) => store[coll][id][f] === v))
+      if (ordered) {
+        ids = ids.filter((id) => store[coll][id][ordered] !== undefined)
+        ids.sort((a, b) => cmp(store[coll][b][ordered], store[coll][a][ordered]) || (a < b ? 1 : -1))
+      }
+      if (limit !== undefined) ids = ids.slice(0, limit)
+      return { docs: ids.map((id) => ({ id, data: () => store[coll][id] })) }
+    },
+  }
+}
+
+jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
+jest.mock('@/lib/workspace-access', () => ({
+  workspaceBillingOwner: jest.fn(async (_workspaceId: string, actorId: string) => actorId),
+  isWorkspaceMember: jest.fn(async (actor: string, wid: string) => fixture.workspaces[wid]?.ownerId === actor),
+}))
+jest.mock('@/lib/api-error', () => ({
+  serverErrorResponse: jest.fn(async (_e: unknown, _s: string, o: { body?: unknown } = {}) =>
+    new Response(JSON.stringify(o.body ?? {}), { status: 500 }),
+  ),
+}))
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: (coll: string) => ({
+      ...(query(coll) as object),
+      doc: (id: string) => ({
+        get: async () => ({ id, exists: id in store[coll], data: () => store[coll][id] }),
+      }),
+    }),
+  }),
+}))
+
+import { POST as listRoute } from '@/app/api/internal/workspace/[workspaceId]/list-posts/route'
+import { POST as readRoute } from '@/app/api/internal/workspace/[workspaceId]/post-read/route'
+import { verifyGoogleOidcRequest } from '@/lib/oidc-auth'
+import { summarizePlatformMetrics } from '@/lib/posts/agent-post-reads'
+
+const call = (kind: 'list' | 'get', workspaceId: string, body: unknown) =>
+  (kind === 'list' ? listRoute : readRoute)(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    { json: async () => body } as any,
+    { params: Promise.resolve({ workspaceId }) },
+  )
+const json = async (res: Response) => ({ status: res.status, body: (await res.json()) as Doc })
+
+beforeAll(() => jest.spyOn(Date, 'now').mockReturnValue(Date.parse(fixture.now)))
+afterAll(() => {
+  jest.restoreAllMocks()
+  if (RECORD) writeFileSync(FIXTURE_PATH, JSON.stringify(fixture, null, 2) + '\n')
+})
+beforeEach(() => {
+  store = decode(structuredClone(fixture.store)) as typeof store
+})
+
+describe('post reads contract fixture (the MCP tool calls)', () => {
+  it.each(fixture.cases.map((c) => [c.name, c] as const))('%s', async (_name, c) => {
+    const answer = await json(await call(c.kind, c.workspaceId, { actorId: fixture.actorId, ...c.request }))
+    if (RECORD) {
+      c.route = answer
+      return
+    }
+    expect(answer).toEqual(c.route)
+  })
+
+  it('answers the posts the Python path listed, before signing', () => {
+    if (RECORD) return
+    const unsign = (p: Doc) => ({ ...p, mediaUrls: (p.mediaUrls as string[]).map((u) => u.replace(/[?&]sig=test$/, '')) })
+    for (const c of fixture.cases.filter((x) => x.kind === 'list' && x.route?.status === 200 && !x.args.group_by_day)) {
+      expect((c.route!.body.posts as Doc[]).map(unsign)).toEqual((c.expected!.posts as Doc[]).map(unsign))
+    }
+  })
+})
+
+describe('list-posts and post-read routes', () => {
+  it('refuse a caller without the agent identity', async () => {
+    ;(verifyGoogleOidcRequest as jest.Mock).mockResolvedValue(false)
+    expect((await call('list', 'ws-1', { actorId: 'user-1', limit: 5 })).status).toBe(401)
+    expect((await call('get', 'ws-1', { actorId: 'user-1', postId: 'p01' })).status).toBe(401)
+    ;(verifyGoogleOidcRequest as jest.Mock).mockResolvedValue(true)
+  })
+
+  it('refuse an actor who is not a member', async () => {
+    expect((await call('list', 'ws-2', { actorId: 'user-1', limit: 5 })).status).toBe(403)
+    expect((await call('get', 'ws-2', { actorId: 'user-1', postId: 'q01' })).status).toBe(403)
+  })
+
+  it.each([[{ actorId: 'user-1' }], [{ actorId: 'user-1', limit: 51 }], [{ actorId: 'user-1', limit: 5, query: 3 }], [{ limit: 5 }]])(
+    'list-posts refuses %j',
+    async (body) => {
+      expect((await json(await call('list', 'ws-1', body))).body).toMatchObject({ error: 'invalid_arguments' })
+    },
+  )
+})
+
+describe('summarizePlatformMetrics', () => {
+  it('reads only the bound platform, and nulls what was never reported', () => {
+    const [summary, per] = summarizePlatformMetrics(
+      { linkedin: { metrics: { likes: 3, impressions: true } }, x: { metrics: { likes: 100 } } },
+      'linkedin',
+    )
+    expect(summary).toEqual({ likes: 3, comments: null, shares: null, impressions: null })
+    expect(Object.keys(per)).toEqual(['linkedin'])
+  })
+
+  it('treats a withheld Instagram field as unavailable, not 0', () => {
+    const [summary] = summarizePlatformMetrics(
+      { instagram: { metrics: { likes: 2, impressions: 0 }, degradedFields: ['impressions'] } },
+      'instagram',
+    )
+    expect(summary).toEqual({
+      likes: 2,
+      comments: null,
+      shares: null,
+      impressions: null,
+      unavailableFields: { impressions: 'awaiting_platform_permission' },
+    })
+  })
+})

@@ -10,7 +10,11 @@ export interface PostMetrics {
   saves?: number;        // Instagram
   clicks?: number;       // LinkedIn
   bookmarks?: number;    // X
-  reach?: number;        // Facebook/Instagram
+  reach?: number;        // Facebook/Instagram/LinkedIn
+  linkClicks?: number;   // clicks to the post's destination URL
+  profileVisits?: number; // profile visits driven by the post
+  follows?: number;      // followers gained from the post
+  watchTimeSeconds?: number; // total watch time across all views, seconds
 }
 
 export interface PlatformMetrics {
@@ -38,6 +42,12 @@ export interface PlatformMetrics {
    * Absent means "use the static capability table".
    */
   basis?: Partial<Record<CumulativeMetricField, ReachBasis>>;
+  /**
+   * Fields this post's type cannot have (watch time on a photo). Written from
+   * the fetcher's `inapplicable`; the read model renders them as
+   * `unsupported` / `not_available_for_type` rather than never fetched.
+   */
+  inapplicableFields?: CumulativeMetricField[];
 }
 
 export interface PlatformError {
@@ -58,6 +68,11 @@ export interface PlatformSuccess {
   publishedUrl?: string;
   /** TikTok only: the Content Posting API `publish_id`, kept once the video id replaces it in `postId`. */
   publishId?: string;
+  /**
+   * TikTok only: `postId` was read without rounding (`parseTikTokStatusJson`).
+   * Absent on ids stored before that, which the metrics refresh re-resolves.
+   */
+  videoIdExact?: boolean;
 }
 
 export interface User {
@@ -123,9 +138,11 @@ export interface Workspace {
    */
   brandVersion?: number;
   ownerId: string; // User ID who owns this workspace
-  // Read by every Firestore rule and workspace query. There is no way to
-  // invite anyone, so it holds exactly one id: the owner's.
+  // Read by every Firestore rule and workspace query. The owner, plus anyone
+  // who accepted an invite (`lib/workspaces/invites.ts`).
   members: string[];
+  /** When each invited member joined, keyed by uid. Absent for the owner. */
+  memberJoinedAt?: Record<string, Date>;
   createdAt: Date;
   updatedAt: Date;
   // Soft-delete fields
@@ -143,6 +160,10 @@ export interface Workspace {
       instagram?: boolean;
       tiktok?: boolean;
       pinterest?: boolean;
+      bluesky?: boolean;
+      discord?: boolean;
+      mastodon?: boolean;
+      telegram?: boolean;
     };
     // Selected social accounts for posting (account IDs from social_accounts collection)
     selectedSocialAccounts?: {
@@ -154,6 +175,10 @@ export interface Workspace {
       instagram?: string[];
       tiktok?: string[];
       pinterest?: string[];
+      bluesky?: string[];
+      discord?: string[];
+      mastodon?: string[];
+      telegram?: string[];
     };
     defaultPostingSchedule?: {
       timezone: string;
@@ -175,17 +200,21 @@ export interface Workspace {
 
 /** Structured mention/tag for platform-specific tagging */
 export interface UserTag {
-  /** Username or display name (e.g. "johndoe", "Acme Corp") */
+  /** Username or display name (e.g. "johndoe", "Acme Corp"). For a LinkedIn mention, the exact name LinkedIn links. */
   username: string;
+  /** LinkedIn Page vanity name ("acme-corp"), also accepted as `@acme-corp` in the text. */
+  handle?: string;
   /** Platform-specific identifier. LinkedIn URN (urn:li:person:xxx or urn:li:organization:xxx), Instagram username, etc. */
   platformId?: string;
   /** Which platform this tag applies to. If omitted, applies to all platforms on the post. */
-  platform?: 'linkedin' | 'instagram' | 'x' | 'facebook' | 'threads' | 'tiktok' | 'youtube' | 'pinterest';
+  platform?: 'linkedin' | 'instagram' | 'x' | 'facebook' | 'threads' | 'tiktok' | 'youtube' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram';
   /** Tag type — mention inserts @name in text, photo_tag tags user in image (Instagram only) */
   type?: 'mention' | 'photo_tag';
   /** Position coordinates for Instagram photo tags (0.0 to 1.0) */
   x?: number;
   y?: number;
+  /** Instagram: which carousel image the tag sits on (0-based); absent = the first. */
+  mediaIndex?: number;
 }
 
 
@@ -207,7 +236,7 @@ export interface ScheduledPost {
    * by its Firestore ID. `platform` is derived from the account at write time.
    */
   accountId?: string;
-  platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest';
+  platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram';
   /** Optional opaque grouping ID for related drafts (cross-account variants of one idea). */
   campaignId?: string;
   status: 'draft' | 'scheduled' | 'published' | 'failed';
@@ -215,9 +244,10 @@ export interface ScheduledPost {
    * Which surface authored this post. Read by the publish worker, which runs
    * later from a Cloud Task with only the document to go on and otherwise
    * cannot attribute a publish to the composer vs. the user's LLM.
-   * Absent on posts created before this shipped.
+   * `api` is the REST API (`/api/v1/posts`). Absent on posts created before
+   * this shipped.
    */
-  createdVia?: 'web' | 'mcp';
+  createdVia?: 'web' | 'mcp' | 'api';
   /**
    * Whether the user asked to publish immediately or at a future time. Both
    * paths write `status: 'scheduled'` and go through Cloud Tasks, so they are
@@ -239,6 +269,14 @@ export interface ScheduledPost {
   deadLetteredAt?: Date;
   /** The task that died, from `X-CloudTasks-TaskName`. Last trace it existed. */
   deadLetteredTaskName?: string | null;
+  /**
+   * Set when the post failed for good on Antwork's side in a way that clears
+   * by itself once we fix it (`isRecoverableOnOurSide`, e.g. our X app's
+   * monthly spend cap). The hourly retry-our-side-failures cron requeues it
+   * for `OUR_SIDE_RETRY_WINDOW_MS` after `firstAt`. Deleted on any other
+   * failure, so only an our-side failure is ever retried.
+   */
+  ourSideFailure?: { firstAt: Date; attempts: number };
   createdAt: Date;
   updatedAt: Date;
   createdBy: string; // User ID who created this post
@@ -263,6 +301,10 @@ export interface ScheduledPost {
     instagram?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     tiktok?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     pinterest?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    bluesky?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    discord?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    mastodon?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    telegram?: 'success' | 'failed' | PlatformError | PlatformSuccess;
   };
   // Per-platform engagement metrics (likes, comments, shares, impressions)
   platformMetrics?: {
@@ -274,6 +316,10 @@ export interface ScheduledPost {
     youtube?: PlatformMetrics;
     tiktok?: PlatformMetrics;
     pinterest?: PlatformMetrics;
+    bluesky?: PlatformMetrics;
+    discord?: PlatformMetrics;
+    mastodon?: PlatformMetrics;
+    telegram?: PlatformMetrics;
   };
   metricsUpdatedAt?: Date;
   // Soft-delete marker for published posts whose analytics we want to preserve.
@@ -291,6 +337,10 @@ export interface ScheduledPost {
     youtube?: Date;
     tiktok?: Date;
     pinterest?: Date;
+    bluesky?: Date;
+    discord?: Date;
+    mastodon?: Date;
+    telegram?: Date;
   };
   // Platform-specific metadata (e.g., Pinterest board IDs per account)
   platformMetadata?: {
@@ -304,8 +354,11 @@ export interface ScheduledPost {
 export interface SocialAccount {
   id: string;
   workspaceId: string; // Workspace ID this account belongs to
-  ownerId: string; // User ID who owns this account
-  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest';
+  // The workspace owner, who pays for the account. Not who connected it:
+  // members are free, so an account a member connects is billed to the owner.
+  ownerId: string;
+  connectedBy?: string; // User ID of the member who last connected it (absent before teams)
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram';
   accountId: string; // Platform-specific account ID (Page ID for Facebook, Instagram User ID, etc.)
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle
@@ -351,6 +404,8 @@ export interface SocialAccount {
   lastSyncAt?: Date;
   accessToken?: string; // Encrypted
   refreshToken?: string; // Encrypted
+  /** Set by `publicSocialAccount` in place of the token, which the browser never receives. */
+  hasRefreshToken?: boolean;
   expiresAt?: Date;
   /**
    * When the REFRESH token dies, for platforms where it has a life of its own.
@@ -377,12 +432,45 @@ export interface SocialAccount {
    * Absent on documents written before this field existed; treat missing as 0.
    */
   unrecoverableSweeps?: number;
+  /**
+   * Last time Instagram refused this account's refresh with its "log in to
+   * www.instagram.com and follow the instructions" checkpoint. The account is
+   * kept publishable (the token works again once the owner clears it); this
+   * only records when it was last seen. See `token-refresh-service`.
+   */
+  instagramCheckpointAt?: Date;
   webhookUrl?: string; // Webhook URL for platforms that support webhooks
   loginType?: 'instagram_business_login' | 'facebook_login'; // Login method used (for Instagram: Business Login vs Facebook Login)
   facebookPageId?: string; // Facebook Page ID (for Instagram accounts connected via Facebook)
   facebookPageName?: string; // Facebook Page name (for Instagram accounts connected via Facebook)
   mainAccessToken?: string; // Main access token (for Instagram accounts connected via Facebook Pages)
   appScopedUserId?: string; // App-scoped user ID (for Facebook/Instagram/Threads data deletion matching)
+  /**
+   * Bluesky only: the account's PDS (`https://…`), where every authenticated
+   * AT Protocol call goes. Resolved from the DID document at connect, so a
+   * self-hosted PDS works. `accountId` is the DID, `accountHandle` the handle.
+   */
+  pdsUrl?: string;
+  /**
+   * Discord only: the channel and server the webhook posts into, read from
+   * the webhook at connect and used to build message links. `accountId` is the
+   * webhook id and `accessToken` its token (the secret half of the URL).
+   */
+  discordChannelId?: string;
+  discordGuildId?: string;
+  /**
+   * Mastodon only: the account's server, as an https origin
+   * (`https://mastodon.social`). Every API call for the account goes there.
+   * `accountId` is `<server host>:<account id>`, because a numeric account id
+   * is only unique on its own server; `accountHandle` is `name@host`.
+   */
+  instanceUrl?: string;
+  /**
+   * Mastodon only: the server's own post limit
+   * (`configuration.statuses.max_characters`, read at connect; 500 by
+   * default). The publisher holds a post to it.
+   */
+  maxCharacters?: number;
   // The voice-profile fields (voiceAnalysis, voiceProfileStatus,
   // voicePostCount, lastVoiceSyncAt, voiceGenerationStartedAt) were dropped
   // from this type when the extraction pipeline was removed. The data is left

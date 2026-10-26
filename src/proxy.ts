@@ -36,7 +36,13 @@ export async function proxy(request: NextRequest) {
 
 async function handleRequest(request: NextRequest) {
   const { pathname } = request.nextUrl
-  
+
+  // The API's OpenAPI description, regenerated from the endpoint specs on
+  // every API change. Served as the file it is: the locale rewrite below would
+  // send it to `/en/openapi.json` and a 404, and the static branch's
+  // year-long immutable cache would pin an old copy on every client.
+  if (pathname === '/openapi.json') return NextResponse.next()
+
   // Quick path check for static assets - return early to avoid processing
   // Check first character for common static file patterns
   const firstChar = pathname.charAt(pathname.lastIndexOf('.') + 1);

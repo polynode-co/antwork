@@ -76,7 +76,7 @@ One source per fact: **the connector's own listing in Claude's directory, or the
 | [Metricool](https://claude.com/connectors/metricool-social-media-management) | Publish and report | Claude directory, Anthropic verified | Instagram, Facebook, X, LinkedIn, TikTok, YouTube, Pinterest, Bluesky, Threads, Twitch, Google Business Profile | Yes, schedules and updates posts | Sign-in | Works on Free ([Metricool](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) |
 | [Taplio](https://claude.com/connectors/taplio) | LinkedIn publishing | Claude directory, Anthropic verified | LinkedIn | Yes, schedules and publishes drafts | Taplio account linked to LinkedIn | A Taplio plan with API access; 7-day trial ([pricing](https://taplio.com/pricing)) |
 | [Typefully](https://claude.com/connectors/typefully) | Writing and scheduling | Claude directory, Anthropic verified | X, LinkedIn, Threads, Bluesky, Mastodon, Substack | Drafts and a posting queue | Sign-in | Not stated |
-| [Antwork](/docs/mcp) | Drafts from your own posts | Custom connector: `https://api.antwork.io/mcp` | LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube, Pinterest | Yes, when you ask | OAuth, no API key | Free: 2 accounts, 10 posts a month; Pro $19/month, Business $29/month ([pricing](/pricing)) |
+| [Antwork](/docs/mcp) | Drafts from your own posts | Custom connector: `https://api.antwork.io/mcp` | LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube, Pinterest, Bluesky | Yes, when you ask | OAuth, no API key | Free: 2 accounts, 10 posts a month; Pro $19/month, Business $29/month ([pricing](/pricing)) |
 | [Buffer](https://developers.buffer.com/guides/integrations/claude.html) | Your Buffer queue | Search "Buffer" in Connectors, per Buffer's guide | "Every channel Buffer supports" ([blog](https://buffer.com/resources/how-to-post-on-social-media-from-claude/)) | Yes | OAuth, "No API key needed" | "Included on every plan, including Free" ([MCP page](https://buffer.com/mcp)) |
 | [Postiz](https://claude.com/plugins/postiz) | Open-source scheduler | Claude Code plugin, not a connector | 28+ platforms, including Reddit | Yes | API key (`POSTIZ_API_KEY`) | Hosted from $29/month, or self-host (AGPL-3.0) ([pricing](https://postiz.com/pricing)) |
 | [Canva](https://claude.com/connectors/canva) | Designs | Claude directory, Anthropic verified | Designs, not posts | No | Sign-in | Not stated |
@@ -122,7 +122,7 @@ Made by Typefully, Anthropic verified since September 2026, and described as a "
 
 A hosted MCP server at `https://api.antwork.io/mcp`, added as a custom connector with OAuth and no API key. It posts to LinkedIn (profiles and company pages), X, Instagram, Facebook Pages, Threads, TikTok, YouTube and Pinterest. Every post lands as a draft first; scheduling and publishing are separate steps you ask for. Before drafting, your AI reads that account's recent posts and their engagement, so drafts start from how you already write. The same URL works in ChatGPT, Claude Code, Cursor and VS Code.
 
-<Limits>Not in Claude's directory yet, so on the Free plan it uses your one custom connector slot. Eight networks, so no Bluesky, Reddit or Mastodon, and no inbox, DMs or ads.</Limits>
+<Limits>Not in Claude's directory yet, so on the Free plan it uses your one custom connector slot. {{platformCount}} networks, but no Reddit, and no inbox, DMs or ads.</Limits>
 
 </Vendor>
 
@@ -202,7 +202,7 @@ Made by Klaviyo, Anthropic verified, added January 2026: "Report, strategize & c
 - **By URL (custom connector):** Customize, then Connectors, click + Add, then Add custom connector, and paste the server's URL. For Antwork that is `https://api.antwork.io/mcp`. Anthropic limits Free users to one custom connector.
 - **In Claude Code:** `claude mcp add antwork --transport http https://api.antwork.io/mcp`, then `/mcp` to sign in.
 
-Walkthroughs: [Claude to LinkedIn](/automate/claude/linkedin), [Claude to Instagram](/automate/claude/instagram), [Claude to X](/automate/claude/x).
+Walkthroughs: [Claude to LinkedIn](/automate/claude/linkedin), [Claude to Instagram](/automate/claude/instagram), [Claude to X](/automate/claude/x), [Claude to YouTube](/automate/claude/youtube).
 
 <TryPrompt prompt="Read my last 10 LinkedIn posts and draft my next 3 in the same voice. Show me the drafts first." />
 

@@ -10,7 +10,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { SupportNote } from '@/components/posts/dialogs/post-details/support-note'
-import { PageShell } from '@/components/ui/app-page'
+import { PageHeader, PageShell } from '@/components/ui/app-page'
 import { raisedClass } from '@/components/ui/raised-button'
 import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 import { buildNeeds } from '@/lib/home/overview'
@@ -31,13 +31,12 @@ export default function SupportPage() {
   const t = useTranslations('workspaceSupport')
   const locale = useLocale()
   const { workspaceId } = useParams<{ workspaceId: string }>()
-  const { user, userProfile } = useAuth()
+  const { user } = useAuth()
   const { currentWorkspace, scheduledPosts } = useWorkspace()
   const { socialAccounts, loading: accountsLoading } = useSocialAccounts()
   const base = `/workspace/${workspaceId}`
 
-  const aiOptedOut = Boolean(userProfile?.aiOptOutAt)
-  const clients = useConnectedClientsPolling('authenticated', !aiOptedOut)
+  const clients = useConnectedClientsPolling('authenticated', true)
   const [now] = React.useState(() => Date.now())
   const needs = buildNeeds(socialAccounts, scheduledPosts, now)
   const failed = needs.find((n) => n.kind === 'failed')
@@ -51,9 +50,7 @@ export default function SupportPage() {
   const aiConnected = Boolean(latestClient)
 
   const checks: CheckRow[] = [
-    aiOptedOut
-      ? { icon: Bot, ok: true, title: t('checks.aiOptedOut'), detail: t('checks.aiOptedOutDetail') }
-      : clients === null
+    clients === null
         ? { icon: Bot, ok: null, title: t('checks.checking'), detail: '' }
         : latestClient
           ? {
@@ -119,23 +116,18 @@ export default function SupportPage() {
   const details = [
     `Workspace: ${workspaceName} (${workspaceId})`,
     `Accounts: ${socialAccounts.map((a) => `${a.platform}${a.isActive === false ? ' (inactive)' : ''}`).join(', ') || 'none'}`,
-    `AI connected: ${aiOptedOut ? 'opted out' : aiConnected ? latestClient?.clientName || 'yes' : 'no'}`,
+    `AI connected: ${aiConnected ? latestClient?.clientName || 'yes' : 'no'}`,
     `Failed posts: ${failed?.count ?? 0}`,
   ].join('\n')
 
   return (
     <PageShell bleed>
-      <header className="shrink-0 flex items-center px-4 sm:px-8 py-[18px] border-b border-[#D8D3C9]">
-        <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">{t('title')}</h1>
-      </header>
+      <div className="shrink-0 px-4 sm:px-6 md:px-10 pt-6 md:pt-8">
+        <PageHeader look="landing" eyebrow={t('eyebrow')} title={t('heading')} description={t('intro')} />
+      </div>
 
       <div className="flex-1 min-h-0 overflow-auto">
         <div className="mx-auto w-full max-w-[1180px] px-4 sm:px-8 py-7 flex flex-col gap-6">
-          <div className="flex flex-col gap-1.5">
-            <h2 className="font-sans text-[24px] font-bold tracking-[-0.01em] text-ink">{t('heading')}</h2>
-            <p className="max-w-[620px] font-sans text-[14px] leading-[1.5] text-ink-soft">{t('intro')}</p>
-          </div>
-
           <section aria-labelledby="support-checks" className={homeCard}>
             <div className={homeCardHead}>
               <h2 id="support-checks" className={homeCardTitle}>
@@ -187,7 +179,7 @@ export default function SupportPage() {
               <div className="flex flex-col gap-3 px-[18px] py-4">
                 <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t('message.lead')}</p>
                 <div className="flex flex-col gap-1.5">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
+                  <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
                     {t('message.attached')}
                   </span>
                   <div className="flex flex-wrap gap-1.5">

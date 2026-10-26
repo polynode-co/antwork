@@ -1,0 +1,163 @@
+---
+title: "Los mejores servidores MCP de X (Twitter) en 2026: 12 comparados para publicar desde tu IA"
+seoTitle: "Mejores servidores MCP de X (Twitter) en 2026 (12 comparados)"
+description: "El servidor MCP oficial de X lee y busca, pero no crea publicaciones. Revisamos 12 servidores MCP de X y Twitter con su propia documentación y los precios de la API de X: cuáles publican con su propia app aprobada, cuáles piden tus claves de desarrollador y cuáles solo leen."
+date: "2026-10-21"
+updated: "2026-10-21"
+author: "Iker G."
+tags: ["X MCP", "Twitter MCP", "MCP", "X", "Twitter", "Claude", "ChatGPT"]
+shortTitle: "Servidores MCP de X"
+category: "Servidores MCP"
+itemCount: 12
+itemNoun: "servidores"
+tableHeading: "Los 12 servidores comparados"
+cellsLinked: true
+faqTitle: "Servidores MCP de X: preguntas frecuentes"
+shortAnswer:
+  - job: "Publicar y programar desde Claude o ChatGPT, gratis para 2 cuentas"
+    pick: "Antwork"
+    ours: true
+  - job: "Hilos largos y X Articles"
+    pick: "OpenTweet"
+  - job: "Búsqueda, timelines y menciones, con tu propia app de X"
+    pick: "X MCP"
+  - job: "Gratis, open source, con tus propias claves"
+    pick: "Infatoshi/x-mcp"
+  - job: "Datos de publicaciones en volumen"
+    pick: "Apify"
+disclosure: "Construimos Antwork, uno de los servidores de publicación de la lista. Aparece con sus límites, y cuando otra herramienta es mejor para un trabajo, esta página lo dice."
+methodology:
+  - "Solo la documentación, los precios o el README de cada proveedor"
+  - "Contrastado con la documentación para desarrolladores y los precios de la API de X"
+  - "No indicado = la página del proveedor no lo dice"
+tldr:
+  - "Respuesta corta: para que Claude o ChatGPT publiquen en X, usa un servidor alojado que conecte X con su propia app aprobada, así nunca creas una app de desarrollador ni pagas tú la API de X. Antwork (gratis para 2 cuentas), Blotato, OpenTweet, Postiz, PostMCP y Buffer funcionan así."
+  - "X tiene un servidor MCP oficial alojado en api.x.com/mcp, pero sus herramientas documentadas leen publicaciones, buscan, consultan timelines y menciones, gestionan marcadores y publican Articles. No incluye ninguna herramienta para crear una publicación normal, y requiere tu propia app de desarrollador de X."
+  - "Todos los servidores MCP de X de código abierto en GitHub funcionan con las claves de tu propia app, y la API de X es de pago por uso: la página de precios de X indica 0,015 $ por solicitud para crear una publicación, y 0,200 $ si la publicación contiene una URL."
+  - "Los servidores que solo leen (búsqueda, timelines, scraping) son otra herramienta para otro trabajo. Apify extrae publicaciones y no publica nada."
+  - "Cada dato enlaza a la página del propio proveedor o a la documentación para desarrolladores de X, revisada el 21 de octubre de 2026."
+faqs:
+  - question: "¿Tiene X (Twitter) un servidor MCP oficial?"
+    answer: "Sí. X documenta un servidor MCP alojado en https://api.x.com/mcp, al que se llega con su puente de código abierto xurl mcp, y un servidor local de código abierto, xmcp, en el GitHub de X. Las herramientas documentadas del servidor alojado obtienen publicaciones, buscan, leen timelines y menciones, gestionan marcadores, consultan noticias y tendencias, y crean y publican Articles; no incluye ninguna para crear una publicación normal. Los dos requieren tu propia app de desarrollador de X, y el uso se factura con los precios de pago por uso de la API de X."
+  - question: "¿Qué servidor MCP de X puede publicar tuits desde Claude o ChatGPT?"
+    answer: "Los servidores alojados que conectan X con su propia app: Antwork, Blotato, OpenTweet, Postiz Cloud, PostMCP y Buffer. Funcionan en claude.ai y ChatGPT porque tienen una URL pública. Los servidores de código abierto como xmcp, vidhupv/x-mcp o Infatoshi/x-mcp también publican, pero se ejecutan en local con tus propias claves de desarrollador de X, así que encajan en Claude Desktop, Claude Code o Cursor."
+  - question: "¿Necesito una cuenta de desarrollador de X para usar un servidor MCP de X?"
+    answer: "Solo con los servidores que usan tu propia app. La documentación MCP de X dice 'X's OAuth requires your own developer app' (el OAuth de X requiere tu propia app de desarrollador), y todos los servidores de GitHub de esta página piden tus claves. Composio también exige tu propia app OAuth para X. Antwork, Blotato, OpenTweet, Postiz Cloud y PostMCP conectan X con su propia app, así que inicias sesión con X y nunca ves una clave."
+  - question: "¿Hay algún servidor MCP de X gratis?"
+    answer: "Los servidores de código abierto son gratis, pero la API de X que usan no lo es: la página de precios de X describe pago por uso sin suscripción, y crear una publicación cuesta 0,015 $ por solicitud. Entre los alojados, el plan gratis de Antwork cubre dos cuentas conectadas y 10 publicaciones al mes, con hasta 15 publicaciones al día por cuenta en X; PostMCP tiene un plan gratuito de 20 créditos al mes (una publicación en X cuesta 5), Postiz dice que empieza en 0 $ y Buffer incluye el MCP en su plan Free."
+  - question: "¿Puede un servidor MCP de X publicar hilos?"
+    answer: "Algunos sí. OpenTweet documenta hilos de hasta 25 publicaciones, Blotato y vidhupv/x-mcp incluyen hilos, y el plan Free de Buffer incluye un hilo. Antwork no publica hilos: cada publicación en X es una sola, de hasta 280 caracteres, con hasta cuatro imágenes, un GIF o un vídeo."
+  - question: "¿Funciona un servidor MCP de X con ChatGPT?"
+    answer: "ChatGPT se conecta a servidores MCP remotos, no locales, así que necesitas uno alojado. Antwork es una app oficial del directorio de ChatGPT; Blotato se conecta como plugin MCP personalizado con OAuth. Los servidores locales de GitHub y el puente xurl de X se ejecutan en tu ordenador y no funcionan en ChatGPT salvo que los alojes tú."
+published: true
+---
+
+**Respuesta corta: para publicar en X desde Claude, ChatGPT o Cursor, usa un servidor MCP alojado que conecte X con su propia app aprobada.** Inicias sesión con X una vez, y no hay app de desarrollador que crear ni factura propia de la API de X. Antwork (gratis para dos cuentas), Blotato, OpenTweet, Postiz, PostMCP y Buffer funcionan así. El servidor MCP de X existe, pero está pensado para leer y buscar, no para publicar tus novedades.
+
+Esta página ordena los doce servidores MCP de X y Twitter que más aparecen usando solo dos fuentes: **la documentación de cada proveedor** y **la documentación para desarrolladores de X**. Todo se revisó el 21 de octubre de 2026, y cada fila enlaza al lugar de donde sale el dato. Para servidores que publican en todas las redes, consulta [servidores MCP para redes sociales comparados](/es/compare/social-media-mcp-servers).
+
+## ¿Publicar o leer?
+
+| Quieres que tu IA | Tipo de servidor | Ejemplos |
+| :--- | :--- | :--- |
+| Redacte, programe y publique tus posts | Alojado, con la app de X del proveedor | Antwork, Blotato, OpenTweet, Postiz, PostMCP, Buffer |
+| Publique desde una instalación local que controlas | Código abierto, con tus claves de desarrollador de X | xmcp, vidhupv/x-mcp, Infatoshi/x-mcp |
+| Publique como un paso de una automatización | Plataforma de automatización | Composio |
+| Busque publicaciones y lea timelines y menciones | MCP oficial de X, con tu propia app | X MCP (api.x.com/mcp) |
+| Extraiga publicaciones en volumen | Scraper | Apify |
+
+## Qué implica la API de X para cualquier servidor MCP
+
+Todo servidor MCP de X acaba llamando a la API de X, y dos datos de la propia documentación de X deciden cuánto te cuesta cada uno y cuánta configuración pide.
+
+| Dato | Qué dice X | Fuente |
+| :--- | :--- | :--- |
+| Cómo se factura la API | "The X API uses pay-per-usage pricing. No subscriptions—pay only for what you use." (pago por uso, sin suscripciones) | [Precios de la API de X](https://docs.x.com/x-api/getting-started/pricing) |
+| Crear una publicación | 0,015 $ por solicitud; 0,200 $ por solicitud si la publicación contiene una URL | [Precios de la API de X](https://docs.x.com/x-api/getting-started/pricing) |
+| Leer publicaciones | Los planes de pago por uso tienen un tope de 3 millones de lecturas de publicaciones por ciclo mensual | [Precios de la API de X](https://docs.x.com/x-api/getting-started/pricing) |
+| El servidor MCP de X | "X's OAuth requires your own developer app" (requiere tu propia app de desarrollador) | [Documentación MCP de X](https://docs.x.com/tools/mcp) |
+
+Dos consecuencias prácticas:
+
+1. **Un servidor con tus propias claves te cobra por publicación.** Eso incluye todos los servidores de código abierto de GitHub y el propio MCP de X. El software es gratis; la API, no.
+2. **Un servidor con su propia app de X incluye ese coste en su precio.** Inicias sesión con X, y el plan del proveedor es la única factura.
+
+## Los 12 servidores comparados
+
+| Servidor | Se conecta a X mediante | ¿Pegas una clave o token? | Publica | Hilos | Programación | Precio, según el proveedor |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [Antwork](/es/docs/mcp) | La app de X de Antwork (OAuth) | No | Texto de hasta 280 caracteres, hasta 4 imágenes, un GIF o un vídeo | No | Sí | Gratis: 2 cuentas, 10 publicaciones al mes; Pro 19 $/mes, Business 29 $/mes ([precios](/es/pricing)) |
+| [X MCP](https://docs.x.com/tools/mcp) | Tu propia app de desarrollador de X, mediante el puente `xurl mcp` | Las credenciales OAuth de tu app | No incluye publicaciones normales; crea y publica Articles | n/a | No indicado | Pago por uso de la API de X ([precios](https://docs.x.com/x-api/getting-started/pricing)) |
+| [xmcp](https://github.com/xdevplatform/xmcp) | Tu propia app de desarrollador de X, en local | Sí, los tokens de tu app | Publicaciones, con subida de media | No indicado | No indicado | Software gratis; API de X de pago por uso |
+| [Blotato](https://www.blotato.com/mcp) | La conexión de X de Blotato (OAuth en Claude) | No en Claude; una clave en cabecera en otros clientes | Publicaciones, hilos, publicaciones con imagen | Sí | Sí | Desde 29 $/mes; el MCP no entra en la prueba ([precios](https://www.blotato.com/pricing)) |
+| [OpenTweet](https://opentweet.io/) | La conexión de X de OpenTweet | Sí, una clave de OpenTweet | Publicaciones, imágenes, X Articles | Hasta 25 publicaciones | Sí, también en lote | 7 días gratis, después desde 19,99 $/mes |
+| [Buffer](https://buffer.com/mcp) | Tus canales de Buffer (OAuth o clave de API) | No con clientes OAuth | Publicaciones en tu cola de Buffer, como borradores o programadas | 1 hilo en Free ([precios](https://buffer.com/pricing)) | Sí | MCP en todos los planes, Free incluido; de pago desde 5 $/canal/mes |
+| [Postiz](https://postiz.com/mcp) | Las apps de Postiz en Cloud (OAuth); tus propias apps si lo alojas tú | No | Publicaciones, con imágenes y vídeo generados | No indicado | Sí | "Start for $0"; MCP en todos los planes |
+| [PostMCP](https://postmcpai.com/) | El inicio de sesión OAuth de cada plataforma | Sí, una clave de PostMCP | Publicaciones; cada una espera tu sí | No indicado | Sí | Plan gratuito de 20 créditos/mes, una publicación en X cuesta 5; de pago desde 20 $/mes |
+| [Composio](https://composio.dev/toolkits/twitter) | **Tu propia** app OAuth de X | No indicado | Publicaciones, solo con imágenes | No indicado | No indicado | Plan gratuito con 100.000 llamadas/mes ([precios](https://composio.dev/pricing)); se suman tus costes de la API de X |
+| [vidhupv/x-mcp](https://github.com/vidhupv/x-mcp) | **Tus propias** claves de desarrollador de X | Sí, cuatro claves | Publicaciones y borradores | Sí | No indicado | Gratis, MIT |
+| [Infatoshi/x-mcp](https://github.com/Infatoshi/x-mcp) | **Tus propias** claves de desarrollador de X | Sí, cinco credenciales | Publicaciones, citas, media | No indicado | No indicado | Gratis, MIT |
+| [Apify Tweet Scraper](https://apify.com/apidojo/tweet-scraper) | Scraping | Un token de Apify u OAuth | No publica | n/a | n/a | Desde 0,40 $ por cada 1.000 publicaciones |
+
+"No indicado" significa que la página del proveedor no lo dice, no que la función no exista. Los proveedores cambian rápido en este terreno, así que abre la página enlazada antes de fiarte de una celda concreta.
+
+## Servidores de publicación, uno a uno
+
+<Vendor name="Antwork" docs="/es/docs/mcp" ours>
+
+Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA e inicias sesión con X una vez; Antwork se conecta con su propia app de X, así que nunca creas una app de desarrollador ni pagas tú la API de X. Antes de redactar, tu IA lee las publicaciones recientes de la cuenta y su interacción, para que el borrador parta de cómo escribe ya esa cuenta, y cada publicación queda como borrador que apruebas antes de programarla o publicarla. Una campaña lleva la misma idea a X, LinkedIn, Threads y las demás redes, con un texto distinto para cada cuenta. Funciona en Claude, ChatGPT (como app oficial), Claude Code, Codex y Cursor. Las 2 primeras cuentas son gratis, con hasta 15 publicaciones al día por cuenta en X.
+
+<Limits>Sin hilos, respuestas ni citas: cada publicación en X es una sola, de hasta 280 caracteres. No busca en X, no lee tu timeline ni tus menciones y no envía mensajes directos.</Limits>
+
+</Vendor>
+
+<Vendor name="Blotato" docs="https://www.blotato.com/mcp">
+
+Un servidor alojado en `https://mcp.blotato.com/mcp` que inicia sesión con OAuth en Claude y usa una clave de API en cabecera en otros clientes. Su página incluye publicar posts, hilos y publicaciones con imagen en X, y programar en sus nueve plataformas. Blotato también genera imágenes y vídeo. El acceso al MCP necesita un plan de pago; la prueba de 7 días no lo incluye.
+
+</Vendor>
+
+<Vendor name="OpenTweet" docs="https://opentweet.io/">
+
+Un programador solo para X con un MCP alojado en `mcp.opentweet.io/mcp`, que se autentica con una clave de OpenTweet y sin "X developer account" (cuenta de desarrollador de X). Es la mejor opción de esta página para contenido largo en X: hilos de hasta 25 publicaciones, X Articles y programación en lote, además de una búsqueda de publicaciones con buen rendimiento para reaprovecharlas. No puede responder a publicaciones de otras personas.
+
+</Vendor>
+
+<Vendor name="Buffer" docs="https://buffer.com/mcp">
+
+El MCP oficial de Buffer, en `https://mcp.buffer.com/mcp`, maneja la misma cola que la app de Buffer, y Buffer dice que el acceso MCP está incluido en todos los planes, también en Free. X es una de sus 12 redes. Encaja bien si tu equipo ya programa en Buffer. Tienes la comparativa completa en [Buffer MCP vs Antwork](/es/compare/antwork-vs-buffer).
+
+</Vendor>
+
+<Vendor name="Postiz y PostMCP">
+
+El MCP en la nube de Postiz inicia sesión con OAuth mediante las apps preaprobadas de Postiz ("No API key needed", sin clave de API) y programa en más de 30 plataformas; si lo alojas tú, tienes que crear tus propias apps de desarrollador. Es código abierto con licencia AGPL-3.0. PostMCP usa el inicio de sesión OAuth de cada plataforma con una clave de PostMCP, hace que cada publicación espere tu confirmación y tiene un plan gratuito de 20 créditos al mes, en el que una publicación en X cuesta 5.
+
+</Vendor>
+
+## Servidores con tus propias claves de desarrollador de X
+
+**X MCP** es el servidor alojado de la propia X, al que se llega con el puente `xurl mcp`. Sus grupos de herramientas documentados son publicaciones (obtenerlas, quién les da me gusta, quién las reposta o cita, recuentos), búsqueda en todo el archivo y de usuarios, timelines y menciones, marcadores, noticias y tendencias, y Articles. Es el lector más completo de la lista, directo de la fuente, pero no incluye ninguna herramienta para crear una publicación normal.
+
+**xmcp** es el servidor local de código abierto de X. Este sí crea publicaciones y sube media, con los tokens de "An X Developer Platform app" (una app de la plataforma de desarrolladores de X).
+
+**Composio** ofrece X como un toolkit entre cientos, y "Twitter requires connections to go through your own OAuth app" (requiere pasar por tu propia app OAuth). **vidhupv/x-mcp** e **Infatoshi/x-mcp** son servidores populares con licencia MIT que publican con tus claves; el de Infatoshi también lee búsquedas, timelines y menciones.
+
+Todos ellos facturan el uso de la API de X a tu cuenta de desarrollador, con los precios por solicitud de arriba.
+
+## Cómo conectar un servidor MCP de X
+
+Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cambia la de tu proveedor.
+
+- **Claude (claude.ai y Claude Desktop):** Settings → Connectors → Add custom connector, pega `https://api.antwork.io/mcp` e inicia sesión cuando te lo pida. Tienes la guía en [cómo conectar Claude a X](/es/automate/claude/x).
+- **ChatGPT:** Antwork es una app oficial del directorio de ChatGPT: abre [su ficha](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80), haz clic en Connect, inicia sesión y aprueba. Más en [publicar en X desde ChatGPT](/es/automate/chatgpt/x).
+- **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y después `/mcp` para iniciar sesión.
+- **Cursor:** añade la URL como servidor MCP remoto en los ajustes de MCP de Cursor.
+
+Después pide algo concreto: *"Redacta un post para X sobre lo que he lanzado hoy, al estilo de mis últimos posts, y prográmalo para mañana a las 9."*
+
+## Antes de dar permiso de publicación a una IA en X
+
+- **Mejor OAuth que claves pegadas.** Un permiso OAuth se revoca desde los ajustes de apps conectadas de X. Unas claves de desarrollador en un archivo de configuración viajan allá donde vaya ese archivo.
+- **Mantén un paso de revisión.** Elige un servidor que cree borradores y solo publique cuando se lo pidas expresamente, para que una instrucción escondida en una web no pueda publicar por ti.
+- **Cuenta la factura de la API.** Con tus propias claves, X te cobra cada publicación y cada lectura. El plan de un servidor alojado ya lo cubre.

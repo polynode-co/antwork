@@ -11,6 +11,7 @@ import {
   ClipboardCopy,
   MessageSquarePlus,
   FileClock,
+  ImagePlus,
   PenSquare,
   Plug,
   PlugZap,
@@ -22,21 +23,24 @@ import { Link } from '@/i18n/routing'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { PageShell } from '@/components/ui/app-page'
+import { PageHeader, PageShell } from '@/components/ui/app-page'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { raisedClass } from '@/components/ui/raised-button'
 import { buildNeeds, type Need } from '@/lib/home/overview'
-import { buildPulse, findPatterns, postPerformance } from '@/lib/home/insights'
+import { buildPulse, postPerformance } from '@/lib/home/insights'
+import { assemblePerformance, previousWindowStart } from '@/lib/metrics/performance-core'
+import { workspaceFindings } from '@/lib/metrics/do-more'
+import { DoMorePanel } from '@/components/workspace/analytics/do-more-panel'
 import { buildWeek } from '@/lib/home/week'
 import { PulseSection, type PulseRange } from '@/components/home/insights-panels'
 import { WeekStrip } from '@/components/home/week-strip'
 import { mostRecentlyActive, platformName } from '@/components/onboarding/setup-complete-prompt'
 import { firstPromptAccount } from '@/lib/first-prompt'
+import { firstAccountIntent, firstAccountPromptKey } from '@/lib/connections/first-account-prompt'
 import { resolveMcpClient, type McpClientId } from '@/lib/mcp-install'
 import { aiChatUrl } from '@/lib/ai-chat-url'
 import { activation } from '@/lib/analytics'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
-import { Anty } from '@/components/brand/anty'
 import { cn } from '@/lib/utils'
 import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 
@@ -46,10 +50,12 @@ import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
  * 2026-10-15; design: "App - Home v2" in antwork.pen):
  *
  * - Needs you: actions only, each leaving when its cause is resolved. Setup
- *   steps, failures, broken connections and the AI manager's drafts all land
- *   here, so nothing on Home is dismissed with an X.
- * - This week: what goes out over the next seven days, the empty days (with
- *   what has worked as tips), and the always-on manager that fills them.
+ *   steps, failures and broken connections all land here, so nothing on Home is dismissed with an X.
+ * - This week: what goes out over the next seven days, and the empty days (with
+ *   what has worked as tips).
+ * - Do more of this: what to repeat, each with a draft to start from. Moved
+ *   here from Analytics (Iker, 2026-10-23): it is advice for the next post,
+ *   and this is where the next post is decided.
  * - Pulse: is it working.
  *
  * Accounts and per-account detail live in Connections and Analytics. Built
@@ -59,7 +65,7 @@ export default function WorkspaceHomePage() {
   const t = useTranslations('home')
   const locale = useLocale()
   const { workspaceId } = useParams<{ workspaceId: string }>()
-  const { user, userProfile } = useAuth()
+  const { user } = useAuth()
   const { currentWorkspace, scheduledPosts, loading, postsLoading } = useWorkspace()
   const { socialAccounts, loading: accountsLoading } = useSocialAccounts()
 
@@ -71,15 +77,15 @@ export default function WorkspaceHomePage() {
     return () => clearInterval(id)
   }, [])
   // Whether an AI is connected. Unknown until the shared poll answers, which
-  // shows no "connect your AI" item rather than a wrong one. Saying "I won't
-  // use an AI" settles it as surely as connecting one.
-  const aiOptedOut = Boolean(userProfile?.aiOptOutAt)
-  const clients = useConnectedClientsPolling('authenticated', !aiOptedOut)
-  const aiSettled = aiOptedOut ? true : clients == null ? undefined : clients.length > 0
+  // shows no "connect your AI" item rather than a wrong one.
+  const clients = useConnectedClientsPolling('authenticated', true)
+  const aiSettled = clients == null ? undefined : clients.length > 0
 
   // AI and an account connected, nothing drafted: the next step is asking the
   // AI for a first post, so the item opens it with that prompt in the chat.
   const tNeeds = useTranslations('home.needs')
+  const tNext = useTranslations('analytics.v2.next')
+  const tHandoff = useTranslations('firstAccount.handoff')
   const promptAccount = clients?.length
     ? firstPromptAccount({
         aiConnected: true,
@@ -93,8 +99,12 @@ export default function WorkspaceHomePage() {
     const meta = resolveMcpClient(mostRecentlyActive(clients))
     const clientId: McpClientId | 'other' = meta?.id ?? 'other'
     const platform = platformName(promptAccount.platform)
-    const account = promptAccount.accountName || promptAccount.accountHandle || platform
-    const prompt = tNeeds('firstPost.prompt', { platform, account })
+    // Handle first, and the same per-platform prompt as the first-account step
+    // and the Connections card: one first post, the video or image asked for
+    // up front where the platform will not publish without it.
+    const account = promptAccount.accountHandle || promptAccount.accountName || platform
+    const intent = firstAccountIntent(promptAccount.platform)
+    const prompt = tHandoff(firstAccountPromptKey(intent), { platform, handle: account })
     firstPost = {
       account,
       prompt,
@@ -108,8 +118,27 @@ export default function WorkspaceHomePage() {
   const [range, setRange] = React.useState<PulseRange>(30)
   const perf = React.useMemo(() => postPerformance(scheduledPosts), [scheduledPosts])
   const pulse = buildPulse(perf, range, now)
-  const working = findPatterns(perf, now)
-  const week = buildWeek(scheduledPosts, working, now)
+  // "Do more of this", from the analytics page's own engine over the last 30
+  // days (and the 30 before, for its trend), built from the posts this page
+  // already holds: one set of findings for the panel and the week's tips, and
+  // still no extra read to open Home.
+  const findings = React.useMemo(() => {
+    // The analytics page's default window to the day: 30 days ending today,
+    // cut at UTC midnight like `parsePerformanceRange`, so both pages state
+    // the same numbers.
+    const to = new Date(now)
+    to.setUTCHours(23, 59, 59, 999)
+    const from = new Date(now - 29 * 86_400_000)
+    from.setUTCHours(0, 0, 0, 0)
+    const since = previousWindowStart(from, to).getTime()
+    const published = scheduledPosts.filter((p) => {
+      if (p.status !== 'published' || p.deletedAt || !p.publishedAt) return false
+      const at = new Date(p.publishedAt).getTime()
+      return at >= since && at <= to.getTime()
+    })
+    return workspaceFindings(assemblePerformance(published, socialAccounts, { from, to, compare: true }))
+  }, [scheduledPosts, socialAccounts, now])
+  const week = buildWeek(scheduledPosts, findings, now)
   const needs = buildNeeds(socialAccounts, scheduledPosts, now, {
     aiSettled,
     emptyWeek: false,
@@ -132,34 +161,37 @@ export default function WorkspaceHomePage() {
   })
   const today = week[0].posts.filter(p => p.status === 'scheduled').length
   const base = `/workspace/${workspaceId}`
+  const date = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(now)
 
   return (
     <PageShell bleed>
-      <header className="shrink-0 flex items-center justify-between gap-4 px-4 sm:px-8 py-[18px] border-b border-[#D8D3C9]">
-        <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
-          {t('title')}
-        </h1>
-        <Link href={`${base}/compose` as never} className={raisedClass('neutral', 'gap-1.5 px-4 py-2 text-[13px] font-semibold')}>
-          <PenSquare className="w-[14px] h-[14px]" aria-hidden />
-          {t('newPost')}
-        </Link>
-      </header>
+      <div className="shrink-0 px-4 sm:px-6 md:px-10 pt-6 md:pt-8">
+        <PageHeader
+          look="landing"
+          eyebrow={t('kicker', { date })}
+          title={greeting}
+          description={t('summary', { needs: needs.length, today })}
+          actions={
+            <Link href={`${base}/compose` as never} className={raisedClass('primary', 'gap-2 px-4 py-2.5 text-[13px] font-semibold')}>
+              <PenSquare className="w-[14px] h-[14px]" aria-hidden />
+              {t('newPost')}
+            </Link>
+          }
+        />
+      </div>
 
       <div className="flex-1 min-h-0 overflow-auto">
-        <div className="mx-auto w-full max-w-[1180px] px-4 sm:px-8 py-7 flex flex-col gap-7">
-          <div className="flex items-center gap-4">
-            <Anty pose="hello" height={64} />
-            <div className="flex flex-col gap-1.5">
-              <h2 className="font-sans text-[24px] font-bold tracking-[-0.01em] text-ink">{greeting}</h2>
-              <p className="font-sans text-[14px] text-ink-soft">
-                {t('summary', { needs: needs.length, today })}
-              </p>
-            </div>
-          </div>
+        {/* Full width, left-aligned on the header's padding, like every other
+            workspace page; it was a centred 1180px column. */}
+        <div className="w-full px-4 sm:px-6 md:px-10 py-7 flex flex-col gap-7">
 
           {needs.length > 0 && <NeedsPanel needs={needs} base={base} firstPost={firstPost} />}
 
           <WeekStrip days={week} accounts={socialAccounts} base={base} locale={locale} />
+
+          {socialAccounts.length > 0 && (
+            <DoMorePanel findings={findings} workspaceId={workspaceId} layout="row" note={tNext('subHome')} />
+          )}
 
           {socialAccounts.length > 0 && (
             <PulseSection pulse={pulse} range={range} onRange={setRange} base={base} locale={locale} />
@@ -187,11 +219,11 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   firstPost: { icon: MessageSquarePlus, tone: 'bg-flame-tint text-flame', href: '/compose' },
   connectAccount: { icon: Plug, tone: 'bg-flame-tint text-flame', href: '/connections' },
   connectAi: { icon: Bot, tone: 'bg-flame-tint text-flame', href: '/connections' },
-  managerDrafts: { icon: Sparkles, tone: 'bg-flame-tint text-flame', href: '/posts?status=draft' },
   failed: { icon: RotateCcw, tone: 'bg-[#FBEDEA] text-danger', href: '/posts' },
   reconnect: { icon: PlugZap, tone: 'bg-[#FBEDEA] text-danger', href: '/connections' },
   expiring: { icon: PlugZap, tone: 'bg-flame-tint text-flame', href: '/connections' },
   emptyWeek: { icon: CalendarX2, tone: 'bg-flame-tint text-flame', href: '/compose' },
+  needsMedia: { icon: ImagePlus, tone: 'bg-flame-tint text-flame', href: '/posts' },
   staleDrafts: { icon: FileClock, tone: 'bg-band text-ink-soft', href: '/posts' },
 }
 
@@ -248,7 +280,7 @@ function NeedsPanel({ needs, base, firstPost }: { needs: Need[]; base: string; f
                 />
               ) : (
                 <Link
-                  href={`${base}${href}` as never}
+                  href={`${base}${need.path ?? href}` as never}
                   className={raisedClass(i === 0 ? 'primary' : 'neutral', 'shrink-0 px-3.5 py-2 text-[12px] font-semibold')}
                 >
                   {t(`${need.kind}.cta`)}

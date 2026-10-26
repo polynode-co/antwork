@@ -1,0 +1,4339 @@
+{
+  "_comment": "MCP list_posts / get_post contract. `request` is what the tool sends the route. `route` (the route's answer) is written by POST_READS_CONTRACT_WRITE=1 jest test/unit/internal-post-reads.test.ts; `expected` (the tool result with the switch off, the get_post metric cells coming from `route`) by POST_READS_CONTRACT_WRITE=1 pytest agent-service/tests/mcp/test_post_reads_via_next.py. `{__ts}` is a Firestore timestamp.",
+  "now": "2026-10-23T15:00:00Z",
+  "actorId": "user-1",
+  "workspaces": {
+    "ws-1": {
+      "ownerId": "user-1"
+    },
+    "ws-2": {
+      "ownerId": "user-2"
+    }
+  },
+  "store": {
+    "posts": {
+      "p01": {
+        "workspaceId": "ws-1",
+        "status": "scheduled",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "Launch day on Monday",
+          "hashtags": [
+            "launch"
+          ],
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-27T09:00:00Z"
+        },
+        "campaignId": "camp-aaa",
+        "goal": "awareness",
+        "createdAt": {
+          "__ts": "2026-10-20T08:00:00.123456Z"
+        },
+        "updatedAt": {
+          "__ts": "2026-10-21T08:00:00Z"
+        }
+      },
+      "p02": {
+        "workspaceId": "ws-1",
+        "status": "scheduled",
+        "platform": "x",
+        "accountId": "acc-x",
+        "content": {
+          "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-26T18:30:00.500Z"
+        },
+        "campaignId": "camp-aaa"
+      },
+      "p03": {
+        "workspaceId": "ws-1",
+        "status": "draft",
+        "platform": "instagram",
+        "accountId": "acc-ig",
+        "content": {
+          "text": "A draft about pricing",
+          "userTags": [
+            {
+              "type": "user",
+              "handle": "bob"
+            }
+          ],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-24T10:00:00Z"
+        },
+        "platformMetadata": {
+          "acc-ig": {
+            "publishType": "story"
+          }
+        }
+      },
+      "p04": {
+        "workspaceId": "ws-1",
+        "status": "draft",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "Second draft, Pricing again"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-23T07:00:00Z"
+        }
+      },
+      "p05": {
+        "workspaceId": "ws-1",
+        "status": "published",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "Published on LinkedIn"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-22T12:00:00Z"
+        },
+        "publishedAt": {
+          "__ts": "2026-10-22T12:00:03.250Z"
+        },
+        "metricsUpdatedAt": {
+          "__ts": "2026-10-22T18:00:00Z"
+        },
+        "platformStatus": {
+          "linkedin": {
+            "status": "success",
+            "postId": "urn:li:share:1",
+            "publishedUrl": "https://linkedin.com/feed/update/1",
+            "errorMessage": ""
+          }
+        },
+        "platformMetrics": {
+          "linkedin": {
+            "metrics": {
+              "likes": 10,
+              "comments": 2,
+              "shares": 1,
+              "impressions": 500,
+              "clicks": 7,
+              "reach": true
+            },
+            "fetchedAt": {
+              "__ts": "2026-10-22T18:00:00Z"
+            }
+          },
+          "tiktok": {
+            "metrics": {
+              "likes": 999
+            }
+          }
+        }
+      },
+      "p06": {
+        "workspaceId": "ws-1",
+        "status": "published",
+        "platform": "instagram",
+        "accountId": "acc-ig",
+        "content": {
+          "text": "Instagram reel"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-21T12:00:00Z"
+        },
+        "platformStatus": {
+          "instagram": {
+            "status": "success",
+            "publishedUrl": "https://instagram.com/p/x"
+          }
+        },
+        "platformMetrics": {
+          "instagram": {
+            "metrics": {
+              "likes": 4,
+              "comments": 0,
+              "shares": 0,
+              "impressions": 0,
+              "reach": 0,
+              "saves": 3
+            },
+            "degradedFields": [
+              "impressions",
+              "reach",
+              "shares",
+              "comments"
+            ],
+            "fetchedAt": {
+              "__ts": "2026-10-21T20:00:00Z"
+            }
+          }
+        }
+      },
+      "p07": {
+        "workspaceId": "ws-1",
+        "status": "failed",
+        "platform": "x",
+        "accountId": "acc-x",
+        "content": {
+          "text": "This one failed"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-20T09:00:00Z"
+        },
+        "platformStatus": {
+          "x": {
+            "status": "failed",
+            "errorMessage": "Duplicate content",
+            "actionableAdvice": "Change the text"
+          }
+        }
+      },
+      "p08": {
+        "workspaceId": "ws-1",
+        "status": "published",
+        "content": {
+          "text": "Legacy multi-platform"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-19T09:00:00Z"
+        },
+        "platformStatus": {
+          "linkedin": "success",
+          "x": {
+            "status": "success"
+          }
+        },
+        "platformMetrics": {
+          "linkedin": {
+            "metrics": {
+              "likes": 1,
+              "impressions": "n/a"
+            }
+          },
+          "x": {
+            "metrics": {
+              "likes": 2,
+              "comments": 1
+            }
+          },
+          "facebook": {},
+          "threads": {
+            "metrics": {}
+          }
+        }
+      },
+      "p09": {
+        "workspaceId": "ws-1",
+        "status": "scheduled",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "Legacy string date"
+        },
+        "scheduledFor": "2026-10-25T08:00:00+00:00"
+      },
+      "p10": {
+        "workspaceId": "ws-1",
+        "status": "draft",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "No date at all"
+        }
+      },
+      "p11": {
+        "workspaceId": "ws-1",
+        "status": "published",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "Deleted one"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-18T09:00:00Z"
+        },
+        "deletedAt": {
+          "__ts": "2026-10-19T00:00:00Z"
+        }
+      },
+      "p12": {
+        "workspaceId": "ws-1",
+        "status": "pending_review",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "Odd status"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-17T09:00:00Z"
+        }
+      },
+      "p13": {
+        "workspaceId": "ws-1",
+        "status": "published",
+        "platform": "threads",
+        "accountId": "acc-th",
+        "content": {
+          "text": "Threads post"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-16T09:00:00Z"
+        },
+        "platformMetrics": {
+          "threads": {
+            "metrics": {
+              "likes": 5,
+              "comments": 1,
+              "shares": 0,
+              "impressions": 0
+            },
+            "degradedFields": [
+              "impressions",
+              "shares"
+            ]
+          }
+        }
+      },
+      "p14": {
+        "workspaceId": "ws-1",
+        "status": "published",
+        "platform": "bluesky",
+        "accountId": "acc-bs",
+        "content": {
+          "text": "No metrics yet published"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-15T09:00:00Z"
+        }
+      },
+      "p15": {
+        "workspaceId": "ws-1",
+        "status": "draft",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "Same time as p02"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-26T18:30:00.500Z"
+        },
+        "campaignId": "camp-aaa"
+      },
+      "q01": {
+        "workspaceId": "ws-2",
+        "status": "scheduled",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "Other workspace"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-26T09:00:00Z"
+        },
+        "campaignId": "camp-aaa"
+      },
+      "q02": {
+        "workspaceId": "ws-2",
+        "status": "draft",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "Other draft"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-25T09:00:00Z"
+        }
+      }
+    },
+    "social_accounts": {
+      "acc-li": {
+        "workspaceId": "ws-1",
+        "platform": "linkedin",
+        "accountType": "organization",
+        "isActive": true
+      },
+      "acc-ig": {
+        "workspaceId": "ws-1",
+        "platform": "instagram",
+        "isActive": true
+      },
+      "acc-x": {
+        "workspaceId": "ws-1",
+        "platform": "x",
+        "isActive": true
+      },
+      "acc-th": {
+        "workspaceId": "ws-1",
+        "platform": "threads",
+        "isActive": true
+      },
+      "acc-bs": {
+        "workspaceId": "ws-1",
+        "platform": "bluesky",
+        "isActive": true
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "default list",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {},
+      "request": {
+        "limit": 50
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p09",
+              "workspaceId": "ws-1",
+              "text": "Legacy string date",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "scheduled",
+              "scheduledFor": "2026-10-25T08:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p02",
+              "workspaceId": "ws-1",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "accountId": "acc-x",
+              "platform": "x",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p01",
+              "workspaceId": "ws-1",
+              "text": "Launch day on Monday",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-27T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "awareness",
+              "hashtags": [
+                "launch"
+              ],
+              "mediaUrls": [
+                "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
+              ],
+              "metrics": null
+            },
+            {
+              "id": "p15",
+              "workspaceId": "ws-1",
+              "text": "Same time as p02",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": "camp-aaa",
+              "status": "draft",
+              "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p03",
+              "workspaceId": "ws-1",
+              "text": "A draft about pricing",
+              "accountId": "acc-ig",
+              "platform": "instagram",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-24T10:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p04",
+              "workspaceId": "ws-1",
+              "text": "Second draft, Pricing again",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-23T07:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p05",
+              "workspaceId": "ws-1",
+              "text": "Published on LinkedIn",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-22T12:00:00+00:00",
+              "publishedUrl": "https://linkedin.com/feed/update/1",
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": {
+                "likes": 10,
+                "comments": 2,
+                "shares": 1,
+                "impressions": 500
+              }
+            },
+            {
+              "id": "p06",
+              "workspaceId": "ws-1",
+              "text": "Instagram reel",
+              "accountId": "acc-ig",
+              "platform": "instagram",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-21T12:00:00+00:00",
+              "publishedUrl": "https://instagram.com/p/x",
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": {
+                "likes": 4,
+                "comments": null,
+                "shares": null,
+                "impressions": null,
+                "unavailableFields": {
+                  "comments": "awaiting_platform_permission",
+                  "impressions": "awaiting_platform_permission",
+                  "reach": "awaiting_platform_permission",
+                  "shares": "awaiting_platform_permission"
+                }
+              }
+            },
+            {
+              "id": "p08",
+              "workspaceId": "ws-1",
+              "text": "Legacy multi-platform",
+              "accountId": null,
+              "platform": "",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-19T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": {
+                "likes": 3,
+                "comments": 1,
+                "shares": null,
+                "impressions": null
+              }
+            },
+            {
+              "id": "p13",
+              "workspaceId": "ws-1",
+              "text": "Threads post",
+              "accountId": "acc-th",
+              "platform": "threads",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-16T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": {
+                "likes": 5,
+                "comments": 1,
+                "shares": null,
+                "impressions": null,
+                "unavailableFields": {
+                  "impressions": "awaiting_platform_permission",
+                  "shares": "awaiting_platform_permission"
+                }
+              }
+            },
+            {
+              "id": "p14",
+              "workspaceId": "ws-1",
+              "text": "No metrics yet published",
+              "accountId": "acc-bs",
+              "platform": "bluesky",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-15T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p07",
+              "workspaceId": "ws-1",
+              "text": "This one failed",
+              "accountId": "acc-x",
+              "platform": "x",
+              "campaignId": null,
+              "status": "failed",
+              "scheduledFor": "2026-10-20T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p12",
+              "workspaceId": "ws-1",
+              "text": "Odd status",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "pending_review",
+              "scheduledFor": "2026-10-17T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            }
+          ],
+          "totalCount": 13
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p09",
+            "workspaceId": "ws-1",
+            "text": "Legacy string date",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "scheduled",
+            "scheduledFor": "2026-10-25T08:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p02",
+            "workspaceId": "ws-1",
+            "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "accountId": "acc-x",
+            "platform": "x",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p01",
+            "workspaceId": "ws-1",
+            "text": "Launch day on Monday",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-27T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "awareness",
+            "hashtags": [
+              "launch"
+            ],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
+            ],
+            "metrics": null
+          },
+          {
+            "id": "p15",
+            "workspaceId": "ws-1",
+            "text": "Same time as p02",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": "camp-aaa",
+            "status": "draft",
+            "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p03",
+            "workspaceId": "ws-1",
+            "text": "A draft about pricing",
+            "accountId": "acc-ig",
+            "platform": "instagram",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-24T10:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p04",
+            "workspaceId": "ws-1",
+            "text": "Second draft, Pricing again",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-23T07:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p05",
+            "workspaceId": "ws-1",
+            "text": "Published on LinkedIn",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-22T12:00:00+00:00",
+            "publishedUrl": "https://linkedin.com/feed/update/1",
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 10,
+              "comments": 2,
+              "shares": 1,
+              "impressions": 500
+            }
+          },
+          {
+            "id": "p06",
+            "workspaceId": "ws-1",
+            "text": "Instagram reel",
+            "accountId": "acc-ig",
+            "platform": "instagram",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-21T12:00:00+00:00",
+            "publishedUrl": "https://instagram.com/p/x",
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 4,
+              "comments": null,
+              "shares": null,
+              "impressions": null,
+              "unavailableFields": {
+                "comments": "awaiting_platform_permission",
+                "impressions": "awaiting_platform_permission",
+                "reach": "awaiting_platform_permission",
+                "shares": "awaiting_platform_permission"
+              }
+            }
+          },
+          {
+            "id": "p08",
+            "workspaceId": "ws-1",
+            "text": "Legacy multi-platform",
+            "accountId": null,
+            "platform": "",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-19T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 3,
+              "comments": 1,
+              "shares": null,
+              "impressions": null
+            }
+          },
+          {
+            "id": "p13",
+            "workspaceId": "ws-1",
+            "text": "Threads post",
+            "accountId": "acc-th",
+            "platform": "threads",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-16T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 5,
+              "comments": 1,
+              "shares": null,
+              "impressions": null,
+              "unavailableFields": {
+                "impressions": "awaiting_platform_permission",
+                "shares": "awaiting_platform_permission"
+              }
+            }
+          },
+          {
+            "id": "p14",
+            "workspaceId": "ws-1",
+            "text": "No metrics yet published",
+            "accountId": "acc-bs",
+            "platform": "bluesky",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-15T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p07",
+            "workspaceId": "ws-1",
+            "text": "This one failed",
+            "accountId": "acc-x",
+            "platform": "x",
+            "campaignId": null,
+            "status": "failed",
+            "scheduledFor": "2026-10-20T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p12",
+            "workspaceId": "ws-1",
+            "text": "Odd status",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "pending_review",
+            "scheduledFor": "2026-10-17T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          }
+        ],
+        "totalCount": 13
+      }
+    },
+    {
+      "name": "limit 3",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "limit": 3
+      },
+      "request": {
+        "limit": 3
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p09",
+              "workspaceId": "ws-1",
+              "text": "Legacy string date",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "scheduled",
+              "scheduledFor": "2026-10-25T08:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p01",
+              "workspaceId": "ws-1",
+              "text": "Launch day on Monday",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-27T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "awareness",
+              "hashtags": [
+                "launch"
+              ],
+              "mediaUrls": [
+                "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
+              ],
+              "metrics": null
+            },
+            {
+              "id": "p15",
+              "workspaceId": "ws-1",
+              "text": "Same time as p02",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": "camp-aaa",
+              "status": "draft",
+              "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            }
+          ],
+          "totalCount": 3
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p09",
+            "workspaceId": "ws-1",
+            "text": "Legacy string date",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "scheduled",
+            "scheduledFor": "2026-10-25T08:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p01",
+            "workspaceId": "ws-1",
+            "text": "Launch day on Monday",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-27T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "awareness",
+            "hashtags": [
+              "launch"
+            ],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
+            ],
+            "metrics": null
+          },
+          {
+            "id": "p15",
+            "workspaceId": "ws-1",
+            "text": "Same time as p02",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": "camp-aaa",
+            "status": "draft",
+            "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          }
+        ],
+        "totalCount": 3
+      }
+    },
+    {
+      "name": "limit clamps",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "limit": 0
+      },
+      "request": {
+        "limit": 1
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p09",
+              "workspaceId": "ws-1",
+              "text": "Legacy string date",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "scheduled",
+              "scheduledFor": "2026-10-25T08:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            }
+          ],
+          "totalCount": 1
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p09",
+            "workspaceId": "ws-1",
+            "text": "Legacy string date",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "scheduled",
+            "scheduledFor": "2026-10-25T08:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          }
+        ],
+        "totalCount": 1
+      }
+    },
+    {
+      "name": "scheduled only",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "status": "scheduled"
+      },
+      "request": {
+        "limit": 50,
+        "status": "scheduled"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p09",
+              "workspaceId": "ws-1",
+              "text": "Legacy string date",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "scheduled",
+              "scheduledFor": "2026-10-25T08:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p02",
+              "workspaceId": "ws-1",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "accountId": "acc-x",
+              "platform": "x",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p01",
+              "workspaceId": "ws-1",
+              "text": "Launch day on Monday",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-27T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "awareness",
+              "hashtags": [
+                "launch"
+              ],
+              "mediaUrls": [
+                "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
+              ],
+              "metrics": null
+            }
+          ],
+          "totalCount": 3
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p09",
+            "workspaceId": "ws-1",
+            "text": "Legacy string date",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "scheduled",
+            "scheduledFor": "2026-10-25T08:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p02",
+            "workspaceId": "ws-1",
+            "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "accountId": "acc-x",
+            "platform": "x",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p01",
+            "workspaceId": "ws-1",
+            "text": "Launch day on Monday",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-27T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "awareness",
+            "hashtags": [
+              "launch"
+            ],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
+            ],
+            "metrics": null
+          }
+        ],
+        "totalCount": 3
+      }
+    },
+    {
+      "name": "drafts",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "status": "draft"
+      },
+      "request": {
+        "limit": 50,
+        "status": "draft"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p15",
+              "workspaceId": "ws-1",
+              "text": "Same time as p02",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": "camp-aaa",
+              "status": "draft",
+              "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p03",
+              "workspaceId": "ws-1",
+              "text": "A draft about pricing",
+              "accountId": "acc-ig",
+              "platform": "instagram",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-24T10:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p04",
+              "workspaceId": "ws-1",
+              "text": "Second draft, Pricing again",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-23T07:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            }
+          ],
+          "totalCount": 3
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p15",
+            "workspaceId": "ws-1",
+            "text": "Same time as p02",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": "camp-aaa",
+            "status": "draft",
+            "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p03",
+            "workspaceId": "ws-1",
+            "text": "A draft about pricing",
+            "accountId": "acc-ig",
+            "platform": "instagram",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-24T10:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p04",
+            "workspaceId": "ws-1",
+            "text": "Second draft, Pricing again",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-23T07:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          }
+        ],
+        "totalCount": 3
+      }
+    },
+    {
+      "name": "query, case-insensitive",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "query": "PRICING"
+      },
+      "request": {
+        "limit": 50,
+        "query": "PRICING"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p03",
+              "workspaceId": "ws-1",
+              "text": "A draft about pricing",
+              "accountId": "acc-ig",
+              "platform": "instagram",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-24T10:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p04",
+              "workspaceId": "ws-1",
+              "text": "Second draft, Pricing again",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-23T07:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            }
+          ],
+          "totalCount": 2,
+          "query": "PRICING"
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p03",
+            "workspaceId": "ws-1",
+            "text": "A draft about pricing",
+            "accountId": "acc-ig",
+            "platform": "instagram",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-24T10:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p04",
+            "workspaceId": "ws-1",
+            "text": "Second draft, Pricing again",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-23T07:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          }
+        ],
+        "totalCount": 2,
+        "query": "PRICING"
+      }
+    },
+    {
+      "name": "platform",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "platform": "x"
+      },
+      "request": {
+        "limit": 50,
+        "platform": "x"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p02",
+              "workspaceId": "ws-1",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "accountId": "acc-x",
+              "platform": "x",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p07",
+              "workspaceId": "ws-1",
+              "text": "This one failed",
+              "accountId": "acc-x",
+              "platform": "x",
+              "campaignId": null,
+              "status": "failed",
+              "scheduledFor": "2026-10-20T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            }
+          ],
+          "totalCount": 2
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p02",
+            "workspaceId": "ws-1",
+            "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "accountId": "acc-x",
+            "platform": "x",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p07",
+            "workspaceId": "ws-1",
+            "text": "This one failed",
+            "accountId": "acc-x",
+            "platform": "x",
+            "campaignId": null,
+            "status": "failed",
+            "scheduledFor": "2026-10-20T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          }
+        ],
+        "totalCount": 2
+      }
+    },
+    {
+      "name": "date range",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "date_from": "2026-10-20",
+        "date_to": "2026-10-24"
+      },
+      "request": {
+        "limit": 50,
+        "dateFrom": "2026-10-20",
+        "dateTo": "2026-10-24"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p03",
+              "workspaceId": "ws-1",
+              "text": "A draft about pricing",
+              "accountId": "acc-ig",
+              "platform": "instagram",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-24T10:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p04",
+              "workspaceId": "ws-1",
+              "text": "Second draft, Pricing again",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-23T07:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p05",
+              "workspaceId": "ws-1",
+              "text": "Published on LinkedIn",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-22T12:00:00+00:00",
+              "publishedUrl": "https://linkedin.com/feed/update/1",
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": {
+                "likes": 10,
+                "comments": 2,
+                "shares": 1,
+                "impressions": 500
+              }
+            },
+            {
+              "id": "p06",
+              "workspaceId": "ws-1",
+              "text": "Instagram reel",
+              "accountId": "acc-ig",
+              "platform": "instagram",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-21T12:00:00+00:00",
+              "publishedUrl": "https://instagram.com/p/x",
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": {
+                "likes": 4,
+                "comments": null,
+                "shares": null,
+                "impressions": null,
+                "unavailableFields": {
+                  "comments": "awaiting_platform_permission",
+                  "impressions": "awaiting_platform_permission",
+                  "reach": "awaiting_platform_permission",
+                  "shares": "awaiting_platform_permission"
+                }
+              }
+            },
+            {
+              "id": "p07",
+              "workspaceId": "ws-1",
+              "text": "This one failed",
+              "accountId": "acc-x",
+              "platform": "x",
+              "campaignId": null,
+              "status": "failed",
+              "scheduledFor": "2026-10-20T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            }
+          ],
+          "totalCount": 5
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p03",
+            "workspaceId": "ws-1",
+            "text": "A draft about pricing",
+            "accountId": "acc-ig",
+            "platform": "instagram",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-24T10:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p04",
+            "workspaceId": "ws-1",
+            "text": "Second draft, Pricing again",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-23T07:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p05",
+            "workspaceId": "ws-1",
+            "text": "Published on LinkedIn",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-22T12:00:00+00:00",
+            "publishedUrl": "https://linkedin.com/feed/update/1",
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 10,
+              "comments": 2,
+              "shares": 1,
+              "impressions": 500
+            }
+          },
+          {
+            "id": "p06",
+            "workspaceId": "ws-1",
+            "text": "Instagram reel",
+            "accountId": "acc-ig",
+            "platform": "instagram",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-21T12:00:00+00:00",
+            "publishedUrl": "https://instagram.com/p/x",
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 4,
+              "comments": null,
+              "shares": null,
+              "impressions": null,
+              "unavailableFields": {
+                "comments": "awaiting_platform_permission",
+                "impressions": "awaiting_platform_permission",
+                "reach": "awaiting_platform_permission",
+                "shares": "awaiting_platform_permission"
+              }
+            }
+          },
+          {
+            "id": "p07",
+            "workspaceId": "ws-1",
+            "text": "This one failed",
+            "accountId": "acc-x",
+            "platform": "x",
+            "campaignId": null,
+            "status": "failed",
+            "scheduledFor": "2026-10-20T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          }
+        ],
+        "totalCount": 5
+      }
+    },
+    {
+      "name": "date_to only",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "date_to": "2026-10-19"
+      },
+      "request": {
+        "limit": 50,
+        "dateTo": "2026-10-19"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p08",
+              "workspaceId": "ws-1",
+              "text": "Legacy multi-platform",
+              "accountId": null,
+              "platform": "",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-19T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": {
+                "likes": 3,
+                "comments": 1,
+                "shares": null,
+                "impressions": null
+              }
+            },
+            {
+              "id": "p13",
+              "workspaceId": "ws-1",
+              "text": "Threads post",
+              "accountId": "acc-th",
+              "platform": "threads",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-16T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": {
+                "likes": 5,
+                "comments": 1,
+                "shares": null,
+                "impressions": null,
+                "unavailableFields": {
+                  "impressions": "awaiting_platform_permission",
+                  "shares": "awaiting_platform_permission"
+                }
+              }
+            },
+            {
+              "id": "p14",
+              "workspaceId": "ws-1",
+              "text": "No metrics yet published",
+              "accountId": "acc-bs",
+              "platform": "bluesky",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-15T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p12",
+              "workspaceId": "ws-1",
+              "text": "Odd status",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "pending_review",
+              "scheduledFor": "2026-10-17T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            }
+          ],
+          "totalCount": 4
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p08",
+            "workspaceId": "ws-1",
+            "text": "Legacy multi-platform",
+            "accountId": null,
+            "platform": "",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-19T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 3,
+              "comments": 1,
+              "shares": null,
+              "impressions": null
+            }
+          },
+          {
+            "id": "p13",
+            "workspaceId": "ws-1",
+            "text": "Threads post",
+            "accountId": "acc-th",
+            "platform": "threads",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-16T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 5,
+              "comments": 1,
+              "shares": null,
+              "impressions": null,
+              "unavailableFields": {
+                "impressions": "awaiting_platform_permission",
+                "shares": "awaiting_platform_permission"
+              }
+            }
+          },
+          {
+            "id": "p14",
+            "workspaceId": "ws-1",
+            "text": "No metrics yet published",
+            "accountId": "acc-bs",
+            "platform": "bluesky",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-15T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p12",
+            "workspaceId": "ws-1",
+            "text": "Odd status",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "pending_review",
+            "scheduledFor": "2026-10-17T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          }
+        ],
+        "totalCount": 4
+      }
+    },
+    {
+      "name": "campaign",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "campaign_id": "camp-aaa"
+      },
+      "request": {
+        "limit": 50,
+        "campaignId": "camp-aaa"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p02",
+              "workspaceId": "ws-1",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "accountId": "acc-x",
+              "platform": "x",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p01",
+              "workspaceId": "ws-1",
+              "text": "Launch day on Monday",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-27T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "awareness",
+              "hashtags": [
+                "launch"
+              ],
+              "mediaUrls": [
+                "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
+              ],
+              "metrics": null
+            },
+            {
+              "id": "p15",
+              "workspaceId": "ws-1",
+              "text": "Same time as p02",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": "camp-aaa",
+              "status": "draft",
+              "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            }
+          ],
+          "totalCount": 3
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p02",
+            "workspaceId": "ws-1",
+            "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "accountId": "acc-x",
+            "platform": "x",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p01",
+            "workspaceId": "ws-1",
+            "text": "Launch day on Monday",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-27T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "awareness",
+            "hashtags": [
+              "launch"
+            ],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
+            ],
+            "metrics": null
+          },
+          {
+            "id": "p15",
+            "workspaceId": "ws-1",
+            "text": "Same time as p02",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": "camp-aaa",
+            "status": "draft",
+            "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          }
+        ],
+        "totalCount": 3
+      }
+    },
+    {
+      "name": "campaign scheduled",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "campaign_id": "camp-aaa",
+        "status": "scheduled"
+      },
+      "request": {
+        "limit": 50,
+        "status": "scheduled",
+        "campaignId": "camp-aaa"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p02",
+              "workspaceId": "ws-1",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "accountId": "acc-x",
+              "platform": "x",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
+              "id": "p01",
+              "workspaceId": "ws-1",
+              "text": "Launch day on Monday",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-27T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "awareness",
+              "hashtags": [
+                "launch"
+              ],
+              "mediaUrls": [
+                "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
+              ],
+              "metrics": null
+            }
+          ],
+          "totalCount": 2
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p02",
+            "workspaceId": "ws-1",
+            "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "accountId": "acc-x",
+            "platform": "x",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          },
+          {
+            "id": "p01",
+            "workspaceId": "ws-1",
+            "text": "Launch day on Monday",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-27T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "awareness",
+            "hashtags": [
+              "launch"
+            ],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
+            ],
+            "metrics": null
+          }
+        ],
+        "totalCount": 2
+      }
+    },
+    {
+      "name": "campaign limit 1",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "campaign_id": "camp-aaa",
+        "limit": 1
+      },
+      "request": {
+        "limit": 1,
+        "campaignId": "camp-aaa"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p02",
+              "workspaceId": "ws-1",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "accountId": "acc-x",
+              "platform": "x",
+              "campaignId": "camp-aaa",
+              "status": "scheduled",
+              "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            }
+          ],
+          "totalCount": 1
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p02",
+            "workspaceId": "ws-1",
+            "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "accountId": "acc-x",
+            "platform": "x",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-26T18:30:00.500000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
+          }
+        ],
+        "totalCount": 1
+      }
+    },
+    {
+      "name": "query and platform, limit 1",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "query": "post",
+        "platform": "threads",
+        "limit": 1
+      },
+      "request": {
+        "limit": 1,
+        "query": "post",
+        "platform": "threads"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "posts": [
+            {
+              "id": "p13",
+              "workspaceId": "ws-1",
+              "text": "Threads post",
+              "accountId": "acc-th",
+              "platform": "threads",
+              "campaignId": null,
+              "status": "published",
+              "scheduledFor": "2026-10-16T09:00:00+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": {
+                "likes": 5,
+                "comments": 1,
+                "shares": null,
+                "impressions": null,
+                "unavailableFields": {
+                  "impressions": "awaiting_platform_permission",
+                  "shares": "awaiting_platform_permission"
+                }
+              }
+            }
+          ],
+          "totalCount": 1,
+          "query": "post"
+        }
+      },
+      "expected": {
+        "posts": [
+          {
+            "id": "p13",
+            "workspaceId": "ws-1",
+            "text": "Threads post",
+            "accountId": "acc-th",
+            "platform": "threads",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-16T09:00:00+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 5,
+              "comments": 1,
+              "shares": null,
+              "impressions": null,
+              "unavailableFields": {
+                "impressions": "awaiting_platform_permission",
+                "shares": "awaiting_platform_permission"
+              }
+            }
+          }
+        ],
+        "totalCount": 1,
+        "query": "post"
+      }
+    },
+    {
+      "name": "calendar default range",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "group_by_day": true
+      },
+      "request": {
+        "limit": 50,
+        "groupByDay": true
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "calendar": {
+            "2026-10-19": [
+              {
+                "postId": "p08",
+                "text": "Legacy multi-platform",
+                "platform": "",
+                "status": "published",
+                "time": "09:00"
+              }
+            ],
+            "2026-10-20": [
+              {
+                "postId": "p07",
+                "text": "This one failed",
+                "platform": "x",
+                "status": "failed",
+                "time": "09:00"
+              }
+            ],
+            "2026-10-21": [
+              {
+                "postId": "p06",
+                "text": "Instagram reel",
+                "platform": "instagram",
+                "status": "published",
+                "time": "12:00"
+              }
+            ],
+            "2026-10-22": [
+              {
+                "postId": "p05",
+                "text": "Published on LinkedIn",
+                "platform": "linkedin",
+                "status": "published",
+                "time": "12:00"
+              }
+            ],
+            "2026-10-23": [
+              {
+                "postId": "p04",
+                "text": "Second draft, Pricing again",
+                "platform": "linkedin",
+                "status": "draft",
+                "time": "07:00"
+              }
+            ],
+            "2026-10-24": [
+              {
+                "postId": "p03",
+                "text": "A draft about pricing",
+                "platform": "instagram",
+                "status": "draft",
+                "time": "10:00"
+              }
+            ],
+            "2026-10-25": [
+              {
+                "postId": "p09",
+                "text": "Legacy string date",
+                "platform": "linkedin",
+                "status": "scheduled",
+                "time": "08:00"
+              }
+            ],
+            "2026-10-26": [
+              {
+                "postId": "p02",
+                "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "platform": "x",
+                "status": "scheduled",
+                "time": "18:30"
+              },
+              {
+                "postId": "p15",
+                "text": "Same time as p02",
+                "platform": "linkedin",
+                "status": "draft",
+                "time": "18:30"
+              }
+            ],
+            "2026-10-27": [
+              {
+                "postId": "p01",
+                "text": "Launch day on Monday",
+                "platform": "linkedin",
+                "status": "scheduled",
+                "time": "09:00"
+              }
+            ]
+          },
+          "dateRange": {
+            "from": "2026-10-19",
+            "to": "2026-11-22"
+          },
+          "totalPosts": 10
+        }
+      },
+      "expected": {
+        "calendar": {
+          "2026-10-19": [
+            {
+              "postId": "p08",
+              "text": "Legacy multi-platform",
+              "platform": "",
+              "status": "published",
+              "time": "09:00"
+            }
+          ],
+          "2026-10-20": [
+            {
+              "postId": "p07",
+              "text": "This one failed",
+              "platform": "x",
+              "status": "failed",
+              "time": "09:00"
+            }
+          ],
+          "2026-10-21": [
+            {
+              "postId": "p06",
+              "text": "Instagram reel",
+              "platform": "instagram",
+              "status": "published",
+              "time": "12:00"
+            }
+          ],
+          "2026-10-22": [
+            {
+              "postId": "p05",
+              "text": "Published on LinkedIn",
+              "platform": "linkedin",
+              "status": "published",
+              "time": "12:00"
+            }
+          ],
+          "2026-10-23": [
+            {
+              "postId": "p04",
+              "text": "Second draft, Pricing again",
+              "platform": "linkedin",
+              "status": "draft",
+              "time": "07:00"
+            }
+          ],
+          "2026-10-24": [
+            {
+              "postId": "p03",
+              "text": "A draft about pricing",
+              "platform": "instagram",
+              "status": "draft",
+              "time": "10:00"
+            }
+          ],
+          "2026-10-25": [
+            {
+              "postId": "p09",
+              "text": "Legacy string date",
+              "platform": "linkedin",
+              "status": "scheduled",
+              "time": "08:00"
+            }
+          ],
+          "2026-10-26": [
+            {
+              "postId": "p02",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "platform": "x",
+              "status": "scheduled",
+              "time": "18:30"
+            },
+            {
+              "postId": "p15",
+              "text": "Same time as p02",
+              "platform": "linkedin",
+              "status": "draft",
+              "time": "18:30"
+            }
+          ],
+          "2026-10-27": [
+            {
+              "postId": "p01",
+              "text": "Launch day on Monday",
+              "platform": "linkedin",
+              "status": "scheduled",
+              "time": "09:00"
+            }
+          ]
+        },
+        "dateRange": {
+          "from": "2026-10-19",
+          "to": "2026-11-22"
+        },
+        "totalPosts": 10,
+        "calendarUrl": "https://antwork.io/workspace/ws-1/calendar"
+      }
+    },
+    {
+      "name": "calendar from only",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "group_by_day": true,
+        "date_from": "2026-10-21"
+      },
+      "request": {
+        "limit": 50,
+        "dateFrom": "2026-10-21",
+        "groupByDay": true
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "calendar": {
+            "2026-10-21": [
+              {
+                "postId": "p06",
+                "text": "Instagram reel",
+                "platform": "instagram",
+                "status": "published",
+                "time": "12:00"
+              }
+            ],
+            "2026-10-22": [
+              {
+                "postId": "p05",
+                "text": "Published on LinkedIn",
+                "platform": "linkedin",
+                "status": "published",
+                "time": "12:00"
+              }
+            ],
+            "2026-10-23": [
+              {
+                "postId": "p04",
+                "text": "Second draft, Pricing again",
+                "platform": "linkedin",
+                "status": "draft",
+                "time": "07:00"
+              }
+            ],
+            "2026-10-24": [
+              {
+                "postId": "p03",
+                "text": "A draft about pricing",
+                "platform": "instagram",
+                "status": "draft",
+                "time": "10:00"
+              }
+            ],
+            "2026-10-25": [
+              {
+                "postId": "p09",
+                "text": "Legacy string date",
+                "platform": "linkedin",
+                "status": "scheduled",
+                "time": "08:00"
+              }
+            ],
+            "2026-10-26": [
+              {
+                "postId": "p02",
+                "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "platform": "x",
+                "status": "scheduled",
+                "time": "18:30"
+              },
+              {
+                "postId": "p15",
+                "text": "Same time as p02",
+                "platform": "linkedin",
+                "status": "draft",
+                "time": "18:30"
+              }
+            ],
+            "2026-10-27": [
+              {
+                "postId": "p01",
+                "text": "Launch day on Monday",
+                "platform": "linkedin",
+                "status": "scheduled",
+                "time": "09:00"
+              }
+            ]
+          },
+          "dateRange": {
+            "from": "2026-10-21",
+            "to": "2026-11-20"
+          },
+          "totalPosts": 8
+        }
+      },
+      "expected": {
+        "calendar": {
+          "2026-10-21": [
+            {
+              "postId": "p06",
+              "text": "Instagram reel",
+              "platform": "instagram",
+              "status": "published",
+              "time": "12:00"
+            }
+          ],
+          "2026-10-22": [
+            {
+              "postId": "p05",
+              "text": "Published on LinkedIn",
+              "platform": "linkedin",
+              "status": "published",
+              "time": "12:00"
+            }
+          ],
+          "2026-10-23": [
+            {
+              "postId": "p04",
+              "text": "Second draft, Pricing again",
+              "platform": "linkedin",
+              "status": "draft",
+              "time": "07:00"
+            }
+          ],
+          "2026-10-24": [
+            {
+              "postId": "p03",
+              "text": "A draft about pricing",
+              "platform": "instagram",
+              "status": "draft",
+              "time": "10:00"
+            }
+          ],
+          "2026-10-25": [
+            {
+              "postId": "p09",
+              "text": "Legacy string date",
+              "platform": "linkedin",
+              "status": "scheduled",
+              "time": "08:00"
+            }
+          ],
+          "2026-10-26": [
+            {
+              "postId": "p02",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "platform": "x",
+              "status": "scheduled",
+              "time": "18:30"
+            },
+            {
+              "postId": "p15",
+              "text": "Same time as p02",
+              "platform": "linkedin",
+              "status": "draft",
+              "time": "18:30"
+            }
+          ],
+          "2026-10-27": [
+            {
+              "postId": "p01",
+              "text": "Launch day on Monday",
+              "platform": "linkedin",
+              "status": "scheduled",
+              "time": "09:00"
+            }
+          ]
+        },
+        "dateRange": {
+          "from": "2026-10-21",
+          "to": "2026-11-20"
+        },
+        "totalPosts": 8,
+        "calendarUrl": "https://antwork.io/workspace/ws-1/calendar"
+      }
+    },
+    {
+      "name": "calendar from with time",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "group_by_day": true,
+        "date_from": "2026-10-21T10:00:00+02:00"
+      },
+      "request": {
+        "limit": 50,
+        "dateFrom": "2026-10-21T10:00:00+02:00",
+        "groupByDay": true
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "calendar": {
+            "2026-10-21": [
+              {
+                "postId": "p06",
+                "text": "Instagram reel",
+                "platform": "instagram",
+                "status": "published",
+                "time": "12:00"
+              }
+            ],
+            "2026-10-22": [
+              {
+                "postId": "p05",
+                "text": "Published on LinkedIn",
+                "platform": "linkedin",
+                "status": "published",
+                "time": "12:00"
+              }
+            ],
+            "2026-10-23": [
+              {
+                "postId": "p04",
+                "text": "Second draft, Pricing again",
+                "platform": "linkedin",
+                "status": "draft",
+                "time": "07:00"
+              }
+            ],
+            "2026-10-24": [
+              {
+                "postId": "p03",
+                "text": "A draft about pricing",
+                "platform": "instagram",
+                "status": "draft",
+                "time": "10:00"
+              }
+            ],
+            "2026-10-25": [
+              {
+                "postId": "p09",
+                "text": "Legacy string date",
+                "platform": "linkedin",
+                "status": "scheduled",
+                "time": "08:00"
+              }
+            ],
+            "2026-10-26": [
+              {
+                "postId": "p02",
+                "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "platform": "x",
+                "status": "scheduled",
+                "time": "18:30"
+              },
+              {
+                "postId": "p15",
+                "text": "Same time as p02",
+                "platform": "linkedin",
+                "status": "draft",
+                "time": "18:30"
+              }
+            ],
+            "2026-10-27": [
+              {
+                "postId": "p01",
+                "text": "Launch day on Monday",
+                "platform": "linkedin",
+                "status": "scheduled",
+                "time": "09:00"
+              }
+            ]
+          },
+          "dateRange": {
+            "from": "2026-10-21T10:00:00+02:00",
+            "to": "2026-11-20"
+          },
+          "totalPosts": 8
+        }
+      },
+      "expected": {
+        "calendar": {
+          "2026-10-21": [
+            {
+              "postId": "p06",
+              "text": "Instagram reel",
+              "platform": "instagram",
+              "status": "published",
+              "time": "12:00"
+            }
+          ],
+          "2026-10-22": [
+            {
+              "postId": "p05",
+              "text": "Published on LinkedIn",
+              "platform": "linkedin",
+              "status": "published",
+              "time": "12:00"
+            }
+          ],
+          "2026-10-23": [
+            {
+              "postId": "p04",
+              "text": "Second draft, Pricing again",
+              "platform": "linkedin",
+              "status": "draft",
+              "time": "07:00"
+            }
+          ],
+          "2026-10-24": [
+            {
+              "postId": "p03",
+              "text": "A draft about pricing",
+              "platform": "instagram",
+              "status": "draft",
+              "time": "10:00"
+            }
+          ],
+          "2026-10-25": [
+            {
+              "postId": "p09",
+              "text": "Legacy string date",
+              "platform": "linkedin",
+              "status": "scheduled",
+              "time": "08:00"
+            }
+          ],
+          "2026-10-26": [
+            {
+              "postId": "p02",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "platform": "x",
+              "status": "scheduled",
+              "time": "18:30"
+            },
+            {
+              "postId": "p15",
+              "text": "Same time as p02",
+              "platform": "linkedin",
+              "status": "draft",
+              "time": "18:30"
+            }
+          ],
+          "2026-10-27": [
+            {
+              "postId": "p01",
+              "text": "Launch day on Monday",
+              "platform": "linkedin",
+              "status": "scheduled",
+              "time": "09:00"
+            }
+          ]
+        },
+        "dateRange": {
+          "from": "2026-10-21T10:00:00+02:00",
+          "to": "2026-11-20"
+        },
+        "totalPosts": 8,
+        "calendarUrl": "https://antwork.io/workspace/ws-1/calendar"
+      }
+    },
+    {
+      "name": "calendar basic format",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "group_by_day": true,
+        "date_from": "20261021"
+      },
+      "request": {
+        "limit": 50,
+        "dateFrom": "20261021",
+        "groupByDay": true
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "calendar": {},
+          "dateRange": {
+            "from": "20261021",
+            "to": "2026-11-20"
+          },
+          "totalPosts": 0
+        }
+      },
+      "expected": {
+        "calendar": {},
+        "dateRange": {
+          "from": "20261021",
+          "to": "2026-11-20"
+        },
+        "totalPosts": 0,
+        "calendarUrl": "https://antwork.io/workspace/ws-1/calendar"
+      }
+    },
+    {
+      "name": "calendar bad from",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "group_by_day": true,
+        "date_from": "next week"
+      },
+      "request": {
+        "limit": 50,
+        "dateFrom": "next week",
+        "groupByDay": true
+      },
+      "route": {
+        "status": 400,
+        "body": {
+          "error": "invalid_date_from",
+          "message": "Invalid date_from format. Use ISO 8601, e.g. 2026-03-24."
+        }
+      },
+      "expected": {
+        "error": "Invalid date_from format. Use ISO 8601, e.g. 2026-03-24."
+      }
+    },
+    {
+      "name": "calendar bad from with to",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "group_by_day": true,
+        "date_from": "soon",
+        "date_to": "2026-10-30"
+      },
+      "request": {
+        "limit": 50,
+        "dateFrom": "soon",
+        "dateTo": "2026-10-30",
+        "groupByDay": true
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "calendar": {},
+          "dateRange": {
+            "from": "soon",
+            "to": "2026-10-30"
+          },
+          "totalPosts": 0
+        }
+      },
+      "expected": {
+        "calendar": {},
+        "dateRange": {
+          "from": "soon",
+          "to": "2026-10-30"
+        },
+        "totalPosts": 0,
+        "calendarUrl": "https://antwork.io/workspace/ws-1/calendar"
+      }
+    },
+    {
+      "name": "calendar range and platform",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "group_by_day": true,
+        "date_from": "2026-10-15",
+        "date_to": "2026-10-31",
+        "platform": "x"
+      },
+      "request": {
+        "limit": 50,
+        "platform": "x",
+        "dateFrom": "2026-10-15",
+        "dateTo": "2026-10-31",
+        "groupByDay": true
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "calendar": {
+            "2026-10-20": [
+              {
+                "postId": "p07",
+                "text": "This one failed",
+                "platform": "x",
+                "status": "failed",
+                "time": "09:00"
+              }
+            ],
+            "2026-10-26": [
+              {
+                "postId": "p02",
+                "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "platform": "x",
+                "status": "scheduled",
+                "time": "18:30"
+              }
+            ]
+          },
+          "dateRange": {
+            "from": "2026-10-15",
+            "to": "2026-10-31"
+          },
+          "totalPosts": 2
+        }
+      },
+      "expected": {
+        "calendar": {
+          "2026-10-20": [
+            {
+              "postId": "p07",
+              "text": "This one failed",
+              "platform": "x",
+              "status": "failed",
+              "time": "09:00"
+            }
+          ],
+          "2026-10-26": [
+            {
+              "postId": "p02",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "platform": "x",
+              "status": "scheduled",
+              "time": "18:30"
+            }
+          ]
+        },
+        "dateRange": {
+          "from": "2026-10-15",
+          "to": "2026-10-31"
+        },
+        "totalPosts": 2,
+        "calendarUrl": "https://antwork.io/workspace/ws-1/calendar"
+      }
+    },
+    {
+      "name": "calendar campaign",
+      "kind": "list",
+      "workspaceId": "ws-1",
+      "args": {
+        "group_by_day": true,
+        "campaign_id": "camp-aaa",
+        "date_from": "2026-10-01",
+        "date_to": "2026-10-31"
+      },
+      "request": {
+        "limit": 50,
+        "campaignId": "camp-aaa",
+        "dateFrom": "2026-10-01",
+        "dateTo": "2026-10-31",
+        "groupByDay": true
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "calendar": {
+            "2026-10-26": [
+              {
+                "postId": "p02",
+                "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "platform": "x",
+                "status": "scheduled",
+                "time": "18:30"
+              },
+              {
+                "postId": "p15",
+                "text": "Same time as p02",
+                "platform": "linkedin",
+                "status": "draft",
+                "time": "18:30"
+              }
+            ],
+            "2026-10-27": [
+              {
+                "postId": "p01",
+                "text": "Launch day on Monday",
+                "platform": "linkedin",
+                "status": "scheduled",
+                "time": "09:00"
+              }
+            ]
+          },
+          "dateRange": {
+            "from": "2026-10-01",
+            "to": "2026-10-31"
+          },
+          "totalPosts": 3
+        }
+      },
+      "expected": {
+        "calendar": {
+          "2026-10-26": [
+            {
+              "postId": "p02",
+              "text": "Sunday teaser 🐝 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "platform": "x",
+              "status": "scheduled",
+              "time": "18:30"
+            },
+            {
+              "postId": "p15",
+              "text": "Same time as p02",
+              "platform": "linkedin",
+              "status": "draft",
+              "time": "18:30"
+            }
+          ],
+          "2026-10-27": [
+            {
+              "postId": "p01",
+              "text": "Launch day on Monday",
+              "platform": "linkedin",
+              "status": "scheduled",
+              "time": "09:00"
+            }
+          ]
+        },
+        "dateRange": {
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        },
+        "totalPosts": 3,
+        "calendarUrl": "https://antwork.io/workspace/ws-1/calendar"
+      }
+    },
+    {
+      "name": "scheduled post",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p01"
+      },
+      "request": {
+        "postId": "p01"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "post": {
+            "id": "p01",
+            "workspaceId": "ws-1",
+            "text": "Launch day on Monday",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": "camp-aaa",
+            "status": "scheduled",
+            "scheduledFor": "2026-10-27T09:00:00+00:00",
+            "goal": "awareness",
+            "hashtags": [
+              "launch"
+            ],
+            "userTags": [],
+            "mediaUrls": [
+              "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
+            ],
+            "metrics": null,
+            "platformMetrics": {},
+            "metricsUpdatedAt": null,
+            "publishedAt": null,
+            "platformStatus": {},
+            "platformMetadata": {},
+            "createdAt": "2026-10-20T08:00:00.123456+00:00",
+            "updatedAt": "2026-10-21T08:00:00+00:00"
+          },
+          "metricCells": null
+        }
+      },
+      "expected": {
+        "id": "p01",
+        "workspaceId": "ws-1",
+        "text": "Launch day on Monday",
+        "accountId": "acc-li",
+        "platform": "linkedin",
+        "campaignId": "camp-aaa",
+        "status": "scheduled",
+        "scheduledFor": "2026-10-27T09:00:00+00:00",
+        "goal": "awareness",
+        "hashtags": [
+          "launch"
+        ],
+        "userTags": [],
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
+        ],
+        "publishedAt": null,
+        "platformStatus": {},
+        "platformMetadata": {},
+        "createdAt": "2026-10-20T08:00:00.123456+00:00",
+        "updatedAt": "2026-10-21T08:00:00+00:00",
+        "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p01",
+        "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p01&focus=media",
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p01&focus=settings"
+      }
+    },
+    {
+      "name": "draft with tags and settings",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p03"
+      },
+      "request": {
+        "postId": "p03"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "post": {
+            "id": "p03",
+            "workspaceId": "ws-1",
+            "text": "A draft about pricing",
+            "accountId": "acc-ig",
+            "platform": "instagram",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-24T10:00:00+00:00",
+            "goal": "",
+            "hashtags": [],
+            "userTags": [
+              {
+                "type": "user",
+                "handle": "bob"
+              }
+            ],
+            "mediaUrls": [],
+            "metrics": null,
+            "platformMetrics": {},
+            "metricsUpdatedAt": null,
+            "publishedAt": null,
+            "platformStatus": {},
+            "platformMetadata": {
+              "acc-ig": {
+                "publishType": "story"
+              }
+            },
+            "createdAt": null,
+            "updatedAt": null
+          },
+          "metricCells": null
+        }
+      },
+      "expected": {
+        "id": "p03",
+        "workspaceId": "ws-1",
+        "text": "A draft about pricing",
+        "accountId": "acc-ig",
+        "platform": "instagram",
+        "campaignId": null,
+        "status": "draft",
+        "scheduledFor": "2026-10-24T10:00:00+00:00",
+        "goal": "",
+        "hashtags": [],
+        "userTags": [
+          {
+            "type": "user",
+            "handle": "bob"
+          }
+        ],
+        "mediaUrls": [],
+        "publishedAt": null,
+        "platformStatus": {},
+        "platformMetadata": {
+          "acc-ig": {
+            "publishType": "story"
+          }
+        },
+        "createdAt": null,
+        "updatedAt": null,
+        "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p03",
+        "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p03&focus=media",
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p03&focus=settings",
+        "platformOptions": {
+          "platform": "instagram",
+          "fields": [
+            {
+              "key": "publishType",
+              "label": "Publish as",
+              "type": "enum",
+              "options": [
+                {
+                  "value": "timeline",
+                  "label": "Feed post"
+                },
+                {
+                  "value": "story",
+                  "label": "Story"
+                }
+              ],
+              "default": "timeline"
+            },
+            {
+              "key": "postToGrid",
+              "label": "Also show Reels on the profile grid",
+              "type": "bool",
+              "default": false
+            }
+          ],
+          "values": {
+            "publishType": "story"
+          }
+        }
+      }
+    },
+    {
+      "name": "published with cells",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p05"
+      },
+      "request": {
+        "postId": "p05"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "post": {
+            "id": "p05",
+            "workspaceId": "ws-1",
+            "text": "Published on LinkedIn",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-22T12:00:00+00:00",
+            "goal": "",
+            "hashtags": [],
+            "userTags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 10,
+              "comments": 2,
+              "shares": 1,
+              "impressions": 500
+            },
+            "platformMetrics": {
+              "linkedin": {
+                "likes": 10,
+                "comments": 2,
+                "shares": 1,
+                "impressions": 500,
+                "clicks": 7,
+                "fetchedAt": "2026-10-22T18:00:00+00:00"
+              }
+            },
+            "metricsUpdatedAt": "2026-10-22T18:00:00+00:00",
+            "publishedAt": "2026-10-22T12:00:03.250000+00:00",
+            "platformStatus": {
+              "linkedin": {
+                "status": "success",
+                "postId": "urn:li:share:1",
+                "publishedUrl": "https://linkedin.com/feed/update/1"
+              }
+            },
+            "platformMetadata": {},
+            "createdAt": null,
+            "updatedAt": null
+          },
+          "metricCells": {
+            "postId": "p05",
+            "platform": "linkedin",
+            "metrics": {
+              "likes": {
+                "value": 10,
+                "state": "measured",
+                "asOf": "2026-10-22T18:00:00.000Z"
+              },
+              "comments": {
+                "value": 2,
+                "state": "measured",
+                "asOf": "2026-10-22T18:00:00.000Z"
+              },
+              "shares": {
+                "value": 1,
+                "state": "measured",
+                "asOf": "2026-10-22T18:00:00.000Z"
+              },
+              "impressions": {
+                "value": 500,
+                "state": "measured",
+                "basis": "impressions",
+                "asOf": "2026-10-22T18:00:00.000Z"
+              },
+              "saves": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "clicks": {
+                "value": 7,
+                "state": "measured",
+                "asOf": "2026-10-22T18:00:00.000Z"
+              },
+              "reach": {
+                "value": true,
+                "state": "measured",
+                "basis": "reach",
+                "asOf": "2026-10-22T18:00:00.000Z"
+              },
+              "bookmarks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "linkClicks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "profileVisits": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "follows": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "watchTimeSeconds": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              }
+            },
+            "fetchedAt": "2026-10-22T18:00:00.000Z"
+          }
+        }
+      },
+      "expected": {
+        "id": "p05",
+        "workspaceId": "ws-1",
+        "text": "Published on LinkedIn",
+        "accountId": "acc-li",
+        "platform": "linkedin",
+        "campaignId": null,
+        "status": "published",
+        "scheduledFor": "2026-10-22T12:00:00+00:00",
+        "goal": "",
+        "hashtags": [],
+        "userTags": [],
+        "mediaUrls": [],
+        "publishedAt": "2026-10-22T12:00:03.250000+00:00",
+        "platformStatus": {
+          "linkedin": {
+            "status": "success",
+            "postId": "urn:li:share:1",
+            "publishedUrl": "https://linkedin.com/feed/update/1"
+          }
+        },
+        "platformMetadata": {},
+        "createdAt": null,
+        "updatedAt": null,
+        "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p05",
+        "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p05&focus=media",
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p05&focus=settings",
+        "metricCells": {
+          "likes": {
+            "value": 10,
+            "state": "measured",
+            "asOf": "2026-10-22T18:00:00.000Z"
+          },
+          "comments": {
+            "value": 2,
+            "state": "measured",
+            "asOf": "2026-10-22T18:00:00.000Z"
+          },
+          "shares": {
+            "value": 1,
+            "state": "measured",
+            "asOf": "2026-10-22T18:00:00.000Z"
+          },
+          "impressions": {
+            "value": 500,
+            "state": "measured",
+            "basis": "impressions",
+            "asOf": "2026-10-22T18:00:00.000Z"
+          },
+          "saves": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "clicks": {
+            "value": 7,
+            "state": "measured",
+            "asOf": "2026-10-22T18:00:00.000Z"
+          },
+          "reach": {
+            "value": true,
+            "state": "measured",
+            "basis": "reach",
+            "asOf": "2026-10-22T18:00:00.000Z"
+          },
+          "bookmarks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "linkClicks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "profileVisits": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "follows": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "watchTimeSeconds": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          }
+        },
+        "metricsFetchedAt": "2026-10-22T18:00:00.000Z"
+      }
+    },
+    {
+      "name": "instagram withheld",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p06"
+      },
+      "request": {
+        "postId": "p06"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "post": {
+            "id": "p06",
+            "workspaceId": "ws-1",
+            "text": "Instagram reel",
+            "accountId": "acc-ig",
+            "platform": "instagram",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-21T12:00:00+00:00",
+            "goal": "",
+            "hashtags": [],
+            "userTags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 4,
+              "comments": null,
+              "shares": null,
+              "impressions": null,
+              "unavailableFields": {
+                "comments": "awaiting_platform_permission",
+                "impressions": "awaiting_platform_permission",
+                "reach": "awaiting_platform_permission",
+                "shares": "awaiting_platform_permission"
+              }
+            },
+            "platformMetrics": {
+              "instagram": {
+                "likes": 4,
+                "comments": null,
+                "shares": null,
+                "impressions": null,
+                "saves": 3,
+                "unavailableFields": {
+                  "comments": "awaiting_platform_permission",
+                  "impressions": "awaiting_platform_permission",
+                  "reach": "awaiting_platform_permission",
+                  "shares": "awaiting_platform_permission"
+                },
+                "fetchedAt": "2026-10-21T20:00:00+00:00"
+              }
+            },
+            "metricsUpdatedAt": null,
+            "publishedAt": null,
+            "platformStatus": {
+              "instagram": {
+                "status": "success",
+                "publishedUrl": "https://instagram.com/p/x"
+              }
+            },
+            "platformMetadata": {},
+            "createdAt": null,
+            "updatedAt": null
+          },
+          "metricCells": {
+            "postId": "p06",
+            "platform": "instagram",
+            "metrics": {
+              "likes": {
+                "value": 4,
+                "state": "measured",
+                "asOf": "2026-10-21T20:00:00.000Z"
+              },
+              "comments": {
+                "value": null,
+                "state": "awaiting_permission",
+                "asOf": "2026-10-21T20:00:00.000Z"
+              },
+              "shares": {
+                "value": null,
+                "state": "awaiting_permission",
+                "asOf": "2026-10-21T20:00:00.000Z"
+              },
+              "impressions": {
+                "value": null,
+                "state": "awaiting_permission",
+                "basis": "views",
+                "asOf": "2026-10-21T20:00:00.000Z"
+              },
+              "saves": {
+                "value": 3,
+                "state": "measured",
+                "asOf": "2026-10-21T20:00:00.000Z"
+              },
+              "clicks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "reach": {
+                "value": null,
+                "state": "awaiting_permission",
+                "basis": "reach",
+                "asOf": "2026-10-21T20:00:00.000Z"
+              },
+              "bookmarks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "linkClicks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "profileVisits": {
+                "value": null,
+                "state": "never_fetched"
+              },
+              "follows": {
+                "value": null,
+                "state": "never_fetched"
+              },
+              "watchTimeSeconds": {
+                "value": null,
+                "state": "never_fetched"
+              }
+            },
+            "fetchedAt": "2026-10-21T20:00:00.000Z"
+          }
+        }
+      },
+      "expected": {
+        "id": "p06",
+        "workspaceId": "ws-1",
+        "text": "Instagram reel",
+        "accountId": "acc-ig",
+        "platform": "instagram",
+        "campaignId": null,
+        "status": "published",
+        "scheduledFor": "2026-10-21T12:00:00+00:00",
+        "goal": "",
+        "hashtags": [],
+        "userTags": [],
+        "mediaUrls": [],
+        "publishedAt": null,
+        "platformStatus": {
+          "instagram": {
+            "status": "success",
+            "publishedUrl": "https://instagram.com/p/x"
+          }
+        },
+        "platformMetadata": {},
+        "createdAt": null,
+        "updatedAt": null,
+        "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p06",
+        "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p06&focus=media",
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p06&focus=settings",
+        "platformOptions": {
+          "platform": "instagram",
+          "fields": [
+            {
+              "key": "publishType",
+              "label": "Publish as",
+              "type": "enum",
+              "options": [
+                {
+                  "value": "timeline",
+                  "label": "Feed post"
+                },
+                {
+                  "value": "story",
+                  "label": "Story"
+                }
+              ],
+              "default": "timeline"
+            },
+            {
+              "key": "postToGrid",
+              "label": "Also show Reels on the profile grid",
+              "type": "bool",
+              "default": false
+            }
+          ],
+          "values": {}
+        },
+        "metricCells": {
+          "likes": {
+            "value": 4,
+            "state": "measured",
+            "asOf": "2026-10-21T20:00:00.000Z"
+          },
+          "comments": {
+            "value": null,
+            "state": "awaiting_permission",
+            "asOf": "2026-10-21T20:00:00.000Z"
+          },
+          "shares": {
+            "value": null,
+            "state": "awaiting_permission",
+            "asOf": "2026-10-21T20:00:00.000Z"
+          },
+          "impressions": {
+            "value": null,
+            "state": "awaiting_permission",
+            "basis": "views",
+            "asOf": "2026-10-21T20:00:00.000Z"
+          },
+          "saves": {
+            "value": 3,
+            "state": "measured",
+            "asOf": "2026-10-21T20:00:00.000Z"
+          },
+          "clicks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "reach": {
+            "value": null,
+            "state": "awaiting_permission",
+            "basis": "reach",
+            "asOf": "2026-10-21T20:00:00.000Z"
+          },
+          "bookmarks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "linkClicks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "profileVisits": {
+            "value": null,
+            "state": "never_fetched"
+          },
+          "follows": {
+            "value": null,
+            "state": "never_fetched"
+          },
+          "watchTimeSeconds": {
+            "value": null,
+            "state": "never_fetched"
+          }
+        },
+        "metricsFetchedAt": "2026-10-21T20:00:00.000Z"
+      }
+    },
+    {
+      "name": "failed",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p07"
+      },
+      "request": {
+        "postId": "p07"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "post": {
+            "id": "p07",
+            "workspaceId": "ws-1",
+            "text": "This one failed",
+            "accountId": "acc-x",
+            "platform": "x",
+            "campaignId": null,
+            "status": "failed",
+            "scheduledFor": "2026-10-20T09:00:00+00:00",
+            "goal": "",
+            "hashtags": [],
+            "userTags": [],
+            "mediaUrls": [],
+            "metrics": null,
+            "platformMetrics": {},
+            "metricsUpdatedAt": null,
+            "publishedAt": null,
+            "platformStatus": {
+              "x": {
+                "status": "failed",
+                "errorMessage": "Duplicate content",
+                "actionableAdvice": "Change the text"
+              }
+            },
+            "platformMetadata": {},
+            "createdAt": null,
+            "updatedAt": null
+          },
+          "metricCells": null
+        }
+      },
+      "expected": {
+        "id": "p07",
+        "workspaceId": "ws-1",
+        "text": "This one failed",
+        "accountId": "acc-x",
+        "platform": "x",
+        "campaignId": null,
+        "status": "failed",
+        "scheduledFor": "2026-10-20T09:00:00+00:00",
+        "goal": "",
+        "hashtags": [],
+        "userTags": [],
+        "mediaUrls": [],
+        "publishedAt": null,
+        "platformStatus": {
+          "x": {
+            "status": "failed",
+            "errorMessage": "Duplicate content",
+            "actionableAdvice": "Change the text"
+          }
+        },
+        "platformMetadata": {},
+        "createdAt": null,
+        "updatedAt": null,
+        "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p07",
+        "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p07&focus=media",
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p07&focus=settings"
+      }
+    },
+    {
+      "name": "legacy multi-platform",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p08"
+      },
+      "request": {
+        "postId": "p08"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "post": {
+            "id": "p08",
+            "workspaceId": "ws-1",
+            "text": "Legacy multi-platform",
+            "accountId": null,
+            "platform": "",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-19T09:00:00+00:00",
+            "goal": "",
+            "hashtags": [],
+            "userTags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 3,
+              "comments": 1,
+              "shares": null,
+              "impressions": null
+            },
+            "platformMetrics": {
+              "linkedin": {
+                "likes": 1,
+                "comments": null,
+                "shares": null,
+                "impressions": null
+              },
+              "x": {
+                "likes": 2,
+                "comments": 1,
+                "shares": null,
+                "impressions": null
+              }
+            },
+            "metricsUpdatedAt": null,
+            "publishedAt": null,
+            "platformStatus": {
+              "linkedin": {
+                "status": "success"
+              },
+              "x": {
+                "status": "success"
+              }
+            },
+            "platformMetadata": {},
+            "createdAt": null,
+            "updatedAt": null
+          },
+          "metricCells": null
+        }
+      },
+      "expected": {
+        "id": "p08",
+        "workspaceId": "ws-1",
+        "text": "Legacy multi-platform",
+        "accountId": null,
+        "platform": "",
+        "campaignId": null,
+        "status": "published",
+        "scheduledFor": "2026-10-19T09:00:00+00:00",
+        "goal": "",
+        "hashtags": [],
+        "userTags": [],
+        "mediaUrls": [],
+        "metrics": {
+          "likes": 3,
+          "comments": 1,
+          "shares": null,
+          "impressions": null
+        },
+        "metricsUpdatedAt": null,
+        "publishedAt": null,
+        "platformStatus": {
+          "linkedin": {
+            "status": "success"
+          },
+          "x": {
+            "status": "success"
+          }
+        },
+        "platformMetadata": {},
+        "createdAt": null,
+        "updatedAt": null,
+        "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p08",
+        "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p08&focus=media",
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p08&focus=settings"
+      }
+    },
+    {
+      "name": "string date",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p09"
+      },
+      "request": {
+        "postId": "p09"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "post": {
+            "id": "p09",
+            "workspaceId": "ws-1",
+            "text": "Legacy string date",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "scheduled",
+            "scheduledFor": "2026-10-25T08:00:00+00:00",
+            "goal": "",
+            "hashtags": [],
+            "userTags": [],
+            "mediaUrls": [],
+            "metrics": null,
+            "platformMetrics": {},
+            "metricsUpdatedAt": null,
+            "publishedAt": null,
+            "platformStatus": {},
+            "platformMetadata": {},
+            "createdAt": null,
+            "updatedAt": null
+          },
+          "metricCells": null
+        }
+      },
+      "expected": {
+        "id": "p09",
+        "workspaceId": "ws-1",
+        "text": "Legacy string date",
+        "accountId": "acc-li",
+        "platform": "linkedin",
+        "campaignId": null,
+        "status": "scheduled",
+        "scheduledFor": "2026-10-25T08:00:00+00:00",
+        "goal": "",
+        "hashtags": [],
+        "userTags": [],
+        "mediaUrls": [],
+        "publishedAt": null,
+        "platformStatus": {},
+        "platformMetadata": {},
+        "createdAt": null,
+        "updatedAt": null,
+        "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p09",
+        "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p09&focus=media",
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p09&focus=settings"
+      }
+    },
+    {
+      "name": "deleted",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p11"
+      },
+      "request": {
+        "postId": "p11"
+      },
+      "route": {
+        "status": 404,
+        "body": {
+          "error": "post_not_found",
+          "message": "Post not found."
+        }
+      },
+      "expected": {
+        "error": "Post not found."
+      }
+    },
+    {
+      "name": "other workspace",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "q01"
+      },
+      "request": {
+        "postId": "q01"
+      },
+      "route": {
+        "status": 404,
+        "body": {
+          "error": "post_not_found",
+          "message": "Post not found."
+        }
+      },
+      "expected": {
+        "error": "Post not found."
+      }
+    },
+    {
+      "name": "missing",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "nope"
+      },
+      "request": {
+        "postId": "nope"
+      },
+      "route": {
+        "status": 404,
+        "body": {
+          "error": "post_not_found",
+          "message": "Post not found."
+        }
+      },
+      "expected": {
+        "error": "Post not found."
+      }
+    },
+    {
+      "name": "published without metrics",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p14"
+      },
+      "request": {
+        "postId": "p14"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "post": {
+            "id": "p14",
+            "workspaceId": "ws-1",
+            "text": "No metrics yet published",
+            "accountId": "acc-bs",
+            "platform": "bluesky",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-15T09:00:00+00:00",
+            "goal": "",
+            "hashtags": [],
+            "userTags": [],
+            "mediaUrls": [],
+            "metrics": null,
+            "platformMetrics": {},
+            "metricsUpdatedAt": null,
+            "publishedAt": null,
+            "platformStatus": {},
+            "platformMetadata": {},
+            "createdAt": null,
+            "updatedAt": null
+          },
+          "metricCells": {
+            "postId": "p14",
+            "platform": "bluesky",
+            "metrics": {
+              "likes": {
+                "value": null,
+                "state": "never_fetched"
+              },
+              "comments": {
+                "value": null,
+                "state": "never_fetched"
+              },
+              "shares": {
+                "value": null,
+                "state": "never_fetched"
+              },
+              "impressions": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "saves": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "clicks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "reach": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "bookmarks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "linkClicks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "profileVisits": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "follows": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "watchTimeSeconds": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              }
+            },
+            "fetchedAt": null
+          }
+        }
+      },
+      "expected": {
+        "id": "p14",
+        "workspaceId": "ws-1",
+        "text": "No metrics yet published",
+        "accountId": "acc-bs",
+        "platform": "bluesky",
+        "campaignId": null,
+        "status": "published",
+        "scheduledFor": "2026-10-15T09:00:00+00:00",
+        "goal": "",
+        "hashtags": [],
+        "userTags": [],
+        "mediaUrls": [],
+        "publishedAt": null,
+        "platformStatus": {},
+        "platformMetadata": {},
+        "createdAt": null,
+        "updatedAt": null,
+        "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p14",
+        "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p14&focus=media",
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p14&focus=settings",
+        "metricCells": {
+          "likes": {
+            "value": null,
+            "state": "never_fetched"
+          },
+          "comments": {
+            "value": null,
+            "state": "never_fetched"
+          },
+          "shares": {
+            "value": null,
+            "state": "never_fetched"
+          },
+          "impressions": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "saves": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "clicks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "reach": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "bookmarks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "linkClicks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "profileVisits": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "follows": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "watchTimeSeconds": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          }
+        },
+        "metricsFetchedAt": null
+      }
+    },
+    {
+      "name": "threads degraded",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p13"
+      },
+      "request": {
+        "postId": "p13"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "post": {
+            "id": "p13",
+            "workspaceId": "ws-1",
+            "text": "Threads post",
+            "accountId": "acc-th",
+            "platform": "threads",
+            "campaignId": null,
+            "status": "published",
+            "scheduledFor": "2026-10-16T09:00:00+00:00",
+            "goal": "",
+            "hashtags": [],
+            "userTags": [],
+            "mediaUrls": [],
+            "metrics": {
+              "likes": 5,
+              "comments": 1,
+              "shares": null,
+              "impressions": null,
+              "unavailableFields": {
+                "impressions": "awaiting_platform_permission",
+                "shares": "awaiting_platform_permission"
+              }
+            },
+            "platformMetrics": {
+              "threads": {
+                "likes": 5,
+                "comments": 1,
+                "shares": null,
+                "impressions": null,
+                "unavailableFields": {
+                  "impressions": "awaiting_platform_permission",
+                  "shares": "awaiting_platform_permission"
+                }
+              }
+            },
+            "metricsUpdatedAt": null,
+            "publishedAt": null,
+            "platformStatus": {},
+            "platformMetadata": {},
+            "createdAt": null,
+            "updatedAt": null
+          },
+          "metricCells": {
+            "postId": "p13",
+            "platform": "threads",
+            "metrics": {
+              "likes": {
+                "value": 5,
+                "state": "measured"
+              },
+              "comments": {
+                "value": 1,
+                "state": "measured"
+              },
+              "shares": {
+                "value": null,
+                "state": "awaiting_permission"
+              },
+              "impressions": {
+                "value": null,
+                "state": "awaiting_permission",
+                "basis": "views"
+              },
+              "saves": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "clicks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "reach": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "bookmarks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "linkClicks": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "profileVisits": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "follows": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              },
+              "watchTimeSeconds": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
+              }
+            },
+            "fetchedAt": null
+          }
+        }
+      },
+      "expected": {
+        "id": "p13",
+        "workspaceId": "ws-1",
+        "text": "Threads post",
+        "accountId": "acc-th",
+        "platform": "threads",
+        "campaignId": null,
+        "status": "published",
+        "scheduledFor": "2026-10-16T09:00:00+00:00",
+        "goal": "",
+        "hashtags": [],
+        "userTags": [],
+        "mediaUrls": [],
+        "publishedAt": null,
+        "platformStatus": {},
+        "platformMetadata": {},
+        "createdAt": null,
+        "updatedAt": null,
+        "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p13",
+        "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p13&focus=media",
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p13&focus=settings",
+        "metricCells": {
+          "likes": {
+            "value": 5,
+            "state": "measured"
+          },
+          "comments": {
+            "value": 1,
+            "state": "measured"
+          },
+          "shares": {
+            "value": null,
+            "state": "awaiting_permission"
+          },
+          "impressions": {
+            "value": null,
+            "state": "awaiting_permission",
+            "basis": "views"
+          },
+          "saves": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "clicks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "reach": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "bookmarks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "linkClicks": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "profileVisits": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "follows": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "watchTimeSeconds": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          }
+        },
+        "metricsFetchedAt": null
+      }
+    }
+  ]
+}

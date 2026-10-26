@@ -1,0 +1,247 @@
+/**
+ * Store the file a public URL points at in a workspace's media library: the
+ * server-side half of `add_media(url=…)` and `POST /api/v1/media` `{url}`.
+ *
+ * A TypeScript port of the agent's `_add_from_url` storage path
+ * (`fetch_and_upload_from_url`, `store_bytes`, `classify_media_bytes`,
+ * `sniff_media_type` in `agent-service/app/storage/firebase_storage.py`), kept
+ * to its decisions so the MCP result does not move when the agent calls this
+ * instead:
+ *
+ * - **the fetch** is `ssrfSafeFetch`: http(s) on the default port only, every
+ *   host and redirect hop resolved and refused unless public, the body capped
+ *   at `uploadLimits.urlFetchBytes` while it streams;
+ * - **the bytes decide the type**, never the remote's Content-Type or the
+ *   link's name (otherwise JSON and HTML could be stored as "images"). PNG,
+ *   JPEG, GIF, WebP, AVIF, MP4, MOV, WebM and PDF; SVG and HEIC are refused;
+ * - **caps** from `platform-rules.json` `uploadLimits`: images `imageBytes`,
+ *   video and PDF `urlFetchBytes` (a link is fetched whole into memory);
+ * - **the object** goes to `workspaces/<wid>/media/upload-<ms>-<8hex>.<ext>`,
+ *   the extension from the sniffed type, with a Firebase download token;
+ * - **the library record** through `library.ts` (`registerMedia`), with the
+ *   type and name the agent derives, and a video's length when its `mvhd` can
+ *   be read (ffprobe in the agent; an absent length never blocks a publish).
+ *
+ * Every failure but the store is the caller's link, so it is a code, not an
+ * `$exception`: `remote_http_error`, `not_a_file`, `unsupported_type`,
+ * `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`.
+ * `storage_failed` is ours and reported.
+ */
+
+import { randomBytes, randomUUID } from 'crypto';
+import rules from '@/lib/platforms/common/platform-rules.json';
+import { getAdminStorage } from '@/lib/firebase-admin';
+import { readVideoDurationSeconds } from '@/lib/platforms/common/video-metadata';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { SsrfError, ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
+import { mediaKindFromSource, mediaNameFromSource, registerMedia, type MediaKind } from './library';
+
+const IMAGE_MAX_BYTES: number = rules.uploadLimits.imageBytes;
+/** A link is read whole into memory before it is stored, so it has its own, lower cap. */
+export const URL_FETCH_MAX_BYTES: number = rules.uploadLimits.urlFetchBytes;
+/** Below this a recognised media file is a truncated one. */
+const MIN_MEDIA_BYTES = 100;
+/** The agent's `httpx.Client(timeout=60)`. */
+const FETCH_TIMEOUT_MS = 60_000;
+
+export type IngestFailureCode =
+  | 'remote_http_error'
+  | 'not_a_file'
+  | 'unsupported_type'
+  | 'too_large'
+  | 'empty_file'
+  | 'blocked_url'
+  | 'fetch_timeout'
+  | 'fetch_failed'
+  | 'storage_failed';
+
+/** Why a URL did not become a stored file. The agent's `UrlUploadFailure`. */
+export interface IngestFailure {
+  code: IngestFailureCode;
+  status?: number;
+  size?: number;
+  maxSize?: number;
+}
+
+export interface IngestedMedia {
+  mediaId: string;
+  url: string;
+  type: MediaKind;
+  mimeType: string;
+  size: number;
+  durationSeconds: number | null;
+}
+
+const MIME_TO_EXT: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'video/webm': 'webm',
+  'application/pdf': 'pdf',
+};
+
+const startsWith = (data: Buffer, bytes: number[] | string, at = 0) => {
+  const want = typeof bytes === 'string' ? Buffer.from(bytes, 'latin1') : Buffer.from(bytes);
+  return data.length >= at + want.length && data.subarray(at, at + want.length).equals(want);
+};
+
+/**
+ * The MIME type of a supported image, video or PDF, from its magic bytes; null
+ * for anything else (SVG included: it can carry script). Port of `sniff_media_type`.
+ */
+export function sniffMediaType(data: Buffer): string | null {
+  if (startsWith(data, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'image/png';
+  if (startsWith(data, [0xff, 0xd8, 0xff])) return 'image/jpeg';
+  if (startsWith(data, 'GIF87a') || startsWith(data, 'GIF89a')) return 'image/gif';
+  if (startsWith(data, 'RIFF') && startsWith(data, 'WEBP', 8)) return 'image/webp';
+  if (startsWith(data, '%PDF-')) return 'application/pdf';
+  if (startsWith(data, [0x1a, 0x45, 0xdf, 0xa3])) return 'video/webm';
+  if (startsWith(data, 'ftyp', 4)) {
+    const brand = data.subarray(8, 12).toString('latin1');
+    if (brand === 'avif' || brand === 'avis') return 'image/avif';
+    if (['heic', 'heix', 'hevc', 'heim', 'heis', 'mif1', 'msf1'].includes(brand)) return null;
+    if (brand === 'qt  ') return 'video/quicktime';
+    return 'video/mp4';
+  }
+  return null;
+}
+
+function looksLikeHtml(data: Buffer): boolean {
+  const head = data.subarray(0, 512).toString('latin1').replace(/^\s+/, '').toLowerCase();
+  return ['<!doctype html', '<html', '<head', '<body'].some((p) => head.startsWith(p)) || head.includes('<html');
+}
+
+/** The sniffed type of `data`, or why it cannot be stored. Port of `classify_media_bytes`. */
+export function classifyMediaBytes(data: Buffer, maxVideoPdfBytes: number): string | IngestFailure {
+  if (!data.length) return { code: 'empty_file', size: 0 };
+  const contentType = sniffMediaType(data);
+  if (!contentType) return { code: looksLikeHtml(data) ? 'not_a_file' : 'unsupported_type' };
+  const large = contentType === 'application/pdf' || contentType.startsWith('video/');
+  const maxSize = large ? maxVideoPdfBytes : IMAGE_MAX_BYTES;
+  if (data.length < MIN_MEDIA_BYTES) return { code: 'empty_file', size: data.length };
+  if (data.length > maxSize) return { code: 'too_large', size: data.length, maxSize };
+  return contentType;
+}
+
+/** The host, for logs only: a signed URL's path and query are a credential. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase() || '<no host>';
+  } catch {
+    // error-reporting: log-only — an unparseable URL has no host to log.
+    return '<unparseable>';
+  }
+}
+
+/** Fetch `sourceUrl` (SSRF-safe), or the failure. Port of the fetch half of `fetch_and_upload_from_url`. */
+async function fetchSource(sourceUrl: string): Promise<Buffer | IngestFailure> {
+  const host = hostOf(sourceUrl);
+  try {
+    const res = await ssrfSafeFetch(sourceUrl, {
+      allowedProtocols: ['http:', 'https:'],
+      defaultPortOnly: true,
+      maxBytes: URL_FETCH_MAX_BYTES,
+      timeoutMs: FETCH_TIMEOUT_MS,
+      maxRedirects: 5,
+    });
+    if (res.status !== 200) {
+      // error-reporting: log-only — a user-supplied URL that answers non-200
+      // is their link, not a line of our code.
+      console.warn(`[ingest-url] ${host} -> ${res.status}`);
+      return { code: 'remote_http_error', status: res.status };
+    }
+    return res.body;
+  } catch (error) {
+    // error-reporting: log-only — every branch below is the caller's link or
+    // the remote host, answered with its code (see each).
+    if (error instanceof SsrfError) {
+      if (/^Response exceeds/.test(error.message)) {
+        // error-reporting: log-only — the caller's file is over the cap.
+        console.warn(`[ingest-url] ${host} exceeds ${URL_FETCH_MAX_BYTES} bytes`);
+        return { code: 'too_large', maxSize: URL_FETCH_MAX_BYTES };
+      }
+      // error-reporting: log-only — a refused URL is the caller's input (often
+      // a deliberate probe); each filing an `$exception` would hand the repair
+      // loop a PR to write per attempt.
+      console.warn(`[ingest-url] refused ${host}: ${error.message}`);
+      return { code: 'blocked_url' };
+    }
+    const code = (error as { code?: string; cause?: { code?: string } }).code ?? (error as { cause?: { code?: string } }).cause?.code;
+    if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') {
+      // error-reporting: log-only — a host that does not resolve is refused
+      // as the agent's `resolve_public` refuses it.
+      console.warn(`[ingest-url] ${host} does not resolve`);
+      return { code: 'blocked_url' };
+    }
+    if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
+      // error-reporting: log-only — a slow third-party host.
+      console.warn(`[ingest-url] fetch timed out for ${host}`);
+      return { code: 'fetch_timeout' };
+    }
+    // error-reporting: log-only — fetch of an arbitrary third-party URL (DNS,
+    // TLS, connection reset).
+    console.warn(`[ingest-url] fetch failed for ${host}: ${error instanceof Error ? error.name : 'error'}`);
+    return { code: 'fetch_failed' };
+  }
+}
+
+/** Store checked bytes under the workspace's media folder; its download URL. Port of `store_bytes`'s write. */
+async function storeBytes(workspaceId: string, data: Buffer, contentType: string): Promise<string> {
+  const ext = MIME_TO_EXT[contentType] ?? 'bin';
+  const path = `workspaces/${workspaceId}/media/upload-${Date.now()}-${randomBytes(4).toString('hex')}.${ext}`;
+  const bucket = getAdminStorage().bucket();
+  const token = randomUUID();
+  await bucket.file(path).save(data, {
+    metadata: { contentType, metadata: { firebaseStorageDownloadTokens: token } },
+  });
+  return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
+}
+
+/**
+ * Fetch `sourceUrl`, store it in `workspaceId`'s media folder and add it to
+ * the library as `userId`'s. The caller has checked the workspace is theirs.
+ */
+export async function ingestUrl(input: {
+  workspaceId: string;
+  userId: string;
+  sourceUrl: string;
+}): Promise<{ ok: true; media: IngestedMedia } | { ok: false; failure: IngestFailure }> {
+  const { workspaceId, userId, sourceUrl } = input;
+  const fetched = await fetchSource(sourceUrl);
+  if (!Buffer.isBuffer(fetched)) return { ok: false, failure: fetched };
+
+  const checked = classifyMediaBytes(fetched, URL_FETCH_MAX_BYTES);
+  if (typeof checked !== 'string') {
+    // error-reporting: log-only — the caller's file is not one we store.
+    console.warn(`[ingest-url] ${hostOf(sourceUrl)} refused (${checked.code})`);
+    return { ok: false, failure: checked };
+  }
+
+  let url: string;
+  try {
+    url = await storeBytes(workspaceId, fetched, checked);
+  } catch (error) {
+    // The store is ours: reported, and answered `storage_failed`.
+    await reportServerError(error, 'media.ingest_url_store', { distinctId: userId, workspaceId });
+    return { ok: false, failure: { code: 'storage_failed' } };
+  }
+
+  const type = mediaKindFromSource(sourceUrl, checked);
+  // The agent measures only a video it typed as one (`_measure_video_duration`, then
+  // the media-register route keeps it for a `video` record).
+  const durationSeconds = type === 'video' && checked.startsWith('video/') ? readVideoDurationSeconds(fetched) : null;
+  const mediaId = await registerMedia({
+    workspaceId,
+    userId,
+    url,
+    name: mediaNameFromSource(sourceUrl, checked),
+    type,
+    size: fetched.length,
+    durationSeconds,
+  });
+  return { ok: true, media: { mediaId, url, type, mimeType: checked, size: fetched.length, durationSeconds } };
+}

@@ -92,13 +92,13 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(ROUTE).toContain('await captureSignUpOnce(')
   })
 
-  it('captures before the email sends, which can throw', () => {
-    // This route is the only web emitter of `sign_up`, its caller fires it once
-    // per genuinely new profile and never retries, and a Resend outage makes
-    // the sends below reject. Behind them, one failed send loses the signup
-    // permanently — the same undercount the move to the server was meant to end.
+  it('captures before the admin notice', () => {
+    // This route is the only web emitter of `sign_up`, and its caller fires it
+    // once per genuinely new profile and never retries. The notice never
+    // throws now, but the claim still comes first: it is what decides whether
+    // a notice is due at all.
     const captureAt = ROUTE.indexOf('await captureSignUpOnce(')
-    const firstSendAt = ROUTE.indexOf('await EmailService.')
+    const firstSendAt = ROUTE.indexOf('await sendAdminNotice(')
     expect(captureAt).toBeGreaterThan(-1)
     expect(firstSendAt).toBeGreaterThan(-1)
     expect(captureAt).toBeLessThan(firstSendAt)

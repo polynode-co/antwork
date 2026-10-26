@@ -1,8 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 import retired from '../../content/blog/retired.json';
-import { AUTOMATION_LEAF_PAGES, automationSlug } from '@/lib/automation-pages';
+import { AUTOMATION_LEAF_PAGES, LEAF_ANGLE, automationSlug } from '@/lib/automation-pages';
 import { PLANS } from '@/lib/billing/entitlements';
+import { CHATGPT_APP_URL } from '@/lib/mcp-install';
+import { getComparePostBySlug } from '@/lib/compare';
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
 
 /**
  * Public copy that drifted from the product, pinned so it cannot drift back.
@@ -74,8 +77,97 @@ describe('llms files', () => {
     }
   });
 
+  // The official listing is the canonical page for posting from ChatGPT; a
+  // crawler reading these files should be able to follow it.
+  it('link the official ChatGPT plugin listing', () => {
+    expect(llms).toContain(CHATGPT_APP_URL);
+    expect(full).toContain(CHATGPT_APP_URL);
+    expect(llms).not.toMatch(/Developer-mode custom app/);
+  });
+
   it('do not deny that API keys exist', () => {
     expect(full).not.toMatch(/There are no API keys and no way to obtain one/);
     expect(full).toContain('https://antwork.io/docs/api');
+  });
+});
+
+describe('automate leaf snippets', () => {
+  // These pages' descriptions state the free allowance. It must be the one the
+  // billing code applies.
+  it('quote the free allowance the code enforces', () => {
+    let quoted = 0;
+    for (const entry of Object.values(LEAF_ANGLE)) {
+      for (const l of ['en', 'es'] as const) {
+        for (const m of entry[l].description.matchAll(/free for (\d+)|gratis para (\d+)/gi)) {
+          quoted++;
+          expect(Number(m[1] ?? m[2])).toBe(PLANS.free.accounts);
+        }
+      }
+    }
+    expect(quoted).toBeGreaterThan(0);
+  });
+});
+
+describe('the platform count', () => {
+  // Bluesky made it nine on 2026-10-22, and about seventy strings still said
+  // eight. The count is the rules file's; the copy below states it in words.
+  // The best-time-to-post tool is left out on purpose: its eight networks are
+  // the ones its studies cover, not the ones Antwork publishes to.
+  const count = Object.keys(PLATFORM_TEXT_LIMITS).length;
+  const WORDS: Record<string, number> = {
+    seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+    siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
+  };
+  // "The other seven" counts the rest of a list, not the whole.
+  const CLAIM = /(?<!other |otras )\b(7|8|9|10|11|12|seven|eight|nine|ten|eleven|twelve|siete|ocho|nueve|diez|once|doce)\s+(?:supported\s+|social(?: media)?\s+)?(networks|platforms|redes|plataformas)\b/gi;
+
+  const strings = (value: unknown, path = '', out: [string, string][] = []): [string, string][] => {
+    if (typeof value === 'string') out.push([path, value]);
+    else if (value && typeof value === 'object')
+      for (const [k, v] of Object.entries(value)) strings(v, `${path}.${k}`, out);
+    return out;
+  };
+
+  const sources: [string, string][] = [
+    ...['public/llms.txt', 'public/llms-full.txt', 'content/developers/en.mdx', 'content/developers/es.mdx'].map(
+      (f) => [f, read(f)] as [string, string]
+    ),
+    ...['en', 'es'].flatMap((l) =>
+      strings(JSON.parse(read(`src/messages/${l}.json`)), l).filter(([p]) => !p.includes('.tools.bestTimeToPost'))
+    ),
+  ];
+
+  it('is the number of platforms in the rules file', () => {
+    const claims: string[] = [];
+    for (const [where, text] of sources) {
+      for (const m of text.matchAll(CLAIM)) {
+        const n = WORDS[m[1].toLowerCase()] ?? Number(m[1]);
+        if (n !== count) claims.push(`${where}: ${m[0]}`);
+      }
+    }
+    expect(claims).toEqual([]);
+  });
+});
+
+describe('compare pages quote the platform count from the rules file', () => {
+  // On 2026-10-26 eleven comparisons still said Antwork had nine networks, and
+  // four said "so no Mastodon" after Mastodon shipped. Antwork's count is a
+  // `{{platformCount}}` hole now, filled by the loader.
+  const count = String(Object.keys(PLATFORM_TEXT_LIMITS).length);
+
+  it('fills every hole', () => {
+    for (const file of compareFiles) {
+      const [, , locale, name] = file.split('/');
+      const post = getComparePostBySlug(name.replace(/\.mdx$/, ''), locale);
+      expect(`${file}: ${post.content} ${JSON.stringify(post.tldr)}`).not.toMatch(/\{\{\w+\}\}/);
+    }
+  });
+
+  it('never types the count by hand', () => {
+    for (const file of compareFiles) {
+      expect(`${file}: ${read(file)}`).not.toMatch(/Nine networks|Nueve redes|\b9 (networks|redes)\b|so no Reddit or Mastodon|no hay Reddit ni Mastodon/);
+    }
+    const buffer = getComparePostBySlug('antwork-vs-buffer', 'en');
+    expect(buffer.content).toContain(`| ${count}: `);
   });
 });

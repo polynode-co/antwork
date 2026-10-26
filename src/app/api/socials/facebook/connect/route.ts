@@ -31,7 +31,6 @@ export async function GET(request: NextRequest) {
       const activeAccountsSnapshot = await adminDb
         .collection('social_accounts')
         .where('workspaceId', '==', workspaceId)
-        .where('ownerId', '==', userId)
         .where('isActive', '==', true)
         .get();
 
@@ -91,7 +90,7 @@ export async function GET(request: NextRequest) {
   // connect attempts, no returns. So: ask for the plain page scopes
   // first, and let `no_facebook_pages` escalate to business access for the
   // users who actually need it (see the callback).
-  const scope = facebookConnectScopes({ userId, businessAccess }).join(',');
+  const scope = facebookConnectScopes({ businessAccess }).join(',');
 
   // No `auth_type`. It used to be pinned to `reauthenticate`, which forces a
   // password re-entry on every attempt even for a user already logged into
@@ -123,6 +122,10 @@ export async function GET(request: NextRequest) {
     isReconnect: reauthenticate,
     surface,
     switchAccount,
+    // Whether Meta was asked for `business_management`. The no-Pages panel's
+    // retry asks for it; without this on the event, a retry that loops on
+    // zero Pages cannot be told from one that escalated.
+    businessAccess,
     // A retry from the no-Pages panel. Allowlisted: the value lands in an
     // event property and nothing else may put arbitrary text there.
     recovery: searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY ? FACEBOOK_PAGE_RECOVERY : undefined,

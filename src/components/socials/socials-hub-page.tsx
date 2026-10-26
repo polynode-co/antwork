@@ -12,11 +12,13 @@ import { HUB, HUB_PLATFORMS, HUB_WEEK } from './socials-hub-content'
 import { PostTo } from './post-to'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { AgentLinksCard, type AgentLink } from './agent-links-card'
+import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
+import { orbitAgents, orbitCopy, orbitNetworks } from '@/components/landing/v5/constellation-marks'
 
 /**
  * The `/socials` hub, as designed in antwork.pen ("Page - Socials (hub) v3").
  * The same arc and section shapes as the platform pages, with a directory of
- * the eight platforms under the hero, because routing a reader to the right
+ * the platform pages under the hero, because routing a reader to the right
  * platform page is the hub's first job.
  *
  * A server component, like the platform template it borrows its pieces from.
@@ -35,6 +37,9 @@ interface SocialsHubPageProps {
 export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
   const es = locale === 'es'
   const t = (l: L) => fill(es ? l.es : l.en, vars)
+  // The landing's orbit, whole: Antwork, the agents, the networks.
+  const orbit = orbitCopy(locale)
+  const orbitInner = orbitAgents()
 
   return (
     <div className="bg-paper text-ink min-h-screen">
@@ -207,7 +212,22 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
       </section>
 
 
-      <AgentLinksCard title={t(HUB.scheduleFrom)} items={agents} allLabel={t(SOCIAL_COMMON.allApps)} />
+      <AgentLinksCard
+        title={t(HUB.scheduleFrom)}
+        items={agents}
+        allLabel={t(SOCIAL_COMMON.allApps)}
+        alsoLabel={t(SOCIAL_COMMON.alsoWorksWith)}
+        orbit={{
+          hrefs: orbitInner.map((m) => m.href),
+          view: (
+            <NetworkConstellation
+              inner={{ marks: orbitInner, label: orbit.agentsRing }}
+              outer={{ marks: orbitNetworks(locale), label: orbit.networksRing }}
+              labelGround="bg-paper"
+            />
+          ),
+        }}
+      />
 
       <LandingFooter cta={{ title: t(HUB.final.headline), description: t(HUB.final.sub) }} />
     </div>

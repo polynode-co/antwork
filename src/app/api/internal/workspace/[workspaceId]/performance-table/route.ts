@@ -1,0 +1,78 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
+import { serverErrorResponse } from '@/lib/api-error';
+import { isWorkspaceMember } from '@/lib/workspace-access';
+import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { buildWorkspacePerformance } from '@/lib/metrics/performance';
+import { performanceTable } from '@/lib/metrics/performance-table';
+
+// error-reporting: log-only — a malformed request from the agent, refused with
+// a code; nothing was read.
+const invalid = (message: string) => NextResponse.json({ error: 'invalid_arguments', message }, { status: 400 });
+
+/**
+ * POST /api/internal/workspace/[workspaceId]/performance-table
+ *
+ * Called by the agent service (OIDC auth) for MCP `get_performance` once
+ *: `buildWorkspacePerformance` (what the
+ * analytics page and `GET /api/v1/analytics/performance` read) shaped into the
+ * tool's table by `performanceTable`. The agent adds its stamps.
+ *
+ * Body: { actorId, days (1-365), limit (1-50), platform? }
+ * 200:  { schema, rows, rowCount, platformTotals, window }, or with no rows
+ *       { schema, rows: [], rowCount: 0, platformTotals: [], message, empty: true }
+ */
+export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const { workspaceId } = await props.params;
+  if (!(await verifyGoogleOidcRequest())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = (await request.json()) as { actorId?: unknown; days?: unknown; limit?: unknown; platform?: unknown };
+    if (typeof body.actorId !== 'string' || !body.actorId) return invalid('actorId is required.');
+    if (!Number.isInteger(body.days) || (body.days as number) < 1 || (body.days as number) > 365) {
+      return invalid('days must be an integer from 1 to 365.');
+    }
+    if (!Number.isInteger(body.limit) || (body.limit as number) < 1 || (body.limit as number) > 50) {
+      return invalid('limit must be an integer from 1 to 50.');
+    }
+    if (body.platform != null && typeof body.platform !== 'string') return invalid('platform must be a string.');
+    if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
+      return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
+    }
+    // Free on the plans has no analytics: the workspace owner's plan decides.
+    // A machine code, so the MCP tool re-emits it with the upgrade link.
+    const workspace = await getAdminDb().collection('workspaces').doc(workspaceId).get();
+    if (!(await ownerHasAnalytics(workspace.data()?.ownerId))) {
+      // error-reporting: log-only — a plan outcome, not a defect.
+      return NextResponse.json(
+        {
+          error: 'analytics_requires_upgrade',
+          message:
+            "Analytics are part of the Pro and Business plans, and this workspace's owner is on Free. Drafting, scheduling and publishing keep working. Share upgradeUrl if the user wants their numbers.",
+        },
+        { status: 402 }
+      );
+    }
+
+    // The window the `performance` route has always used for the tool.
+    const to = new Date(Date.now());
+    const from = new Date(to);
+    from.setUTCDate(from.getUTCDate() - ((body.days as number) - 1));
+    from.setUTCHours(0, 0, 0, 0);
+    const report = await buildWorkspacePerformance(workspaceId, {
+      from,
+      to,
+      platform: (body.platform as string | null | undefined) || undefined,
+      limit: 200,
+    });
+    return NextResponse.json(performanceTable(report, body.limit as number));
+  } catch (error) {
+    return serverErrorResponse(error, 'api.internal.performance_table', {
+      body: { error: 'Failed to build workspace performance' },
+      workspaceId,
+    });
+  }
+}

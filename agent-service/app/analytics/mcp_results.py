@@ -76,6 +76,13 @@ _EXPECTED_CODES = frozenset(
         "unsupported_media",
         "video_too_long",
         "tiktok_privacy_required",
+        # A TikTok post sent without the user's choices for it, or with
+        # choices TikTok does not offer: the refusal carries the questions the
+        # model asks the user (`tiktokChoices`), then it calls again. And
+        # TikTok saying the creator cannot post right now (a rate limit, the
+        # day's cap), which the user retries later.
+        "tiktok_choices_needed",
+        "tiktok_creator_unavailable",
         # A plan limit, the same as `post_quota_exceeded` above.
         "workspace_limit_reached",
         # `get_post_context` declining to guess which of several accounts on a
@@ -128,6 +135,29 @@ _EXPECTED_CODES = frozenset(
         # `attach_media` given a URL outside the workspace's library (#1864).
         # The refusal names add_media(url=...), which imports it.
         "media_not_in_library",
+        # Draft input the model fixes and resends (create_post / create_campaign,
+        # through the Next.js drafts route or `_draft_one_post`): more than
+        # four versions, an Instagram tag that is not a username, a LinkedIn
+        # company tag on the wrong platform, missing from the text or unknown
+        # to LinkedIn, and TikTok settings, which only the account owner sets.
+        "too_many_variants",
+        "invalid_instagram_tag",
+        "linkedin_company_wrong_platform",
+        "linkedin_company_not_in_text",
+        "linkedin_company_invalid",
+        "linkedin_company_not_found",
+        # LinkedIn failing the Page lookup (its outage, a refused token); a
+        # failure of ours files its own $exception where it happens.
+        "linkedin_company_lookup_failed",
+        "tiktok_settings_need_the_creator",
+        # A Pinterest post scheduled with no board to pin to (createPosts).
+        "pinterest_board_required",
+        # update_post's `newBoardName` refused by Pinterest (a duplicate name,
+        # an expired token): relayed with Pinterest's reason.
+        "pinterest_board_create_failed",
+        # update_post on a post that is neither draft, scheduled nor failed
+        # (the composer's rule, shared since the update-post route).
+        "post_not_editable",
     }
 )
 
@@ -155,15 +185,20 @@ _EXPECTED_CODES = frozenset(
 # multi-workspace user's first call without `workspace_id` (the refusal lists
 # the workspaces and the retry sets the default), `publish_post` called with no
 # target, and `add_media(url=...)` given a chat or gallery page instead of a
-# file. Do NOT add a pattern here
+# file, and on 2026-10-21 `fetch_platform_posts` for a platform the workspace
+# has not connected, and on 2026-10-25 the `add_media(url=...)` rate limit
+# ("Too many URL uploads in a short time"), which a Make.com scenario hit ten
+# times in two minutes. Do NOT add a pattern here
 # speculatively — a phrase nothing in prd has said is a phrase that will match
 # something we did not intend.
 _EXPECTED_MESSAGE = re.compile(
     r"(not found|is required|no fields to update|invalid |must be|"
     r"do not have permission|cannot be empty|access denied|"
     r"did not send|cannot be called|\bneeds an? |provide at least|"
-    r"no antwork account found|no active \w+ account|unknown \w+ setting|"
-    r"no longer exists|^multiple workspaces|^pass post_ids|is a web page, not a file)",
+    r"no antwork account found|no active \w+ account|no connected \w+ account found|"
+    r"unknown \w+ setting|"
+    r"no longer exists|^multiple workspaces|^pass post_ids|is a web page, not a file|"
+    r"^too many url uploads)",
     re.IGNORECASE,
 )
 
@@ -370,3 +405,84 @@ def _reported_error(result: dict) -> ToolOutcome | None:
     message = _clip(error)
     code = message if _MACHINE_CODE.match(message) else "message"
     return ToolOutcome(ok=False, kind="tool_reported", code=code, message=message)
+
+
+# What a tool returned, as shape and flags only, for `result_summary` on
+# `$mcp_tool_call`. The call carries the agent's intent (`$mcp_intent`) but the
+# response is dropped in `before_send`, so "did the user get what they asked
+# for" could only be guessed from errors and retries. The
+# raw response stays out: it holds post text, signed URLs and ids. This keeps
+# keys, booleans, numbers, list lengths and the machine codes of a few known
+# enum keys, and nothing else.
+_SUMMARY_ENUM_KEYS = frozenset(
+    {"status", "reason", "code", "error", "platform", "kind", "state", "outcome", "mode", "type"}
+)
+_SUMMARY_MAX_KEYS = 40
+# Field names, not data: some results are maps keyed by account or post id,
+# and an id must not become a key in the summary. Generated ids carry digits
+# or start upper-case; our field names do neither.
+_FIELD_NAME = re.compile(r"^[a-z][a-zA-Z_]{0,39}$")
+_SUMMARY_MAX_CHARS = 2000
+
+
+def _summary_scalar(key: str, value: object) -> object | None:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value
+    if isinstance(value, str) and key in _SUMMARY_ENUM_KEYS and _MACHINE_CODE.match(value):
+        return value
+    return None
+
+
+def _summarize_items(items: list) -> dict:
+    """Per list of dicts: how many of each enum value, and of each true flag."""
+    counts: dict[str, dict[str, int] | int] = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        for key, value in item.items():
+            if not _FIELD_NAME.match(str(key)):
+                continue
+            scalar = _summary_scalar(key, value)
+            if isinstance(scalar, bool):
+                if scalar:
+                    counts[key] = int(counts.get(key, 0)) + 1
+            elif isinstance(scalar, str):
+                bucket = counts.setdefault(key, {})
+                if isinstance(bucket, dict):
+                    bucket[scalar] = bucket.get(scalar, 0) + 1
+    return counts
+
+
+def summarize_result(result: object) -> dict | None:
+    if not isinstance(result, dict):
+        return None
+    fields = sorted(str(k) for k in result if _FIELD_NAME.match(str(k)))
+    keys = fields[:_SUMMARY_MAX_KEYS]
+    summary: dict[str, object] = {"keys": keys}
+    if len(result) > len(keys):
+        summary["otherKeys"] = len(result) - len(keys)
+    for key in keys:
+        value = result[key]
+        if isinstance(value, list):
+            summary[key] = len(value)
+            items = _summarize_items(value)
+            if items:
+                summary[f"{key}[]"] = items
+        elif isinstance(value, dict):
+            nested = {
+                k: v for k in value
+                if _FIELD_NAME.match(str(k)) and (v := _summary_scalar(k, value[k])) is not None
+            }
+            if nested:
+                summary[key] = nested
+        else:
+            scalar = _summary_scalar(key, value)
+            if scalar is not None:
+                summary[key] = scalar
+    if len(json.dumps(summary, default=str)) > _SUMMARY_MAX_CHARS:
+        summary = {k: v for k, v in summary.items() if not k.endswith("[]") and not isinstance(v, dict)}
+    if len(json.dumps(summary, default=str)) > _SUMMARY_MAX_CHARS:
+        summary = {"keys": keys}
+    return summary

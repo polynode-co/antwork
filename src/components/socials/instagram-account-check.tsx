@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/routing';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { trackEvent } from '@/lib/analytics';
@@ -22,6 +23,9 @@ import { EVENTS } from '@/lib/events';
  */
 
 const STORAGE_KEY = 'antwork:instagram-professional-confirmed';
+
+/** The step-by-step switch, for whoever answers "not yet". */
+export const INSTAGRAM_PROFESSIONAL_GUIDE = '/docs/instagram-professional';
 
 export function instagramCheckNeeded(hasInstagramAccount: boolean): boolean {
   if (hasInstagramAccount) return false;
@@ -48,7 +52,7 @@ export function InstagramAccountCheck({
   onCancel,
 }: {
   /** Where the question was asked, for `social_connect_prereq_answered`. */
-  surface: 'connections' | 'first_account';
+  surface: 'connections' | 'first_account' | 'connect_link';
   onContinue: () => void;
   onCancel: () => void;
 }) {
@@ -115,7 +119,15 @@ export function InstagramAccountCheck({
             {t('title')}
           </p>
           <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">
-            {tPlatforms('instagram.requirement')}
+            {tPlatforms('instagram.requirement')}{' '}
+            <Link
+              href={INSTAGRAM_PROFESSIONAL_GUIDE}
+              target="_blank"
+              rel="noopener"
+              className="font-semibold text-ink underline underline-offset-2 hover:text-flame"
+            >
+              {t('guide')}
+            </Link>
           </p>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import React from 'react'
 import { setRequestLocale } from 'next-intl/server'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { P, Pre, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
+import { P, Pre, FieldTable, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
 import { CodeTabs } from '@/components/docs/code-tabs'
 import { ApiDocsFrame, docsPageMetadata, simpleSamples } from '@/components/docs/api-docs'
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/api-v1/constants'
@@ -10,6 +10,16 @@ import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/api-v1/constants'
 export const revalidate = 3600
 
 const HREF = '/docs/api/list-posts'
+
+/** The filters `listPosts` answers from an index (`src/lib/posts/list-posts.ts`). */
+const FILTERS = [
+  { name: 'status', type: 'string' },
+  { name: 'workspaceId', type: 'string' },
+  { name: 'accountId', type: 'string' },
+  { name: 'campaignId', type: 'string' },
+  { name: 'from', type: 'ISO 8601' },
+  { name: 'to', type: 'ISO 8601' },
+] as const
 
 export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return docsPageMetadata(params, {
@@ -22,7 +32,14 @@ export function generateMetadata({ params }: { params: Promise<{ locale: string 
 export default async function ListPostsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
   setRequestLocale(locale)
-  const t = createTranslator(getMessages(locale), 'docsApi')
+  const messages = getMessages(locale)
+  const t = createTranslator(messages, 'docsApi')
+  const chrome = createTranslator(messages, 'docsChrome')
+  const filterRows = FILTERS.map((f) => ({
+    name: f.name,
+    type: f.type,
+    desc: renderInlineCode(t(`pages.list.filters.${f.name}`)),
+  }))
 
   const sections: DocsSection[] = [
     {
@@ -36,6 +53,20 @@ export default async function ListPostsPage({ params }: { params: Promise<{ loca
             )}
           </P>
           <CodeTabs samples={simpleSamples('GET', '/posts?status=scheduled&limit=25', 'page')} />
+        </>
+      ),
+    },
+    {
+      id: 'filters',
+      title: t('sections.filters'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('pages.list.filters.intro'))}</P>
+          <FieldTable rows={filterRows} requiredLabel={chrome('required')} />
+          <P>{renderInlineCode(t('pages.list.filters.orderBody'))}</P>
+          <CodeTabs
+            samples={simpleSamples('GET', '/posts?workspaceId=ws_...&from=2026-11-01T00:00:00Z&to=2026-11-30T23:59:59Z', 'calendar')}
+          />
         </>
       ),
     },

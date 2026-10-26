@@ -9,7 +9,7 @@ import { BURST_PER_MINUTE, DAILY_CALL_LIMIT } from '@/lib/api-v1/rate-limit'
 
 /**
  * The REST API introduction: the base URL, how a request authenticates, the
- * five endpoints, and the rate limits every one of them shares.
+ * endpoints, and the rate limits every one of them shares.
  *
  * This was the whole API reference on one page. Each topic has its own page
  * now; the old `#create`, `#poll`… anchors are forwarded to them by
@@ -34,8 +34,28 @@ const ENDPOINTS = [
   { key: 'create', method: 'POST', path: '/v1/posts', href: '/docs/api/create-post' },
   { key: 'get', method: 'GET', path: '/v1/posts/{id}', href: '/docs/api/get-post' },
   { key: 'list', method: 'GET', path: '/v1/posts', href: '/docs/api/list-posts' },
+  { key: 'update', method: 'PATCH', path: '/v1/posts/{id}', href: '/docs/api/update-post' },
+  { key: 'postMedia', method: 'PUT', path: '/v1/posts/{id}/media', href: '/docs/api/update-post' },
+  { key: 'publish', method: 'POST', path: '/v1/posts/{id}/publish', href: '/docs/api/send-post' },
+  { key: 'schedule', method: 'POST', path: '/v1/posts/{id}/schedule', href: '/docs/api/send-post' },
+  { key: 'unschedule', method: 'POST', path: '/v1/posts/{id}/unschedule', href: '/docs/api/send-post' },
+  { key: 'campaignPublish', method: 'POST', path: '/v1/campaigns/{id}/publish', href: '/docs/api/send-post' },
+  { key: 'campaignSchedule', method: 'POST', path: '/v1/campaigns/{id}/schedule', href: '/docs/api/send-post' },
   { key: 'delete', method: 'DELETE', path: '/v1/posts/{id}', href: '/docs/api/delete-post' },
   { key: 'accounts', method: 'GET', path: '/v1/accounts', href: '/docs/api/list-accounts' },
+  { key: 'account', method: 'GET', path: '/v1/accounts/{id}', href: '/docs/api/get-account' },
+  { key: 'platformPosts', method: 'POST', path: '/v1/accounts/{id}/platform-posts:fetch', href: '/docs/api/platform-posts' },
+  { key: 'workspaces', method: 'GET', path: '/v1/workspaces', href: '/docs/api/list-workspaces' },
+  { key: 'workspaceCreate', method: 'POST', path: '/v1/workspaces', href: '/docs/api/create-workspace' },
+  { key: 'workspaceUpdate', method: 'PATCH', path: '/v1/workspaces/{id}', href: '/docs/api/update-workspace' },
+  { key: 'connectUrls', method: 'GET', path: '/v1/workspaces/{id}/connect-urls', href: '/docs/api/connect-urls' },
+  { key: 'platforms', method: 'GET', path: '/v1/platforms', href: '/docs/api/platforms' },
+  { key: 'performance', method: 'GET', path: '/v1/analytics/performance', href: '/docs/api/performance' },
+  { key: 'daily', method: 'GET', path: '/v1/analytics/daily', href: '/docs/api/daily' },
+  { key: 'usage', method: 'GET', path: '/v1/usage', href: '/docs/api/usage' },
+  { key: 'media', method: 'GET', path: '/v1/media', href: '/docs/api/list-media' },
+  { key: 'mediaUpload', method: 'POST', path: '/v1/media', href: '/docs/api/upload-media' },
+  { key: 'mediaDelete', method: 'DELETE', path: '/v1/media/{id}', href: '/docs/api/delete-media' },
 ] as const
 
 export default async function ApiIntroPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -77,6 +97,7 @@ export default async function ApiIntroPage({ params }: { params: Promise<{ local
               ),
             }))}
           />
+          <P>{renderInlineCode(t('intro.openapiBody'))}</P>
         </>
       ),
     },

@@ -82,34 +82,25 @@ function NavTree({
   )
 }
 
-function HelpCard() {
-  const t = useTranslations('docsChrome.help')
-  return (
-    <div className="flex flex-col gap-1.5 p-3.5 bg-white border border-[#D8D3C9] rounded-[4px]">
-      <span className="font-sans text-[13px] font-semibold text-ink">{t('title')}</span>
-      <span className="font-sans text-[12px] leading-[18px] text-ink-muted">
-        {t('body')}{' '}
-        <Link href="/contact" className="font-semibold text-ink underline underline-offset-2 hover:text-flame">
-          {t('cta')}
-        </Link>
-      </span>
-    </div>
-  )
-}
 
 /**
- * The rail. Sticky under the top bar, full height, scrolling on its own when
- * the tree is taller than the window. It returns the sticky element itself:
- * its containing block has to be the full-height column, or it unpins after
- * its own height.
+ * The rail. Sticky under the top bar and full height. It returns the sticky
+ * element itself: its containing block has to be the full-height column, or it
+ * unpins after its own height.
+ *
+ * Only the tree scrolls, and it fades out at the bottom rather than being cut
+ * mid-link ("Performance" sliced in half above the footer, 2026-10-23). The
+ * "Something look wrong?" card that was pinned under it is now one line at the
+ * foot of each article (`DocsPageLayout`): pinned, it sat over the tree on every
+ * page and every screen size.
  */
 export function DocsSidebarRail({ sections }: DocsSidebarProps) {
   const pathname = usePathname()
   return (
-    <div className="sticky top-[60px] h-[calc(100vh-60px)] overflow-y-auto flex flex-col gap-[22px] px-4 py-7">
-      <NavTree sections={sections} pathname={pathname} onNavigate={() => {}} />
-      <span className="flex-1" />
-      <HelpCard />
+    <div className="sticky top-[60px] h-[calc(100vh-60px)] flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-7 pb-10 [mask-image:linear-gradient(to_bottom,#000_calc(100%-32px),transparent)]">
+        <NavTree sections={sections} pathname={pathname} onNavigate={() => {}} />
+      </div>
     </div>
   )
 }
@@ -142,7 +133,6 @@ export function DocsSidebarDrawer({ sections, pageNames }: DocsSidebarProps) {
       {open && (
         <div className="max-h-[70vh] overflow-y-auto px-4 pb-5 flex flex-col gap-5">
           <NavTree sections={sections} pathname={pathname} onNavigate={() => setOpen(false)} />
-          <HelpCard />
         </div>
       )}
     </div>

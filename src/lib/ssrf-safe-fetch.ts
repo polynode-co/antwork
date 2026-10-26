@@ -70,6 +70,32 @@ async function assertPublicHost(hostname: string): Promise<void> {
   }
 }
 
+/**
+ * Refuse a URL whose scheme is not allowed or whose host resolves to a
+ * private address, without fetching it.
+ *
+ * For the callers that must send a request `ssrfSafeFetch` cannot (a POST with
+ * a body): Bluesky's PDS endpoint comes out of a DID document the user
+ * controls, and an app password is posted to it, so it is checked here first.
+ */
+export async function assertPublicUrl(
+  rawUrl: string,
+  allowedProtocols: string[] = ['https:'],
+): Promise<URL> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    // error-reporting: log-only — the SsrfError below is the signal
+    throw new SsrfError(`Invalid URL: ${rawUrl}`);
+  }
+  if (!allowedProtocols.includes(parsed.protocol)) {
+    throw new SsrfError(`Disallowed protocol: ${parsed.protocol}`);
+  }
+  await assertPublicHost(parsed.hostname);
+  return parsed;
+}
+
 export interface SsrfFetchOptions {
   /** Allowed URL schemes. Default: ['https:']. */
   allowedProtocols?: string[];
@@ -81,6 +107,12 @@ export interface SsrfFetchOptions {
   maxRedirects?: number;
   /** Request headers. */
   headers?: Record<string, string>;
+  /**
+   * Refuse a URL (or redirect) that names a port, as the agent's `safe_get`
+   * does: a media link is on 80 or 443, and an explicit port is how a probe
+   * reaches a service that is not a web server.
+   */
+  defaultPortOnly?: boolean;
 }
 
 export interface SsrfFetchResult {
@@ -138,6 +170,9 @@ export async function ssrfSafeFetch(
       const parsed = new URL(currentUrl);
       if (!allowedProtocols.includes(parsed.protocol)) {
         throw new SsrfError(`Disallowed protocol: ${parsed.protocol}`);
+      }
+      if (opts.defaultPortOnly && parsed.port) {
+        throw new SsrfError(`Port ${parsed.port} is not allowed`);
       }
       await assertPublicHost(parsed.hostname);
 

@@ -13,6 +13,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations, useLocale } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { FIELD_LABEL } from '@/components/ui/text-styles'
 
 interface SchedulePostModalProps {
   post: ScheduledPost | null
@@ -143,7 +144,7 @@ export function SchedulePostModal({
 
         <div className="flex flex-col gap-4 px-5 py-5">
           <div className="flex flex-col gap-3">
-            <span className="font-mono text-[10px] font-semibold tracking-[0.14em] uppercase text-ink-muted">
+            <span className={FIELD_LABEL}>
               {t('date')} / {t('time')}
             </span>
             <DateTimePicker
@@ -156,7 +157,7 @@ export function SchedulePostModal({
 
           {previewDate && selectedTime && (
             <div className="bg-band border border-rule px-3 py-2.5">
-              <p className="font-mono text-[10px] font-semibold tracking-[0.14em] uppercase text-ink-muted mb-1">
+              <p className={cn(FIELD_LABEL, 'mb-1')}>
                 {t('scheduledFor')}
               </p>
               <p className="font-sans text-[13px] font-semibold text-ink">

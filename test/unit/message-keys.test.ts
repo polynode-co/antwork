@@ -29,6 +29,7 @@ const PAGES = [
   'src/app/[locale]/(public)/docs/cli/page.tsx',
   'src/app/[locale]/(public)/docs/platforms/page.tsx',
   'src/app/[locale]/(public)/docs/limits/page.tsx',
+  'src/app/[locale]/(public)/docs/zapier/page.tsx',
   'src/components/contact/contact-form.tsx',
 ];
 

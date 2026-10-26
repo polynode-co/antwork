@@ -42,9 +42,20 @@ export function isTikTokPublishId(id: string | null | undefined): boolean {
   return typeof id === 'string' && id.startsWith('v_pub_');
 }
 
+/**
+ * A TikTok username: letters, digits, `.` and `_`, at most 24 characters.
+ *
+ * The connect asks only for `user.info.basic`, which has no `username`, so the
+ * stored handle is the account's `display_name`. For many creators that is the
+ * username; for others it is "Kênh Mẫu Thử", and `tiktok.com/@Kênh Mẫu Thử/…`
+ * is a dead link (2026-10-22). A handle that cannot be a username builds no
+ * link at all, which the cards already handle, rather than a broken one.
+ */
+const TIKTOK_USERNAME = /^[A-Za-z0-9._]{1,24}$/;
+
 const bareHandle = (handle: string | null | undefined): string | null => {
   const h = handle?.trim().replace(/^@/, '');
-  return h ? h : null;
+  return h && TIKTOK_USERNAME.test(h) ? h : null;
 };
 
 /** `https://www.tiktok.com/@{username}/video/{id}`, or null without both. */
@@ -69,6 +80,31 @@ export interface StatusBody {
     publicly_available_post_id?: Array<string | number>;
   };
   error?: { code?: string; message?: string };
+}
+
+/**
+ * Parse a status/fetch body without losing the video id.
+ *
+ * `publicaly_available_post_id` is a list of int64s sent as bare JSON numbers.
+ * A video id is 19 digits, past 2^53, so `response.json()` rounds it to the
+ * nearest double: 7611111111111111xxx came back as 7611111111111111000, and
+ * every link and metrics read built on it pointed at a video that does not
+ * exist. Any integer of 16 or more
+ * digits is quoted before parsing; the body holds nothing else that long.
+ */
+export function parseTikTokStatusJson(text: string): StatusBody {
+  return JSON.parse(text.replace(/([:[,]\s*)(-?\d{16,})(?=\s*[,\]}])/g, '$1"$2"')) as StatusBody;
+}
+
+/**
+ * A numeric TikTok id that looks like a rounded double rather than TikTok's
+ * own: past 2^53 and exactly what a double prints back. Only stored before
+ * `parseTikTokStatusJson`; the refresh resolves these again from `publishId`.
+ */
+export function isLossyTikTokVideoId(id: string | null | undefined): boolean {
+  if (typeof id !== 'string' || !/^\d{17,}$/.test(id)) return false;
+  const n = Number(id);
+  return !Number.isSafeInteger(n) && String(n) === id;
 }
 
 /**

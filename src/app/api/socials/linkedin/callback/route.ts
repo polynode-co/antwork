@@ -1,4 +1,5 @@
 import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
+import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { NextRequest, NextResponse } from 'next/server';
@@ -19,6 +20,7 @@ import {
 } from '@/lib/socials/provision-over-allowance';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
+import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -57,7 +59,11 @@ export async function GET(request: NextRequest) {
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
       return respondToBadConnectState('linkedin', state);
     }
-    const { workspaceId, userId } = stateData;
+    const { workspaceId, userId: actorId } = stateData;
+    // Members are free: the workspace owner pays for every account, so billing,
+    // the allowance and the duplicate checks below all run as the owner. The
+    // signed-in member who connected it is `connectedBy`.
+    const userId = await workspaceBillingOwner(workspaceId, actorId);
 
     // Exchange authorization code for access token
     const tokenResponse = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
@@ -91,7 +97,7 @@ export async function GET(request: NextRequest) {
     const profileResponse = await fetch('https://api.linkedin.com/v2/me', {
       headers: {
         Authorization: `Bearer ${access_token}`,
-        'LinkedIn-Version': '202601',
+        'LinkedIn-Version': LINKEDIN_API_VERSION,
       },
     });
 
@@ -109,7 +115,7 @@ export async function GET(request: NextRequest) {
       const emailResponse = await fetch('https://api.linkedin.com/v2/emailAddress?q=members&projection=(elements*(handle~))', {
         headers: {
           Authorization: `Bearer ${access_token}`,
-          'LinkedIn-Version': '202601',
+          'LinkedIn-Version': LINKEDIN_API_VERSION,
         },
       });
       
@@ -140,7 +146,7 @@ export async function GET(request: NextRequest) {
         {
           headers: {
             Authorization: `Bearer ${access_token}`,
-            'LinkedIn-Version': '202601',
+            'LinkedIn-Version': LINKEDIN_API_VERSION,
           },
         }
       );
@@ -189,7 +195,7 @@ export async function GET(request: NextRequest) {
       const orgsResponse = await fetch('https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&projection=(elements*(organization~(id,localizedName,vanityName,logoV2(original~:playableStreams))))', {
         headers: {
           Authorization: `Bearer ${access_token}`,
-          'LinkedIn-Version': '202601',
+          'LinkedIn-Version': LINKEDIN_API_VERSION,
           'X-Restli-Protocol-Version': '2.0.0',
         },
       });
@@ -310,6 +316,7 @@ export async function GET(request: NextRequest) {
     const sessionData: Record<string, unknown> = {
       platform: 'linkedin',
       userId,
+      actorId,
       workspaceId,
       accessToken: access_token,
       refreshToken: refresh_token || null,
@@ -381,6 +388,7 @@ export async function GET(request: NextRequest) {
           // when it is free and owns the write when it is not.
           const gated = await gateReconnect({
             userId,
+            actorId,
             workspaceId,
             platform: 'linkedin',
             accountFields: accountData,
@@ -398,7 +406,7 @@ export async function GET(request: NextRequest) {
           // the single-account onboarding auto-connect bypassed it entirely, so
           // an account could always be created here regardless of allowance.
           try {
-            await checkSocialAccountLimit(userId, 1, 'linkedin');
+            await checkSocialAccountLimit(userId, 1, 'linkedin', actorId);
           } catch (limitError) {
             // Re-thrown carrying the payload: the handler that can open a
             // checkout is the outer catch, which cannot see `accountData`.
@@ -412,6 +420,7 @@ export async function GET(request: NextRequest) {
           await adminDb.collection('social_accounts').add({
             workspaceId,
             ownerId: userId,
+            connectedBy: actorId,
             platform: 'linkedin',
             accountId,
             ...accountData,

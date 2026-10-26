@@ -12,6 +12,10 @@ import {
   InstagramPreview,
   YouTubePreview,
   PinterestPreview,
+  BlueskyPreview,
+  DiscordPreview,
+  MastodonPreview,
+  TelegramPreview,
   TikTokPreview
 } from '@/components/posts/previews/platform-previews'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -169,6 +173,14 @@ export function MobilePreviewDialog({
         return <YouTubePreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'pinterest':
         return <PinterestPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+      case 'bluesky':
+        return <BlueskyPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+      case 'discord':
+        return <DiscordPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+      case 'mastodon':
+        return <MastodonPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+      case 'telegram':
+        return <TelegramPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'tiktok':
         return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'instagram':
@@ -192,7 +204,7 @@ export function MobilePreviewDialog({
     // selectedPlatform is guaranteed to be non-null here due to the check above
     const minimalAccount: SocialAccount = {
       id: 'preview-account',
-      platform: selectedPlatform as 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest',
+      platform: selectedPlatform as SocialAccount['platform'],
       accountName: selectedPlatform.charAt(0).toUpperCase() + selectedPlatform.slice(1),
       accountId: '',
       workspaceId: '',

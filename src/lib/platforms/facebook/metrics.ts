@@ -43,6 +43,7 @@ async function fetchPagePostMetrics(
   let likes: number | null = null;
   let reach: number | null = null;
   let clicks: number | null = null;
+  let clicksByType: Record<string, number> | null = null;
   let failure: string | undefined;
 
   try {
@@ -50,7 +51,11 @@ async function fetchPagePostMetrics(
     // `post_impressions_unique`. Meta now answers that name with "(#100) The
     // value must be a valid insights metric", and one invalid name fails the
     // WHOLE call, reactions and clicks included.
-    const metrics = 'post_total_media_view_unique,post_clicks,post_reactions_by_type_total';
+    //
+    // `post_clicks_by_type` is listed, lifetime and not deprecated, in Meta's
+    // Page Post Engagement metrics; it rides in the same call.
+    // https://developers.facebook.com/docs/graph-api/reference/insights
+    const metrics = 'post_total_media_view_unique,post_clicks,post_clicks_by_type,post_reactions_by_type_total';
     const insightsUrl = `https://graph.facebook.com/${FB_API_VERSION}/${platformPostId}/insights?metric=${metrics}&access_token=${account.accessToken}`;
     const response = await fetch(insightsUrl);
 
@@ -75,6 +80,9 @@ async function fetchPagePostMetrics(
             break;
           case 'post_clicks':
             if (typeof value === 'number') clicks = value;
+            break;
+          case 'post_clicks_by_type':
+            if (typeof value === 'object') clicksByType = value;
             break;
           case 'post_reactions_by_type_total':
             if (typeof value === 'object') {
@@ -101,6 +109,10 @@ async function fetchPagePostMetrics(
   if (likes === null) unavailable.push('likes');
   if (reach === null) unavailable.push('reach');
   if (clicks === null) unavailable.push('clicks');
+  // Left absent, not listed unavailable, when it cannot be established: an
+  // incomplete breakdown is not a failed read, and listing it would put every
+  // such page post in the refresh's unreadable tally on every tick.
+  const linkClicks = linkClicksFrom(clicksByType, clicks);
 
   return {
     likes: likes ?? 0,
@@ -116,9 +128,31 @@ async function fetchPagePostMetrics(
     impressions: 0,
     reach: reach ?? 0,
     clicks: clicks ?? 0,
+    ...(linkClicks !== null ? { linkClicks } : {}),
     basis: { reach: 'reach' },
     ...(unavailable.length ? { unavailable, unavailableReason: 'partial_insights' } : {}),
   };
+}
+
+/**
+ * The "link clicks" share of `post_clicks_by_type`, or null when it cannot be
+ * established.
+ *
+ * Meta's reference lists the metric but not its keys. Like the other
+ * `*_by_type` breakdowns it omits a type with no clicks, so a missing key is
+ * a 0 only when the breakdown is provably complete: its parts add up to
+ * `post_clicks`. Otherwise the key may simply be named differently, and the
+ * honest answer is "unknown", not 0.
+ */
+export function linkClicksFrom(
+  byType: Record<string, number> | null,
+  totalClicks: number | null,
+): number | null {
+  if (!byType) return null;
+  const value = byType['link clicks'];
+  if (typeof value === 'number') return value;
+  const sum = Object.values(byType).reduce((acc, v) => acc + (typeof v === 'number' ? v : 0), 0);
+  return totalClicks !== null && sum === totalClicks ? 0 : null;
 }
 
 /**

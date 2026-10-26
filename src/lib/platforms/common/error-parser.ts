@@ -48,6 +48,16 @@ export const MEDIA_DELETED_MESSAGE =
   "This post's media is no longer in your library. Attach it again, then publish.";
 
 /**
+ * A post's media is a URL Antwork does not hold (a CDN link, another host).
+ * The publishers read media from the workspace's storage, so a retry cannot
+ * change the answer: it is a refusal. As a plain Error it was retried as a
+ * transient 500 and filed `publish:instagram:unclassified` (2026-10-16, a
+ * CloudFront JPEG attached over MCP).
+ */
+export const MEDIA_NOT_IN_LIBRARY_MESSAGE =
+  "This post's media is a link Antwork does not store. Add the file to your media library, attach it, then publish.";
+
+/**
  * Is this our own pre-flight refusal?
  *
  * Deliberately NOT `instanceof`. The publisher that throws and the code that
@@ -145,6 +155,50 @@ export function isThreadsContainerNotReady(message: string): boolean {
   return message.includes('4279009')
 }
 
+/**
+ * Instagram blocking an action on the account: 403, code 4, subcode 2207051,
+ * "Application request limit reached" with a localised "action blocked to
+ * protect our community". A restriction Instagram puts
+ * on an account it thinks is posting too fast or looks automated, not our
+ * app's rate limit and not the token: it read as an auth failure and told the
+ * user to reconnect a healthy account. Retrying while blocked extends it.
+ */
+export function isInstagramActionBlocked(message: string): boolean {
+  return message.includes('2207051')
+}
+
+/**
+ * Instagram holding the account at a checkpoint: 400, "Error validating access
+ * token: You cannot access the app till you log in to www.instagram.com and
+ * follow the instructions given" (prd 2026-10-23 to 10-25, two accounts). The
+ * user clears it in Instagram itself; it read as bad content, and reconnecting
+ * before the checkpoint is cleared fails the same way.
+ */
+export function isInstagramCheckpoint(message: string): boolean {
+  return message.toLowerCase().includes('log in to www.instagram.com')
+}
+
+/**
+ * Instagram refusing a feed image's shape: 400, code 36003, "The aspect ratio
+ * is not supported", which a user retried again and again. Feed
+ * images must sit between 4:5 and 1.91:1.
+ */
+export function isInstagramAspectRatio(message: string): boolean {
+  return message.includes('36003') || message.toLowerCase().includes('aspect ratio is not supported')
+}
+
+/**
+ * X refusing a post because Antwork's X API spend cap for the month is
+ * reached: 403, "Your monthly spend cap has been reached", type
+ * `.../2/problems/spend-cap-reached`. X bills per post created, so the cap is
+ * Antwork's, set in the X Developer Console; the user's token is fine, and it
+ * must not read as an expired token that the user has to reconnect.
+ */
+export function isXSpendCap(message: string): boolean {
+  const lower = message.toLowerCase()
+  return lower.includes('spend-cap-reached') || lower.includes('spend cap has been reached')
+}
+
 export function isTikTokUnauditedClient(message: string): boolean {
   return message.toLowerCase().includes('unaudited_client_can_only_post_to_private_accounts');
 }
@@ -199,6 +253,21 @@ export function parsePlatformError(
   else if (platform === 'threads' && isThreadsContainerNotReady(errorMessage)) {
     actionableAdvice = "Threads wasn't ready to publish this post yet. This is temporary, and the post will be retried automatically.";
   }
+  // Before the 403 auth branch, for the reason on `isXSpendCap`.
+  else if ((platform === 'x' || platform === 'twitter') && isXSpendCap(errorMessage)) {
+    actionableAdvice = "Antwork has reached its X posting limit for this month. This is on our side: your X connection is fine, so reconnecting will not help. We're on it; publish this post again later.";
+  }
+  // Before the 403 auth branch, for the reason on `isInstagramActionBlocked`.
+  else if (platform === 'instagram' && isInstagramActionBlocked(errorMessage)) {
+    actionableAdvice = 'Instagram is limiting what this account can do right now (it says the action is blocked to protect its community). Your connection is fine, so reconnecting will not help. Open Instagram to check for a notice, and try again in a few hours: posting again while blocked can extend it.';
+  }
+  // Before the 400 branch, which would call either one bad content.
+  else if (platform === 'instagram' && isInstagramCheckpoint(errorMessage)) {
+    actionableAdvice = 'Instagram is asking you to confirm something on this account before apps can post. Open instagram.com or the Instagram app, follow the notice there, then publish again.';
+  }
+  else if (platform === 'instagram' && isInstagramAspectRatio(errorMessage)) {
+    actionableAdvice = 'Instagram only accepts feed images between 4:5 (portrait) and 1.91:1 (landscape). Crop the image to fit, then publish again.';
+  }
   // TikTok-specific rate limiting errors (check BEFORE generic 403 auth errors)
   else if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {
     actionableAdvice = 'TikTok has a limit on how many posts can be published through their API within 24 hours. Please wait and try again later, or post directly on TikTok.';
@@ -208,6 +277,32 @@ export function parsePlatformError(
   // user back to the same account chooser to pick the same identity.
   else if (platform === 'youtube' && errorMessage.includes('youtubeSignupRequired')) {
     actionableAdvice = 'This Google login has no YouTube channel. Reconnect YouTube and, in the Google account chooser, pick the account that owns the channel.';
+  }
+  // A blob over the PDS's limit. The publisher re-encodes images to fit, so
+  // this is a video or a PDS with a lower cap than bsky.social's.
+  else if (platform === 'bluesky' && (statusCode === 413 || lowerError.includes('blobtoolarge') || lowerError.includes('payloadtoolarge'))) {
+    actionableAdvice = 'Bluesky refused this media file as too large. Use a smaller image, or a video under 100 MB.';
+  }
+  // Discord's "Request entity too large" (40005). The publisher refuses any
+  // file over 10 MB before sending, so this is several files over the
+  // request's total, or a server whose limit is lower than we assume.
+  else if (platform === 'discord' && (statusCode === 413 || lowerError.includes('[40005]') || lowerError.includes('request entity too large'))) {
+    actionableAdvice = 'Discord refused these attachments as too large. Keep each file under 10 MB, or attach fewer files.';
+  }
+  // A file over the server's own limit (each Mastodon server sets its own):
+  // 413 from the web server, or 422 "File file size must be less than …".
+  else if (platform === 'mastodon' && (statusCode === 413 || (statusCode === 422 && lowerError.includes('file size')))) {
+    actionableAdvice = 'Your Mastodon server refused this media file as too large. Use a smaller image or a shorter video.';
+  }
+  // Before the auth branch: on Telegram there is no user token to expire.
+  // Its 401 (see telegram/api.ts) is Antwork's bot losing the channel
+  // (removed, demoted, or the channel gone), which the channel owner fixes by
+  // adding it back.
+  else if (platform === 'telegram' && (statusCode === 401 || statusCode === 403)) {
+    actionableAdvice = "Antwork's bot can no longer post to this Telegram channel. Add the bot back to the channel as an administrator with the Post messages right, then reconnect the channel in Antwork.";
+  }
+  else if (platform === 'telegram' && lowerError.includes('too big')) {
+    actionableAdvice = 'Telegram refused this file as too large. Bots can send photos up to 10 MB and videos up to 50 MB.';
   }
   // Rate limiting (429) - check before authentication errors
   else if (statusCode === 429 || lowerError.includes('rate limit')) {

@@ -15,6 +15,7 @@ export type ToolName =
   | 'post-ideas'
   | 'instagram-grid-planner'
   | 'thread-maker'
+  | 'hashtag-generator'
 
 /** Extra context for an event. `action` is reserved — see `trackToolEvent`. */
 type ToolEventDetails = Record<string, string | number | boolean | undefined>

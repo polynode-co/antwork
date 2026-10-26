@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { ArrowRight, Check } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
+import { PhoneStickyBar } from '@/components/automate/phone-sticky-bar'
 import { Band, SITE_BAND, SITE_COLUMN } from '@/components/ui/site-container'
 import { cn } from '@/lib/utils'
 
@@ -177,6 +178,17 @@ export function AutomateHero({
     action?: React.ReactNode
     /** No primary button: the `install` card above already holds the action. */
     hidePrimary?: boolean
+    /** Below `md` the page carries the action elsewhere (the Claude leaf's sticky bar). */
+    hideOnPhone?: boolean
+    /**
+     * Below `md` the primary moves into a sticky bar at the bottom of the
+     * viewport (`phoneBarFor` decides which pages); the secondary stays. The
+     * bar renders `stickyAction`, a full-width twin of `action`, or this
+     * `href` and `label` as a full-width link. The page adds
+     * `PhoneStickyBarSpacer` after its footer.
+     */
+    stickyOnPhone?: boolean
+    stickyAction?: React.ReactNode
   }
   /**
    * The install itself (a command, a value or a one-click button), in the
@@ -221,12 +233,17 @@ export function AutomateHero({
           )}
           {install && <div className="w-full max-w-[560px]">{install}</div>}
           {cta && (
-            <div className="flex flex-wrap items-center gap-3">
-              {cta.hidePrimary ? null : cta.action ?? (
-                <CtaLink href={cta.href} className={raisedButtonClass('primary', 'md')}>
-                  {cta.label}
-                  <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
-                </CtaLink>
+            <div className={cn('flex-wrap items-center gap-3', cta.hideOnPhone ? 'hidden md:flex' : 'flex')}>
+              {cta.hidePrimary ? null : (
+                // `md:contents` leaves the desktop row exactly as it was.
+                <span className={cta.stickyOnPhone ? 'hidden md:contents' : 'contents'}>
+                  {cta.action ?? (
+                    <CtaLink href={cta.href} className={raisedButtonClass('primary', 'md')}>
+                      {cta.label}
+                      <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
+                    </CtaLink>
+                  )}
+                </span>
               )}
               {cta.secondary && (
                 <a href={cta.secondary.href} className={raisedButtonClass('neutral', 'md')}>
@@ -239,6 +256,16 @@ export function AutomateHero({
           {fine && <p className="-mt-2 font-sans text-[12.5px] text-ink-muted">{fine}</p>}
         </div>
         {aside && <div className="w-full lg:w-[420px] shrink-0">{aside}</div>}
+        {cta?.stickyOnPhone && !cta.hidePrimary ? (
+          <PhoneStickyBar>
+            {cta.stickyAction ?? (
+              <CtaLink href={cta.href} className={raisedButtonClass('primary', 'md', 'w-full justify-center')}>
+                {cta.label}
+                <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
+              </CtaLink>
+            )}
+          </PhoneStickyBar>
+        ) : null}
       </>
     </Band>
   )
@@ -545,7 +572,7 @@ export function OnwardLinks({
   links: { href: string; label: string }[]
 }) {
   return (
-    <Band className="flex flex-col gap-4 pt-12 md:pt-16">
+    <Band className="flex flex-col gap-4 pt-12 pb-20 md:pt-16 md:pb-24">
       <div className="flex items-center gap-4">
         <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
           {label}

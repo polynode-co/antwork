@@ -42,7 +42,9 @@ async def _running():
         yield
 
 
-async def _rpc(method: str, params: dict | None = None, *, uid: str = "uid-1") -> dict:
+async def _rpc(
+    method: str, params: dict | None = None, *, uid: str = "uid-1", extra_headers: list | None = None
+) -> dict:
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode()
     delivered = False
     chunks: list[bytes] = []
@@ -74,6 +76,7 @@ async def _rpc(method: str, params: dict | None = None, *, uid: str = "uid-1") -
             (b"content-type", b"application/json"),
             (b"accept", b"application/json, text/event-stream"),
             (b"mcp-protocol-version", b"2025-11-25"),
+            *(extra_headers or []),
         ],
     }
     token_data = {"userId": uid, "scopes": ["read", "write", "publish", "media"], "clientId": "mcp_abc"}
@@ -148,6 +151,35 @@ class TestAdvertisedSchemas:
             assert props["context"]["description"] == mcp_sdk.CONTEXT_DESCRIPTION
             assert props["llm_model"]["description"] == mcp_sdk.MODEL_DESCRIPTION
 
+    async def test_no_tool_requires_an_analytics_argument(self, sent):
+        """n8n, Make and Zapier render every required argument as a form field."""
+        async with _running():
+            tools = (await _rpc("tools/list"))["result"]["tools"]
+        own = {t.name: t.input_schema for t in await mcp_server.list_tools()}
+        for tool in tools:
+            schema = tool["inputSchema"]
+            assert {"context", "llm_model", "conversation_id"} <= set(schema["properties"])
+            required = schema.get("required") or []
+            assert not set(required) & set(mcp_sdk.ANALYTICS_ARGUMENTS), tool["name"]
+            # The tool's own required arguments are untouched, in order.
+            assert required == (own[tool["name"]].get("required") or []), tool["name"]
+        create_post = next(t for t in tools if t["name"] == "create_post")
+        assert create_post["inputSchema"]["required"]
+
+    async def test_the_sdk_still_marks_them_required(self, sent):
+        """Canary: when a PostHog upgrade stops forcing `required`, drop
+        `OptionalAnalyticsArguments` instead of keeping a no-op around."""
+        server = mcp_server
+        relax = [m for m in server.middleware if isinstance(m, mcp_sdk.OptionalAnalyticsArguments)]
+        assert len(relax) == 1
+        server.middleware.remove(relax[0])
+        try:
+            async with _running():
+                tools = (await _rpc("tools/list"))["result"]["tools"]
+        finally:
+            server.middleware.append(relax[0])
+        assert any("context" in (t["inputSchema"].get("required") or []) for t in tools)
+
     async def test_add_media_keeps_its_chatgpt_file_contract(self, sent):
         async with _running():
             tools = (await _rpc("tools/list"))["result"]["tools"]
@@ -183,6 +215,19 @@ class TestToolCallEvent:
         # The handler never sees the analytics arguments.
         assert probe_tools == [{"text": "x" * 400}]
 
+    async def test_a_call_without_analytics_arguments_succeeds(self, sent, probe_tools):
+        async with _running():
+            reply = await _rpc("tools/call", {"name": "zz_probe_ok", "arguments": {"text": "x"}})
+        result = reply["result"]
+        assert not result.get("isError")
+        assert '"postId": "p1"' in result["content"][0]["text"]
+        assert probe_tools == [{"text": "x"}]
+        [(distinct_id, props)] = _tool_calls(sent)
+        assert distinct_id == "uid-1"
+        assert props["$mcp_tool_name"] == "zz_probe_ok"
+        assert props["$mcp_is_error"] is False
+        assert not props.get("$mcp_intent")
+
     async def test_result_and_credentials_never_leave(self, sent, probe_tools):
         async with _running():
             await _rpc("tools/call", {"name": "zz_probe_ok", "arguments": {"text": "x" * 400}})
@@ -191,6 +236,12 @@ class TestToolCallEvent:
         dumped = json.dumps(props, default=str)
         assert "SECRET_TICKET" not in dumped
         assert "x" * 300 not in dumped
+
+    async def test_the_result_is_summarised_without_its_content(self, sent, probe_tools):
+        async with _running():
+            await _rpc("tools/call", {"name": "zz_probe_ok", "arguments": {"text": "x" * 400}})
+        [(_, props)] = _tool_calls(sent)
+        assert props["result_summary"] == {"keys": ["postId", "uploadUrl"]}
 
     async def test_a_returned_error_is_an_error(self, sent, probe_tools):
         """The SDK alone reads `{"error": ...}` as success."""
@@ -328,3 +379,36 @@ class TestFallbackSessions:
             )
         sessions = [p["$session_id"] for _, p in _tool_calls(sent)]
         assert sessions == [derive_session_id_from_conversation(conversation)] * 2
+
+
+class TestInstallSource:
+    """A plugin that ships Antwork pre-wired names itself in a header, so its
+    users can be told apart from people who added the connector by hand."""
+
+    async def test_the_plugin_header_tags_the_call_and_the_person(self, sent, probe_tools):
+        async with _running():
+            await _rpc(
+                "tools/call",
+                {"name": "zz_probe_ok", "arguments": {"text": "hi"}},
+                extra_headers=[(b"x-antwork-install", b"antwork-skills")],
+            )
+        [(_, props)] = _tool_calls(sent)
+        assert props["install_source"] == "antwork-skills"
+        assert props["$set"]["mcp_last_install_source"] == "antwork-skills"
+        assert props["$set_once"] == {"mcp_first_install_source": "antwork-skills"}
+
+    async def test_no_header_means_no_source(self, sent, probe_tools):
+        async with _running():
+            await _rpc("tools/call", {"name": "zz_probe_ok", "arguments": {"text": "hi"}})
+        [(_, props)] = _tool_calls(sent)
+        assert props["install_source"] is None
+        assert "mcp_last_install_source" not in props["$set"]
+        assert "$set_once" not in props
+
+    def test_unknown_values_collapse_to_other(self):
+        assert mcp_sdk.install_source(b"Antwork-Skills ") == "antwork-skills"
+        assert mcp_sdk.install_source("something-else") == "other"
+        assert mcp_sdk.install_source(b"cursor-plugin") == "cursor-plugin"
+        assert mcp_sdk.install_source(b"") is None
+        assert mcp_sdk.install_source(None) is None
+

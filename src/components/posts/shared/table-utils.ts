@@ -100,6 +100,14 @@ export const getPlatformLogo = (platform: string): string | null => {
       return '/tiktok-logo.svg'
     case 'pinterest':
       return '/pinterest-logo.svg'
+    case 'bluesky':
+      return '/bluesky-logo.svg'
+    case 'discord':
+      return '/discord-logo.svg'
+    case 'mastodon':
+      return '/mastodon-logo.svg'
+    case 'telegram':
+      return '/telegram-logo.svg'
     default:
       return null
   }
@@ -124,6 +132,14 @@ export const getPlatformDisplayName = (platform: string): string => {
       return 'TikTok'
     case 'pinterest':
       return 'Pinterest'
+    case 'bluesky':
+      return 'Bluesky'
+    case 'discord':
+      return 'Discord'
+    case 'mastodon':
+      return 'Mastodon'
+    case 'telegram':
+      return 'Telegram'
     default:
       return platform
   }
@@ -292,3 +308,24 @@ export interface PostPlatformRow {
   platformStatus: 'success' | 'failed' | 'scheduled' | 'draft'
 }
 
+
+export type MadeBy = 'agent' | 'web' | 'api'
+
+/**
+ * Which surface wrote a post, from `createdVia`: the user's agent over MCP,
+ * the web composer, or the REST API. Null for posts written before the field
+ * existed. It names the surface, never the client, because that is all the
+ * document stores.
+ */
+export function madeByOf(post: Pick<ScheduledPost, 'createdVia'>): MadeBy | null {
+  switch (post.createdVia) {
+    case 'mcp':
+      return 'agent'
+    case 'web':
+      return 'web'
+    case 'api':
+      return 'api'
+    default:
+      return null
+  }
+}

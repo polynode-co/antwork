@@ -1,5 +1,6 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp, QueryDocumentSnapshot } from 'firebase-admin/firestore';
+import { isPossibleDeletionConfirmationCode } from '@/lib/deletion-confirmation-code';
 
 export interface DataDeletionRequest {
   userId: string;
@@ -256,6 +257,11 @@ export class FacebookDataDeletionService {
    * Get deletion request status
    */
   static async getDeletionStatus(confirmationCode: string): Promise<DataDeletionRequest | null> {
+    // A value that cannot be a Firestore document id names no request: return
+    // not-found instead of letting `doc()` throw on a scanner's payload.
+    if (!isPossibleDeletionConfirmationCode(confirmationCode)) {
+      return null;
+    }
     const db = getAdminDb();
     const doc = await db.collection('dataDeletionRequests').doc(confirmationCode).get();
     

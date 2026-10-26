@@ -27,6 +27,8 @@ import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-con
 import { InChatBand } from '@/components/automate/in-chat-points'
 import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
 import { ConnectCta } from '@/components/automate/connect-cta'
+import { PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
+import { automateHeroHref, phoneBarFor } from '@/lib/automate-setup'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
@@ -42,7 +44,7 @@ import {
   hasAutomationLeafPage,
   type AutomationLocale,
 } from '@/lib/automation-pages'
-import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL, CHATGPT_APP_URL, type McpClientId } from '@/lib/mcp-install'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
 import { FaqAccordion } from '@/components/marketing/faq-section'
@@ -102,7 +104,7 @@ export async function generateMetadata({ params }: { params: Promise<PageParams>
   return generatePageMetadata({
     locale,
     title: t.metaTitle(c.name, isChatApp(client)),
-    description: t.metaDescription(c.name),
+    description: t.metaDescription(c.name, client),
     type: 'docs',
     path: `/automate/${slug}`,
     noIndex: isDev,
@@ -146,6 +148,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const rawSteps = clientAngle.guideSteps ?? clientAngle.steps
   const steps = rawSteps.length > 4 ? mergeAfterUrlStep(rawSteps, t.mergedUrlTitle) : rawSteps
   const videoOnly = isHeroConnectClient(client) && !!clientAngle.video
+  // ChatGPT's official app: the hero card is the whole setup and there is no
+  // walkthrough video, so a setup band would only repeat it.
+  const setupInHeroOnly = isHeroConnectClient(client) && !clientAngle.video
+  // The hero's primary, pinned to the bottom of a phone's viewport.
+  const phoneBar = phoneBarFor(client, 'hub')
 
   const faq = [
     { question: t.faqLead(c.name), answer: t.faqLeadAnswer(c.name, platformList) },
@@ -177,12 +184,12 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         eyebrow={t.heroEyebrow(c.name, chatApp)}
         title={title}
         lede={t.subhead(client, c.name, platformList)}
-        fine={t.fine}
+        fine={client === 'make' ? t.fineWithKey : t.fine}
         mark={<Mark mark={clientMark} label={c.name} size="lg" />}
         cta={{
           // A one-click client's install IS the primary action, so the button
           // opens the app rather than jumping to the steps.
-          href: c.installKind === 'deeplink' && c.deeplinkUrl ? c.deeplinkUrl : '#connect',
+          href: automateHeroHref(client, 'hub'),
           label: c.installKind === 'deeplink' ? t.installButton(c.name) : t.connect(c.name),
           secondary: { href: '#platforms', label: t.pickPlatform },
           // Claude and ChatGPT keep a one-click action beside the card: the same
@@ -191,6 +198,17 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           action: isHeroConnectClient(client) ? (
             <ConnectCta client={client} label={t.connect(c.name)} copiedLabel={t.urlCopied(c.name)} surface="automate_hub" />
           ) : undefined,
+          stickyOnPhone: phoneBar !== null,
+          stickyAction:
+            phoneBar?.kind === 'connect' ? (
+              <ConnectCta
+                client={phoneBar.client}
+                label={t.connect(c.name)}
+                copiedLabel={t.urlCopied(c.name)}
+                surface="automate_hub"
+                block
+              />
+            ) : undefined,
         }}
         install={c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
         // Claude and ChatGPT: the setup card beside the headline, and the chat
@@ -204,6 +222,12 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               client={client}
               script={{ ask: t.terminalAsk, drafted: t.terminalDrafted, lines: t.terminalLines, confirm: t.terminalConfirm }}
             />
+          ) : isWorkflowTool(client) ? (
+            <WorkflowProof t={t} appName={c.name} />
+          ) : isConnectorChatApp(client) ? (
+            // A chat app, so the chat proof rather than a terminal. Drawn, not
+            // recorded: we have not run Antwork in Grok end to end.
+            <CampaignProof t={t} client={client} appName={c.name} />
           ) : (
             <IdeTerminal t={t} appName={c.name} />
           )
@@ -229,6 +253,20 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             <p className="font-sans text-[15.5px] leading-[26px] text-ink-soft">
               {t.answer(client, c.name, c.installKind, platformList, chatApp)}
             </p>
+            {/* The official listing, as a plain link in the extractable answer:
+                for "schedule Instagram posts with ChatGPT" the top AI citation
+                was a competitor's own ChatGPT directory page, and a crawler
+                only finds ours by following a link to it. */}
+            {client === 'chatgpt' ? (
+              <a
+                href={CHATGPT_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+              >
+                {t.chatgptListing}
+              </a>
+            ) : null}
           </div>
           <ul className="lg:w-[380px] shrink-0 flex flex-col gap-4 lg:pl-8 lg:border-l border-rule">
             {t.facts(platformCount).map((fact, i) => {
@@ -250,7 +288,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {/* Routing is the hub's real job: each card goes to the pair's guide
           where one exists, otherwise to the platform's rules page. */}
       <Band id="platforms" eyebrow={t.platformsEyebrow} title={t.platformsTitle(c.name)} sub={t.platformsSub}>
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {platformCards.map((p) => (
             <li key={p.platform}>
               <Link
@@ -280,6 +318,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </ul>
       </Band>
 
+      {setupInHeroOnly ? null : (
+        <>
       {/* Setup, as cards. The URL step carries the server URL with Copy. */}
       <Band
         id="connect"
@@ -306,7 +346,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{step.title}</span>
               {/* The shared setup copy is written around the walkthrough,
                   which demos LinkedIn; the hub covers every platform. */}
-              <span className="font-sans text-[14px] leading-[22px] text-ink-soft">
+              {/* `overflow-wrap:anywhere`: a long unbroken token (a URL) in the
+                  copy would otherwise run out of the card. */}
+              <span className="font-sans text-[14px] leading-[22px] text-ink-soft [overflow-wrap:anywhere]">
                 {step.body.replace(/\byour LinkedIn\b/g, t.yourAccounts).replace(/\btu LinkedIn\b/g, t.yourAccounts)}
               </span>
               {'copyUrl' in step && step.copyUrl ? (
@@ -319,11 +361,35 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           ))}
         </ol>
         )}
+        {/* A sibling hub the reader may have meant (Gemini CLI and Antigravity
+            CLI, split by how you sign in to Google). */}
+        {clientAngle.seeAlso ? (
+          <p className="font-sans text-[15px] leading-[24px] text-ink">
+            {clientAngle.seeAlso.before}
+            <Link
+              href={`/automate/${automationSlug(clientAngle.seeAlso.client)}` as never}
+              className="font-semibold underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+            >
+              {clientAngle.seeAlso.label}
+            </Link>
+            {clientAngle.seeAlso.after}
+          </p>
+        ) : null}
         {t.mobileTip(client) && !videoOnly ? (
           <div className="flex items-start gap-3 px-[18px] py-3.5 bg-flame-tint border border-[#F2C9A8] rounded-[6px]">
             <Smartphone aria-hidden="true" className="w-[18px] h-[18px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
             <p className="font-sans text-[14px] leading-[21px] text-ink">{t.mobileTip(client)}</p>
           </div>
+        ) : null}
+        {WORKFLOW_TEMPLATES[client] ? (
+          <a
+            href={WORKFLOW_TEMPLATES[client]}
+            download
+            className="self-start inline-flex items-center gap-1.5 font-sans text-[14px] font-semibold text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+          >
+            {t.templateLink(c.name)}
+            <ArrowUpRight aria-hidden="true" className="w-[14px] h-[14px]" strokeWidth={2.5} />
+          </a>
         ) : null}
         {clientAngle.video ? (
           <div className="flex flex-col md:flex-row md:items-center gap-6 pt-2">
@@ -354,7 +420,14 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </div>
         ) : null}
       </Band>
+        </>
+      )}
 
+      {/* A workflow tool runs unattended and only drafts: chat prompts that
+          schedule, and a table weighing "an automation tool" against Antwork,
+          would both contradict the page. */}
+      {isWorkflowTool(client) ? null : (
+        <>
       {/* Cross-account prompts: the thing a single-platform guide cannot show. */}
       <Band id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle} sub={t.promptsSub(c.name)}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -450,6 +523,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </table>
         </div>
       </Band>
+        </>
+      )}
 
       <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)}>
         <FaqAccordion items={faq} />
@@ -487,6 +562,14 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           {[
             { href: '/automate', label: t.linkIndex },
             { href: '/socials', label: t.linkSocials },
+            // The assistants that answer in WhatsApp or Telegram link to the
+            // pages that compare them.
+            ...(client === 'muse' || client === 'openclaw' || client === 'hermes'
+              ? [{ href: '/automate/whatsapp', label: t.linkWhatsApp }]
+              : []),
+            ...(client === 'openclaw' || client === 'hermes'
+              ? [{ href: '/automate/telegram', label: t.linkTelegram }]
+              : []),
             { href: '/docs/mcp', label: t.linkClientDocs },
             { href: '/docs/skills', label: t.linkSkills },
           ].map((lnk) => (
@@ -521,6 +604,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         }}
       />
 
+      {/* Room for the phone's sticky bar, so it never covers the footer. */}
+      {phoneBar ? <PhoneStickyBarSpacer /> : null}
+
       <StructuredData
         data={[
           {
@@ -548,9 +634,34 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
 type Labels = (typeof LABELS)['en'] | (typeof LABELS)['es']
 
-/** Claude and ChatGPT: chat apps, named as a connector / app rather than an MCP server. */
+/** n8n and Make: automation tools that call Antwork from a workflow, unattended. */
+function isWorkflowTool(client: string): boolean {
+  return client === 'n8n' || client === 'make'
+}
+
+/** An importable workflow for a workflow tool's hub, served from /public. */
+const WORKFLOW_TEMPLATES: Partial<Record<string, string>> = {
+  n8n: '/templates/n8n/rss-to-antwork-drafts.json',
+}
+
+/** Chat apps that take Antwork as a custom connector URL, named as a
+ *  connector rather than an MCP server. ChatGPT is a chat app too, but goes
+ *  through its official app. */
+function isConnectorChatApp(client: string): boolean {
+  return (
+    client === 'claude-desktop' ||
+    client === 'grok' ||
+    client === 'muse' ||
+    client === 'grok-bot' ||
+    client === 'perplexity' ||
+    client === 'le-chat' ||
+    client === 'gemini-app'
+  )
+}
+
+/** Claude, ChatGPT, Grok and the other chat apps: the chat is the proof. */
 function isChatApp(client: string): boolean {
-  return client === 'claude-desktop' || client === 'chatgpt'
+  return client === 'chatgpt' || isConnectorChatApp(client)
 }
 
 type SetupStep = { title: string; body: string; copyUrl?: boolean }
@@ -595,7 +706,8 @@ function Band({
  * The proof for the chat apps: one ask producing a post per platform, each
  * written for its account. What a single-platform page can't show. Drawn as
  * the chat shows it since #1843: the drafts as text, then the links into
- * Antwork, including the one Instagram needs for its photos.
+ * Antwork, including the one Instagram needs for its photos. Grok's hub shows
+ * it beside the headline, drawn the same way rather than from its own UI.
  */
 function CampaignProof({ t, client, appName }: { t: Labels; client: string; appName: string }) {
   const drafts = [
@@ -604,7 +716,9 @@ function CampaignProof({ t, client, appName }: { t: Labels; client: string; appN
     { label: 'X', text: t.campaign.x },
   ]
   return (
-    <ChatWindow host={client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-desktop' ? 'claude.ai' : appName}>
+    <ChatWindow
+      host={client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-desktop' ? 'claude.ai' : client === 'grok' ? 'grok.com' : client === 'muse' ? 'Muse' : client === 'grok-bot' ? 'Grok Bot' : client === 'perplexity' ? 'perplexity.ai' : client === 'le-chat' ? 'chat.mistral.ai' : client === 'gemini-app' ? 'gemini.google.com' : appName}
+    >
       <UserTurn>{t.campaignAsk}</UserTurn>
       <ToolChip>{t.campaignTool}</ToolChip>
       <ReplyText>{t.campaignReply}</ReplyText>
@@ -619,7 +733,31 @@ function CampaignProof({ t, client, appName }: { t: Labels; client: string; appN
   )
 }
 
-/** The proof for IDE apps (Cursor, VS Code): the same campaign, as the text it is there. */
+/** The proof for n8n and Make: one run of a workflow, ending on a draft. Drawn,
+ *  not recorded: we have not run Antwork in either end to end. */
+function WorkflowProof({ t, appName }: { t: Labels; appName: string }) {
+  return (
+    <div className="flex flex-col bg-[#1A1917] border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-[#262420]">
+        {['#E8695C', '#E9B949', '#6FB76A'].map((c) => (
+          <span key={c} className="w-[9px] h-[9px] rounded-full" style={{ background: c }} aria-hidden="true" />
+        ))}
+        <span className="ml-1 font-mono text-[11px] text-[#8E877C]">{t.workflowRun(appName)}</span>
+      </div>
+      <div className="flex flex-col gap-2.5 p-5 font-mono text-[12.5px] leading-[19px]">
+        <p className="text-[#F2EDE4]">{t.workflowTrigger}</p>
+        <p className="text-[#E9B949]">● antwork · get_post_context</p>
+        <p className="text-[#E9B949]">● antwork · create_post</p>
+        <p className="font-semibold text-[#F2EDE4]">{t.workflowDrafted}</p>
+        <p className="pl-3 text-[#CFC8BD] break-words">{t.workflowDraft}</p>
+        <p className="font-semibold text-[#FF8A4C]">{t.workflowNext}</p>
+      </div>
+    </div>
+  )
+}
+
+/** The proof for IDE apps (Cursor, VS Code), and for Hermes Agent, whose own UI
+ *  we have not recorded: the same campaign, as the text it is there. */
 function IdeTerminal({ t, appName }: { t: Labels; appName: string }) {
   return (
     <div className="flex flex-col bg-[#1A1917] border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
@@ -660,39 +798,69 @@ const LABELS = {
     eyebrow: 'Automate',
     metaTitle: (c: string, chatApp: boolean) =>
       chatApp ? `${c} Social Media Connector: Post to Every Platform From ${c} | Antwork` : `Social Media MCP Server for ${c} | Antwork`,
-    metaDescription: (c: string) =>
-      `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube and Pinterest once, then draft, schedule and publish from ${c}. No API key; free for ${PLANS.free.accounts} accounts.`,
+    metaDescription: (c: string, client: string) =>
+      isWorkflowTool(client)
+        ? `Draft social posts from ${c} workflows with Antwork's MCP server: Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky. Workflows save drafts; you publish. Free for ${PLANS.free.accounts} accounts.`
+        : `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky once, then draft, schedule and publish from ${c}. No API key; free for ${PLANS.free.accounts} accounts.`,
     h1: (c: string) => `Post to social media from ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) =>
       client === 'claude-desktop' ? 'Updated 9 October 2026 · works in claude.ai, desktop and mobile' : 'Updated 9 October 2026',
     subhead: (client: string, c: string, list: string) =>
-      client === 'claude-desktop' || client === 'chatgpt'
+      isWorkflowTool(client)
+        ? `Add Antwork to a ${c} workflow and every run saves a draft for ${list}, written in that account's voice. Workflows create drafts only; publishing stays your step in Antwork.`
+        : isChatApp(client)
         ? `Connect ${list} once, then ask ${c} to draft, schedule and publish to all of them from one chat. Each post is written for its platform, and nothing goes out until you approve it.`
         : `Add Antwork to ${c}, then draft, schedule and publish to ${list} without leaving it: launch posts from a changelog, the same idea written for each account.`,
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
+    fineWithKey: `Free for ${PLANS.free.accounts} social accounts. No card.`,
+    templateLink: (c: string) => `Download the RSS to drafts workflow for ${c}`,
+    workflowRun: (c: string) => `${c} · execution`,
+    workflowTrigger: 'RSS Feed Trigger · 1 new item: "Our autumn menu is in"',
+    workflowDrafted: 'Draft saved in Antwork (not published):',
+    workflowDraft: 'LinkedIn: "After three months of testing, our autumn menu is in. What changed, and why."',
+    workflowNext: 'Review and publish it in Antwork.',
     connect: (c: string) => `Connect ${c}`,
     pickPlatform: 'Pick your platform',
     shortAnswer: 'The short answer',
     shortQuestion: (c: string) => `Can ${c} manage your social media?`,
     yesLine: (client: string) =>
-      client === 'chatgpt' ? 'Yes, through an app.' : client === 'claude-desktop' ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
+      client === 'chatgpt' ? 'Yes, through an app.' : isConnectorChatApp(client) ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
+    chatgptListing: 'Antwork in the ChatGPT plugin directory',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} does not post to social media on its own. Antwork is a Model Context Protocol (MCP) ${
-        client === 'chatgpt' ? 'app' : client === 'claude-desktop' ? 'connector' : 'server'
+        client === 'chatgpt' ? 'app' : isConnectorChatApp(client) ? 'connector' : 'server'
       } you add ${
-        client === 'claude-desktop'
+        client === 'n8n'
+          ? 'as an MCP Client Tool on an AI Agent node'
+          : client === 'make'
+            ? 'as an MCP Client connection with an Antwork API key'
+          : client === 'claude-desktop'
           ? "in Claude's connector settings"
-          : client === 'chatgpt'
-            ? "in ChatGPT's Developer mode"
+          : client === 'grok'
+            ? 'as a custom connector at grok.com'
+            : client === 'muse'
+              ? 'as a custom connector in Muse'
+            : client === 'grok-bot'
+              ? 'as a custom connector by sending Grok Bot its URL'
+            : client === 'perplexity'
+              ? "as a custom remote connector on Perplexity's Plugins page"
+            : client === 'le-chat'
+              ? "as a custom MCP connector on Vibe's Connectors page"
+            : client === 'gemini-app'
+              ? "as a custom app in Gemini's Connected Apps settings"
+            : client === 'chatgpt'
+            ? "from ChatGPT's app directory"
             : kind === 'command'
               ? 'with one command'
               : kind === 'deeplink'
                 ? 'with one click'
                 : 'by pasting a config snippet'
-      }. You connect each account once on that platform's own login screen, and from then on ${c} drafts, schedules and publishes to ${list} from ${
-        chatApp ? 'the conversation' : 'where you already work'
-      }, through each platform's official API.`,
+      }. You connect each account once on that platform's own login screen, and from then on ${
+        isWorkflowTool(client)
+          ? `each ${c} run saves drafts for ${list}, and you publish them from Antwork through each platform's official API.`
+          : `${c} drafts, schedules and publishes to ${list} from ${chatApp ? 'the conversation' : 'where you already work'}, through each platform's official API.`
+      }`,
     facts: (n: number) => [
       { title: `${n} platforms, one connector`, body: 'Every account you connect is there in the same chat.' },
       { title: 'One idea, a post per account', body: "Each version is written for its platform and that account's voice." },
@@ -781,7 +949,7 @@ const LABELS = {
     optionsCols: ['Antwork', 'An automation tool', 'Build your own'],
     optionsRows: (c: string) => [
       ['Where you ask', `In ${c}`, 'In a workflow you build', 'In your own code'],
-      ['Accounts', 'Eight platforms, one connection', 'One integration per platform', 'One API per platform'],
+      ['Accounts', 'Every platform, one connection', 'One integration per platform', 'One API per platform'],
       ['Writes per account', 'Each account in its own voice', 'Only what you wire in', 'Only what you build'],
       ['Shows the post first', 'Every time', 'Depends on the workflow', 'Depends on your build'],
       ['Code needed', 'None', 'None', 'Yes'],
@@ -792,20 +960,26 @@ const LABELS = {
     faqLead: (c: string) => `Can ${c} post to social media?`,
     faqLeadAnswer: (c: string, list: string) =>
       `Yes, through Antwork. ${c} publishes to ${list} from the same place, each account connected once over that platform's own login. Drafting and publishing are separate steps, so nothing goes out until you say so.`,
-    otherEyebrow: 'Other AI apps',
+    otherEyebrow: 'Other AI agents',
     otherTitle: 'Use a different assistant?',
     installHow: (id: string, kind: InstallKind) =>
-      id === 'claude-desktop'
+      isConnectorChatApp(id)
         ? 'One connector URL'
+        : id === 'n8n'
+          ? 'An MCP Client Tool node'
+          : id === 'make'
+            ? 'An MCP Client connection'
         : id === 'chatgpt'
-          ? 'One app in Developer mode'
+          ? 'The official ChatGPT app'
           : kind === 'command'
             ? 'One command'
             : kind === 'deeplink'
               ? 'One click'
               : 'A config snippet',
-    linkIndex: 'All AI apps',
+    linkIndex: 'All AI agents',
     linkSocials: 'All platforms',
+    linkWhatsApp: 'Post from WhatsApp',
+    linkTelegram: 'Post from Telegram',
     linkClientDocs: 'MCP server reference',
     linkSkills: 'Open-source agent skills',
     ctaTitle: (c: string) => `All your social media, from ${c}.`,
@@ -845,39 +1019,69 @@ const LABELS = {
     eyebrow: 'Automatiza',
     metaTitle: (c: string, chatApp: boolean) =>
       chatApp ? `Conector de redes sociales para ${c}: publica en todas desde ${c} | Antwork` : `Servidor MCP de redes sociales para ${c} | Antwork`,
-    metaDescription: (c: string) =>
-      `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube y Pinterest una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para ${PLANS.free.accounts} cuentas.`,
+    metaDescription: (c: string, client: string) =>
+      isWorkflowTool(client)
+        ? `Redacta publicaciones desde flujos de ${c} con el servidor MCP de Antwork: Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky. Los flujos guardan borradores; tú publicas. Gratis para ${PLANS.free.accounts} cuentas.`
+        : `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para ${PLANS.free.accounts} cuentas.`,
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) =>
       client === 'claude-desktop' ? 'Actualizado el 9 de octubre de 2026 · funciona en claude.ai, escritorio y móvil' : 'Actualizado el 9 de octubre de 2026',
     subhead: (client: string, c: string, list: string) =>
-      client === 'claude-desktop' || client === 'chatgpt'
+      isWorkflowTool(client)
+        ? `Añade Antwork a un flujo de ${c} y cada ejecución guarda un borrador para ${list}, escrito con el tono de esa cuenta. Los flujos solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.`
+        : isChatApp(client)
         ? `Conecta ${list} una vez y pídele a ${c} que redacte, programe y publique en todas desde un solo chat. Cada publicación se escribe para su plataforma, y nada sale hasta que la apruebas.`
         : `Añade Antwork a ${c} y redacta, programa y publica en ${list} sin salir de él: lanzamientos a partir de un changelog, la misma idea escrita para cada cuenta.`,
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
+    fineWithKey: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta.`,
+    templateLink: (c: string) => `Descarga el flujo de RSS a borradores para ${c}`,
+    workflowRun: (c: string) => `${c} · ejecución`,
+    workflowTrigger: 'RSS Feed Trigger · 1 elemento nuevo: "Ya está aquí nuestra carta de otoño"',
+    workflowDrafted: 'Borrador guardado en Antwork (sin publicar):',
+    workflowDraft: 'LinkedIn: "Tras tres meses de pruebas, ya está aquí nuestra carta de otoño. Qué ha cambiado y por qué."',
+    workflowNext: 'Revísalo y publícalo en Antwork.',
     connect: (c: string) => `Conecta ${c}`,
     pickPlatform: 'Elige tu plataforma',
     shortAnswer: 'La respuesta corta',
     shortQuestion: (c: string) => `¿Puede ${c} gestionar tus redes sociales?`,
     yesLine: (client: string) =>
-      client === 'chatgpt' ? 'Sí, mediante una app.' : client === 'claude-desktop' ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
+      client === 'chatgpt' ? 'Sí, mediante una app.' : isConnectorChatApp(client) ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
+    chatgptListing: 'Antwork en el directorio de plugins de ChatGPT',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} no publica en redes sociales por sí solo. Antwork es ${
-        client === 'chatgpt' ? 'una app' : client === 'claude-desktop' ? 'un conector' : 'un servidor'
+        client === 'chatgpt' ? 'una app' : isConnectorChatApp(client) ? 'un conector' : 'un servidor'
       } sobre Model Context Protocol (MCP) que añades ${
-        client === 'claude-desktop'
+        client === 'n8n'
+          ? 'como MCP Client Tool en un nodo AI Agent'
+          : client === 'make'
+            ? 'como conexión de MCP Client con una clave de API de Antwork'
+          : client === 'claude-desktop'
           ? 'en los ajustes de conectores de Claude'
-          : client === 'chatgpt'
-            ? 'en el Modo Desarrollador de ChatGPT'
+          : client === 'grok'
+            ? 'como conector personalizado en grok.com'
+            : client === 'muse'
+              ? 'como conector personalizado en Muse'
+            : client === 'grok-bot'
+              ? 'como conector personalizado enviando su URL a Grok Bot'
+            : client === 'perplexity'
+              ? 'como conector remoto personalizado en la página de Plugins de Perplexity'
+            : client === 'le-chat'
+              ? 'como conector MCP personalizado en la página Connectors de Vibe'
+            : client === 'gemini-app'
+              ? 'como app personalizada en los ajustes de Connected Apps de Gemini'
+            : client === 'chatgpt'
+            ? 'desde el directorio de apps de ChatGPT'
             : kind === 'command'
               ? 'con un comando'
               : kind === 'deeplink'
                 ? 'con un clic'
                 : 'pegando un fragmento de configuración'
-      }. Conectas cada cuenta una vez en la propia pantalla de inicio de sesión de su plataforma, y a partir de ahí ${c} redacta, programa y publica en ${list} desde ${
-        chatApp ? 'la conversación' : 'donde ya trabajas'
-      }, a través de la API oficial de cada plataforma.`,
+      }. Conectas cada cuenta una vez en la propia pantalla de inicio de sesión de su plataforma, y a partir de ahí ${
+        isWorkflowTool(client)
+          ? `cada ejecución de ${c} guarda borradores para ${list}, y tú los publicas desde Antwork a través de la API oficial de cada plataforma.`
+          : `${c} redacta, programa y publica en ${list} desde ${chatApp ? 'la conversación' : 'donde ya trabajas'}, a través de la API oficial de cada plataforma.`
+      }`,
     facts: (n: number) => [
       { title: `${n} plataformas, un conector`, body: 'Todas las cuentas que conectas están en el mismo chat.' },
       { title: 'Una idea, una publicación por cuenta', body: 'Cada versión se escribe para su plataforma y con la voz de esa cuenta.' },
@@ -966,7 +1170,7 @@ const LABELS = {
     optionsCols: ['Antwork', 'Una herramienta de automatización', 'Hacerlo tú'],
     optionsRows: (c: string) => [
       ['Dónde lo pides', `En ${c}`, 'En un flujo que construyes', 'En tu propio código'],
-      ['Cuentas', 'Ocho plataformas, una conexión', 'Una integración por plataforma', 'Una API por plataforma'],
+      ['Cuentas', 'Todas las plataformas, una conexión', 'Una integración por plataforma', 'Una API por plataforma'],
       ['Escribe por cuenta', 'Cada cuenta con su voz', 'Solo lo que conectes', 'Solo lo que construyas'],
       ['Te enseña la publicación antes', 'Siempre', 'Depende del flujo', 'Depende de lo que construyas'],
       ['Código necesario', 'Ninguno', 'Ninguno', 'Sí'],
@@ -977,20 +1181,26 @@ const LABELS = {
     faqLead: (c: string) => `¿Puede ${c} publicar en redes sociales?`,
     faqLeadAnswer: (c: string, list: string) =>
       `Sí, con Antwork. ${c} publica en ${list} desde el mismo sitio, con cada cuenta conectada una vez por el inicio de sesión de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.`,
-    otherEyebrow: 'Otras apps de IA',
+    otherEyebrow: 'Otros agentes de IA',
     otherTitle: '¿Usas otro asistente?',
     installHow: (id: string, kind: InstallKind) =>
-      id === 'claude-desktop'
+      isConnectorChatApp(id)
         ? 'Una URL de conector'
+        : id === 'n8n'
+          ? 'Un nodo MCP Client Tool'
+          : id === 'make'
+            ? 'Una conexión de MCP Client'
         : id === 'chatgpt'
-          ? 'Una app en Modo Desarrollador'
+          ? 'La app oficial de ChatGPT'
           : kind === 'command'
             ? 'Un comando'
             : kind === 'deeplink'
               ? 'Un clic'
               : 'Un fragmento de configuración',
-    linkIndex: 'Todas las apps de IA',
+    linkIndex: 'Todos los agentes de IA',
     linkSocials: 'Todas las plataformas',
+    linkWhatsApp: 'Publica desde WhatsApp',
+    linkTelegram: 'Publica desde Telegram',
     linkClientDocs: 'Referencia del servidor MCP',
     linkSkills: 'Skills de agente de código abierto',
     ctaTitle: (c: string) => `Todas tus redes sociales, desde ${c}.`,

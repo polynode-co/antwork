@@ -4,8 +4,63 @@ import { verifyAuth } from '@/lib/api-auth';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { Timestamp } from 'firebase-admin/firestore';
 import { LAST_WORKSPACE } from '@/lib/workspace-errors';
+import { serverErrorResponse } from '@/lib/api-error';
+import { isWorkspaceMember } from '@/lib/workspace-access';
+import { editWorkspace, WORKSPACE_EDIT_FIELDS } from '@/lib/workspaces/update-workspace';
 
 const PURGE_AFTER_DAYS = 30;
+
+/**
+ * PATCH /api/workspace/[workspaceId] — the web app's workspace edit: the
+ * identity modal, the in-place rename and the create modal's logo step.
+ *
+ * Body: any of { name, website, logoUrl, timezone, preferredTimes, tagOutboundLinks };
+ * `""` clears a website or logo. Runs `editWorkspace`, the function MCP
+ * `update_workspace` and `PATCH /api/v1/workspaces/{id}` run, so all three
+ * refuse the same input and bump `brandVersion` the same way. The browser used
+ * to write the document itself (`DatabaseService.updateWorkspace` on the client
+ * SDK); firestore.rules now deny that.
+ *
+ * 200: { updatedFields, workspace }. 400: { error: message, code, param? }.
+ * 403: not a member. Any member may edit, as the rules allowed before.
+ */
+export async function PATCH(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
+  const { workspaceId } = await props.params;
+  let userId: string;
+  try {
+    ({ userId } = await verifyAuth(request));
+  } catch {
+    // error-reporting: log-only — an unverifiable token is answered with a 401,
+    // which is the check working
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    if (!(await isWorkspaceMember(userId, workspaceId))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    const body = (await request
+      .json()
+      // error-reporting: log-only — a body that will not parse is answered by the 400 below.
+      .catch(() => null)) as Record<string, unknown> | null;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Body must be a JSON object.', code: 'invalid_body' }, { status: 400 });
+    }
+    const input = Object.fromEntries(WORKSPACE_EDIT_FIELDS.filter((f) => f in body).map((f) => [f, body[f]]));
+    const result = await editWorkspace(workspaceId, input);
+    if (!result.ok) {
+      // error-reporting: log-only — a field the rules refuse; the form says which.
+      return NextResponse.json({ error: result.message, code: result.code, param: result.param }, { status: 400 });
+    }
+    return NextResponse.json({ updatedFields: result.updatedFields, workspace: result.workspace });
+  } catch (error) {
+    return serverErrorResponse(error, 'api.workspace.update', {
+      body: { error: 'Failed to update the workspace.' },
+      workspaceId,
+      distinctId: userId,
+    });
+  }
+}
 
 export async function DELETE(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;

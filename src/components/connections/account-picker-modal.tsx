@@ -5,13 +5,11 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Check, Loader2, SquareCheck, X } from 'lucide-react'
-import { collection, getDocs, query, where } from 'firebase/firestore'
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand'
 import { cn } from '@/lib/utils'
-import { db } from '@/lib/firebase'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSubscription } from '@/hooks/use-subscription'
 import { includedRemaining, newSeatsInSelection, normalizeAccountAllowance } from '@/lib/billing/account-allowance'
@@ -19,6 +17,8 @@ import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { activation, trackFlowFailure } from '@/lib/analytics'
+import { FIELD_LABEL, GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
+import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
 
 /**
  * Which accounts to connect, asked where the accounts live.
@@ -208,17 +208,15 @@ export function AccountPickerModal({
     let cancelled = false
     void (async () => {
       try {
-        const snapshot = await getDocs(
-          query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid))
-        )
+        const owned = await fetchOwnedAccounts(user)
         if (cancelled) return
-        const billable = snapshot.docs.filter((doc) => isBillableAccount(doc.data()))
+        const billable = owned.filter((account) => isBillableAccount(account))
         setPaidCount(billable.length)
         setBillableIds(
           new Set(
             billable
-              .filter((doc) => doc.data().platform === platform)
-              .map((doc) => String(doc.data().accountId))
+              .filter((account) => account.platform === platform)
+              .map((account) => String(account.accountId))
           )
         )
       } catch (error) {
@@ -458,7 +456,7 @@ export function AccountPickerModal({
                 className="object-contain w-[13px] h-[13px]"
                 unoptimized
               />
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">
+              <span className={FIELD_LABEL}>
                 {brand.name}
               </span>
             </span>
@@ -503,10 +501,10 @@ export function AccountPickerModal({
               {sections.map((section) => (
                 <div key={section.key} className="flex flex-col gap-2.5">
                   <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#8C857D]">
+                    <span className={GROUP_LABEL}>
                       {section.title}
                     </span>
-                    <span className="font-mono text-[9px] tracking-[0.08em] text-ink-faint">
+                    <span className={META_TEXT}>
                       {t('found', { count: section.rows.length })}
                     </span>
                   </div>

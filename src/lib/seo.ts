@@ -2,6 +2,10 @@
 
 import { listingProfiles } from "@/lib/distribution/listings"
 import { PLANS } from "@/lib/billing/entitlements"
+import platformRules from "@/lib/platforms/common/platform-rules.json"
+
+/** The networks the home description names after "Instagram, TikTok, YouTube and", from the rules file, so a new platform moves it. */
+const MORE_NETWORKS = Object.keys(platformRules.textLimits).length - 3
 
 export const siteConfig = {
   name: "Antwork",
@@ -19,12 +23,18 @@ export const siteConfig = {
     twitter: "https://twitter.com/antwork_io",
   },
   en: {
-    // "AI social media manager": 720 Google + 104 AI searches a month and what
-    // Antwork is (DataForSEO US, 2026-10-07). The old pair claimed a stored
-    // brand voice and generated content, neither of which the product has.
-    title: "AI Social Media Manager for ChatGPT & Claude | Antwork",
-    description: "An AI social media manager inside ChatGPT and Claude. Drafts start from each account's recent posts, you approve each one, and they publish to 8 platforms.",
+    // The category the way searchers and AI answers name it.
+    // It stays in the description as the category name: ChatGPT answers "AI
+    // agent that publishes to all my social media accounts" by
+    // citing homepages that say that sentence about themselves, so this one
+    // says it too. Agents are examples, never the definition.
+    title: "AI Social Media Manager: An AI Agent That Posts to All Your Accounts | Antwork",
+    description: `Antwork is the agentic social media scheduler: your AI agent, like Claude, Claude Code or ChatGPT, drafts in your voice and publishes to all your accounts on Instagram, TikTok, YouTube and ${MORE_NETWORKS} more. You approve every post.`,
     keywords: [
+      "ai social media manager",
+      "claude connector for social media",
+      "social media mcp server",
+      "social media manager for small business",
       "ai social media post generator",
       "social media automation tools",
       "ai content creation tool",
@@ -43,9 +53,14 @@ export const siteConfig = {
     ],
   },
   es: {
-    title: "Gestor de redes sociales con IA para ChatGPT y Claude | Antwork",
-    description: "Un gestor de redes sociales con IA dentro de ChatGPT y Claude. Los borradores parten de los últimos posts de cada cuenta, apruebas cada uno y se publican en 8 redes.",
+    // Spanish demand is for scheduling, not "IA":
+    // "gestor de redes sociales", "programar publicaciones".
+    title: "Gestor de redes sociales con IA: un agente que publica en todas tus cuentas | Antwork",
+    description: `Antwork es el programador de redes sociales agéntico: tu agente de IA, como Claude, Claude Code o ChatGPT, prepara publicaciones con tu voz, las programa y las publica en todas tus cuentas de Instagram, TikTok, YouTube y ${MORE_NETWORKS} redes más. Tú apruebas cada post.`,
     keywords: [
+      "gestor de redes sociales",
+      "programar publicaciones instagram",
+      "programar publicaciones en redes sociales",
       "community manager",
       "gestión de redes sociales",
       "identidad de marca",
@@ -538,28 +553,6 @@ export const blogPostingStructuredData = (options: {
       "logo": { "@type": "ImageObject", "url": siteConfig.ogImage },
     },
     ...(image ? { "image": image } : {}),
-  }
-}
-
-export const featureStructuredData = (options: {
-  name: string
-  description: string
-  url: string
-  locale?: string
-}) => {
-  const { name, description, url, locale = 'en' } = options
-  return {
-    "@context": "https://schema.org",
-    "@type": "SoftwareFeature",
-    "name": name,
-    "description": description,
-    "url": url,
-    "inLanguage": locale === 'es' ? 'es' : 'en',
-    "isPartOf": {
-      "@type": "SoftwareApplication",
-      "name": siteConfig.name,
-      "url": siteConfig.url,
-    },
   }
 }
 

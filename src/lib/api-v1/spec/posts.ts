@@ -1,0 +1,104 @@
+import type { EndpointSpec } from './types'
+
+/** `src/app/api/v1/posts/route.ts`. Plain data only: see `types.ts`. */
+
+export const createPost: EndpointSpec = {
+  method: 'POST',
+  path: '/posts',
+  summary: 'Create posts, now, scheduled, or as drafts: one per account, or one per entry in `posts`.',
+  description:
+    'Answers 202 with a per-target array: a target fails alone. Nothing publishes synchronously; poll GET /posts/{postId}. ' +
+    'Send `accounts` (one copy fanned out, `options` keyed by platform) or `posts` (one entry per post, each with its own ' +
+    'text, hashtags, userTags, media and options; an account named twice is two variants), never both. Every platform is ' +
+    'accepted. A TikTok post takes the user\'s choices for it in its `posts[]` entry\'s `options` (the `TikTokSettings` shape); one to go out without them is rejected with `tiktok_choices_needed` and the `tiktokChoices` to ask.',
+  scope: 'publish',
+  scopeNote: '`write` is enough when `draft` is true.',
+  docs: '/docs/api/create-post',
+  idempotent: true,
+  body: {
+    required: true,
+    schema: {
+      type: 'object',
+      properties: {
+        accounts: {
+          type: 'array',
+          items: { type: 'string' },
+          minItems: 1,
+          maxItems: 25,
+          description: 'Account ids from GET /accounts. Required unless `posts` is sent.',
+        },
+        text: { type: 'string' },
+        texts: { type: 'object', additionalProperties: { type: 'string' }, description: 'Per-account copy, keyed by account id.' },
+        media: { type: 'array', items: { type: 'string' }, description: 'Library media ids (POST /media, GET /media) or Antwork-hosted media URLs.' },
+        options: {
+          type: 'object',
+          description:
+            'Per-platform settings keyed by platform, as the composer offers them (`youtube.privacyStatus`, `pinterest.boardId`, ...). A `tiktok` key is refused: TikTok settings are chosen per post, in `posts[].options`.',
+        },
+        posts: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 25,
+          description: 'Instead of `accounts`, `text`, `texts`, `media` and `options`: one entry per post.',
+          items: { $ref: 'PostEntry' },
+        },
+        draft: { type: 'boolean' },
+        scheduledFor: { type: 'string', format: 'date-time', description: 'Omit to publish now.' },
+        workspaceId: { type: 'string', description: 'Required when the account has more than one workspace.' },
+        campaignId: { type: 'string' },
+      },
+    },
+  },
+  responses: {
+    '202': { description: 'At least one target was accepted.', schema: { $ref: 'PostBatch' } },
+  },
+  codes: [
+    'media_not_found',
+    'invalid_body',
+    'accounts_required',
+    'too_many_accounts',
+    'invalid_text',
+    'invalid_texts',
+    'invalid_hashtags',
+    'invalid_user_tags',
+    'invalid_media',
+    'media_not_hosted',
+    'media_not_in_library',
+    'invalid_scheduled_for',
+    'scheduled_for_in_past',
+    'scheduled_for_too_far',
+    'workspace_required',
+    'workspace_not_found',
+    'invalid_option',
+    'tiktok_settings_need_the_creator',
+    'account_unresolved',
+    'no_targets_accepted',
+    'idempotency_in_flight',
+    'idempotency_key_reused',
+  ],
+}
+
+export const listPosts: EndpointSpec = {
+  method: 'GET',
+  path: '/posts',
+  summary: 'Every post on the account, newest first.',
+  scope: 'read',
+  docs: '/docs/api/list-posts',
+  description:
+    'Unfiltered and campaign lists are ordered by createdAt, workspace and account lists by scheduledFor, newest first. Only filter combinations an index answers are served; any other is invalid_filter.',
+  params: [
+    { name: 'status', in: 'query', description: 'Only posts in this status.', schema: { type: 'string', enum: ['draft', 'scheduled', 'published', 'failed'] } },
+    { name: 'workspaceId', in: 'query', description: "Only this workspace's posts.", schema: { type: 'string' } },
+    { name: 'accountId', in: 'query', description: "Only this account's posts. Needs `status`.", schema: { type: 'string' } },
+    { name: 'campaignId', in: 'query', description: "Only this campaign's posts.", schema: { type: 'string' } },
+    { name: 'from', in: 'query', description: 'Scheduled at or after. Needs `workspaceId` or `accountId`.', schema: { type: 'string', format: 'date-time' } },
+    { name: 'to', in: 'query', description: 'Scheduled at or before. Needs `workspaceId` or `accountId`.', schema: { type: 'string', format: 'date-time' } },
+    { name: 'limit', in: 'query', description: 'Page size, 1 to 100.', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
+    { name: 'cursor', in: 'query', description: '`nextCursor` from the previous page.', schema: { type: 'string' } },
+  ],
+  responses: {
+    '200': { description: 'One page of posts.', schema: { $ref: 'PostList' } },
+  },
+  codes: ['invalid_status', 'invalid_limit', 'invalid_cursor', 'invalid_filter', 'workspace_not_found', 'account_not_found'],
+  statuses: { workspace_not_found: 404, account_not_found: 404 },
+}

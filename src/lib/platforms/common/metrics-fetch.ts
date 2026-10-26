@@ -14,6 +14,16 @@ export const CUMULATIVE_METRIC_FIELDS = [
   'clicks',
   'reach',
   'bookmarks',
+  // Clicks through to the post's destination URL. Not `clicks`, which is any
+  // click on the post (expand, media, profile, link) where a platform has it.
+  'linkClicks',
+  // Visits to the author's profile that came from this post.
+  'profileVisits',
+  // Followers gained from this post.
+  'follows',
+  // Total time watched, in seconds, summed over every view. Average watch time
+  // is derived from it (see `averageWatchSeconds`), never stored.
+  'watchTimeSeconds',
 ] as const;
 
 export type CumulativeMetricField = (typeof CUMULATIVE_METRIC_FIELDS)[number];
@@ -60,6 +70,34 @@ export interface MetricsFetchResult extends PostMetrics {
    * without that the whole lifetime lands on one day as a phantom spike.
    */
   basis?: Partial<Record<CumulativeMetricField, ReachBasis>>;
+
+  /**
+   * Fields that do not exist for THIS post's type: watch time on a photo,
+   * Instagram profile visits on a reel. Not a failed read (`unavailable`) and
+   * not a platform-wide gap (the capability table): the platform has the
+   * field, this post cannot have a value for it. Persisted as
+   * `inapplicableFields` so the read model shows a dash with the reason
+   * instead of "never fetched".
+   */
+  inapplicable?: CumulativeMetricField[];
+}
+
+/**
+ * What the refresh knows about the post that a fetcher cannot learn from the
+ * platform id alone. Optional everywhere: a fetcher must work without it.
+ */
+export interface MetricsFetchContext {
+  /** The post was published with a video. Gates video-only metrics. */
+  isVideo?: boolean;
+  /** The previous stored read for this platform, when there is one. */
+  previous?: {
+    metrics?: Partial<Record<CumulativeMetricField, number>>;
+    fetchedAt?: Date;
+  };
+  /** The time of this read. Injected so cadence decisions are testable. */
+  now?: Date;
+  /** When the post went out. Bounds date-ranged reports (YouTube Analytics). */
+  publishedAt?: Date;
 }
 
 /**

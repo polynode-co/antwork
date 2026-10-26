@@ -71,6 +71,8 @@ function mapXMetrics(data: {
     };
     non_public_metrics?: {
       impression_count?: number;
+      url_link_clicks?: number;
+      user_profile_clicks?: number;
     };
   };
 }): MetricsFetchResult {
@@ -100,6 +102,25 @@ function mapXMetrics(data: {
    * showing a post with 8 likes and 0 views.
    */
   const impressions = nonPub?.impression_count ?? pub?.impression_count;
+
+  /**
+   * Link and profile clicks exist ONLY in `non_public_metrics` (the public set
+   * has neither), so they are read only when X returned that object: the
+   * authoring account, on a user-context token, for a post under 30 days old.
+   * Absent otherwise, never 0. The capability overlay for `x:basic` then calls
+   * them "requires elevated scope", the same as impressions.
+   * https://docs.x.com/x-api/fundamentals/metrics
+   *
+   * Not read: per-video playback counts. They need
+   * `expansions=attachments.media_keys&media.fields=...` on this same request,
+   * and X bills per resource returned without saying whether an expanded media
+   * object is one; every read is billed, so it is not widened on a guess.
+   */
+  if (nonPub) {
+    if (typeof nonPub.url_link_clicks === 'number') base.linkClicks = nonPub.url_link_clicks;
+    if (typeof nonPub.user_profile_clicks === 'number') base.profileVisits = nonPub.user_profile_clicks;
+  }
+
   if (typeof impressions === 'number') {
     base.impressions = impressions;
     base.basis = { impressions: 'impressions' };

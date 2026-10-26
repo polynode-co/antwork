@@ -8,12 +8,12 @@ import {
   isBeyondScheduleHorizon,
   resolveTargets,
   MAX_SCHEDULE_DAYS,
+  type CreatePostsResult,
   type ResolvedTarget,
 } from '@/lib/posts/create-posts';
-import { isPublicApiPlatform, mapPlatformOptions } from '@/lib/platforms/common/platform-options';
+import { mapPlatformOptions } from '@/lib/api-v1/options';
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
-import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp, FieldPath } from 'firebase-admin/firestore';
+import { isMediaUrl, resolveMediaRefs } from '@/lib/media/library';
 import { serializePost } from '@/lib/api-v1/serialize';
 import {
   DEFAULT_PAGE_SIZE,
@@ -22,12 +22,27 @@ import {
   POST_STATUSES,
 } from '@/lib/api-v1/constants';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
+import { listPosts, type ListPostsFilters } from '@/lib/posts/list-posts';
 import {
   beginIdempotent,
   completeIdempotent,
   hashRequestBody,
   releaseIdempotent,
 } from '@/lib/api-v1/idempotency';
+import { parsePostEntries } from '@/lib/api-v1/post-entries';
+import { postReadiness, postResultLinks } from '@/lib/api-v1/post-result';
+import { batchAnswer, rejectedRow, type PostResultRow } from '@/lib/api-v1/post-batch';
+import { publicRefusalCode } from '@/lib/api-v1/refusal-codes';
+import { resolveTikTokEntry } from '@/lib/platforms/tiktok/dispatch-settings';
+import { assertLibraryMedia, createDraftContext, validateBoardChoice } from '@/lib/posts/draft-input';
+import {
+  loadDraftAccounts,
+  mintCampaignId,
+  prepareDraft,
+  resolvedTargetsFor,
+  type PreparedDraft,
+} from '@/lib/posts/draft-entries';
+import { createCachedLookups } from '@/lib/posts/post-readiness';
 
 /**
  * `POST /api/v1/posts` — create one post per target account.
@@ -50,9 +65,47 @@ import {
  * total failure into one status and one sentence because compose and the MCP
  * tool parse those bodies. A developer gets the array instead, with the reason
  * on each target.
+ *
+ * Two body forms. `accounts` (+ `text`, `texts`, `media`, `options`) is the
+ * original: one copy fanned out, options keyed by platform. `posts[]` is one
+ * entry per post, built by the same draft builder the MCP tools use
+ * (`draft-entries.ts`), so it takes hashtags, user tags, a Pinterest board,
+ * per-post media and options, and variants (one account named twice).
  */
 
 type Body = Record<string, unknown>;
+
+/** What `postReadiness` needs about a created post, beside its id. */
+type ReadinessSource = { platform: string; accountId: string; text: string; mediaUrls: string[]; platformMetadata: unknown; userTags?: unknown };
+
+/** A `createPosts` target as a `post_result`, with what it still needs and its composer links. */
+async function resultRow(
+  p: CreatePostsResult['posts'][number],
+  workspaceId: string,
+  source: ReadinessSource | null,
+  lookups: ReturnType<typeof createCachedLookups>,
+): Promise<PostResultRow> {
+  const id = p.postId ?? null;
+  const readiness =
+    id && source ? await postReadiness({ ...source, postId: id, workspaceId, lookups }) : null;
+  return {
+    object: 'post_result',
+    id,
+    accountId: p.accountId,
+    platform: p.platform,
+    // `accepted` — written, and a Cloud Task exists (or it is a draft).
+    // `rejected` — refused before anything was written.
+    // `failed` — written, but could not be dispatched.
+    //
+    // Internally the first is `queued`, but a draft is queued for nothing,
+    // and an integrator reading `queued` on one assumes it will publish.
+    status: p.status === 'queued' ? 'accepted' : p.status,
+    reason: p.reason ?? null,
+    message: p.error ?? null,
+    readiness,
+    ...(id ? postResultLinks(workspaceId, id) : { editUrl: null, settingsUrl: null }),
+  };
+}
 
 export async function POST(request: NextRequest) {
   let ownerId: string | undefined;
@@ -79,11 +132,17 @@ export async function POST(request: NextRequest) {
       return apiError(400, 'invalid_request_error', 'invalid_body', 'Body must be a JSON object.');
     }
 
+    // The `posts[]` form: parsed here, checked by the draft builder below.
+    const entryForm = body.posts !== undefined ? parsePostEntries(body) : null;
+    if (entryForm && !entryForm.ok) {
+      return apiError(400, 'invalid_request_error', entryForm.code, entryForm.message, entryForm.param);
+    }
+
     const accounts = Array.isArray(body.accounts)
       ? body.accounts.filter((a): a is string => typeof a === 'string' && a.length > 0)
       : [];
 
-    if (accounts.length === 0) {
+    if (!entryForm && accounts.length === 0) {
       return apiError(
         400,
         'invalid_request_error',
@@ -141,7 +200,7 @@ export async function POST(request: NextRequest) {
           400,
           'invalid_request_error',
           'invalid_media',
-          '`media` must be an array of URLs.',
+          '`media` must be an array of media ids or URLs.',
           'media',
         );
       }
@@ -153,7 +212,8 @@ export async function POST(request: NextRequest) {
       // Task, hours later, after the post was written and the caller was told
       // it was accepted. Same rule as every other validation on this route:
       // reject the target before anything exists.
-      const unreachable = mediaUrls.find(url => !extractFirebaseStorageUrl(url));
+      // A media id is resolved once the workspace is known, below.
+      const unreachable = mediaUrls.find(url => isMediaUrl(url) && !extractFirebaseStorageUrl(url));
       if (unreachable) {
         return apiError(
           400,
@@ -239,202 +299,243 @@ export async function POST(request: NextRequest) {
     if (!workspace.ok) {
       return apiError(400, 'invalid_request_error', workspace.code, workspace.message, 'workspaceId');
     }
+    const workspaceId = workspace.workspaceId;
+    const requestedCampaign = typeof body.campaignId === 'string' && body.campaignId ? body.campaignId : undefined;
+    // One set of library reads for every readiness check in this request.
+    const lookups = createCachedLookups();
 
+    // Media named by library id becomes its URL, in place; an id that is not
+    // in this workspace's library refuses the request.
+    const unknownMedia = (missing: string[], param: string) =>
+      apiError(
+        400,
+        'invalid_request_error',
+        'media_not_found',
+        `No media \`${missing[0]}\` in this workspace's library. List it with GET /api/v1/media.`,
+        param,
+        headers,
+      );
+    if (mediaUrls.length) {
+      const resolvedMedia = await resolveMediaRefs(workspaceId, mediaUrls);
+      if (!resolvedMedia.ok) return unknownMedia(resolvedMedia.missing, 'media');
+      mediaUrls = resolvedMedia.urls;
+    }
+
+    // ── The `posts[]` form ──────────────────────────────────────────────────
+    if (entryForm) {
+      const { specs } = entryForm;
+      for (const [i, spec] of specs.entries()) {
+        if (!spec.mediaUrls?.length) continue;
+        const resolvedMedia = await resolveMediaRefs(workspaceId, spec.mediaUrls);
+        if (!resolvedMedia.ok) return unknownMedia(resolvedMedia.missing, `posts[${i}].media`);
+        spec.mediaUrls = resolvedMedia.urls;
+      }
+      const notInLibrary = await assertLibraryMedia(workspaceId, specs.flatMap(s => s.mediaUrls ?? []));
+      if (notInLibrary) {
+        return apiError(
+          400,
+          'invalid_request_error',
+          'media_not_in_library',
+          "Every media URL must be a file in this workspace's media library.",
+          'posts',
+          headers,
+        );
+      }
+
+      // Each post through the builder the MCP tools use: the account, hashtags
+      // folded, tags resolved, the board, the settings, remembered settings.
+      // A post it refuses fails alone.
+      const ctx = createDraftContext(workspaceId);
+      const accountDocs = await loadDraftAccounts(specs.map(s => s.accountId));
+      const rows: Array<PostResultRow | null> = specs.map(() => null);
+      const prepared: PreparedDraft[] = [];
+      for (const [index, spec] of specs.entries()) {
+        const account = accountDocs.get(spec.accountId);
+        // A TikTok entry's `options` are the user's choices for this post,
+        // checked against live creator info; without them, a post that is to
+        // go out is refused with everything to ask (`tiktok_choices_needed`).
+        const tiktok = await resolveTikTokEntry(spec, account, workspaceId, isDraft);
+        if (tiktok && !tiktok.ok) {
+          rows[index] = {
+            ...rejectedRow(spec.accountId, 'tiktok', publicRefusalCode(tiktok.refusal), String(tiktok.refusal.message ?? tiktok.refusal.error)),
+            ...(tiktok.refusal.tiktokChoices ? { tiktokChoices: tiktok.refusal.tiktokChoices as Record<string, unknown> } : {}),
+            ...(tiktok.refusal.problems ? { problems: tiktok.refusal.problems as unknown[] } : {}),
+          };
+          continue;
+        }
+        const outcome = await prepareDraft(ctx, tiktok ? { ...spec, platformOptions: undefined } : spec, index, account, 'api');
+        if (tiktok?.ok && tiktok.config && !('error' in outcome)) {
+          const platformMetadata = { [spec.accountId]: tiktok.config };
+          outcome.platformMetadata = platformMetadata;
+          outcome.entry = { ...outcome.entry, platformMetadata };
+        }
+        if ('error' in outcome) {
+          const platform = account && account.workspaceId === workspaceId ? String(account.platform ?? '') || null : null;
+          rows[index] = rejectedRow(
+            spec.accountId,
+            platform,
+            publicRefusalCode(outcome),
+            String(outcome.message ?? outcome.error),
+          );
+          continue;
+        }
+        prepared.push(outcome);
+      }
+
+      const idem = await idempotencyGate(request, ownerId, body, headers);
+      if (idem.response) return idem.response;
+      idempotencyDocId = idem.docId;
+
+      const campaignId = requestedCampaign ?? (specs.length > 1 ? mintCampaignId() : undefined);
+      if (prepared.length) {
+        const result = await createPosts({
+          ownerId,
+          workspaceId,
+          entries: prepared.map(d => d.entry),
+          requireResolvedAccount: true,
+          content: { mediaUrls: [] },
+          scheduledDate,
+          isDraft,
+          publishNow,
+          status: isDraft ? 'draft' : 'scheduled',
+          campaignId,
+          createdVia: 'api',
+          surface: 'api_create',
+          resolved: resolvedTargetsFor(prepared),
+        });
+        for (const [i, p] of result.posts.entries()) {
+          const draft = prepared[i];
+          rows[draft.index] = await resultRow(
+            p,
+            workspaceId,
+            {
+              platform: draft.platform,
+              accountId: draft.entry.ref,
+              text: draft.entry.text,
+              mediaUrls: draft.entry.mediaUrls ?? [],
+              platformMetadata: draft.platformMetadata,
+              userTags: draft.userTags,
+            },
+            lookups,
+          );
+        }
+      }
+
+      const answer = batchAnswer(rows.filter((r): r is PostResultRow => !!r), campaignId ?? null, 'posts');
+      if (idempotencyDocId) await completeIdempotent(idempotencyDocId, answer);
+      return NextResponse.json(answer.body, { status: answer.status, headers });
+    }
+
+    // ── The `accounts` form ─────────────────────────────────────────────────
     // Resolved here rather than inside `createPosts`, because `options` cannot
     // be validated without knowing each target's platform. The map is handed
     // down so the batch read happens once.
-    const resolved = await resolveTargets(accounts, workspace.workspaceId);
+    const resolved = await resolveTargets(accounts, workspaceId);
     const targetList: ResolvedTarget[] = accounts
       .map(ref => resolved.get(ref))
       .filter((t): t is ResolvedTarget => !!t);
 
-    // An account id that resolves to nothing is refused here, for drafts too.
-    //
-    // `createPosts` skips its whole validation block when `isDraft`, which is
-    // right for the composer — someone saving a half-finished draft has not
-    // necessarily picked an account yet. It is wrong for an API caller who
-    // named one explicitly: the post was written with `accountId: null`,
-    // reported back as `queued`, and could never publish. Not a failure later,
-    // an orphan forever.
-    //
-    // Done in the route rather than in `createPosts` so the composer and the
-    // MCP tools keep the behaviour they were built on.
-    // Read from `accounts`, not from `targetList`: a ref the resolver returns
-    // no entry for at all is dropped when building that list, so checking it
-    // there would let exactly the unknown ids through.
-    const unresolved = accounts.filter(ref => !resolved.get(ref)?.platform);
-
-    // A connected account on a platform the API does not publish to yet is
-    // refused per target, like an unresolved one. `PLATFORM_OPTIONS` is the
-    // list: a platform is on the API when it is there, because that is where
-    // its settings are accepted. TikTok cannot publish without a privacy
-    // level, which the API has no way to take, so letting it through meant a
-    // `202` for a post that was certain to fail hours later.
-    const unavailable = accounts.filter(ref => {
-      const platform = resolved.get(ref)?.platform;
-      return !!platform && !isPublicApiPlatform(platform);
-    });
-    const bound = accounts.filter(ref => !unresolved.includes(ref) && !unavailable.includes(ref));
-
-    const refused = [
-      ...unresolved.map(ref => [ref, {
-        object: 'post_result' as const,
-        id: null,
-        accountId: null,
-        platform: null,
-        status: 'rejected' as const,
-        reason: 'account_unresolved' as const,
-        message: 'This account is not connected to this workspace',
-      }] as const),
-      ...unavailable.map(ref => {
-        const target = resolved.get(ref)!;
-        return [ref, {
-          object: 'post_result' as const,
-          id: null,
-          accountId: target.accountId,
-          platform: target.platform,
-          status: 'rejected' as const,
-          reason: 'platform_not_available' as const,
-          message: `${target.platform} is not available through the API yet`,
-        }] as const;
-      }),
-    ];
-    const refusedByRef = new Map<string, (typeof refused)[number][1]>(refused);
-
-    if (bound.length === 0) {
-      const onlyUnavailable = unresolved.length === 0;
-      return NextResponse.json(
-        {
-          error: {
-            type: 'invalid_request_error',
-            code: onlyUnavailable ? 'platform_not_available' : 'account_unresolved',
-            message: onlyUnavailable
-              ? 'None of these accounts are on a platform the API publishes to yet.'
-              : 'None of these accounts can be posted to through the API.',
-            param: 'accounts',
-          },
-          object: 'post_batch',
-          campaignId: null,
-          posts: accounts.map(ref => refusedByRef.get(ref)),
-        },
-        { status: 400, headers },
-      );
-    }
-
+    // Every platform is on the API. TikTok's settings are the user's choices
+    // for one post, so a top-level `options.tiktok` (shared by every TikTok
+    // account named) is refused (`tiktok_settings_need_the_creator`); they go
+    // per post, in the `posts[]` form or on /publish and /schedule. Here a
+    // TikTok publish has none, and `createPosts` refuses it
+    // (`tiktok_privacy_required`).
     const options = mapPlatformOptions(body.options, targetList);
     if (options.errors.length > 0) {
       return apiError(
         400,
         'invalid_request_error',
-        'invalid_option',
+        options.errors.find(e => e.code)?.code ?? 'invalid_option',
         options.errors.map(e => `${e.param}: ${e.message}`).join('; '),
         options.errors[0].param,
       );
     }
+
+    // A Pinterest board must be one of the account's own, checked against
+    // Pinterest before anything is written. A wrong one fails that target
+    // alone (`unknown_pinterest_board`).
+    const refusedByRef = new Map<string, PostResultRow>();
+    const boardTargets = targetList.filter(
+      t => t.platform === 'pinterest' && t.accountId && options.platformMetadata[t.accountId]?.boardId,
+    );
+    if (boardTargets.length) {
+      const ctx = createDraftContext(workspaceId);
+      const docs = await loadDraftAccounts(boardTargets.map(t => t.accountId!));
+      for (const target of boardTargets) {
+        const account = docs.get(target.accountId!);
+        const boardId = String(options.platformMetadata[target.accountId!].boardId);
+        const problem = account ? await validateBoardChoice(ctx, account, boardId) : null;
+        if (problem) {
+          refusedByRef.set(
+            target.ref,
+            rejectedRow(target.accountId, target.platform, 'unknown_pinterest_board', `'${boardId}' is not a board on this Pinterest account.`),
+          );
+        }
+      }
+    }
+    // Everything else goes to `createPosts`, which refuses an id that is not a
+    // connected account in this workspace (`requireResolvedAccount`), drafts
+    // included: an API caller named that account, and a post written with
+    // `accountId: null` could never publish.
+    const candidates = accounts.filter(ref => !refusedByRef.has(ref));
 
     // Idempotency starts HERE, immediately before the only thing that writes.
     // Everything above is validation: deterministic, side-effect free, and
     // cheap to repeat. Recording those outcomes would mean a caller who fixed
     // their key rotation still could not retry a request that never created
     // anything. What must never happen twice is the create.
-    const idempotencyKey =
-      request.headers.get('idempotency-key') ?? request.headers.get('x-request-id');
+    const idem = await idempotencyGate(request, ownerId, body, headers);
+    if (idem.response) return idem.response;
+    idempotencyDocId = idem.docId;
 
-    if (idempotencyKey) {
-      const outcome = await beginIdempotent(ownerId, idempotencyKey, hashRequestBody(body));
+    const result: CreatePostsResult | null = candidates.length
+      ? await createPosts({
+          ownerId,
+          workspaceId,
+          targets: candidates,
+          requireResolvedAccount: true,
+          content: { text, mediaUrls },
+          texts,
+          scheduledDate,
+          isDraft,
+          publishNow,
+          status: isDraft ? 'draft' : 'scheduled',
+          platformMetadata: Object.keys(options.platformMetadata).length ? options.platformMetadata : undefined,
+          campaignId: requestedCampaign,
+          createdVia: 'api',
+          surface: 'api_create',
+          resolved,
+        })
+      : null;
 
-      if (outcome.kind === 'replay') {
-        return NextResponse.json(outcome.response.body, {
-          status: outcome.response.status,
-          headers,
-        });
-      }
-      if (outcome.kind === 'in_flight') {
-        return apiError(
-          409,
-          'invalid_request_error',
-          'idempotency_in_flight',
-          'A request with this Idempotency-Key is still being processed. Retry shortly.',
-          undefined,
-          headers,
-        );
-      }
-      if (outcome.kind === 'mismatch') {
-        return apiError(
-          422,
-          'invalid_request_error',
-          'idempotency_key_reused',
-          'This Idempotency-Key was already used for a different request body.',
-          'Idempotency-Key',
-          headers,
-        );
-      }
-      idempotencyDocId = outcome.docId;
-    }
-
-    const result = await createPosts({
-      ownerId,
-      workspaceId: workspace.workspaceId,
-      targets: bound,
-      content: { text, mediaUrls },
-      texts,
-      scheduledDate,
-      isDraft,
-      publishNow,
-      status: isDraft ? 'draft' : 'scheduled',
-      platformMetadata: Object.keys(options.platformMetadata).length ? options.platformMetadata : undefined,
-      campaignId: typeof body.campaignId === 'string' && body.campaignId ? body.campaignId : undefined,
-      createdVia: 'api',
-      surface: 'api_create',
-      resolved,
-    });
-
-    const posts = result.posts.map(p => ({
-      object: 'post_result' as const,
-      id: p.postId ?? null,
-      accountId: p.accountId,
-      platform: p.platform,
-      // `accepted` — written, and a Cloud Task exists (or it is a draft).
-      // `rejected` — refused before anything was written.
-      // `failed` — written, but could not be dispatched.
-      //
-      // Internally the first is `queued`, but a draft is queued for nothing,
-      // and an integrator reading `queued` on one assumes it will publish.
-      status: p.status === 'queued' ? ('accepted' as const) : p.status,
-      reason: p.reason ?? null,
-      message: p.error ?? null,
-    }));
-
+    const created = [...(result?.posts ?? [])];
     // Caller order, refusals included, so the array lines up with `accounts`.
-    const ordered = accounts.map(ref => refusedByRef.get(ref) ?? posts.shift()).filter(Boolean);
-
-    const body202 = {
-      object: 'post_batch' as const,
-      campaignId: result.campaignId ?? null,
-      posts: ordered,
-    };
-
-    // Nothing was accepted. The array still ships, because the reason is on
-    // each target and a bare error would throw it away.
-    const first = result.posts.find(p => p.status !== 'queued');
-    const answer =
-      result.queued.length === 0
-        ? {
-            status: 400,
-            body: {
-              error: {
-                type: 'invalid_request_error',
-                code: first?.reason ?? 'no_targets_accepted',
-                message: first?.error ?? 'No target account accepted this post.',
-                param: 'accounts',
-              },
-              ...body202,
-            },
-          }
-        : { status: 202, body: body202 };
+    const rows: PostResultRow[] = [];
+    for (const ref of accounts) {
+      const refused = refusedByRef.get(ref);
+      if (refused) {
+        rows.push(refused);
+        continue;
+      }
+      const p = created.shift();
+      if (!p) continue;
+      const source =
+        p.accountId && p.platform
+          ? {
+              platform: p.platform,
+              accountId: p.accountId,
+              text: texts?.[ref] ?? text,
+              mediaUrls,
+              platformMetadata: options.platformMetadata,
+            }
+          : null;
+      rows.push(await resultRow(p, workspaceId, source, lookups));
+    }
 
     // Recorded even when it is the 400: the posts were created or refused, and
     // a retry must get the same answer rather than trying again.
+    const answer = batchAnswer(rows, result?.campaignId ?? null, 'accounts');
     if (idempotencyDocId) await completeIdempotent(idempotencyDocId, answer);
 
     return NextResponse.json(answer.body, { status: answer.status, headers });
@@ -447,17 +548,65 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * `GET /api/v1/posts` — the recovery path.
+ * The Idempotency-Key check, run immediately before the first write: a replay
+ * or a conflict answers here, otherwise the key's record is opened.
+ */
+async function idempotencyGate(
+  request: NextRequest,
+  ownerId: string,
+  body: Body,
+  headers: Record<string, string>,
+): Promise<{ response?: NextResponse; docId?: string }> {
+  const idempotencyKey =
+    request.headers.get('idempotency-key') ?? request.headers.get('x-request-id');
+  if (!idempotencyKey) return {};
+
+  const outcome = await beginIdempotent(ownerId, idempotencyKey, hashRequestBody(body));
+  if (outcome.kind === 'replay') {
+    return {
+      response: NextResponse.json(outcome.response.body, { status: outcome.response.status, headers }),
+    };
+  }
+  if (outcome.kind === 'in_flight') {
+    return {
+      response: apiError(
+        409,
+        'invalid_request_error',
+        'idempotency_in_flight',
+        'A request with this Idempotency-Key is still being processed. Retry shortly.',
+        undefined,
+        headers,
+      ),
+    };
+  }
+  if (outcome.kind === 'mismatch') {
+    return {
+      response: apiError(
+        422,
+        'invalid_request_error',
+        'idempotency_key_reused',
+        'This Idempotency-Key was already used for a different request body.',
+        'Idempotency-Key',
+        headers,
+      ),
+    };
+  }
+  return { docId: outcome.docId };
+}
+
+/**
+ * `GET /api/v1/posts` — the recovery path, and the calendar.
  *
  * Without it the only way to reach a post is an id the create call returned
  * once, so a caller who lost a response has nothing: no listing, no search, no
  * way back. Every other read on this API exists because something upstream
  * hands you an id; this is the one that does not need one.
  *
- * Two filters, both index-backed, and deliberately no more. Filtering in
- * memory over a page would silently return short pages, and an equality filter
- * per field means a composite index per combination — which is how a query
- * surface becomes an index-drift problem (`project_firestore_deploy_index_drift`).
+ * Filters are the ones a Firestore index answers, and `listPosts` is where the
+ * list of them lives: filtering in memory over a page would silently return
+ * short pages. Anything else is `invalid_filter`. No text search, for the same
+ * reason. Unfiltered, it stays what it always was: every post the owner has,
+ * newest first.
  */
 export async function GET(request: NextRequest) {
   let ownerId: string | undefined;
@@ -469,9 +618,9 @@ export async function GET(request: NextRequest) {
     const headers = rateLimitHeaders(auth.rateLimit);
 
     const url = new URL(request.url);
-    const status = url.searchParams.get('status');
+    const q = (name: string) => url.searchParams.get(name) || undefined;
+    const status = q('status');
     const rawLimit = url.searchParams.get('limit');
-    const cursor = url.searchParams.get('cursor');
 
     if (status && !(POST_STATUSES as readonly string[]).includes(status)) {
       return apiError(
@@ -500,88 +649,40 @@ export async function GET(request: NextRequest) {
       limit = parsed;
     }
 
-    let query = getAdminDb()
-      .collection('posts')
-      .where('ownerId', '==', ownerId) as FirebaseFirestore.Query;
-    if (status) query = query.where('status', '==', status);
-    // Only posts whose `createdAt` is a real Timestamp. Firestore orders by
-    // TYPE before value, and a range filter matches only its own type, so this
-    // one line is what keeps the order honest. Without it, prd posts carrying
-    // a non-Timestamp `createdAt` sorted ahead of every real one on a `desc`
-    // query: a post created a second ago was not on page 1, and a page that
-    // ended on one of them encoded `millis = 0` in its cursor, so page 2 came
-    // back empty. It uses the same (ownerId, [status,] createdAt) indexes.
-    query = query.where('createdAt', '>', Timestamp.fromMillis(0));
-    // Both orderBy constraints are explicit because the cursor carries two
-    // values. Firestore appends `__name__` implicitly for ordering, but NOT
-    // for cursor arity: `startAfter(ts, id)` against a single declared
-    // orderBy is rejected with "Too many cursor values specified", which is a
-    // runtime failure a mocked Firestore cannot reproduce.
-    //
-    // `desc` on both matches the implicit `__name__` direction of the
-    // composite indexes in `firestore.indexes.json`, so no new index is needed.
-    query = query
-      .orderBy('createdAt', 'desc')
-      .orderBy(FieldPath.documentId(), 'desc');
-
-    if (cursor) {
-      const decoded = decodeCursor(cursor);
-      if (!decoded) {
+    const filters: ListPostsFilters = {
+      status,
+      workspaceId: q('workspaceId'),
+      accountId: q('accountId'),
+      campaignId: q('campaignId'),
+    };
+    for (const name of ['from', 'to'] as const) {
+      const raw = q(name);
+      if (raw === undefined) continue;
+      const date = new Date(raw);
+      if (Number.isNaN(date.getTime())) {
         return apiError(
           400,
           'invalid_request_error',
-          'invalid_cursor',
-          '`cursor` is not a cursor this API issued. Use the `nextCursor` from the previous page.',
-          'cursor',
+          'invalid_filter',
+          `\`${name}\` is not a valid ISO 8601 date.`,
+          name,
           headers,
         );
       }
-      query = query.startAfter(Timestamp.fromMillis(decoded.millis), decoded.id);
+      filters[name] = date;
     }
 
-    // One extra row, to know whether there is a next page without a count.
-    const snap = await query.limit(limit + 1).get();
-    const rows = snap.docs.slice(0, limit);
-    const hasMore = snap.docs.length > limit;
+    const result = await listPosts({ ownerId, filters, limit, cursor: q('cursor') });
+    if (!result.ok) {
+      // A workspace or account that is not the caller's is a 404, as on every
+      // other read; the rest are a malformed request.
+      const status404 = result.code === 'workspace_not_found' || result.code === 'account_not_found';
+      return apiError(status404 ? 404 : 400, 'invalid_request_error', result.code, result.message, result.param, headers);
+    }
 
-    const posts = rows
-      .map(d => ({ id: d.id, data: d.data() as Record<string, unknown> }))
-      // Soft-deleted posts survive for analytics and are not the caller's.
-      .filter(r => !r.data.deletedAt)
-      .map(r => serializePost(r.id, r.data));
-
-    const last = rows[rows.length - 1];
-    const nextCursor = hasMore && last ? encodeCursor(last) : null;
-
-    return NextResponse.json({ object: 'list', posts, nextCursor }, { headers });
+    const posts = result.posts.map((r) => serializePost(r.id, r.data));
+    return NextResponse.json({ object: 'list', posts, nextCursor: result.nextCursor }, { headers });
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.list', ownerId);
-  }
-}
-
-
-/**
- * Opaque, and it has to carry the document id as well as the timestamp.
- *
- * Two posts created in the same millisecond are not rare on a fan-out — they
- * are written in one loop — and a cursor on the timestamp alone would either
- * skip one or repeat it forever.
- */
-function encodeCursor(doc: FirebaseFirestore.QueryDocumentSnapshot): string {
-  const createdAt = doc.get('createdAt') as { toMillis?: () => number } | undefined;
-  const millis = typeof createdAt?.toMillis === 'function' ? createdAt.toMillis() : 0;
-  return Buffer.from(`${millis}:${doc.id}`).toString('base64url');
-}
-
-function decodeCursor(cursor: string): { millis: number; id: string } | null {
-  try {
-    const [millis, id] = Buffer.from(cursor, 'base64url').toString('utf8').split(':');
-    const parsed = Number(millis);
-    if (!id || !Number.isFinite(parsed)) return null;
-    return { millis: parsed, id };
-  } catch {
-    // error-reporting: log-only — a malformed cursor is the caller's, and is
-    // answered with the 400 above.
-    return null;
   }
 }

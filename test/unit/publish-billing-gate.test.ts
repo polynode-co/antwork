@@ -16,7 +16,8 @@ import path from 'node:path'
 
 const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8')
 const PUBLISH = read('src/app/api/posts/publish/[platform]/route.ts')
-const QUEUE = read('src/app/api/internal/workspace/[workspaceId]/publish-post/route.ts')
+// The agent's publish-post route and POST /api/v1/posts/{id}/publish both send through this.
+const QUEUE = read('src/lib/posts/publish-post.ts')
 
 describe('publish billing gate', () => {
   it('lets a comped owner through a stale unpaid state', () => {

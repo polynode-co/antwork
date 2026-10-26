@@ -1,0 +1,66 @@
+import type { IngestFailure, IngestFailureCode } from '@/lib/media/ingest-url';
+
+/**
+ * Why `POST /api/v1/media` `{url}` did not store a file, in the API's words.
+ *
+ * The codes are the agent's (`UrlUploadFailure`, the `code` MCP
+ * `add_media(url=…)` returns), so a caller on either surface branches on the
+ * same names. All but `storage_failed` are about the link: a 400 with
+ * `param: 'url'`. `storage_failed` is ours: a 500, already reported.
+ */
+
+const MB = (n: number) => `${Math.round(n / (1024 * 1024))} MB`;
+
+const ANSWERS: Record<IngestFailureCode, { status: 400 | 500; code: string; message: (f: IngestFailure) => string }> = {
+  remote_http_error: {
+    status: 400,
+    code: 'remote_http_error',
+    message: (f) => `The host answered HTTP ${f.status ?? '?'} instead of the file. Send a direct, public link to it.`,
+  },
+  not_a_file: {
+    status: 400,
+    code: 'not_a_file',
+    message: () => 'That link is a web page, not a file. Send a direct link to the image, video or PDF itself.',
+  },
+  unsupported_type: {
+    status: 400,
+    code: 'unsupported_type',
+    message: () => 'The file is not a supported type. Supported: PNG, JPEG, GIF, WebP, AVIF, MP4, MOV, WebM and PDF (not SVG or HEIC).',
+  },
+  too_large: {
+    status: 400,
+    code: 'too_large',
+    message: (f) =>
+      `The file is too large to fetch from a link${f.maxSize ? `: the limit is ${MB(f.maxSize)} for this type` : ''}. Upload a larger video or PDF with \`upload\` instead.`,
+  },
+  empty_file: {
+    status: 400,
+    code: 'empty_file',
+    message: () => 'The link returned an empty or truncated file.',
+  },
+  blocked_url: {
+    status: 400,
+    code: 'blocked_url',
+    message: () => 'That URL is not a public internet address on the default port, so it cannot be fetched.',
+  },
+  fetch_timeout: {
+    status: 400,
+    code: 'fetch_timeout',
+    message: () => 'The host took longer than 60 seconds to send the file. Try again.',
+  },
+  fetch_failed: {
+    status: 400,
+    code: 'fetch_failed',
+    message: () => 'Could not connect to that host (DNS, TLS or connection error).',
+  },
+  storage_failed: {
+    status: 500,
+    code: 'storage_failed',
+    message: () => 'The file downloaded but could not be stored. Try again.',
+  },
+};
+
+export function ingestFailureAnswer(failure: IngestFailure): { status: 400 | 500; code: string; message: string } {
+  const answer = ANSWERS[failure.code];
+  return { status: answer.status, code: answer.code, message: answer.message(failure) };
+}

@@ -1,5 +1,8 @@
 import type { SocialAccount } from '@/types/database';
 import { tiktokVideoUrl } from '../tiktok/post-url';
+import { decodePostId, postWebUrl } from '../bluesky/post-uri';
+import { messageUrl } from '../discord/api';
+import { telegramPostUrl } from '../telegram/api';
 
 /**
  * Construct platform-specific URLs from post IDs and account information
@@ -68,6 +71,27 @@ export function constructPlatformUrl(
     case 'pinterest':
       // Pinterest URL format: https://www.pinterest.com/pin/{pinId}
       return `https://www.pinterest.com/pin/${postId}`;
+
+    case 'bluesky':
+      // https://bsky.app/profile/{handle}/post/{rkey}. The stored id is
+      // `<at-uri>|<cid>`; the rkey is the uri's last segment.
+      return postWebUrl(account.accountHandle, decodePostId(postId).uri) ?? undefined;
+
+    case 'discord':
+      // https://discord.com/channels/{guild}/{channel}/{message}, from the ids
+      // the connect route read off the webhook.
+      return messageUrl(account.discordGuildId, account.discordChannelId, postId) ?? undefined;
+    case 'mastodon': {
+      // https://{server}/@{name}/{statusId}. The publisher stores the status's
+      // own `url`; this is the fallback for a post that has only its id.
+      if (!account.instanceUrl) return undefined;
+      const name = (account.accountHandle || '').replace(/^@/, '').split('@')[0];
+      return name ? `${account.instanceUrl}/@${name}/${postId}` : undefined;
+    }
+
+    case 'telegram':
+      // https://t.me/{username}/{messageId}, or t.me/c/… for a private channel.
+      return telegramPostUrl(account, postId);
     
     default:
       return undefined;

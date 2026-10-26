@@ -1,37 +1,43 @@
-"""Analytics on the plans: Free owners get the upgrade refusal, everyone else the numbers."""
+"""Analytics on the plans: Next.js refuses Free owners, the tool adds the upgrade link.
+
+The plan check lives in the internal `performance-table` and
+`engagement-history` routes (`ownerHasAnalytics`, the workspace owner's plan);
+the agent only re-emits the refusal with `upgradeUrl`.
+"""
 
 import asyncio
 from unittest.mock import patch
 
-from app.mcp import server
+from app.mcp import nextjs_client, server
+
+REFUSAL = {"error": "analytics_requires_upgrade", "message": "Analytics are part of Pro."}
 
 
-def _refusal(quota=None, workspace=None, quota_error=None):
-    ws = workspace if workspace is not None else {"ownerId": "owner1"}
-    quota_patch = (
-        patch.object(server.nextjs_client, "get_post_quota", side_effect=quota_error)
-        if quota_error
-        else patch.object(server.nextjs_client, "get_post_quota", return_value=quota)
-    )
-    with patch.object(server, "get_workspace", return_value=ws), quota_patch as mocked:
-        result = asyncio.run(server._analytics_refusal("ws1"))
-        return result, mocked
-
-
-def test_free_owner_is_refused_with_the_upgrade_link():
-    result, mocked = _refusal({"analytics": False})
+def test_plan_refusal_gets_the_upgrade_link():
+    result = server._analytics_refusal_payload(dict(REFUSAL))
     assert result["error"] == "analytics_requires_upgrade"
     assert "ref=mcp_analytics" in result["upgradeUrl"]
-    # The owner's plan is asked about, not the caller's.
-    mocked.assert_called_once_with("owner1")
+    assert "start=pro" in result["upgradeUrl"]
 
 
-def test_paid_and_other_models_pass():
-    assert _refusal({"analytics": True})[0] is None
-    # A Next.js that predates the field says nothing: not a refusal.
-    assert _refusal({"used": 1})[0] is None
+def test_other_refusals_pass_through_unchanged():
+    other = {"error": "invalid_arguments", "message": "days must be an integer."}
+    assert server._analytics_refusal_payload(other) == other
 
 
-def test_fails_open():
-    assert _refusal(quota_error=RuntimeError("down"))[0] is None
-    assert _refusal({"analytics": False}, workspace={})[0] is None
+def test_engagement_history_re_emits_the_plan_refusal():
+    async def _wid(_):
+        return "ws1"
+
+    with (
+        patch.object(server, "_resolve_wid", _wid),
+        patch.object(server, "get_user_id", return_value="u1"),
+        patch.object(
+            server.nextjs_client,
+            "engagement_history",
+            side_effect=nextjs_client.InternalRefusal(dict(REFUSAL)),
+        ),
+    ):
+        result = asyncio.run(server.get_engagement_history(days=7))
+    assert result["error"] == "analytics_requires_upgrade"
+    assert "ref=mcp_analytics" in result["upgradeUrl"]

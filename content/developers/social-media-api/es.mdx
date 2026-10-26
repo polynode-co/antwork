@@ -1,0 +1,140 @@
+---
+title: "API de redes sociales: una clave para publicar en {{platformCount}} redes"
+seoTitle: "API de redes sociales para publicar y programar, frente a Ayrshare, Blotato y Buffer | Antwork"
+description: "Una clave de API de Antwork publica en {{platformList}}, desde la API REST o el endpoint MCP de Antwork. En TikTok, el usuario elige la audiencia y los ajustes de cada publicación, que tu código o tu IA le preguntan. Gratis para {{freeAccounts}} cuentas y {{freePosts}} publicaciones al mes; Pro cuesta {{proPrice}} al mes por {{proAccounts}} cuentas."
+date: "2026-10-22"
+updated: "2026-10-23"
+author: "Iker G."
+tags: ["API de redes sociales", "API para publicar en redes sociales", "API para programar publicaciones", "API de Instagram", "Alternativa a Ayrshare", "API de Blotato", "API de Buffer"]
+shortTitle: "API de redes sociales"
+category: "Desarrolladores"
+tableHeading: "Antwork, Ayrshare, Blotato y la API de Buffer, comparadas"
+faqTitle: "Preguntas sobre la API de redes sociales"
+shortAnswer:
+  - job: "Clave"
+    pick: "Authorization: Bearer ak_…"
+  - job: "Publicar o programar"
+    pick: "POST /api/v1/posts"
+  - job: "Redes por REST"
+    pick: "Las {{platformCount}}: {{restPlatforms}}"
+  - job: "Agentes"
+    pick: "La misma clave en el endpoint MCP"
+  - job: "Precio"
+    pick: "Gratis para {{freeAccounts}} cuentas, después Pro a {{proPrice}}/mes por {{proAccounts}}"
+disclosure: "Las cifras de Antwork se leen del código que las aplica. Cada celda de la competencia enlaza con la página del proveedor de la que sale."
+methodology:
+  - "Antwork: las rutas REST, los permisos de las claves, el limitador y las constantes de facturación del código"
+  - "Ayrshare, Blotato y Buffer: la página de precios y la documentación de la API de cada proveedor, enlazadas en cada celda"
+  - "Revisado el 22 de octubre de 2026; la lista de endpoints, el 23 de octubre de 2026"
+tldr:
+  - "Una clave, dos superficies. Una clave de API de Antwork sirve en la API REST y en el endpoint MCP, y las dos llegan a las {{platformCount}} redes. Una publicación de TikTok sale con las elecciones del propio usuario, que la API y las herramientas MCP le preguntan, como exige TikTok."
+  - "Sin app de plataforma propia. Antwork gestiona las integraciones de Meta, LinkedIn, X, Pinterest, TikTok, Google y Bluesky. Conectas cada cuenta una vez en Antwork y publicas en ella por su id."
+  - "Los mismos planes que la app. El plan gratis cubre {{freeAccounts}} cuentas y {{freePosts}} publicaciones al mes; Pro cuesta {{proPrice}} al mes por {{proAccounts}} cuentas con publicaciones ilimitadas; Business, {{businessPrice}} al mes por {{businessAccounts}}. Las cuentas nuevas empiezan con {{trialDays}} días de Pro. La API no tiene cuota aparte ni contador por llamada."
+faqs:
+  - question: "¿Hay una API que publique en todas las redes sociales?"
+    answer: "Con Antwork, una clave cubre {{platformList}}, en la API REST y en el endpoint MCP de Antwork en https://api.antwork.io/mcp. En TikTok, el usuario elige la audiencia y los ajustes de cada publicación antes de que salga, algo que TikTok exige a todas las apps: la API devuelve las opciones actuales de TikTok para que preguntes, y recibe las respuestas."
+  - question: "¿Puedo publicar en Instagram por API sin una app de Meta?"
+    answer: "Sí. Antwork gestiona la app de Meta: conectas una vez tu cuenta profesional de Instagram y envías POST /api/v1/posts con tu clave de Antwork como token Bearer. Instagram necesita una imagen o un vídeo: súbelo con POST /api/v1/media, desde un enlace público o con una subida de un solo uso de un archivo que tengas, y pasa su id de medio en la publicación."
+  - question: "¿Cómo programo una publicación por la API?"
+    answer: "Envía scheduledFor con una hora ISO 8601 en POST /api/v1/posts, hasta {{scheduleDays}} días por delante. Si lo omites se publica ya, y con draft: true se guarda como borrador para revisarlo."
+  - question: "¿Cómo funciona la autenticación?"
+    answer: "Crea una clave en Ajustes, Desarrollador, y envíala como Authorization: Bearer ak_…. Cada clave lleva sus propios permisos: read lista y lee, write crea y edita borradores y espacios de trabajo, publish envía y programa publicaciones, y media sube y adjunta archivos. Write, publish y media incluyen read. La clave se muestra una sola vez."
+  - question: "¿Puedo editar, publicar o programar una publicación después de crearla?"
+    answer: "Sí. PATCH /api/v1/posts/{id} cambia su texto, hashtags, cuenta, ajustes u hora, PUT /api/v1/posts/{id}/media fija sus medios en orden, y POST /api/v1/posts/{id}/publish o /schedule envía un borrador guardado. POST /api/v1/campaigns/{id}/publish o /schedule envía todas las publicaciones de una campaña, hasta {{maxCampaignPosts}} cada vez. Enviar responde 202: consulta GET /api/v1/posts/{id} para ver cuándo sale."
+  - question: "¿Hay una especificación OpenAPI?"
+    answer: "Sí, OpenAPI 3.1 en https://antwork.io/openapi.json, generada desde las mismas especificaciones de endpoint contra las que se prueban las rutas. Impórtala en Postman o Insomnia, o genera un cliente con ella."
+  - question: "¿Cuánto cuesta la API de Antwork?"
+    answer: "Lo mismo que la app: el plan gratis cubre {{freeAccounts}} cuentas conectadas y {{freePosts}} publicaciones al mes, Pro cuesta {{proPrice}} al mes por {{proAccounts}} cuentas con publicaciones ilimitadas y Business {{businessPrice}} al mes por {{businessAccounts}}. Las llamadas no se cobran; una clave tiene un techo de {{dailyCalls}} llamadas al día para frenar bucles descontrolados."
+  - question: "¿En qué se diferencia de la API de Ayrshare, Blotato o Buffer?"
+    answer: "Ayrshare y Buffer cubren más redes. Ayrshare empieza en 149 $ al mes y Blotato en 29 $, y la prueba de Blotato no incluye la API. Buffer cobra por canal y limita las peticiones por clave. Antwork cobra por plan, gratis para {{freeAccounts}} cuentas, y su API REST cubre las {{platformCount}} redes en las que publica. La tabla de arriba enlaza cada cifra con la página del proveedor."
+published: true
+---
+
+**Antwork es una API de redes sociales con una sola clave para {{platformList}}.** Tu código llama a la API REST para publicar o programar en cualquiera de ellas, y la misma clave sirve a un agente en el endpoint MCP de Antwork. No construyes ninguna app de plataforma ni pasas ninguna revisión: conectas cada cuenta una vez en Antwork y publicas en ella por su id.
+
+## Antwork, Ayrshare, Blotato y la API de Buffer, comparadas
+
+| API | Redes | Petición | Autenticación | Precio de entrada | Opción gratis | Límite |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [Antwork](/es/docs/api) | {{platformCount}} con una clave, por REST y MCP | REST, `POST https://antwork.io/api/v1/posts` | `Authorization: Bearer ak_…`, permisos por clave | Pro {{proPrice}}/mes por {{proAccounts}} cuentas, Business {{businessPrice}}/mes por {{businessAccounts}} | Gratis: {{freeAccounts}} cuentas, {{freePosts}} publicaciones/mes, API incluida | {{dailyCalls}} llamadas al día por clave |
+| [Ayrshare](https://www.ayrshare.com/docs/introduction) | [14](https://www.ayrshare.com/docs/introduction), entre ellas Reddit, Snapchat, Telegram y WhatsApp | REST, [`POST https://api.ayrshare.com/api/post`](https://www.ayrshare.com/docs/apis/post/post) | [`Authorization: Bearer API_KEY`, más `Profile-Key` por perfil de usuario](https://www.ayrshare.com/docs/apis/post/post) | [149 $ al mes, Premium, 1 perfil](https://www.ayrshare.com/pricing/) | [Sin plan gratis; Launch tiene 28 días de prueba](https://www.ayrshare.com/pricing/) | [Según el plan: Standard, Expanded o Custom](https://www.ayrshare.com/pricing/) |
+| [Blotato](https://help.blotato.com/rest-api-reference/publish-post.md) | [9 tipos de destino, más webhooks](https://help.blotato.com/rest-api-reference/publish-post.md) | REST, [`POST https://backend.blotato.com/v2/posts`](https://help.blotato.com/rest-api-reference/publish-post.md) | [Cabecera `blotato-api-key`](https://help.blotato.com/rest-api-reference/api-reference.md) | [29 $ al mes, Starter, 20 cuentas](https://www.blotato.com/pricing) | [Sin plan gratis; la prueba de 7 días no incluye la API](https://www.blotato.com/pricing) | [30 peticiones de publicación por minuto](https://help.blotato.com/rest-api-reference/api-reference.md) |
+| [API de Buffer](https://developers.buffer.com/) | [12](https://buffer.com/pricing) | [GraphQL en `https://api.buffer.com`](https://developers.buffer.com/llms.txt) | [Clave de API en Settings, API; OAuth 2.0 con PKCE para apps](https://developers.buffer.com/guides/authentication.md) | [5 $ por canal al mes, Essentials](https://buffer.com/pricing) | [3 canales, 10 publicaciones programadas en cada uno, 1 clave](https://buffer.com/pricing) | [100 cada 15 minutos; 250 o 500 al día; de 3.000 a 15.000 al mes](https://developers.buffer.com/guides/api-limits.md) |
+
+Las cifras de la competencia se leyeron en la página de precios y la documentación de la API de cada proveedor el 22 de octubre de 2026, y cada celda enlaza con su fuente. La página de precios de Ayrshare da números de cuentas distintos por plan en sus tarjetas y en su tabla comparativa, así que la tabla cita perfiles, la unidad por la que factura. La fila de Antwork se calcula desde el código: las redes, del archivo de reglas de plataforma; el precio, de las constantes de facturación; el límite, del limitador de la API.
+
+## Endpoints
+
+Todo está bajo `https://antwork.io/api/v1` y usa la misma clave. La API completa está descrita en OpenAPI 3.1 en [`/openapi.json`](/openapi.json), y cada endpoint tiene su página en la [referencia de la API](/es/docs/api).
+
+**Publicaciones**
+
+- `POST /posts` crea una publicación por cuenta de destino: hasta {{maxTargets}} cuentas por petición, con texto propio por cuenta en `texts`, o una entrada por publicación en `posts`, cada una con sus hashtags, etiquetas, objetivo, medios y ajustes. Nombra una cuenta dos veces para tener dos versiones en ella; más de un destino forma una campaña. Responde `202` con un resultado por destino, porque cada destino falla por separado: que X rechace un texto largo no cancela la publicación de LinkedIn de al lado. Cada resultado lleva `readiness` (caracteres, medios o ajustes que faltan) y un `editUrl` al editor de Antwork.
+- `GET /posts/{id}` devuelve una publicación, su estado y su `readiness`. La publicación ocurre en segundo plano, así que así ves cuándo sale.
+- `GET /posts` lista tus publicaciones, filtradas por espacio de trabajo, cuenta, campaña, estado o un rango de fechas, y paginadas con un cursor, hasta {{maxPageSize}} por página.
+- `PATCH /posts/{id}` edita un borrador, una publicación programada o una fallida: texto, hashtags, objetivo, cuenta, ajustes o su hora. `PUT /posts/{id}/media` fija sus medios, en orden.
+- `POST /posts/{id}/publish` envía ya una publicación guardada (una fallida se reintenta), `POST /posts/{id}/schedule` la programa o la mueve, y `POST /posts/{id}/unschedule` la devuelve a borrador. `POST /campaigns/{id}/publish` y `POST /campaigns/{id}/schedule` envían todas las publicaciones de una campaña, hasta {{maxCampaignPosts}}, cada una por separado.
+- `DELETE /posts/{id}` borra una publicación de Antwork. Con `deleteFromPlatform=true` también encola el borrado de la publicación en la red, e indica qué redes no lo permiten.
+
+**Medios**
+
+- `POST /media` añade un archivo a la biblioteca de medios del espacio de trabajo, y puede adjuntarlo a publicaciones en la misma llamada. Dos orígenes: `{url}`, un enlace público que Antwork descarga (imágenes de hasta {{imageUploadMax}}, otros archivos de hasta {{urlFetchMax}}; {{urlIngestPerWindow}} enlaces por clave cada 10 minutos), o `{upload}`, que responde con una dirección de un solo uso a la que haces `PUT` de los bytes (imágenes de hasta {{imageUploadMax}}, vídeo y PDF de hasta {{videoUploadMax}}). En los dos casos el archivo recibe un id de medio.
+- El campo `media` de una publicación admite esos ids de medio, o URLs de la biblioteca de Antwork. Un enlace de cualquier otro sitio se rechaza con `media_not_hosted` antes de crear nada, en vez de fallar al publicar.
+- `GET /media` lista la biblioteca y `DELETE /media/{id}` borra un archivo, salvo que una publicación aún lo use.
+
+**Cuentas, espacios de trabajo y analítica**
+
+- `GET /accounts` lista las cuentas que conectaste, con sus ids y el estado de su token. `GET /accounts/{id}` añade los ajustes que admite una publicación en ella, los tableros de Pinterest y su límite diario con lo que queda; `include=recentPosts` añade sus publicaciones recientes, su voz, e `include=bestTimes` las horas que sugiere el editor.
+- `POST /accounts/{id}/platform-posts:fetch` lee las publicaciones recientes de la cuenta desde la plataforma, con métricas y enlaces. Cada llamada gasta la cuota de la cuenta en esa plataforma, así que una clave puede hacer {{platformReadsPerWindow}} lecturas de plataforma cada 10 minutos.
+- `GET /workspaces`, `POST /workspaces` y `PATCH /workspaces/{id}` listan, crean y actualizan espacios de trabajo (nombre, web, logo). `GET /workspaces/{id}/connect-urls` devuelve enlaces para conectar una cuenta nueva; el OAuth se hace en el navegador.
+- `GET /platforms` devuelve las reglas de cada red: límite de caracteres, medios, límites diarios y ajustes de publicación.
+- `GET /analytics/performance` da las métricas acumuladas por publicación y por plataforma; `GET /analytics/daily`, la interacción por día y plataforma y los seguidores por cuenta, o el historial de una publicación.
+- `GET /usage` devuelve tu plan y tu posición de cuota.
+
+Envía una cabecera `Idempotency-Key` en `POST /posts`, los endpoints de publicar y programar, `PATCH /posts/{id}`, `POST /media` con un enlace y `POST /workspaces`, y una petición reintentada devuelve la primera respuesta en vez de actuar dos veces. Los campos y cada código de error están en la [referencia de la API](/es/docs/api).
+
+## Tu primera publicación en dos peticiones
+
+Crea una clave en **Ajustes → Desarrollador** y después:
+
+```bash
+# 1 · lista las cuentas que conectaste
+curl https://antwork.io/api/v1/accounts \
+  -H "Authorization: Bearer $ANTWORK_API_KEY"
+
+# 2 · crea y programa una publicación
+curl https://antwork.io/api/v1/posts \
+  -H "Authorization: Bearer $ANTWORK_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: launch-post-1" \
+  -d '{"accounts":["<accountId>"],"text":"Hoy he lanzado la v2.","scheduledFor":"2026-11-03T09:00:00Z"}'
+```
+
+Omite `scheduledFor` para publicar ya, o envía `"draft": true` para guardarla y revisarla. Un borrador necesita el permiso `write`; una publicación que sale necesita `publish`. Para añadir una imagen o un vídeo, súbelo antes con `POST /media` (el permiso `media`) y pasa su id en `media`.
+
+## TikTok, y la misma clave para agentes
+
+La API REST acepta {{restPlatforms}}. TikTok es la única red en la que una persona sigue en el proceso: TikTok exige que el usuario elija la audiencia, las interacciones y la declaración de contenido comercial de cada publicación, sin valores por defecto, y que acepte la declaración de uso de música de TikTok. Envía una publicación de TikTok con `POST /posts/{id}/publish` o `/schedule` y, sin las respuestas del usuario, se rechaza con `tiktok_choices_needed`: `tiktokChoices` lleva el apodo del creador, las opciones de privacidad que TikTok le ofrece ahora, qué interacciones desactivó, las etiquetas de la declaración comercial, el vídeo más largo permitido y la declaración con los enlaces de TikTok. Pregunta al usuario y envía sus respuestas como `tiktokSettings` con `userConsented: true`; se comprueban con las opciones actuales de TikTok y solo valen para esa publicación. Una entrada de `posts[]` que se publica o se programa las recibe en su `options`. Las herramientas MCP funcionan igual, así que tu IA te pregunta en el chat.
+
+Para un agente, envía la misma clave al endpoint MCP de Antwork, al que cualquier cliente MCP o SDK de agentes puede llamar con una cabecera fija:
+
+```bash
+claude mcp add --transport http antwork https://api.antwork.io/mcp \
+  --header "Authorization: Bearer $ANTWORK_API_KEY"
+```
+
+Los permisos funcionan igual en las dos superficies. La configuración para Codex y para el Claude Agent SDK en TypeScript y Python está en la [referencia MCP](/es/docs/mcp#quick-start). Instagram solo conecta cuentas de Creador o Empresa; [el cambio es gratis](/es/docs/instagram-professional) y no necesita página de Facebook.
+
+## Qué exige cada red
+
+Cada publicación se comprueba contra estas reglas en las dos superficies: un borrador se marca, y una publicación que incumple una se rechaza antes de publicarse. La tabla se genera desde el mismo archivo de reglas con el que validan los publicadores, así que no puede contradecir lo que aplica la API. Un pin de Pinterest va además a un tablero, elegido entre los de la cuenta. Tamaños, formatos y duraciones máximas están en [especificaciones por plataforma](/es/docs/platforms).
+
+{{platformTable}}
+
+## Precios
+
+La API cuesta lo mismo que la app. El plan gratis cubre {{freeAccounts}} cuentas conectadas y {{freePosts}} publicaciones al mes; Pro cuesta {{proPrice}} al mes por {{proAccounts}} cuentas con publicaciones ilimitadas; Business, {{businessPrice}} al mes por {{businessAccounts}}. Las cuentas nuevas empiezan con {{trialDays}} días de Pro, y la API no tiene cuota aparte. Cada clave tiene un techo de {{dailyCalls}} llamadas al día y {{burstPerMinute}} por minuto, para frenar bucles descontrolados, no para racionar el uso normal. Consulta los [precios](/es/pricing).
+
+## Cuándo encaja mejor otra API
+
+Si necesitas Reddit, Snapchat, Telegram, WhatsApp o Google Business Profile, Ayrshare los incluye y Antwork no. Si ya programas con Buffer, su API GraphQL llega a los canales que tienes allí. Antwork encaja cuando publicas para una marca, quieres empezar gratis y quieres que tu agente y tu código usen las mismas cuentas.

@@ -16,6 +16,7 @@ import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
+import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
 
@@ -48,7 +49,11 @@ export async function GET(request: NextRequest) {
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
       return respondToBadConnectState('pinterest', state);
     }
-    const { workspaceId, userId, onboarding } = stateData;
+    const { workspaceId, userId: actorId, onboarding } = stateData;
+    // Members are free: the workspace owner pays for every account, so billing,
+    // the allowance and the duplicate checks below all run as the owner. The
+    // signed-in member who connected it is `connectedBy`.
+    const userId = await workspaceBillingOwner(workspaceId, actorId);
 
     const clientId = process.env.PINTEREST_CLIENT_ID;
     const clientSecret = process.env.PINTEREST_CLIENT_SECRET;
@@ -241,6 +246,7 @@ export async function GET(request: NextRequest) {
       // and owns the write when it is not.
       const gated = await gateReconnect({
         userId,
+        actorId,
         workspaceId,
         platform: 'pinterest',
         accountFields: { ...accountData, expiresAt },
@@ -277,7 +283,7 @@ export async function GET(request: NextRequest) {
       // Check social account limit before creating new account
       try {
         const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
-        await checkSocialAccountLimit(userId, 1, 'pinterest');
+        await checkSocialAccountLimit(userId, 1, 'pinterest', actorId);
       } catch (limitError) {
         // error-reporting: log-only — both branches below are product
         // outcomes, not defects: either the user is billed for this account
@@ -314,6 +320,7 @@ export async function GET(request: NextRequest) {
       const newAccountRef = await adminDb.collection('social_accounts').add({
         workspaceId: workspaceId,
         ownerId: userId,
+        connectedBy: actorId,
         platform: 'pinterest',
         accountId: accountIdToStore, // Using user's Pinterest ID as accountId
         connectedAt: Timestamp.now(),

@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 import { getMessages, createTranslator } from '@/lib/translations'
+import { DAILY_CALL_LIMIT } from '@/lib/api-v1/rate-limit'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -126,6 +127,7 @@ export default async function McpAuthPage({
           <P>{renderInlineCode(p('dcrBody'))}</P>
           <Sub>{p('noCiTitle')}</Sub>
           <P>{renderInlineCode(p('noCiBody'))}</P>
+          <P>{renderInlineCode(p('keyPolicyBody', { daily: DAILY_CALL_LIMIT.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US') }))}</P>
         </>
       ),
     },

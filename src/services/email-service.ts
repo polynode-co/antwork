@@ -1,36 +1,10 @@
 import { Resend } from 'resend';
 import { TemplateEngine } from '@/lib/template-engine';
-import { reportServerError } from '@/lib/server-error-reporting';
 import {
   renderDataDeletionConfirmation,
-  renderDataDeletionNotification,
   renderDataDeletionVerification,
 } from '@/lib/emails/data-deletion';
-
-export interface NewUserNotificationData {
-  email: string;
-  displayName: string;
-  userId: string;
-  signupMethod: string;
-  timestamp: string;
-  /** Where they came from, from `signup-acquisition.ts`. */
-  channel: string;
-  landingPage: string;
-  country: string;
-}
-
-export interface DataDeletionNotificationData {
-  requestorEmail: string;
-  userId: string | null;
-  accounts: Array<{
-    platform: string;
-    accountName: string;
-    accountHandle: string;
-    appScopedUserId?: string;
-    accountId: string;
-  }>;
-  confirmationCode: string;
-}
+import { renderWorkspaceInvite, type WorkspaceInviteInput } from '@/lib/emails/workspace-invite';
 
 export interface DataDeletionVerificationData {
   email: string;
@@ -56,16 +30,6 @@ export interface ContactMessageData {
   type: string;
 }
 
-export interface TestimonialNotificationData {
-  id: string;
-  name: string;
-  email: string | null;
-  role: string | null;
-  company: string | null;
-  rating: number | null;
-  text: string;
-}
-
 export class EmailService {
   // Using mail.antwork.io subdomain (verified in Resend)
   // Same sender name as the PostHog lifecycle emails (`EMAIL_FROM_NAME`).
@@ -83,96 +47,21 @@ export class EmailService {
   // was the broken part: a `keepalive` fetch from the browser could only reach
   // people who opened the web app, so MCP-first accounts never got one.
   //
-  // Nothing else in this file should follow it. A send whose caller has to know
-  // it succeeded cannot go through a workflow, which acks on accept rather than
-  // on delivery: the data-deletion verification below deletes its token and 500s
-  // when the send fails, and the contact form IS the delivery.
-
-  /**
-   * Send admin notification when a new user signs up (production only)
-   */
-  static async sendNewUserNotification(data: NewUserNotificationData): Promise<void> {
-    // Only send in production environment
-    const env = process.env.NEXT_PUBLIC_ENV || 'dev';
-    if (env !== 'prd') {
-      console.log('⏭️  Skipping admin notification in non-production environment');
-      return;
-    }
-
-    try {
-      const resend = this.getResendClient();
-      const result = await resend.emails.send({
-        from: this.fromEmail,
-        replyTo: this.replyToEmail,
-        to: this.adminEmail,
-        subject: `🎉 New User Signup - ${data.displayName || data.email}`,
-        text: TemplateEngine.render('new-user-notification', {
-          displayName: data.displayName || 'Not provided',
-          email: data.email,
-          userId: data.userId,
-          signupMethod: data.signupMethod,
-          timestamp: data.timestamp,
-          channel: data.channel,
-          landingPage: data.landingPage,
-          country: data.country,
-          currentYear: new Date().getFullYear().toString(),
-        }),
-      });
-      
-      console.log('✅ Admin notification sent successfully - Result:', result);
-    } catch (error) {
-      // error-reporting: log-only — an internal heads-up to ourselves. The
-      // signup it announces is already recorded as a product event.
-      console.error('❌ Failed to send admin notification:', error);
-    }
-  }
-
-  /**
-   * Tell the admin the signup gate held a new account (`lib/signup-gate.ts`).
-   * Sent in every environment: unlike the signup heads-up, it asks for an
-   * action, and a held account waits until someone takes it. Plain text, as
-   * the name and email are the stranger's own.
-   */
-  static async sendSignupHeldNotification(data: {
-    userId: string
-    email: string | null
-    displayName: string | null
-    reason: string
-  }): Promise<void> {
-    const env = process.env.NEXT_PUBLIC_ENV || 'dev'
-    try {
-      await this.getResendClient().emails.send({
-        from: this.fromEmail,
-        replyTo: this.replyToEmail,
-        to: this.adminEmail,
-        subject: `⏸️ Signup held${env === 'prd' ? '' : ` (${env})`} - ${data.email ?? data.userId}`,
-        text: [
-          'The signup gate held a new account at its first workspace.',
-          '',
-          `Reason: ${data.reason}`,
-          `Email: ${data.email ?? 'none'}`,
-          `Name: ${data.displayName ?? 'not provided'}`,
-          `User ID: ${data.userId}`,
-          `Environment: ${env}`,
-          '',
-          'It has no workspace, so it cannot connect accounts or post.',
-          `To release it, set status to "passed" on Firestore signup_checks/${data.userId}; their next visit creates the workspace.`,
-          'To block it, disable the user in Firebase Auth.',
-        ].join('\n'),
-      })
-    } catch (error) {
-      // error-reporting: log-only — the hold itself is recorded (signup_checks
-      // doc + signup_held event); this is the heads-up about it.
-      console.error('Failed to send signup-held notification:', error)
-    }
-  }
+  // So did the heads-ups to Iker (new signup, held signup, deletion request,
+  // testimonial): they are `admin_notice` events now, emailed by the PostHog
+  // workflow "Admin notices" (`src/lib/admin-notice.ts`).
+  //
+  // What is left here must stay. A send whose caller has to know it succeeded
+  // cannot go through a workflow, which acks on accept rather than on delivery:
+  // the invite revokes itself and the data-deletion verification deletes its
+  // token when the send fails, and the contact form IS the delivery.
 
   /**
    * Deliver a contact-form message to the admin inbox.
    *
-   * Sent in every environment, unlike `sendNewUserNotification`. That one is a
-   * heads-up about something already recorded elsewhere, so skipping dev costs
-   * nothing; this one IS the delivery, and a dev deploy where the contact form
+   * Sent in every environment, unlike the admin notices, which are heads-ups
+   * about something already recorded elsewhere, so skipping dev costs nothing;
+   * this one IS the delivery, and a dev deploy where the contact form
    * silently drops messages is exactly the state this method exists to end.
    * The environment is stamped in the body instead.
    *
@@ -216,6 +105,25 @@ export class EmailService {
   }
 
   /**
+   * A workspace invitation. Throws when Resend refuses it, so the invite route
+   * can say the email did not go rather than report an invite nobody received.
+   */
+  static async sendWorkspaceInvite(to: string, data: WorkspaceInviteInput): Promise<void> {
+    const email = renderWorkspaceInvite(data);
+    const { error } = await this.getResendClient().emails.send({
+      from: this.fromEmail,
+      replyTo: this.replyToEmail,
+      to,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+    });
+    if (error) {
+      throw new Error(`Resend refused the workspace invite: ${error.message}`);
+    }
+  }
+
+  /**
    * Send data deletion verification email to user
    */
   static async sendDataDeletionVerification(data: DataDeletionVerificationData): Promise<void> {
@@ -241,34 +149,6 @@ export class EmailService {
     }
   }
 
-  /**
-   * Send data deletion request notification to admin
-   */
-  static async sendDataDeletionNotification(data: DataDeletionNotificationData): Promise<void> {
-    try {
-      const resend = this.getResendClient();
-      
-      const html = renderDataDeletionNotification({
-        requestorEmail: data.requestorEmail,
-        userId: data.userId,
-        confirmationCode: data.confirmationCode,
-        accounts: data.accounts,
-      });
-
-      const result = await resend.emails.send({
-        from: this.fromEmail,
-        replyTo: this.replyToEmail,
-        to: this.adminEmail,
-        subject: `🗑️ Data Deletion Request - ${data.requestorEmail} (${data.accounts.length} account(s))`,
-        html,
-      });
-      
-      console.log('✅ Data deletion notification sent successfully to', this.adminEmail, '- Result:', result);
-    } catch (error) {
-      console.error('❌ Failed to send data deletion notification:', error);
-      throw error;
-    }
-  }
 
   /**
    * Send data deletion confirmation email to user
@@ -300,59 +180,5 @@ export class EmailService {
     }
   }
 
-  /**
-   * Tell the operator a testimonial is waiting.
-   *
-   * Carries the full text, because the decision is "is this real and do I want
-   * it on the landing page", and that is answerable from the email itself. It
-   * ends with the exact command that publishes it: approval is a token-guarded
-   * POST rather than a link, so that a mail scanner prefetching a URL can never
-   * publish a stranger's words. See the admin route for that reasoning.
-   */
-  static async sendTestimonialNotification(data: TestimonialNotificationData): Promise<void> {
-    const env = process.env.NEXT_PUBLIC_ENV || 'dev';
-    const appUrl = process.env.APP_URL || 'https://antwork.io';
-    const attribution = [data.role, data.company].filter(Boolean).join(', ') || '—';
-    const stars = data.rating ? '★'.repeat(data.rating) + '☆'.repeat(5 - data.rating) : '—';
-    const escape = (value: string) =>
-      value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-
-    const html = `
-      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;color:#1A1A1A">
-        <p style="font-size:13px;color:#777;margin:0 0 18px">New testimonial awaiting approval (${escape(env)})</p>
-        <blockquote style="margin:0 0 18px;padding:16px 18px;background:#FAF7F1;border-left:3px solid #FF6D1F;font-size:15px;line-height:1.6">
-          ${escape(data.text)}
-        </blockquote>
-        <p style="font-size:14px;margin:0 0 4px"><strong>${escape(data.name)}</strong></p>
-        <p style="font-size:13px;color:#777;margin:0 0 4px">${escape(attribution)}</p>
-        <p style="font-size:13px;color:#777;margin:0 0 4px">Rating: ${stars}</p>
-        <p style="font-size:13px;color:#777;margin:0 0 18px">Contact: ${escape(data.email || 'not given')}</p>
-        <p style="font-size:13px;color:#777;margin:0 0 6px">Publish it:</p>
-        <pre style="font-size:12px;background:#F4F1EB;padding:12px;overflow-x:auto;border-radius:4px">curl -X POST ${escape(appUrl)}/api/admin/testimonials/${escape(data.id)} \\
-  -H "x-admin-token: $ADMIN_API_TOKEN" \\
-  -H "Content-Type: application/json" \\
-  -d '{"action":"approve"}'</pre>
-      </div>
-    `;
-
-    try {
-      const resend = this.getResendClient();
-      await resend.emails.send({
-        from: this.fromEmail,
-        replyTo: this.replyToEmail,
-        to: this.adminEmail,
-        subject: `\u{1F4AC} New testimonial from ${data.name}`,
-        html,
-      });
-    } catch (error) {
-      // Reported: a testimonial can sit unnoticed in the queue indefinitely,
-      // and nothing else in the product would surface that. The submission
-      // itself is already saved, so this never fails the visitor's request.
-      await reportServerError(error, 'email.testimonialNotification');
-    }
-  }
 
 }

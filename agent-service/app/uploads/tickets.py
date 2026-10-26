@@ -1,6 +1,8 @@
 """One-time tickets for `PUT /uploads/{ticket}`.
 
-`add_media(upload=...)` mints one for the signed-in user; the upload endpoint
+`add_media(upload=...)` and `POST /api/v1/media` `{upload}` have one minted by
+Next.js (`mintUploadTicket`, `src/lib/media/upload-ticket.ts`, since
+2026-10-24) for the signed-in user; this module reads and spends it. The upload endpoint
 honours it with no bearer, because the client holding the file (a shell, or
 Claude's code-execution sandbox) is not the MCP client and has no token of its
 own. The ticket is the whole of the authority, so it is:
@@ -23,10 +25,9 @@ from __future__ import annotations
 
 import logging
 import re
-import secrets
 import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from google.cloud import firestore
 from google.cloud.firestore_v1 import SERVER_TIMESTAMP
@@ -53,7 +54,6 @@ __all__ = [
     "UsedTicket",
     "consume_upload_ticket",
     "get_upload_ticket",
-    "mint_upload_ticket",
 ]
 
 
@@ -76,32 +76,6 @@ class UploadTicket:
     wid: str
     post_ids: tuple[str, ...]
     expire_at: datetime
-
-
-def mint_upload_ticket(
-    user_id: str,
-    workspace_id: str,
-    post_ids: list[str] | None = None,
-    *,
-    ttl_seconds: int = UPLOAD_TICKET_TTL,
-) -> str:
-    """Issue a ticket for one upload into *workspace_id*, attaching to *post_ids*.
-
-    Returns the opaque ticket id. Raises whatever Firestore raises: without the
-    document there is no ticket.
-    """
-    ticket_id = secrets.token_urlsafe(32)
-    get_db().collection(_COLLECTION).document(ticket_id).create(
-        {
-            "uid": user_id,
-            "wid": workspace_id,
-            "post_ids": list(post_ids or [])[:MAX_TICKET_POSTS],
-            "expireAt": datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds),
-            "used": False,
-            "createdAt": SERVER_TIMESTAMP,
-        }
-    )
-    return ticket_id
 
 
 def _parse(ticket_id: str, data: dict | None) -> UploadTicket:

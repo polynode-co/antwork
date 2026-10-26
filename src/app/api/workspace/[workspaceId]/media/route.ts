@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { adminDb } from '@/lib/firebase-admin';
-import type { DocumentSnapshot } from 'firebase-admin/firestore';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { countMedia, deleteMedia, listAllMedia, registerMedia } from '@/lib/media/library';
+
+/**
+ * The web media page's library route. Authorization lives here (a member of
+ * the workspace); the library itself is `src/lib/media/library.ts`, shared
+ * with `/api/v1/media`.
+ */
 
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   // Hoisted above the try so the catch can attribute the failure to a
@@ -32,28 +38,16 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       return NextResponse.json({ error: 'Forbidden - not a member of this workspace' }, { status: 403 });
     }
 
-    const mediaQuery = adminDb
-      .collection('media')
-      .where('workspaceId', '==', workspaceId)
-      .orderBy('uploadedAt', 'desc');
-
     // `?count=1` answers "how many" without reading the documents. The
     // settings modal only needs the number, and the free Firestore tier is
     // 50K reads a day: an aggregation costs one read unit per 1000 index
     // entries, where fetching the list costs one per file.
     if (request.nextUrl.searchParams.get('count') === '1') {
-      const agg = await mediaQuery.count().get();
-      return NextResponse.json({ count: agg.data().count });
+      return NextResponse.json({ count: await countMedia(workspaceId) });
     }
 
     // Get all media for this workspace
-    const mediaSnapshot = await mediaQuery.get();
-
-    const media = mediaSnapshot.docs.map((doc: DocumentSnapshot) => ({
-      id: doc.id,
-      ...doc.data(),
-      uploadedAt: doc.data()?.uploadedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
-    }));
+    const media = await listAllMedia(workspaceId);
 
     return NextResponse.json({ media });
   } catch (error) {
@@ -104,33 +98,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       );
     }
 
-    // Create media record.
-    //
-    // `durationSeconds` is only written when the client actually measured it
-    // (videos, decodable container). It is deliberately absent rather than 0
-    // otherwise: the platform duration checks refuse only on a number they
-    // read, and a zero would read as "no length" everywhere downstream, not as
-    // "unknown".
-    const mediaDoc: Record<string, unknown> = {
+    const mediaId = await registerMedia({
       workspaceId,
+      userId,
       url,
       name,
       type,
-      size: size || 0,
-      uploadedAt: new Date(),
-      uploadedBy: userId,
-      usedInPosts: 0,
-      tags: tags || [],
-    };
-    if (typeof durationSeconds === 'number' && Number.isFinite(durationSeconds) && durationSeconds > 0) {
-      mediaDoc.durationSeconds = durationSeconds;
-    }
+      size,
+      tags,
+      durationSeconds,
+    });
 
-    const mediaRef = await adminDb.collection('media').add(mediaDoc);
-
-    return NextResponse.json({ 
-      success: true, 
-      mediaId: mediaRef.id 
+    return NextResponse.json({
+      success: true,
+      mediaId,
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.workspace.media_save', {
@@ -169,16 +150,15 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ wo
       return NextResponse.json({ error: 'Forbidden - not a member of this workspace' }, { status: 403 });
     }
 
-    const mediaDoc = await adminDb.collection('media').doc(mediaId).get();
-    if (!mediaDoc.exists) {
+    // The web page only offers files no post uses, so it does not ask the
+    // library to check; MCP and the API do.
+    const result = await deleteMedia(params.workspaceId, mediaId, { refuseInUse: false });
+    if (result.status === 'not_found') {
       return NextResponse.json({ error: 'Media not found' }, { status: 404 });
     }
-    if (mediaDoc.data()?.workspaceId !== params.workspaceId) {
+    if (result.status === 'other_workspace') {
       return NextResponse.json({ error: 'Forbidden - media does not belong to this workspace' }, { status: 403 });
     }
-
-    // Delete media record
-    await adminDb.collection('media').doc(mediaId).delete();
 
     return NextResponse.json({ success: true });
   } catch (error) {

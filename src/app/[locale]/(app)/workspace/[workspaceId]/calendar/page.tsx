@@ -10,11 +10,11 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Globe,
   Plus,
 } from 'lucide-react'
 import { RaisedButton } from '@/components/ui/raised-button'
-import { AppEmptyState } from '@/components/ui/app-surface'
+import { AppEmptyState, agentPanelClass } from '@/components/ui/app-surface'
+import { PageHeader, PageShell, segmentInGroup } from '@/components/ui/app-page'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { toast } from 'sonner'
 import Image from 'next/image'
@@ -32,6 +32,7 @@ import { groupPostsByCampaign } from '@/components/posts/shared/post-groups'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
+import { COLUMN_HEAD, FIELD_LABEL, GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
 type PostStatus = 'scheduled' | 'published' | 'failed'
 type CalendarView = 'month' | 'week' | 'list'
@@ -39,24 +40,25 @@ type CalendarView = 'month' | 'week' | 'list'
 const CALENDAR_VIEWS: readonly CalendarView[] = ['month', 'week', 'list'] as const
 
 /**
- * How many cards fit in a month cell before the overflow link.
+ * How many chips fit in a month cell before the overflow link.
  *
- * A cell is one sixth of the grid's height, so around 100px on a laptop, and a
- * card carrying a time, a platform and two lines of caption is about 45. Two.
+ * A cell is one sixth of the grid's height, so around 100px on a laptop. A
+ * month chip is one line, logo, time and caption, about 22px with its gap.
+ * Three, under the date.
  */
-const MONTH_CELL_POSTS = 2
+const MONTH_CELL_POSTS = 3
 
 /**
- * Tint, rail and text weight per status.
+ * Fill and text weight per status, the same three swatches the legend shows.
  *
- * The rail is the whole encoding: flame for something still to happen, quiet
- * grey once it has, danger when it did not. That is the one thing a reader
- * scanning a month wants to know, and it survives being 9px wide.
+ * Band fill for something still to happen, a ruled white chip once it has,
+ * the danger tint when it did not. Square-ish and flat, like the landing's
+ * product-shot table: a month holds dozens of these.
  */
-const CARD_TONE: Record<PostStatus, { bg: string; rail: string; time: string; title: string }> = {
-  scheduled: { bg: 'bg-flame-tint', rail: 'border-l-flame', time: 'text-ink', title: 'text-ink' },
-  published: { bg: 'bg-band', rail: 'border-l-[#D8D3C9]', time: 'text-ink-muted', title: 'text-ink-soft' },
-  failed: { bg: 'bg-[#FBEDED]', rail: 'border-l-danger', time: 'text-ink', title: 'text-ink' },
+const CARD_TONE: Record<PostStatus, { bg: string; time: string; title: string }> = {
+  scheduled: { bg: 'bg-band border-band', time: 'text-ink', title: 'text-ink' },
+  published: { bg: 'bg-white border-rule', time: 'text-ink-muted', title: 'text-ink-soft' },
+  failed: { bg: 'bg-[#FBEDED] border-[#FBEDED]', time: 'text-ink', title: 'text-ink' },
 }
 
 /** The same three states at mobile width, where only a dot fits. */
@@ -119,6 +121,7 @@ function EventCard({
   dimmed,
   clampTitle = true,
   titleLines = 2,
+  compact = false,
   onOpen,
   onDragStart,
   onDragEnd,
@@ -137,6 +140,8 @@ function EventCard({
   /** How many caption lines a clamped card shows. The week board has the
    *  height for four; a month cell does not. */
   titleLines?: 2 | 4
+  /** The month grid's one-line chip: logo, time and caption side by side. */
+  compact?: boolean
   onOpen: () => void
   onDragStart?: (e: React.DragEvent<HTMLElement>) => void
   onDragEnd?: () => void
@@ -148,6 +153,65 @@ function EventCard({
   const logos = (platforms ?? []).filter(Boolean).slice(0, 3)
   const caption = post.content?.text?.trim() || ''
 
+  const logoMarks = logos.map((p) => {
+    const logo = getPlatformLogo(p)
+    return logo ? (
+      <Image
+        key={p}
+        src={logo}
+        alt={p}
+        width={11}
+        height={11}
+        className="shrink-0 object-contain"
+        unoptimized
+      />
+    ) : null
+  })
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        draggable={draggable}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        onClick={onOpen}
+        title={caption || undefined}
+        className={cn(
+          'w-full flex items-center gap-1.5 px-1.5 py-[3px] rounded-[2px] border text-left transition-colors',
+          tone.bg,
+          dimmed ? 'opacity-50 cursor-grabbing' : 'cursor-pointer hover:border-ink/30',
+          'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
+        )}
+      >
+        {logoMarks}
+        <span className={cn('shrink-0 font-mono text-[10px] font-medium tabular-nums', tone.time)}>
+          {clockTime(post.scheduledFor)}
+        </span>
+        {campaignCount != null && (
+          <span className={cn('shrink-0 font-mono text-[9px] font-semibold tabular-nums', tone.time)}>
+            &times;{campaignCount}
+          </span>
+        )}
+        <span className={cn('flex-1 min-w-0 truncate font-sans text-[11px] leading-[15px]', tone.title)}>
+          {caption || <em className="not-italic text-ink-faint">{t('noCaption')}</em>}
+        </span>
+        {campaignCount != null && (
+          <ChevronDown
+            className={cn('w-[10px] h-[10px] shrink-0 transition-transform', tone.time, expanded && 'rotate-180')}
+            aria-hidden
+          />
+        )}
+        {status === 'published' && (
+          <Check className="w-[10px] h-[10px] shrink-0 text-ok" aria-label={t('status.published')} />
+        )}
+        {status === 'failed' && (
+          <AlertTriangle className="w-[10px] h-[10px] shrink-0 text-danger" aria-label={t('status.failed')} />
+        )}
+      </button>
+    )
+  }
+
   return (
     <button
       type="button"
@@ -157,10 +221,9 @@ function EventCard({
       onClick={onOpen}
       title={caption || undefined}
       className={cn(
-        'w-full flex flex-col gap-1 px-2 py-1.5 rounded-[3px] border-l-2 text-left transition-colors',
+        'w-full flex flex-col gap-1 px-2 py-1.5 rounded-[2px] border text-left transition-colors',
         tone.bg,
-        tone.rail,
-        dimmed ? 'opacity-50 cursor-grabbing' : 'cursor-pointer hover:brightness-[0.98]',
+        dimmed ? 'opacity-50 cursor-grabbing' : 'cursor-pointer hover:border-ink/30',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
       )}
     >
@@ -169,20 +232,7 @@ function EventCard({
           {clockTime(post.scheduledFor)}
         </span>
         <span className="flex-1 min-w-0 flex items-center gap-1.5">
-          {logos.map((p) => {
-            const logo = getPlatformLogo(p)
-            return logo ? (
-              <Image
-                key={p}
-                src={logo}
-                alt={p}
-                width={11}
-                height={11}
-                className="shrink-0 object-contain"
-                unoptimized
-              />
-            ) : null
-          })}
+          {logoMarks}
           {campaignCount != null && (
             <span className={cn('font-mono text-[9px] font-semibold tabular-nums', tone.time)}>
               &times;{campaignCount}
@@ -196,7 +246,7 @@ function EventCard({
           />
         )}
         {status === 'published' && (
-          <Check className="w-[11px] h-[11px] shrink-0 text-flame" aria-label={t('status.published')} />
+          <Check className="w-[11px] h-[11px] shrink-0 text-ok" aria-label={t('status.published')} />
         )}
         {status === 'failed' && (
           <AlertTriangle className="w-[11px] h-[11px] shrink-0 text-danger" aria-label={t('status.failed')} />
@@ -582,6 +632,37 @@ export default function WorkspaceCalendar() {
 
   const timezoneLabel = useMemo(() => resolveTimezoneLabel(locale), [locale])
 
+  /** The posts inside the period the header names, for its one-line summary. */
+  const periodSummary = useMemo(() => {
+    const inPeriod =
+      viewMode === 'week'
+        ? weekDays.flatMap((d) => getPostsForDate(d))
+        : workspacePosts.filter(
+            (p) =>
+              p.scheduledFor.getMonth() === currentDate.getMonth() &&
+              p.scheduledFor.getFullYear() === currentDate.getFullYear()
+          )
+    const accounts = new Set(inPeriod.map((p) => p.accountId || getPostPlatforms(p)[0] || p.id))
+    return { posts: inPeriod.length, accounts: accounts.size }
+  }, [viewMode, weekDays, getPostsForDate, workspacePosts, currentDate, getPostPlatforms])
+
+  /**
+   * The days left in the real current week, today included, with nothing on
+   * them. Counted from the posts this page already holds, so the bar and the
+   * marked cells only ever say what the grid itself shows. Empty for a
+   * workspace with no posts at all: the first-run banner speaks for that one.
+   */
+  const gapDays = useMemo(() => {
+    if (workspacePosts.length === 0) return []
+    return getDaysInWeek(today).filter((d) => d >= today && getPostsForDate(d).length === 0)
+  }, [workspacePosts, getDaysInWeek, today, getPostsForDate])
+  const gapKeys = useMemo(() => new Set(gapDays.map((d) => d.toDateString())), [gapDays])
+
+  const openCompose = useCallback(
+    () => router.push(`/workspace/${workspaceId}/compose`),
+    [router, workspaceId]
+  )
+
   /**
    * The agenda: the same month the period control is on, day by day.
    *
@@ -620,6 +701,7 @@ export default function WorkspaceCalendar() {
   const renderEntries = (
     entries: ReturnType<typeof groupPostsByCampaign>,
     titleLines: 2 | 4 = 2,
+    compact = false,
   ) =>
     entries.map((entry) =>
       entry.posts.length > 1 ? (
@@ -631,6 +713,7 @@ export default function WorkspaceCalendar() {
             campaignCount={entry.posts.length}
             expanded={expandedCampaigns.has(entry.key)}
             titleLines={titleLines}
+            compact={compact}
             onOpen={() => toggleCampaign(entry.key)}
           />
           {expandedCampaigns.has(entry.key) &&
@@ -644,6 +727,7 @@ export default function WorkspaceCalendar() {
                     draggable={!isMobile}
                     dimmed={isDragging && !isMobile}
                     titleLines={titleLines}
+                    compact={compact}
                     onOpen={() => handlePostPreview(post)}
                     onDragStart={(e) => handleDragStart(e, post.id)}
                     onDragEnd={handleDragEnd}
@@ -661,6 +745,7 @@ export default function WorkspaceCalendar() {
             draggable={!isMobile}
             dimmed={isDragging && !isMobile}
             titleLines={titleLines}
+            compact={compact}
             onOpen={() => handlePostPreview(entry.lead)}
             onDragStart={(e) => handleDragStart(e, entry.lead.id)}
             onDragEnd={handleDragEnd}
@@ -683,110 +768,161 @@ export default function WorkspaceCalendar() {
     }
   }
 
+  const weekStart = getStartOfWeek(currentDate)
+  const pageTitle =
+    viewMode === 'week'
+      ? `${t('weekOf')} ${weekStart.toLocaleDateString(locale, { day: 'numeric', month: 'long' })}`
+      : monthNames[currentDate.getMonth()]
+
+  // The cells a reader can fill: an empty day left in this week, marked so
+  // the gap shows before it is counted. Opens compose; nothing is drafted for
+  // them.
+  const fillDayButton = (date: Date) => (
+    <button
+      type="button"
+      onClick={openCompose}
+      aria-label={t('gaps.fillDay', { day: formatAgendaDay(date, locale) })}
+      className="flex-1 min-h-[28px] w-full flex items-center justify-center rounded-[2px] border border-dashed border-flame/70 font-sans text-[12px] font-medium text-flame hover:bg-flame-tint transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
+    >
+      {t('gaps.fillShort')}
+    </button>
+  )
+
   return (
-    <div className="h-svh flex flex-col bg-[#FDFCF9] text-[#1A1A1A] overflow-hidden">
-      {/* Topbar */}
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 md:gap-5 px-4 md:px-[26px] py-3 md:py-4 border-b border-[#D8D3C9]">
-        <div className="flex flex-wrap items-center gap-3 md:gap-[18px]">
-          <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
-            {t('title')}
-          </h1>
+    <PageShell bleed>
+      <div className="shrink-0 px-4 sm:px-6 md:px-10 pt-6 md:pt-8">
+        <PageHeader look="landing"
+          eyebrow={t('eyebrow', { period: periodLabel })}
+          title={pageTitle}
+          description={
+            <>
+              {periodSummary.posts > 0
+                ? t('summary', {
+                    count: periodSummary.posts,
+                    period: periodLabel,
+                    accounts: periodSummary.accounts,
+                  })
+                : t('summaryEmpty', { period: periodLabel })}{' '}
+              {/* Every time on this page is rendered in the reader's own zone,
+                  including the ones their AI scheduled from somewhere else.
+                  `suppressHydrationWarning` because the server's zone is
+                  legitimately not the reader's. */}
+              <span suppressHydrationWarning title={t('timezone.title')}>
+                {t('timezone.lede', { zone: timezoneLabel })}
+              </span>
+            </>
+          }
+          actions={
+            <>
+              <div className="flex" role="group" aria-label={t('viewModes.label')}>
+                {CALENDAR_VIEWS.map((view, i) => (
+                  <button
+                    key={view}
+                    type="button"
+                    onClick={() => setViewMode(view)}
+                    aria-pressed={viewMode === view}
+                    className={segmentInGroup(
+                      viewMode === view,
+                      i,
+                      cn(
+                        'h-10 px-2.5 md:px-3.5 font-mono text-[11px] uppercase tracking-[0.12em]',
+                        i === 0 && 'rounded-l-[4px]',
+                        i === CALENDAR_VIEWS.length - 1 && 'rounded-r-[4px]'
+                      )
+                    )}
+                  >
+                    {t(`viewModes.${view}`)}
+                  </button>
+                ))}
+              </div>
 
-          {/* One connected control rather than two loose chevrons around a
-              label: the period is a position you move through, not three
-              unrelated buttons that happen to sit next to each other. */}
-          <div className="flex items-stretch border-[1.5px] border-[#D8D3C9] rounded-[4px] overflow-hidden">
-            <button
-              type="button"
-              onClick={goToPrevious}
-              aria-label={t('nav.previous')}
-              className="w-8 h-8 flex items-center justify-center border-r-[1.5px] border-[#D8D3C9] text-[#8C857D] hover:bg-band hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <span className="h-8 px-3 md:px-4 flex items-center justify-center font-sans text-[14px] font-semibold text-ink whitespace-nowrap">
-              {periodLabel}
-            </span>
-            <button
-              type="button"
-              onClick={goToNext}
-              aria-label={t('nav.next')}
-              className="w-8 h-8 flex items-center justify-center border-l-[1.5px] border-[#D8D3C9] text-[#8C857D] hover:bg-band hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+              {/* One connected control rather than two loose chevrons: the
+                  period is a position you move through. Today drops out under
+                  sm so the row still fits a phone. */}
+              <div className="flex items-stretch border border-rule rounded-[4px] bg-paper overflow-hidden">
+                <button
+                  type="button"
+                  onClick={goToPrevious}
+                  aria-label={t('nav.previous')}
+                  className="w-10 h-10 flex items-center justify-center text-ink-soft hover:bg-band hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goToToday}
+                  className="hidden sm:flex items-center h-10 px-3 border-x border-rule font-sans text-[13px] font-medium text-ink-soft hover:bg-band hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40"
+                >
+                  {t('today')}
+                </button>
+                <button
+                  type="button"
+                  onClick={goToNext}
+                  aria-label={t('nav.next')}
+                  className="w-10 h-10 flex items-center justify-center border-l border-rule sm:border-l-0 text-ink-soft hover:bg-band hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
 
-          <button
-            type="button"
-            onClick={goToToday}
-            className="px-3.5 py-2 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] font-semibold text-ink-soft hover:border-ink hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
-          >
-            {t('today')}
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Every time on this page is rendered in the reader's own zone,
-              including the ones their AI scheduled from somewhere else. Saying
-              which zone that is costs a chip. `suppressHydrationWarning`
-              because the server's zone is legitimately not the reader's. */}
-          <span
-            className="hidden lg:inline-flex items-center gap-[7px] px-2.5 py-[7px] bg-band rounded-[3px]"
-            title={t('timezone.title')}
-          >
-            <Globe className="w-3 h-3 shrink-0 text-[#8C857D]" />
-            <span
-              suppressHydrationWarning
-              className="font-mono text-[10px] font-semibold text-ink-muted whitespace-nowrap"
-            >
-              {timezoneLabel}
-            </span>
-          </span>
-
-          <div className="flex shadow-[0_2px_0_0_theme(colors.lift)] border-[1.5px] border-ink rounded-[4px] overflow-hidden">
-            {CALENDAR_VIEWS.map((view, i) => (
-              <button
-                key={view}
-                type="button"
-                onClick={() => setViewMode(view)}
-                aria-pressed={viewMode === view}
-                className={cn(
-                  'px-3 md:px-3.5 py-2 font-sans text-[13px] transition-colors',
-                  i < CALENDAR_VIEWS.length - 1 && 'border-r-[1.5px] border-ink',
-                  viewMode === view
-                    ? 'bg-flame-tint text-ink font-semibold'
-                    : 'bg-paper text-ink-soft hover:bg-band'
-                )}
+              <RaisedButton
+                variant="primary"
+                onClick={openCompose}
+                aria-label={t('schedulePost')}
+                className="flex items-center gap-2 px-3 sm:px-4 py-2.5 font-sans text-[13px] font-semibold"
               >
-                {t(`viewModes.${view}`)}
-              </button>
-            ))}
-          </div>
-
-          <RaisedButton
-            variant="primary"
-            onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-            className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{t('schedulePost')}</span>
-          </RaisedButton>
-        </div>
-      </header>
+                <Plus className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{t('schedulePost')}</span>
+              </RaisedButton>
+            </>
+          }
+        />
+      </div>
 
       {/* A brand-new workspace says what this page will hold and what is
           still missing. Renders nothing once the workspace has a post. */}
       <FirstRunBanner surface="calendar" />
 
+      <div className="flex-1 min-h-0 flex flex-col gap-4 px-4 sm:px-6 md:px-10 pt-5 pb-6">
+        {/* The page's one dark surface: the gaps left in this week, read off
+            the grid. It points at compose; nothing here drafts anything. */}
+        {gapDays.length > 0 && (
+          <div
+            data-testid="calendar-gaps"
+            className={agentPanelClass('shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3')}
+          >
+            <span className="flex items-start gap-2.5 min-w-0 flex-1 font-sans text-[13px] leading-[1.5]">
+              <span className="mt-[3px] w-2.5 h-2.5 shrink-0 bg-flame rounded-[1px]" aria-hidden />
+              <span>
+                {t('gaps.summary', {
+                  count: gapDays.length,
+                  days: gapDays
+                    .map((d) => d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' }))
+                    .join(', '),
+                })}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={openCompose}
+              className="shrink-0 text-[12px] text-flame hover:underline focus:outline-none focus-visible:underline"
+            >
+              {'\u203A'} {t('gaps.cta')}
+            </button>
+          </div>
+        )}
+
       {/* Calendar Grid */}
-      <div data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div
+        data-testid="workspace-calendar"
+        className="flex-1 flex flex-col min-h-0 overflow-hidden bg-white border border-rule rounded-[4px]"
+      >
         {/* Days header */}
         {viewMode === 'month' ? (
-          <div className="shrink-0 grid grid-cols-7 bg-band border-b border-[#D8D3C9]">
+          <div className="shrink-0 grid grid-cols-7 bg-band border-b border-rule">
             {daysOfWeek.map((day) => (
-              <div key={day} className="py-2.5 flex justify-center overflow-hidden">
-                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.145em] text-[#8C857D] truncate">
+              <div key={day} className="px-1.5 md:px-3 py-2.5 border-r border-rule last:border-r-0 overflow-hidden">
+                <span className={cn(COLUMN_HEAD, 'truncate')}>
                   {day}
                 </span>
               </div>
@@ -797,12 +933,13 @@ export default function WorkspaceCalendar() {
         {/* Calendar body */}
         {viewMode === 'month' ? (
           <div
-            className="flex-1 grid grid-cols-7 min-h-0 overflow-hidden bg-paper"
+            className="flex-1 grid grid-cols-7 min-h-0 overflow-hidden"
             style={{ gridTemplateRows: 'repeat(6, 1fr)' }}
           >
             {days.map((day, index) => {
               const posts = getPostsForDate(day.fullDate)
               const isToday = day.fullDate.toDateString() === today.toDateString()
+              const isGap = gapKeys.has(day.fullDate.toDateString())
               // A fan-out drops N posts on one day at one identical time. Left
               // flat, a three-account send fills the cell with cards that
               // differ only in a logo and pushes everything else behind
@@ -815,13 +952,17 @@ export default function WorkspaceCalendar() {
                   key={index}
                   data-day-index={index}
                   className={cn(
-                    'flex flex-col gap-[5px] overflow-hidden p-1.5 md:pt-2 md:px-[9px] md:pb-[9px]',
-                    'border-r border-b border-rule last:border-r-0 transition-colors',
+                    'flex flex-col gap-1 overflow-hidden p-1.5 md:p-2',
+                    // Rules on the right and bottom; the last column and row
+                    // lean on the frame's own border instead of doubling it.
+                    'border-rule transition-colors',
+                    index % 7 !== 6 && 'border-r',
+                    index < 35 && 'border-b',
                     !day.isCurrentMonth
-                      ? 'bg-band'
+                      ? 'bg-band/50'
                       : isToday
                         ? 'bg-flame-tint'
-                        : 'bg-paper hover:bg-band',
+                        : 'bg-white hover:bg-band/50',
                     dragOverDayIndex === index && isDragging && 'ring-2 ring-inset ring-flame bg-flame-tint'
                   )}
                   onDragOver={handleDragOverDay}
@@ -829,35 +970,35 @@ export default function WorkspaceCalendar() {
                   onDrop={(e) => handleDropOnDay(e, day.fullDate)}
                 >
                   <div className="shrink-0 flex items-center justify-between gap-1">
-                    {isToday ? (
-                      <span className="inline-flex items-center gap-1.5 px-1.5 py-[3px] bg-flame rounded-[3px]">
-                        <span className="font-mono text-[11px] font-semibold text-white tabular-nums">
-                          {day.date}
+                    <span
+                      className={cn(
+                        'font-mono text-[12px] tabular-nums',
+                        isToday
+                          ? 'text-flame font-semibold'
+                          : day.isCurrentMonth
+                            ? 'text-ink'
+                            : 'text-[#C9C2B7]'
+                      )}
+                    >
+                      {day.date}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      {posts.length > 0 && (
+                        <span className="font-mono text-[10px] text-[#8C857D] tabular-nums">
+                          {posts.length}
                         </span>
-                        <span className="hidden md:inline font-mono text-[8px] font-semibold tracking-[0.1em] text-white">
+                      )}
+                      {isToday && (
+                        <span className="hidden md:inline font-sans text-[11px] font-semibold text-flame">
                           {t('todayShort')}
                         </span>
-                      </span>
-                    ) : (
-                      <span
-                        className={cn(
-                          'font-mono text-[12px] font-semibold tabular-nums',
-                          day.isCurrentMonth ? 'text-ink-soft' : 'text-[#D8D3C9]'
-                        )}
-                      >
-                        {day.date}
-                      </span>
-                    )}
-                    {posts.length > 0 && (
-                      <span className="font-mono text-[10px] font-semibold text-[#8C857D] tabular-nums">
-                        {posts.length}
-                      </span>
-                    )}
+                      )}
+                    </span>
                   </div>
 
                   {/* Under md a cell is ~53px wide (375/7) minus padding, which
                       fits neither a time nor a caption. Mobile gets a row of
-                      status dots and the List view; md+ gets the real cards. */}
+                      status dots and the List view; md+ gets the real chips. */}
                   <div className="flex md:hidden flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
                     {posts.slice(0, 6).map((post) => (
                       <button
@@ -869,8 +1010,8 @@ export default function WorkspaceCalendar() {
                     ))}
                   </div>
 
-                  <div className="hidden md:flex flex-col gap-[5px] min-h-0" onClick={(e) => e.stopPropagation()}>
-                    {renderEntries(visible)}
+                  <div className="hidden md:flex flex-1 flex-col gap-1 min-h-0" onClick={(e) => e.stopPropagation()}>
+                    {renderEntries(visible, 2, true)}
                     {hidden > 0 && (
                       <button
                         type="button"
@@ -886,13 +1027,14 @@ export default function WorkspaceCalendar() {
                         {t('moreCount', { count: hidden })}
                       </button>
                     )}
+                    {isGap && fillDayButton(day.fullDate)}
                   </div>
                 </div>
               )
             })}
           </div>
         ) : viewMode === 'list' ? (
-          <div className="flex-1 min-h-0 overflow-auto bg-paper">
+          <div className="flex-1 min-h-0 overflow-auto">
             {agenda.length === 0 ? (
               <AppEmptyState
                 icon={CalendarDays}
@@ -902,15 +1044,15 @@ export default function WorkspaceCalendar() {
             ) : (
               agenda.map(({ key, date, posts }) => (
                 <section key={key}>
-                  <header className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 md:px-[26px] py-2 bg-band border-b border-rule">
-                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+                  <header className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-2 bg-band border-y border-rule -mt-px">
+                    <span className={GROUP_LABEL}>
                       {formatAgendaDay(date, locale)}
                     </span>
-                    <span className="font-mono text-[9px] tracking-[0.09em] text-[#8C857D]">
+                    <span className={META_TEXT}>
                       {t('postCount', { count: posts.length })}
                     </span>
                   </header>
-                  <div className="px-4 md:px-[26px] py-2 flex flex-col gap-1.5">
+                  <div className="px-4 py-2.5 flex flex-col gap-1.5">
                     {groupPostsByCampaign(posts).map((entry) =>
                       entry.posts.length > 1 ? (
                         <React.Fragment key={entry.key}>
@@ -959,13 +1101,13 @@ export default function WorkspaceCalendar() {
              column. Here every day says what it is, how many posts it holds and
              what they are, and an empty day says so, so gaps show at a glance.
              Under md the days stack, because seven columns do not fit a phone. */
-          <div className="flex-1 min-h-0 overflow-auto bg-paper">
+          <div className="flex-1 min-h-0 overflow-auto">
             <div className="grid grid-cols-1 md:grid-cols-7 md:min-h-full">
               {weekDays.map((d, i) => {
                 const posts = getPostsForDate(d).sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
                 const isToday = d.toDateString() === today.toDateString()
                 const isPast = isPastDate(d)
-                const tone = isToday ? 'bg-flame-tint' : isPast ? 'bg-band' : 'bg-paper'
+                const tone = isToday ? 'bg-flame-tint' : isPast ? 'bg-band/50' : 'bg-white'
                 return (
                   <section
                     key={i}
@@ -980,9 +1122,9 @@ export default function WorkspaceCalendar() {
                     onDragLeave={handleDragLeaveDay}
                     onDrop={(e) => handleDropOnDay(e, d)}
                   >
-                    <header className={cn('md:sticky md:top-0 z-10 flex items-baseline justify-between gap-2 px-3 py-2.5 border-b border-rule', tone)}>
+                    <header className={cn('md:sticky md:top-0 z-10 flex items-baseline justify-between gap-2 px-3 py-2.5 border-b border-rule', isToday ? tone : 'bg-band')}>
                       <span className="flex items-baseline gap-1.5 min-w-0">
-                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C857D]">
+                        <span className={FIELD_LABEL}>
                           {daysOfWeek[i]}
                         </span>
                         <span
@@ -994,20 +1136,24 @@ export default function WorkspaceCalendar() {
                           {d.getDate()}
                         </span>
                         {isToday && (
-                          <span className="font-mono text-[8px] font-semibold tracking-[0.1em] text-flame">
+                          <span className="font-sans text-[11px] font-semibold text-flame">
                             {t('todayShort')}
                           </span>
                         )}
                       </span>
                       {posts.length > 0 && (
-                        <span className="font-mono text-[9px] tracking-[0.09em] text-[#8C857D] whitespace-nowrap">
+                        <span className={cn(META_TEXT, 'whitespace-nowrap')}>
                           {t('postCount', { count: posts.length })}
                         </span>
                       )}
                     </header>
                     <div className="flex-1 flex flex-col gap-[5px] p-2" onClick={(e) => e.stopPropagation()}>
                       {posts.length === 0 ? (
-                        <span className="px-1 py-1.5 font-sans text-[12px] text-ink-faint">{t('weekEmpty')}</span>
+                        gapKeys.has(d.toDateString()) ? (
+                          <div className="flex min-h-[64px]">{fillDayButton(d)}</div>
+                        ) : (
+                          <span className="px-1 py-1.5 font-sans text-[12px] text-ink-faint">{t('weekEmpty')}</span>
+                        )
                       ) : (
                         renderEntries(groupPostsByCampaign(posts), 4)
                       )}
@@ -1020,9 +1166,34 @@ export default function WorkspaceCalendar() {
         )}
       </div>
 
-      {/* Aggregated Mode Legend - hidden in monthly view to maximize grid space */}
-
-      {/* Platform Legend - hidden in monthly view to maximize grid space */}
+        {/* The swatches the grid uses, so a chip's fill reads without hovering.
+            The list view writes its states out, so it goes without. */}
+        {viewMode !== 'list' && (
+          <ul
+            aria-label={t('legend.label')}
+            className="hidden md:flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 font-sans text-[12px] text-ink-soft"
+          >
+            <li className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-[2px] bg-band border border-band" aria-hidden />
+              {t('status.scheduled')}
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-[2px] bg-white border border-rule" aria-hidden />
+              {t('status.published')}
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-[2px] bg-[#FBEDED]" aria-hidden />
+              {t('status.failed')}
+            </li>
+            {gapDays.length > 0 && (
+              <li className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-[2px] border border-dashed border-flame" aria-hidden />
+                {t('legend.empty')}
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
 
       {/* Post Details Modal */}
       {selectedPostForPreview && (
@@ -1087,7 +1258,7 @@ export default function WorkspaceCalendar() {
         isDeleting={isDeleting}
         post={postToDelete}
       />
-    </div>
+    </PageShell>
   )
 }
 

@@ -97,7 +97,9 @@ jest.mock('@/lib/billing/account-subscription', () => ({
   syncAccountQuantity: (...a: unknown[]) => syncAccountQuantity(...(a as [])),
 }))
 
+const captureSocialConnected = jest.fn(async (_ctx: Record<string, unknown>) => {})
 jest.mock('@/lib/social-connect-analytics', () => ({
+  captureSocialConnected: (ctx: Record<string, unknown>) => captureSocialConnected(ctx),
   captureSocialConnectFailed: jest.fn(async () => {}),
 }))
 jest.mock('@/lib/server-error-reporting', () => ({
@@ -240,6 +242,33 @@ describe('gateReconnect', () => {
     expect(write!.fields.isActive).toBe(true)
     expect(createAccountCheckoutSession).not.toHaveBeenCalled()
     expect(syncAccountQuantity).toHaveBeenCalledWith('user-1')
+  })
+
+  // 2026-10-23: a paid connect returned before the callback's own emit, so
+  // it fired no `social_account_connected` and its attempt was swept as
+  // abandoned. Both branches are a connect; neither is a reauth.
+  it.each([
+    ['added to the subscription', { id: 'sub_1', status: 'active' }],
+    ['parked at the paywall', null],
+  ])('records the connect when %s', async (_label, live) => {
+    seed({ billingState: 'released', isActive: false })
+    getLiveAccountSubscription.mockResolvedValue(live)
+
+    await gate('target')
+
+    expect(captureSocialConnected).toHaveBeenCalledTimes(1)
+    expect(captureSocialConnected).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-1', platform: 'linkedin', isReconnect: false, via: 'oauth_callback' })
+    )
+  })
+
+  it('records nothing when the connect is refused', async () => {
+    seed({ billingState: 'released', isActive: false })
+    getLiveAccountSubscription.mockRejectedValue(new Error('stripe down'))
+
+    await gate('target')
+
+    expect(captureSocialConnected).not.toHaveBeenCalled()
   })
 
   it('keeps the date the account was FIRST connected', async () => {

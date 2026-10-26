@@ -1,0 +1,772 @@
+/**
+ * What a user can do, and through which way in. The single source of truth for
+ * surface parity.
+ *
+ * Antwork has four ways in, all meant to run on the same Next.js engine:
+ *
+ * - `web`: the app under `src/app/[locale]/(app)/`, calling `src/app/api/…`;
+ * - `mcp`: the connector, `agent-service/app/mcp/server.py`;
+ * - `api`: the public REST API, `src/app/api/v1/…`;
+ * - the CLI (`packages/cli`, npm `antwork`) is an MCP client. Its `antwork tool
+ *   <name>` calls any registered tool and its one verb, `whoami`, is
+ *   `list_workspaces`, so it has no row of its own: it is `mcp`, by
+ *   construction (`CLI_SURFACE`).
+ *
+ * The experience is meant to be identical whichever way a user comes in. A
+ * capability absent from a surface is one of two things, and the table says
+ * which:
+ *
+ * - `deliberately_absent`: a decision, with its reason and where it was made;
+ * - `missing`: not built yet. These are the open parity items.
+ *
+ * `test/unit/surface-capabilities.test.ts` holds this file to the code: every
+ * registered MCP tool and every v1 route+method must appear in a row, and every
+ * `supported` entry must name a tool, route or file that exists. Adding a tool
+ * or a route without a row fails the suite. Change a surface, change its row.
+ *
+ * Entry formats:
+ * - `web`: `"<METHOD> /api/…"` for a route, or a repo path to the page or
+ *   component that does it;
+ * - `mcp`: a tool name exactly as registered;
+ * - `api`: `"<METHOD> /api/v1/…"`, path segments as on disk (`[postId]`).
+ */
+
+export type Surface = 'web' | 'mcp' | 'api'
+
+export type SurfaceState =
+  | {
+      state: 'supported'
+      entry: readonly [string, ...string[]]
+      /** Where this surface's version differs in shape, not in kind. */
+      note?: string
+    }
+  | {
+      state: 'deliberately_absent'
+      reason: string
+      /** Where the decision lives: CLAUDE.md, a memory note, a PR, a file. */
+      decision: string
+    }
+  | { state: 'missing'; note: string }
+
+export type CapabilityGroup =
+  | 'drafting'
+  | 'media'
+  | 'sending'
+  | 'reading'
+  | 'analytics'
+  | 'accounts'
+  | 'workspaces'
+  | 'platforms'
+  | 'limits'
+
+export interface Capability {
+  id: string
+  group: CapabilityGroup
+  label: string
+  web: SurfaceState
+  mcp: SurfaceState
+  api: SurfaceState
+}
+
+/** The CLI wraps the MCP server; its parity is the MCP column. */
+export const CLI_SURFACE = {
+  mirrors: 'mcp',
+  source: 'packages/cli/src/mcp.ts',
+} as const
+
+const COMPOSE = 'src/app/[locale]/(app)/workspace/[workspaceId]/compose/page.tsx'
+const POSTS_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/posts/page.tsx'
+const CALENDAR_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/calendar/page.tsx'
+const ANALYTICS_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/analytics/page.tsx'
+const CONNECTIONS_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/connections/page.tsx'
+const MEDIA_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/media/page.tsx'
+const COMPOSE_ACTIONS = 'src/components/workspace/compose/compose-actions.tsx'
+const COMPOSE_SIDEBAR = 'src/components/workspace/compose/compose-sidebar.tsx'
+const IDENTITY_MODAL = 'src/components/workspace/workspace-identity-modal.tsx'
+const SIDEBAR = 'src/components/navigation/app-sidebar.tsx'
+
+const ok = (...entry: [string, ...string[]]): SurfaceState => ({ state: 'supported', entry })
+const okNote = (note: string, ...entry: [string, ...string[]]): SurfaceState => ({
+  state: 'supported',
+  entry,
+  note,
+})
+const missing = (note: string): SurfaceState => ({ state: 'missing', note })
+const absent = (reason: string, decision: string): SurfaceState => ({
+  state: 'deliberately_absent',
+  reason,
+  decision,
+})
+
+/** Settings on the API: the composer's `postSettings` table, through `normalizePlatformOptions`. */
+const API_OPTIONS_NOTE = '`options.<platform>` or `posts[].options`, checked against the `postSettings` table the composer and MCP read.'
+
+const MEMBERS_SECTION = 'src/components/workspace/workspace-members-section.tsx'
+const TEAM_REASON = 'Membership decides who acts on accounts the owner pays for, so it changes in the web app only, like a disconnect.'
+const TEAM_DECISION = 'Team collaboration plan (members free, owner pays), approved by Iker 2026-10-23; PRs #2092-#2095'
+const COMMENTING_DECISION = 'CLAUDE.md "Do NOT reintroduce": commenting (/api/posts/comment, first comments)'
+const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
+
+export const CAPABILITIES: readonly Capability[] = [
+  // ── Drafting ────────────────────────────────────────────────────────────
+  {
+    id: 'create_draft',
+    group: 'drafting',
+    label: 'Create a draft for one account',
+    web: okNote('Save draft and Clone; idempotent per request id.', 'POST /api/posts/draft', COMPOSE),
+    mcp: ok('create_post'),
+    api: okNote('`draft: true`; needs the `write` scope.', 'POST /api/v1/posts'),
+  },
+  {
+    id: 'create_campaign',
+    group: 'drafting',
+    label: 'One idea on several accounts (campaign), each with its own copy',
+    web: okNote('Per-account forks are sent as `texts`.', 'POST /api/posts/create', COMPOSE),
+    mcp: ok('create_campaign'),
+    api: okNote(
+      '`accounts[]` + per-account `texts`, or `posts[]` with one entry per post; more than one target mints a `campaignId`, and a given one joins it.',
+      'POST /api/v1/posts',
+    ),
+  },
+  {
+    id: 'draft_alternatives',
+    group: 'drafting',
+    label: 'Several alternative drafts for the same account',
+    web: absent(
+      "The composer has no AI writer; alternatives are what the user's own AI drafts through MCP `variants` or API `posts[]`.",
+      'Decided by Iker, 2026-10-23',
+    ),
+    mcp: okNote('`variants` (up to 3 more).', 'create_post'),
+    api: okNote('`posts[]` naming the same `accountId` more than once.', 'POST /api/v1/posts'),
+  },
+  {
+    id: 'edit_post',
+    group: 'drafting',
+    label: 'Edit an existing post: text, hashtags, account',
+    web: okNote('Draft saves and auto-saves go through PUT /api/posts/draft; campaigns and schedules through PUT /api/posts/update.', 'PUT /api/posts/draft', 'PUT /api/posts/update', COMPOSE),
+    mcp: ok('update_post'),
+    api: okNote('Text and hashtags set, `options` merged, `accountId` rebinds; the same checks as MCP (`edit-input.ts`) and the same writer (`updatePost`).', 'PATCH /api/v1/posts/[postId]'),
+  },
+  {
+    id: 'hashtags',
+    group: 'drafting',
+    label: 'Hashtags',
+    web: okNote('Inline `#tag` in the copy; stored `content.hashtags` are folded in (draft-text.ts).', 'src/components/workspace/compose/draft-text.ts'),
+    mcp: okNote('Separate `hashtags` param, or inline.', 'create_post', 'update_post'),
+    api: okNote('`posts[].hashtags`, folded into the text as on MCP; or inline in `text`.', 'POST /api/v1/posts'),
+  },
+  {
+    id: 'post_goal',
+    group: 'drafting',
+    label: 'Tag a post with a goal (Educate, Promote, …), reported in performance',
+    web: missing('The composer cannot set or show `goal`.'),
+    mcp: ok('create_post', 'update_post', 'get_performance'),
+    api: okNote('`posts[].goal` on create, `goal` on PATCH, `goal` on every post read. Like MCP\'s `goal` column, the performance report does not carry it yet (buildWorkspacePerformance has no goal).', 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
+  },
+  {
+    id: 'validation',
+    group: 'drafting',
+    label: 'Character-limit and required-media feedback before sending',
+    web: okNote(
+      'Live: about 600 ms after each change the composer sends the post on screen, saved or not, to the read-only POST /api/posts/check, which answers per account with assessPost\'s draft phase and `publish` (`publishVerdict`: the dispatch guards, the Pinterest board, the TikTok creator\'s rules, the daily cap), as each draft save also does. The validation strip shows the newest answer for the state on screen; TikTok\'s publisher-only rules (paid partnership as "Only me", a video over the creator\'s cap) disable Post and Schedule.',
+      'POST /api/posts/check',
+      'src/components/workspace/compose/validation-bar.tsx',
+      'src/lib/posts/publish-verdict.ts',
+    ),
+    mcp: okNote('`overLimit`, `mediaRequired` on the draft result.', 'create_post', 'create_campaign'),
+    api: okNote(
+      'Refused per target, with a reason; each created post, and GET /api/v1/posts/{id} until published, carries `readiness` (characters, `mediaRequired`, `settingsRequired`, `publishBlocker`) from assessPost.',
+      'POST /api/v1/posts',
+      'GET /api/v1/posts/[postId]',
+    ),
+  },
+  {
+    id: 'drafting_context',
+    group: 'drafting',
+    label: "Drafting context: the account's recent posts (its voice), top posts, workspace identity",
+    web: absent(
+      'The person typing in the composer is the voice. The bundle exists because on MCP the AI host writes the copy, and Antwork does not generate content.',
+      'CLAUDE.md "MCP drafting protocol"; server.py `instructions=` ("The assistant writes the copy")',
+    ),
+    mcp: okNote('`postContext` (src/lib/posts/post-context.ts), every read in one call through the internal post-context route.', 'get_post_context'),
+    api: okNote(
+      'Assembled from reads rather than one bundle: GET /api/v1/accounts/{id}?include=recentPosts,bestTimes (the same recent posts as get_post_context, settings, Pinterest boards, `dailyPostCap`), GET /api/v1/workspaces (identity), GET /api/v1/platforms (rules). No `performance.topPosts` ranking; GET /api/v1/analytics/performance has the per-post metrics it ranks.',
+      'GET /api/v1/accounts/[accountId]',
+      'GET /api/v1/workspaces',
+      'GET /api/v1/platforms',
+    ),
+  },
+  {
+    id: 'deep_links',
+    group: 'drafting',
+    label: 'Hand off to the web composer (edit, media, settings links)',
+    web: okNote('The composer itself; `?focus=` opens a panel.', COMPOSE),
+    mcp: okNote('`editUrl` / `mediaUrl` / `settingsUrl` on every post result.', 'create_post', 'get_post'),
+    api: okNote(
+      '`editUrl` / `settingsUrl` on each created `post_result` and on GET /api/v1/posts/{id}; not on lists.',
+      'POST /api/v1/posts',
+      'GET /api/v1/posts/[postId]',
+    ),
+  },
+  {
+    id: 'embedded_ui',
+    group: 'drafting',
+    label: 'Visual editor embedded in the AI host or caller',
+    web: okNote('The web app is the UI.', COMPOSE),
+    mcp: absent('MCP Apps / iframes are banned; tools deep-link into the composer instead.', MCP_APPS_DECISION),
+    api: absent('Same decision: integrations deep-link into the composer rather than embed it.', MCP_APPS_DECISION),
+  },
+  {
+    id: 'duplicate_post',
+    group: 'drafting',
+    label: 'Duplicate (clone) a post',
+    web: okNote('Clone in the Posts list opens a copy in the composer.', 'src/components/posts/tables/posts-table.tsx'),
+    mcp: absent('`duplicate_post` was cut; the model re-drafts with create_post.', 'CLAUDE.md "Do NOT reintroduce": cut MCP tools'),
+    api: absent(
+      'Cut from MCP on purpose, and not added here for the same reason: a caller holding the text re-creates it with POST /api/v1/posts (GET /api/v1/posts/{id} has the text, media and settings).',
+      'CLAUDE.md "Do NOT reintroduce": cut MCP tools (`duplicate_post`); REST API parity plan A8',
+    ),
+  },
+  {
+    id: 'comment',
+    group: 'drafting',
+    label: 'Comment on a post / first comment',
+    web: absent('Commenting was removed from every surface.', COMMENTING_DECISION),
+    mcp: absent('Commenting was removed from every surface.', COMMENTING_DECISION),
+    api: absent('Commenting was removed from every surface.', COMMENTING_DECISION),
+  },
+
+  // ── Media ───────────────────────────────────────────────────────────────
+  {
+    id: 'media_upload',
+    group: 'media',
+    label: 'Upload media to the library',
+    web: ok('POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
+    mcp: okNote('One source per call: ChatGPT `file`, `url`, `upload` ticket. The agent moves the bytes of a `file` or an upload; the library record is `registerMedia` (internal media-register route) and the ticket `mintUploadTicket` (internal upload-ticket route), as on the web and the API.', 'add_media'),
+    api: okNote('`{url}` (the same `ingestUrl` as MCP `add_media(url=…)` once its switch is on) or `{upload}` (a one-time address on the agent\'s `PUT /uploads/{ticket}`, as `add_media(upload=…)`).', 'POST /api/v1/media'),
+  },
+  {
+    id: 'media_attach_on_create',
+    group: 'media',
+    label: 'Attach media while creating a post',
+    web: ok(COMPOSE),
+    mcp: okNote('`media_urls` on create_campaign; add_media `attach_to_post_ids` right after create_post.', 'create_campaign', 'add_media'),
+    api: okNote('`media`, or per post `posts[].media`: library media ids or Antwork-hosted URLs (`posts[]` also requires them in this workspace library).', 'POST /api/v1/posts'),
+  },
+  {
+    id: 'media_replace',
+    group: 'media',
+    label: "Replace or reorder an existing post's media",
+    web: ok('PUT /api/posts/update', 'src/components/workspace/compose/sortable-media-item.tsx'),
+    mcp: ok('attach_media', 'add_media'),
+    api: okNote('`{media: [...]}` sets the exact list (`attachMedia` replace, as MCP `attach_media`); library files only.', 'PUT /api/v1/posts/[postId]/media'),
+  },
+  {
+    id: 'media_list',
+    group: 'media',
+    label: 'Browse the media library',
+    web: okNote('src/lib/media/library.ts.', 'GET /api/workspace/[workspaceId]/media', MEDIA_PAGE),
+    mcp: okNote('`listMediaForAgent` (src/lib/media/library.ts) through the internal list-media route; doc-id cursor.', 'list_media'),
+    api: okNote('Paged, newest first, `type` filter; src/lib/media/library.ts.', 'GET /api/v1/media'),
+  },
+  {
+    id: 'media_delete',
+    group: 'media',
+    label: 'Delete from the media library',
+    web: okNote('No in-use check: the page only offers unused files.', 'DELETE /api/workspace/[workspaceId]/media', MEDIA_PAGE),
+    mcp: okNote('`deleteMedia` with the in-use refusal, through the internal delete-media route.', 'delete_media'),
+    api: okNote('Refused with `media_in_use` while a post uses the file, as on MCP.', 'DELETE /api/v1/media/[mediaId]'),
+  },
+
+  // ── Sending ─────────────────────────────────────────────────────────────
+  {
+    id: 'schedule_on_create',
+    group: 'sending',
+    label: 'Schedule in the same step as creating',
+    web: ok('POST /api/posts/create', COMPOSE),
+    mcp: absent(
+      'Drafting and sending are separate approved steps: `scheduled_for` on a draft only proposes a time; schedule_post sends it.',
+      'server.py `instructions=` ("Both save drafts only")',
+    ),
+    api: okNote('`scheduledFor`; needs the `publish` scope.', 'POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_on_create',
+    group: 'sending',
+    label: 'Publish now in the same step as creating',
+    web: ok('POST /api/posts/create', COMPOSE),
+    mcp: absent(
+      'Same rule: publish_post sends a draft the user has approved.',
+      'server.py `instructions=` ("Both save drafts only")',
+    ),
+    api: okNote('No `scheduledFor` and no `draft` = now; answers 202, poll GET.', 'POST /api/v1/posts'),
+  },
+  {
+    id: 'schedule_existing',
+    group: 'sending',
+    label: 'Schedule or reschedule an existing post (one, several, a campaign)',
+    web: ok('PUT /api/posts/update', 'src/components/posts/dialogs/schedule-post-modal.tsx', CALENDAR_PAGE),
+    mcp: okNote('`post_id`, `post_ids` or `campaign_id`. The route checks the account first (`accountDispatchRefusal`, src/lib/posts/account-guard.ts): a dead token or an unpaid account is refused with its link.', 'schedule_post'),
+    api: okNote('One post, or a campaign (at most 10); 202, poll GET. PATCH /api/v1/posts/{id} `scheduledFor` also moves a scheduled post. The account check runs first, as on MCP (`accountIssues`): a dead token is `token_invalid`, an account waiting on payment `account_pending_payment`, both 409.', 'POST /api/v1/posts/[postId]/schedule', 'POST /api/v1/campaigns/[campaignId]/schedule'),
+  },
+  {
+    id: 'publish_existing',
+    group: 'sending',
+    label: 'Publish an existing draft now (one, several, a campaign)',
+    web: ok(COMPOSE),
+    mcp: okNote('`post_id`, `post_ids` or `campaign_id`; waits up to 25s. The account check runs first, as for schedule_post.', 'publish_post'),
+    api: okNote('One post, or a campaign (at most 10); 202 and no wait, poll GET (MCP waits up to 25s). The account check runs first, as for schedule.', 'POST /api/v1/posts/[postId]/publish', 'POST /api/v1/campaigns/[campaignId]/publish'),
+  },
+  {
+    id: 'unschedule',
+    group: 'sending',
+    label: 'Move a scheduled post back to draft (cancels its task)',
+    web: ok('POST /api/posts/disapprove', COMPOSE),
+    mcp: okNote('`status="draft"`.', 'update_post'),
+    api: okNote('`/unschedule`, or PATCH `status: "draft"`; cancels the queued task as MCP does.', 'POST /api/v1/posts/[postId]/unschedule', 'PATCH /api/v1/posts/[postId]'),
+  },
+  {
+    id: 'retry_failed',
+    group: 'sending',
+    label: 'Retry a failed post',
+    web: ok('POST /api/posts/retry', POSTS_PAGE),
+    mcp: okNote('publish_post on a failed post is the retry.', 'publish_post'),
+    api: okNote('Publish on a failed post is the retry (`retried: true`), as on MCP.', 'POST /api/v1/posts/[postId]/publish'),
+  },
+  {
+    id: 'delete_post',
+    group: 'sending',
+    label: 'Delete a post from Antwork',
+    web: ok('DELETE /api/posts/delete', POSTS_PAGE),
+    mcp: ok('delete_post'),
+    api: ok('DELETE /api/v1/posts/[postId]'),
+  },
+  {
+    id: 'delete_from_platform',
+    group: 'sending',
+    label: 'Also delete the live post from the platform',
+    web: ok('src/components/posts/dialogs/delete-post-confirmation-dialog.tsx'),
+    mcp: okNote('`delete_from_platforms`.', 'delete_post'),
+    api: okNote('`?deleteFromPlatform=true`.', 'DELETE /api/v1/posts/[postId]'),
+  },
+
+  // ── Reading posts ───────────────────────────────────────────────────────
+  {
+    id: 'list_posts',
+    group: 'reading',
+    label: 'List posts',
+    web: ok(POSTS_PAGE),
+    mcp: okNote('Filters: status, query, platform, campaign, date range. `agentListPosts` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route.', 'list_posts'),
+    api: okNote(
+      'Filters `status`, `workspaceId`, `accountId` (with `status`), `campaignId`, `from`/`to`; index-backed combinations only (src/lib/posts/list-posts.ts). No text or platform filter.',
+      'GET /api/v1/posts',
+    ),
+  },
+  {
+    id: 'get_post',
+    group: 'reading',
+    label: 'Get one post with its outcome',
+    web: ok('GET /api/posts/[postId]'),
+    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call.', 'get_post'),
+    api: ok('GET /api/v1/posts/[postId]'),
+  },
+  {
+    id: 'calendar',
+    group: 'reading',
+    label: 'Calendar: posts by day over a date range',
+    web: ok(CALENDAR_PAGE),
+    mcp: okNote('`group_by_day=true`; the same list-posts route.', 'list_posts'),
+    api: okNote('`workspaceId` (or `accountId`) with `from`/`to`, ordered by `scheduledFor`; no per-day grouping.', 'GET /api/v1/posts'),
+  },
+  {
+    id: 'fetch_platform_posts',
+    group: 'reading',
+    label: 'Read what an account already published on the platform (outside Antwork)',
+    web: okNote('Home\'s "Your recent posts".', 'GET /api/workspace/[workspaceId]/recent-posts'),
+    mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API.', 'fetch_platform_posts'),
+    api: okNote('One account per call; its own per-key limit (10 per 10 minutes) because it spends the platform quota.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
+  },
+
+  // ── Analytics ───────────────────────────────────────────────────────────
+  {
+    id: 'performance',
+    group: 'analytics',
+    label: 'Per-post performance metrics',
+    web: ok('GET /api/workspace/[workspaceId]/analytics/performance', 'GET /api/posts/[postId]/performance', ANALYTICS_PAGE),
+    mcp: okNote('`get_performance` is buildWorkspacePerformance shaped by `performanceTable` (src/lib/metrics/performance-table.ts) through the internal performance-table route; rows carry `goal`.', 'get_performance', 'get_post'),
+    api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
+  },
+  {
+    id: 'engagement_history',
+    group: 'analytics',
+    label: 'Engagement over time (per day)',
+    web: ok('GET /api/workspace/[workspaceId]/analytics/series', ANALYTICS_PAGE),
+    mcp: okNote('Through the Next.js `engagement-history` route: the same `engagement-history.ts` as the API.', 'get_engagement_history'),
+    api: okNote('The `{schema, rows, rowCount}` tables of MCP get_engagement_history (`src/lib/metrics/engagement-history.ts`), `followers` included; `postId` for one post.', 'GET /api/v1/analytics/daily'),
+  },
+  {
+    id: 'best_times',
+    group: 'analytics',
+    label: 'Best times to post',
+    web: ok('GET /api/workspace/[workspaceId]/best-times', 'src/components/workspace/compose/suggested-time-chips.tsx'),
+    mcp: okNote('`bestTimes` per account.', 'get_post_context'),
+    api: okNote('`include=bestTimes`, the same `bestTimesFor`.', 'GET /api/v1/accounts/[accountId]'),
+  },
+
+  // ── Social accounts ─────────────────────────────────────────────────────
+  {
+    id: 'list_accounts',
+    group: 'accounts',
+    label: 'List connected accounts and their health',
+    web: ok(CONNECTIONS_PAGE),
+    mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route.', 'list_social_accounts'),
+    api: okNote('`tokenHealth` per account.', 'GET /api/v1/accounts'),
+  },
+  {
+    id: 'account_detail',
+    group: 'accounts',
+    label: 'One account with the settings a post to it takes (and its Pinterest boards)',
+    web: okNote('The settings panel for the selected account.', COMPOSE_SIDEBAR, 'GET /api/socials/pinterest/boards'),
+    mcp: okNote('Per account in get_post_context: `boards`, and `platformOptions` on post results.', 'get_post_context'),
+    api: okNote('Plus `dailyPostCap`, and on request `recentPosts` and `bestTimes`.', 'GET /api/v1/accounts/[accountId]'),
+  },
+  {
+    id: 'connect_account',
+    group: 'accounts',
+    label: 'Connect a new account',
+    web: ok(CONNECTIONS_PAGE),
+    mcp: okNote('Per-platform links from `buildConnectLinks` (src/lib/connections/connect-links.ts) through the internal connect-urls route; OAuth finishes in the browser.', 'get_connection_urls'),
+    api: okNote(
+      'Per-platform links from `buildConnectLinks`, the builder MCP uses, signed for the key owner; OAuth finishes in the browser.',
+      'GET /api/v1/workspaces/[workspaceId]/connect-urls',
+    ),
+  },
+  {
+    id: 'reconnect_account',
+    group: 'accounts',
+    label: 'Reconnect an account whose token expired',
+    web: ok('POST /api/socials/[accountId]/reauthenticate', 'src/components/workspace/socials-tab.tsx'),
+    mcp: okNote('`reauthUrl` per unhealthy account.', 'list_social_accounts', 'get_connection_urls'),
+    api: okNote('`tokenHealth` says which; the connect link for that platform reconnects it. No per-account `reauthUrl`.', 'GET /api/v1/workspaces/[workspaceId]/connect-urls'),
+  },
+  {
+    id: 'disconnect_account',
+    group: 'accounts',
+    label: 'Disconnect an account',
+    web: ok('POST /api/socials/[accountId]/disconnect', 'src/components/workspace/socials-tab.tsx'),
+    mcp: absent('A disconnect can move the Stripe quantity, so it happens in the web app only.', 'CLAUDE.md "Do NOT reintroduce": `disconnect_social_account` cut 2026-10-17'),
+    api: absent('A disconnect can move the Stripe quantity, so it happens in the web app only.', 'CLAUDE.md "Do NOT reintroduce": `disconnect_social_account` cut 2026-10-17'),
+  },
+
+  // ── Workspaces ──────────────────────────────────────────────────────────
+  {
+    id: 'list_workspaces',
+    group: 'workspaces',
+    label: 'List workspaces',
+    web: ok(SIDEBAR),
+    mcp: okNote('`listWorkspacesForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal user workspaces route.', 'list_workspaces'),
+    api: ok('GET /api/v1/workspaces'),
+  },
+  {
+    id: 'switch_workspace',
+    group: 'workspaces',
+    label: 'Choose the workspace to act in',
+    web: okNote('The sidebar switcher.', SIDEBAR),
+    mcp: okNote('Account-wide default, any client; `workspace_id` overrides per call. Written by `setDefaultWorkspace` (src/lib/workspaces/default-workspace.ts) through the internal default-workspace route.', 'set_default_workspace'),
+    api: okNote('Per request: `workspaceId` in the body or query.', 'POST /api/v1/posts', 'GET /api/v1/accounts'),
+  },
+  {
+    id: 'create_workspace',
+    group: 'workspaces',
+    label: 'Create a workspace',
+    web: ok('POST /api/workspaces', 'src/components/workspace/create-workspace-modal.tsx'),
+    mcp: okNote('createWorkspaceForUser through the internal workspace route, which checks the name; refusals come back coded.', 'create_workspace'),
+    api: okNote('createWorkspaceForUser; `Idempotency-Key` honoured.', 'POST /api/v1/workspaces'),
+  },
+  {
+    id: 'update_identity',
+    group: 'workspaces',
+    label: 'Update workspace identity (name, website, logo)',
+    web: okNote('Saved through `editWorkspace` (src/lib/workspaces/update-workspace.ts); the browser no longer writes the document.', 'PATCH /api/workspace/[workspaceId]', IDENTITY_MODAL),
+    mcp: okNote('`logo_url` rather than an upload. `editWorkspace` through the internal update-workspace route.', 'update_workspace'),
+    api: okNote('`name`, `website`, `logoUrl` (URL, not an upload); `editWorkspace`, bumps brandVersion.', 'PATCH /api/v1/workspaces/[workspaceId]'),
+  },
+  {
+    id: 'update_workspace_settings',
+    group: 'workspaces',
+    label: 'Workspace settings (timezone, preferred times, tag outbound links)',
+    web: okNote('Timezone and link tagging; preferred times are not on the form.', 'PATCH /api/workspace/[workspaceId]', IDENTITY_MODAL),
+    mcp: ok('update_workspace'),
+    api: okNote('`timezone`, `preferredTimes`, `tagOutboundLinks`; `editWorkspace`.', 'PATCH /api/v1/workspaces/[workspaceId]'),
+  },
+  {
+    id: 'delete_workspace',
+    group: 'workspaces',
+    label: 'Delete a workspace',
+    web: ok('DELETE /api/workspace/[workspaceId]', IDENTITY_MODAL),
+    mcp: missing('No tool; no decision recorded either way.'),
+    api: absent(
+      'Deleting a workspace cancels every post scheduled in it; it stays a deliberate step in the web app.',
+      'REST API parity plan (A7), approved by Iker 2026-10-22; PATCH /api/v1/workspaces/{id} docstring',
+    ),
+  },
+
+  // Members are free and the owner pays (src/lib/workspaces/invites.ts), so who
+  // is in a workspace is decided where the bill is: the web app.
+  {
+    id: 'invite_member',
+    group: 'workspaces',
+    label: 'Invite someone to a workspace',
+    web: ok('POST /api/workspace/[workspaceId]/invites', MEMBERS_SECTION),
+    mcp: absent(TEAM_REASON, TEAM_DECISION),
+    api: absent(TEAM_REASON, TEAM_DECISION),
+  },
+  {
+    id: 'accept_invite',
+    group: 'workspaces',
+    label: 'Join a workspace through an invite',
+    web: ok('POST /api/invites/accept', 'src/app/[locale]/(app)/invite/[token]/page.tsx'),
+    mcp: absent('An invite is accepted from its emailed link, signed in as the invited address.', TEAM_DECISION),
+    api: absent('An invite is accepted from its emailed link, signed in as the invited address.', TEAM_DECISION),
+  },
+  {
+    id: 'list_members',
+    group: 'workspaces',
+    label: "See a workspace's members and pending invites",
+    web: ok('GET /api/workspace/[workspaceId]/members', MEMBERS_SECTION),
+    mcp: okNote('Not the member list: `list_workspaces` says which workspaces are the user\'s own (`isOwner`).', 'list_workspaces'),
+    api: absent(TEAM_REASON, TEAM_DECISION),
+  },
+  {
+    id: 'remove_member',
+    group: 'workspaces',
+    label: 'Remove a member, or leave a workspace',
+    web: okNote('The owner removes; a member leaves. The owner can do neither.', 'DELETE /api/workspace/[workspaceId]/members/[memberId]', MEMBERS_SECTION),
+    mcp: absent(TEAM_REASON, TEAM_DECISION),
+    api: absent(TEAM_REASON, TEAM_DECISION),
+  },
+
+  // ── Per-platform ────────────────────────────────────────────────────────
+  {
+    id: 'publish_linkedin',
+    group: 'platforms',
+    label: 'Publish to LinkedIn',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_x',
+    group: 'platforms',
+    label: 'Publish to X',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_tiktok',
+    group: 'platforms',
+    label: 'Publish to TikTok',
+    web: ok('POST /api/posts/create'),
+    mcp: okNote(
+      "Drafts with create_post; publish_post / schedule_post answer `tiktok_choices_needed` with the creator's live options, and send once the user's answers come back as `tiktok_settings` (or the owner already chose them in the composer).",
+      'create_post',
+      'publish_post',
+      'schedule_post',
+    ),
+    api: okNote(
+      "As on MCP: /publish or /schedule take the user's answers as `tiktokSettings` (keyed by post id on the campaign endpoints), and a `posts[]` entry that goes out takes them in its `options`. Without them the post is refused with `tiktok_choices_needed` and the `tiktokChoices` to ask.",
+      'POST /api/v1/posts',
+      'POST /api/v1/posts/[postId]/publish',
+      'POST /api/v1/posts/[postId]/schedule',
+    ),
+  },
+  {
+    id: 'publish_instagram',
+    group: 'platforms',
+    label: 'Publish to Instagram',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_facebook',
+    group: 'platforms',
+    label: 'Publish to Facebook',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_threads',
+    group: 'platforms',
+    label: 'Publish to Threads',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_youtube',
+    group: 'platforms',
+    label: 'Publish to YouTube',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_pinterest',
+    group: 'platforms',
+    label: 'Publish to Pinterest',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_bluesky',
+    group: 'platforms',
+    label: 'Publish to Bluesky',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_discord',
+    group: 'platforms',
+    label: 'Publish to Discord',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_mastodon',
+    group: 'platforms',
+    label: 'Publish to Mastodon',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_telegram',
+    group: 'platforms',
+    label: 'Publish to a Telegram channel',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'pinterest_board_pick',
+    group: 'platforms',
+    label: 'Pick the Pinterest board',
+    web: ok('GET /api/socials/pinterest/boards', COMPOSE_ACTIONS),
+    mcp: okNote('Boards come in get_post_context; `pinterest_board_id` on the draft.', 'get_post_context', 'create_post'),
+    api: okNote(
+      "`boards` on GET /api/v1/accounts/{id}; `boardId` in the Pinterest options, checked against them (`unknown_pinterest_board`).",
+      'GET /api/v1/accounts/[accountId]',
+      'POST /api/v1/posts',
+    ),
+  },
+  {
+    id: 'pinterest_board_create',
+    group: 'platforms',
+    label: 'Create a Pinterest board',
+    web: ok('POST /api/socials/pinterest/boards/create', COMPOSE_ACTIONS),
+    mcp: okNote('`platform_options.newBoardName`.', 'update_post'),
+    api: okNote('`newBoardName` on an edit (refused on create, as on MCP); `pinterest_board_create_failed` when Pinterest refuses.', 'PATCH /api/v1/posts/[postId]'),
+  },
+  {
+    id: 'linkedin_company_tags',
+    group: 'platforms',
+    label: 'Tag a LinkedIn company page',
+    web: ok('GET /api/socials/linkedin/companies', 'src/components/workspace/compose/mention-autocomplete.tsx'),
+    mcp: okNote('`user_tags: [{company}]`, at creation only: update_post cannot change tags.', 'create_post'),
+    api: okNote('`posts[].userTags: [{company}]`, resolved to the Page URN by the same `resolveUserTags` as MCP.', 'POST /api/v1/posts'),
+  },
+  {
+    id: 'instagram_tags',
+    group: 'platforms',
+    label: 'Tag people on Instagram media',
+    web: ok('src/components/workspace/compose/instagram-tags-field.tsx'),
+    mcp: okNote('`user_tags: [{username, platform: "instagram", …}]`, at creation only.', 'create_post'),
+    api: okNote('`posts[].userTags: [{type: "photo_tag", username, x, y}]`, checked as on MCP.', 'POST /api/v1/posts'),
+  },
+  {
+    id: 'tiktok_settings',
+    group: 'platforms',
+    label: 'TikTok post settings (privacy level, interactions, disclosure)',
+    web: ok('src/components/workspace/compose/use-tiktok-creator-info.ts', COMPOSE_SIDEBAR),
+    mcp: okNote(
+      "Chosen by the user for each post, in the chat: publish_post / schedule_post return `tiktok_choices_needed` (creator nickname, privacy options with no default, interactions off with creator-disabled ones marked, disclosure, max duration, the declaration with TikTok's links), and the model sends the user's answers as `tiktok_settings` with `userConsented: true`. Checked against live creator info by src/lib/platforms/tiktok/post-settings.ts and stored on that post only. Not at draft time (create_post / update_post refuse with `tiktok_settings_need_the_creator`).",
+      'publish_post',
+      'schedule_post',
+    ),
+    api: okNote(
+      "The same per-post choice: `tiktokSettings` on /publish and /schedule (keyed by post id on the campaign endpoints), or a non-draft `posts[]` entry's `options`. Without them, `tiktok_choices_needed` carries `tiktokChoices` for the caller's own UI. Never shared across accounts (`options.tiktok` on the `accounts` form stays refused). Decided by Iker, 2026-10-23.",
+      'POST /api/v1/posts/[postId]/publish',
+      'POST /api/v1/posts/[postId]/schedule',
+      'POST /api/v1/campaigns/[campaignId]/publish',
+      'POST /api/v1/campaigns/[campaignId]/schedule',
+      'POST /api/v1/posts',
+    ),
+  },
+  {
+    id: 'youtube_settings',
+    group: 'platforms',
+    label: 'YouTube settings (privacy, title, category, made for kids)',
+    web: ok(COMPOSE_SIDEBAR),
+    mcp: ok('create_post', 'update_post'),
+    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
+  },
+  {
+    id: 'meta_publish_type',
+    group: 'platforms',
+    label: 'Instagram / Facebook story vs feed, Instagram post-to-grid',
+    web: ok(COMPOSE_SIDEBAR),
+    mcp: ok('create_post', 'update_post'),
+    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
+  },
+  {
+    id: 'pinterest_pin_settings',
+    group: 'platforms',
+    label: 'Pinterest pin title and destination link',
+    web: ok(COMPOSE_SIDEBAR),
+    mcp: ok('create_post', 'update_post'),
+    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
+  },
+
+  {
+    id: 'platform_rules',
+    group: 'platforms',
+    label: "Each platform's rules: character limit, media types and sizes, daily caps, post settings",
+    web: okNote('Enforced live in the composer; published on /docs/platforms.', 'src/components/workspace/compose/validation-bar.tsx'),
+    mcp: okNote('Per account in get_post_context (`dailyPostCap`, media rules), and in the server instructions.', 'get_post_context'),
+    api: okNote('Static, from platform-rules.json; any valid key.', 'GET /api/v1/platforms'),
+  },
+
+  // ── Limits ──────────────────────────────────────────────────────────────
+  {
+    id: 'post_quota',
+    group: 'limits',
+    label: 'See plan and post-quota position (used / remaining this cycle)',
+    web: okNote(
+      'Same `getPostQuotaSnapshot`, under the account list on Connections: "No monthly post limit" while `limit` is null (every plan today), "X of Y posts this month" when a plan has one.',
+      'GET /api/workspace/[workspaceId]/limits',
+      'src/components/workspace/socials-tab.tsx',
+    ),
+    mcp: okNote('`account.plan` and `account.quota`.', 'list_workspaces'),
+    api: okNote('Same `getPostQuotaSnapshot` / `getWorkspaceQuota`.', 'GET /api/v1/usage'),
+  },
+  {
+    id: 'daily_caps',
+    group: 'limits',
+    label: "See an account's daily post cap and what is left today",
+    web: okNote(
+      '`dailyCapOutlook`: `dailyCapPosition` plus the posts scheduled in the next 24 hours, which the commit check also counts. A column on the Connections list; in the composer\'s validation strip, a notice when an account is close to or at its cap, from the composer\'s live send verdict (POST /api/posts/check and the draft save: `publishVerdict`, same `dailyCapOutlook`).',
+      'GET /api/workspace/[workspaceId]/limits',
+      'src/components/socials/connected-accounts-list.tsx',
+      'src/lib/posts/publish-verdict.ts',
+      'src/components/workspace/compose/validation-bar.tsx',
+    ),
+    mcp: okNote('`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API.', 'get_post_context'),
+    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports.', 'GET /api/v1/accounts/[accountId]'),
+  },
+]

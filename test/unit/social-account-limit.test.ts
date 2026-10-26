@@ -74,6 +74,7 @@ jest.mock('@/lib/server-analytics', () => ({
 import {
   checkSocialAccountLimit,
   AccountPaymentRequiredError,
+  OwnerMustApproveError,
   SocialAccountLimitReachedError,
   ONBOARDING_ACCOUNT_LIMIT,
 } from '@/lib/quota-helpers';
@@ -271,6 +272,22 @@ describe('checkSocialAccountLimit', () => {
       await expect(checkSocialAccountLimit(OWNER)).rejects.toBeInstanceOf(
         AccountPaymentRequiredError
       );
+    });
+
+    it("refuses a member instead of charging the owner's card", async () => {
+      // Members are free and the owner pays: an addition that costs money is
+      // the owner's to make, so a member gets a refusal, never a purchase.
+      userDoc = { plan: 'free', subscriptionStatus: 'active', billingModel: 'usage' };
+      seed(2);
+      const error = await checkSocialAccountLimit(OWNER, 1, 'x', 'member-1').catch((e) => e);
+      expect(error).toBeInstanceOf(OwnerMustApproveError);
+      expect(error.code).toBe('owner_must_approve');
+      // Inside the allowance a member connects like anyone else.
+      seed(1);
+      await expect(checkSocialAccountLimit(OWNER, 1, 'x', 'member-1')).resolves.toBeUndefined();
+      // The owner themselves is still sold the account.
+      seed(2);
+      await expect(checkSocialAccountLimit(OWNER, 1, 'x', OWNER)).rejects.toBeInstanceOf(AccountPaymentRequiredError);
     });
 
     it('still lets a migrated user have the free allowance', async () => {

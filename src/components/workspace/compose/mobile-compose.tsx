@@ -8,7 +8,8 @@ import { raisedClass } from '@/components/ui/raised-button'
 import { ComposePreviewCard } from '@/components/workspace/compose/compose-preview-card'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs'
-import { suggestedTimes } from '@/lib/compose/suggested-times'
+import type { SuggestedTime } from '@/lib/compose/suggested-times'
+import { suggestionReason } from './suggested-time-chips'
 import { cn } from '@/lib/utils'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 
@@ -79,6 +80,7 @@ export function MobileComposeBar({
   editPlatforms,
   accounts,
   blocked,
+  sendBlockedReason = null,
   isPosting,
   onSchedule,
   onPostNow,
@@ -87,6 +89,11 @@ export function MobileComposeBar({
   editPlatforms: string[]
   accounts: SocialAccount[]
   blocked: BlockedTarget[]
+  /**
+   * A TikTok rule only the publisher refuses (the validation bar's
+   * `onSendBlockChange`): Schedule and Post are disabled, for every account.
+   */
+  sendBlockedReason?: string | null
   isPosting: boolean
   onSchedule?: () => void
   onPostNow?: () => void
@@ -114,7 +121,9 @@ export function MobileComposeBar({
 
   return (
     <div data-mobile-compose-bar className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink">
-      {blocked.length > 0 && sendable.length > 0 && (
+      {sendBlockedReason ? (
+        <span role="status" className="font-sans text-[12px] text-danger">{sendBlockedReason}</span>
+      ) : blocked.length > 0 && sendable.length > 0 && (
         <span className="font-sans text-[12px] text-ink-muted">{t('partialNote', { count: blocked.length })}</span>
       )}
       <div className="flex gap-2.5">
@@ -132,7 +141,7 @@ export function MobileComposeBar({
             <button
               type="button"
               onClick={onSchedule}
-              disabled={!hasTargets}
+              disabled={!hasTargets || Boolean(sendBlockedReason)}
               className={raisedClass('neutral', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold disabled:opacity-45')}
             >
               <CalendarClock className="w-4 h-4" />
@@ -144,7 +153,7 @@ export function MobileComposeBar({
           <button
             type="button"
             onClick={onPostNow}
-            disabled={isPosting || !hasTargets || sendable.length === 0}
+            disabled={isPosting || !hasTargets || sendable.length === 0 || Boolean(sendBlockedReason)}
             className={raisedClass('primary', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold disabled:opacity-45')}
           >
             <Send className="w-4 h-4" />
@@ -167,7 +176,7 @@ const toISODate = (d: Date) =>
 export function MobileScheduleSheet({
   open,
   onOpenChange,
-  posts,
+  suggestions,
   scheduledDate,
   scheduledTime,
   onDateChange,
@@ -176,7 +185,8 @@ export function MobileScheduleSheet({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  posts: ScheduledPost[]
+  /** The suggested times, computed by the canvas (best times when the account is known). */
+  suggestions: SuggestedTime[]
   scheduledDate: string
   scheduledTime: string
   onDateChange: (date: string) => void
@@ -191,7 +201,7 @@ export function MobileScheduleSheet({
     () => Array.from({ length: 4 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)),
     [now]
   )
-  const times = React.useMemo(() => suggestedTimes(posts), [posts])
+  const times = suggestions
   const [customTime, setCustomTime] = React.useState(false)
   // The sheet stays open until the schedule request returns, so without this
   // its button kept taking taps: three on 2026-10-16 scheduled one reel three
@@ -234,7 +244,7 @@ export function MobileScheduleSheet({
             </DrawerDescription>
           </div>
 
-          <span className="font-mono text-[10px] font-semibold tracking-[1.2px] uppercase text-[#8C857D]">{t('day')}</span>
+          <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('day')}</span>
           <div className="grid grid-cols-5 gap-1.5">
             {days.map((d, i) => {
               const iso = toISODate(d)
@@ -274,7 +284,7 @@ export function MobileScheduleSheet({
             </label>
           </div>
 
-          <span className="font-mono text-[10px] font-semibold tracking-[1.2px] uppercase text-[#8C857D]">{t('suggested')}</span>
+          <span className="font-sans text-[12.5px] font-semibold text-ink-soft">{t('suggested')}</span>
           <div className="flex flex-col gap-2">
             {times.map((s) => {
               const on = scheduledTime === s.time && !customTime
@@ -293,7 +303,7 @@ export function MobileScheduleSheet({
                 >
                   <span className="font-ibm-plex text-[18px] font-bold text-ink tabular-nums">{s.time}</span>
                   <span className="flex-1 font-sans text-[12.5px] text-ink-soft">
-                    {s.basis === 'yours' ? t('yourBest', { lift: (s.lift ?? 1).toFixed(1) }) : t('commonTime')}
+                    {suggestionReason(s, t)}
                   </span>
                   {on && <CheckCircle2 className="w-[18px] h-[18px] text-flame" aria-hidden />}
                 </button>

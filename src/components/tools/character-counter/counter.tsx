@@ -9,6 +9,7 @@ import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analy
 import { PLATFORM_TEXT_LIMITS, DERIVED_TITLE_LIMITS } from '@/lib/platforms/common/text-validations';
 import { weightedLength } from '@/lib/platforms/common/weighted-count';
 import { splitThread } from '@/components/tools/thread-maker/split';
+import { HASHTAG_RULES } from '@/components/tools/hashtag-generator/hashtag-rules';
 
 type Platform = keyof typeof PLATFORM_TEXT_LIMITS;
 
@@ -31,7 +32,15 @@ const PLATFORMS = (Object.keys(PLATFORM_TEXT_LIMITS) as Platform[]).sort(
  * counters get X wrong — it weights most non-Latin characters as 2 and counts
  * any URL as 23 regardless of length.
  */
-export default function CharacterCounter() {
+/** Hashtags as Instagram links them: `#` then letters, digits or underscores. */
+const countHashtags = (text: string) => (text.match(/(^|[^\p{L}\p{N}_&])#[\p{L}\p{N}_]+/gu) ?? []).length;
+
+/**
+ * `focus` is the platform a per-platform page is about
+ * (`/tools/character-counter/twitter`): its row leads the list and is marked,
+ * and on Instagram the second stat counts hashtags against Instagram's cap.
+ */
+export default function CharacterCounter({ focus }: { focus?: Platform } = {}) {
   const t = useTranslations('tools.characterCounter.component');
   const tp = useTranslations('tools.bestTimeToPost.component');
   const [text, setText] = useState('');
@@ -45,20 +54,30 @@ export default function CharacterCounter() {
     const chars = [...text].length;
     const words = text.trim() ? text.trim().split(/\s+/).length : 0;
     const lines = text ? text.split('\n').length : 0;
-    return { chars, words, lines, weighted: weightedLength('x', text) };
+    return { chars, words, lines, weighted: weightedLength('x', text), hashtags: countHashtags(text) };
   }, [text]);
 
   const rows = useMemo(
     () =>
-      PLATFORMS.map((platform) => {
+      (focus ? [focus, ...PLATFORMS.filter((p) => p !== focus)] : PLATFORMS).map((platform) => {
         const limit = PLATFORM_TEXT_LIMITS[platform];
-        // X is the only platform with a weighting rule; everywhere else a
-        // character is a character.
-        const count = platform === 'x' ? weightedLength('x', text) : [...text].length;
+        // The publisher's own count: weighted on X, graphemes on Bluesky, code
+        // points everywhere else.
+        const count = weightedLength(platform, text);
         return { platform, limit, count, over: count > limit, pct: Math.min((count / limit) * 100, 100) };
       }),
-    [text],
+    [text, focus],
   );
+
+  const hashtagMax = HASHTAG_RULES.instagram.max;
+  const secondStat =
+    focus === 'instagram' && hashtagMax !== undefined
+      ? {
+          k: t('stats.hashtags'),
+          v: `${stats.hashtags.toLocaleString()} / ${hashtagMax}`,
+          over: stats.hashtags > hashtagMax,
+        }
+      : { k: t('stats.weighted'), v: stats.weighted.toLocaleString(), over: false };
 
   /** YouTube silently uses the first N characters of the body as the video title. */
   const derivedTitle = useMemo(() => {
@@ -111,17 +130,19 @@ export default function CharacterCounter() {
             />
             <dl className="grid grid-cols-4 border-t border-[#E5E2DC]">
               {[
-                { k: t('stats.characters'), v: stats.chars },
-                { k: t('stats.weighted'), v: stats.weighted },
-                { k: t('stats.words'), v: stats.words },
-                { k: t('stats.lines'), v: stats.lines },
+                { k: t('stats.characters'), v: stats.chars.toLocaleString(), over: false },
+                secondStat,
+                { k: t('stats.words'), v: stats.words.toLocaleString(), over: false },
+                { k: t('stats.lines'), v: stats.lines.toLocaleString(), over: false },
               ].map((stat, i) => (
                 <div key={stat.k} className={`px-4 py-3.5 ${i > 0 ? 'border-l border-[#E5E2DC]' : ''}`}>
                   <dt className="font-mono text-[9px] font-semibold tracking-[1px] text-[#8C857D] uppercase">
                     {stat.k}
                   </dt>
-                  <dd className="font-ibm-plex text-[22px] font-semibold text-[#1A1A1A] mt-0.5">
-                    {stat.v.toLocaleString()}
+                  <dd
+                    className={`font-ibm-plex text-[22px] font-semibold mt-0.5 ${stat.over ? 'text-[#C2410C]' : 'text-[#1A1A1A]'}`}
+                  >
+                    {stat.v}
                   </dd>
                 </div>
               ))}
@@ -135,7 +156,12 @@ export default function CharacterCounter() {
             </p>
             <ul className="px-6 pb-5">
               {rows.map((row) => (
-                <li key={row.platform} className="py-2.5 border-b border-[#F7D6C1] last:border-0">
+                <li
+                  key={row.platform}
+                  className={`py-2.5 border-b border-[#F7D6C1] last:border-0 ${
+                    row.platform === focus ? '-mx-3 px-3 bg-[#FDFCF9] rounded-sm' : ''
+                  }`}
+                >
                   <div className="flex items-baseline justify-between gap-3 mb-1.5">
                     <span className="text-[13.5px] font-medium text-[#1A1A1A]">
                       {tp(`platforms.${row.platform === 'x' ? 'twitter' : row.platform}`)}

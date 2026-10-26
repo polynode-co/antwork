@@ -1,6 +1,8 @@
 import crypto from 'crypto';
+import { NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
+import { apiError } from './errors';
 
 /**
  * Idempotency for the mutating `/api/v1` routes.
@@ -142,4 +144,79 @@ export async function releaseIdempotent(docId: string): Promise<void> {
     // error-reporting: log-only — the lock expires on its own within 24h, and
     // the failure this is cleaning up after has already been reported.
     .catch(() => undefined);
+}
+
+/** The key a caller sent, under either header the API honours. */
+export function idempotencyKeyOf(request: Request): string | null {
+  return request.headers.get('idempotency-key') ?? request.headers.get('x-request-id');
+}
+
+/**
+ * Run the one write a mutating `/api/v1` route performs, at most once per key.
+ *
+ * The begin / replay / 409 / 422 / complete / release sequence `POST /posts`
+ * spells out inline, as one call, so every mutating endpoint gets the same
+ * answers without copying it. Call it immediately before the write, after all
+ * validation (see `beginIdempotent` for why validation is not recorded).
+ *
+ * - no key: `run` once, its answer returned;
+ * - a completed key with the same body: the stored answer, verbatim, and `run`
+ *   is not called;
+ * - the same key still running: 409 `idempotency_in_flight`;
+ * - the same key with another body: 422 `idempotency_key_reused`;
+ * - `run` throws: the lock is dropped and the error rethrown for the route's
+ *   own `apiServerError`, so the retry that follows a 500 is not a 409.
+ *
+ * Every answer, the stored one included, carries `headers` (the rate-limit
+ * headers): a replay is still a request against the caller's budget.
+ */
+export async function withIdempotency(
+  request: Request,
+  ownerId: string,
+  body: unknown,
+  headers: Record<string, string>,
+  run: () => Promise<StoredResponse>,
+): Promise<NextResponse> {
+  const key = idempotencyKeyOf(request);
+  if (!key) {
+    const answer = await run();
+    return NextResponse.json(answer.body, { status: answer.status, headers });
+  }
+
+  const outcome = await beginIdempotent(ownerId, key, hashRequestBody(body));
+  if (outcome.kind === 'replay') {
+    return NextResponse.json(outcome.response.body, { status: outcome.response.status, headers });
+  }
+  if (outcome.kind === 'in_flight') {
+    return apiError(
+      409,
+      'invalid_request_error',
+      'idempotency_in_flight',
+      'A request with this Idempotency-Key is still being processed. Retry shortly.',
+      undefined,
+      headers,
+    );
+  }
+  if (outcome.kind === 'mismatch') {
+    return apiError(
+      422,
+      'invalid_request_error',
+      'idempotency_key_reused',
+      'This Idempotency-Key was already used for a different request body.',
+      'Idempotency-Key',
+      headers,
+    );
+  }
+
+  let answer: StoredResponse;
+  try {
+    answer = await run();
+  } catch (error) {
+    await releaseIdempotent(outcome.docId);
+    throw error;
+  }
+  // Recorded whatever the status: the work was done or refused, and a retry
+  // must get the same answer rather than trying again.
+  await completeIdempotent(outcome.docId, answer);
+  return NextResponse.json(answer.body, { status: answer.status, headers });
 }

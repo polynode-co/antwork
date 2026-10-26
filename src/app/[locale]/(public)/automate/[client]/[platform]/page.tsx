@@ -23,11 +23,8 @@ import { Link } from '@/i18n/routing'
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarClock,
-  ChartNoAxesColumn,
   Check,
   Images,
-  PenLine,
   ShieldCheck,
   Smartphone,
   UserCheck,
@@ -35,7 +32,8 @@ import {
 } from 'lucide-react'
 import { CopyButton } from '@/components/docs/copy-button'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
-import { InChatBand } from '@/components/automate/in-chat-points'
+import { AskCards, type AskCardsLabels } from '@/components/automate/ask-cards'
+import { ASK_CARDS } from '@/lib/automate-ask-cards'
 import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
 import { ConnectCta } from '@/components/automate/connect-cta'
 import { raisedButtonClass } from '@/components/ui/raised-button'
@@ -52,8 +50,12 @@ import {
   leafAngle,
   type AutomationLocale,
   type LeafAngle,
+  UPLOAD_CAP,
 } from '@/lib/automation-pages'
-import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
+import { MAX_VIDEO_PDF_UPLOAD_BYTES } from '@/lib/media/upload-limits'
+import { ANTWORK_MCP_URL, CHATGPT_APP_URL, type McpClientId } from '@/lib/mcp-install'
+import { automateHeroHref, claudeAiSetupHref, phoneBarFor } from '@/lib/automate-setup'
+import { PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
 import {
   walkthroughVideoSrc,
   walkthroughVideoStructuredData,
@@ -76,7 +78,7 @@ export const dynamicParams = false
  * "connect Claude to LinkedIn" or "post to Instagram from ChatGPT", which
  * neither `/docs/mcp/<client>` nor `/socials/<platform>` answers.
  *
- * Ten pairs, not the old cross product. `AUTOMATION_LEAF_PAGES` carries the
+ * Eleven pairs, not the old cross product. `AUTOMATION_LEAF_PAGES` carries the
  * search volume that justifies each one and the reason the rest became
  * redirects to their client hub; `LEAF_ANGLE` carries what each page says,
  * because the answer to "can ChatGPT post to LinkedIn" is not the answer to
@@ -158,7 +160,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const title = leaf.h1.filter(Boolean).join(' ')
 
-  const faq = buildFaq(l, c.name, p.displayName, p.textLimit, leaf)
+  const faq = buildFaq(l, c.name, p.displayName, p.textLimit, leaf, client === 'chatgpt', platform)
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
 
   const sampleDraft = t.sampleDraft()
@@ -167,15 +169,25 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const groups = platformAngle.promptGroups
   const steps = clientAngle.guideSteps ?? clientAngle.steps
-  // The cards fit four to a row. ChatGPT's setup is five steps (Developer
-  // mode first), so on this page the URL step absorbs the one after it. The
-  // source steps stay as they are: the install modal and the hub's video
-  // chapters read them too.
+  // The cards fit four to a row. A setup longer than that has its URL step
+  // absorb the one after it on this page. The source steps stay as they are:
+  // the install modal and the hub's video chapters read them too.
   const cardSteps = steps.length > 4 ? mergeAfterUrlStep(steps, t.mergedUrlTitle) : steps
   const related = relatedLeaves(client, platform, l)
   const answerBody = leaf.answer.replace(/^(Yes|Sí)\.\s*/, '')
 
   const videoOnly = isHeroConnectClient(client) && !!guide
+  // ChatGPT connects through its official app: the hero card already shows the
+  // whole setup (open the listing, click Connect, sign in), and there is no
+  // walkthrough video. A setup band would only repeat the card, and a "See the
+  // setup" button would only scroll to that repeat, so neither renders.
+  const setupInHeroOnly = isHeroConnectClient(client) && !guide
+  // Official app listing instead of a pasted server URL.
+  const viaAppDirectory = client === 'chatgpt'
+  // Claude's v3 setup card (phone steps, sticky bar, return tracker).
+  const claudeSetup = claudeAiSetupHref(client) !== null
+  // Everyone else's phone bar: the hero's own primary, pinned to the bottom.
+  const phoneBar = phoneBarFor(client, 'leaf')
   const proof = (
     <ChatProof
       t={t}
@@ -222,11 +234,24 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         }
         cta={{
           // Into the setup itself, never /login: the connector's OAuth step is
-          // where the account gets made. Claude and ChatGPT both open their
-          // add-connector form with the URL copied.
-          href: '#connect',
+          // where the account gets made. Claude opens its add-connector form
+          // with the URL copied; ChatGPT opens the official app's listing.
+          href: automateHeroHref(client, 'leaf'),
           label: t.ctaButton(c.name, p.displayName),
-          secondary: { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
+          secondary: setupInHeroOnly ? undefined : { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
+          // On a phone the setup card and its sticky bar carry the action.
+          hideOnPhone: claudeSetup,
+          stickyOnPhone: phoneBar !== null,
+          stickyAction:
+            phoneBar?.kind === 'connect' ? (
+              <ConnectCta
+                client={phoneBar.client}
+                label={t.ctaButton(c.name, p.displayName)}
+                copiedLabel={t.urlCopied(c.name)}
+                surface="automate_leaf"
+                block
+              />
+            ) : undefined,
           action: isHeroConnectClient(client) ? (
             <ConnectCta
               client={client}
@@ -242,22 +267,36 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         // gets you once it is made.
         aside={
           isHeroConnectClient(client) ? (
-            <HeroConnect client={client} locale={l} surface="automate_leaf" />
+            <HeroConnect
+              client={client}
+              locale={l}
+              surface="automate_leaf"
+              leaf={{
+                platform,
+                platformName: p.displayName,
+                prerequisite: platformAngle.prerequisite,
+                ctaLabel: t.ctaButton(c.name, p.displayName),
+                copiedLabel: t.urlCopied(c.name),
+              }}
+            />
           ) : (
             proof
           )
         }
       />
 
-      {isHeroConnectClient(client) ? (
-        <Band2 eyebrow={t.inChatEyebrow} title={t.inChatTitle(c.name, p.displayName)} alt>
-          <InChatBand
-            proof={proof}
-            tryLabel={t.tryLabel}
-            points={t.inChatPoints(c.name, p.displayName, platformAngle.card.posts, p.media.every((m) => m.type === 'video'))}
-          />
-        </Band2>
-      ) : null}
+      {/* What to say once it is connected, one card per moment: attach and
+          ask, the voice, when it goes out, what came back, a failed post.
+          Replaced "In the chat" and "Things to ask" (2026-10-23). */}
+      <Band2 id="prompts" eyebrow={t.inChatEyebrow} title={t.askTitle} sub={t.askSub(c.name)} alt>
+        <AskCards
+          cards={ASK_CARDS[platform][l]}
+          clientName={c.name}
+          platformName={p.displayName}
+          platformMark={platformMark}
+          labels={t.askCards}
+        />
+      </Band2>
 
       {/* The extractable answer. An AI Overview or a ChatGPT answer lifts a
           passage and reuses it away from the page, so it names every entity it
@@ -268,12 +307,34 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           <div className="flex-1 min-w-0 flex flex-col gap-3">
             <p className="font-ibm-plex text-[22px] font-bold text-ink">{t.yesLine(client)}</p>
             <p className="font-sans text-[15.5px] leading-[26px] text-ink-soft">{answerBody}</p>
+            {/* The official listing, as a plain link in the extractable answer:
+                for "schedule Instagram posts with ChatGPT" the top AI citation
+                was a competitor's own ChatGPT directory page, and a crawler
+                only finds ours by following a link to it. */}
+            {client === 'chatgpt' ? (
+              <a
+                href={CHATGPT_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+              >
+                {t.chatgptListing}
+              </a>
+            ) : null}
             {platformAngle.compareLink ? (
               <Link
                 href={platformAngle.compareLink.href}
                 className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
               >
                 {platformAngle.compareLink.label}
+              </Link>
+            ) : null}
+            {platformAngle.toolLink ? (
+              <Link
+                href={platformAngle.toolLink.href}
+                className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+              >
+                {platformAngle.toolLink.label}
               </Link>
             ) : null}
           </div>
@@ -294,6 +355,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </div>
       </Band2>
 
+      {setupInHeroOnly ? null : (
+        <>
       {/* Setup: the "how" intent, as cards you can follow in one glance. The
           step that needs the server URL carries it with a Copy button; the
           last one shows a first prompt. */}
@@ -324,7 +387,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               {/* The shared setup copy is written around the walkthrough,
                   which demos LinkedIn; on another platform's page it names
                   that platform instead. */}
-              <span className="font-sans text-[14px] leading-[22px] text-ink-soft">
+              {/* `overflow-wrap:anywhere`: a long unbroken token (a URL) in the
+                  copy would otherwise run out of the card. */}
+              <span className="font-sans text-[14px] leading-[22px] text-ink-soft [overflow-wrap:anywhere]">
                 {platform === 'linkedin' ? step.body : step.body.replace(/\bLinkedIn\b/g, p.displayName)}
               </span>
               {'copyUrl' in step && step.copyUrl ? (
@@ -375,34 +440,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </div>
         ) : null}
       </Band2>
+        </>
+      )}
 
-      {/* What to ask: three jobs, three prompts each, every one copyable. */}
-      <Band2 id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle(c.name)} sub={t.promptsSub(c.name)} alt>
-        {groups ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {(['create', 'schedule', 'learn'] as const).map((g) => {
-              const Icon = { create: PenLine, schedule: CalendarClock, learn: ChartNoAxesColumn }[g]
-              return (
-                <div key={g} className="flex flex-col gap-2.5">
-                  <span className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-ink">
-                    <Icon aria-hidden="true" className="w-4 h-4 text-flame" strokeWidth={2} />
-                    {t.groupLabel[g]}
-                  </span>
-                  {groups[g].map((prompt) => (
-                    <div
-                      key={prompt}
-                      className="flex items-start gap-2.5 px-3.5 py-3 bg-paper border border-[#D8D3C9] rounded-[6px]"
-                    >
-                      <span className="flex-1 font-sans text-[14px] leading-[21px] text-ink">&ldquo;{prompt}&rdquo;</span>
-                      <CopyButton value={prompt} label={t.copy} copiedLabel={t.copied} iconOnly />
-                    </div>
-                  ))}
-                </div>
-              )
-            })}
-          </div>
-        ) : null}
-      </Band2>
 
       {/* What the platform accepts: a pre-flight check, read from
           platform-rules.json through the same accessors the publisher uses. */}
@@ -443,7 +483,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 {col}
               </span>
               <dl className="flex flex-col">
-                {t.optionsRows(c.name, platform === 'linkedin').map((row) => (
+                {t.optionsRows(c.name, platform, viaAppDirectory).map((row) => (
                   <div key={row[0]} className="flex flex-col gap-0.5 px-4 py-2.5 border-t border-rule first:border-t-0">
                     <dt className="font-mono text-[10.5px] font-semibold tracking-[0.04em] text-[#8C857D]">{row[0]}</dt>
                     <dd className={cn('flex items-center gap-2 font-sans text-[14px] leading-[20px] text-ink', ci === 0 && 'font-semibold')}>
@@ -473,7 +513,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               </tr>
             </thead>
             <tbody>
-              {t.optionsRows(c.name, platform === 'linkedin').map((row) => (
+              {t.optionsRows(c.name, platform, viaAppDirectory).map((row) => (
                 <tr key={row[0]}>
                   <th scope="row" className="px-[18px] py-[13px] bg-band border-t border-rule font-mono text-[11.5px] font-semibold tracking-[0.03em] text-[#8C857D] align-middle">
                     {row[0]}
@@ -596,6 +636,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         }}
       />
 
+      {/* Room for the phone's sticky Connect bar, so it never covers the footer. */}
+      {claudeSetup || phoneBar ? <PhoneStickyBarSpacer /> : null}
+
       <StructuredData
         data={[
           /* Built from the same steps the page renders, so it cannot drift. */
@@ -688,6 +731,23 @@ const PROOF_HANDLE = (platform: string, platformName: string) =>
       ? '@fennelstreet'
       : '@fennelstreetkitchen'
 
+/**
+ * What Antwork can read back from a platform, which decides what the page may
+ * promise about voice and metrics.
+ *
+ * - `linkedin`: LinkedIn closes post history to apps for personal profiles
+ *   (r_member_social), so a profile's voice comes from the posts published
+ *   through Antwork; a Company Page is read from LinkedIn. Metrics work.
+ * - `none`: TikTok's `video.list` and `user.info.stats` are not asked for
+ *   (`src/lib/socials/tiktok-scopes.ts`), so there are no past videos and no
+ *   metrics to read.
+ */
+function readBack(platform: string): 'full' | 'linkedin' | 'none' {
+  if (platform === 'tiktok') return 'none'
+  if (platform === 'linkedin') return 'linkedin'
+  return 'full'
+}
+
 /** Platforms whose post cannot go out without media, and which kind. */
 function requiredMedia(platform: string): 'photos' | 'video' | null {
   if (platform === 'instagram') return 'photos'
@@ -745,11 +805,16 @@ function acceptsRows(
   const account = angle.keyFacts?.[0]
   return [
     ...(account ? [{ label: t.accountLabel, value: account.title, note: angle.prerequisite ?? account.body }] : []),
-    ...p.media.map((m) => ({
-      label: t.mediaLabel[m.type],
-      value: t.mediaValue(m.extensions, m.maxSize),
-      note: [m.ceiling, t.perPost(m.maxItems)].filter(Boolean).join(' · '),
-    })),
+    ...p.media.map((m) => {
+      // A video or PDF larger than Antwork's upload limit never reaches the
+      // platform, so the row states the limit a user actually hits.
+      const capped = (m.type === 'video' || m.type === 'document') && m.maxBytes > MAX_VIDEO_PDF_UPLOAD_BYTES
+      return {
+        label: t.mediaLabel[m.type],
+        value: t.mediaValue(m.extensions, capped ? UPLOAD_CAP : m.maxSize),
+        note: [m.ceiling, t.perPost(m.maxItems), capped ? t.capNote(m.maxSize) : ''].filter(Boolean).join(' · '),
+      }
+    }),
     ...(p.maxTotalItems > 1
       ? [{ label: t.itemsLabel, value: t.itemsValue(p.maxTotalItems), note: p.canMixImageAndVideo ? t.canMix : t.cannotMix }]
       : []),
@@ -799,6 +864,7 @@ const LABELS = {
         : `Updated ${date}`,
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     yesLine: (client: string) => (client === 'chatgpt' ? 'Yes, through an app.' : 'Yes, through a connector.'),
+    chatgptListing: 'Antwork in the ChatGPT plugin directory',
     setupEyebrow: 'Set it up',
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
@@ -812,10 +878,6 @@ const LABELS = {
     stepLabel: (i: number, n: number) => `Step ${i} of ${n}`,
     mergedUrlTitle: 'Paste the URL and authorize',
     videoTitle: (s: number) => `Prefer to watch? The whole setup in ${s} seconds.`,
-    promptsEyebrow: 'What you can ask',
-    promptsSub: (c: string) =>
-      `Copy one into ${c} to try it. ${c} always shows you the post before anything is scheduled or published.`,
-    groupLabel: { create: 'Create', schedule: 'Schedule', learn: 'Learn' },
     acceptsEyebrow: 'Before you post',
     acceptsSub: (c: string) =>
       `${c} checks these before it drafts, so a post does not fail at publish time. They come from the same rules Antwork's publisher enforces.`,
@@ -850,30 +912,26 @@ const LABELS = {
     heroEyebrow: (c: string, p: string) => `${p} connector for ${c}`,
     watchSetup: 'Watch the setup',
     inChatEyebrow: 'In the chat',
-    inChatTitle: (c: string, p: string) => `What posting to ${p} from ${c} looks like`,
-    tryLabel: 'Try',
-    inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean) => [
-      {
-        title: 'Say what it is for, attach the media',
-        body: `If you have more than one ${p} account, name the one it is for, and attach the ${videoOnly ? 'video' : 'photo or video'} in the chat. ${p} takes ${posts.charAt(0).toLowerCase() + posts.slice(1)}. If ${c} cannot upload it, the draft comes with a link that opens it in Antwork with the media picker open.`,
-        example: `Post this to our ${p} account, with the ${videoOnly ? 'video' : 'photo'} I attached.`,
+    askTitle: 'Then ask for anything',
+    askSub: (c: string) => `Ask ${c} things like these. It shows you the post before anything is scheduled or published.`,
+    askCards: {
+      kicker: {
+        attach: '1 · Attach and ask',
+        voice: '2 · It sounds like you',
+        when: '3 · You pick the time',
+        privacy: '3 · You pick who sees it',
+        learn: '4 · Ask how it did',
+        rhythm: '4 · Keep a rhythm',
+        fix: '5 · Fix',
       },
-      {
-        title: `${c} reads your recent posts first`,
-        body: 'Before writing, it reads the last 15 posts on that account and how each one performed, so the draft matches your tone, length and hashtag habits. Change it in plain words: shorter, warmer, no hashtags.',
-        example: 'Make it shorter and drop the hashtags.',
+      scheduled: 'Scheduled',
+      fix: {
+        ask: 'My post failed to publish. Find out why and retry it.',
+        caption: 'A failed post comes back with the reason. Retrying it is one message.',
+        failed: (p: string) => `Failed · ${p} timed out`,
+        retried: 'Retried and published',
       },
-      {
-        title: 'You choose when it goes out',
-        body: "Say publish now, or give a day and time. Scheduled posts sit in Antwork's calendar, where you can move or cancel them from the chat or the web app.",
-        example: 'Schedule it for Thursday at 6pm.',
-      },
-      {
-        title: 'Ask how it did',
-        body: `Antwork pulls each post's numbers from ${p} every few hours, so ${c} can tell you what worked and what to post next.`,
-        example: 'How did that post do compared with my last five?',
-      },
-    ],
+    } satisfies AskCardsLabels,
     videoBandTitle: (c: string, p: string) => `Watch ${c} connect to ${p}`,
     videoLength: (sec: number) => `The whole setup, in ${sec} seconds`,
     seeSetup: 'See the setup',
@@ -887,13 +945,13 @@ const LABELS = {
       client === 'claude-desktop'
         ? 'On your phone? Add it in the Claude app: Settings, Connectors, Add custom connector. Once added, it is in claude.ai and the desktop app too.'
         : null,
-    promptsTitle: (c: string) => `Things to ask ${c} once it is connected`,
     copy: 'Copy',
     copied: 'Copied',
     urlCopied: (c: string) => `URL copied, paste it in ${c}`,
     acceptsTitle: (p: string) => `What ${p} accepts`,
     mediaLabel: { image: 'Images', video: 'Video', gif: 'GIFs', document: 'Documents' } as Record<string, string>,
     mediaValue: (ext: string, size: string) => `${ext}, up to ${size}`,
+    capNote: (size: string) => `Antwork's upload limit; the platform takes up to ${size}`,
     perPost: (n: number) => (n === 1 ? 'one per post' : `up to ${n} per post`),
     itemsLabel: 'Per post',
     itemsValue: (n: number) => `Up to ${n} items`,
@@ -905,12 +963,16 @@ const LABELS = {
     plainNote: 'Hashtags and links count toward the limit.',
     optionsTitle: (c: string, p: string) => `Three ways to get ${c} posting to ${p}`,
     optionsCols: ['Antwork connector', 'An automation tool', 'Build your own'],
-    optionsRows: (c: string, isLinkedin: boolean) => [
+    optionsRows: (c: string, platform: string, viaAppDirectory = false) => [
       ['Where you ask', `In the ${c} chat`, 'In a workflow you build', 'In your own code'],
-      ['Setup', 'Paste one URL, sign in', 'Design a scenario per task', 'Developer app, API access, hosting'],
+      ['Setup', viaAppDirectory ? `Connect it from ${c}'s app directory, sign in` : 'Paste one URL, sign in', 'Design a scenario per task', 'Developer app, API access, hosting'],
       [
         'Writes in your voice',
-        isLinkedin ? 'From the posts you made through it' : 'Reads your recent posts',
+        readBack(platform) === 'none'
+          ? 'From examples you paste in'
+          : readBack(platform) === 'linkedin'
+            ? 'From the posts you made through it'
+            : 'Reads your recent posts',
         'Only what you wire in',
         'Only what you build',
       ],
@@ -925,9 +987,11 @@ const LABELS = {
     cantTitle: 'Cannot',
     canItems: (platform: string): string[] => [
       'Draft posts in the chat and show them to you before anything goes out',
-      ...(platform === 'linkedin' ? [] : ['Write in the voice of your recent posts on that account']),
+      ...(readBack(platform) === 'full' ? ['Write in the voice of your recent posts on that account'] : []),
       'Publish now or schedule, and move or cancel what is scheduled',
-      'Read how your own posts performed',
+      readBack(platform) === 'none'
+        ? 'Tell you whether each post went out, and why one failed'
+        : 'Read how your own posts performed',
       'Draft the same idea for each of your other connected accounts',
     ],
     eyebrow: 'Automate',
@@ -982,6 +1046,7 @@ const LABELS = {
         : `Actualizado el ${date}`,
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     yesLine: (client: string) => (client === 'chatgpt' ? 'Sí, mediante una app.' : 'Sí, mediante un conector.'),
+    chatgptListing: 'Antwork en el directorio de plugins de ChatGPT',
     setupEyebrow: 'Configúralo',
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
@@ -995,10 +1060,6 @@ const LABELS = {
     stepLabel: (i: number, n: number) => `Paso ${i} de ${n}`,
     mergedUrlTitle: 'Pega la URL y autoriza',
     videoTitle: (s: number) => `¿Prefieres verlo? Toda la configuración en ${s} segundos.`,
-    promptsEyebrow: 'Qué puedes pedir',
-    promptsSub: (c: string) =>
-      `Copia uno en ${c} para probarlo. ${c} siempre te enseña la publicación antes de programar o publicar nada.`,
-    groupLabel: { create: 'Crear', schedule: 'Programar', learn: 'Aprender' },
     acceptsEyebrow: 'Antes de publicar',
     acceptsSub: (c: string) =>
       `${c} comprueba esto antes de redactar, para que una publicación no falle al publicarse. Son las mismas reglas que aplica el publicador de Antwork.`,
@@ -1032,30 +1093,26 @@ const LABELS = {
     heroEyebrow: (c: string, p: string) => `Conector de ${p} para ${c}`,
     watchSetup: 'Ver la configuración',
     inChatEyebrow: 'En el chat',
-    inChatTitle: (c: string, p: string) => `Así se publica en ${p} desde ${c}`,
-    tryLabel: 'Prueba',
-    inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean) => [
-      {
-        title: 'Di para qué cuenta es y adjunta el contenido',
-        body: `Si tienes más de una cuenta de ${p}, di para cuál es, y adjunta ${videoOnly ? 'el vídeo' : 'la foto o el vídeo'} en el chat. ${p} acepta ${posts.charAt(0).toLowerCase() + posts.slice(1)}. Si ${c} no puede subirlo, el borrador trae un enlace que lo abre en Antwork con el selector de multimedia abierto.`,
-        example: `Publica esto en nuestra cuenta de ${p}, con ${videoOnly ? 'el vídeo' : 'la foto'} que he adjuntado.`,
+    askTitle: 'Y luego, pide lo que quieras',
+    askSub: (c: string) => `Pídele a ${c} cosas como estas. Te enseña la publicación antes de programar o publicar nada.`,
+    askCards: {
+      kicker: {
+        attach: '1 · Adjunta y pide',
+        voice: '2 · Suena a ti',
+        when: '3 · Tú eliges cuándo',
+        privacy: '3 · Tú eliges quién lo ve',
+        learn: '4 · Pregunta cómo fue',
+        rhythm: '4 · Mantén el ritmo',
+        fix: '5 · Arréglalo',
       },
-      {
-        title: `${c} lee primero tus publicaciones recientes`,
-        body: 'Antes de escribir, lee las últimas 15 publicaciones de esa cuenta y cómo funcionó cada una, así que el borrador sigue tu tono, tu extensión y tu uso de hashtags. Cámbialo con tus palabras: más corto, más cercano, sin hashtags.',
-        example: 'Hazlo más corto y quita los hashtags.',
+      scheduled: 'Programada',
+      fix: {
+        ask: 'Mi publicación no se ha publicado. Averigua por qué y reinténtalo.',
+        caption: 'Una publicación fallida vuelve con el motivo. Reintentarla es un mensaje.',
+        failed: (p: string) => `Fallida · ${p} no respondió`,
+        retried: 'Reintentada y publicada',
       },
-      {
-        title: 'Tú decides cuándo sale',
-        body: 'Di publícalo ya, o da un día y una hora. Las publicaciones programadas quedan en el calendario de Antwork, donde puedes moverlas o cancelarlas desde el chat o la aplicación web.',
-        example: 'Prográmalo para el jueves a las 18:00.',
-      },
-      {
-        title: 'Pregunta cómo fue',
-        body: `Antwork trae los números de cada publicación desde ${p} cada pocas horas, así que ${c} puede decirte qué funcionó y qué publicar después.`,
-        example: '¿Qué tal funcionó comparado con mis últimas cinco?',
-      },
-    ],
+    } satisfies AskCardsLabels,
     videoBandTitle: (c: string, p: string) => `Mira cómo se conecta ${c} con ${p}`,
     videoLength: (sec: number) => `Toda la configuración, en ${sec} segundos`,
     seeSetup: 'Ver los pasos',
@@ -1069,13 +1126,13 @@ const LABELS = {
       client === 'claude-desktop'
         ? '¿Desde el móvil? Añádelo en la app de Claude: Ajustes, Conectores, Añadir conector personalizado. Una vez añadido, también está en claude.ai y en la app de escritorio.'
         : null,
-    promptsTitle: (c: string) => `Qué pedirle a ${c} una vez conectado`,
     copy: 'Copiar',
     copied: 'Copiado',
     urlCopied: (c: string) => `URL copiada, pégala en ${c}`,
     acceptsTitle: (p: string) => `Qué acepta ${p}`,
     mediaLabel: { image: 'Imágenes', video: 'Vídeo', gif: 'GIFs', document: 'Documentos' } as Record<string, string>,
     mediaValue: (ext: string, size: string) => `${ext}, hasta ${size}`,
+    capNote: (size: string) => `Límite de subida de Antwork; la plataforma admite hasta ${size}`,
     perPost: (n: number) => (n === 1 ? 'uno por publicación' : `hasta ${n} por publicación`),
     itemsLabel: 'Por publicación',
     itemsValue: (n: number) => `Hasta ${n} elementos`,
@@ -1087,12 +1144,16 @@ const LABELS = {
     plainNote: 'Los hashtags y enlaces cuentan para el límite.',
     optionsTitle: (c: string, p: string) => `Tres formas de que ${c} publique en ${p}`,
     optionsCols: ['Conector de Antwork', 'Una herramienta de automatización', 'Hacerlo tú'],
-    optionsRows: (c: string, isLinkedin: boolean) => [
+    optionsRows: (c: string, platform: string, viaAppDirectory = false) => [
       ['Dónde lo pides', `En el chat de ${c}`, 'En un flujo que construyes', 'En tu propio código'],
-      ['Configuración', 'Pegar una URL e iniciar sesión', 'Diseñar un escenario por tarea', 'App de desarrollador, acceso a la API, hosting'],
+      ['Configuración', viaAppDirectory ? `Conectarlo desde el directorio de apps de ${c} e iniciar sesión` : 'Pegar una URL e iniciar sesión', 'Diseñar un escenario por tarea', 'App de desarrollador, acceso a la API, hosting'],
       [
         'Escribe con tu voz',
-        isLinkedin ? 'A partir de lo que publicaste con él' : 'Lee tus publicaciones recientes',
+        readBack(platform) === 'none'
+          ? 'A partir de ejemplos que pegas'
+          : readBack(platform) === 'linkedin'
+            ? 'A partir de lo que publicaste con él'
+            : 'Lee tus publicaciones recientes',
         'Solo lo que conectes',
         'Solo lo que construyas',
       ],
@@ -1107,9 +1168,11 @@ const LABELS = {
     cantTitle: 'No puede',
     canItems: (platform: string): string[] => [
       'Redactar publicaciones en el chat y enseñártelas antes de que salga nada',
-      ...(platform === 'linkedin' ? [] : ['Escribir con la voz de tus publicaciones recientes en esa cuenta']),
+      ...(readBack(platform) === 'full' ? ['Escribir con la voz de tus publicaciones recientes en esa cuenta'] : []),
       'Publicar ya o programar, y mover o cancelar lo programado',
-      'Leer cómo rindieron tus propias publicaciones',
+      readBack(platform) === 'none'
+        ? 'Decirte si cada publicación salió, y por qué falló alguna'
+        : 'Leer cómo rindieron tus propias publicaciones',
       'Redactar la misma idea para cada una de tus otras cuentas conectadas',
     ],
     eyebrow: 'Automatiza',
@@ -1173,9 +1236,11 @@ function buildFaq(
   clientName: string,
   platformName: string,
   textLimit: number,
-  leaf: LeafAngle
+  leaf: LeafAngle,
+  viaAppDirectory = false,
+  platform = ''
 ): FaqItem[] {
-  const base = baseFaq(l, clientName, platformName, textLimit, leaf.native)
+  const base = baseFaq(l, clientName, platformName, textLimit, leaf.native, viaAppDirectory, platform)
   return [...base.slice(0, 2), ...leaf.faq, ...base.slice(2)]
 }
 
@@ -1184,8 +1249,11 @@ function baseFaq(
   clientName: string,
   platformName: string,
   textLimit: number,
-  native: string
+  native: string,
+  viaAppDirectory = false,
+  platform = ''
 ): FaqItem[] {
+  const history = readBack(platform)
   if (l === 'es') {
     return [
       // Primera a propósito. La página existe para responder "¿puede Claude
@@ -1193,7 +1261,7 @@ function baseFaq(
       // ninguna parte: empezaba por las claves de API.
       {
         question: `¿Puede ${clientName} conectarse a ${platformName}?`,
-        answer: `Sí. Antwork es el conector: añades una URL a ${clientName}, apruebas ${platformName} una vez por OAuth y a partir de ahí ${clientName} redacta, programa y publica en tu cuenta desde el propio chat. No hay clave de API, ni extensión de navegador, ni copiar y pegar entre pestañas.`,
+        answer: `Sí. Antwork es el conector: ${viaAppDirectory ? `conectas la app oficial de Antwork desde el directorio de apps de ${clientName}` : `añades una URL a ${clientName}`}, apruebas ${platformName} una vez por OAuth y a partir de ahí ${clientName} redacta, programa y publica en tu cuenta desde el propio chat. No hay clave de API, ni extensión de navegador, ni copiar y pegar entre pestañas.`,
       },
       // Segunda porque es la objeción, no la pregunta. Quien busca "conector
       // de X para Y" se encuentra resultados que afirman que no existe uno
@@ -1222,7 +1290,12 @@ function baseFaq(
       },
       {
         question: `¿Suena el texto a IA?`,
-        answer: `Antwork le pasa al agente los posts recientes de esa cuenta, con lo que rindió cada uno, y el agente escribe igual. En ${platformName} eso incluye la longitud que el formato premia, hasta ${textLimit.toLocaleString('es-ES')} caracteres.`,
+        answer:
+          history === 'none'
+            ? `Escribe como los ejemplos que le das. ${platformName} aún no deja que Antwork lea tus publicaciones anteriores, así que pega uno o dos textos tuyos que te gusten y el agente sigue su tono y su extensión, hasta ${textLimit.toLocaleString('es-ES')} caracteres.`
+            : history === 'linkedin'
+              ? `Antwork le pasa al agente las publicaciones recientes de esa cuenta y el agente escribe igual: las de una Página de empresa, leídas de LinkedIn, o las que publicaste con Antwork en un perfil personal, porque LinkedIn no deja a las apps leer su historial. En ${platformName} eso incluye la longitud que el formato premia, hasta ${textLimit.toLocaleString('es-ES')} caracteres.`
+              : `Antwork le pasa al agente los posts recientes de esa cuenta, con lo que rindió cada uno, y el agente escribe igual. En ${platformName} eso incluye la longitud que el formato premia, hasta ${textLimit.toLocaleString('es-ES')} caracteres.`,
       },
     ]
   }
@@ -1231,7 +1304,7 @@ function baseFaq(
     // LinkedIn", and it used to answer that nowhere — it opened on API keys.
     {
       question: `Can ${clientName} connect to ${platformName}?`,
-      answer: `Yes. Antwork is the connector: you add one URL to ${clientName}, approve ${platformName} once over OAuth, and from then on ${clientName} drafts, schedules and publishes to your account from the chat itself. No API key, no browser extension, no copying between tabs.`,
+      answer: `Yes. Antwork is the connector: ${viaAppDirectory ? `you connect Antwork's official app from ${clientName}'s app directory` : `you add one URL to ${clientName}`}, approve ${platformName} once over OAuth, and from then on ${clientName} drafts, schedules and publishes to your account from the chat itself. No API key, no browser extension, no copying between tabs.`,
     },
     // Second because it is the objection rather than the question. Someone
     // searching "<client> <platform> connector" lands on results asserting
@@ -1261,7 +1334,12 @@ function baseFaq(
     },
     {
       question: 'Does the writing sound like AI?',
-      answer: `Antwork hands the agent that account's recent posts, along with how each performed, and the agent writes to match them. On ${platformName} that includes writing to the length the format rewards, up to ${textLimit.toLocaleString('en-US')} characters.`,
+      answer:
+        history === 'none'
+          ? `It writes like the examples you give it. ${platformName} does not let Antwork read your past posts yet, so paste a caption or two of yours that you like and the agent follows their tone and length, up to ${textLimit.toLocaleString('en-US')} characters.`
+          : history === 'linkedin'
+            ? `Antwork hands the agent that account's recent posts and the agent writes to match them: a Company Page's, read from LinkedIn, or for a personal profile the posts you published through Antwork, because LinkedIn does not let apps read a profile's history. On ${platformName} that includes writing to the length the format rewards, up to ${textLimit.toLocaleString('en-US')} characters.`
+            : `Antwork hands the agent that account's recent posts, along with how each performed, and the agent writes to match them. On ${platformName} that includes writing to the length the format rewards, up to ${textLimit.toLocaleString('en-US')} characters.`,
     },
   ]
 }

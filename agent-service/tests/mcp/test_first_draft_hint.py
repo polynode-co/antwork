@@ -193,110 +193,6 @@ def test_the_hints_name_the_tool_that_comes_next():
 # --- the tools ---------------------------------------------------------------
 
 
-async def test_list_social_accounts_carries_it(reads, stamped, monkeypatch):
-    # The request-scoped account cache, as in production: the list this tool
-    # loads is what the stamp reads, so neither check costs an account read.
-    store: dict = {}
-    monkeypatch.setattr(server, "cache_social_accounts", lambda w, a: store.__setitem__(w, a))
-    monkeypatch.setattr(server, "peek_social_accounts", lambda w: store.get(w))
-
-    out = await server.list_social_accounts()
-
-    assert out["nextStep"] == server.FIRST_DRAFT_NEXT_STEP
-    assert (reads["posts_reads"], reads["account_reads"]) == (1, 0)
-
-
-async def test_list_social_accounts_without_accounts_pays_nothing(reads, stamped, monkeypatch):
-    monkeypatch.setattr(
-        server, "get_workspace_social_accounts", lambda _w: []
-    )
-
-    out = await server.list_social_accounts()
-
-    assert out["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
-    assert reads["posts_reads"] == 0
-
-
-async def test_get_performance_without_accounts_points_at_connecting(reads, stamped, monkeypatch):
-    monkeypatch.setattr(server, "get_workspace_social_accounts", lambda _w: [])
-    reads["has_accounts"] = False
-    monkeypatch.setattr(server.nextjs_client, "get_performance", lambda *_a, **_k: {"rows": []})
-
-    out = await server.get_performance()
-
-    assert out["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
-
-
-async def test_list_workspaces_without_accounts_points_at_connecting(reads, stamped, monkeypatch):
-    monkeypatch.setattr(server, "get_workspace_social_accounts", lambda _w: [])
-    reads["has_accounts"] = False
-    snap = MagicMock()
-    snap.exists = True
-    snap.to_dict.return_value = {"email": "someone@example.com"}
-    mock_db = MagicMock()
-    mock_db.collection.return_value.document.return_value.get.return_value = snap
-    monkeypatch.setattr("app.firestore.client.get_db", lambda: mock_db)
-    monkeypatch.setattr(server.nextjs_client, "get_post_quota", lambda _uid: {})
-    monkeypatch.setattr(server, "resolve_workspace_id", _async(WID))
-
-    out = await server.list_workspaces()
-
-    assert out["nextStep"] == server.NO_ACCOUNTS_NEXT_STEP
-
-
-async def test_get_post_context_carries_it(reads, monkeypatch):
-    monkeypatch.setattr(server, "_resolve_wid", _async(WID))
-    monkeypatch.setattr(
-        server,
-        "_resolve_account_for_platform",
-        lambda _w, _p, _a: {"id": "a1", "platform": "x", "accountName": "Iker"},
-    )
-    monkeypatch.setattr(server, "get_workspace", lambda _w: {"name": "Mine"})
-    monkeypatch.setattr(server, "_context_posts_for_accounts", _async({"a1": []}))
-    monkeypatch.setattr(server, "_pinterest_board_context", _async({}))
-
-    out = await server.get_post_context(platform="x")
-
-    assert out["account"]["accountId"] == "a1"
-    assert out["nextStep"] == server.FIRST_DRAFT_NEXT_STEP
-    assert (reads["posts_reads"], reads["account_reads"]) == (1, 0)
-
-
-async def test_get_performance_carries_it_only_when_empty(reads, stamped, monkeypatch):
-    monkeypatch.setattr(server.nextjs_client, "get_performance", lambda *_a, **_k: {"rows": []})
-
-    out = await server.get_performance()
-
-    assert out["nextStep"] == server.FIRST_DRAFT_NEXT_STEP
-
-
-async def test_get_performance_with_rows_skips_the_read(reads, stamped, monkeypatch):
-    row = {"postId": "p1", "text": "hi", "platform": "x", "metrics": {}, "engagement": 0}
-    monkeypatch.setattr(server.nextjs_client, "get_performance", lambda *_a, **_k: {"rows": [row]})
-
-    out = await server.get_performance()
-
-    assert "nextStep" not in out
-    assert reads["posts_reads"] == 0
-
-
-async def test_list_workspaces_carries_it_for_the_resolved_workspace(reads, stamped, monkeypatch):
-    # `whoami` carried it until 2026-10-16; list_workspaces is its successor
-    # as the call a session opens with.
-    snap = MagicMock()
-    snap.exists = True
-    snap.to_dict.return_value = {"email": "someone@example.com"}
-    mock_db = MagicMock()
-    mock_db.collection.return_value.document.return_value.get.return_value = snap
-    monkeypatch.setattr("app.firestore.client.get_db", lambda: mock_db)
-    monkeypatch.setattr(server.nextjs_client, "get_post_quota", lambda _uid: {})
-    monkeypatch.setattr(server, "resolve_workspace_id", _async(WID))
-
-    out = await server.list_workspaces()
-
-    assert out["nextStep"] == server.FIRST_DRAFT_NEXT_STEP
-
-
 async def test_list_workspaces_without_a_resolvable_workspace_reads_nothing(reads, stamped, monkeypatch):
     snap = MagicMock()
     snap.exists = True
@@ -304,7 +200,6 @@ async def test_list_workspaces_without_a_resolvable_workspace_reads_nothing(read
     mock_db = MagicMock()
     mock_db.collection.return_value.document.return_value.get.return_value = snap
     monkeypatch.setattr("app.firestore.client.get_db", lambda: mock_db)
-    monkeypatch.setattr(server.nextjs_client, "get_post_quota", lambda _uid: {})
     monkeypatch.setattr(server, "resolve_workspace_id", _async(None))
 
     out = await server.list_workspaces()

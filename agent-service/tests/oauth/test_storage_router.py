@@ -298,7 +298,7 @@ class TestRefreshRejectionIsCounted:
                 data={"user_id": "uid-1", "client_id": "mcp_abc", "scope": "read write"}
             ),
         )
-        monkeypatch.setattr(router, "revoke_refresh_token", lambda _token: True)
+        monkeypatch.setattr(router, "rotate_refresh_token", lambda *a, **k: None)
         monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: None)
         monkeypatch.setattr(router, "_is_user_disabled", lambda _uid: False)
 
@@ -324,6 +324,7 @@ class TestDisabledUserCannotRefresh:
             ),
         )
         monkeypatch.setattr(router, "revoke_refresh_token", lambda t: revoked.append(t) or True)
+        monkeypatch.setattr(router, "rotate_refresh_token", lambda *a, **k: None)
         monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: stored.append(a))
         return revoked, stored
 
@@ -548,3 +549,83 @@ class TestAuthorizeCarriesExpiry:
 
         params = parse_qs(urlparse(response.headers["location"]).query)
         assert params["expires_at"] == [str(int(deadline.timestamp()))]
+
+
+class TestCursorCloudConsentName:
+    """Grok Bot signs in through Cursor's cloud-agent callback and registers as
+    "Cursor"; the consent screen names both instead of saying only "Cursor"."""
+
+    def test_cloud_callback_names_grok_bot_or_cursor(self):
+        assert (
+            router._consent_client_name("Cursor", router.CURSOR_CLOUD_REDIRECT_URI)
+            == router.CURSOR_CLOUD_CLIENT_NAME
+        )
+
+    def test_desktop_cursor_keeps_its_name(self):
+        assert router._consent_client_name("Cursor", "cursor://anysphere.cursor-mcp/oauth/callback") == "Cursor"
+
+    def test_other_client_on_that_callback_keeps_its_name(self):
+        assert router._consent_client_name("Claude", router.CURSOR_CLOUD_REDIRECT_URI) == "Claude"
+
+    def test_missing_name_falls_back(self):
+        assert router._consent_client_name(None, "https://example.com/cb") == "Unknown App"
+
+
+class TestMalformedAuthCode:
+    """A code Firestore cannot use as a document id is a refused grant, not a 500."""
+
+    @pytest.mark.parametrize("code", ["", "a/b", "/", "x/y/z"])
+    def test_lookup_refuses_without_touching_firestore(self, code, monkeypatch):
+        db = MagicMock()
+        monkeypatch.setattr(storage, "get_db", lambda: db)
+        assert storage.get_auth_request(code) is None
+        assert storage.consume_auth_request(code) is None
+        assert storage.set_auth_request_user(code, "uid") is False
+        db.collection.assert_not_called()
+
+
+class TestPerplexityCallbackRegisters:
+    """Perplexity's help center gives one fixed OAuth callback for custom
+    connectors, plus its Enterprise-subdomain twin (read 2026-10-24,
+    perplexity.ai/help-center/en/articles/13915507). Registration must take
+    both, and /authorize must accept the one registered."""
+
+    CALLBACKS = [
+        "https://www.perplexity.ai/rest/connections/oauth_callback",
+        "https://enterprise.perplexity.ai/rest/connections/oauth_callback",
+    ]
+
+    async def test_register_accepts_perplexity_callbacks(self, monkeypatch):
+        captured = {}
+
+        def fake_create_client(client_name, redirect_uris, logo_uri=None):
+            captured["redirect_uris"] = redirect_uris
+            return {"client_id": "c1", "client_name": client_name, "redirect_uris": redirect_uris}
+
+        monkeypatch.setattr(router, "create_client", fake_create_client)
+
+        client = await router.oauth_register(
+            router.RegisterRequest(client_name="Perplexity", redirect_uris=self.CALLBACKS)
+        )
+
+        assert captured["redirect_uris"] == self.CALLBACKS
+        assert client["redirect_uris"] == self.CALLBACKS
+        assert client["token_endpoint_auth_method"] == "none"
+
+    async def test_authorize_accepts_the_registered_callback(self, monkeypatch):
+        monkeypatch.setattr(
+            router,
+            "get_client",
+            lambda cid: {"redirect_uris": self.CALLBACKS, "client_name": "Perplexity"},
+        )
+        monkeypatch.setattr(
+            router, "create_auth_request", lambda **kwargs: datetime(2026, 10, 24, tzinfo=timezone.utc)
+        )
+
+        response = await router.oauth_authorize(
+            client_id="c1",
+            redirect_uri=self.CALLBACKS[0],
+            code_challenge="x" * 43,
+        )
+
+        assert response.status_code in (302, 307)

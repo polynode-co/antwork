@@ -98,10 +98,15 @@ describe('the empty-text gates consult isTextRequired', () => {
   it.each([
     'src/lib/posts/create-posts.ts',
     'src/app/api/posts/publish/[platform]/route.ts',
-    'src/components/workspace/compose/validation-bar.tsx',
     'src/lib/posts/text-requirement.ts',
   ])('%s', (path) => {
     expect(read(path)).toContain('isTextRequired(')
+  })
+
+  it("the validation bar has no rule of its own: it shows the send verdict's text_required", () => {
+    const bar = read('src/components/workspace/compose/validation-bar.tsx')
+    expect(bar).not.toContain('isTextRequired(')
+    expect(bar).toContain('send.textRequired')
   })
 
   it('the compose page checks per account, not the shared body alone', () => {

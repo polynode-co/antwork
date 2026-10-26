@@ -1,0 +1,799 @@
+{
+  "workspaceId": "ws1",
+  "now": "2026-11-01T12:00:00+00:00",
+  "scheduledFor": "2026-11-05T10:00:00+00:00",
+  "store": {
+    "posts": {
+      "ok_x": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "x",
+        "accountId": "acc_x",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "ok_li": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "linkedin",
+        "accountId": "acc_li",
+        "status": "draft",
+        "content": {
+          "text": "Notes from the week",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "over_x": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "x",
+        "accountId": "acc_x",
+        "status": "draft",
+        "content": {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "ig_no_media": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "instagram",
+        "accountId": "acc_ig",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "tt_no_privacy": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "tiktok",
+        "accountId": "acc_tt",
+        "status": "draft",
+        "content": {
+          "text": "",
+          "hashtags": [],
+          "mediaUrls": [
+            "https://cdn.example.com/media/clip1"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "tt_image": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "tiktok",
+        "accountId": "acc_tt",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        },
+        "platformMetadata": {
+          "acc_tt": {
+            "privacyLevel": "PUBLIC_TO_EVERYONE"
+          }
+        }
+      },
+      "x_video_too_long": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "x",
+        "accountId": "acc_x",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": [
+            "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Flong.mp4?alt=media&token=t3"
+          ]
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "only_tags_x": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "x",
+        "accountId": "acc_x",
+        "status": "draft",
+        "content": {
+          "text": "",
+          "hashtags": [
+            "launch"
+          ],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "li_empty": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "linkedin",
+        "accountId": "acc_li",
+        "status": "draft",
+        "content": {
+          "text": "   ",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "stale_ok": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "linkedin",
+        "accountId": "acc_stale",
+        "status": "draft",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "stale_over": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "linkedin",
+        "accountId": "acc_stale",
+        "status": "draft",
+        "content": {
+          "text": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "failed_over": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "x",
+        "accountId": "acc_x",
+        "status": "failed",
+        "content": {
+          "text": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      },
+      "failed_ok": {
+        "workspaceId": "ws1",
+        "ownerId": "u1",
+        "platform": "x",
+        "accountId": "acc_x",
+        "status": "failed",
+        "content": {
+          "text": "Shipping today",
+          "hashtags": [],
+          "mediaUrls": []
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "createdAt": {
+          "__ts": "2026-10-30T10:00:00+00:00"
+        },
+        "updatedAt": {
+          "__ts": "2026-11-01T12:00:00+00:00"
+        }
+      }
+    },
+    "media": [
+      {
+        "id": "m1",
+        "workspaceId": "ws1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1",
+        "type": "image"
+      },
+      {
+        "id": "m2",
+        "workspaceId": "ws1",
+        "url": "https://cdn.example.com/media/clip1",
+        "type": "video",
+        "durationSeconds": 30
+      },
+      {
+        "id": "m3",
+        "workspaceId": "ws1",
+        "url": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Flong.mp4?alt=media&token=t3",
+        "type": "video",
+        "durationSeconds": 150.5
+      }
+    ],
+    "health": {
+      "acc_stale": [
+        {
+          "issue": "needs_reconnect",
+          "accountId": "acc_stale",
+          "platform": "linkedin",
+          "reauthUrl": "https://antwork.io/reauth/acc_stale",
+          "message": "Reconnect LinkedIn."
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "publish_ok_x",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "ok_x"
+      }
+    },
+    {
+      "name": "publish_ok_li",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "ok_li"
+      }
+    },
+    {
+      "name": "publish_over_x",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "over_x"
+      }
+    },
+    {
+      "name": "publish_ig_no_media",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "ig_no_media"
+      }
+    },
+    {
+      "name": "publish_tt_no_privacy",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "tt_no_privacy"
+      }
+    },
+    {
+      "name": "publish_tt_image",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "tt_image"
+      }
+    },
+    {
+      "name": "publish_x_video_too_long",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "x_video_too_long"
+      },
+      "differences": [
+        "bug3"
+      ]
+    },
+    {
+      "name": "publish_only_tags_x",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "only_tags_x"
+      },
+      "differences": [
+        "bug2"
+      ]
+    },
+    {
+      "name": "publish_li_empty",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "li_empty"
+      }
+    },
+    {
+      "name": "publish_stale_ok",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "stale_ok"
+      }
+    },
+    {
+      "name": "publish_stale_over",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "stale_over"
+      },
+      "differences": [
+        "health_first"
+      ]
+    },
+    {
+      "name": "publish_failed_over",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "failed_over"
+      }
+    },
+    {
+      "name": "publish_failed_ok",
+      "tool": "publish_post",
+      "args": {
+        "post_id": "failed_ok"
+      }
+    },
+    {
+      "name": "schedule_ok_x",
+      "tool": "schedule_post",
+      "args": {
+        "post_id": "ok_x",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      }
+    },
+    {
+      "name": "schedule_over_x",
+      "tool": "schedule_post",
+      "args": {
+        "post_id": "over_x",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      }
+    },
+    {
+      "name": "schedule_ig_no_media",
+      "tool": "schedule_post",
+      "args": {
+        "post_id": "ig_no_media",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      }
+    },
+    {
+      "name": "schedule_tt_no_privacy",
+      "tool": "schedule_post",
+      "args": {
+        "post_id": "tt_no_privacy",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      }
+    },
+    {
+      "name": "schedule_stale_over",
+      "tool": "schedule_post",
+      "args": {
+        "post_id": "stale_over",
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      },
+      "differences": [
+        "health_first"
+      ]
+    },
+    {
+      "name": "publish_batch_mixed",
+      "tool": "publish_post",
+      "args": {
+        "post_ids": [
+          "ok_x",
+          "over_x",
+          "failed_over",
+          "ig_no_media",
+          "failed_ok",
+          "ok_li",
+          "stale_ok"
+        ]
+      }
+    },
+    {
+      "name": "schedule_batch_mixed",
+      "tool": "schedule_post",
+      "args": {
+        "post_ids": [
+          "over_x",
+          "ok_x",
+          "tt_no_privacy",
+          "stale_ok",
+          "ok_li"
+        ],
+        "scheduled_for": "2026-11-05T10:00:00+00:00"
+      }
+    }
+  ],
+  "answers": {
+    "publish-post": {
+      "ok_x": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "ok_x",
+          "platform": "x",
+          "message": "Post queued for immediate publishing"
+        }
+      },
+      "ok_li": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "ok_li",
+          "platform": "linkedin",
+          "message": "Post queued for immediate publishing"
+        }
+      },
+      "over_x": {
+        "status": 400,
+        "body": {
+          "error": "over_character_limit",
+          "message": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "characterCount": 300,
+          "characterLimit": 280,
+          "charactersRemaining": -20,
+          "overLimit": true,
+          "characterLimitWarning": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "postId": "over_x"
+        }
+      },
+      "ig_no_media": {
+        "status": 400,
+        "body": {
+          "error": "media_required",
+          "message": "Instagram requires an image or video — this post has no media attached, so Instagram would reject it.",
+          "platform": "instagram",
+          "requiredMedia": "media",
+          "attachedMedia": 0,
+          "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+          "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=ig_no_media&focus=media",
+          "postId": "ig_no_media"
+        }
+      },
+      "tt_no_privacy": {
+        "status": 400,
+        "body": {
+          "error": "tiktok_privacy_required",
+          "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+          "platform": "tiktok",
+          "postId": "tt_no_privacy",
+          "howToFix": "The user chooses who can see it in the Antwork composer: `settingsUrl` opens this post there with its TikTok settings open. Retrying before they have chosen fails the same way.",
+          "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=tt_no_privacy&focus=settings"
+        }
+      },
+      "tt_image": {
+        "status": 400,
+        "body": {
+          "error": "media_required",
+          "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+          "platform": "tiktok",
+          "requiredMedia": "video",
+          "attachedMedia": 1,
+          "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+          "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=tt_image&focus=media",
+          "postId": "tt_image"
+        }
+      },
+      "x_video_too_long": {
+        "status": 400,
+        "body": {
+          "error": "video_too_long",
+          "message": "This video is 2:31 long and X (Twitter) accepts up to 2:20. Trim it before publishing.",
+          "platform": "x",
+          "mediaUrl": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Flong.mp4?alt=media&token=t3",
+          "durationSeconds": 150.5,
+          "maxDurationSeconds": 140,
+          "howToFix": "Trim the video and attach the shorter cut, or move this post to a platform with a longer limit. Do NOT retry publishing as-is — the platform rejects it every time.",
+          "editUrl": "https://antwork.io/workspace/ws1/compose?postId=x_video_too_long",
+          "postId": "x_video_too_long"
+        }
+      },
+      "only_tags_x": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "only_tags_x",
+          "platform": "x",
+          "message": "Post queued for immediate publishing"
+        }
+      },
+      "li_empty": {
+        "status": 400,
+        "body": {
+          "error": "text_required",
+          "message": "This post has no text. LinkedIn rejects empty posts — write the copy with update_post before publishing or scheduling.",
+          "platform": "linkedin",
+          "editUrl": "https://antwork.io/workspace/ws1/compose?postId=li_empty",
+          "postId": "li_empty"
+        }
+      },
+      "stale_ok": {
+        "status": 409,
+        "body": {
+          "error": "account_needs_reconnect",
+          "message": "Cannot publish: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "issues": [
+            {
+              "issue": "needs_reconnect",
+              "accountId": "acc_stale",
+              "platform": "linkedin",
+              "reauthUrl": "https://antwork.io/reauth/acc_stale",
+              "message": "Reconnect LinkedIn."
+            }
+          ]
+        }
+      },
+      "stale_over": {
+        "status": 409,
+        "body": {
+          "error": "account_needs_reconnect",
+          "message": "Cannot publish: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "issues": [
+            {
+              "issue": "needs_reconnect",
+              "accountId": "acc_stale",
+              "platform": "linkedin",
+              "reauthUrl": "https://antwork.io/reauth/acc_stale",
+              "message": "Reconnect LinkedIn."
+            }
+          ]
+        }
+      }
+    },
+    "schedule-post": {
+      "ok_x": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "ok_x",
+          "scheduledFor": "2026-11-05T10:00:00.000Z",
+          "platform": "x"
+        }
+      },
+      "ok_li": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "ok_li",
+          "scheduledFor": "2026-11-05T10:00:00.000Z",
+          "platform": "linkedin"
+        }
+      },
+      "over_x": {
+        "status": 400,
+        "body": {
+          "error": "over_character_limit",
+          "message": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "characterCount": 300,
+          "characterLimit": 280,
+          "charactersRemaining": -20,
+          "overLimit": true,
+          "characterLimitWarning": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "postId": "over_x"
+        }
+      },
+      "ig_no_media": {
+        "status": 400,
+        "body": {
+          "error": "media_required",
+          "message": "Instagram requires an image or video — this post has no media attached, so Instagram would reject it.",
+          "platform": "instagram",
+          "requiredMedia": "media",
+          "attachedMedia": 0,
+          "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+          "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=ig_no_media&focus=media",
+          "postId": "ig_no_media"
+        }
+      },
+      "tt_no_privacy": {
+        "status": 400,
+        "body": {
+          "error": "tiktok_privacy_required",
+          "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
+          "platform": "tiktok",
+          "postId": "tt_no_privacy",
+          "howToFix": "The user chooses who can see it in the Antwork composer: `settingsUrl` opens this post there with its TikTok settings open. Retrying before they have chosen fails the same way.",
+          "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=tt_no_privacy&focus=settings"
+        }
+      },
+      "tt_image": {
+        "status": 400,
+        "body": {
+          "error": "media_required",
+          "message": "TikTok only publishes video posts — this post has no video attached, so TikTok would reject it.",
+          "platform": "tiktok",
+          "requiredMedia": "video",
+          "attachedMedia": 1,
+          "howToFix": "`add_media(attach_to_post_ids=[...])` attaches media to this post; `mediaUrl` opens it in the Antwork composer with media open, where the user can add the file. Until the post has media, the platform rejects every publish.",
+          "mediaUrl": "https://antwork.io/workspace/ws1/compose?postId=tt_image&focus=media",
+          "postId": "tt_image"
+        }
+      },
+      "x_video_too_long": {
+        "status": 400,
+        "body": {
+          "error": "video_too_long",
+          "message": "This video is 2:31 long and X (Twitter) accepts up to 2:20. Trim it before publishing.",
+          "platform": "x",
+          "mediaUrl": "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Flong.mp4?alt=media&token=t3",
+          "durationSeconds": 150.5,
+          "maxDurationSeconds": 140,
+          "howToFix": "Trim the video and attach the shorter cut, or move this post to a platform with a longer limit. Do NOT retry publishing as-is — the platform rejects it every time.",
+          "editUrl": "https://antwork.io/workspace/ws1/compose?postId=x_video_too_long",
+          "postId": "x_video_too_long"
+        }
+      },
+      "only_tags_x": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "only_tags_x",
+          "scheduledFor": "2026-11-05T10:00:00.000Z",
+          "platform": "x"
+        }
+      },
+      "li_empty": {
+        "status": 400,
+        "body": {
+          "error": "text_required",
+          "message": "This post has no text. LinkedIn rejects empty posts — write the copy with update_post before publishing or scheduling.",
+          "platform": "linkedin",
+          "editUrl": "https://antwork.io/workspace/ws1/compose?postId=li_empty",
+          "postId": "li_empty"
+        }
+      },
+      "stale_ok": {
+        "status": 409,
+        "body": {
+          "error": "account_needs_reconnect",
+          "message": "Cannot schedule: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "issues": [
+            {
+              "issue": "needs_reconnect",
+              "accountId": "acc_stale",
+              "platform": "linkedin",
+              "reauthUrl": "https://antwork.io/reauth/acc_stale",
+              "message": "Reconnect LinkedIn."
+            }
+          ]
+        }
+      },
+      "stale_over": {
+        "status": 409,
+        "body": {
+          "error": "account_needs_reconnect",
+          "message": "Cannot schedule: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "issues": [
+            {
+              "issue": "needs_reconnect",
+              "accountId": "acc_stale",
+              "platform": "linkedin",
+              "reauthUrl": "https://antwork.io/reauth/acc_stale",
+              "message": "Reconnect LinkedIn."
+            }
+          ]
+        }
+      }
+    },
+    "retry-post": {
+      "failed_over": {
+        "status": 400,
+        "body": {
+          "error": "over_character_limit",
+          "message": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "characterCount": 300,
+          "characterLimit": 280,
+          "charactersRemaining": -20,
+          "overLimit": true,
+          "characterLimitWarning": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "postId": "failed_over"
+        }
+      },
+      "failed_ok": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "postId": "failed_ok",
+          "scheduledFor": "2026-11-01T12:01:00.000Z",
+          "platform": "x",
+          "message": "Post rescheduled for retry"
+        }
+      }
+    }
+  }
+}

@@ -70,6 +70,10 @@ describe('sitemap output (prd)', () => {
       '/tools/image-size-guide/instagram',
       '/es/tools/image-size-guide/youtube',
       '/tools/image-size-guide/twitter',
+      '/tools/character-counter/twitter',
+      '/es/tools/character-counter/instagram',
+      '/tools/hashtag-generator',
+      '/es/tools/hashtag-generator',
     ]) {
       expect({ loc, present: locs.has(loc) }).toEqual({ loc, present: true });
     }
