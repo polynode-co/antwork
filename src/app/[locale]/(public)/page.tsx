@@ -8,7 +8,7 @@ import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { DEMO_VIDEO_SRC } from '@/components/landing/ai-native/demo-video';
 import { HashScroll } from '@/components/landing/ai-native/hash-scroll';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
-import { LandingAnnouncement, LandingV5, landingFooterCta } from '@/components/landing/v5/landing-v5';
+import { LandingV5, landingFooterCta } from '@/components/landing/v5/landing-v5';
 import { IntlScope } from '@/i18n/intl-scope';
 
 // Prerendered like the other public pages. It was rendered per request while
@@ -49,7 +49,6 @@ export default async function LandingPage({
     <IntlScope scope="home" locale={locale}>
       <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
         <HashScroll />
-        <LandingAnnouncement locale={locale} />
         <LandingHeader />
         <main>
           <LandingV5 locale={locale} />
