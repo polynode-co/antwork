@@ -8742,7 +8742,8 @@
             "caps": "Standard daily posting limits"
           },
           "cta": "Start free",
-          "reassure": "No card. Takes about a minute."
+          "reassure": "No card. Takes about a minute.",
+          "lead": "Includes"
         },
         "builder": {
           "name": "Pro",
@@ -8756,7 +8757,8 @@
             "workspaces": "Unlimited workspaces and drafts, teammates free"
           },
           "cta": "Get Pro",
-          "reassure": "Or start free: new accounts get {trial} days of Pro, no card."
+          "reassure": "Or start free: new accounts get {trial} days of Pro, no card.",
+          "lead": "Everything in Free, plus"
         },
         "business": {
           "name": "Business",
@@ -8770,13 +8772,15 @@
             "extraYearly": "Each account above {business}: ${extraYearly} a year"
           },
           "cta": "Get Business",
-          "reassure": "Monthly or yearly. Cancel any time."
+          "reassure": "Monthly or yearly. Cancel any time.",
+          "lead": "Everything in Pro, plus"
         },
         "agency": {
           "name": "Agency",
           "tagline": "Managing client brands?",
           "body": "An Agency plan with client approvals, client logins by link and reports is in the works, shaped by the agencies that ask. Tell us how many clients you run and what you need, and we will set you up.",
-          "cta": "Talk to us"
+          "cta": "Talk to us",
+          "short": "An Agency plan with client approvals is in the works. Tell us what you need."
         },
         "finePrint": {
           "eyebrow": "The rest of the price list",
@@ -8799,7 +8803,9 @@
           "switchToYearly": "Switch to yearly",
           "switchToMonthly": "Switch to monthly"
         },
-        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies."
+        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies.",
+        "forever": "forever",
+        "orYearly": "or ${total} a year"
       }
     },
     "firstPrompt": {
@@ -11178,8 +11184,7 @@
     },
     "page": {
       "back": "Back to your workspace",
-      "title": "Plan and billing",
-      "subtitle": "Your plan, what you have used this month, and how to change it.",
+      "title": "Choose your plan",
       "tier": {
         "free": "Free",
         "trial": "Pro trial",
@@ -11187,24 +11192,12 @@
         "business": "Business",
         "comped": "Complimentary"
       },
-      "current": {
-        "title": "Current plan"
-      },
-      "status": {
-        "free": "Free, at no cost. Upgrade any time for more accounts, unlimited posts and analytics.",
-        "trial": "{days, plural, one {# day} other {# days}} left in your trial. On {date} you move to Free unless you pick a plan.",
-        "paidMonthly": "${price} a month. Renews on {date}.",
-        "paidYearly": "${price} a year. Renews on {date}.",
-        "cancelling": "Moves to Free on {date}. Until then everything in your plan keeps working.",
-        "comped": "Complimentary access, no charge."
-      },
       "keepPlan": "Keep {plan}",
       "portal": "Card and invoices",
       "updateCard": "Update card",
       "pastDue": "Your last payment did not go through. Stripe will retry; update your card to keep your plan.",
       "working": "One moment…",
       "usage": {
-        "title": "This month",
         "accounts": "Connected accounts",
         "posts": "Posts scheduled or published",
         "analytics": "Analytics",
@@ -11216,32 +11209,37 @@
         "notIncluded": "Not on Free"
       },
       "cards": {
-        "title": "Plans",
         "current": "Current",
         "yourTrial": "Your trial",
-        "freePrice": "$0",
-        "choose": "Choose {plan}",
         "switchTo": "Switch to {plan}",
         "switchToYearly": "Switch to yearly",
         "switchToMonthly": "Switch to monthly",
         "moveToFree": "Move to Free",
-        "freeFrom": "From {date}",
-        "free": {
-          "accounts": "{free} social accounts",
-          "posts": "{posts} posts a month",
-          "analytics": "No analytics"
-        },
         "builder": {
           "accounts": "{builder} social accounts",
           "posts": "Unlimited posts",
-          "analytics": "Analytics"
+          "analytics": "Analytics on every post",
+          "tagline": "For one brand posting every day",
+          "lead": "Everything in Free, plus",
+          "caps": "Higher daily posting limits",
+          "workspaces": "Unlimited workspaces and teammates"
         },
         "business": {
-          "accounts": "{business} social accounts, then ${extra} each",
+          "accounts": "{business} social accounts",
           "posts": "Unlimited posts",
-          "analytics": "Analytics"
+          "analytics": "Analytics",
+          "tagline": "For several brands and networks",
+          "lead": "Everything in Pro, plus",
+          "extra": "${extra} a month for each account above {business}"
         },
-        "note": "Switching plans is prorated: Stripe charges or credits the difference today. Prices are before tax. Workspaces are unlimited on Pro and Business."
+        "note": "Switching plans is prorated: Stripe charges or credits the difference today. Prices are before tax. Workspaces are unlimited on Pro and Business.",
+        "upgrade": "Upgrade to {plan}",
+        "perMonth": "/ month",
+        "billedFirstYear": "Billed ${total} for the first year",
+        "billedYearly": "Billed ${total} a year",
+        "orYearly": "or ${total} a year",
+        "trialEnds": "Not now? You move to Free on {date}. Nothing is deleted.",
+        "onFree": "You are on Free: {free} social accounts and {posts} posts a month."
       },
       "confirmFree": {
         "title": "Move to Free?",
@@ -11259,8 +11257,17 @@
         "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
       },
       "foundingOffer": {
-        "banner": "Founding offer, for people who were here before the plans: {percent}% off your first year of Pro or Business on yearly billing, until {date}. It is applied at checkout.",
-        "firstYear": "{percent}% off your first year. Then ${total} a year."
+        "title": "Extra {percent}% off yearly plans until {date}",
+        "body": "Our thank-you for being here before the plans. Applied automatically at checkout.",
+        "pill": "{percent}% OFF",
+        "extra": "Extra {percent}% off your first year"
+      },
+      "currentLine": "Current plan: {plan}",
+      "short": {
+        "trial": "ends {date}",
+        "paidMonthly": "${price} a month, renews {date}",
+        "paidYearly": "${price} a year, renews {date}",
+        "cancelling": "moves to Free on {date}"
       }
     },
     "switch": {

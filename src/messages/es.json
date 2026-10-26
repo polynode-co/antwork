@@ -8742,7 +8742,8 @@
             "caps": "Límites diarios de publicación estándar"
           },
           "cta": "Empieza gratis",
-          "reassure": "Sin tarjeta. Tardas un minuto."
+          "reassure": "Sin tarjeta. Tardas un minuto.",
+          "lead": "Incluye"
         },
         "builder": {
           "name": "Pro",
@@ -8756,7 +8757,8 @@
             "workspaces": "Espacios de trabajo y borradores ilimitados, compañeros gratis"
           },
           "cta": "Elegir Pro",
-          "reassure": "O empieza gratis: las cuentas nuevas tienen {trial} días de Pro, sin tarjeta."
+          "reassure": "O empieza gratis: las cuentas nuevas tienen {trial} días de Pro, sin tarjeta.",
+          "lead": "Todo lo de Free, y además"
         },
         "business": {
           "name": "Business",
@@ -8770,13 +8772,15 @@
             "extraYearly": "Cada cuenta por encima de {business}: {extraYearly} $ al año"
           },
           "cta": "Elegir Business",
-          "reassure": "Mensual o anual. Cancela cuando quieras."
+          "reassure": "Mensual o anual. Cancela cuando quieras.",
+          "lead": "Todo lo de Pro, y además"
         },
         "agency": {
           "name": "Agencia",
           "tagline": "¿Gestionas marcas de clientes?",
           "body": "Estamos preparando un plan para agencias con aprobaciones del cliente, acceso del cliente por enlace e informes, pensado con las agencias que nos escriben. Cuéntanos cuántos clientes llevas y qué necesitas, y te lo dejamos listo.",
-          "cta": "Habla con nosotros"
+          "cta": "Habla con nosotros",
+          "short": "Estamos preparando un plan Agency con aprobaciones de clientes. Cuéntanos qué necesitas."
         },
         "finePrint": {
           "eyebrow": "El resto de la lista de precios",
@@ -8799,7 +8803,9 @@
           "switchToYearly": "Pasar a anual",
           "switchToMonthly": "Pasar a mensual"
         },
-        "taxNote": "Precios en dólares estadounidenses, sin impuestos. El IVA o el impuesto local se añade al pagar cuando corresponde."
+        "taxNote": "Precios en dólares estadounidenses, sin impuestos. El IVA o el impuesto local se añade al pagar cuando corresponde.",
+        "forever": "para siempre",
+        "orYearly": "o ${total} al año"
       }
     },
     "firstPrompt": {
@@ -11178,8 +11184,7 @@
     },
     "page": {
       "back": "Volver a tu espacio de trabajo",
-      "title": "Plan y facturación",
-      "subtitle": "Tu plan, lo que has usado este mes y cómo cambiarlo.",
+      "title": "Elige tu plan",
       "tier": {
         "free": "Gratis",
         "trial": "Prueba de Pro",
@@ -11187,24 +11192,12 @@
         "business": "Business",
         "comped": "Cortesía"
       },
-      "current": {
-        "title": "Plan actual"
-      },
-      "status": {
-        "free": "Gratis, sin coste. Mejora cuando quieras para tener más cuentas, publicaciones ilimitadas y analíticas.",
-        "trial": "{days, plural, one {Te queda # día} other {Te quedan # días}} de prueba. El {date} pasas a Gratis salvo que elijas un plan.",
-        "paidMonthly": "${price} al mes. Se renueva el {date}.",
-        "paidYearly": "${price} al año. Se renueva el {date}.",
-        "cancelling": "Pasa a Gratis el {date}. Hasta entonces todo tu plan sigue funcionando.",
-        "comped": "Acceso de cortesía, sin coste."
-      },
       "keepPlan": "Mantener {plan}",
       "portal": "Tarjeta y facturas",
       "updateCard": "Actualizar tarjeta",
       "pastDue": "Tu último pago no se completó. Stripe lo reintentará; actualiza tu tarjeta para mantener tu plan.",
       "working": "Un momento…",
       "usage": {
-        "title": "Este mes",
         "accounts": "Cuentas conectadas",
         "posts": "Publicaciones programadas o publicadas",
         "analytics": "Analíticas",
@@ -11216,32 +11209,37 @@
         "notIncluded": "No en Gratis"
       },
       "cards": {
-        "title": "Planes",
         "current": "Actual",
         "yourTrial": "Tu prueba",
-        "freePrice": "0 $",
-        "choose": "Elegir {plan}",
         "switchTo": "Cambiar a {plan}",
         "switchToYearly": "Pasar a anual",
         "switchToMonthly": "Pasar a mensual",
         "moveToFree": "Pasar a Gratis",
-        "freeFrom": "Desde el {date}",
-        "free": {
-          "accounts": "{free} cuentas sociales",
-          "posts": "{posts} publicaciones al mes",
-          "analytics": "Sin analíticas"
-        },
         "builder": {
           "accounts": "{builder} cuentas sociales",
           "posts": "Publicaciones ilimitadas",
-          "analytics": "Analíticas"
+          "analytics": "Analítica de cada publicación",
+          "tagline": "Para una marca que publica cada día",
+          "lead": "Todo lo de Free, y además",
+          "caps": "Límites diarios de publicación más altos",
+          "workspaces": "Espacios y miembros ilimitados"
         },
         "business": {
-          "accounts": "{business} cuentas sociales, y ${extra} cada una adicional",
+          "accounts": "{business} cuentas sociales",
           "posts": "Publicaciones ilimitadas",
-          "analytics": "Analíticas"
+          "analytics": "Analíticas",
+          "tagline": "Para varias marcas y redes",
+          "lead": "Todo lo de Pro, y además",
+          "extra": "${extra} al mes por cada cuenta por encima de {business}"
         },
-        "note": "Cambiar de plan se prorratea: Stripe cobra o abona hoy la diferencia. Los precios no incluyen impuestos. Los espacios de trabajo son ilimitados en Pro y Business."
+        "note": "Cambiar de plan se prorratea: Stripe cobra o abona hoy la diferencia. Los precios no incluyen impuestos. Los espacios de trabajo son ilimitados en Pro y Business.",
+        "upgrade": "Pasar a {plan}",
+        "perMonth": "/ mes",
+        "billedFirstYear": "${total} el primer año",
+        "billedYearly": "${total} al año",
+        "orYearly": "o ${total} al año",
+        "trialEnds": "¿Ahora no? El {date} pasas a Free. No se borra nada.",
+        "onFree": "Estás en Free: {free} cuentas sociales y {posts} publicaciones al mes."
       },
       "confirmFree": {
         "title": "¿Pasar a Gratis?",
@@ -11259,8 +11257,17 @@
         "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
       },
       "foundingOffer": {
-        "banner": "Oferta fundadora, para quienes estaban antes de los planes: {percent}% de descuento en tu primer año de Pro o Business con facturación anual, hasta el {date}. Se aplica al pagar.",
-        "firstYear": "{percent}% de descuento el primer año. Después {total} $ al año."
+        "title": "Un {percent}% extra en los planes anuales hasta el {date}",
+        "body": "Nuestro agradecimiento por estar aquí antes de los planes. Se aplica solo al pagar.",
+        "pill": "{percent}% DTO.",
+        "extra": "Un {percent}% extra el primer año"
+      },
+      "currentLine": "Plan actual: {plan}",
+      "short": {
+        "trial": "termina el {date}",
+        "paidMonthly": "${price} al mes, se renueva el {date}",
+        "paidYearly": "${price} al año, se renueva el {date}",
+        "cancelling": "pasa a Free el {date}"
       }
     },
     "switch": {
