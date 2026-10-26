@@ -3,6 +3,7 @@ import path from 'path';
 import retired from '../../content/blog/retired.json';
 import { AUTOMATION_LEAF_PAGES, LEAF_ANGLE, automationSlug } from '@/lib/automation-pages';
 import { CHATGPT_APP_URL } from '@/lib/mcp-install';
+import { getComparePostBySlug } from '@/lib/compare';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
 
@@ -141,5 +142,28 @@ describe('the platform count', () => {
       }
     }
     expect(claims).toEqual([]);
+  });
+});
+
+describe('compare pages quote the platform count from the rules file', () => {
+  // On 2026-10-26 eleven comparisons still said Antwork had nine networks, and
+  // four said "so no Mastodon" after Mastodon shipped. Antwork's count is a
+  // `{{platformCount}}` hole now, filled by the loader.
+  const count = String(Object.keys(PLATFORM_TEXT_LIMITS).length);
+
+  it('fills every hole', () => {
+    for (const file of compareFiles) {
+      const [, , locale, name] = file.split('/');
+      const post = getComparePostBySlug(name.replace(/\.mdx$/, ''), locale);
+      expect(`${file}: ${post.content} ${JSON.stringify(post.tldr)}`).not.toMatch(/\{\{\w+\}\}/);
+    }
+  });
+
+  it('never types the count by hand', () => {
+    for (const file of compareFiles) {
+      expect(`${file}: ${read(file)}`).not.toMatch(/Nine networks|Nueve redes|\b9 (networks|redes)\b|so no Reddit or Mastodon|no hay Reddit ni Mastodon/);
+    }
+    const buffer = getComparePostBySlug('antwork-vs-buffer', 'en');
+    expect(buffer.content).toContain(`| ${count}: `);
   });
 });

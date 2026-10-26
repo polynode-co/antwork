@@ -1831,6 +1831,12 @@ const TELEGRAM_MAX_ITEMS = getPlatformSpecs('telegram')?.maxTotalItems ?? 1
 const TELEGRAM_PHOTO_SIZE = TELEGRAM_MEDIA?.image?.maxSizeHuman ?? ''
 const TELEGRAM_VIDEO_SIZE = TELEGRAM_MEDIA?.video?.maxSizeHuman ?? ''
 const TELEGRAM_CAPTION = CAPTION_LIMITS.telegram ?? PLATFORM_TEXT_LIMITS.telegram
+/* The Bluesky copy quotes these, from the same `bluesky` rules its publisher reads. */
+const BLUESKY_MEDIA = getPlatformSpecs('bluesky')?.mediaTypes
+const BLUESKY_MAX_IMAGES = BLUESKY_MEDIA?.image?.maxItemsPerPost ?? 1
+const BLUESKY_MAX_VIDEOS = BLUESKY_MEDIA?.video?.maxItemsPerPost ?? 1
+const BLUESKY_VIDEO_SIZE = BLUESKY_MEDIA?.video?.maxSizeHuman ?? ''
+const BLUESKY_VIDEO_LENGTH = humaniseDuration(BLUESKY_MEDIA?.video?.maxDurationSeconds ?? 0)
 
 export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAngle>> = {
   linkedin: {
@@ -2690,8 +2696,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       lede: 'Bluesky is the only platform here that counts characters the way people see them, and the only one Antwork connects with an app password.',
       only: [
         {
-          title: 'Three hundred, counted as you see them',
-          body: 'Bluesky counts graphemes, so an emoji or an accented letter is one character, not two or four. The agent writes to 300 of those, a little more room than X and far less than anywhere else here.',
+          title: `${n(PLATFORM_TEXT_LIMITS.bluesky, 'en')} characters, counted as you see them`,
+          body: `Bluesky counts graphemes, so an emoji or an accented letter is one character, not two or four. The agent writes to ${n(PLATFORM_TEXT_LIMITS.bluesky, 'en')} of those, a little more room than X and far less than anywhere else here.`,
         },
         {
           title: 'An app password, not a sign-in screen',
@@ -2699,16 +2705,16 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'Video needs a confirmed email',
-          body: 'One video per post, up to 100 MB and 3 minutes. Bluesky refuses video from an account whose email is not confirmed, so confirm it before the first one.',
+          body: `${BLUESKY_MAX_VIDEOS === 1 ? 'One video' : `Up to ${BLUESKY_MAX_VIDEOS} videos`} per post, up to ${BLUESKY_VIDEO_SIZE} and ${BLUESKY_VIDEO_LENGTH}. Bluesky refuses video from an account whose email is not confirmed, so confirm it before the first one.`,
         },
         {
           title: 'No view counts',
           body: 'Bluesky does not report views or impressions to anyone. Antwork reads likes, reposts, replies and quotes, so the agent judges a post by how people answered it rather than how many saw it.',
         },
       ],
-      card: { who: 'Your account, via an app password', posts: 'Up to 4 images or 1 video' },
+      card: { who: 'Your account, via an app password', posts: `Up to ${BLUESKY_MAX_IMAGES} images or ${BLUESKY_MAX_VIDEOS} video` },
       prompts: [
-        'Turn this LinkedIn post into a Bluesky post under 300 characters.',
+        `Turn this LinkedIn post into a Bluesky post under ${n(PLATFORM_TEXT_LIMITS.bluesky, 'en')} characters.`,
         'Post this screenshot to Bluesky with a one-line caption.',
         'Schedule a Bluesky post about our launch for tomorrow at 9.',
         'Which of my Bluesky posts got the most replies?',
@@ -2718,8 +2724,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       lede: 'Bluesky es la única plataforma de aquí que cuenta los caracteres tal como se ven, y la única que Antwork conecta con una contraseña de aplicación.',
       only: [
         {
-          title: 'Trescientos, contados como se ven',
-          body: 'Bluesky cuenta grafemas, así que un emoji o una letra con tilde es un carácter, no dos ni cuatro. El agente escribe hasta 300 de esos, algo más de margen que X y mucho menos que en el resto.',
+          title: `${n(PLATFORM_TEXT_LIMITS.bluesky, 'es')} caracteres, contados como se ven`,
+          body: `Bluesky cuenta grafemas, así que un emoji o una letra con tilde es un carácter, no dos ni cuatro. El agente escribe hasta ${n(PLATFORM_TEXT_LIMITS.bluesky, 'es')} de esos, algo más de margen que X y mucho menos que en el resto.`,
         },
         {
           title: 'Una contraseña de aplicación, no una pantalla de acceso',
@@ -2727,16 +2733,16 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         },
         {
           title: 'El vídeo pide un email confirmado',
-          body: 'Un vídeo por publicación, de hasta 100 MB y 3 minutos. Bluesky rechaza vídeos de una cuenta sin el email confirmado, así que confírmalo antes del primero.',
+          body: `${BLUESKY_MAX_VIDEOS === 1 ? 'Un vídeo' : `Hasta ${BLUESKY_MAX_VIDEOS} vídeos`} por publicación, de hasta ${BLUESKY_VIDEO_SIZE} y ${BLUESKY_VIDEO_LENGTH}. Bluesky rechaza vídeos de una cuenta sin el email confirmado, así que confírmalo antes del primero.`,
         },
         {
           title: 'Sin recuento de vistas',
           body: 'Bluesky no da vistas ni impresiones a nadie. Antwork lee me gusta, reposts, respuestas y citas, así que el agente valora una publicación por cómo respondió la gente y no por cuántos la vieron.',
         },
       ],
-      card: { who: 'Tu cuenta, con contraseña de aplicación', posts: 'Hasta 4 imágenes o 1 vídeo' },
+      card: { who: 'Tu cuenta, con contraseña de aplicación', posts: `Hasta ${BLUESKY_MAX_IMAGES} imágenes o ${BLUESKY_MAX_VIDEOS} vídeo` },
       prompts: [
-        'Convierte esta publicación de LinkedIn en una de Bluesky de menos de 300 caracteres.',
+        `Convierte esta publicación de LinkedIn en una de Bluesky de menos de ${n(PLATFORM_TEXT_LIMITS.bluesky, 'es')} caracteres.`,
         'Publica esta captura en Bluesky con una línea de texto.',
         'Programa una publicación de Bluesky sobre el lanzamiento para mañana a las 9.',
         '¿Cuál de mis publicaciones de Bluesky tuvo más respuestas?',
@@ -4647,14 +4653,38 @@ export interface StandaloneSource {
   name: string
   logo: string
   kind: SourceKind
+  /**
+   * Platforms this source cannot post to, though Antwork can. Everything else
+   * in the rules file it reaches, so a new platform is listed by default.
+   */
+  cannotPostTo?: readonly Platform[]
 }
 
 export const AUTOMATE_STANDALONE_SOURCES: readonly StandaloneSource[] = [
   // Zapier's own app icon (zapier.com/favicon.ico, 192px frame), 2026-10-26.
-  { slug: 'zapier', name: 'Zapier', logo: '/zapier-logo.png', kind: 'automation' },
+  // It reaches every platform through the REST API (integrations/zapier), but
+  // a TikTok post only drafts there: its audience and disclosure are the
+  // owner's choices, per post, so publish/schedule answers
+  // `tiktok_choices_needed` and the post is sent from Antwork.
+  { slug: 'zapier', name: 'Zapier', logo: '/zapier-logo.png', kind: 'automation', cannotPostTo: ['tiktok'] },
+  // Telegram and WhatsApp drive an agent (OpenClaw, Hermes, Muse) that calls
+  // the MCP server, so they reach every platform the MCP clients do.
   { slug: 'telegram', name: 'Telegram', logo: '/telegram-logo.svg', kind: 'messaging' },
   { slug: 'whatsapp', name: 'WhatsApp', logo: '/whatsapp-logo.svg', kind: 'messaging' },
 ]
+
+/**
+ * The standalone sources that can post to `platform`, for the "Also works
+ * with" tiles on `/socials/<platform>`, each linking to its own page. A source
+ * is never listed on its own platform's page: `/socials/telegram` is about
+ * posting to a channel, and its hero already points to `/automate/telegram`.
+ */
+export function standaloneSourcesForPlatform(platform: string): { client: string; name: string; href: string; logo: string }[] {
+  if (!(platform in PLATFORM_TEXT_LIMITS)) return []
+  return AUTOMATE_STANDALONE_SOURCES.filter(
+    (s) => s.slug !== platform && !(s.cannotPostTo ?? []).includes(platform as Platform)
+  ).map((s) => ({ client: s.slug, name: s.name, href: `/automate/${s.slug}`, logo: s.logo }))
+}
 
 export interface AutomateSource {
   /** The MCP client id, or the standalone slug. */

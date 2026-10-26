@@ -2,7 +2,7 @@ import React from 'react'
 import type { Metadata } from 'next'
 import { generatePageMetadata, faqStructuredData, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
-import { getPlatformFacts, type AutomationClientLink } from '@/lib/automation-pages'
+import { getPlatformFacts, standaloneSourcesForPlatform, type AutomationClientLink } from '@/lib/automation-pages'
 import type { ToolLink } from '@/lib/cross-links'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
@@ -112,7 +112,9 @@ export function SocialRoutePage({
         content={c}
         vars={vars}
         facts={facts}
-        automations={automations}
+        // The MCP clients from the matrix, then the sources with a page of
+        // their own (Zapier, Telegram, WhatsApp) that can post here.
+        automations={[...automations, ...standaloneSourcesForPlatform(slug)]}
         tools={tools}
         mcpCompare={mcpCompareFor(slug, locale)}
       />
