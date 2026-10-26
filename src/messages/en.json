@@ -5399,16 +5399,7 @@
       "label": "Show changes of type"
     },
     "releasesSince": "{count} releases since {date}",
-    "band": {
-      "eyebrow": "New in {month}",
-      "title": "{count, plural, one {The one thing worth your time} other {# things worth your time}}",
-      "note": "Each one, shown working. The full list is below."
-    },
     "latest": "Latest",
-    "showMore": "{count, plural, one {Show 1 more change} other {Show # more changes}}",
-    "showFewer": "Show fewer changes",
-    "earlier": "Earlier releases",
-    "changes": "{count, plural, one {1 change} other {# changes}}",
     "railLabel": "Releases by month"
   },
   "about": {
