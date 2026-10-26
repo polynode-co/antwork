@@ -24,25 +24,34 @@ const firstYear = (yearlyUsd: number) => (yearlyUsd * (100 - OFF)) / 100
 const usdEs = (amount: number) => usd(amount).replace('.', ',')
 
 /**
+ * What existing users built with Antwork before the plans: published posts and
+ * external users, read 2026-10-26 (posts across all networks).
+ */
+const NETWORKS_SO_FAR = 8
+
+/**
  * The notice to existing users (pricing v2, step 8), sent once as a PostHog
  * broadcast on the day `migrate-to-plans.js` runs. Not to anyone kept on
  * an older price, nor to comps: neither gets the founding offer.
  *
- * Says what changes for them and when, that nothing changes today (they are
- * on Pro for 30 days), and the founding offer: half off the first year of a
- * yearly plan until the trial ends, applied by itself at checkout. The button
- * opens the plan page, which shows the discounted prices.
+ * Laid out like pen.dev's: the offer and its button first, then a thank-you,
+ * then what each plan costs in the first year, then Free, then the button
+ * again. Nothing changes for them today (they are on Pro for 30 days); the
+ * discount is applied by itself at checkout on the plan page.
  */
 const COPY = {
   en: {
     subject: `${OFF}% off your first year of Antwork Pro`,
-    preheader: `Paid plans are here. You are on Pro for ${NOTICE_DAYS} days, and your first year is half off until ${OFFER_ENDS.en}.`,
+    preheader: `Paid plans are here. Your first year is half off until ${OFFER_ENDS.en}.`,
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    lead: `Antwork has paid plans from today, and I wanted you to hear it from me first. You were here before them, so you get a better deal than anyone who comes later.`,
-    today: `Nothing changes for you today. Your account is on Pro for the next ${NOTICE_DAYS} days: up to ${B.accounts} social accounts, unlimited posts and analytics.`,
-    offer: `If you pick a yearly plan before ${OFFER_ENDS.en}, your first year is ${OFF}% off. Pro comes to $${usd(firstYear(B.yearlyUsd))} for the year ($${usd(firstYear(B.yearlyUsd) / 12)} a month), Business to $${usd(firstYear(Z.yearlyUsd))} for ${Z.accounts} accounts. The discount is applied at checkout, no code needed.`,
-    after: `After ${OFFER_ENDS.en}, Pro is $${usd(B.monthlyUsd)} a month or $${usd(B.yearlyUsd)} a year and Business $${usd(Z.monthlyUsd)} a month or $${usd(Z.yearlyUsd)} a year.`,
-    free: `And if Free is all you need, that is fine: it keeps ${F.accounts} social accounts and ${F.postsPerMonth} posts a month, with no card. If you have more than ${F.accounts} accounts then, the newest ones are paused, not deleted.`,
+    lead: `Paid plans are live in Antwork from today, and I want to mark the moment with the people who got it here. If you pick a yearly Pro or Business plan before ${OFFER_ENDS.en}, your first year is half off. For Pro, that comes to $${usd(firstYear(B.yearlyUsd) / 12)} a month.`,
+    thanks: `So much of Antwork today started with you. You connected your accounts while it was still rough, and published ${POSTS_SO_FAR.en} posts on ${NETWORKS_SO_FAR} networks through it. Every time something broke or was missing for you, it got fixed for everyone after you. I am really grateful for that.`,
+    firstYear: `Here is what your first year looks like:`,
+    pro: `<strong>Pro: $${usd(firstYear(B.yearlyUsd) / 12)}/month</strong><br />Up to ${B.accounts} social accounts, unlimited posts, analytics on what works, and higher daily posting limits.`,
+    business: `<strong>Business: $${usd(firstYear(Z.yearlyUsd) / 12)}/month</strong><br />Up to ${Z.accounts} accounts for several brands or pages, with room to add more at $${usd(Z.extraAccountMonthlyUsd)} a month each.`,
+    agency: `<strong>Agency</strong><br />Running client brands or more than ${Z.accounts} accounts? Reply to this email and I will set you up.`,
+    today: `Nothing changes for you today: your account is on Pro for the next ${NOTICE_DAYS} days. The discount is applied at checkout, no code needed. After ${OFFER_ENDS.en}, Pro is $${usd(B.monthlyUsd)} a month or $${usd(B.yearlyUsd)} a year and Business $${usd(Z.monthlyUsd)} a month or $${usd(Z.yearlyUsd)} a year.`,
+    free: `And if Free is all you need, that is totally fine. You keep ${F.accounts} social accounts and ${F.postsPerMonth} posts a month, drafted by your own AI, with no card. If you have more than ${F.accounts} accounts then, the newest ones are paused, not deleted.`,
     banner: `Founding offer: ${OFF}% off your first year of Pro, $${usd(firstYear(B.yearlyUsd) / 12)} a month billed yearly`,
     cta: `Claim ${OFF}% off`,
     reply: 'Questions, or a case this does not fit? Reply, I read every one.',
@@ -50,19 +59,25 @@ const COPY = {
   },
   es: {
     subject: `${OFF}% de descuento en tu primer año de Antwork Pro`,
-    preheader: `Llegan los planes de pago. Tienes Pro ${NOTICE_DAYS} días, y tu primer año a mitad de precio hasta el ${OFFER_ENDS.es}.`,
+    preheader: `Llegan los planes de pago. Tu primer año a mitad de precio hasta el ${OFFER_ENDS.es}.`,
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    lead: `Desde hoy Antwork tiene planes de pago, y quería que lo supieras por mí primero. Estabas aquí antes, así que tienes un precio mejor que quien llegue después.`,
-    today: `Hoy no cambia nada para ti. Tu cuenta tiene Pro durante los próximos ${NOTICE_DAYS} días: hasta ${B.accounts} cuentas sociales, posts ilimitados y analíticas.`,
-    offer: `Si eliges un plan anual antes del ${OFFER_ENDS.es}, tu primer año tiene un ${OFF}% de descuento. Pro se queda en ${usdEs(firstYear(B.yearlyUsd))} $ el año (${usdEs(firstYear(B.yearlyUsd) / 12)} $ al mes), y Business en ${usdEs(firstYear(Z.yearlyUsd))} $ por ${Z.accounts} cuentas. El descuento se aplica al pagar, sin código.`,
-    after: `Después del ${OFFER_ENDS.es}, Pro cuesta ${usdEs(B.monthlyUsd)} $ al mes o ${usdEs(B.yearlyUsd)} $ al año, y Business ${usdEs(Z.monthlyUsd)} $ al mes o ${usdEs(Z.yearlyUsd)} $ al año.`,
-    free: `Y si te basta con el plan gratuito, perfecto: mantiene ${F.accounts} cuentas sociales y ${F.postsPerMonth} posts al mes, sin tarjeta. Si entonces tienes más de ${F.accounts} cuentas, las más recientes se pausan, no se borran.`,
+    lead: `Desde hoy Antwork tiene planes de pago, y quiero celebrarlo con quienes lo habéis traído hasta aquí. Si eliges un plan anual Pro o Business antes del ${OFFER_ENDS.es}, tu primer año sale a mitad de precio. En Pro, son ${usdEs(firstYear(B.yearlyUsd) / 12)} $ al mes.`,
+    thanks: `Gran parte de lo que es Antwork hoy empezó contigo. Conectaste tus cuentas cuando todavía estaba verde, y entre todos habéis publicado ${POSTS_SO_FAR.es} posts en ${NETWORKS_SO_FAR} redes con él. Cada vez que algo fallaba o faltaba, se arregló para todos los que vinieron después. Te lo agradezco de verdad.`,
+    firstYear: `Así queda tu primer año:`,
+    pro: `<strong>Pro: ${usdEs(firstYear(B.yearlyUsd) / 12)} $/mes</strong><br />Hasta ${B.accounts} cuentas sociales, posts ilimitados, analíticas de lo que funciona y límites diarios más altos.`,
+    business: `<strong>Business: ${usdEs(firstYear(Z.yearlyUsd) / 12)} $/mes</strong><br />Hasta ${Z.accounts} cuentas para varias marcas o páginas, y más cuando las necesites, a ${usdEs(Z.extraAccountMonthlyUsd)} $ al mes cada una.`,
+    agency: `<strong>Agencia</strong><br />¿Llevas marcas de clientes o más de ${Z.accounts} cuentas? Responde a este email y te lo dejo listo.`,
+    today: `Hoy no cambia nada para ti: tu cuenta tiene Pro durante los próximos ${NOTICE_DAYS} días. El descuento se aplica al pagar, sin código. Después del ${OFFER_ENDS.es}, Pro cuesta ${usdEs(B.monthlyUsd)} $ al mes o ${usdEs(B.yearlyUsd)} $ al año, y Business ${usdEs(Z.monthlyUsd)} $ al mes o ${usdEs(Z.yearlyUsd)} $ al año.`,
+    free: `Y si te basta con el plan gratuito, perfecto. Mantienes ${F.accounts} cuentas sociales y ${F.postsPerMonth} posts al mes, redactados por tu propia IA, sin tarjeta. Si entonces tienes más de ${F.accounts} cuentas, las más recientes se pausan, no se borran.`,
     banner: `Oferta fundadora: ${OFF}% de descuento en tu primer año de Pro, ${usdEs(firstYear(B.yearlyUsd) / 12)} $ al mes con facturación anual`,
     cta: `Conseguir el ${OFF}% de descuento`,
     reply: '¿Dudas o un caso que no encaja? Responde, leo todos.',
     reason: 'Recibes esto porque tienes una cuenta de Antwork y sus precios cambian.',
   },
 }
+
+/** A plan line's plain-text twin: the `<strong>` and `<br />` go. */
+const plain = (html: string) => html.replace(/<br \/>/g, '\n').replace(/<[^>]+>/g, '')
 
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
@@ -80,14 +95,22 @@ function render(locale: Locale): LocalizedEmail {
       emailImage(`https://antwork.io/email/founding-offer-${locale}.png`, c.banner, { href: url }),
       emailText(c.greeting),
       emailText(c.lead),
-      emailText(c.today),
-      emailText(c.offer),
       emailButton(url, c.cta),
-      emailText(c.after),
+      emailText(c.thanks),
+      emailText(c.firstYear),
+      emailText(c.pro),
+      emailText(c.business),
+      emailText(c.agency),
+      emailText(c.today),
       emailText(c.free),
+      emailButton(url, c.cta),
       emailText(c.reply, { last: true }),
     ].join('\n'),
-    text: [c.greeting, '', c.lead, '', c.today, '', c.offer, '', `${c.cta}: ${url}`, '', c.after, '', c.free, '', c.reply].join('\n'),
+    text: [
+      c.greeting, '', c.lead, '', `${c.cta}: ${url}`, '', c.thanks, '', c.firstYear, '',
+      plain(c.pro), '', plain(c.business), '', plain(c.agency), '', c.today, '', c.free, '',
+      `${c.cta}: ${url}`, '', c.reply,
+    ].join('\n'),
   }
 }
 
