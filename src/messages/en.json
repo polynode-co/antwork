@@ -5057,14 +5057,14 @@
       }
     },
     "questionnaire": {
-      "pickAll": "Pick all that apply",
       "foundVia": {
         "title": "Where did you find us?",
+        "subtitle": "One pick. It tells us where people like you hear about Antwork.",
         "otherPlaceholder": "Tell us where",
         "options": {
           "google": "Google search",
-          "ai_assistant": "ChatGPT, Claude or another AI recommended it",
-          "claude_directory": "Claude's connector directory",
+          "ai_assistant": "An AI recommended it",
+          "claude_directory": "Claude's directory",
           "directory": "A tools directory",
           "reddit": "Reddit",
           "linkedin": "LinkedIn",
@@ -5078,6 +5078,7 @@
       },
       "aiTools": {
         "title": "Which AI do you use?",
+        "subtitle": "Pick all that apply. Antwork works inside it, so this is where you'll write your posts.",
         "options": {
           "claude": "Claude",
           "chatgpt": "ChatGPT",
@@ -5091,7 +5092,8 @@
         "otherPlaceholder": "Which one?"
       },
       "activeSocials": {
-        "title": "Which socials are you active on?",
+        "title": "Where do you post?",
+        "subtitle": "Pick all that apply. You'll connect these right after this.",
         "options": {
           "instagram": "Instagram",
           "facebook": "Facebook",
@@ -5106,12 +5108,11 @@
       },
       "skip": "Skip for now",
       "failed": "That didn't save. Try again, or skip for now.",
-      "ok": "OK",
+      "ok": "Continue",
       "finish": "Finish",
       "pressEnter": "press Enter ↵",
-      "stepOf": "{current} of {total}",
-      "previous": "Previous question",
-      "next": "Next question"
+      "stepOf": "Question {current} of {total}",
+      "previous": "Back"
     }
   },
   "onboardingSocials": {

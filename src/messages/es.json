@@ -5057,14 +5057,14 @@
       }
     },
     "questionnaire": {
-      "pickAll": "Elige todas las que apliquen",
       "foundVia": {
         "title": "¿Dónde nos encontraste?",
+        "subtitle": "Una sola respuesta. Nos dice dónde nos descubre gente como tú.",
         "otherPlaceholder": "Cuéntanos dónde",
         "options": {
           "google": "Búsqueda en Google",
-          "ai_assistant": "Me lo recomendó ChatGPT, Claude u otra IA",
-          "claude_directory": "El directorio de conectores de Claude",
+          "ai_assistant": "Me lo recomendó una IA",
+          "claude_directory": "El directorio de Claude",
           "directory": "Un directorio de herramientas",
           "reddit": "Reddit",
           "linkedin": "LinkedIn",
@@ -5078,6 +5078,7 @@
       },
       "aiTools": {
         "title": "¿Qué IA usas?",
+        "subtitle": "Elige todas las que uses. Antwork funciona dentro de ella, así que ahí escribirás tus posts.",
         "options": {
           "claude": "Claude",
           "chatgpt": "ChatGPT",
@@ -5091,7 +5092,8 @@
         "otherPlaceholder": "¿Cuál?"
       },
       "activeSocials": {
-        "title": "¿En qué redes sociales estás activo?",
+        "title": "¿Dónde publicas?",
+        "subtitle": "Elige todas las que uses. Las conectarás justo después.",
         "options": {
           "instagram": "Instagram",
           "facebook": "Facebook",
@@ -5106,12 +5108,11 @@
       },
       "skip": "Saltar por ahora",
       "failed": "No se ha guardado. Inténtalo de nuevo o sáltalo por ahora.",
-      "ok": "OK",
+      "ok": "Continuar",
       "finish": "Terminar",
       "pressEnter": "pulsa Enter ↵",
-      "stepOf": "{current} de {total}",
-      "previous": "Pregunta anterior",
-      "next": "Pregunta siguiente"
+      "stepOf": "Pregunta {current} de {total}",
+      "previous": "Atrás"
     }
   },
   "onboardingSocials": {

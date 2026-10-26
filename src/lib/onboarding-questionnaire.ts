@@ -88,11 +88,15 @@ export const ACTIVE_SOCIALS = [
 export type ActiveSocial = (typeof ACTIVE_SOCIALS)[number]
 
 /**
- * The real mark shown on each option. `other` has none. AI tools take the logo
- * of the client they open and socials the app's platform logo, so the
- * questionnaire shows the same files as the rest of the product.
+ * The real mark shown on each option. AI tools take the logo of the client they
+ * open and socials the app's platform logo, so the questionnaire shows the same
+ * files as the rest of the product. Sources without a brand (an AI answer, a
+ * directory, a friend, `other`) get an icon in the form instead.
  */
-export const OPTION_LOGOS: Partial<Record<AiTool | ActiveSocial, string>> = {
+export const OPTION_LOGOS: Partial<Record<FoundVia | AiTool | ActiveSocial, string>> = {
+  google: '/google-logo.png',
+  claude_directory: '/claude-logo.png',
+  reddit: '/reddit-logo.svg',
   ...Object.fromEntries(
     Object.entries(AI_TOOL_CLIENT).map(([tool, client]) => [tool, MCP_CLIENTS.find((c) => c.id === client)?.logo])
   ),
