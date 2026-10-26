@@ -4026,7 +4026,10 @@
         "needsMedia": "Add a photo or video to tag people on it.",
         "photoN": "Photo {n}",
         "invalid": "That isn't an Instagram username.",
-        "remove": "Remove @{username}"
+        "remove": "Remove @{username}",
+        "taggedBefore": "Tagged before",
+        "found": "Found on Instagram",
+        "unchecked": "Can't check @{username} (personal accounts can't be looked up). You can still tag it."
       }
     },
     "sidebar": {

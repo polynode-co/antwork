@@ -75,7 +75,7 @@ const codePoints = (text: string) => Array.from(text).length;
 export type DraftAccount = Json & { id: string };
 
 /** The account doc as the platform helpers take it: `expiresAt` a Date. */
-function asSocialAccount(account: DraftAccount): SocialAccount {
+export function asSocialAccount(account: DraftAccount): SocialAccount {
   const expiresAt = account.expiresAt as { toDate?: () => Date } | undefined;
   return { ...account, expiresAt: expiresAt?.toDate?.() ?? account.expiresAt } as unknown as SocialAccount;
 }

@@ -405,7 +405,7 @@ export async function POST(request: NextRequest) {
         });
         for (const [i, p] of result.posts.entries()) {
           const draft = prepared[i];
-          rows[draft.index] = await resultRow(
+          const row = await resultRow(
             p,
             workspaceId,
             {
@@ -418,6 +418,7 @@ export async function POST(request: NextRequest) {
             },
             lookups,
           );
+          rows[draft.index] = draft.tagChecks?.length && row.status === 'accepted' ? { ...row, tagChecks: draft.tagChecks } : row;
         }
       }
 
