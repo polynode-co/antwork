@@ -361,6 +361,74 @@ describe('n8n and Make', () => {
       expect(JSON.stringify(CLIENT_ANGLE[client])).not.toContain('—')
     }
   })
+
+  describe('the n8n template', () => {
+    const wf = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), 'public/templates/n8n/rss-to-antwork-drafts.json'), 'utf8')
+    ) as {
+      nodes: { name: string; type: string; typeVersion: number; parameters: Record<string, unknown> }[]
+      connections: Record<string, Record<string, { node: string; type: string; index: number }[][]>>
+    }
+    const byType = (type: string) => wf.nodes.find((n) => n.type === type)
+
+    it('is a well-formed n8n workflow: every connection names a node', () => {
+      const names = new Set(wf.nodes.map((n) => n.name))
+      expect(names.size).toBe(wf.nodes.length)
+      for (const [from, outputs] of Object.entries(wf.connections)) {
+        expect(names.has(from)).toBe(true)
+        for (const targets of Object.values(outputs).flat()) {
+          for (const target of targets) expect(names.has(target.node)).toBe(true)
+        }
+      }
+    })
+
+    it('wires RSS through the article into an AI Agent with Antwork as its MCP tool', () => {
+      const trigger = byType('n8n-nodes-base.rssFeedReadTrigger')
+      const agent = byType('@n8n/n8n-nodes-langchain.agent')
+      const mcp = byType('@n8n/n8n-nodes-langchain.mcpClientTool')
+      expect(trigger && agent && mcp).toBeTruthy()
+      // Follow the main path from the trigger: it must reach the agent.
+      const seen: string[] = []
+      let at: string | undefined = trigger!.name
+      while (at && !seen.includes(at)) {
+        seen.push(at)
+        at = wf.connections[at]?.main?.[0]?.[0]?.node
+      }
+      expect(seen).toContain(agent!.name)
+      expect(wf.connections[mcp!.name].ai_tool[0][0]).toEqual({ node: agent!.name, type: 'ai_tool', index: 0 })
+      expect(mcp!.parameters.endpointUrl).toBe('https://api.antwork.io/mcp')
+      expect(mcp!.parameters.serverTransport).toBe('httpStreamable')
+    })
+
+    it('lets the agent only draft, and schedules only after a Slack approval', () => {
+      const mcp = byType('@n8n/n8n-nodes-langchain.mcpClientTool')!
+      expect(mcp.parameters.include).toBe('selected')
+      const tools = mcp.parameters.includeTools as string[]
+      expect(tools).toContain('create_campaign')
+      expect(tools).not.toContain('schedule_post')
+      expect(tools).not.toContain('publish_post')
+      const agent = byType('@n8n/n8n-nodes-langchain.agent')!
+      const system = (agent.parameters.options as { systemMessage: string }).systemMessage
+      expect(system).toContain('get_post_context')
+      expect(system).toContain('You cannot schedule or publish')
+
+      const approval = wf.nodes.find((n) => n.type === 'n8n-nodes-base.slack' && n.parameters.operation === 'sendAndWait')!
+      expect(approval).toBeTruthy()
+      const gate = wf.connections[approval.name].main[0][0].node
+      const approvedPath = wf.connections[gate].main[0][0].node
+      const schedule = wf.nodes.find((n) => n.name === approvedPath)!
+      expect(String(schedule.parameters.url)).toMatch(/^=https:\/\/antwork\.io\/api\/v1\/campaigns\/.+\/schedule$/)
+      // The only call that sends anything sits behind the approval.
+      const sends = wf.nodes.filter((n) => /\/(schedule|publish)$/.test(String(n.parameters.url ?? '')))
+      expect(sends.map((n) => n.name)).toEqual([schedule.name])
+    })
+
+    it('is linked from the n8n hub', () => {
+      expect(JSON.stringify(CLIENT_ANGLE.n8n.en.faq)).toContain('templates/n8n/rss-to-antwork-drafts.json')
+      const hub = fs.readFileSync(path.join(process.cwd(), 'src/app/[locale]/(public)/automate/[client]/page.tsx'), 'utf8')
+      expect(hub).toContain("n8n: '/templates/n8n/rss-to-antwork-drafts.json'")
+    })
+  })
 })
 
 describe('Perplexity, Mistral Vibe (Le Chat) and the Gemini app', () => {
