@@ -2,6 +2,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { resolveBillingModel } from './billing-model';
 import { resolvePlanEntitlements } from './entitlements';
+import { billingUrl } from './limit-reply';
 
 /**
  * How many workspaces a user may own and whether their workspaces may have
@@ -34,9 +35,9 @@ export async function ownerTeamLimits(ownerId: string | undefined): Promise<Team
   }
 }
 
-/** Where the paid plans start; signed out, it signs in first. */
+/** The plan page; signed out, it signs in first. */
 export function upgradeUrl(): string {
-  return `${process.env.APP_URL ?? 'https://antwork.io'}/pricing?start=pro`;
+  return billingUrl();
 }
 
 /**

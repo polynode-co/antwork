@@ -7,6 +7,7 @@ import {
 } from '@/lib/quota-helpers';
 import { assertDailyCapRoom } from '@/lib/posts/daily-cap';
 import { assertPostingAllowed } from '@/lib/posts/posting-guards';
+import { limitReply } from '@/lib/billing/limit-reply';
 
 /**
  * Committing a post.
@@ -45,20 +46,23 @@ export class PostQuotaExceededError extends Error {
  * keeps `error` a human sentence, since compose renders it straight into a toast.
  */
 export function quotaRefusalPayload(error: PostQuotaExceededError) {
+  const reply = limitReply('posts', {
+    limit: error.quota.limit ?? undefined,
+    plan: error.quota.plan === 'free' ? 'Free' : 'current',
+  });
   return {
     error: 'post_quota_exceeded',
     message:
-      `The ${error.quota.plan} plan allows ${error.quota.limit} scheduled or published posts per billing cycle. ` +
+      `${reply.instruction} The ${error.quota.plan} plan allows ${error.quota.limit} scheduled or published posts per billing cycle. ` +
       `${error.quota.used} of ${error.quota.limit} are used for the cycle ending ${error.quota.cycle.end.toISOString()}. ` +
-      `The draft is saved. Tell the user they can upgrade, delete a scheduled post to free a slot, ` +
-      `or schedule this one after the cycle resets.`,
+      `The draft is saved; deleting a scheduled post frees a slot, and the cycle reset is another way.`,
+    userMessage: reply.userMessage,
     plan: error.quota.plan,
     used: error.quota.used,
     limit: error.quota.limit,
     cycleStart: error.quota.cycle.start.toISOString(),
     cycleEnd: error.quota.cycle.end.toISOString(),
-    // Where Pro's checkout starts (Free/Pro plans). Signed out, it signs in first.
-    upgradeUrl: `${process.env.APP_URL ?? 'https://antwork.io'}/pricing?start=pro`,
+    upgradeUrl: reply.upgradeUrl,
   };
 }
 

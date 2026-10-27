@@ -1,0 +1,63 @@
+/**
+ * What an AI tells its user when a plan limit stops a tool call.
+ *
+ * One sentence, written for the user, that the model relays as it is: what
+ * stopped, the link to upgrade, and that it will carry on once they have. The
+ * link is `/billing`, the plan page the founding-offer email also opens, so
+ * there is one place to upgrade from. Signed out, it signs in first.
+ *
+ * Every limit refusal a model can receive builds its `userMessage` and
+ * `upgradeUrl` here, so the wording cannot drift between tools.
+ */
+
+export type LimitKind = 'posts' | 'workspaces' | 'analytics';
+
+/** The plan page, tagged with where the user came from. */
+export function billingUrl(ref?: string): string {
+  const base = (process.env.APP_URL ?? 'https://antwork.io').replace(/\/$/, '');
+  return ref ? `${base}/billing?ref=${encodeURIComponent(ref)}` : `${base}/billing`;
+}
+
+const CARRY_ON = "Once you've upgraded, let me know and I'll pick up from here.";
+
+/**
+ * `upgradeUrl` and the sentence to relay. `instruction` goes in the payload's
+ * `message`, so a model that reads only that still does the right thing.
+ */
+export function limitReply(
+  kind: LimitKind,
+  vars: { limit?: number; plan?: string } = {}
+): { userMessage: string; upgradeUrl: string; instruction: string } {
+  const upgradeUrl = billingUrl(`mcp_${kind}`);
+  const plan = vars.plan ?? 'Free';
+  let userMessage: string;
+  if (kind === 'posts') {
+    userMessage =
+      `You've used the ${vars.limit} posts a month included in your ${plan} plan, so I can't schedule or publish this one right now. ` +
+      `The draft is saved. To keep going, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
+  } else if (kind === 'workspaces') {
+    const n = vars.limit ?? 1;
+    userMessage =
+      `Your ${plan} plan includes ${n} workspace${n === 1 ? '' : 's'}, so I can't create another one right now. ` +
+      `To add more, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
+  } else {
+    userMessage =
+      `Analytics aren't included in the ${plan} plan, so I can't read how these posts performed right now. ` +
+      `To see them, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
+  }
+  return {
+    userMessage,
+    upgradeUrl,
+    instruction: 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and do not retry.',
+  };
+}
+
+/** The fields of an `analytics_requires_upgrade` refusal (the internal analytics routes). */
+export function analyticsRefusalFields() {
+  const reply = limitReply('analytics');
+  return {
+    message: `${reply.instruction} Analytics are part of the Pro and Business plans; this workspace's owner is on Free. Drafting, scheduling and publishing keep working.`,
+    userMessage: reply.userMessage,
+    upgradeUrl: reply.upgradeUrl,
+  };
+}

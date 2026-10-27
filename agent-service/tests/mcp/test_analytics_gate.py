@@ -17,7 +17,12 @@ def test_plan_refusal_gets_the_upgrade_link():
     result = server._analytics_refusal_payload(dict(REFUSAL))
     assert result["error"] == "analytics_requires_upgrade"
     assert "ref=mcp_analytics" in result["upgradeUrl"]
-    assert "start=pro" in result["upgradeUrl"]
+    assert "/billing?" in result["upgradeUrl"]
+
+
+def test_next_wording_and_link_win_over_the_fallback():
+    sent = {**REFUSAL, "upgradeUrl": "https://antwork.io/billing?ref=mcp_analytics", "userMessage": "Upgrade here."}
+    assert server._analytics_refusal_payload(dict(sent)) == sent
 
 
 def test_other_refusals_pass_through_unchanged():
