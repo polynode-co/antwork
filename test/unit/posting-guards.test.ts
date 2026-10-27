@@ -21,15 +21,18 @@ let filters: Array<[string, string, unknown]> = [];
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
     collection: () => {
+      // Each query keeps its own range; `filters` records every read.
+      const own: Array<[string, string, unknown]> = [];
       const query = {
         where(field: string, op: string, value: unknown) {
           filters.push([field, op, value]);
+          own.push([field, op, value]);
           return query;
         },
         orderBy: () => query,
         limit: () => query,
         async get() {
-          const range = filters.filter(([f]) => f === 'scheduledFor');
+          const range = own.filter(([f]) => f === 'scheduledFor');
           const rows = stored.filter((p) =>
             range.every(([, op, v]) =>
               op === '>=' ? p.scheduledFor >= (v as Date) : p.scheduledFor <= (v as Date)
@@ -126,6 +129,22 @@ describe('assertPostingAllowed', () => {
     const r = await refusal({});
     expect(r?.code).toBe('posting_too_close');
     expect(r?.nextAvailableAt?.toISOString()).toBe(minutes(20).toISOString());
+  });
+
+  it('names a slot past posts booked beyond the first read', async () => {
+    // A queued account: posts every 30 minutes from 12:10. The first read
+    // stops at 12:30, which alone suggests 12:40, and 12:40 is taken; the retry
+    // cron hit exactly this on 2026-10-26.
+    stored = [10, 40, 70, 100].map((m) => ({ id: `q${m}`, scheduledFor: minutes(m), text: `Queued ${m}` }));
+    const r = await refusal({});
+    expect(r?.code).toBe('posting_too_close');
+    expect(r?.nextAvailableAt?.toISOString()).toBe(minutes(130).toISOString());
+  });
+
+  it('reads ahead only when it refuses', async () => {
+    stored = [{ id: 'a', scheduledFor: minutes(-60), text: 'Long ago' }];
+    expect(await refusal({})).toBeNull();
+    expect(filters.filter(([f, op]) => f === 'scheduledFor' && op === '>=')).toHaveLength(1);
   });
 
   it('also refuses when the neighbour comes after, within the window', async () => {
