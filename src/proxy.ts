@@ -43,6 +43,12 @@ async function handleRequest(request: NextRequest) {
   // year-long immutable cache would pin an old copy on every client.
   if (pathname === '/openapi.json') return NextResponse.next()
 
+  // Downloadable workflow templates (`public/templates/`), JSON like the
+  // above and for the same two reasons: `.json` is not a static extension
+  // below, so `/templates/n8n/….json` was rewritten to `/en/templates/…` and
+  // 404'd, and a template that changes must not be pinned for a year.
+  if (pathname.startsWith('/templates/') && pathname.endsWith('.json')) return NextResponse.next()
+
   // Quick path check for static assets - return early to avoid processing
   // Check first character for common static file patterns
   const firstChar = pathname.charAt(pathname.lastIndexOf('.') + 1);
