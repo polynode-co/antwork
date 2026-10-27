@@ -1477,10 +1477,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
       faq: [
         {
-          question: 'Is there a workflow I can import?',
-          answer: 'Yes: antwork.io/templates/n8n/rss-to-antwork-drafts.json. Import it into n8n and it polls an RSS feed, then an AI Agent with the Antwork MCP Client Tool drafts one post per new item. Set the feed URL, attach any chat model to the agent, pick your account and connect the MCP OAuth2 credential. It only saves drafts.',
-        },
-        {
           question: 'Can it run unattended without the OAuth sign-in?',
           answer: `Yes. Create an API key in Antwork under Settings, then Developer, and set the node's Authentication to Bearer Auth with that key as the Bearer Token. Antwork's server at ${ANTWORK_MCP_URL} accepts the key as a Bearer token. A key reaches everything your account reaches, so keep Tools to Include limited to the drafting tools.`,
         },
@@ -1511,10 +1507,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
       ],
       faq: [
-        {
-          question: '¿Hay un flujo que pueda importar?',
-          answer: 'Sí: antwork.io/templates/n8n/rss-to-antwork-drafts.json. Impórtalo en n8n y vigila un feed RSS; después un AI Agent con el MCP Client Tool de Antwork redacta una publicación por cada elemento nuevo. Pon la URL del feed, conecta cualquier modelo de chat al agente, elige tu cuenta y conecta la credencial MCP OAuth2. Solo guarda borradores.',
-        },
         {
           question: '¿Puede funcionar sin supervisión y sin el inicio de sesión OAuth?',
           answer: `Sí. Crea una clave de API en Antwork en Ajustes, luego Desarrollador, y en Authentication del nodo elige Bearer Auth con esa clave como Bearer Token. El servidor de Antwork en ${ANTWORK_MCP_URL} acepta la clave como token Bearer. Una clave llega a todo lo que llega tu cuenta, así que deja Tools to Include limitado a las herramientas de borrador.`,
