@@ -1460,7 +1460,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   // (docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolmcp/).
   n8n: {
     en: {
-      lede: 'n8n reaches Antwork through its MCP Client Tool, attached to an AI Agent node. The agent reads each account\'s recent posts and saves drafts in that voice. Workflows create drafts only; publishing stays your step in Antwork.',
+      lede: 'n8n reaches Antwork through its MCP Client Tool, attached to an AI Agent node. The agent reads each account\'s recent posts and saves drafts in that voice. Workflows create drafts only; publishing stays your step in Antwork, or one click in Slack with the importable template.',
       steps: [
         {
           title: 'Add the MCP Client Tool',
@@ -1478,7 +1478,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       faq: [
         {
           question: 'Is there a workflow I can import?',
-          answer: 'Yes: antwork.io/templates/n8n/rss-to-antwork-drafts.json. Import it into n8n and it polls an RSS feed, then an AI Agent with the Antwork MCP Client Tool drafts one post per new item. Set the feed URL, attach any chat model to the agent, pick your account and connect the MCP OAuth2 credential. It only saves drafts.',
+          answer: 'Yes: antwork.io/templates/n8n/rss-to-antwork-drafts.json. Import it into n8n and every new article in your RSS feed becomes one draft per social account, each in that account\'s voice, with the article image attached. The drafts go to Slack for approval, and only an approved set is scheduled. Set the feed URL, your accounts and posting hour, a chat model, Slack, and one Bearer credential with an Antwork API key.',
         },
         {
           question: 'Can it run unattended without the OAuth sign-in?',
@@ -1486,7 +1486,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           question: 'Will the workflow publish anything?',
-          answer: 'Not unless you build it to. create_post saves a draft, and only schedule_post or publish_post sends one. Leave those two out of Tools to Include and the workflow can only draft; you publish from Antwork. If you do want a workflow to publish, add publish_post on purpose, knowing every run then posts.',
+          answer: 'Not unless you build it to. create_post saves a draft, and only schedule_post or publish_post sends one. Leave those two out of Tools to Include and the workflow can only draft; you publish from Antwork. If you do want a workflow to publish, add publish_post on purpose, knowing every run then posts. The importable template keeps the agent to drafting and schedules only the set you approve in Slack.',
         },
         {
           question: 'Which chat model does the agent need?',
@@ -1495,7 +1495,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
     es: {
-      lede: 'n8n llega a Antwork con su MCP Client Tool, conectado a un nodo AI Agent. El agente lee las publicaciones recientes de cada cuenta y guarda borradores con ese tono. Los flujos solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.',
+      lede: 'n8n llega a Antwork con su MCP Client Tool, conectado a un nodo AI Agent. El agente lee las publicaciones recientes de cada cuenta y guarda borradores con ese tono. Los flujos solo crean borradores; publicar sigue siendo un paso tuyo en Antwork, o un clic en Slack con la plantilla importable.',
       steps: [
         {
           title: 'Añade el MCP Client Tool',
@@ -1513,7 +1513,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       faq: [
         {
           question: '¿Hay un flujo que pueda importar?',
-          answer: 'Sí: antwork.io/templates/n8n/rss-to-antwork-drafts.json. Impórtalo en n8n y vigila un feed RSS; después un AI Agent con el MCP Client Tool de Antwork redacta una publicación por cada elemento nuevo. Pon la URL del feed, conecta cualquier modelo de chat al agente, elige tu cuenta y conecta la credencial MCP OAuth2. Solo guarda borradores.',
+          answer: 'Sí: antwork.io/templates/n8n/rss-to-antwork-drafts.json. Impórtalo en n8n y cada artículo nuevo de tu feed RSS se convierte en un borrador por cuenta social, cada uno con la voz de esa cuenta y la imagen del artículo. Los borradores llegan a Slack para que los apruebes, y solo se programa lo que apruebas. Configura la URL del feed, tus cuentas y la hora de publicación, un modelo de chat, Slack y una credencial Bearer con una clave de API de Antwork.',
         },
         {
           question: '¿Puede funcionar sin supervisión y sin el inicio de sesión OAuth?',
@@ -1521,7 +1521,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           question: '¿Publicará algo el flujo?',
-          answer: 'No, salvo que lo construyas para eso. create_post guarda un borrador, y solo schedule_post o publish_post lo envían. Deja esas dos fuera de Tools to Include y el flujo solo podrá redactar; tú publicas desde Antwork. Si quieres que un flujo publique, añade publish_post a propósito, sabiendo que cada ejecución publicará.',
+          answer: 'No, salvo que lo construyas para eso. create_post guarda un borrador, y solo schedule_post o publish_post lo envían. Deja esas dos fuera de Tools to Include y el flujo solo podrá redactar; tú publicas desde Antwork. Si quieres que un flujo publique, añade publish_post a propósito, sabiendo que cada ejecución publicará. La plantilla importable deja al agente solo redactar y programa únicamente lo que apruebas en Slack.',
         },
         {
           question: '¿Qué modelo de chat necesita el agente?',
