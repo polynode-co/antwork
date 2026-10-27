@@ -157,10 +157,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   // The hero's primary, pinned to the bottom of a phone's viewport.
   const phoneBar = phoneBarFor(client, 'hub')
 
-  const faq = [
-    { question: t.faqLead(c.name), answer: t.faqLeadAnswer(c.name, platformList) },
-    ...(clientAngle.faq ?? []),
-  ]
+  // The client's own questions. "Can <client> post to social media?" is the
+  // short-answer band above, so it is not asked again here; it still leads
+  // the FAQ data, where the band's question and answer are the visible text.
+  const faq = clientAngle.faq ?? []
+  const faqData = [{ question: t.shortQuestion(c.name), answer: t.answer(client, c.name, c.installKind, platformList, chatApp) }, ...faq]
 
   const otherApps = automationClients()
     .filter((id) => id !== client)
@@ -543,18 +544,18 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </>
       )}
 
-      <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)}>
-        <FaqAccordion items={faq} />
-        {/* The server details and the fixes live in the docs, which rank for
-            them; this page's searches are all "connect <app> to <platform>". */}
-        <Link
-          href="/docs/mcp/troubleshooting"
-          className="inline-flex items-center gap-1.5 self-start mt-4 font-sans text-[14px] font-semibold text-ink hover:text-flame transition-colors"
-        >
-          {t.troubleLink}
-          <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
-        </Link>
-      </Band>
+      {faq.length > 0 ? (
+        <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)}>
+          <FaqAccordion items={faq} />
+          <TroubleshootingLink label={t.troubleLink} />
+        </Band>
+      ) : (
+        <section className="border-t border-rule bg-paper">
+          <div className={cn(GUTTER, 'py-10')}>
+            <TroubleshootingLink label={t.troubleLink} />
+          </div>
+        </section>
+      )}
 
       {/* Other apps, each with its own mark and how it installs. */}
       <Band eyebrow={t.otherEyebrow} title={t.otherTitle} alt>
@@ -632,7 +633,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             name: t.setupTitle(c.name, steps.length),
             step: rawSteps.map((step, i) => ({ '@type': 'HowToStep', position: i + 1, name: step.title, text: step.body })),
           },
-          faqStructuredData(faq),
+          faqStructuredData(faqData),
           breadcrumbStructuredData([
             { name: 'Antwork', url: `${siteConfig.url}${localePath}` },
             { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate` },
@@ -678,6 +679,20 @@ function isConnectorChatApp(client: string): boolean {
 
 /** Claude, ChatGPT, Grok and the other chat apps: the chat is the proof. */
 /** The "What you can ask" window: a chat app's own chat, a terminal for coding tools and agents. */
+/** The server details and the fixes live in the docs, which rank for them;
+ *  this page's searches are all "connect <app> to <platform>". */
+function TroubleshootingLink({ label }: { label: string }) {
+  return (
+    <Link
+      href="/docs/mcp/troubleshooting"
+      className="inline-flex items-center gap-1.5 self-start mt-4 font-sans text-[14px] font-semibold text-ink hover:text-flame transition-colors"
+    >
+      {label}
+      <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
+    </Link>
+  )
+}
+
 function promptVariant(client: string): 'chat' | 'terminal' {
   return MCP_CLIENTS.find((m) => m.id === client)?.sourceKind === 'chat' ? 'chat' : 'terminal'
 }
@@ -912,9 +927,6 @@ const LABELS = {
     troubleLink: 'Something not working? See troubleshooting',
     faqEyebrow: 'Questions',
     faqTitle: (c: string) => `${c} and social media, answered`,
-    faqLead: (c: string) => `Can ${c} post to social media?`,
-    faqLeadAnswer: (c: string, list: string) =>
-      `Yes, through Antwork. ${c} publishes to ${list} from the same place, each account connected once over that platform's own login. Drafting and publishing are separate steps, so nothing goes out until you say so.`,
     otherEyebrow: 'Other AI agents',
     otherTitle: 'Use a different assistant?',
     installHow: (id: string, kind: InstallKind) =>
@@ -1125,9 +1137,6 @@ const LABELS = {
     troubleLink: '¿Algo no funciona? Consulta la solución de problemas',
     faqEyebrow: 'Preguntas',
     faqTitle: (c: string) => `${c} y las redes sociales, respondido`,
-    faqLead: (c: string) => `¿Puede ${c} publicar en redes sociales?`,
-    faqLeadAnswer: (c: string, list: string) =>
-      `Sí, con Antwork. ${c} publica en ${list} desde el mismo sitio, con cada cuenta conectada una vez por el inicio de sesión de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.`,
     otherEyebrow: 'Otros agentes de IA',
     otherTitle: '¿Usas otro asistente?',
     installHow: (id: string, kind: InstallKind) =>

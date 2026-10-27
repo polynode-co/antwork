@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { CalendarRange, ChartNoAxesColumn, Check, Info, LoaderCircle, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getPlatformLogo } from '@/lib/platform-utils'
-import { PROMPT_DEMO, type DemoGroup, type DemoResult } from './prompt-showcase-content'
+import { PROMPT_DEMO, type DemoConversation, type DemoGroup, type DemoResult } from './prompt-showcase-content'
 
 /** Milliseconds per typed character. */
 const TYPE_MS = 9
@@ -147,6 +147,65 @@ export function PromptShowcase({
     </div>
   )
 
+  const all = keys.flatMap((g) => demo.groups[g])
+
+  const terminalBody = (c: DemoConversation, ph: Phase, done: number) => {
+    const isSent = ph !== 'typing'
+    return (
+      <>
+        {isSent && (
+          <p className="flex gap-2.5">
+            <span className="font-bold text-flame" aria-hidden>&gt;</span>
+            <span>{c.prompt}</span>
+          </p>
+        )}
+        {c.result.tools.slice(0, isSent ? Math.min(done + 1, c.result.tools.length) : 0).map((tool, i) => (
+          <p key={tool} className="flex gap-2.5 text-[#8E8A96]">
+            <span className={i < done ? 'text-[#6FCF97]' : 'animate-pulse text-[#8E8A96]'} aria-hidden>●</span>
+            <span>
+              antwork · <span className="text-[#F2F0F5]">{tool}</span>
+            </span>
+          </p>
+        ))}
+        {ph === 'result' && <TerminalResult result={c.result} demo={demo} />}
+      </>
+    )
+  }
+
+  const chatBody = (c: DemoConversation, ph: Phase, done: number) => {
+    const isSent = ph !== 'typing'
+    return (
+      <>
+        {isSent && (
+          <div className="flex justify-end">
+            <p className="max-w-[85%] rounded-[16px] bg-[#ECE8E0] px-3.5 py-2.5 font-sans text-[13.5px] leading-[20px] text-ink md:max-w-[440px] md:text-[14.5px] md:leading-[21px]">
+              {c.prompt}
+            </p>
+          </div>
+        )}
+        {isSent && (
+          <div className="flex flex-wrap gap-2">
+            {c.result.tools.slice(0, Math.min(done + 1, c.result.tools.length)).map((tool, i) => (
+              <span
+                key={tool}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E2DC] bg-white px-2.5 py-1 font-sans text-[11.5px] text-ink-soft"
+              >
+                <Image src="/logo.svg" alt="" width={11} height={11} className="h-[11px] w-[11px]" />
+                {tool}
+                {i < done ? (
+                  <Check className="h-3 w-3 text-[#2F7D4F]" aria-hidden />
+                ) : (
+                  <LoaderCircle className="h-3 w-3 animate-spin text-[#8C857D]" aria-hidden />
+                )}
+              </span>
+            ))}
+          </div>
+        )}
+        {ph === 'result' && <ChatResult result={c.result} demo={demo} />}
+      </>
+    )
+  }
+
   if (variant === 'terminal') {
     return (
       <div className="w-full max-w-[880px] overflow-hidden rounded-[10px] border border-[#2E2C33] bg-[#16151A] text-left shadow-[0_18px_40px_rgba(0,0,0,0.2)]">
@@ -174,35 +233,40 @@ export function PromptShowcase({
             ))}
           </div>
         </div>
-        <div className="flex min-h-[300px] flex-col gap-2.5 px-4 pb-4 pt-5 font-mono text-[12.5px] leading-[20px] text-[#F2F0F5] md:px-6 md:text-[13.5px] md:leading-[22px]">
+        <div className="flex flex-col gap-2.5 px-4 pb-4 pt-5 font-mono text-[12.5px] leading-[20px] text-[#F2F0F5] md:px-6 md:text-[13.5px] md:leading-[22px]">
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
             {/* On a white tile: a black mark (Codex, Cursor) vanishes on the terminal. */}
             {clientLogo ? <span className="inline-flex rounded-[3px] bg-white p-[2px]">{logo(14, false)}</span> : null}
             <span className="font-semibold text-white">{clientName}</span>
             <span className="text-[#6FCF97]">· mcp: antwork ✓ {labels.connected}</span>
           </div>
-          {sent && (
-            <p className="flex gap-2.5">
-              <span className="font-bold text-flame" aria-hidden>&gt;</span>
-              <span>{text}</span>
-            </p>
-          )}
-          {convo.result.tools.slice(0, sent ? Math.min(tools + 1, convo.result.tools.length) : 0).map((tool, i) => (
-            <p key={tool} className="flex gap-2.5 text-[#8E8A96]">
-              <span className={i < tools ? 'text-[#6FCF97]' : 'animate-pulse text-[#8E8A96]'} aria-hidden>●</span>
-              <span>
-                antwork · <span className="text-[#F2F0F5]">{tool}</span>
-              </span>
-            </p>
-          ))}
-          {phase === 'result' && <TerminalResult result={convo.result} demo={demo} />}
+          {/* Every conversation's finished state, invisible, in the same cell as
+              the live one: the window is as tall as the tallest from the start,
+              so nothing below it moves while it plays. */}
+          <div className="grid">
+            {all.map((c) => (
+              <div key={c.prompt} aria-hidden className="invisible col-start-1 row-start-1 flex flex-col gap-2.5">
+                {terminalBody(c, 'result', c.result.tools.length)}
+              </div>
+            ))}
+            <div className="col-start-1 row-start-1 flex flex-col gap-2.5">{terminalBody(convo, phase, tools)}</div>
+          </div>
           <span className="flex-1" />
           <div className="flex items-center gap-3 border-t border-[#2E2C33] pt-3">
             <span className="font-bold text-flame" aria-hidden>&gt;</span>
-            <p className="flex-1 text-[#F2F0F5]" aria-live="polite">
-              {sent ? <span className="text-[#5E5A66]">{labels.ask}</span> : text.slice(0, shown)}
-              {!sent && <span className="ml-0.5 inline-block h-[17px] w-2 translate-y-[3px] bg-[#F2F0F5] motion-safe:animate-pulse" aria-hidden />}
-            </p>
+            {/* The longest request, invisible, holds the line's height (it wraps on a phone). */}
+            <div className="grid flex-1">
+              {all.map((c) => (
+                <p key={c.prompt} aria-hidden className="invisible col-start-1 row-start-1">
+                  {c.prompt}
+                  <span className="ml-0.5 inline-block h-[17px] w-2" />
+                </p>
+              ))}
+              <p className="col-start-1 row-start-1 text-[#F2F0F5]" aria-live="polite">
+                {sent ? <span className="text-[#5E5A66]">{labels.ask}</span> : text.slice(0, shown)}
+                {!sent && <span className="ml-0.5 inline-block h-[17px] w-2 translate-y-[3px] bg-[#F2F0F5] motion-safe:animate-pulse" aria-hidden />}
+              </p>
+            </div>
             {dots(true)}
           </div>
         </div>
@@ -244,41 +308,30 @@ export function PromptShowcase({
         </div>
       </div>
 
-      <div className="flex min-h-[340px] flex-col gap-3 px-3 pb-2 pt-4 md:min-h-[360px] md:px-7 md:pt-6">
-        {sent && (
-          <div className="flex justify-end">
-            <p className="max-w-[85%] rounded-[16px] bg-[#ECE8E0] px-3.5 py-2.5 font-sans text-[13.5px] leading-[20px] text-ink md:max-w-[440px] md:text-[14.5px] md:leading-[21px]">
-              {text}
-            </p>
+      {/* As in the terminal: the finished conversations reserve the height. */}
+      <div className="grid px-3 pb-2 pt-4 md:px-7 md:pt-6">
+        {all.map((c) => (
+          <div key={c.prompt} aria-hidden className="invisible col-start-1 row-start-1 flex flex-col gap-3">
+            {chatBody(c, 'result', c.result.tools.length)}
           </div>
-        )}
-        {sent && (
-          <div className="flex flex-wrap gap-2">
-            {convo.result.tools.slice(0, Math.min(tools + 1, convo.result.tools.length)).map((tool, i) => (
-              <span
-                key={tool}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E2DC] bg-white px-2.5 py-1 font-sans text-[11.5px] text-ink-soft"
-              >
-                <Image src="/logo.svg" alt="" width={11} height={11} className="h-[11px] w-[11px]" />
-                {tool}
-                {i < tools ? (
-                  <Check className="h-3 w-3 text-[#2F7D4F]" aria-hidden />
-                ) : (
-                  <LoaderCircle className="h-3 w-3 animate-spin text-[#8C857D]" aria-hidden />
-                )}
-              </span>
-            ))}
-          </div>
-        )}
-        {phase === 'result' && <ChatResult result={convo.result} demo={demo} />}
+        ))}
+        <div className="col-start-1 row-start-1 flex flex-col gap-3">{chatBody(convo, phase, tools)}</div>
       </div>
 
       <div className="px-3 pb-3 md:px-7 md:pb-6">
         <div className="flex items-center gap-2.5 rounded-[16px] border border-[#D8D3C9] bg-white px-3.5 py-3 md:px-[18px]">
-          <p className="min-h-[24px] flex-1 font-sans text-[15px] leading-[24px] text-ink" aria-live="polite">
-            {sent ? <span className="text-[#8C857D]">{labels.ask}</span> : text.slice(0, shown)}
-            {!sent && <span className="ml-px inline-block h-[19px] w-[2px] translate-y-[4px] bg-ink motion-safe:animate-pulse" aria-hidden />}
-          </p>
+          <div className="grid flex-1 font-sans text-[15px] leading-[24px]">
+            {all.map((c) => (
+              <p key={c.prompt} aria-hidden className="invisible col-start-1 row-start-1">
+                {c.prompt}
+                <span className="ml-px inline-block h-[19px] w-[2px]" />
+              </p>
+            ))}
+            <p className="col-start-1 row-start-1 text-ink" aria-live="polite">
+              {sent ? <span className="text-[#8C857D]">{labels.ask}</span> : text.slice(0, shown)}
+              {!sent && <span className="ml-px inline-block h-[19px] w-[2px] translate-y-[4px] bg-ink motion-safe:animate-pulse" aria-hidden />}
+            </p>
+          </div>
           {dots(false)}
         </div>
       </div>
