@@ -5,9 +5,9 @@ import Image from 'next/image'
 import { CalendarRange, ChartNoAxesColumn, Check, Copy, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-const TYPE_MS = 18
+const TYPE_MS = 10
 /** How long a typed-out prompt stays before the next one takes over. */
-const HOLD_MS = 3500
+const HOLD_MS = 1800
 
 export type PromptGroupKey = 'plan' | 'publish' | 'learn'
 
