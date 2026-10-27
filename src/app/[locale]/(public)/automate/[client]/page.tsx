@@ -421,16 +421,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             <p className="font-sans text-[14px] leading-[21px] text-ink">{t.mobileTip(client)}</p>
           </div>
         ) : null}
-        {WORKFLOW_TEMPLATES[client] ? (
-          <a
-            href={WORKFLOW_TEMPLATES[client]}
-            download
-            className="self-start inline-flex items-center gap-1.5 font-sans text-[14px] font-semibold text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
-          >
-            {t.templateLink(c.name)}
-            <ArrowUpRight aria-hidden="true" className="w-[14px] h-[14px]" strokeWidth={2.5} />
-          </a>
-        ) : null}
         {clientAngle.video ? (
           <div className="flex flex-col md:flex-row md:items-center gap-6 pt-2">
             <video
@@ -657,11 +647,6 @@ function isWorkflowTool(client: string): boolean {
   return client === 'n8n' || client === 'make'
 }
 
-/** An importable workflow for a workflow tool's hub, served from /public. */
-const WORKFLOW_TEMPLATES: Partial<Record<string, string>> = {
-  n8n: '/templates/n8n/rss-to-antwork-drafts.json',
-}
-
 /** Chat apps that take Antwork as a custom connector URL, named as a
  *  connector rather than an MCP server. ChatGPT is a chat app too, but goes
  *  through its official app. */
@@ -795,7 +780,6 @@ const LABELS = {
         : `Add Antwork to ${c}, then draft, schedule and publish to ${list} without leaving it: launch posts from a changelog, the same idea written for each account.`,
     fine: 'Free for 2 social accounts. No card, no API key.',
     fineWithKey: 'Free for 2 social accounts. No card.',
-    templateLink: (c: string) => `Download the RSS to drafts workflow for ${c}`,
     workflowRun: (c: string) => `${c} · execution`,
     workflowTrigger: 'RSS Feed Trigger · 1 new item: "Our autumn menu is in"',
     workflowDrafted: 'Draft saved in Antwork (not published):',
@@ -848,7 +832,7 @@ const LABELS = {
       { title: 'You approve every post', body: 'Drafting and publishing are separate steps. Nothing goes out until you say so.' },
     ],
     platformsEyebrow: 'Pick your platform',
-    platformsTitle: (c: string) => `What ${c} can post to`,
+    platformsTitle: (c: string) => `Where ${c} can post`,
     platformsSub: 'Each platform has its own rules. The guides cover the setup, what that platform accepts, and what to ask.',
     setupGuide: 'Setup guide',
     limitsAndRules: 'Limits and rules',
@@ -1005,7 +989,6 @@ const LABELS = {
         : `Añade Antwork a ${c} y redacta, programa y publica en ${list} sin salir de él: lanzamientos a partir de un changelog, la misma idea escrita para cada cuenta.`,
     fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
     fineWithKey: 'Gratis para 2 cuentas sociales. Sin tarjeta.',
-    templateLink: (c: string) => `Descarga el flujo de RSS a borradores para ${c}`,
     workflowRun: (c: string) => `${c} · ejecución`,
     workflowTrigger: 'RSS Feed Trigger · 1 elemento nuevo: "Ya está aquí nuestra carta de otoño"',
     workflowDrafted: 'Borrador guardado en Antwork (sin publicar):',
@@ -1058,7 +1041,7 @@ const LABELS = {
       { title: 'Apruebas cada publicación', body: 'Redactar y publicar son pasos separados. Nada sale hasta que lo dices.' },
     ],
     platformsEyebrow: 'Elige tu plataforma',
-    platformsTitle: (c: string) => `En qué puede publicar ${c}`,
+    platformsTitle: (c: string) => `Dónde puede publicar ${c}`,
     platformsSub: 'Cada plataforma tiene sus reglas. Las guías cubren la configuración, qué acepta esa plataforma y qué pedir.',
     setupGuide: 'Guía de configuración',
     limitsAndRules: 'Límites y reglas',
