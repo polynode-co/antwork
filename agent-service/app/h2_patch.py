@@ -13,6 +13,10 @@ sent before full request received, nothing to do". This does the same for
 `DataReceived`: the data is acknowledged, so the connection's flow-control
 window is returned, and dropped. Imported by `app.hypercorn_config`, so it is
 in place before the server accepts a connection.
+
+Reported upstream: https://github.com/pgjones/hypercorn/issues/389. Delete this
+module once a Hypercorn release fixes it (`tests/test_h2_closed_stream_data.py`
+still passes without the patch).
 """
 
 import h2.events
