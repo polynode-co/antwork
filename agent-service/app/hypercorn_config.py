@@ -9,6 +9,8 @@ still serves HTTP/1.1, so the image runs the same before and after that switch.
 
 import logging
 
+import app.h2_patch  # noqa: F401  (data for closed HTTP/2 streams must not wedge the connection)
+
 bind = ["0.0.0.0:8080"]
 
 # Logger objects, not "-": Hypercorn then writes through them as-is, so its
