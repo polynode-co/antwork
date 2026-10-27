@@ -931,17 +931,14 @@ const LABELS = {
       plan: [
         "Plan next week's posts for Instagram, LinkedIn and X, and show me the calendar.",
         'Turn this blog post into a post for each of my accounts.',
-        'Give me three post ideas for this month, based on what has worked.',
       ],
       publish: [
         'Post this announcement to all my accounts, each in its own style.',
         'Schedule the LinkedIn and X versions for Tuesday at 9am.',
-        "What is scheduled this week? Move Friday's posts to Monday.",
       ],
       learn: [
         'Which account did best last month, and why?',
         'Compare my Instagram and LinkedIn engagement this quarter.',
-        'What should I post more of on each account?',
       ],
     },
     optionsEyebrow: 'Your options',
@@ -1160,17 +1157,14 @@ const LABELS = {
       plan: [
         'Planifica las publicaciones de la semana que viene para Instagram, LinkedIn y X, y enséñame el calendario.',
         'Convierte este artículo del blog en una publicación para cada una de mis cuentas.',
-        'Dame tres ideas de publicación para este mes, según lo que ha funcionado.',
       ],
       publish: [
         'Publica este anuncio en todas mis cuentas, cada una con su estilo.',
         'Programa las versiones de LinkedIn y X para el martes a las 9.',
-        '¿Qué hay programado esta semana? Pasa las del viernes al lunes.',
       ],
       learn: [
         '¿Qué cuenta funcionó mejor el mes pasado, y por qué?',
         'Compara la interacción de mi Instagram y mi LinkedIn este trimestre.',
-        '¿De qué debería publicar más en cada cuenta?',
       ],
     },
     optionsEyebrow: 'Tus opciones',
