@@ -11161,17 +11161,6 @@
       "yearlySave": "−{yearlySave}%",
       "titleSwitch": "Move to {plan}"
     },
-    "meter": {
-      "free": "Free",
-      "trial": "Trial",
-      "builder": "Pro",
-      "business": "Business",
-      "accounts": "{used} of {limit} accounts",
-      "accountsUnlimited": "{used} accounts",
-      "posts": "{used} of {limit} posts this month",
-      "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}",
-      "upgrade": "Upgrade"
-    },
     "paused": {
       "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Disconnect one to bring the next back, or upgrade.",
       "badge": "Paused",

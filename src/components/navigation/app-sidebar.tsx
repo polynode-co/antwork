@@ -20,9 +20,6 @@ import { useAuth } from "@/components/auth/auth-context"
 import { useSocialAccounts } from "@/components/forms/shared/platform-selector"
 import { useWorkspaceAccountCounts } from "@/hooks/use-workspace-account-counts"
 import { PLATFORM_BRAND, type SocialPlatform } from "@/components/socials/platform-brand"
-import { PlanUpgradeDialog } from "@/components/billing/plan-upgrade-dialog"
-import { useSubscription } from "@/hooks/use-subscription"
-import type { PlansSummary } from "@/lib/billing/plans-summary"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
 import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-modal"
 import { UserMenu } from "@/components/navigation/user-menu"
@@ -107,99 +104,6 @@ function NavLink({
         )
       )}
     </button>
-  )
-}
-
-/**
- * The plans meter: the tier, accounts against its limit, posts against Free's
- * monthly limit, days left in the trial, and the way up. Business shows
- * nothing: there is no limit worth watching.
- *
- * The per-account allowance meter is gone (a price belongs to the moment an
- * account would cost one); this one stays because a plan's limits and the
- * trial's end are the state a Free or trial user needs in view.
- */
-function PlansMeterSlot() {
-  const { subscription } = useSubscription()
-  if (subscription?.billingModel !== "plans" || !subscription.plans) return null
-  return <PlansMeter plans={subscription.plans} />
-}
-
-function PlansMeter({ plans }: { plans: PlansSummary }) {
-  const t = useTranslations("plans")
-  const [upgradeOpen, setUpgradeOpen] = React.useState(false)
-  if (plans.tier === "business" || plans.tier === "comped") return null
-
-  const daysLeft = plans.trialEndsAt
-    ? Math.max(0, Math.ceil((Date.parse(plans.trialEndsAt) - Date.now()) / 86_400_000))
-    : null
-  const meter = (used: number, limit: number) => (
-    <div className="flex items-center gap-1" aria-hidden>
-      {Array.from({ length: Math.min(limit, 10) }, (_, i) => (
-        <span
-          key={i}
-          className={cn(
-            "flex-1 h-[5px] rounded-[3px]",
-            i < Math.round((Math.min(used, limit) / limit) * Math.min(limit, 10)) ? "bg-flame" : "bg-rule"
-          )}
-        />
-      ))}
-    </div>
-  )
-
-  return (
-    <div className="w-full flex flex-col gap-2.5 p-[13px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[9px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-          {t(`meter.${plans.tier}`)}
-        </span>
-        {daysLeft !== null && (
-          <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
-            {t("meter.trialDaysLeft", { days: daysLeft })}
-          </span>
-        )}
-      </div>
-
-      <span className="font-sans text-[11px] text-ink-soft tabular-nums">
-        {plans.accountLimit === null
-          ? t("meter.accountsUnlimited", { used: plans.accountsUsed })
-          : t("meter.accounts", { used: plans.accountsUsed, limit: plans.accountLimit })}
-      </span>
-      {plans.accountLimit !== null && meter(plans.accountsUsed, plans.accountLimit)}
-
-      {plans.postsPerMonth !== null && (
-        <>
-          <span className="font-sans text-[11px] text-ink-soft tabular-nums">
-            {t("meter.posts", { used: plans.postsUsed, limit: plans.postsPerMonth })}
-          </span>
-          {meter(plans.postsUsed, plans.postsPerMonth)}
-        </>
-      )}
-
-      <button
-        type="button"
-        onClick={() => setUpgradeOpen(true)}
-        className="w-full inline-flex items-center justify-center gap-[7px] px-2.5 py-2.5 bg-flame-tint border-[1.5px] border-ink rounded-[3px] hover:bg-flame hover:text-white transition-colors"
-      >
-        <span className="font-sans text-[12px] font-semibold">{t("meter.upgrade")}</span>
-      </button>
-
-      <PlanUpgradeDialog
-        open={upgradeOpen}
-        onOpenChange={setUpgradeOpen}
-        reason={
-          plans.tier === "trial"
-            ? "trial"
-            : plans.tier === "builder"
-              ? "builder_account_limit"
-              : plans.postsPerMonth !== null && plans.postsUsed >= plans.postsPerMonth
-                ? "post_limit"
-                : "account_limit"
-        }
-        currentTier={plans.tier}
-        accountsHeld={plans.accountsUsed + plans.accountsPaused}
-      />
-    </div>
   )
 }
 
@@ -546,7 +450,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
       <SidebarFooter className="px-3 pt-0 pb-3 bg-band shrink-0 flex flex-col gap-2.5">
         <ReconnectAlert workspaceId={wsId} accounts={allAccounts} />
-        <PlansMeterSlot />
         <div className="flex items-center gap-1 pt-2.5 border-t border-rule">
           <UserMenu variant="row" />
           <Link

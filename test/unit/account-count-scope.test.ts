@@ -52,10 +52,11 @@ describe('the sidebar carries no price', () => {
     expect(SIDEBAR).not.toContain('ACCOUNT_PRICE_USD')
   })
 
-  it('keeps only the plans meter, which quotes limits and never a price', () => {
-    // Free/Pro plans users see their tier's accounts, Free's posts a month and
-    // the trial's days left; the upgrade dialog is where a price appears.
-    expect(SIDEBAR).toContain('function PlansMeter(')
+  it('has no plan card either: limits and prices live in the limit dialogs and /billing', () => {
+    // Removed 2026-10-27: a permanent upgrade card on every page was more than
+    // a Free or trial user needs to see.
+    expect(SIDEBAR).not.toContain('PlansMeter')
+    expect(SIDEBAR).not.toContain('PlanUpgradeDialog')
     expect(SIDEBAR).not.toMatch(/PLAN_COPY_VARS|builderPrice|monthlyUsd/)
   })
 

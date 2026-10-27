@@ -11161,17 +11161,6 @@
       "yearlySave": "−{yearlySave}%",
       "titleSwitch": "Pasar a {plan}"
     },
-    "meter": {
-      "free": "Gratuito",
-      "trial": "Prueba",
-      "builder": "Pro",
-      "business": "Business",
-      "accounts": "{used} de {limit} cuentas",
-      "accountsUnlimited": "{used} cuentas",
-      "posts": "{used} de {limit} posts este mes",
-      "trialDaysLeft": "{days, plural, one {Queda # día} other {Quedan # días}}",
-      "upgrade": "Mejorar"
-    },
     "paused": {
       "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Desconecta una para recuperar la siguiente, o mejora el plan.",
       "badge": "En pausa",
