@@ -204,16 +204,12 @@ describe('the publisher streams rather than buffers', () => {
     expect(publisher).not.toMatch(/\.buffer\.slice\(/)
   })
 
-  it('downloads only under the bounded fallback for an unmeasured video', () => {
-    // One `file.download()` may remain: the length probe for media uploaded
-    // before durations were captured. It must stay behind the size bound, or
-    // it is the old behaviour with extra steps.
-    expect((publisher.match(/file\.download\(\)/g) ?? []).length).toBe(1)
-    const probe = publisher.slice(
-      publisher.indexOf('} else if (videoSize <= DURATION_PROBE_MAX_BYTES) {'),
-      publisher.indexOf('// Shorts are classified by YouTube')
-    )
-    expect(probe).toContain('file.download()')
+  it('never downloads the video, not even to measure it', () => {
+    // The length probe for media uploaded before durations were captured used
+    // to download up to 100 MB; it now reads only the moov box
+    // (`readStoredVideoDurationSeconds`).
+    expect(publisher).not.toMatch(/file\.download\(/)
+    expect(publisher).toContain('readStoredVideoDurationSeconds(file, videoSize)')
   })
 
   it('takes the byte count from object metadata, not from the bytes', () => {

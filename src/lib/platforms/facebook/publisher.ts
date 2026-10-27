@@ -12,6 +12,7 @@ import {
 } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
+import { streamedInit, streamedMultipart } from '../common/storage-stream';
 import { facebookPublishType, publishFacebookStory, storyMediaCountError, type StoryMedia } from './story';
 
 const adminDb = getAdminDb();
@@ -107,49 +108,32 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
           continue;
         }
 
-        // Download media
-        let [fileBuffer] = await file.download();
         const [metadata] = await file.getMetadata();
         const extension = originalFileName.includes('.') ? originalFileName.split('.').pop()?.toLowerCase() : undefined;
         let contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
         const safeFileName = ensureMediaFileName(originalFileName, extension, isVideo);
 
-        // Adapt image for platform (resize/convert/compress) — skip videos
-        if (isImage && !isVideo) {
-          const adapted = await adaptImageForPlatform(fileBuffer, 'facebook', contentType);
-          if (adapted.wasProcessed) {
-            fileBuffer = adapted.buffer;
-            contentType = adapted.contentType;
-            console.log(`✓ Image adapted for Facebook: ${fileBuffer.length} bytes, ${contentType}`);
-          }
-        }
-
-        // Convert Buffer to ArrayBuffer
-        const arrayBuffer = fileBuffer.buffer.slice(
-          fileBuffer.byteOffset,
-          fileBuffer.byteOffset + fileBuffer.byteLength
-        ) as ArrayBuffer;
-
         if (isVideo) {
           // Step 1: Upload and publish video as Reel directly to Facebook
-          // Facebook Pages don't support /reels endpoint, so we use /videos which auto-converts to Reels
-          const formData = new FormData();
-          formData.append('source', new Blob([arrayBuffer], { type: contentType }), safeFileName);
-          formData.append('access_token', account.accessToken);
-          formData.append('published', 'true'); // Publish directly
-          formData.append('description', postText); // Post text as description
-          // Also include message parameter (some Facebook API versions prefer this)
-          if (postText) {
-            formData.append('message', postText);
-          }
+          // Facebook Pages don't support /reels endpoint, so we use /videos which auto-converts to Reels.
+          // The same multipart fields as before, with the video streamed from
+          // storage rather than held in memory three times over (see
+          // `storage-stream.ts`).
+          const multipart = streamedMultipart(
+            {
+              access_token: account.accessToken,
+              published: 'true', // Publish directly
+              description: postText, // Post text as description
+              // Also include message parameter (some Facebook API versions prefer this)
+              ...(postText ? { message: postText } : {}),
+            },
+            { name: 'source', filename: safeFileName, contentType, size: Number(metadata.size ?? 0), file }
+          );
 
           // Try /videos endpoint (Facebook Pages auto-convert videos to Reels)
           const videoUploadResponse = await fetch(
             `https://graph.facebook.com/v21.0/${account.accountId}/videos`,
-            {
-              method: 'POST',
-              body: formData
-            }
+            streamedInit({ method: 'POST', headers: multipart.headers, body: multipart.body })
           );
 
           if (videoUploadResponse.ok) {
@@ -184,7 +168,28 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
             // Don't continue - throw error so we know video upload failed
             throw new Error(`Facebook video upload failed (${videoUploadResponse.status}): ${errorText}`);
           }
-        } else if (isImage) {
+        }
+
+        // Photos: downloaded, adapted to Facebook's limits, then uploaded.
+        let [fileBuffer] = await file.download();
+
+        // Adapt image for platform (resize/convert/compress) — skip videos
+        if (isImage && !isVideo) {
+          const adapted = await adaptImageForPlatform(fileBuffer, 'facebook', contentType);
+          if (adapted.wasProcessed) {
+            fileBuffer = adapted.buffer;
+            contentType = adapted.contentType;
+            console.log(`✓ Image adapted for Facebook: ${fileBuffer.length} bytes, ${contentType}`);
+          }
+        }
+
+        // Convert Buffer to ArrayBuffer
+        const arrayBuffer = fileBuffer.buffer.slice(
+          fileBuffer.byteOffset,
+          fileBuffer.byteOffset + fileBuffer.byteLength
+        ) as ArrayBuffer;
+
+        if (isImage) {
           // Step 1: Upload photo to Facebook
           const formData = new FormData();
           formData.append('source', new Blob([arrayBuffer], { type: contentType }), safeFileName);
