@@ -98,7 +98,7 @@ export function DocsSidebarRail({ sections }: DocsSidebarProps) {
   const pathname = usePathname()
   return (
     <div className="sticky top-[60px] h-[calc(100vh-60px)] flex flex-col">
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-7 pb-10 [mask-image:linear-gradient(to_bottom,#000_calc(100%-32px),transparent)]">
+      <div className="docs-scrollbar flex-1 min-h-0 overflow-y-auto px-4 pt-7 pb-10 [mask-image:linear-gradient(to_bottom,#000_calc(100%-32px),transparent)]">
         <NavTree sections={sections} pathname={pathname} onNavigate={() => {}} />
       </div>
     </div>
@@ -131,7 +131,7 @@ export function DocsSidebarDrawer({ sections, pageNames }: DocsSidebarProps) {
         <span className="font-sans text-[13px] font-semibold text-ink truncate">{pageNames[pathname] ?? ''}</span>
       </button>
       {open && (
-        <div className="max-h-[70vh] overflow-y-auto px-4 pb-5 flex flex-col gap-5">
+        <div className="docs-scrollbar max-h-[70vh] overflow-y-auto px-4 pb-5 flex flex-col gap-5">
           <NavTree sections={sections} pathname={pathname} onNavigate={() => setOpen(false)} />
         </div>
       )}
