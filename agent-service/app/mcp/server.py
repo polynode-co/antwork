@@ -509,8 +509,8 @@ def _build_upgrade_url(ref: str = "mcp_quota") -> str:
     from app.config import NEXTJS_PUBLIC_URL
 
     base = NEXTJS_PUBLIC_URL.rstrip("/")
-    # `start=pro` opens the plan picker for a plans user who is signed in.
-    return f"{base}/pricing?start=pro&ref={ref}"
+    # The plan page, as in Next.js's `billingUrl` (lib/billing/limit-reply.ts).
+    return f"{base}/billing?ref={ref}"
 
 
 def _analytics_refusal_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -522,7 +522,9 @@ def _analytics_refusal_payload(payload: dict[str, Any]) -> dict[str, Any]:
     public URL. Any other refusal passes through as it is.
     """
     if payload.get("error") == "analytics_requires_upgrade":
-        return {**payload, "upgradeUrl": _build_upgrade_url("mcp_analytics")}
+        # Next.js sends `upgradeUrl` and `userMessage` itself; this covers an
+        # older deploy that did not.
+        return {"upgradeUrl": _build_upgrade_url("mcp_analytics"), **payload}
     return payload
 
 
@@ -726,7 +728,11 @@ mcp = MCPServer(
         "Analytics: get_performance (lifetime per post) and "
         "get_engagement_history (per day) return `{schema, rows, rowCount}` "
         "tables to chart. Metrics refresh every 6 hours; nothing forces a "
-        "refresh."
+        "refresh.\n\n"
+        "Plan limits: a result with `userMessage` (and `upgradeUrl`) is the "
+        "user's plan stopping the call, not a failure. Tell them that message "
+        "as written, link included, and stop; once they say they upgraded, "
+        "try again."
     ),
 )
 
@@ -971,6 +977,10 @@ def _create_workspace_refusal(payload: dict[str, Any]) -> dict[str, Any]:
         return {"error": "Workspace name is required."}
     if code == "workspace_name_too_long":
         return {"error": "Workspace name must be 60 characters or fewer."}
+    if code == "workspace_limit":
+        # The plan's workspace limit: Next.js words it (`userMessage`,
+        # `upgradeUrl`), and the model relays it rather than retrying.
+        return payload
     if code == "account_under_review":
         return {
             "error": "account_under_review",

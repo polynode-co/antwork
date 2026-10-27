@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
+import { analyticsRefusalFields } from '@/lib/billing/limit-reply';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { performanceTable } from '@/lib/metrics/performance-table';
@@ -50,8 +51,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json(
         {
           error: 'analytics_requires_upgrade',
-          message:
-            "Analytics are part of the Pro and Business plans, and this workspace's owner is on Free. Drafting, scheduling and publishing keep working. Share upgradeUrl if the user wants their numbers.",
+          ...analyticsRefusalFields(),
         },
         { status: 402 }
       );

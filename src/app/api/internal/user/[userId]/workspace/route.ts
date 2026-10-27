@@ -4,7 +4,10 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { createWorkspaceForUser } from '@/lib/workspace-provisioning';
 import { isSignupHeldError } from '@/lib/signup-gate';
 import { workspaceNameTooLong } from '@/lib/workspace-name-limit';
-import { isWorkspaceLimitError, upgradeUrl } from '@/lib/billing/team-limits';
+import { isWorkspaceLimitError } from '@/lib/billing/team-limits';
+import { limitReply } from '@/lib/billing/limit-reply';
+
+const workspaceReply = (limit: number) => limitReply('workspaces', { limit });
 
 /**
  * POST /api/internal/user/[userId]/workspace
@@ -24,7 +27,7 @@ import { isWorkspaceLimitError, upgradeUrl } from '@/lib/billing/team-limits';
  *
  * A named create is refused with a machine code the tool words for the model
  * (`InternalRefusal` on the agent side), never a bare error it would retry:
- * 400 `name_required` / `workspace_name_too_long`, 403 `account_under_review`.
+ * 400 `name_required` / `workspace_name_too_long`, 403 `account_under_review`, 402 `workspace_limit` (with `userMessage`).
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ userId: string }> }) {
   const params = await props.params;
@@ -67,8 +70,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
       return NextResponse.json(
         {
           error: 'workspace_limit',
-          message: `Your plan includes ${error.limit} workspace${error.limit === 1 ? '' : 's'}. Pro and Business have unlimited workspaces; upgrading starts at ${upgradeUrl()}`,
-          upgradeUrl: upgradeUrl(),
+          message: `${workspaceReply(error.limit).instruction} The plan includes ${error.limit} workspace${error.limit === 1 ? '' : 's'}; Pro and Business have unlimited workspaces.`,
+          userMessage: workspaceReply(error.limit).userMessage,
+          upgradeUrl: workspaceReply(error.limit).upgradeUrl,
         },
         { status: 402 }
       );
