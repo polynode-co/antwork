@@ -242,6 +242,7 @@ describe('per-account billing analytics', () => {
       accountsActivated: 2,
       billableAccounts: 4,
       isFirstPayment: true,
+      isPayment: true,
       checkoutSessionId: 'cs_1',
     })
     await captureAccountBillingActivated({
@@ -252,6 +253,7 @@ describe('per-account billing analytics', () => {
       accountsActivated: 1,
       billableAccounts: 5,
       isFirstPayment: false,
+      isPayment: true,
     })
 
     expect(captured.map((c) => c.event)).toEqual([
@@ -265,6 +267,22 @@ describe('per-account billing analytics', () => {
     expect(captured[1].properties.checkout_session_id).toBeNull()
   })
 
+  it('marks an activation nobody paid for, such as a paywall swap', async () => {
+    // A swap frees a slot by disconnecting another account, so the parked one
+    // goes live with nothing billed; without the flag it would read as a new customer.
+    await captureAccountBillingActivated({
+      userId: 'uid-1',
+      via: 'existing_subscription',
+      trigger: 'paywall_swap',
+      platforms: ['tiktok'],
+      accountsActivated: 1,
+      billableAccounts: 2,
+      isFirstPayment: false,
+      isPayment: false,
+    })
+    expect(captured[0].properties.is_payment).toBe(false)
+  })
+
   it('activation never writes plan either', async () => {
     await captureAccountBillingActivated({
       userId: 'uid-1',
@@ -272,6 +290,7 @@ describe('per-account billing analytics', () => {
       accountsActivated: 1,
       billableAccounts: 3,
       isFirstPayment: true,
+      isPayment: true,
     })
     const set = captured[0].properties.$set as Record<string, unknown>
     expect(set).not.toHaveProperty('plan')
@@ -337,6 +356,7 @@ describe('per-account billing analytics', () => {
       accountsActivated: 1,
       billableAccounts: 3,
       isFirstPayment: true,
+      isPayment: true,
     })
     await captureAccountCheckoutAbandoned({
       userId: 'uid-1',
