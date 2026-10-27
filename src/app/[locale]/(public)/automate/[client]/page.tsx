@@ -547,15 +547,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {faq.length > 0 ? (
         <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)}>
           <FaqAccordion items={faq} />
-          <TroubleshootingLink label={t.troubleLink} />
         </Band>
-      ) : (
-        <section className="border-t border-rule bg-paper">
-          <div className={cn(GUTTER, 'py-10')}>
-            <TroubleshootingLink label={t.troubleLink} />
-          </div>
-        </section>
-      )}
+      ) : null}
 
       {/* Other apps, each with its own mark and how it installs. */}
       <Band eyebrow={t.otherEyebrow} title={t.otherTitle} alt>
@@ -679,20 +672,6 @@ function isConnectorChatApp(client: string): boolean {
 
 /** Claude, ChatGPT, Grok and the other chat apps: the chat is the proof. */
 /** The "What you can ask" window: a chat app's own chat, a terminal for coding tools and agents. */
-/** The server details and the fixes live in the docs, which rank for them;
- *  this page's searches are all "connect <app> to <platform>". */
-function TroubleshootingLink({ label }: { label: string }) {
-  return (
-    <Link
-      href="/docs/mcp/troubleshooting"
-      className="inline-flex items-center gap-1.5 self-start mt-4 font-sans text-[14px] font-semibold text-ink hover:text-flame transition-colors"
-    >
-      {label}
-      <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
-    </Link>
-  )
-}
-
 function promptVariant(client: string): 'chat' | 'terminal' {
   return MCP_CLIENTS.find((m) => m.id === client)?.sourceKind === 'chat' ? 'chat' : 'terminal'
 }
@@ -924,7 +903,6 @@ const LABELS = {
       ['Shows the post first', 'Every time', 'Depends on the workflow', 'Depends on your build'],
       ['Code needed', 'None', 'None', 'Yes'],
     ],
-    troubleLink: 'Something not working? See troubleshooting',
     faqEyebrow: 'Questions',
     faqTitle: (c: string) => `${c} and social media, answered`,
     otherEyebrow: 'Other AI agents',
@@ -1134,7 +1112,6 @@ const LABELS = {
       ['Te enseña la publicación antes', 'Siempre', 'Depende del flujo', 'Depende de lo que construyas'],
       ['Código necesario', 'Ninguno', 'Ninguno', 'Sí'],
     ],
-    troubleLink: '¿Algo no funciona? Consulta la solución de problemas',
     faqEyebrow: 'Preguntas',
     faqTitle: (c: string) => `${c} y las redes sociales, respondido`,
     otherEyebrow: 'Otros agentes de IA',
