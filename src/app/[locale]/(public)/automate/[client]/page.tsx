@@ -5,12 +5,9 @@ import { setRequestLocale } from 'next-intl/server'
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarRange,
-  ChartNoAxesColumn,
   Check,
   Files,
   LayoutGrid,
-  Send,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react'
@@ -25,6 +22,7 @@ import { CopyButton } from '@/components/docs/copy-button'
 import { TerminalProof, isTerminalClient } from '@/components/automate/terminal-proofs'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
 import { InChatBand } from '@/components/automate/in-chat-points'
+import { PromptShowcase } from '@/components/automate/prompt-showcase'
 import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
 import { ConnectCta } from '@/components/automate/connect-cta'
 import { PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
@@ -44,7 +42,7 @@ import {
   hasAutomationLeafPage,
   type AutomationLocale,
 } from '@/lib/automation-pages'
-import { ANTWORK_MCP_URL, CHATGPT_APP_URL, type McpClientId } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL, CHATGPT_APP_URL, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
 import { FaqAccordion } from '@/components/marketing/faq-section'
@@ -428,26 +426,14 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {isWorkflowTool(client) ? null : (
         <>
       {/* Cross-account prompts: the thing a single-platform guide cannot show. */}
-      <Band id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle} sub={t.promptsSub(c.name)}>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {(['plan', 'publish', 'learn'] as const).map((g) => {
-            const Icon = { plan: CalendarRange, publish: Send, learn: ChartNoAxesColumn }[g]
-            return (
-              <div key={g} className="flex flex-col gap-2.5">
-                <span className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-ink">
-                  <Icon aria-hidden="true" className="w-4 h-4 text-flame" strokeWidth={2} />
-                  {t.groupLabel[g]}
-                </span>
-                {t.prompts[g].map((prompt) => (
-                  <div key={prompt} className="flex items-start gap-2.5 px-3.5 py-3 bg-paper border border-[#D8D3C9] rounded-[6px]">
-                    <span className="flex-1 font-sans text-[14px] leading-[21px] text-ink">&ldquo;{prompt}&rdquo;</span>
-                    <CopyButton value={prompt} label={t.copy} copiedLabel={t.copied} iconOnly />
-                  </div>
-                ))}
-              </div>
-            )
-          })}
-        </div>
+      <Band id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle} sub={t.promptsSub(c.name)} centered>
+        <PromptShowcase
+          variant={promptVariant(client)}
+          clientName={c.name}
+          clientLogo={clientMark}
+          groups={t.prompts}
+          labels={t.showcase}
+        />
       </Band>
 
       {/* The options, compared on approach rather than on named products. */}
@@ -659,6 +645,11 @@ function isConnectorChatApp(client: string): boolean {
 }
 
 /** Claude, ChatGPT, Grok and the other chat apps: the chat is the proof. */
+/** The "What you can ask" window: a chat app's own chat, a terminal for coding tools and agents. */
+function promptVariant(client: string): 'chat' | 'terminal' {
+  return MCP_CLIENTS.find((m) => m.id === client)?.sourceKind === 'chat' ? 'chat' : 'terminal'
+}
+
 function isChatApp(client: string): boolean {
   return client === 'chatgpt' || isConnectorChatApp(client)
 }
@@ -678,6 +669,7 @@ function Band({
   title,
   sub,
   alt,
+  centered,
   children,
 }: {
   id?: string
@@ -685,12 +677,14 @@ function Band({
   title: string
   sub?: string | null
   alt?: boolean
+  /** Heading and content centred from `md` up. */
+  centered?: boolean
   children: React.ReactNode
 }) {
   return (
     <section id={id} className={cn('border-t border-rule scroll-mt-20', alt ? 'bg-band' : 'bg-paper')}>
-      <div className={cn(GUTTER, 'flex flex-col gap-7 py-14 md:py-[72px]')}>
-        <div className="flex flex-col gap-2.5">
+      <div className={cn(GUTTER, 'flex flex-col gap-7 py-14 md:py-[72px]', centered && 'md:items-center')}>
+        <div className={cn('flex flex-col gap-2.5', centered && 'md:items-center md:text-center')}>
           <span className="font-mono text-[11px] font-semibold tracking-[0.14em] uppercase text-[#8C857D]">{eyebrow}</span>
           <h2 className="font-ibm-plex text-[28px] md:text-[34px] font-bold leading-[1.15] tracking-[-0.01em] text-ink">{title}</h2>
           {sub ? <p className="max-w-[760px] font-sans text-[16px] leading-[25px] text-ink-soft">{sub}</p> : null}
@@ -924,7 +918,15 @@ const LABELS = {
     promptsEyebrow: 'What you can ask',
     promptsTitle: 'Run every account from one chat',
     promptsSub: (c: string) => `Copy one into ${c} to try it. ${c} shows you each post before anything is scheduled or published.`,
-    groupLabel: { plan: 'Plan', publish: 'Publish', learn: 'Learn' },
+    showcase: {
+      groups: { plan: 'Plan', publish: 'Publish', learn: 'Learn' },
+      copy: 'Copy prompt',
+      copied: 'Copied',
+      newChat: 'New chat',
+      emptyTitle: 'What should we post this week?',
+      connected: 'connected',
+      of: '{n} of {total}',
+    },
     prompts: {
       plan: [
         "Plan next week's posts for Instagram, LinkedIn and X, and show me the calendar.",
@@ -1145,7 +1147,15 @@ const LABELS = {
     promptsEyebrow: 'Qué puedes pedir',
     promptsTitle: 'Gestiona todas tus cuentas desde un chat',
     promptsSub: (c: string) => `Copia uno en ${c} para probarlo. ${c} te enseña cada publicación antes de programar o publicar nada.`,
-    groupLabel: { plan: 'Planificar', publish: 'Publicar', learn: 'Aprender' },
+    showcase: {
+      groups: { plan: 'Planificar', publish: 'Publicar', learn: 'Aprender' },
+      copy: 'Copiar prompt',
+      copied: 'Copiado',
+      newChat: 'Nuevo chat',
+      emptyTitle: '¿Qué publicamos esta semana?',
+      connected: 'conectado',
+      of: '{n} de {total}',
+    },
     prompts: {
       plan: [
         'Planifica las publicaciones de la semana que viene para Instagram, LinkedIn y X, y enséñame el calendario.',
