@@ -4,22 +4,13 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
-import { checkVideoDuration, checkDurationSeconds } from '../common/video-duration-check';
+import { checkDurationSeconds } from '../common/video-duration-check';
+import { readStoredVideoDurationSeconds } from '../common/storage-stream';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { uploadInChunks, gcsRangeSource, CHUNK_BYTES } from './resumable-upload';
 import { readYouTubeConfig } from './config';
 import { shortsMaxDurationSeconds } from '../common/media-specs';
 
-/**
- * Largest file we will pull into memory purely to measure its length.
- *
- * Only reached when the media library has no `durationSeconds` for the video —
- * i.e. media uploaded before duration capture existed. It matches the library's
- * own video cap, so every file that could take this path today behaves exactly
- * as it did when this function downloaded everything. Above it the length is
- * simply unknown, and an unknown length never blocks a publish.
- */
-const DURATION_PROBE_MAX_BYTES = 100 * 1024 * 1024;
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { truncateChars } from '../common/truncate';
 
@@ -201,9 +192,14 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     durationError = checkDurationSeconds('youtube', durationSeconds, {
       displayName: 'YouTube',
     });
-  } else if (videoSize <= DURATION_PROBE_MAX_BYTES) {
-    const [bytes] = await file.download();
-    durationError = checkVideoDuration('youtube', bytes, { displayName: 'YouTube' });
+  } else {
+    // Only the file's `moov` box is read, never the whole video: a full
+    // download here can take the instance over its memory limit
+    // (`storage-stream.ts`). The length found also decides the Shorts tag.
+    durationSeconds = await readStoredVideoDurationSeconds(file, videoSize);
+    if (durationSeconds !== null) {
+      durationError = checkDurationSeconds('youtube', durationSeconds, { displayName: 'YouTube' });
+    }
   }
 
   // Over YouTube's own ceiling — twelve hours — nothing can be done. That is a
