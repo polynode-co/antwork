@@ -554,6 +554,18 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           case 'instagram_insufficient_role':
             toast.error(tErrorToasts('instagramInsufficientRole'), { duration: 8000 });
             break;
+          // A Personal account: Instagram's API serves only Professional ones.
+          // The fix is a two-minute switch in the Instagram app, so say that
+          // and link the guide rather than offer a retry that cannot work.
+          case 'instagram_personal_account':
+            toast.error(tErrorToasts('instagramPersonalAccount'), {
+              duration: 15000,
+              action: {
+                label: tErrorToasts('instagramPersonalAccountGuide'),
+                onClick: () => window.open('/docs/instagram-professional', '_blank', 'noopener'),
+              },
+            });
+            break;
           // Facebook returned no Pages: a personal profile with
           // no Page, or a Page left unticked in Meta's "choose Pages" step. The
           // recovery panel above the picker says which and links the way out;

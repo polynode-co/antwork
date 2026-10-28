@@ -18,6 +18,7 @@ import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToProviderError } from '@/lib/socials/provider-error';
+import { isInstagramPersonalAccountError } from '@/lib/socials/instagram-errors';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
@@ -196,6 +197,22 @@ export async function GET(request: NextRequest) {
     if (!instagramAccountResponse.ok) {
       const errorData = await instagramAccountResponse.text();
       console.error('Failed to fetch Instagram account:', errorData);
+
+      // A Personal account, said plainly by Meta (`IGApiException` code 10:
+      // "the instagram account type is not business or creator"). Instagram's
+      // API never serves one, so this is the user's to fix in the Instagram
+      // app, not ours: a product event and a toast that says how, not an
+      // `$exception`. It used to be filed as a server error and left the user
+      // with a generic "connection failed".
+      if (isInstagramPersonalAccountError(errorData)) {
+        return redirectWithConnectFailure({
+          userId: actorId,
+          workspaceId,
+          platform: 'instagram',
+          reason: 'instagram_personal_account',
+          redirectUrl: `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=instagram_personal_account`,
+        });
+      }
       
       // If this fails, the user might need to complete Page Publishing Authorization (PPA)
       // or the account might not be a Business/Creator account
@@ -463,4 +480,3 @@ export async function GET(request: NextRequest) {
     });
   }
 }
-

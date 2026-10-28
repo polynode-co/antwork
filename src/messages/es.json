@@ -4769,6 +4769,8 @@
         "channelFetchFailed": "Error al obtener la información del canal de YouTube. Por favor, inténtalo de nuevo.",
         "noChannelFound": "No se encontró ningún canal de YouTube. Por favor, asegúrate de tener un canal de YouTube.",
         "instagramInsufficientRole": "Instagram todavía no deja que Antwork conecte esta cuenta. Escríbenos y lo resolvemos, o conecta otra plataforma mientras tanto.",
+        "instagramPersonalAccount": "Instagram dice que es una cuenta personal, y solo se pueden conectar cuentas profesionales (creador o empresa). Cámbiala en la app de Instagram (es gratis y conservas tus seguidores) y vuelve a conectarla.",
+        "instagramPersonalAccountGuide": "Cómo cambiarla",
         "connectionFailed": "Error al conectar la cuenta social. Por favor, inténtalo de nuevo.",
         "tokenExchangeFailed": "Error de autenticación. Por favor, intenta conectar de nuevo.",
         "tokenExchangeFailedPlatform": "{platform} no aceptó ese inicio de sesión. Suele significar que caducó: vuelve a conectar y debería funcionar.",
