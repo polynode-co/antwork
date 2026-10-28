@@ -4,6 +4,10 @@ import { linkedinComments } from '@/lib/platforms/linkedin/comments';
 import { mastodonComments } from '@/lib/platforms/mastodon/comments';
 import { youtubeComments } from '@/lib/platforms/youtube/comments';
 import { X_COMMENTS_CACHE_TTL_MS, xComments } from '@/lib/platforms/x/comments';
+import { instagramComments } from '@/lib/platforms/instagram/comments';
+import { facebookComments } from '@/lib/platforms/facebook/comments';
+import { threadsComments } from '@/lib/platforms/threads/comments';
+import { INSTAGRAM_COMMENTS_SCOPES, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
 import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from './types';
 
 /**
@@ -18,8 +22,13 @@ import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from '
  * X is step 2, behind a cost guard: X bills each reply read, so its first
  * page is cached (`cacheTtlMs`, `cache.ts`) and capped at 50; Instagram, Facebook
  * and Threads are step 3, behind a switch per comment scope; YouTube
- * replies are step 4 (`youtube.force-ssl`). Until then those say "coming soon",
- * not "reconnect": reconnecting would not grant a scope nobody asks for yet.
+ * replies are step 4 (`youtube.force-ssl`).
+ *
+ * A scope outside the switch lists is asked only of the accounts
+ * `scope-review.ts` lists, so everyone else is told it is not available yet, not
+ * (`scope-review.ts`), so everyone else is told "coming soon", not
+ * "reconnect": reconnecting would not grant a scope they are never asked for.
+ * The one switch for Meta is `META_COMMENTS_LIVE` (`meta-comments-scopes.ts`).
  */
 
 const OK: CommentAbility = { ok: true };
@@ -45,9 +54,36 @@ function unsupported(reason: CommentsUnsupportedReason): CommentSupport {
 /** The YouTube scope a reply needs (`comments.insert`). */
 export const YOUTUBE_REPLY_SCOPES = ['https://www.googleapis.com/auth/youtube.force-ssl'];
 
+const RECONNECT_MESSAGE = 'Reconnect this account to let Antwork read and reply to its comments: it was connected before Antwork asked for that permission.';
+
+type RegistryAccount = Pick<SocialAccount, 'accountType'> &
+  Partial<Pick<SocialAccount, 'ownerId' | 'loginType'>> & { grantedPermissions?: unknown };
+
+/**
+ * Instagram, Facebook and Threads: supported for accounts whose owner is asked
+ * for the comment scopes; "coming soon" for everyone else until
+ * `META_COMMENTS_LIVE`. Instagram records what was granted at connect
+ * (`grantedPermissions`), so an account known to lack the scope answers
+ * `reconnect_for_comments` before any call; Facebook and Threads store no
+ * grant, and Meta's permission error (#10 / #200) says the same thing.
+ */
+function metaSupport(platform: 'instagram' | 'facebook' | 'threads', account: RegistryAccount | null | undefined): CommentSupport {
+  if (!metaCommentsRequestedFor(account?.ownerId)) return unsupported('coming_soon');
+  const adapter = platform === 'instagram' ? instagramComments : platform === 'facebook' ? facebookComments : threadsComments;
+  if (platform === 'instagram' && Array.isArray(account?.grantedPermissions)) {
+    const granted = new Set((account.grantedPermissions as unknown[]).map(String));
+    const lacking = INSTAGRAM_COMMENTS_SCOPES.filter((s) => !granted.has(s));
+    if (lacking.length) {
+      const ability: CommentAbility = { ok: false, reconnect: true, message: RECONNECT_MESSAGE, scopes: lacking };
+      return { read: ability, reply: ability, topLevelReply: true, adapter };
+    }
+  }
+  return { read: OK, reply: OK, topLevelReply: true, adapter };
+}
+
 export function commentSupportFor(
   platform: string,
-  account?: Pick<SocialAccount, 'accountType'> | null,
+  account?: RegistryAccount | null,
 ): CommentSupport {
   switch (platform) {
     case 'mastodon':
@@ -64,7 +100,7 @@ export function commentSupportFor(
     case 'instagram':
     case 'facebook':
     case 'threads':
-      return unsupported('coming_soon');
+      return metaSupport(platform, account);
     case 'discord':
       return unsupported('discord_webhook');
     case 'telegram':
