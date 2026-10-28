@@ -26,6 +26,7 @@ import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToProviderError } from '@/lib/socials/provider-error';
 import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import { rememberFacebookNoPages } from '@/lib/socials/facebook-no-pages';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 
 const adminDb = getAdminDb();
@@ -330,6 +331,8 @@ export async function GET(request: NextRequest) {
       const errorCode = stateData.businessAccess
         ? 'no_facebook_pages'
         : 'no_facebook_pages_retry_business';
+      // The next connect asks for business access whichever button starts it.
+      if (!stateData.businessAccess) await rememberFacebookNoPages(userId);
       return redirectWithConnectFailure({
         userId,
         workspaceId,
