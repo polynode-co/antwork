@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { unschedulePostById } from '@/lib/posts/unschedule-post';
+import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 
 const adminDb = getAdminDb();
 
@@ -22,7 +23,8 @@ const adminDb = getAdminDb();
  * an allowance and un-scheduling does not refund it, and a second refund rule
  * living only on the agent's path would be worse than the shared one.
  *
- * Body: { postId: string }
+ * Body: { postId: string, actorId: string } — the actor must be a member
+ * allowed to send posts (`internalActorRefusal`: 403 `not_a_member`).
  */
 export async function POST(
   request: NextRequest,
@@ -34,10 +36,12 @@ export async function POST(
   }
 
   try {
-    const { postId } = await request.json();
+    const { postId, actorId } = await request.json();
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
+    const actorRefusal = await internalActorRefusal(actorId, params.workspaceId, 'send_post');
+    if (actorRefusal) return actorRefusal;
 
     const postDoc = await adminDb.collection('posts').doc(postId).get();
     if (!postDoc.exists) {

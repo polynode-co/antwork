@@ -47,6 +47,11 @@ jest.mock('@/lib/firebase-admin', () => ({
   }),
 }))
 jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
+// The actor is a member; whether one is, is internal-actor.test.ts's question.
+jest.mock('@/lib/workspace-access', () => ({
+  ...jest.requireActual('@/lib/workspace-access'),
+  canInWorkspace: jest.fn(async () => true),
+}))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async () => new Response('{"error":"boom"}', { status: 500 })),
@@ -149,9 +154,10 @@ describe('the dispatch routes run it first', () => {
     expect(publishPostById).toHaveBeenCalled()
   })
 
-  it('without an actor (an agent from before the move) the route skips it', async () => {
+  it('without an actor the route refuses before the account check or anything after it', async () => {
+    ;(publishPostById as jest.Mock).mockClear()
     posts.p1 = { workspaceId: 'ws-a', accountId: 'acc-expired', platform: 'instagram', status: 'draft' }
-    await call(publishRoute, { postId: 'p1' })
-    expect(publishPostById).toHaveBeenCalled()
+    expect(await call(publishRoute, { postId: 'p1' })).toMatchObject({ status: 400, body: { error: 'invalid_arguments' } })
+    expect(publishPostById).not.toHaveBeenCalled()
   })
 })
