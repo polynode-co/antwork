@@ -329,6 +329,70 @@ export const schemas: { [name: string]: JsonSchema } = {
       platformDeletionUnsupported: { type: 'array', items: { type: 'string' } },
     },
   },
+  Comment: {
+    type: 'object',
+    required: ['id', 'parentId', 'author', 'text', 'createdAt', 'canReply'],
+    description: 'A comment on a published post, as the network returned it (`src/lib/comments/types.ts`). Nothing is stored.',
+    properties: {
+      id: { type: 'string', description: "The network's id; pass it back as `commentId` to reply." },
+      parentId: { type: ['string', 'null'], description: 'The comment this one answers; null for a comment on the post.' },
+      author: {
+        type: 'object',
+        required: ['name', 'handle', 'avatarUrl'],
+        properties: {
+          name: { type: 'string', description: 'Empty where the network does not share it (LinkedIn members).' },
+          handle: { type: ['string', 'null'] },
+          avatarUrl: { type: ['string', 'null'] },
+        },
+      },
+      text: { type: 'string' },
+      createdAt: isoDate,
+      likeCount: { type: 'integer' },
+      replies: { type: 'array', items: { $ref: 'Comment' }, description: 'One level: deeper replies are flattened under their top-level comment.' },
+      canReply: { type: 'boolean' },
+      url: { type: ['string', 'null'] },
+      mention: { type: 'string', description: 'Mastodon: start a reply with this for the author to be notified.' },
+      isOwn: { type: 'boolean', description: 'Written by the connected account itself.' },
+    },
+  },
+  CommentList: {
+    type: 'object',
+    required: ['postId', 'platform', 'accountId', 'comments', 'nextCursor', 'reply'],
+    properties: {
+      postId: { type: 'string' },
+      platform: { type: 'string' },
+      accountId: { type: 'string' },
+      comments: { type: 'array', items: { $ref: 'Comment' }, description: 'Newest first; replies oldest first.' },
+      nextCursor: { type: ['string', 'null'], description: 'Pass as `cursor` for the next page. Null on networks that answer with the whole thread.' },
+      reply: {
+        type: 'object',
+        required: ['allowed', 'topLevel'],
+        properties: {
+          allowed: { type: 'boolean' },
+          topLevel: { type: 'boolean', description: 'A reply to the post itself (no `commentId`) is allowed.' },
+          reason: { type: 'string', description: 'Why replies are not allowed, as a stable code.' },
+          message: { type: 'string' },
+        },
+      },
+    },
+  },
+  CommentReplyBody: {
+    type: 'object',
+    required: ['text'],
+    properties: {
+      text: { type: 'string', description: "The reply, held to the network's character limit." },
+      commentId: { type: 'string', description: 'The comment to answer. Omit to reply to the post itself.' },
+    },
+  },
+  CommentReplied: {
+    type: 'object',
+    required: ['postId', 'platform', 'comment'],
+    properties: {
+      postId: { type: 'string' },
+      platform: { type: 'string' },
+      comment: { $ref: 'Comment' },
+    },
+  },
   Account: {
     type: 'object',
     required: ['object', 'id', 'workspaceId', 'platform', 'name', 'active', 'tokenHealth'],

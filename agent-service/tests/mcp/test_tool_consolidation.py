@@ -75,7 +75,7 @@ def test_merged_tools_exist():
         "list_posts", "get_engagement_history", "update_workspace", "add_media",
         "list_workspaces", "get_post_context", "schedule_post", "publish_post",
     } <= set(_tools())
-    assert len(_tools()) == 22
+    assert len(_tools()) == 23
 
 
 def test_model_facing_tools_are_not_hidden():
