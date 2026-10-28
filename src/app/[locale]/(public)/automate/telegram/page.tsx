@@ -8,7 +8,7 @@ import { generatePageMetadata, breadcrumbStructuredData, faqStructuredData, site
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { AutomateHero, ContextBar, GUTTER, Mark } from '@/components/automate/automate-chrome'
+import { AutomateHero, ContextBar, GUTTER, HeroMark, Mark } from '@/components/automate/automate-chrome'
 import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
 import { CopyButton } from '@/components/docs/copy-button'
 import { FaqAccordion } from '@/components/marketing/faq-section'
@@ -97,7 +97,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         title={t.h1}
         lede={t.lede}
         fine={t.fine}
-        mark={<Mark mark={TELEGRAM_MARK} label="Telegram" size="lg" />}
+        mark={<HeroMark mark={TELEGRAM_MARK} label="Telegram" />}
         cta={{
           href: '#assistants',
           label: t.pickAssistant,

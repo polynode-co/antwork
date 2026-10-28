@@ -8,7 +8,7 @@ import { generatePageMetadata, breadcrumbStructuredData, faqStructuredData, site
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { AutomateHero, ContextBar, GUTTER, Mark, OnwardLinks } from '@/components/automate/automate-chrome'
+import { AutomateHero, ContextBar, GUTTER, HeroMark, OnwardLinks } from '@/components/automate/automate-chrome'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
@@ -90,7 +90,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         title={t.h1}
         lede={t.lede}
         fine={invite ? t.fineInvite : t.finePublic}
-        mark={<Mark mark={ZAPIER_MARK} label="Zapier" size="lg" />}
+        mark={<HeroMark mark={ZAPIER_MARK} label="Zapier" />}
         chips={[
           { label: t.chipStatus, value: invite ? t.statusInvite : t.statusPublic, accent: true },
           { label: t.chipAuth, value: t.authValue },
