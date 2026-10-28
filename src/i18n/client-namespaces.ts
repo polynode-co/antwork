@@ -49,6 +49,8 @@ export const INTL_SCOPES = {
   authReviewer: ['reviewerAccess'],
   oauthConsent: ['oauthConsent', 'onboarding.questionnaire.foundVia'],
   connectHandoff: ['connectHandoff', 'socials.instagramCheck', 'socials.platforms'],
+  /** The public client-link pages (Agency): review, account picker, connect outcome. */
+  clientLink: ['clientLink'],
   resetPassword: ['common'],
   verifyEmail: ['verifyEmailPage'],
   docs: ['docsChrome'],

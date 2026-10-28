@@ -2713,6 +2713,45 @@
           "roles_require_agency": "Los roles vienen con el plan Agency."
         }
       },
+      "clientLinks": {
+        "heading": "Enlaces para clientes",
+        "help": "Un enlace privado por cliente: revisa los posts pendientes y conecta sus propias cuentas, sin cuenta de Antwork.",
+        "agencyOnly": "Los enlaces para clientes son parte del plan Agencia.",
+        "seePlans": "Ver Agencia",
+        "empty": "Todavía no hay enlaces para clientes.",
+        "scopeReview": "Revisar",
+        "scopeConnect": "conectar",
+        "scopeReport": "informe",
+        "scopeOnly": "Solo {scope}",
+        "openedAgo": "abierto {ago}",
+        "neverOpened": "sin abrir",
+        "expires": "caduca el {date}",
+        "expired": "caducó el {date}",
+        "copy": "Copiar enlace",
+        "copied": "Enlace copiado",
+        "revoke": "Revocar",
+        "revoked": "Enlace revocado. Ya no funciona.",
+        "newLink": "Nuevo enlace para cliente",
+        "namePlaceholder": "Nombre del cliente",
+        "emailPlaceholder": "Email (opcional)",
+        "canConnect": "Puede conectar cuentas",
+        "create": "Crear enlace",
+        "creating": "Creando...",
+        "cancel": "Cancelar",
+        "created": "Enlace creado y copiado. Envíaselo a {name}.",
+        "createdNotCopied": "Enlace creado. Usa Copiar enlace para enviárselo a {name}.",
+        "loadError": "No hemos podido cargar los enlaces para clientes.",
+        "errors": {
+          "invalid_name": "Ponle al enlace el nombre del cliente.",
+          "invalid_email": "Ese email no parece correcto.",
+          "too_many": "Este espacio de trabajo ya tiene todos los enlaces que admite. Revoca uno primero.",
+          "forbidden": "Solo el propietario y los administradores gestionan los enlaces para clientes.",
+          "client_links_require_agency": "Los enlaces para clientes son parte del plan Agencia.",
+          "expired": "Este enlace ha caducado. Crea uno nuevo.",
+          "unconfigured": "Los enlaces para clientes no están disponibles en este entorno.",
+          "generic": "Algo ha fallado. Inténtalo de nuevo."
+        }
+      },
       "approvals": {
         "label": "Aprobaciones",
         "title": "Las publicaciones necesitan aprobación antes de salir",
@@ -2801,6 +2840,10 @@
       "connectionExpiring": {
         "label": "Avisos de conexiones a punto de caducar",
         "hint": "Un correo antes de que una cuenta conectada necesite reconectarse, para que tus publicaciones programadas sigan saliendo."
+      },
+      "approvalDecided": {
+        "label": "Respuestas de aprobación",
+        "hint": "Un email cuando un cliente o un administrador aprueba un post que enviaste, o pide cambios."
       },
       "loading": "Cargando tus preferencias...",
       "unavailable": "Las preferencias de correo no se pueden cambiar en este entorno.",
@@ -10939,6 +10982,74 @@
     "goHome": "Ir a Antwork",
     "ownerPlanTitle": "Este espacio de trabajo no puede añadir compañeros ahora",
     "ownerPlanBody": "Su propietario está en el plan gratuito, que no incluye compañeros. Pídele que mejore a Pro o Business y vuelve a abrir este enlace."
+  },
+  "clientLink": {
+    "metaTitle": "Posts para tu revisión",
+    "metaDescription": "Una página privada para revisar posts antes de que se publiquen.",
+    "headerSuffix": "posts para tu revisión",
+    "sharedWith": "Compartido con",
+    "tabs": {
+      "toReview": "Por revisar · {count}",
+      "report": "Informe",
+      "accounts": "Cuentas"
+    },
+    "eyebrow": "Revisión · compartido por {name}",
+    "eyebrowNoName": "Revisión",
+    "title": "{count, plural, =0 {Nada que revisar} one {# post por revisar} other {# posts por revisar}}",
+    "intro": "Aprueba un post y se publica como estaba programado. Pide cambios y {name} recibe tu nota. No se publica nada sin tu sí.",
+    "theTeam": "el equipo",
+    "empty": "Cuando te envíen posts nuevos para aprobar, aparecerán aquí.",
+    "goesOut": "Se publica",
+    "whenApproved": "En cuanto lo apruebes",
+    "approve": "Aprobar",
+    "approving": "Aprobando...",
+    "requestChanges": "Pedir cambios",
+    "notePlaceholder": "¿Qué debería cambiar?",
+    "noteLabel": "Tu nota",
+    "sendNote": "Enviar nota",
+    "sending": "Enviando...",
+    "cancel": "Cancelar",
+    "changesRequested": "Cambios pedidos",
+    "changesFollowUp": "{name} lo actualizará y te lo volverá a enviar.",
+    "approved": "Aprobado",
+    "approvedAt": "Lo aprobaste el {date}.",
+    "mediaFile": "Adjunto",
+    "errors": {
+      "generic": "Tu respuesta no se ha enviado. Inténtalo de nuevo.",
+      "rate_limited": "Demasiadas respuestas seguidas. Espera unos minutos y vuelve a intentarlo."
+    },
+    "connect": {
+      "eyebrow": "Conecta tus cuentas",
+      "intro": "Deja que el equipo de {workspace} publique por ti sin compartir ninguna contraseña. Inicias sesión en la red social, Antwork nunca la ve.",
+      "connected": "{platform}, conectado",
+      "add": "Conectar {platform}"
+    },
+    "footer": "Este enlace es solo para ti y funciona hasta el {date}. ¿Dudas sobre un post? Responde al correo en el que lo recibiste.",
+    "select": {
+      "title": "¿En qué cuentas de {platform} debe publicar el equipo?",
+      "intro": "Elige las cuentas que quieres conectar. Puedes volver a tu enlace y añadir más cuando quieras.",
+      "loading": "Cargando tus cuentas...",
+      "none": "Este inicio de sesión de {platform} no tiene cuentas en las que el equipo pueda publicar.",
+      "expired": "Este inicio de sesión ha caducado. Vuelve a empezar desde tu enlace.",
+      "connect": "Conectar las seleccionadas",
+      "connecting": "Conectando...",
+      "alreadyConnected": "Ya conectada",
+      "typePersonal": "Perfil personal",
+      "typeOrganization": "Página de empresa",
+      "typePage": "Página",
+      "typeChannel": "Canal",
+      "saveError": "Esas cuentas no se han conectado. Inténtalo de nuevo.",
+      "back": "Volver a tu enlace"
+    },
+    "connected": {
+      "successTitle": "{platform} está conectado",
+      "successTitleGeneric": "Tu cuenta está conectada",
+      "successBody": "El equipo ya puede publicar en ella por ti. Puedes cerrar esta página o volver a tus posts.",
+      "errorTitle": "No se ha conectado",
+      "errorBody": "No se ha conectado nada. Vuelve a intentarlo desde tu enlace y, si sigue fallando, responde al correo en el que recibiste el enlace.",
+      "rateLimited": "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo desde tu enlace.",
+      "back": "Volver a tu enlace"
+    }
   },
   "docsTroubleshooting": {
     "common": {

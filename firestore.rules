@@ -182,6 +182,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Client links (Agency, `src/lib/client-links/`)
+    match /client_links/{linkId} {
+      // Server-only, both ways. Each holds a token hash and the sealed token
+      // that opens a workspace's review page with no login; admins manage
+      // them through /api/workspace/[id]/client-links and clients reach them
+      // only through the token, via the Admin SDK. The catch-all below would
+      // deny it too; written out so the next rule added here finds a "no".
+      allow read, write: if false;
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

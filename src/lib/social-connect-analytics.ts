@@ -133,8 +133,10 @@ export async function captureSocialConnectStarted(args: {
    * Emitted as `connect_surface`, following `signup_surface`. It went out as
    * `surface` until 2026-08-31, which `captureServer` overwrites with `app` —
    * so every event this ever sent carried the wrong value and nothing said so.
+   * `client_link` is a client connecting their own account from their
+   * client link (Agency), with no Antwork login.
    */
-  surface: 'web' | 'mcp'
+  surface: 'web' | 'mcp' | 'client_link'
   /**
    * The user asked for a different account than the one they are logged into,
    * so the provider was told to show its login screen. Lets the funnel tell a

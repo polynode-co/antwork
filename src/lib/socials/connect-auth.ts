@@ -4,6 +4,7 @@ import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
 import { markConnectOrigin } from '@/lib/socials/connect-origin';
 import { verifyConnectTicket } from '@/lib/socials/connect-ticket';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { resolveClientLinkToken } from '@/lib/client-links/client-links';
 
 /**
  * Who is allowed to start a social-connect OAuth flow, and for which
@@ -12,14 +13,20 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
  * Every `/api/socials/<platform>/connect` route used to read `userId` and
  * `workspaceId` straight from the query string and redirect to the provider
  * on trust, so anyone could drive them for any workspace. This resolves the principal
- * from one of two sources and NOTHING else:
+ * from one of three sources and NOTHING else:
  *
- *   - a valid signed MCP connect token (the MCP server is the authority), or
+ *   - a valid signed MCP connect token (the MCP server is the authority),
  *   - a web connect ticket (`connect-ticket.ts`), which the browser got by
  *     presenting its Firebase ID token in a header. The ID token itself never
- *     rides in this URL: request URLs are logged, and it signs in as the user.
+ *     rides in this URL: request URLs are logged, and it signs in as the user,
+ *   - or a client link (`lib/client-links/`) with the `connect` scope, passed
+ *     as `clientToken`. The client has no Antwork login, so the principal is
+ *     the workspace OWNER, who pays for the account, and `clientLinkId` goes
+ *     into the signed OAuth state so the callback records
+ *     `connectedBy: client:<id>` (`connectActorId`). The link's own checks
+ *     (live, the scope, the owner still on Agency) are the authorization.
  *
- * Then it confirms the uid owns or belongs to the target workspace. The
+ * For the first two it then confirms the uid owns or belongs to the target workspace. The
  * query-string `userId` is never trusted; it is only read for the pre-auth
  * 400 so an obviously malformed link fails fast.
  */
@@ -27,7 +34,9 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
 export type ConnectPrincipal = {
   userId: string;
   workspaceId: string;
-  surface: 'mcp' | 'web';
+  surface: 'mcp' | 'web' | 'client_link';
+  /** Set for a client link: the state carries it to the callback. */
+  clientLinkId?: string;
 };
 
 export type ConnectAuthResult =
@@ -37,6 +46,18 @@ export type ConnectAuthResult =
 export async function resolveConnectPrincipal(
   searchParams: URLSearchParams
 ): Promise<ConnectAuthResult> {
+  const clientToken = searchParams.get('clientToken');
+  if (clientToken) {
+    const link = await resolveClientLinkToken(clientToken, 'connect');
+    if (!link || !link.ownerId) {
+      return { ok: false, status: 403, error: 'This client link no longer works' };
+    }
+    return {
+      ok: true,
+      principal: { userId: link.ownerId, workspaceId: link.workspaceId, surface: 'client_link', clientLinkId: link.id },
+    };
+  }
+
   const mcpClaims = verifyMcpConnectToken(searchParams.get('mcpToken'));
 
   if (mcpClaims) {

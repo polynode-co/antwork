@@ -3,6 +3,7 @@ import { hasFeature } from '@/lib/billing/agency-features';
 import { canInWorkspace, workspaceBillingOwner } from '@/lib/workspace-access';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
+import { isClientActor } from '@/lib/client-links/actor';
 import type { PostApproval } from '@/types/database';
 import { isBeyondScheduleHorizon } from './create-posts';
 import { publishPostById, scheduleStoredPost, type SendRefusalKind } from './publish-post';
@@ -69,6 +70,30 @@ async function loadPending(
   }
   if (post.status !== 'pending_approval') return { ok: false, refusal: { kind: 'not_pending', status: post.status } };
   return { ok: true, post };
+}
+
+/**
+ * Whose person a decision is captured on: the post's author (who sent it for
+ * approval), so the "approved" / "changes requested" lifecycle email
+ * (`emails/lifecycle/approval-decided.ts`) reaches the person who wrote it.
+ * The owner when the author is unknown. One event per decision either way.
+ */
+export function decisionRecipient(post: Json, approval: PostApproval | null): string {
+  const author = approval?.requestedBy;
+  if (typeof author === 'string' && author && !isClientActor(author)) return author;
+  return String(post.ownerId ?? '');
+}
+
+/**
+ * What the author's email needs beside the decision: who owns the workspace,
+ * and whether the author decided on their own post (an owner approving what
+ * they sent themselves gets no email; the workflow filters on it).
+ */
+function decisionProperties(post: Json, approval: PostApproval | null, actor: string) {
+  return {
+    owner_id: String(post.ownerId ?? ''),
+    decided_by_author: approval?.requestedBy === actor,
+  };
 }
 
 const asApproval = (value: unknown): PostApproval | null =>
@@ -143,13 +168,15 @@ export async function approvePost(input: DecisionInput & { at?: Date }): Promise
     return { ok: false, refusal: { kind: 'send', refusal: outcome.refusal } };
   }
 
-  await captureServer(String(post.ownerId ?? ''), EVENTS.POST_APPROVED, {
+  await captureServer(decisionRecipient(post, previous), EVENTS.POST_APPROVED, {
+    ...decisionProperties(post, previous, actor),
     post_id: postId,
     workspace_id: workspaceId,
     platform: (post.platform as string | undefined) ?? null,
     via,
     sent: at ? 'scheduled' : 'published_now',
     rescheduled: Boolean(input.at),
+    goes_out_at: (at ?? outcome.at).toISOString(),
   });
 
   return { ok: true, postId, sent: at ? 'scheduled' : 'published_now', at: at ?? outcome.at };
@@ -180,12 +207,15 @@ export async function requestChanges(input: DecisionInput & { note?: string }): 
   if (!note) delete approval.note;
   await getAdminDb().collection('posts').doc(postId).update({ status: 'draft', approval, updatedAt: now });
 
-  await captureServer(String(post.ownerId ?? ''), EVENTS.POST_CHANGES_REQUESTED, {
+  await captureServer(decisionRecipient(post, previous), EVENTS.POST_CHANGES_REQUESTED, {
+    ...decisionProperties(post, previous, actor),
     post_id: postId,
     workspace_id: workspaceId,
     platform: (post.platform as string | undefined) ?? null,
     via,
     has_note: Boolean(note),
+    // Quoted by the author's "changes requested" email (`approval-decided.ts`).
+    note: note ? note.slice(0, 500) : null,
   });
 
   return { ok: true, postId };

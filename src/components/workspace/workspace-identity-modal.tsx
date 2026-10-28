@@ -31,6 +31,7 @@ import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit'
 import { WorkspaceMembersSection } from '@/components/workspace/workspace-members-section'
 import { WorkspaceApprovalsSection } from '@/components/workspace/workspace-approvals-section'
 import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
+import { ClientLinksSection } from '@/components/workspace/client-links-section'
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024
 const ALLOWED_LOGO_MIME = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/gif', 'image/webp']
@@ -638,6 +639,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                     <WorkspaceApprovalsSection access={access} onChanged={refreshAccess} />
                   </>
                 )}
+                <ClientLinksSection />
                 <div className="h-px w-full bg-rule" />
                 <WorkspaceMembersSection />
               </>

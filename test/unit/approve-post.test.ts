@@ -103,7 +103,12 @@ describe('approvePost', () => {
     expect(schedule.mock.calls[0][0].post.approval).toMatchObject({ state: 'approved' })
     expect(publish).not.toHaveBeenCalled()
     expect(posts['p-1'].approval).toMatchObject({ state: 'approved', decidedBy: 'admin-1', decidedVia: 'app' })
-    expect(captureServer).toHaveBeenCalledWith('owner-1', 'post_approved', expect.objectContaining({ sent: 'scheduled' }))
+    // On the author's person, so their "approved" email can trigger.
+    expect(captureServer).toHaveBeenCalledWith(
+      'editor-1',
+      'post_approved',
+      expect.objectContaining({ sent: 'scheduled', owner_id: 'owner-1', decided_by_author: false })
+    )
   })
 
   it('publishes now when the asked-for time passed while it waited', async () => {
@@ -169,7 +174,7 @@ describe('requestChanges', () => {
     expect(posts['p-1'].status).toBe('draft')
     expect(posts['p-1'].approval).toMatchObject({ state: 'changes_requested', note: 'softer hook please', decidedBy: 'admin-1' })
     expect(publish).not.toHaveBeenCalled()
-    expect(captureServer).toHaveBeenCalledWith('owner-1', 'post_changes_requested', expect.objectContaining({ has_note: true }))
+    expect(captureServer).toHaveBeenCalledWith('editor-1', 'post_changes_requested', expect.objectContaining({ has_note: true }))
   })
 })
 

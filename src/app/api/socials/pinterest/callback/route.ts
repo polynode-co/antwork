@@ -1,4 +1,5 @@
 import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
+import { connectActorId } from '@/lib/client-links/actor';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
@@ -49,7 +50,9 @@ export async function GET(request: NextRequest) {
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
       return respondToBadConnectState('pinterest', state);
     }
-    const { workspaceId, userId: actorId, onboarding } = stateData;
+    const { workspaceId, onboarding } = stateData;
+    // A client link's connect is `client:<linkId>`; the state's userId is then the owner.
+    const actorId = connectActorId(stateData);
     // Members are free: the workspace owner pays for every account, so billing,
     // the allowance and the duplicate checks below all run as the owner. The
     // signed-in member who connected it is `connectedBy`.

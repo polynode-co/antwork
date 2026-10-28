@@ -46,7 +46,7 @@ export function markConnectOrigin<T extends NextResponse>(response: T, surface: 
 export const CHAT_ORIGIN_PARAM = 'origin'
 
 /** Which origin a connect route should leave, given who authenticated it. */
-export function connectOriginFor(surface: 'mcp' | 'web', searchParams: URLSearchParams): 'mcp' | 'web' {
+export function connectOriginFor(surface: 'mcp' | 'web' | 'client_link', searchParams: URLSearchParams): 'mcp' | 'web' {
   return surface === 'mcp' || searchParams.get(CHAT_ORIGIN_PARAM) === 'mcp' ? 'mcp' : 'web'
 }
 

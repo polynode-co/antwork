@@ -353,6 +353,16 @@ export const EVENTS = {
   POST_APPROVED: 'post_approved',
   POST_CHANGES_REQUESTED: 'post_changes_requested',
 
+  // Client links (Agency, `lib/client-links/`). Server-side, on the workspace
+  // owner's person. `client_link_opened` is the public page opened (once per
+  // ten minutes per link); `client_approval_email_sent` is the hourly-at-most
+  // "posts waiting for your approval" email to the client. A connect started
+  // from a link is `connect_link_opened` with `connect_surface: 'client_link'`.
+  CLIENT_LINK_CREATED: 'client_link_created',
+  CLIENT_LINK_REVOKED: 'client_link_revoked',
+  CLIENT_LINK_OPENED: 'client_link_opened',
+  CLIENT_APPROVAL_EMAIL_SENT: 'client_approval_email_sent',
+
   // The post-signup setup sequence.
   //
   // ONBOARDING_STEP is per step, carrying the step key and whether it was done
