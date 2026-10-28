@@ -6,7 +6,7 @@ import { Check, Info, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel } from './plan-card';
-import { PlanHeaderAction } from './plan-cards';
+import { PlanHeaderAction, useFeaturedPlan } from './plan-cards';
 import { CARD_PLANS, usePlanCopy } from './plan-copy';
 import { NETWORK_COUNT, compareRows, type CompareCell, type CompareRow } from './compare-rows';
 import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
@@ -23,6 +23,7 @@ export function PlanCompare({ interval }: { interval: Interval }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const copy = usePlanCopy();
   const tCard = useTranslations('aiNative.pricingPage.plans');
+  const featured = useFeaturedPlan();
 
   return (
     <section className="flex flex-col items-center gap-4">
@@ -36,7 +37,7 @@ export function PlanCompare({ interval }: { interval: Interval }) {
               <span className="font-sans text-[12px] text-ink-soft">{t('yearlySaves', PLAN_COPY_VARS)}</span>
             </div>
             {CARD_PLANS.map((plan) => {
-              const dark = plan === 'builder';
+              const dark = plan === featured;
               const price = planCardPrice(plan, interval, null);
               return (
                 <div
@@ -66,7 +67,7 @@ export function PlanCompare({ interval }: { interval: Interval }) {
           </div>
           <div className="flex flex-col gap-1.5">
             {ROWS.map((row) => (
-              <CompareLine key={row.key} row={row} />
+              <CompareLine key={row.key} row={row} featured={featured} />
             ))}
           </div>
         </div>
@@ -75,7 +76,7 @@ export function PlanCompare({ interval }: { interval: Interval }) {
   );
 }
 
-function CompareLine({ row }: { row: CompareRow }) {
+function CompareLine({ row, featured }: { row: CompareRow; featured: CardPlan }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const [open, setOpen] = useState(false);
   const label = t(`rows.${row.key}.label`, { count: NETWORK_COUNT });
@@ -104,17 +105,17 @@ function CompareLine({ row }: { row: CompareRow }) {
           key={plan}
           className={cn(
             'flex items-center justify-center border border-rule px-2 py-2.5 text-center',
-            plan === 'builder' ? 'bg-flame-tint' : 'bg-band'
+            plan === featured ? 'bg-flame-tint' : 'bg-band'
           )}
         >
-          <CellValue cell={row.cells[plan]} plan={plan} />
+          <CellValue cell={row.cells[plan]} accent={plan === featured} />
         </div>
       ))}
     </div>
   );
 }
 
-function CellValue({ cell, plan }: { cell: CompareCell; plan: CardPlan }) {
+function CellValue({ cell, accent }: { cell: CompareCell; accent: boolean }) {
   const t = useTranslations('aiNative.pricingPage.compare.values');
   const locale = useLocale();
   const mono = 'font-mono text-[12.5px] text-ink';
@@ -122,7 +123,7 @@ function CellValue({ cell, plan }: { cell: CompareCell; plan: CardPlan }) {
     case 'yes':
       return (
         <>
-          <Check className={cn('h-4 w-4', plan === 'builder' ? 'text-flame' : 'text-ink')} aria-hidden />
+          <Check className={cn('h-4 w-4', accent ? 'text-flame' : 'text-ink')} aria-hidden />
           <span className="sr-only">{t('included')}</span>
         </>
       );
