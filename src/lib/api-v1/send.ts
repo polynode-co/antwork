@@ -11,6 +11,7 @@ import { accountRefusal, commitRefusal, guardRefusal, sendRefusal, type SendRefu
 import { batchAnswer, type PostResultRow } from './post-batch';
 import { postDetail, postResultLinks } from './post-result';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { isDocumentId } from '@/lib/firestore-ids';
 
 /**
  * Sending stored posts from the API: `POST /api/v1/posts/{id}/publish` and
@@ -55,6 +56,7 @@ export type SentOutcome = { ok: true; retried: boolean } | { ok: false; refusal:
 
 /** A post in one of the caller's workspaces, or null: anyone else's, a deleted one and none all read as missing. */
 export async function loadOwnPost(postId: string, ownerId: string): Promise<DocumentSnapshot | null> {
+  if (!isDocumentId(postId)) return null;
   const snap = await getAdminDb().collection('posts').doc(postId).get();
   const data = snap.exists ? (snap.data() as Json) : undefined;
   if (!data || data.deletedAt) return null;

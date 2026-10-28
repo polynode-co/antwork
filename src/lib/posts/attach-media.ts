@@ -33,6 +33,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { detectMediaTypeFromUrl, getMediaTypesByUrl, unquote } from '@/lib/media/media-types';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { checkMediaForPublish } from './post-readiness';
+import { isDocumentId } from '@/lib/firestore-ids';
 
 type Json = Record<string, unknown>;
 
@@ -236,6 +237,10 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
   const looked = new Set<string>();
 
   for (const postId of postIds) {
+    if (!isDocumentId(postId)) {
+      result.notAttached.push(notFound(postId));
+      continue;
+    }
     const ref = db.collection('posts').doc(postId);
     const snap = await ref.get();
     const data = snap.exists ? snap.data() : undefined;
