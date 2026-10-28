@@ -76,7 +76,7 @@ export function PlanCompare({ interval }: { interval: Interval }) {
   );
 }
 
-function CompareLine({ row, featured }: { row: CompareRow; featured: CardPlan }) {
+function CompareLine({ row, featured }: { row: CompareRow; featured: CardPlan | null }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const [open, setOpen] = useState(false);
   const label = t(`rows.${row.key}.label`, { count: NETWORK_COUNT });
