@@ -1,0 +1,96 @@
+import { PLANS } from '@/lib/billing/entitlements';
+import { usd } from '@/lib/billing/plan-copy-vars';
+import { QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits';
+import { PLATFORM_ORDER } from '@/components/socials/platform-brand';
+import type { CardPlan } from './plan-prices';
+
+/**
+ * One cell of the compare table. Numbers are formatted by the table for the
+ * reader's locale; words come from `aiNative.pricingPage.compare.values`.
+ */
+export type CompareCell =
+  | { kind: 'yes' }
+  | { kind: 'no' }
+  | { kind: 'number'; value: number }
+  | { kind: 'then'; accounts: number; extra: string }
+  | { kind: 'word'; word: 'unlimited' | 'free' | 'freeRoles' | 'standard' | 'higher' };
+
+export type CompareRowKey =
+  | 'accounts'
+  | 'posts'
+  | 'analytics'
+  | 'workspaces'
+  | 'teammates'
+  | 'queue'
+  | 'daily'
+  | 'drafts'
+  | 'agents'
+  | 'networks'
+  | 'calendar'
+  | 'approvals'
+  | 'clientLink'
+  | 'reports'
+  | 'allClients';
+
+export interface CompareRow {
+  key: CompareRowKey;
+  cells: Record<CardPlan, CompareCell>;
+}
+
+const YES: CompareCell = { kind: 'yes' };
+const NO: CompareCell = { kind: 'no' };
+const COLUMNS: readonly CardPlan[] = ['free', 'builder', 'business', 'agency'];
+
+function each(cell: (plan: CardPlan) => CompareCell): Record<CardPlan, CompareCell> {
+  return Object.fromEntries(COLUMNS.map((plan) => [plan, cell(plan)])) as Record<CardPlan, CompareCell>;
+}
+
+const flag = (on: boolean): CompareCell => (on ? YES : NO);
+const countOrUnlimited = (n: number | null): CompareCell =>
+  n === null ? { kind: 'word', word: 'unlimited' } : { kind: 'number', value: n };
+
+/**
+ * The compare table, every value read from `PLANS` (and the queue cap from
+ * `QUEUED_POST_CAPS`, the network count from `PLATFORM_ORDER`), so repricing
+ * or re-limiting a plan is one edit and the table follows.
+ */
+export function compareRows(): CompareRow[] {
+  return [
+    {
+      key: 'accounts',
+      cells: each((plan) => {
+        const p = PLANS[plan];
+        return 'extraAccountMonthlyUsd' in p
+          ? { kind: 'then', accounts: p.accounts, extra: usd(p.extraAccountMonthlyUsd) }
+          : { kind: 'number', value: p.accounts };
+      }),
+    },
+    { key: 'posts', cells: each((plan) => countOrUnlimited(PLANS[plan].postsPerMonth)) },
+    { key: 'analytics', cells: each((plan) => flag(PLANS[plan].analytics)) },
+    { key: 'workspaces', cells: each((plan) => countOrUnlimited(PLANS[plan].workspaces)) },
+    {
+      key: 'teammates',
+      cells: each((plan) =>
+        !PLANS[plan].teammates
+          ? NO
+          : { kind: 'word', word: PLANS[plan].features.roles ? 'freeRoles' : 'free' }
+      ),
+    },
+    {
+      key: 'queue',
+      cells: each((plan) => ({ kind: 'number', value: QUEUED_POST_CAPS[plan === 'free' ? 'free' : 'paid'] })),
+    },
+    { key: 'daily', cells: each((plan) => ({ kind: 'word', word: plan === 'free' ? 'standard' : 'higher' })) },
+    { key: 'drafts', cells: each(() => ({ kind: 'word', word: 'unlimited' })) },
+    { key: 'agents', cells: each(() => YES) },
+    { key: 'networks', cells: each(() => YES) },
+    { key: 'calendar', cells: each(() => YES) },
+    { key: 'approvals', cells: each((plan) => flag(PLANS[plan].features.approvals)) },
+    { key: 'clientLink', cells: each((plan) => flag(PLANS[plan].features.clientLinks)) },
+    { key: 'reports', cells: each((plan) => flag(PLANS[plan].features.reports)) },
+    { key: 'allClients', cells: each((plan) => flag(PLANS[plan].features.allClients)) },
+  ];
+}
+
+/** How many networks every plan publishes to. */
+export const NETWORK_COUNT = PLATFORM_ORDER.length;

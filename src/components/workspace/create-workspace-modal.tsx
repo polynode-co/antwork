@@ -129,7 +129,7 @@ export function CreateWorkspaceModal({
       // The plan's workspace limit (Free: one): say so and point at the plans.
       if (response.status === 402 && data.code === 'WORKSPACE_LIMIT') {
         toast.error(t('limitReached'), {
-          action: { label: t('seePlans'), onClick: () => window.location.assign('/pricing') },
+          action: { label: t('seePlans'), onClick: () => window.location.assign('/billing') },
         })
         setSubmitting(false)
         return

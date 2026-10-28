@@ -16,6 +16,7 @@ jest.mock('@/lib/quota-helpers', () => ({
   countBillableAccounts: async () => 4,
   countPausedAccounts: async () => 1,
   getPostQuotaSnapshot: async () => ({ used: 7 }),
+  countOwnedTeam: async () => ({ workspaces: 1, teammates: 2 }),
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
 
@@ -42,6 +43,10 @@ it('meters a Free user', async () => {
     postsPerMonth: 10,
     postsUsed: 7,
     trialEndsAt: null,
+    workspacesOwned: 1,
+    workspaceLimit: 1,
+    teammatesUsed: 2,
+    teammatesAllowed: false,
   })
 })
 

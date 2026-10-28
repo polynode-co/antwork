@@ -1,5 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
-import { countBillableAccounts, countPausedAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
+import { countBillableAccounts, countOwnedTeam, countPausedAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { resolveBillingModel } from './billing-model';
 import {
@@ -28,6 +28,12 @@ export interface PlansSummary {
   postsUsed: number;
   /** Whether the analytics page and the MCP analytics tools are open. */
   analytics: boolean;
+  /** Active workspaces the user owns, and how many the plan allows (`null` = unlimited). */
+  workspacesOwned: number;
+  workspaceLimit: number | null;
+  /** People other than the user in the workspaces they own, and whether the plan allows any. */
+  teammatesUsed: number;
+  teammatesAllowed: boolean;
   trialEndsAt: string | null;
   proInterval: 'month' | 'year' | null;
   /** When the paid period renews (or, if cancelling, ends). */
@@ -64,11 +70,12 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
     if (resolveBillingModel(data?.billingModel, createdAtMs) !== 'plans') return null;
 
     const entitlements = resolvePlanEntitlements(data, Date.now(), createdAtMs);
-    const [accountsUsed, accountsPaused, posts] = await Promise.all([
+    const [accountsUsed, accountsPaused, posts, team] = await Promise.all([
       countBillableAccounts(userId),
       countPausedAccounts(userId),
       // Also stamps the trial's end on a user who does not carry one yet.
       getPostQuotaSnapshot(userId),
+      countOwnedTeam(userId),
     ]);
     const interval = data?.proInterval;
     const offerEnd = entitlements.tier === 'trial' || entitlements.tier === 'free'
@@ -82,6 +89,10 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       postsPerMonth: entitlements.postsPerMonth,
       postsUsed: posts.used,
       analytics: entitlements.analytics,
+      workspacesOwned: team.workspaces,
+      workspaceLimit: entitlements.workspaceLimit,
+      teammatesUsed: team.teammates,
+      teammatesAllowed: entitlements.teammates,
       trialEndsAt: entitlements.trialEndsAt ? new Date(entitlements.trialEndsAt).toISOString() : null,
       proInterval: interval === 'month' || interval === 'year' ? interval : null,
       currentPeriodEnd: isoOf(data?.proCurrentPeriodEnd),

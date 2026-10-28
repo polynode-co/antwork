@@ -72,7 +72,7 @@ import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass } from '@/components/ui/raised-button'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { MobilePreviewButton } from '@/components/workspace/compose/mobile-compose'
-import { PlanUpgradeDialog } from '@/components/billing/plan-upgrade-dialog'
+import { billingHref } from '@/lib/billing/billing-link'
 
 /** The per-target result array `/api/posts/create` answers with. */
 interface CreatePostResponse {
@@ -549,7 +549,6 @@ export default function ComposePage() {
   const chatResetKey = 0
   const [isPublishing, setIsPublishing] = useState(false)
   // Free/Pro plans: opened when Free's monthly posts are used up.
-  const [upgradeOpen, setUpgradeOpen] = useState(false)
   // Tracks whether the loaded post is scheduled (read-only until unscheduled)
   const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | 'failed' | 'pending_approval' | null>(null)
   // What the platform said about a failed post, shown above the editor until
@@ -2287,7 +2286,7 @@ export default function ComposePage() {
       reportClientFailure(error, 'compose.publish_now')
       // Free's monthly posts are used up: the draft is saved, and Pro is the answer.
       if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
-        setUpgradeOpen(true)
+        router.push(billingHref({ plan: 'builder', reason: 'post_limit' }))
       }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
@@ -2478,7 +2477,7 @@ export default function ComposePage() {
     } catch (error) {
       reportClientFailure(error, 'compose.schedule')
       if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
-        setUpgradeOpen(true)
+        router.push(billingHref({ plan: 'builder', reason: 'post_limit' }))
       }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
@@ -2563,12 +2562,6 @@ export default function ComposePage() {
 
   return (
     <div className="flex-1 min-w-0 flex flex-col bg-[#FDFCF9] overflow-hidden relative">
-      <PlanUpgradeDialog
-        open={upgradeOpen}
-        onOpenChange={setUpgradeOpen}
-        reason="post_limit"
-        returnPath={`/workspace/${workspaceId}/compose`}
-      />
       {/* Compose posts sidebar */}
       {showPostsSidebar && (
         <ComposePostsSidebar
