@@ -1469,7 +1469,8 @@ async def get_post(
             read live from the network (newest first, replies one level
             deep, each with the `id` reply_to_comment takes), and
             `commentReply` (whether this network takes replies). A network
-            that shares no comments answers `commentsUnavailable` instead.
+            that shares no comments answers `commentsUnavailable` instead;
+            `commentsNote` says the list misses older replies (X: 7 days).
     """
     post = await _get_post_via_next(post_id, workspace_id)
     if include_comments and "error" not in post and post.get("status") == "published":
@@ -1504,6 +1505,9 @@ async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, An
     out: dict[str, Any] = {"comments": read.get("comments") or [], "commentReply": read.get("reply") or {}}
     if read.get("nextCursor"):
         out["moreComments"] = True
+    if read.get("olderThanSearchWindow"):
+        # X searches 7 days back: earlier replies are missing, not absent.
+        out["commentsNote"] = read.get("note") or "Replies older than 7 days are not in this list."
     return out
 
 
@@ -2836,8 +2840,8 @@ async def reply_to_comment(
     get_post(post_id, include_comments=True); without `comment_id` the reply
     answers the post itself. On Mastodon start the text with the comment's
     `mention` so its author is notified. Held to the network's character
-    limit. Mastodon, Bluesky and LinkedIn company pages take replies; other
-    networks answer `comments_unsupported` with the reason.
+    limit. X, Mastodon, Bluesky and LinkedIn company pages take replies;
+    other networks answer `comments_unsupported` with the reason.
 
     Args:
         post_id: The published post the comment is on.

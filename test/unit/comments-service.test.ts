@@ -91,7 +91,7 @@ describe('listPostComments', () => {
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'no_comments_api', status: 409 })
     seed({ platform: 'linkedin', platformStatus: { linkedin: { status: 'success', postId: 'urn:li:share:1' } } }, { platform: 'linkedin', accountType: 'personal' })
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'linkedin_personal' })
-    seed({ platform: 'x', platformStatus: { x: { status: 'success', postId: '1' } } }, { platform: 'x' })
+    seed({ platform: 'instagram', platformStatus: { instagram: { status: 'success', postId: '1' } } }, { platform: 'instagram' })
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'coming_soon' })
   })
 

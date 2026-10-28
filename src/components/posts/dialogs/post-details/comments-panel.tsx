@@ -38,7 +38,7 @@ type State =
   | { kind: 'unsupported'; reason: Reason }
   | { kind: 'reconnect' }
   | { kind: 'hidden' }
-  | { kind: 'ready'; comments: Comment[]; nextCursor: string | null; reply: ReplyAbility }
+  | { kind: 'ready'; comments: Comment[]; nextCursor: string | null; reply: ReplyAbility; olderThanSearchWindow: boolean }
 
 const asReason = (r: unknown): Reason => (REASONS.includes(r as Reason) ? (r as Reason) : 'no_comments_api')
 
@@ -96,6 +96,7 @@ export function CommentsPanel({
                 comments: (data.comments as Comment[]) ?? [],
                 nextCursor: (data.nextCursor as string | null) ?? null,
                 reply: (data.reply as ReplyAbility) ?? { allowed: false, topLevel: false },
+                olderThanSearchWindow: data.olderThanSearchWindow === true,
               }
             : data.error === 'comments_unsupported'
               ? { kind: 'unsupported', reason: asReason(data.reason) }
@@ -293,6 +294,9 @@ export function CommentsPanel({
             <p className="font-sans text-[11.5px] leading-4 text-ink-muted">
               {t(`reasons.${asReason(state.reply.reason)}`, { platform: platformName })}
             </p>
+          )}
+          {state.olderThanSearchWindow && (
+            <p className="font-sans text-[11.5px] leading-4 text-ink-muted">{t('olderThanSearchWindow', { platform: platformName })}</p>
           )}
           {state.comments.length === 0 ? (
             <p className={META_TEXT}>{t('empty')}</p>

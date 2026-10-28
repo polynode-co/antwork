@@ -6,10 +6,12 @@ import { EVENTS } from '@/lib/events';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import type { SocialAccount } from '@/types/database';
 import { commentSupportFor } from './registry';
+import { invalidateCachedComments, readCachedComments, writeCachedComments } from './cache';
 import {
   isCommentsPlatformError,
   type Comment,
   type CommentAbility,
+  type CommentPage,
   type CommentSupport,
   type CommentsUnsupportedReason,
 } from './types';
@@ -79,6 +81,14 @@ export interface PostComments {
   comments: Comment[];
   nextCursor: string | null;
   reply: ReplyAbility;
+  /**
+   * The network only searches recent replies (X: 7 days) and the post is
+   * older: earlier replies are missing from `comments`. `note` says so.
+   */
+  olderThanSearchWindow?: true;
+  note?: string;
+  /** Served from the short-lived cache (`cache.ts`), read from the network at this time. */
+  cachedAt?: string;
 }
 
 export interface CommentReplied {
@@ -181,6 +191,23 @@ function platformRefusal(error: unknown, target: Target, action: 'list' | 'reply
   if (kind === 'rate_limited') {
     return refuse('platform_error', 'The network is rate-limiting comment requests. Try again in a few minutes.');
   }
+  if (kind === 'credits') {
+    // Antwork's own allowance with the network (X's monthly spend cap), not
+    // the user's: logged loud for us, worded so nobody reconnects for it.
+    console.error(`[comments] ${target.platform} API allowance spent (${status}); raise it in the developer console`);
+    return refuse(
+      'platform_error',
+      "Antwork's API allowance with this network is used up for now, so comments can't be read or answered. Try again later.",
+    );
+  }
+  if (kind === 'rejected') {
+    return refuse(
+      'platform_error',
+      action === 'reply'
+        ? 'The network refused this reply. It may limit who can reply to this post, or refuse a repeated text.'
+        : 'The network refused the comments request.',
+    );
+  }
   return refuse('platform_error', 'The network did not answer the comments request. Try again shortly.');
 }
 
@@ -212,12 +239,22 @@ export async function listPostComments(
 
   const asked = Number.isFinite(opts.limit) ? Math.floor(opts.limit!) : DEFAULT_COMMENTS_LIMIT;
   const limit = Math.min(MAX_COMMENTS_LIMIT, Math.max(1, asked));
-  let page;
-  try {
-    page = await target.support.adapter!.listComments(target.account, target.platformPostId, { cursor: opts.cursor ?? null, limit });
-  } catch (error) {
-    // error-reporting: log-only — a network's refusal is a product event (platformRefusal); our own throws rethrow
-    return platformRefusal(error, target, 'list', actor);
+  const cursor = opts.cursor ?? null;
+  // Only the first page is cached, and only where the network bills reads.
+  const ttl = !cursor ? target.support.cacheTtlMs : undefined;
+  const cacheKey = { platform: target.platform, accountId: target.account.id, platformPostId: target.platformPostId, limit };
+  const cached = ttl ? await readCachedComments(postId, cacheKey) : null;
+  let page: CommentPage;
+  if (cached) {
+    page = cached.page;
+  } else {
+    try {
+      page = await target.support.adapter!.listComments(target.account, target.platformPostId, { cursor, limit });
+    } catch (error) {
+      // error-reporting: log-only — a network's refusal is a product event (platformRefusal); our own throws rethrow
+      return platformRefusal(error, target, 'list', actor);
+    }
+    if (ttl) await writeCachedComments(postId, cacheKey, page, ttl);
   }
 
   const reply = replyAbility(target.support);
@@ -228,7 +265,14 @@ export async function listPostComments(
   void captureServer(
     actor.actorId,
     EVENTS.POST_COMMENTS_VIEWED,
-    { workspace_id: target.workspaceId, platform: target.platform, comment_count: countAll(comments), paged: Boolean(opts.cursor) },
+    {
+      workspace_id: target.workspaceId,
+      platform: target.platform,
+      comment_count: countAll(comments),
+      paged: Boolean(cursor),
+      cached: Boolean(cached),
+      older_than_search_window: Boolean(page.olderThanSearchWindow),
+    },
     undefined,
     actor.surface ? { surface: actor.surface } : undefined,
   );
@@ -241,6 +285,13 @@ export async function listPostComments(
     comments,
     nextCursor: page.nextCursor,
     reply,
+    ...(page.olderThanSearchWindow
+      ? {
+          olderThanSearchWindow: true as const,
+          note: 'This network only searches replies from the last 7 days and this post is older, so earlier replies are not in this list. They are still on the network.',
+        }
+      : {}),
+    ...(cached ? { cachedAt: cached.cachedAt.toISOString() } : {}),
   };
 }
 
@@ -270,6 +321,8 @@ export async function replyToPostComment(
     // error-reporting: log-only — a network's refusal is a product event (platformRefusal); our own throws rethrow
     return platformRefusal(error, target, 'reply', actor);
   }
+  // The cached list no longer has this reply.
+  if (target.support.cacheTtlMs) await invalidateCachedComments(postId);
 
   void captureServer(
     actor.actorId,

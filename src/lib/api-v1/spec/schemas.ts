@@ -374,6 +374,12 @@ export const schemas: { [name: string]: JsonSchema } = {
           message: { type: 'string' },
         },
       },
+      olderThanSearchWindow: {
+        type: 'boolean',
+        description: 'X: the post is older than the 7 days recent search reaches, so earlier replies are missing from `comments`. Present only when true.',
+      },
+      note: { type: 'string', description: 'Why the list may be incomplete, in plain English. Present with `olderThanSearchWindow`.' },
+      cachedAt: { ...isoDate, description: 'X: served from the 10-minute cache; when it was read from the network.' },
     },
   },
   CommentReplyBody: {

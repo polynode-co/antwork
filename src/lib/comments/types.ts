@@ -42,6 +42,12 @@ export interface Comment {
 export interface CommentPage {
   comments: Comment[];
   nextCursor: string | null;
+  /**
+   * The network only searches recent replies (X: the last 7 days) and this
+   * post is older, so replies from before that window are missing. The list
+   * is what the search gave, never "no replies".
+   */
+  olderThanSearchWindow?: boolean;
 }
 
 export interface CommentsAdapter {
@@ -82,9 +88,19 @@ export interface CommentSupport {
   /** A reply to the post itself, not only to a comment. */
   topLevelReply: boolean;
   adapter: CommentsAdapter | null;
+  /**
+   * Keep the first page in `comment_cache/{postId}` this long
+   * (`src/lib/comments/cache.ts`). For networks that bill each comment read
+   * (X); any network can opt in. A reply clears it.
+   */
+  cacheTtlMs?: number;
 }
 
-export type CommentsErrorKind = 'auth' | 'not_found' | 'rejected' | 'rate_limited' | 'unavailable';
+/**
+ * `credits`: Antwork's own API allowance with the network is spent (X's
+ * monthly spend cap, 402 credits depleted). The user's token is fine.
+ */
+export type CommentsErrorKind = 'auth' | 'not_found' | 'rejected' | 'rate_limited' | 'credits' | 'unavailable';
 
 /**
  * The network refused a comments call. A product outcome, not a defect:

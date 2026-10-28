@@ -109,7 +109,7 @@ const COMMENTING_DECISION =
 const COMMENTS_PANEL = 'src/components/posts/dialogs/post-details/comments-panel.tsx'
 /** Which networks do what: `src/lib/comments/registry.ts`, one table for every surface. */
 const COMMENTS_NETWORKS =
-  'Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads only (a reply needs `youtube.force-ssl`, step 4). X (step 2) and Instagram, Facebook, Threads (step 3, App Review) answer "coming soon"; TikTok, Pinterest, Discord (webhook), Telegram (bot outside the discussion group) and LinkedIn personal profiles answer `comments_unsupported`. Live from the network, never stored (src/lib/comments/service.ts).'
+  'X, Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads only (a reply needs `youtube.force-ssl`, step 4). X reads are billed per reply, so a read is capped at 50, never auto-pages, is cached 10 minutes in `comment_cache` (a reply clears it), and reaches back only 7 days (`olderThanSearchWindow` on an older post). Instagram, Facebook, Threads (step 3, App Review) answer "coming soon"; TikTok, Pinterest, Discord (webhook), Telegram (bot outside the discussion group) and LinkedIn personal profiles answer `comments_unsupported`. Live from the network, never stored (src/lib/comments/service.ts).'
 const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
 
 export const CAPABILITIES: readonly Capability[] = [
