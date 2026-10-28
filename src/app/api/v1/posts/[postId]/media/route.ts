@@ -8,6 +8,7 @@ import { attachMedia } from '@/lib/posts/attach-media';
 import { resolveMediaRefs } from '@/lib/media/library';
 import { editRefusal } from '@/lib/posts/update-post';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /** Files one post can carry, whatever the platform: the largest carousel (Instagram, 10) with room. */
 const MAX_POST_MEDIA = 20;
@@ -25,7 +26,7 @@ type Json = Record<string, unknown>;
  * Needs the `media` scope. A PUT sets the same list however often it is sent,
  * so it needs no Idempotency-Key and does not read one.
  */
-export async function PUT(
+async function handlePut(
   request: NextRequest,
   { params }: { params: Promise<{ postId: string }> },
 ) {
@@ -139,3 +140,5 @@ export async function PUT(
     return apiServerError(error, 'api.v1.posts.media', ownerId);
   }
 }
+
+export const PUT = withApiRequestAnalytics('PUT /v1/posts/{postId}/media', handlePut);

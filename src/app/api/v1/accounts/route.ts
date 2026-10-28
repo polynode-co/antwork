@@ -5,6 +5,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiServerError } from '@/lib/api-v1/errors';
 import { serializeAccount } from '@/lib/api-v1/serialize';
 import { listWorkspaces } from '@/lib/api-v1/workspace';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `GET /api/v1/accounts` — the connected accounts this key can post to.
@@ -17,7 +18,7 @@ import { listWorkspaces } from '@/lib/api-v1/workspace';
  * Filtered in memory rather than with a second `where`, which would need a
  * composite index for a query that returns a handful of rows.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
 
   try {
@@ -52,3 +53,5 @@ export async function GET(request: NextRequest) {
     return apiServerError(error, 'api.v1.accounts.list', ownerId);
   }
 }
+
+export const GET = withApiRequestAnalytics('GET /v1/accounts', handleGet);

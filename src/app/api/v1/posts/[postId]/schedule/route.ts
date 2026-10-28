@@ -6,6 +6,7 @@ import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { postDetail } from '@/lib/api-v1/post-result';
 import { sendRefusalBody } from '@/lib/api-v1/commit-refusals';
 import { loadOwnPost, parseScheduledFor, readTikTokSettings, sendStoredPost } from '@/lib/api-v1/send';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `POST /api/v1/posts/{id}/schedule` `{scheduledFor}` — schedule a stored post.
@@ -16,7 +17,7 @@ import { loadOwnPost, parseScheduledFor, readTikTokSettings, sendStoredPost } fr
  * posting guards, mints the task and replaces an older one). A post already
  * scheduled moves to the new time. 202; poll `GET /api/v1/posts/{id}`.
  */
-export async function POST(
+async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ postId: string }> },
 ) {
@@ -60,3 +61,5 @@ export async function POST(
     return apiServerError(error, 'api.v1.posts.schedule', ownerId);
   }
 }
+
+export const POST = withApiRequestAnalytics('POST /v1/posts/{postId}/schedule', handlePost);

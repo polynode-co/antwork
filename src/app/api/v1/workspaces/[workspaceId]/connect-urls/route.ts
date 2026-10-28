@@ -4,6 +4,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { buildConnectLinks } from '@/lib/connections/connect-links';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `GET /api/v1/workspaces/{id}/connect-urls` — a link per platform that
@@ -16,7 +17,7 @@ import { buildConnectLinks } from '@/lib/connections/connect-links';
  * storing them. Disconnecting stays in the web app: it can change what the
  * account is billed.
  */
-export async function GET(
+async function handleGet(
   request: NextRequest,
   { params }: { params: Promise<{ workspaceId: string }> },
 ) {
@@ -51,3 +52,5 @@ export async function GET(
     return apiServerError(error, 'api.v1.workspaces.connect_urls', ownerId);
   }
 }
+
+export const GET = withApiRequestAnalytics('GET /v1/workspaces/{workspaceId}/connect-urls', handleGet);

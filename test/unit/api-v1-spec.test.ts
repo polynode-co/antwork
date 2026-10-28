@@ -39,13 +39,21 @@ function routeFileOf(specPath: string): string {
   return path.join(V1_DIR, specPath.replace(/\{(\w+)\}/g, '[$1]'), 'route.ts')
 }
 
-/** The source of one exported handler, up to the next export. */
+/**
+ * The source of one exported handler, up to the next export or handler.
+ *
+ * Every method is exported as `export const GET = withApiRequestAnalytics(…,
+ * handleGet)` (`api-request-analytics.test.ts`), so follow that to the
+ * function it wraps.
+ */
 function handlerSource(file: string, method: string): string | null {
   const src = fs.readFileSync(file, 'utf8')
-  const start = src.search(new RegExp(`export\\s+async\\s+function\\s+${method}\\b`))
+  const wrapped = new RegExp(`export\\s+const\\s+${method}\\s*=\\s*withApiRequestAnalytics\\([^,]+,\\s*(\\w+)\\)`).exec(src)
+  if (!wrapped) return null
+  const start = src.search(new RegExp(`async\\s+function\\s+${wrapped[1]}\\b`))
   if (start < 0) return null
   const rest = src.slice(start + 1)
-  const next = rest.search(/\nexport\s/)
+  const next = rest.search(/\n(export\s|async\s+function\s+handle)/)
   return next < 0 ? src.slice(start) : src.slice(start, start + 1 + next)
 }
 

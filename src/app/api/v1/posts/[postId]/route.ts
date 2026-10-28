@@ -16,6 +16,7 @@ import { createDraftContext, NEW_BOARD_KEY, type DraftAccount } from '@/lib/post
 import { createEditBoard, prepareEdit } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost } from '@/lib/posts/update-post';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `GET /api/v1/posts/{id}` — the poll target.
@@ -28,7 +29,7 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
  * A post owned by somebody else answers 404, not 403. A 403 would confirm the
  * ID exists to whoever guessed it.
  */
-export async function GET(
+async function handleGet(
   request: NextRequest,
   { params }: { params: Promise<{ postId: string }> },
 ) {
@@ -75,7 +76,7 @@ export async function GET(
  * from Antwork and deleting it from LinkedIn are different intentions and the
  * API should not guess.
  */
-export async function DELETE(
+async function handleDelete(
   request: NextRequest,
   { params }: { params: Promise<{ postId: string }> },
 ) {
@@ -178,7 +179,7 @@ function optionsParam(refusal: Json, fromNewBoardName: boolean): string {
  *   board", after every check passed. It is the one change outside Antwork,
  *   which is why this endpoint honours `Idempotency-Key`.
  */
-export async function PATCH(
+async function handlePatch(
   request: NextRequest,
   { params }: { params: Promise<{ postId: string }> },
 ) {
@@ -446,3 +447,7 @@ export async function PATCH(
     return apiServerError(error, 'api.v1.posts.update', ownerId);
   }
 }
+
+export const GET = withApiRequestAnalytics('GET /v1/posts/{postId}', handleGet);
+export const DELETE = withApiRequestAnalytics('DELETE /v1/posts/{postId}', handleDelete);
+export const PATCH = withApiRequestAnalytics('PATCH /v1/posts/{postId}', handlePatch);

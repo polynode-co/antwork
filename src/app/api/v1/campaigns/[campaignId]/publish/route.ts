@@ -4,6 +4,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { loadCampaign, readTikTokSettings, sendCampaign } from '@/lib/api-v1/send';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `POST /api/v1/campaigns/{id}/publish` — send every post of a campaign now.
@@ -15,7 +16,7 @@ import { loadCampaign, readTikTokSettings, sendCampaign } from '@/lib/api-v1/sen
  * reason when none was. No wait; poll each post with `GET /api/v1/posts/{id}`.
  * TikTok posts take their settings in `tiktokSettings`, keyed by post id.
  */
-export async function POST(
+async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ campaignId: string }> },
 ) {
@@ -50,3 +51,5 @@ export async function POST(
     return apiServerError(error, 'api.v1.campaigns.publish', ownerId);
   }
 }
+
+export const POST = withApiRequestAnalytics('POST /v1/campaigns/{campaignId}/publish', handlePost);

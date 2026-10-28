@@ -6,6 +6,7 @@ import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { PLATFORM_POSTS_DEFAULT, PLATFORM_POSTS_MAX, platformReadLimited } from '@/lib/api-v1/platform-read-limit';
 import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /** Token states the publisher refuses; the platform would refuse the read too. */
 const BROKEN_TOKEN = new Set(['expired', 'needs_reconnection']);
@@ -24,7 +25,7 @@ const BROKEN_TOKEN = new Set(['expired', 'needs_reconnection']);
  * A LinkedIn personal profile cannot be read back (LinkedIn closed the API):
  * it answers 200 with `unsupported: true` and the reason, and spends nothing.
  */
-export async function POST(
+async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ accountId: string }> },
 ) {
@@ -100,3 +101,5 @@ export async function POST(
     return apiServerError(error, 'api.v1.accounts.platform_posts', ownerId);
   }
 }
+
+export const POST = withApiRequestAnalytics('POST /v1/accounts/{accountId}/platform-posts:fetch', handlePost);

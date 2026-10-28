@@ -5,6 +5,7 @@ import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { serializeWorkspace } from '@/lib/api-v1/serialize';
 import { editWorkspace, WORKSPACE_EDIT_FIELDS } from '@/lib/workspaces/update-workspace';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `PATCH /api/v1/workspaces/{id}` — the workspace's identity (`name`,
@@ -19,7 +20,7 @@ import { editWorkspace, WORKSPACE_EDIT_FIELDS } from '@/lib/workspaces/update-wo
  * Deleting a workspace is not on the API at all: it cancels every scheduled
  * post in it, and stays a deliberate step in the web app.
  */
-export async function PATCH(
+async function handlePatch(
   request: NextRequest,
   { params }: { params: Promise<{ workspaceId: string }> },
 ) {
@@ -63,3 +64,5 @@ export async function PATCH(
     return apiServerError(error, 'api.v1.workspaces.update', ownerId);
   }
 }
+
+export const PATCH = withApiRequestAnalytics('PATCH /v1/workspaces/{workspaceId}', handlePatch);
