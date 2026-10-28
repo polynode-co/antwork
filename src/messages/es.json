@@ -8911,8 +8911,6 @@
           "tagline": "Para varias marcas y redes",
           "features": {
             "accounts": "{business} cuentas sociales",
-            "extraMonthly": "{extra} $ al mes por cuenta extra",
-            "extraYearly": "{extraYearly} $ al año por cuenta extra",
             "posts": "Publicaciones ilimitadas",
             "analytics": "Analíticas de cada publicación",
             "caps": "Límites diarios de publicación más altos",
@@ -8926,8 +8924,6 @@
           "tagline": "Para agencias que llevan marcas de clientes",
           "features": {
             "accounts": "{agency} cuentas sociales",
-            "extraMonthly": "{agencyExtra} $ al mes por cuenta extra",
-            "extraYearly": "{agencyExtraYearly} $ al año por cuenta extra",
             "approvals": "Aprobaciones del cliente, activables por espacio",
             "clientLinks": "Un enlace privado por cliente para revisar y conectar",
             "reports": "Informes mensuales para clientes",

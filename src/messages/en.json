@@ -8911,8 +8911,6 @@
           "tagline": "For several brands and networks",
           "features": {
             "accounts": "{business} social accounts",
-            "extraMonthly": "${extra} a month per extra account",
-            "extraYearly": "${extraYearly} a year per extra account",
             "posts": "Unlimited posts",
             "analytics": "Analytics on every post",
             "caps": "Higher daily posting limits",
@@ -8926,8 +8924,6 @@
           "tagline": "For agencies running client brands",
           "features": {
             "accounts": "{agency} social accounts",
-            "extraMonthly": "${agencyExtra} a month per extra account",
-            "extraYearly": "${agencyExtraYearly} a year per extra account",
             "approvals": "Client approvals, opt-in per workspace",
             "clientLinks": "A private link per client to review and connect",
             "reports": "Monthly client reports",

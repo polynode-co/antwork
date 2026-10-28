@@ -321,10 +321,10 @@ describe('pricing copy ships in both locales', () => {
     for (const key of ['accounts', 'posts', 'analytics', 'caps', 'workspaces', 'teammates']) {
       expect(page.plans.builder.features[key]).toBeTruthy()
     }
-    for (const key of ['accounts', 'posts', 'analytics', 'caps', 'extraMonthly', 'extraYearly']) {
+    for (const key of ['accounts', 'posts', 'analytics', 'caps', 'workspaces']) {
       expect(page.plans.business.features[key]).toBeTruthy()
     }
-    for (const key of ['accounts', 'extraMonthly', 'extraYearly', 'approvals', 'clientLinks', 'reports', 'allClients']) {
+    for (const key of ['accounts', 'approvals', 'clientLinks', 'reports', 'allClients']) {
       expect(page.plans.agency.features[key]).toBeTruthy()
     }
     for (const plan of ['free', 'builder', 'business', 'agency'] as const) {
@@ -344,11 +344,7 @@ describe('pricing copy ships in both locales', () => {
     expect(page.plans.free.features.posts).toContain('{posts}')
     expect(page.plans.builder.features.accounts).toContain('{builder}')
     expect(page.plans.business.features.accounts).toContain('{business}')
-    expect(page.plans.business.features.extraMonthly).toContain('{extra}')
-    expect(page.plans.business.features.extraYearly).toContain('{extraYearly}')
     expect(page.plans.agency.features.accounts).toContain('{agency}')
-    expect(page.plans.agency.features.extraMonthly).toContain('{agencyExtra}')
-    expect(page.plans.agency.features.extraYearly).toContain('{agencyExtraYearly}')
     expect(page.plans.billedYearly).toContain('{total}')
     expect((page.plans as Record<string, unknown>).firstYear).toContain('{first}')
     expect(page.faq.q11.a).toContain('{agencyPrice}')
