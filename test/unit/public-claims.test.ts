@@ -56,6 +56,28 @@ describe('compare pages describe current pricing and voice', () => {
   });
 });
 
+describe('Business sells no extra accounts', () => {
+  // Iker, 2026-10-28: above Business's 10 the next plan is Agency, the only
+  // plan that bills accounts above its included ones. Copy that quoted a
+  // Business extra-account price would sell something checkout refuses.
+  const files = [
+    ...compareFiles,
+    'content/developers/en.mdx',
+    'content/developers/es.mdx',
+    'content/blog/en/decoding-social-media-management-pricing.mdx',
+    'public/llms.txt',
+    'public/llms-full.txt',
+    'src/messages/en.json',
+    'src/messages/es.json',
+  ];
+  const BUSINESS_EXTRA =
+    /\{\{businessExtra\}\}|Business(?:(?!Agency)[^.\n]){0,160}(per extra account|each account above|each one after|cuenta extra|cada una adicional|por encima de \{?\w+\}? cuesta)/i;
+
+  it.each(files)('%s quotes no Business extra-account price', (file) => {
+    expect(read(file)).not.toMatch(BUSINESS_EXTRA);
+  });
+});
+
 describe('llms files', () => {
   const llms = read('public/llms.txt');
   const full = read('public/llms-full.txt');

@@ -85,18 +85,18 @@ async function accountsByAge(userId: string) {
 }
 
 /**
- * Accounts above the plan's included ones (Business's 10, Agency's 30), which
- * Stripe bills one by one. None on a plan without an extra-account price:
- * Pro pauses above its limit instead.
+ * Accounts above the plan's included ones (Agency's 50), which Stripe bills
+ * one by one. None on a plan without an extra-account price: Pro and
+ * Business pause above their limit instead, and the next plan up holds more.
  */
 export function extraAccountQuantity(plan: PaidPlan, liveAccounts: number): number {
   return billsExtraAccounts(plan) ? Math.max(0, liveAccounts - PLANS[plan].accounts) : 0;
 }
 
 /**
- * Checkout for Pro, Business or Agency, monthly or yearly. On a plan that
- * bills extras (Business, Agency), extra accounts are added at the count held
- * now, at that plan's own extra-account price.
+ * Checkout for Pro, Business or Agency, monthly or yearly. On the plan that
+ * bills extras (Agency), extra accounts are added at the count held now, at
+ * its extra-account price; Pro and Business never get an extra-account line.
  *
  * A user already paying gets their plan switched in place instead
  * (`changePaidPlan`), and the answer is the success URL rather than a
@@ -130,7 +130,7 @@ export async function createProCheckoutSession(input: {
 
   const { live, paused } = await accountsByAge(input.userId);
   // Paused accounts come back when the plan starts, so they are billed from
-  // the start. Only Business and Agency bill extras; Pro pauses above its limit.
+  // the start. Only Agency bills extras; Pro and Business pause above their limit.
   const extras = extraAccountQuantity(input.plan, live.length + paused.length);
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
     { price: getPlanPriceId(input.plan, input.interval), quantity: 1 },
@@ -184,6 +184,28 @@ export async function createProCheckoutSession(input: {
   return { url: session.url, sessionId: session.id };
 }
 
+/**
+ * Items on a plans subscription whose price is no plans price: an extra
+ * account on Business's retired price (Business stopped selling extras on
+ * 2026-10-28 and its prices left the config). Business no longer bills them,
+ * so they are dropped. Only answered when the plan item itself is
+ * recognised, so a price file that is missing or unapplied never reads every
+ * item as stray.
+ */
+function strayItems(subscription: Stripe.Subscription): Stripe.SubscriptionItem[] {
+  const items = subscription.items.data;
+  if (!items.some((item) => isPaidPlan(plansPriceKind(item.price.id)?.item))) return [];
+  const stray = items.filter((item) => plansPriceKind(item.price.id) === null);
+  if (stray.length > 0) {
+    console.warn(
+      '[pro-subscription] dropping items on no plans price',
+      subscription.id,
+      stray.map((item) => item.price.id)
+    );
+  }
+  return stray;
+}
+
 /** The item changes that move `subscription` to `plan` on `interval`. */
 function planChangeItems(
   subscription: Stripe.Subscription,
@@ -202,14 +224,16 @@ function planChangeItems(
     { id: planItem.id, price: getPlanPriceId(plan, interval) },
   ];
   if (extraItem) {
-    // Each plan's extras are its own price, so a move between Business and
-    // Agency swaps the item's price too; a plan without extras drops it.
+    // A plan without extras (Pro, Business) drops the item.
     items.push(
       billsExtraAccounts(plan)
         ? { id: extraItem.id, price: getExtraAccountPriceId(plan, interval) }
         : { id: extraItem.id, deleted: true }
     );
   }
+  // Every item shares the interval, so one left on a retired price would
+  // make Stripe refuse a move between monthly and yearly.
+  for (const item of strayItems(subscription)) items.push({ id: item.id, deleted: true });
   return { items, interval };
 }
 
@@ -217,9 +241,9 @@ function planChangeItems(
  * Move a live subscription between Pro, Business and Agency, or between
  * monthly and yearly, or both. Prorated by Stripe and invoiced at once. Every
  * item on one subscription shares its interval, so the extra-account item
- * moves with the plan item. Going down to Pro drops the extra-account item,
- * and the sync below pauses accounts above Pro's limit; going up restores
- * them and adds extras at the new plan's price.
+ * moves with the plan item. Going down from Agency drops the extra-account
+ * item, and the sync below pauses accounts above the new plan's limit; going
+ * up restores them and, on Agency, adds extras.
  * Without `toInterval` the interval stays as it is.
  */
 export async function changePaidPlan(
@@ -475,11 +499,11 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
 /**
  * Pause or restore accounts so the user holds what their tier allows.
  *
- * Free keeps its 2 oldest accounts, and the trial and Pro their 3 oldest;
- * the newest ones above that are paused (`pausedAccountBillingFields`), which
- * stops them publishing but keeps their tokens, so paying brings them straight
- * back. Business and Agency pause nothing: accounts above their included
- * ones are billed as extras.
+ * Free, the trial, Pro and Business keep their oldest accounts up to the
+ * plan's limit; the newest ones above that are paused
+ * (`pausedAccountBillingFields`), which stops them publishing but keeps their
+ * tokens, so paying for a bigger plan brings them straight back. Agency
+ * pauses nothing: accounts above its included ones are billed as extras.
  *
  * Only for `plans` users. Returns what moved.
  */
@@ -533,7 +557,7 @@ export async function enforcePlanAccountLimit(
       tier: entitlements.tier,
     });
   }
-  // Pro too: a move down from Business or Agency must leave no extra-account item.
+  // Pro and Business too: a move down from Agency must leave no extra-account item.
   if (isPaidPlan(entitlements.tier)) {
     await syncExtraAccounts(userId, subscription);
   }
@@ -543,7 +567,8 @@ export async function enforcePlanAccountLimit(
 /**
  * Set the extra-account item on a live subscription to the accounts above
  * the plan's included ones, at that plan's extra-account price, or to none
- * on Pro. Absolute, so repeating it is harmless. A no-op without a paid plan.
+ * on Pro and Business. Absolute, so repeating it is harmless. A no-op
+ * without a paid plan. Items on a retired price (`strayItems`) are dropped.
  */
 export async function syncExtraAccounts(
   userId: string,
@@ -561,6 +586,18 @@ export async function syncExtraAccounts(
     known && known.id === user!.proSubscriptionId
       ? known
       : await retryStripeCall(() => stripe.subscriptions.retrieve(user!.proSubscriptionId as string));
+  let droppedStray = false;
+  for (const item of strayItems(subscription)) {
+    try {
+      await retryStripeCall(() =>
+        stripe.subscriptionItems.del(item.id, { proration_behavior: 'create_prorations' })
+      );
+      droppedStray = true;
+    } catch (error) {
+      // error-reporting: log-only — a retired item left in place is retried by the next sync and the nightly reconcile; it must not stop the extra-account sync below.
+      console.warn('[pro-subscription] could not drop stray item', subscription.id, item.id, error);
+    }
+  }
   const extraItem = subscription.items.data.find(
     (item) => plansPriceKind(item.price.id)?.item === 'extra_account'
   );
@@ -571,9 +608,9 @@ export async function syncExtraAccounts(
   const wrongPrice =
     extraKind?.item === 'extra_account' && billsExtraAccounts(plan) && extraKind.plan !== plan;
 
-  if (!extraItem && quantity === 0) return { changed: false, quantity };
+  if (!extraItem && quantity === 0) return { changed: droppedStray, quantity };
   if (extraItem && !wrongPrice && (extraItem.quantity ?? 0) === quantity) {
-    return { changed: false, quantity };
+    return { changed: droppedStray, quantity };
   }
 
   if (!extraItem && billsExtraAccounts(plan)) {

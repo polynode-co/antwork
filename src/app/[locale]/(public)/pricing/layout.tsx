@@ -23,8 +23,8 @@ const META = {
     description:
       `Free: ${free.accounts} social accounts and ${free.postsPerMonth} posts a month, no card. ` +
       `Pro: $${usd(builder.monthlyUsd)} a month or $${usd(builder.yearlyUsd)} a year for ${builder.accounts} accounts, unlimited posts and analytics. ` +
-      `Business: $${usd(business.monthlyUsd)} a month or $${usd(business.yearlyUsd)} a year for ${business.accounts} accounts, then $${usd(business.extraAccountMonthlyUsd)} a month per extra account. ` +
-      `Agency: $${usd(agency.monthlyUsd)} a month for ${agency.accounts} accounts, with client approvals and reports. ` +
+      `Business: $${usd(business.monthlyUsd)} a month or $${usd(business.yearlyUsd)} a year for ${business.accounts} accounts. ` +
+      `Agency: $${usd(agency.monthlyUsd)} a month for ${agency.accounts} accounts, then $${usd(agency.extraAccountMonthlyUsd)} a month per extra account, with client approvals and reports. ` +
       `Every new account starts with a ${trialDays}-day Pro trial, no card. Workspaces are unlimited.`,
     keywords: [
       'Antwork pricing',
@@ -39,8 +39,8 @@ const META = {
     description:
       `Gratis: ${free.accounts} cuentas sociales y ${free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
       `Pro: ${usd(builder.monthlyUsd)} $ al mes o ${usd(builder.yearlyUsd)} $ al año, con ${builder.accounts} cuentas, publicaciones ilimitadas y analíticas. ` +
-      `Business: ${usd(business.monthlyUsd)} $ al mes o ${usd(business.yearlyUsd)} $ al año, con ${business.accounts} cuentas; cada cuenta extra cuesta ${usd(business.extraAccountMonthlyUsd)} $ al mes. ` +
-      `Agency: ${usd(agency.monthlyUsd)} $ al mes por ${agency.accounts} cuentas, con aprobaciones del cliente e informes. ` +
+      `Business: ${usd(business.monthlyUsd)} $ al mes o ${usd(business.yearlyUsd)} $ al año, con ${business.accounts} cuentas. ` +
+      `Agency: ${usd(agency.monthlyUsd)} $ al mes por ${agency.accounts} cuentas; cada cuenta extra cuesta ${usd(agency.extraAccountMonthlyUsd)} $ al mes. Con aprobaciones del cliente e informes. ` +
       `Las cuentas nuevas empiezan con ${trialDays} días de Pro gratis, sin tarjeta. Espacios de trabajo ilimitados.`,
     keywords: [
       'precios Antwork',

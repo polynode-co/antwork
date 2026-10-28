@@ -8,6 +8,7 @@ export type UpgradeReason =
   | 'account_limit'
   | 'trial_account_limit'
   | 'builder_account_limit'
+  | 'business_account_limit'
   | 'post_limit'
   | 'paused'
   | 'trial'
@@ -20,6 +21,7 @@ const REASONS: readonly UpgradeReason[] = [
   'account_limit',
   'trial_account_limit',
   'builder_account_limit',
+  'business_account_limit',
   'post_limit',
   'paused',
   'trial',
@@ -34,16 +36,22 @@ export function isUpgradeReason(value: unknown): value is UpgradeReason {
 
 /**
  * The paid plan that answers a reason. Pro's (or the trial's) account limit
- * can only be answered by Business; everything else by Pro, the cheaper one,
- * unless more accounts than Pro holds are already connected or paused. A
- * payer is never pointed at the plan they already have.
+ * is answered by Business, and Business's by Agency, the only plan that sells
+ * accounts above its included ones; everything else by Pro, the cheaper one,
+ * unless more accounts than a plan holds are already connected or paused,
+ * then the smallest plan that holds them. A payer is never pointed at the
+ * plan they already have.
  */
 export function recommendedPlan(reason: UpgradeReason, accountsHeld: number, tier?: PlanTier | null): PaidPlan {
-  if (reason === 'all_clients') return 'agency';
+  if (reason === 'all_clients' || reason === 'business_account_limit') return 'agency';
   let plan: PaidPlan =
-    reason === 'trial_account_limit' || reason === 'builder_account_limit' || accountsHeld > PLANS.builder.accounts
-      ? 'business'
-      : 'builder';
+    accountsHeld > PLANS.business.accounts
+      ? 'agency'
+      : reason === 'trial_account_limit' ||
+          reason === 'builder_account_limit' ||
+          accountsHeld > PLANS.builder.accounts
+        ? 'business'
+        : 'builder';
   if (tier === plan) plan = plan === 'builder' ? 'business' : 'agency';
   return plan;
 }

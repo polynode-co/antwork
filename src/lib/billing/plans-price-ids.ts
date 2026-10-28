@@ -9,7 +9,7 @@
  */
 
 import { getConfig } from '@/lib/config';
-import { PAID_PLANS, type ExtraAccountPlan, type PaidPlan } from './entitlements';
+import { PAID_PLANS, billsExtraAccounts, type ExtraAccountPlan, type PaidPlan } from './entitlements';
 
 import devPlansPriceIds from '../../../config/stripe/plans-price-ids.dev.json';
 import prdPlansPriceIds from '../../../config/stripe/plans-price-ids.prd.json';
@@ -24,22 +24,20 @@ interface PriceSet {
 
 /**
  * The plan prices, and one extra-account price set per plan that bills
- * extras. Business's keeps its original key, `extraAccount`, so the ids live
- * subscriptions already carry are still recognised; Agency's is its own Stripe
- * price (`agencyExtraAccount`). A set may be missing from a file written
- * before that plan existed.
+ * extras: only Agency (`agencyExtraAccount`). Business's old `extraAccount`
+ * set was removed with its Stripe prices on 2026-10-28; an item still on one
+ * of those prices is no plans price any more, and `pro-subscription.ts` drops
+ * it. A set may be missing from a file written before that plan existed.
  */
 interface PlansPriceIds {
   builder?: PriceSet;
   business?: PriceSet;
   agency?: PriceSet;
-  extraAccount?: PriceSet;
   agencyExtraAccount?: PriceSet;
 }
 
 /** Which key of the file holds each plan's extra-account prices. */
 const EXTRA_ACCOUNT_KEY: Record<ExtraAccountPlan, keyof PlansPriceIds> = {
-  business: 'extraAccount',
   agency: 'agencyExtraAccount',
 };
 
@@ -71,13 +69,13 @@ function isSetConfigured(set: PriceSet | undefined): boolean {
  * and Business on sale.
  */
 export function arePlansPricesConfigured(): boolean {
-  return [raw.builder, raw.business, raw.extraAccount].every(isSetConfigured);
+  return [raw.builder, raw.business].every(isSetConfigured);
 }
 
 /** Whether `plan`, with its extra-account price if it bills extras, can be sold here. */
 export function isPlanPriceConfigured(plan: PaidPlan): boolean {
   if (!isSetConfigured(raw[plan])) return false;
-  return plan === 'builder' || isSetConfigured(raw[EXTRA_ACCOUNT_KEY[plan]]);
+  return !billsExtraAccounts(plan) || isSetConfigured(raw[EXTRA_ACCOUNT_KEY[plan]]);
 }
 
 function pick(set: PriceSet | undefined, interval: ProInterval, label: string): string {

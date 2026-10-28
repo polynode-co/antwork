@@ -53,18 +53,16 @@ describe('plan figures', () => {
       teammates: true,
       monthlyUsd: 29,
       yearlyUsd: 276,
-      extraAccountMonthlyUsd: 3,
-      extraAccountYearlyUsd: 29,
       features: NO_FEATURES,
     })
     expect(PLANS.agency).toEqual({
-      accounts: 30,
+      accounts: 50,
       postsPerMonth: null,
       analytics: true,
       workspaces: null,
       teammates: true,
-      monthlyUsd: 79,
-      yearlyUsd: 756,
+      monthlyUsd: 99,
+      yearlyUsd: 948,
       extraAccountMonthlyUsd: 2,
       extraAccountYearlyUsd: 19,
       features: ALL_FEATURES,
@@ -90,7 +88,9 @@ describe('the paid plans', () => {
   })
 
   it('bill extra accounts on every plan with an extra-account price, and only those', () => {
-    expect(PAID_PLANS.filter(billsExtraAccounts)).toEqual(['business', 'agency'])
+    // Business stopped selling extras on 2026-10-28: above 10 it is Agency.
+    expect(PAID_PLANS.filter(billsExtraAccounts)).toEqual(['agency'])
+    expect(billsExtraAccounts('business')).toBe(false)
     expect(billsExtraAccounts('free')).toBe(false)
     expect(billsExtraAccounts('trial')).toBe(false)
   })
@@ -158,14 +158,14 @@ describe('resolvePlanEntitlements', () => {
     }
   })
 
-  it('gives Agency its 30 accounts and every Agency feature', () => {
+  it('gives Agency its 50 accounts and every Agency feature', () => {
     const agency = resolvePlanEntitlements(
       { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency' },
       NOW
     )
     expect(agency).toEqual({
       tier: 'agency',
-      accountLimit: 30,
+      accountLimit: 50,
       postsPerMonth: null,
       analytics: true,
       workspaceLimit: null,

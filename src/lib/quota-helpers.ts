@@ -708,15 +708,15 @@ export async function checkSocialAccountLimit(
     throw new AccountCeilingReachedError(currentCount, SELF_SERVE_ACCOUNT_CEILING);
   }
 
-  // Plans: Free and the trial and Pro stop at their limit, with an upgrade
-  // refusal; Business and Agency have no wall.
+  // Plans: Free, the trial, Pro and Business stop at their limit, with an
+  // upgrade refusal; Agency has no wall.
   if ((await getBillingModel(userId)) === 'plans') {
     const { data: planUser, createdAtMs } = await readUserDoc(userId);
     const entitlements = resolvePlanEntitlements(planUser, Date.now(), createdAtMs);
     await stampPlansTrial(getAdminDb().collection('users').doc(userId), planUser, createdAtMs);
     const planLimit = entitlements.accountLimit;
-    // Business and Agency have no wall: accounts above their included ones
-    // are billed as extras (`syncExtraAccounts`, on disconnect and in the
+    // Agency has no wall: accounts above its included ones are billed as
+    // extras (`syncExtraAccounts`, on disconnect and in the
     // nightly reconcile).
     if (billsExtraAccounts(entitlements.tier)) return;
     if (planLimit === null || currentCount + adding <= planLimit) return;
@@ -731,7 +731,9 @@ export async function checkSocialAccountLimit(
     const message =
       entitlements.tier === 'free'
         ? `Your Free plan includes ${planLimit} social accounts. Upgrade to Pro for ${PLANS.builder.accounts}, or Business for ${PLANS.business.accounts}.`
-        : `Your ${entitlements.tier === 'trial' ? 'trial' : 'Pro plan'} includes ${planLimit} social accounts. Upgrade to Business to connect up to ${PLANS.business.accounts}.`;
+        : entitlements.tier === 'business'
+          ? `Your Business plan includes ${planLimit} social accounts. Upgrade to Agency to connect up to ${PLANS.agency.accounts}.`
+          : `Your ${entitlements.tier === 'trial' ? 'trial' : 'Pro plan'} includes ${planLimit} social accounts. Upgrade to Business to connect up to ${PLANS.business.accounts}.`;
     throw new PlanAccountLimitError(currentCount, planLimit, message);
   }
 

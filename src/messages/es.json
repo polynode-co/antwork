@@ -8822,7 +8822,7 @@
         },
         "q2": {
           "q": "¿Cómo funcionan los precios?",
-          "a": "Cuatro planes. Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro cuesta {builderPrice} $ al mes o {builderYearly} $ al año, con {builder} cuentas. Business cuesta {businessPrice} $ al mes o {businessYearly} $ al año con {business} cuentas, y después {extra} $ por cada una. Agency cuesta {agencyPrice} $ al mes o {agencyYearly} $ al año con {agency} cuentas, y después {agencyExtra} $ por cada una, con aprobaciones del cliente, enlaces de cliente, informes y roles. Todos los planes de pago tienen publicaciones ilimitadas, analíticas y límites diarios más altos. No hay usuarios de pago; los espacios de trabajo y los compañeros son ilimitados en todos los planes de pago."
+          "a": "Cuatro planes. Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro cuesta {builderPrice} $ al mes o {builderYearly} $ al año, con {builder} cuentas. Business cuesta {businessPrice} $ al mes o {businessYearly} $ al año con {business} cuentas. Agency cuesta {agencyPrice} $ al mes o {agencyYearly} $ al año con {agency} cuentas, y después {agencyExtra} $ por cada una, con aprobaciones del cliente, enlaces de cliente, informes y roles. Todos los planes de pago tienen publicaciones ilimitadas, analíticas y límites diarios más altos. No hay usuarios de pago; los espacios de trabajo y los compañeros son ilimitados en todos los planes de pago."
         },
         "q3": {
           "q": "¿Qué cuenta como cuenta conectada?",
@@ -8968,7 +8968,7 @@
         "rows": {
           "accounts": {
             "label": "Cuentas sociales",
-            "hint": "Perfiles conectados en todos tus espacios de trabajo. Por encima de los incluidos, Business y Agency cobran cada cuenta extra."
+            "hint": "Perfiles conectados en todos tus espacios de trabajo. Por encima de los incluidos, Agency cobra cada cuenta extra; en los demás planes, el plan siguiente incluye más."
           },
           "posts": {
             "label": "Publicaciones programadas o publicadas al mes",
@@ -9738,10 +9738,10 @@
     "accounts": {
       "title": "Planes y cuentas conectadas",
       "meta": "{free} en Gratis · {builder} en Pro · {business} en Business · {agency} en Agency",
-      "intro": "Gratis incluye {free} cuentas sociales conectadas, sin tarjeta y sin fecha de fin. Pro incluye {builder}. Business incluye {business}, y cada cuenta por encima de {business} cuesta {extra} $ al mes, o {extraYearly} $ al año con el plan anual. Agency incluye {agency}, y cada cuenta por encima de {agency} cuesta {agencyExtra} $ al mes. Todos los planes de pago incluyen también analíticas. Cada registro nuevo empieza con {trial} días de Pro, sin tarjeta. Los espacios de trabajo son ilimitados en todos los planes de pago.",
+      "intro": "Gratis incluye {free} cuentas sociales conectadas, sin tarjeta y sin fecha de fin. Pro incluye {builder}. Business incluye {business}; por encima, el plan siguiente es Agency. Agency incluye {agency}, y cada cuenta por encima de {agency} cuesta {agencyExtra} $ al mes. Todos los planes de pago incluyen también analíticas. Cada registro nuevo empieza con {trial} días de Pro, sin tarjeta. Los espacios de trabajo son ilimitados en todos los planes de pago.",
       "callout": "El límite de cuentas es por usuario, no por espacio de trabajo. Un segundo espacio no da cuentas extra, así que no hay nada que ganar repartiendo el trabajo entre varios.",
       "crossingTitle": "Al llegar al límite",
-      "crossingBody": "En Gratis o Pro, conectar más cuentas de las que incluye tu plan te pide mejorar de plan antes de empezar el inicio de sesión en la plataforma, así que nada queda a medio conectar. En Business y Agency, cada cuenta por encima de las del plan se suma a tu suscripción.",
+      "crossingBody": "En Gratis, Pro o Business, conectar más cuentas de las que incluye tu plan te pide mejorar de plan antes de empezar el inicio de sesión en la plataforma, así que nada queda a medio conectar. En Agency, cada cuenta por encima de las del plan se suma a tu suscripción.",
       "disconnect": "Desconectar una cuenta libera su plaza para otra.",
       "ceilingTitle": "El techo de autoservicio",
       "ceilingBody": "Pasadas {count} cuentas conectadas, el autoservicio termina y la respuesta pasa a ser una conversación en vez de un precio.",
@@ -11453,8 +11453,9 @@
     "upgrade": {
       "reason": {
         "account_limit": "Gratis incluye {free} cuentas sociales. Pro incluye {builder}, Business {business} y Agency {agency}.",
-        "trial_account_limit": "Tu prueba incluye {builder} cuentas sociales. Business incluye {business}, y cada una adicional cuesta ${extra} al mes.",
-        "builder_account_limit": "Pro incluye {builder} cuentas sociales. Business incluye {business}, y cada una adicional cuesta ${extra} al mes.",
+        "trial_account_limit": "Tu prueba incluye {builder} cuentas sociales. Business incluye {business}, y Agency {agency}.",
+        "builder_account_limit": "Pro incluye {builder} cuentas sociales. Business incluye {business}, y Agency {agency}.",
+        "business_account_limit": "Business incluye {business} cuentas sociales. Agency incluye {agency}, y cada una adicional cuesta {agencyExtra} $ al mes.",
         "post_limit": "Has usado las {posts} publicaciones de este mes en Gratis. Los planes de pago no tienen límite mensual.",
         "paused": "Algunas de tus cuentas están en pausa porque superan el límite de tu plan. Al mejorar el plan vuelven todas.",
         "trial": "Conserva todo lo que usas en tu prueba.",

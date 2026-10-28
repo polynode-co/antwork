@@ -28,7 +28,6 @@ const FULL = {
   builder: set('builder'),
   business: set('business'),
   agency: set('agency'),
-  extraAccount: set('extra'),
   agencyExtraAccount: set('agency_extra'),
 }
 
@@ -40,7 +39,6 @@ describe('plansPriceKind', () => {
     ['price_business_y', { item: 'business', interval: 'year' }],
     ['price_agency_m', { item: 'agency', interval: 'month' }],
     ['price_agency_y', { item: 'agency', interval: 'year' }],
-    ['price_extra_m', { item: 'extra_account', interval: 'month', plan: 'business' }],
     ['price_agency_extra_y', { item: 'extra_account', interval: 'year', plan: 'agency' }],
   ])('reads %s', (price, kind) => {
     expect(plansPriceKind(price)).toEqual(kind)
@@ -48,6 +46,8 @@ describe('plansPriceKind', () => {
 
   it('knows no other price', () => {
     expect(plansPriceKind('price_legacy_pro')).toBeNull()
+    // Business's retired extra-account price (removed 2026-10-28) is no plans price.
+    expect(load({ ...FULL, extraAccount: set('extra') }).plansPriceKind('price_extra_m')).toBeNull()
     expect(plansPriceKind(null)).toBeNull()
   })
 })
@@ -61,8 +61,7 @@ describe('the getters', () => {
     expect(getPlanPriceId('agency', 'year')).toBe('price_agency_y')
   })
 
-  it("give each plan its own extra-account price, Business's under its original key", () => {
-    expect(getExtraAccountPriceId('business', 'month')).toBe('price_extra_m')
+  it('give Agency, the one plan that bills extras, its extra-account price', () => {
     expect(getExtraAccountPriceId('agency', 'month')).toBe('price_agency_extra_m')
     expect(getExtraAccountPriceId('agency', 'year')).toBe('price_agency_extra_y')
   })
@@ -73,7 +72,6 @@ describe('before Terraform has created the Agency prices', () => {
   const before = load({
     builder: set('builder'),
     business: set('business'),
-    extraAccount: set('extra'),
   })
   const nulls = load({ ...FULL, agency: empty, agencyExtraAccount: empty })
 
