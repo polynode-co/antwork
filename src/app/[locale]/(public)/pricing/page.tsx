@@ -41,7 +41,8 @@ export default function PricingPage() {
           </p>
         </section>
 
-        <section className={`${GUTTER} mx-auto max-w-[1360px] pb-24`}>
+        {/* Five cards: wider than the text sections so each card keeps a readable width. */}
+        <section className={`${GUTTER} mx-auto max-w-[1600px] pb-24`}>
           <PlanCards interval={interval} onIntervalChange={setBillingInterval} />
         </section>
 

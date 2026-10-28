@@ -439,7 +439,10 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
               </span>
             </div>
           )}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:gap-4">{CARD_PLANS.map(card)}</div>
+          {/* Five cards break out of the 1240px column so each keeps a readable width. */}
+          <div className="grid w-[min(1560px,calc(100vw-2rem))] grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:gap-4">
+            {CARD_PLANS.map(card)}
+          </div>
         </div>
 
         <section className="w-full pt-16">

@@ -85,7 +85,8 @@ export function PlanCard({
         </span>
       </div>
 
-      <p className={cn('pt-3 font-sans text-[14px] leading-[1.45]', muted)}>{tagline}</p>
+      {/* Two lines tall whether it wraps or not, so every card's list starts on the same row. */}
+      <p className={cn('min-h-[calc(2.9em+0.75rem)] pt-3 font-sans text-[14px] leading-[1.45]', muted)}>{tagline}</p>
       <div className={cn('mt-5 h-px w-full', dark ? 'bg-[#34322E]' : 'bg-rule')} />
 
       <ul className="flex flex-col gap-2.5 pt-5 pb-8">
