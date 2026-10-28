@@ -1,122 +1,162 @@
 import type { ReactNode } from 'react';
-import { Check, type LucideIcon } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
  * One plan, drawn the same on `/pricing` (`PlanCards`) and on `/billing`
  * (`PlanBillingPage`), so the price a user saw before signing up is the card
- * they upgrade from. The Pencil frames are "PRICING v2 — pen.dev style" and
- * "APP · /billing upgrade, pen.dev style".
+ * they upgrade from. The Pencil frames are "PRICING — Postiz structure,
+ * Antwork style" (`x46UG3`) and the two `/billing` frames (`sU1VM`, `xggvz`).
  *
  * Presentational only: the caller decides the price, the note under it and
- * what the button does.
+ * what sits in the action slot (a button, or an inline confirm).
  */
 export function PlanCard({
+  id,
   name,
-  tagline,
-  icon: Icon,
-  dark = false,
   badge,
+  dark = false,
+  highlighted = false,
   was,
   price,
   unit,
   note,
-  extra,
-  action,
-  lead,
+  noteAccent = false,
+  tagline,
   features,
-  className,
+  action,
+  sub,
 }: {
+  id?: string;
   name: string;
-  tagline: string;
-  icon: LucideIcon;
-  dark?: boolean;
   badge?: ReactNode;
-  /** A price shown small above, when a discount applies. */
+  /** The ink card with the flame shadow: Pro, the plan every trial runs on. */
+  dark?: boolean;
+  /** Ringed in flame: the card a `/billing?plan=` link pointed at. */
+  highlighted?: boolean;
+  /** The list price, struck through, when a discount applies. */
   was?: string | null;
   price: string;
   unit: string;
+  /** The mono line under the price. */
   note?: ReactNode;
-  /** The discount line, in the accent colour. */
-  extra?: string | null;
-  action: ReactNode;
-  lead: string;
+  /** Note in flame (a billed amount, a discount) rather than grey. */
+  noteAccent?: boolean;
+  tagline: string;
   features: string[];
-  className?: string;
+  action: ReactNode;
+  /** The small line under the action. */
+  sub?: ReactNode;
 }) {
   const muted = dark ? 'text-[#A8A39A]' : 'text-ink-soft';
   return (
     <div
+      id={id}
       className={cn(
-        'flex flex-col rounded-[16px] p-6 sm:p-[26px]',
-        dark ? 'bg-ink text-paper' : 'bg-white border border-rule text-ink',
-        className
+        'flex scroll-mt-24 flex-col border-[1.5px] border-ink p-6 sm:p-[26px] transition-shadow',
+        dark
+          ? 'bg-ink text-paper shadow-[4px_5px_0_0_theme(colors.flame.DEFAULT)]'
+          : 'bg-white text-ink shadow-[4px_5px_0_0_theme(colors.ink.DEFAULT)]',
+        highlighted && 'ring-2 ring-flame ring-offset-4 ring-offset-paper'
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="flex items-center gap-2 font-sans text-[19px] font-medium">
-            {name}
-            {badge}
-          </span>
-          <span className={cn('font-sans text-[14px]', muted)}>{tagline}</span>
-        </div>
+      <div className="flex min-h-[22px] items-start justify-between gap-3">
+        <span className="font-sans text-[17px] font-semibold">{name}</span>
+        {badge}
+      </div>
+
+      <div className="flex flex-col gap-1 pt-6">
+        <span className="flex flex-wrap items-end gap-x-2.5 gap-y-1">
+          {was && (
+            <span className={cn('pb-[6px] font-ibm-plex text-[20px] font-light line-through tabular-nums', muted)}>
+              {was}
+            </span>
+          )}
+          <span className="font-ibm-plex text-[44px] font-light leading-none tabular-nums">{price}</span>
+          <span className={cn('pb-[3px] font-sans text-[14px]', muted)}>{unit}</span>
+        </span>
         <span
           className={cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border',
-            dark ? 'bg-[#2A2926] border-[#3A3833]' : 'bg-[#FFF5EE] border-rule'
+            'min-h-[16px] font-mono text-[10.5px] uppercase tracking-[0.08em]',
+            noteAccent ? 'text-flame' : dark ? 'text-[#A8A39A]' : 'text-[#8C857D]'
           )}
-          aria-hidden
         >
-          <Icon className="h-[18px] w-[18px] text-flame" />
+          {note}
         </span>
       </div>
 
-      <div className="flex flex-col gap-0.5 pt-8 pb-[22px]">
-        {was && <span className={cn('font-sans text-[13px] tabular-nums', muted)}>{was}</span>}
-        <span className="flex items-end gap-1.5">
-          <span className="font-sans text-[34px] font-medium leading-none tabular-nums">{price}</span>
-          <span className={cn('font-sans text-[13px] pb-[3px]', muted)}>{unit}</span>
-        </span>
-        {note && <span className={cn('font-sans text-[13px] min-h-[19px]', muted)}>{note}</span>}
-        {extra && (
-          <span className={cn('pt-1.5 font-sans text-[13px] font-semibold', dark ? 'text-[#FF8A4C]' : 'text-[#C2410C]')}>
-            {extra}
-          </span>
-        )}
-      </div>
+      <p className={cn('pt-3 font-sans text-[14px] leading-[1.45]', muted)}>{tagline}</p>
+      <div className={cn('mt-5 h-px w-full', dark ? 'bg-[#34322E]' : 'bg-rule')} />
 
-      {action}
+      <ul className="flex flex-col gap-2.5 pt-5 pb-8">
+        {features.map((feature) => (
+          <li key={feature} className="flex items-start gap-2.5 font-sans text-[14px] leading-[1.4]">
+            <CheckBox flame={dark} />
+            <span>{feature}</span>
+          </li>
+        ))}
+      </ul>
 
-      <div className={cn('mt-7 h-px w-full', dark ? 'bg-[#34322E]' : 'bg-rule')} />
-      <div className="flex flex-col gap-2.5 pt-[26px]">
-        <span className={cn('font-sans text-[14px]', muted)}>{lead}</span>
-        <ul className="flex flex-col gap-2.5">
-          {features.map((feature) => (
-            <li key={feature} className="flex items-start gap-2.5 font-sans text-[13px] leading-[1.45]">
-              <Check className={cn('mt-[2px] h-3.5 w-3.5 shrink-0', muted)} aria-hidden />
-              <span>{feature}</span>
-            </li>
-          ))}
-        </ul>
+      <div className="mt-auto flex flex-col items-stretch gap-1.5">
+        {action}
+        {sub && <span className={cn('text-center font-sans text-[11.5px]', muted)}>{sub}</span>}
       </div>
     </div>
   );
 }
 
-/** The card's button: light on the dark card, dark or outlined on the others. */
-export function planButtonClass(variant: 'light' | 'dark' | 'outline', className?: string) {
+/** The square check of the design: ink on the light cards, flame on Pro. */
+function CheckBox({ flame }: { flame: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'mt-[2px] flex h-[15px] w-[15px] shrink-0 items-center justify-center',
+        flame ? 'bg-flame text-white' : 'bg-ink text-paper'
+      )}
+    >
+      <Check className="h-[11px] w-[11px]" strokeWidth={3} />
+    </span>
+  );
+}
+
+/** The small square badge beside a plan's name. */
+export function PlanBadge({ children, tone, hidden }: { children: ReactNode; tone: 'flame' | 'ink'; hidden?: boolean }) {
+  return (
+    <span
+      className={cn(
+        'shrink-0 px-1.5 py-[3px] font-mono text-[9px] font-semibold uppercase tracking-[0.12em]',
+        tone === 'flame' ? 'bg-flame text-white' : 'bg-ink text-paper',
+        hidden && 'invisible'
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/**
+ * A card's button. `flame` is Pro's on the public page, `dark` the solid
+ * one on the light cards, `outline` the quiet one, `current` the inert "your
+ * plan" one (on the dark card it reads as a slightly lighter slab).
+ */
+export function planButtonClass(
+  variant: 'flame' | 'dark' | 'outline' | 'current' | 'currentDark',
+  className?: string
+) {
   return cn(
-    'inline-flex w-full items-center justify-center gap-2 rounded-[8px] px-4 py-[11px] font-sans text-[14px] font-semibold transition-opacity hover:opacity-90 disabled:opacity-60',
-    variant === 'light' && 'bg-paper text-ink',
-    variant === 'dark' && 'bg-ink text-paper',
-    variant === 'outline' && 'bg-white text-ink border border-ink',
+    'inline-flex w-full items-center justify-center gap-2 border-[1.5px] px-4 py-[11px] font-sans text-[14px] font-semibold transition-colors disabled:cursor-not-allowed',
+    variant === 'flame' && 'border-flame bg-flame text-white hover:bg-[#FF8A4C] hover:border-[#FF8A4C] disabled:opacity-60',
+    variant === 'dark' && 'border-ink bg-ink text-paper hover:bg-[#333] disabled:opacity-60',
+    variant === 'outline' && 'border-ink bg-white text-ink hover:bg-band disabled:opacity-60',
+    variant === 'current' && 'cursor-default border-rule bg-white text-ink-soft',
+    variant === 'currentDark' && 'cursor-default border-[#3A3833] bg-[#2A2926] text-paper',
     className
   );
 }
 
-/** Monthly / yearly, as one pill. */
-export function IntervalPill({
+/** Monthly / yearly, as the design's square segmented control. */
+export function IntervalToggle({
   value,
   onChange,
   label,
@@ -132,7 +172,7 @@ export function IntervalPill({
   save: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full bg-[#F0ECE2] p-[3px]">
+    <div role="radiogroup" aria-label={label} className="inline-flex border-[1.5px] border-ink bg-white p-[3px]">
       {(['month', 'year'] as const).map((option) => (
         <button
           key={option}
@@ -141,14 +181,23 @@ export function IntervalPill({
           aria-checked={value === option}
           onClick={() => onChange(option)}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-3.5 py-[7px] font-sans text-[13px] transition-colors',
-            value === option ? 'bg-white font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-ink-soft hover:text-ink'
+            'inline-flex items-center gap-2 px-4 py-[7px] font-sans text-[14px] transition-colors',
+            value === option ? 'bg-ink text-paper' : 'text-ink hover:bg-band'
           )}
         >
           {option === 'month' ? monthly : yearly}
-          {option === 'year' && <span className="text-[12px] font-semibold text-[#C2410C]">{save}</span>}
+          {option === 'year' && <span className="font-mono text-[12px] font-semibold text-flame">{save}</span>}
         </button>
       ))}
     </div>
+  );
+}
+
+/** `[PRICING]`: the mono section label the frames put above each heading. */
+export function BracketLabel({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <span className={cn('font-mono text-[11px] uppercase tracking-[0.18em] text-[#8C857D]', className)}>
+      [{children}]
+    </span>
   );
 }

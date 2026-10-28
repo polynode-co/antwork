@@ -8,7 +8,7 @@ import { AppEmptyState } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
 import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { PlanUpgradeDialog } from '@/components/billing/plan-upgrade-dialog'
+import { billingHref, recommendedPlan } from '@/lib/billing/billing-link'
 import { useSubscription } from '@/hooks/use-subscription'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { Link } from '@/i18n/routing'
@@ -116,7 +116,6 @@ export default function AnalyticsPage() {
   // The owner's plan has no analytics (Free on the plans); both routes say so
   // with a 402, and the page shows the upgrade instead of a load failure.
   const [locked, setLocked] = React.useState(false)
-  const [upgradeOpen, setUpgradeOpen] = React.useState(false)
   const { subscription } = useSubscription()
   const tPlans = useTranslations('plans')
 
@@ -397,24 +396,22 @@ export default function AnalyticsPage() {
           title={tPlans('analyticsLocked.title')}
           description={tPlans('analyticsLocked.body')}
           action={
-            <button
-              type="button"
-              onClick={() => setUpgradeOpen(true)}
+            <Link
+              href={billingHref({
+                plan: recommendedPlan(
+                  'analytics',
+                  (subscription?.plans?.accountsUsed ?? 0) + (subscription?.plans?.accountsPaused ?? 0),
+                  subscription?.plans?.tier
+                ),
+                reason: 'analytics',
+              })}
               className="bg-flame px-4 py-2.5 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
             >
               {tPlans('analyticsLocked.cta')}
-            </button>
+            </Link>
           }
         />
       )}
-      <PlanUpgradeDialog
-        open={upgradeOpen}
-        onOpenChange={setUpgradeOpen}
-        reason="analytics"
-        returnPath={workspaceId ? `/workspace/${workspaceId}/analytics` : undefined}
-        currentTier={subscription?.plans?.tier}
-        accountsHeld={(subscription?.plans?.accountsUsed ?? 0) + (subscription?.plans?.accountsPaused ?? 0)}
-      />
 
       {perfFailed && seriesFailed && !locked && (
         <AppEmptyState icon={Share2} title={tv('loadFailed.title')} description={tv('loadFailed.body')} />

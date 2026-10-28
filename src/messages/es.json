@@ -8683,16 +8683,11 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRECIOS · GRATIS, PRO Y BUSINESS",
-      "headline": "Gratis para {free} cuentas.\nPro por {builderPrice} $ al mes.",
-      "description": "Cada cuenta nueva empieza con {trial} días de Pro, sin tarjeta. Después sigues en Gratis salvo que pagues. Tanto si llevas una marca como una cuenta de creador o una página de contenido, pagas por lo que publicas, no por usuarios. Los borradores, tu asistente de IA y todas las plataformas vienen en todos los planes; Pro y Business añaden espacios de trabajo y compañeros ilimitados.",
-      "trust": "Sin tarjeta para empezar. El plan Gratis no caduca.",
+      "eyebrow": "Precios",
+      "headline": "Precios sencillos, de una marca a muchas",
+      "description": "Todos los planes funcionan con Claude, ChatGPT o cualquier agente de IA. Las cuentas nuevas empiezan con {trial} días de Pro, sin tarjeta.",
       "cta": "Empieza gratis",
-      "strip": {
-        "drivenFrom": "Se maneja desde",
-        "postedTo": "Publica en"
-      },
-      "faqHeadline": "Lo que la gente pregunta\nantes de instalar.",
+      "faqHeadline": "Preguntas frecuentes",
       "faq": {
         "q1": {
           "q": "¿Necesito registrarme para instalarlo?",
@@ -8700,7 +8695,7 @@
         },
         "q2": {
           "q": "¿Cómo funcionan los precios?",
-          "a": "Tres planes. Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro cuesta {builderPrice} $ al mes o {builderYearly} $ al año, con {builder} cuentas, publicaciones ilimitadas, analíticas y límites diarios más altos. Business cuesta {businessPrice} $ al mes o {businessYearly} $ al año con {business} cuentas, y cada cuenta por encima de {business} cuesta {extra} $ al mes. No hay usuarios de pago y los espacios de trabajo y los compañeros son ilimitados en Pro y Business."
+          "a": "Cuatro planes. Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro cuesta {builderPrice} $ al mes o {builderYearly} $ al año, con {builder} cuentas. Business cuesta {businessPrice} $ al mes o {businessYearly} $ al año con {business} cuentas, y después {extra} $ por cada una. Agency cuesta {agencyPrice} $ al mes o {agencyYearly} $ al año con {agency} cuentas, y después {agencyExtra} $ por cada una, con aprobaciones del cliente, enlaces de cliente, informes y roles. Todos los planes de pago tienen publicaciones ilimitadas, analíticas y límites diarios más altos. No hay usuarios de pago; los espacios de trabajo y los compañeros son ilimitados en todos los planes de pago."
         },
         "q3": {
           "q": "¿Qué cuenta como cuenta conectada?",
@@ -8708,7 +8703,7 @@
         },
         "q4": {
           "q": "¿Puedo cancelar?",
-          "a": "Sí, cuando quieras. Cuando termina Pro o Business pasas a Gratis, sin penalización ni permanencia. No se borra nada: las cuentas por encima de {free} se pausan, siguen conectadas pero no publican, hasta que vuelvas a pagar o desconectes otras."
+          "a": "Sí, cuando quieras. Cuando termina un plan de pago pasas a Gratis, sin penalización ni permanencia. No se borra nada: las cuentas por encima de {free} se pausan, siguen conectadas pero no publican, hasta que vuelvas a pagar o desconectes otras."
         },
         "q5": {
           "q": "¿Puedo cambiar de IA sin perder mi trabajo?",
@@ -8716,11 +8711,11 @@
         },
         "q6": {
           "q": "¿Hay límite de publicaciones o espacios de trabajo?",
-          "a": "Gratis incluye {posts} publicaciones al mes, contando cada publicación programada o publicada; los borradores no cuentan. Pro y Business no tienen límite mensual. Los borradores, las campañas y los medios son ilimitados en todos los planes. Gratis tiene un espacio de trabajo; Pro y Business tienen espacios ilimitados y miembros del equipo sin coste extra: los invitas desde los ajustes del espacio de trabajo, y quien es propietario del espacio paga sus cuentas conectadas. Cada cuenta conectada puede publicar además hasta un máximo diario por plataforma, fijado por lo que toleran las propias plataformas: en Gratis son 15 publicaciones al día en X y 50 en Threads e Instagram, y Pro y Business tienen límites más altos. Cada cuenta puede tener hasta 100 publicaciones programadas a la vez en Gratis, o 1.000 en Pro y Business. La tabla completa está en la página de Límites."
+          "a": "Gratis incluye {posts} publicaciones al mes, contando cada publicación programada o publicada; los borradores no cuentan. Los planes de pago no tienen límite mensual. Los borradores, las campañas y los medios son ilimitados en todos los planes. Gratis tiene un espacio de trabajo; todos los planes de pago tienen espacios ilimitados y miembros del equipo sin coste extra: los invitas desde los ajustes del espacio de trabajo, y quien es propietario del espacio paga sus cuentas conectadas. Cada cuenta conectada puede publicar además hasta un máximo diario por plataforma, fijado por lo que toleran las propias plataformas: en Gratis son 15 publicaciones al día en X y 50 en Threads e Instagram, y los planes de pago tienen límites más altos. Cada cuenta puede tener hasta 100 publicaciones programadas a la vez en Gratis, o 1.000 en un plan de pago. La tabla completa está en la página de Límites."
         },
         "q7": {
           "q": "¿Cómo se paga?",
-          "a": "Con tarjeta, a través de Stripe. Pro y Business se pagan al mes o al año. En anual, Pro cuesta {builderYearly} $ ({builderYearlyMonthly} $ al mes) y Business {businessYearly} $ ({businessYearlyMonthly} $ al mes)."
+          "a": "Con tarjeta, a través de Stripe. Todos los planes de pago se pagan al mes o al año. En anual, Pro cuesta {builderYearly} $ ({builderYearlyMonthly} $ al mes), Business {businessYearly} $ ({businessYearlyMonthly} $ al mes) y Agency {agencyYearly} $ ({agencyYearlyMonthly} $ al mes)."
         },
         "q8": {
           "q": "¿Necesito ser desarrollador?",
@@ -8732,7 +8727,11 @@
         },
         "q10": {
           "q": "¿Qué deja fuera Gratis?",
-          "a": "Las analíticas. Gratis no tiene página de analíticas ni herramientas de analíticas en tu IA, aunque tus borradores siguen aprendiendo de lo que funcionó. Pro y Business incluyen las dos cosas. Tu asistente de IA funciona en todos los planes, también en Gratis."
+          "a": "Las analíticas. Gratis no tiene página de analíticas ni herramientas de analíticas en tu IA, aunque tus borradores siguen aprendiendo de lo que funcionó. Todos los planes de pago incluyen las dos cosas. Tu asistente de IA funciona en todos los planes, también en Gratis."
+        },
+        "q11": {
+          "q": "¿Qué añade el plan Agency?",
+          "a": "Todo lo de Business, con {agency} cuentas sociales y {agencyExtra} $ al mes por cada una más. Además: aprobaciones del cliente que activas por espacio de trabajo, un enlace privado por cliente para revisar publicaciones y conectar sus propias cuentas, un informe mensual por cliente, todos los clientes en una vista y roles de propietario, administrador y editor para tu equipo. Cuesta {agencyPrice} $ al mes o {agencyYearly} $ al año."
         }
       },
       "closing": {
@@ -8744,72 +8743,73 @@
         "intervalLabel": "Periodo de facturación",
         "monthly": "Mensual",
         "yearly": "Anual",
+        "yearlySave": "−{yearlySave}%",
         "perMonth": "/mes",
-        "perYear": "/año",
-        "billedMonthly": "Pago mensual. Cancela cuando quieras.",
         "billedYearly": "Facturado {total} $ al año",
+        "orYearly": "O {total} $ al año",
+        "firstYear": "{first} $ el primer año, luego {total} $",
+        "newBadge": "Nuevo",
         "free": {
           "name": "Gratis",
-          "tagline": "Para una página o una marca que publica unas veces por semana.",
-          "noCard": "Sin tarjeta y sin fecha de fin.",
+          "tagline": "Para una marca que publica unas veces por semana",
+          "noCard": "Sin tarjeta, sin fecha de fin",
+          "landOn": "Donde quedas el {date}",
           "features": {
             "accounts": "{free} cuentas sociales",
-            "posts": "{posts} publicaciones al mes, programadas o publicadas",
-            "ai": "Borradores desde Claude, ChatGPT y otros asistentes de IA, que aprenden de lo que funcionó",
-            "workspaces": "1 espacio de trabajo, borradores ilimitados",
-            "caps": "Límites diarios de publicación estándar"
+            "posts": "{posts} publicaciones al mes",
+            "ai": "Borradores desde tu propio agente de IA",
+            "workspaces": "{workspaces, plural, one {# espacio de trabajo} other {# espacios de trabajo}}",
+            "caps": "Límites diarios de publicación estándar",
+            "paused": "Las cuentas por encima de {free}, en pausa, nunca borradas"
           },
           "cta": "Empieza gratis",
-          "reassure": "Sin tarjeta. Tardas un minuto.",
-          "lead": "Incluye"
+          "reassure": "Tardas un minuto"
         },
         "builder": {
           "name": "Pro",
           "badge": "Toda prueba empieza aquí",
-          "tagline": "Para creadores y páginas que publican cada día.",
+          "tagline": "Para una marca que publica cada día",
           "features": {
             "accounts": "{builder} cuentas sociales",
             "posts": "Publicaciones ilimitadas",
-            "analytics": "Analíticas: qué publicaciones, días y plataformas funcionan",
+            "analytics": "Analíticas de cada publicación",
             "caps": "Límites diarios de publicación más altos",
-            "workspaces": "Espacios de trabajo y borradores ilimitados, compañeros gratis"
+            "workspaces": "Espacios de trabajo ilimitados",
+            "teammates": "Compañeros sin coste extra"
           },
-          "cta": "Elegir Pro",
-          "reassure": "O empieza gratis: las cuentas nuevas tienen {trial} días de Pro, sin tarjeta.",
-          "lead": "Todo lo de Free, y además"
+          "cta": "Prueba {trial} días",
+          "reassure": "Sin tarjeta durante la prueba"
         },
         "business": {
           "name": "Business",
-          "tagline": "Para llevar varias páginas o marcas, en más redes.",
+          "tagline": "Para varias marcas y redes",
           "features": {
             "accounts": "{business} cuentas sociales",
+            "extraMonthly": "{extra} $ al mes por cuenta extra",
+            "extraYearly": "{extraYearly} $ al año por cuenta extra",
             "posts": "Publicaciones ilimitadas",
-            "analytics": "Analíticas: qué publicaciones, días y plataformas funcionan",
+            "analytics": "Analíticas de cada publicación",
             "caps": "Límites diarios de publicación más altos",
-            "extraMonthly": "Cada cuenta por encima de {business}: {extra} $ al mes",
-            "extraYearly": "Cada cuenta por encima de {business}: {extraYearly} $ al año"
+            "workspaces": "Espacios de trabajo y compañeros ilimitados"
           },
           "cta": "Elegir Business",
-          "reassure": "Mensual o anual. Cancela cuando quieras.",
-          "lead": "Todo lo de Pro, y además"
+          "reassure": "Cancela cuando quieras"
         },
         "agency": {
-          "name": "Agencia",
-          "tagline": "¿Gestionas marcas de clientes?",
-          "body": "Estamos preparando un plan para agencias con aprobaciones del cliente, acceso del cliente por enlace e informes, pensado con las agencias que nos escriben. Cuéntanos cuántos clientes llevas y qué necesitas, y te lo dejamos listo.",
-          "cta": "Habla con nosotros",
-          "short": "Estamos preparando un plan Agency con aprobaciones de clientes. Cuéntanos qué necesitas."
+          "name": "Agency",
+          "tagline": "Para agencias que llevan marcas de clientes",
+          "features": {
+            "accounts": "{agency} cuentas sociales",
+            "extraMonthly": "{agencyExtra} $ al mes por cuenta extra",
+            "extraYearly": "{agencyExtraYearly} $ al año por cuenta extra",
+            "approvals": "Aprobaciones del cliente, activables por espacio",
+            "clientLinks": "Un enlace privado por cliente para revisar y conectar",
+            "reports": "Informes mensuales para clientes",
+            "allClients": "Todos los clientes en una vista, con roles"
+          },
+          "cta": "Elegir Agency",
+          "reassure": "Cancela cuando quieras"
         },
-        "finePrint": {
-          "eyebrow": "El resto de la lista de precios",
-          "trialTitle": "{trial} días de Pro, sin tarjeta",
-          "trialBody": "Cada cuenta nueva empieza en Pro. El día {trial} pasa a Gratis salvo que pagues. Las cuentas por encima de {free} se pausan: siguen conectadas, no publican y nunca se borran.",
-          "extraTitle": "Más de {business} cuentas",
-          "extraBody": "En Business, cada cuenta por encima de {business} cuesta {extra} $ al mes, o {extraYearly} $ al año en el plan anual.",
-          "ceiling": "Más de {ceiling, number} cuentas",
-          "ceilingValue": "Habla con nosotros"
-        },
-        "yearlySave": "Ahorra un {yearlySave}%",
         "current": {
           "badge": "Tu plan",
           "trialBadge": "Tu prueba",
@@ -8819,11 +8819,92 @@
           "keep": "Mantener {plan} tras la prueba",
           "moveToFree": "Pasar a Gratis",
           "switchToYearly": "Pasar a anual",
-          "switchToMonthly": "Pasar a mensual"
+          "switchToMonthly": "Pasar a mensual",
+          "yourCurrent": "Tu plan actual"
         },
-        "taxNote": "Precios en dólares estadounidenses, sin impuestos. El IVA o el impuesto local se añade al pagar cuando corresponde.",
+        "taxNote": "Precios en dólares estadounidenses, sin impuestos. El IVA o el impuesto local se añade al pagar cuando corresponde."
+      },
+      "faqEyebrow": "FAQ",
+      "compare": {
+        "eyebrow": "Comparar",
+        "title": "Todos los planes, uno al lado del otro",
+        "plans": "Planes",
+        "yearlySaves": "El pago anual ahorra un {yearlySave}%.",
         "forever": "para siempre",
-        "orYearly": "o ${total} al año"
+        "perYear": "{total} $ al año",
+        "values": {
+          "unlimited": "Ilimitado",
+          "then": "{accounts}, luego {extra} $ cada una",
+          "free": "Gratis",
+          "freeRoles": "Gratis, con roles",
+          "standard": "Estándar",
+          "higher": "Más altos",
+          "included": "Incluido",
+          "notIncluded": "No incluido",
+          "moreInfo": "Sobre {row}"
+        },
+        "rows": {
+          "accounts": {
+            "label": "Cuentas sociales",
+            "hint": "Perfiles conectados en todos tus espacios de trabajo. Por encima de los incluidos, Business y Agency cobran cada cuenta extra."
+          },
+          "posts": {
+            "label": "Publicaciones programadas o publicadas al mes",
+            "hint": "Cada publicación programada o publicada cuenta una vez. Los borradores nunca cuentan."
+          },
+          "analytics": {
+            "label": "Analíticas",
+            "hint": "Lo que consiguió cada publicación, qué días funcionan y qué plataformas aportan más, en la web y en tu IA."
+          },
+          "workspaces": {
+            "label": "Espacios de trabajo",
+            "hint": "Uno por marca o cliente, cada uno con sus cuentas y su calendario."
+          },
+          "teammates": {
+            "label": "Compañeros",
+            "hint": "Personas que invitas a tus espacios de trabajo. No hay usuarios de pago; Agency añade roles de propietario, administrador y editor."
+          },
+          "queue": {
+            "label": "Publicaciones programadas por cuenta a la vez",
+            "hint": "Cuántas publicaciones puede tener una cuenta esperando a salir."
+          },
+          "daily": {
+            "label": "Límites diarios de publicación",
+            "hint": "Cada cuenta puede publicar hasta un máximo diario por plataforma. La tabla completa está en la página de Límites."
+          },
+          "drafts": {
+            "label": "Borradores, campañas y medios",
+            "hint": "Sin límite, en ningún plan."
+          },
+          "agents": {
+            "label": "Claude, ChatGPT o cualquier agente MCP",
+            "hint": "Tu propia IA redacta, programa y lee resultados a través de Antwork."
+          },
+          "networks": {
+            "label": "{count} redes",
+            "hint": "Todas las redes en las que publica Antwork, en todos los planes."
+          },
+          "calendar": {
+            "label": "Calendario y editor web",
+            "hint": "Planifica, escribe y programa en el navegador cuando prefieras no usar una IA."
+          },
+          "approvals": {
+            "label": "Aprobaciones del cliente",
+            "hint": "Las publicaciones esperan a que el cliente las apruebe antes de salir. Se activan por espacio de trabajo."
+          },
+          "clientLink": {
+            "label": "Enlace de revisión y conexión para clientes",
+            "hint": "Un enlace privado por cliente para revisar publicaciones y conectar sus propias cuentas, sin iniciar sesión."
+          },
+          "reports": {
+            "label": "Informes mensuales para clientes",
+            "hint": "Un informe por cliente de lo que salió y cómo fue."
+          },
+          "allClients": {
+            "label": "Vista de todos los clientes",
+            "hint": "Todos los espacios de clientes en una vista."
+          }
+        }
       }
     },
     "firstPrompt": {
@@ -11139,49 +11220,18 @@
   },
   "plans": {
     "upgrade": {
-      "title": "Elige un plan",
       "reason": {
-        "account_limit": "Gratis incluye {free} cuentas sociales. Pro incluye {builder}, y Business {business}.",
+        "account_limit": "Gratis incluye {free} cuentas sociales. Pro incluye {builder}, Business {business} y Agency {agency}.",
         "trial_account_limit": "Tu prueba incluye {builder} cuentas sociales. Business incluye {business}, y cada una adicional cuesta ${extra} al mes.",
         "builder_account_limit": "Pro incluye {builder} cuentas sociales. Business incluye {business}, y cada una adicional cuesta ${extra} al mes.",
-        "post_limit": "Has usado las {posts} publicaciones de este mes en Gratis. Pro y Business no tienen límite mensual.",
+        "post_limit": "Has usado las {posts} publicaciones de este mes en Gratis. Los planes de pago no tienen límite mensual.",
         "paused": "Algunas de tus cuentas están en pausa porque superan el límite de tu plan. Al mejorar el plan vuelven todas.",
         "trial": "Conserva todo lo que usas en tu prueba.",
-        "analytics": "Las analíticas forman parte de Pro y Business. En Gratis sigues redactando, programando y publicando.",
+        "analytics": "Las analíticas forman parte de todos los planes de pago. En Gratis sigues redactando, programando y publicando.",
         "choose": "Elige el plan que te encaje. Puedes cambiar, o pasar a Gratis, cuando quieras."
       },
-      "intervalLabel": "Periodo de facturación",
-      "planLabel": "Plan",
-      "monthly": "Mensual",
-      "yearly": "Anual",
-      "perMonth": "${price} al mes",
-      "perYear": "${price} al mes, facturado ${total} al año",
-      "yearlySaving": "El pago anual tiene un {yearlySave}% de descuento sobre el mensual.",
-      "builder": {
-        "name": "Pro",
-        "accounts": "{builder} cuentas sociales"
-      },
-      "business": {
-        "name": "Business",
-        "accounts": "{business} cuentas sociales, y ${extra} cada una adicional"
-      },
-      "agency": {
-        "name": "Agency",
-        "accounts": "{agency} cuentas sociales, y ${agencyExtra} cada una adicional"
-      },
-      "features": {
-        "posts": "Publicaciones ilimitadas",
-        "analytics": "Analíticas",
-        "caps": "Límites diarios de publicación más altos"
-      },
-      "switchNote": "Tu periodo de facturación no cambia, y Stripe cobra solo la diferencia por lo que queda de él.",
-      "cta": "Continuar con {plan}",
-      "switchCta": "Cambiar a {plan}",
       "starting": "Abriendo el pago…",
-      "notNow": "Ahora no",
-      "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
-      "yearlySave": "−{yearlySave}%",
-      "titleSwitch": "Pasar a {plan}"
+      "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento."
     },
     "paused": {
       "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Desconecta una para recuperar la siguiente, o mejora el plan.",
@@ -11189,7 +11239,7 @@
       "upgrade": "Mejorar plan"
     },
     "analyticsLocked": {
-      "title": "Las analíticas están en Pro y Business",
+      "title": "Las analíticas están en todos los planes de pago",
       "body": "Mira lo que consiguió cada publicación, qué días funcionan y qué plataformas aportan más. En Gratis tus borradores siguen aprendiendo de lo que funcionó.",
       "cta": "Ver planes"
     },
@@ -11210,54 +11260,50 @@
       "pastDue": "Tu último pago no se completó. Stripe lo reintentará; actualiza tu tarjeta para mantener tu plan.",
       "working": "Un momento…",
       "usage": {
+        "eyebrow": "Este mes",
+        "title": "Tu uso",
+        "resets": "Se reinicia el {date}",
         "accounts": "Cuentas conectadas",
         "posts": "Publicaciones programadas o publicadas",
         "analytics": "Analíticas",
+        "workspaces": "Espacios de trabajo",
+        "teammates": "Compañeros",
         "ofLimit": "{used} de {limit}",
-        "unlimitedCount": "{used}, sin límite",
-        "paused": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} por encima del límite de tu plan.",
-        "extras": "Cada cuenta por encima de {business} cuesta ${extra} al mes.",
         "included": "Incluidas",
-        "notIncluded": "No en Gratis"
+        "notIncluded": "No en Gratis",
+        "paused": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} por encima del límite de tu plan.",
+        "hint": {
+          "limit": "Límite de {plan}",
+          "noLimit": "Sin límite en {plan}",
+          "unlimited": "Ilimitados en {plan}",
+          "freeNoAnalytics": "Gratis no tiene analíticas",
+          "paidOnly": "En todos los planes de pago",
+          "teammatesFree": "Gratis en todos los planes de pago"
+        },
+        "footnote": "Cambiar de plan más adelante se prorratea: pagas o recibes crédito por la diferencia ese día. Precios en dólares estadounidenses, sin impuestos."
       },
       "cards": {
-        "current": "Actual",
+        "current": "Tu plan actual",
+        "badge": "Tu plan",
         "yourTrial": "Tu prueba",
+        "upgrade": "Pasar a {plan}",
         "switchTo": "Cambiar a {plan}",
         "switchToYearly": "Pasar a anual",
         "switchToMonthly": "Pasar a mensual",
+        "keep": "Mantener {plan}",
+        "keepOffer": "Mantener {plan}, {percent}% dto.",
+        "checkoutSub": "Va al pago de Stripe",
+        "freeFrom": "Tu plan desde el {date}",
+        "nothingToDo": "No tienes que hacer nada",
         "moveToFree": "Pasar a Gratis",
-        "builder": {
-          "accounts": "{builder} cuentas sociales",
-          "posts": "Publicaciones ilimitadas",
-          "analytics": "Analítica de cada publicación",
-          "tagline": "Para una marca que publica cada día",
-          "lead": "Todo lo de Free, y además",
-          "caps": "Límites diarios de publicación más altos",
-          "workspaces": "Espacios y miembros ilimitados"
-        },
-        "business": {
-          "accounts": "{business} cuentas sociales",
-          "posts": "Publicaciones ilimitadas",
-          "analytics": "Analíticas",
-          "tagline": "Para varias marcas y redes",
-          "lead": "Todo lo de Pro, y además",
-          "extra": "${extra} al mes por cada cuenta por encima de {business}"
-        },
-        "note": "Cambiar de plan se prorratea: Stripe cobra o abona hoy la diferencia. Los precios no incluyen impuestos. Los espacios de trabajo son ilimitados en Pro y Business.",
-        "upgrade": "Pasar a {plan}",
-        "perMonth": "/ mes",
-        "billedFirstYear": "${total} el primer año",
-        "billedYearly": "${total} al año",
-        "orYearly": "o ${total} al año",
-        "trialEnds": "¿Ahora no? El {date} pasas a Free. No se borra nada.",
-        "onFree": "Estás en Free: {free} cuentas sociales y {posts} publicaciones al mes."
+        "moveToFreeSub": "Al final de tu {period, select, year {año} other {mes}}, lo puedes deshacer",
+        "movingToFree": "Tu plan desde el {date}"
       },
       "confirmFree": {
-        "title": "¿Pasar a Gratis?",
+        "eyebrow": "Pasar a Gratis",
         "body": "{plan} sigue funcionando hasta el {date}. Después estarás en Gratis: {free} cuentas, {posts} publicaciones al mes y sin analíticas. Puedes cambiar de idea hasta entonces.",
         "paused": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}}, sin borrarse, para que sigan activas {free}.",
-        "confirm": "Pasar a Gratis al final del periodo",
+        "confirm": "Confirmar el paso a Gratis",
         "keep": "Mantener {plan}"
       },
       "toast": {
@@ -11269,34 +11315,37 @@
         "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
       },
       "foundingOffer": {
-        "title": "Un {percent}% extra en los planes anuales hasta el {date}",
+        "title": "Un {percent}% extra el primer año en los planes anuales, hasta el {date}",
         "body": "Nuestro agradecimiento por estar aquí antes de los planes. Se aplica solo al pagar.",
-        "pill": "{percent}% DTO.",
-        "extra": "Un {percent}% extra el primer año"
+        "pill": "{percent}% DTO."
       },
-      "currentLine": "Plan actual: {plan}",
       "short": {
         "trial": "termina el {date}",
-        "paidMonthly": "${price} al mes, se renueva el {date}",
-        "paidYearly": "${price} al año, se renueva el {date}",
-        "cancelling": "pasa a Free el {date}"
-      }
+        "paidMonthly": "${price} al mes",
+        "paidYearly": "${price} al año",
+        "renews": "se renueva el {date}",
+        "cancelling": "pasa a Gratis el {date}"
+      },
+      "eyebrow": "Plan y facturación",
+      "currentLabel": "Plan actual:",
+      "daysLeft": "{count, plural, one {queda # día} other {quedan # días}}"
     },
     "switch": {
-      "title": "¿Cambiar a {plan}?",
-      "chargeToday": "Stripe cobra {amount} hoy, impuestos incluidos, en la tarjeta que ya usas: la diferencia por lo que queda de este periodo de facturación.",
-      "creditToday": "Recibes un crédito de {amount}, impuestos incluidos, por lo que queda de este periodo, que se descuenta de tus próximas facturas.",
+      "eyebrow": "Cambiar a {plan}",
+      "eyebrowYearly": "Pasar a anual",
+      "eyebrowMonthly": "Pasar a mensual",
+      "chargeToday": "Pagas {amount} hoy, la diferencia por lo que queda de tu {period, select, year {año} other {mes}}.",
+      "creditToday": "Recibes {amount} de crédito por lo que queda de tu {period, select, year {año} other {mes}}, que se descuenta de tus próximas facturas.",
       "nothingToday": "Hoy no se cobra nada. El nuevo precio empieza con tu próxima factura.",
-      "chargeUnknown": "Stripe cobra o abona hoy la diferencia por lo que queda de este periodo, en la tarjeta que ya usas.",
+      "chargeUnknown": "Pagas o recibes crédito por la diferencia de lo que queda de este periodo, en la tarjeta que ya usas.",
+      "then": "Después, ${price} al {period, select, year {año} other {mes}} desde el {date}.",
+      "thenNoDate": "Después, ${price} al {period, select, year {año} other {mes}}.",
+      "confirmPay": "Confirmar y pagar {amount}",
+      "confirm": "Confirmar el cambio",
+      "cancel": "Cancelar",
       "paused": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}}, sin borrarse, para que sigan activas {limit}.",
-      "confirm": "Cambiar a {plan}",
-      "cancel": "Mantener mi plan actual",
       "working": "Un momento…",
-      "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo.",
-      "titleInterval": "¿Pasar a pago anual?",
-      "titleIntervalMonthly": "¿Pasar a pago mensual?",
-      "confirmInterval": "Pasar a anual",
-      "confirmIntervalMonthly": "Pasar a mensual"
+      "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
     }
   }
 }

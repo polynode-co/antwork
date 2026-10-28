@@ -44,7 +44,7 @@ export const INTL_SCOPES = {
   contact: ['contact'],
   dataDeletionRequest: ['dataDeletion.request'],
   dataDeletionStatus: ['toasts.common'],
-  pricing: ['aiNative.pricingPage', 'plans.upgrade', 'plans.switch'],
+  pricing: ['aiNative.pricingPage', 'plans.upgrade'],
   login: ['aiNative.hero', 'login'],
   authReviewer: ['reviewerAccess'],
   oauthConsent: ['oauthConsent', 'onboarding.questionnaire.foundVia'],
@@ -78,6 +78,8 @@ export const INTL_SCOPES = {
   /** The signed-in app. Client-navigated, so it ships once per visit. */
   app: [
     'aiNative.firstPrompt',
+    // The plan cards `/billing` shares with `/pricing`.
+    'aiNative.pricingPage.plans',
     'aiNative.installInstructions',
     'aiNative.installPanel',
     'aiNative.setupPrompt',

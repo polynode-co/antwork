@@ -55,7 +55,8 @@ import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/ac
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
-import { PlanUpgradeDialog, type UpgradeReason } from '@/components/billing/plan-upgrade-dialog';
+import { billingHref, recommendedPlan, type UpgradeReason } from '@/lib/billing/billing-link';
+import { billsExtraAccounts } from '@/lib/billing/entitlements';
 import { CONNECT_PARAM, isConnectComingSoon, parseConnectIntent } from '@/lib/connections/connect-intent';
 import {
   clearPendingConnect,
@@ -145,12 +146,13 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // Under per-account pricing nothing is "limit reached" — the allowance is a
   // price boundary, so the buttons stay enabled and say what the next one costs.
   const isUsageBilled = subscription?.billingModel === 'usage';
-  // Plans: the limit is the tier's, and reaching it opens the upgrade dialog
-  // rather than disabling the buttons. Business has no limit (extras are billed).
+  // Plans: the limit is the tier's, and reaching it sends the user to the plan
+  // page rather than disabling the buttons. Business and Agency have no limit
+  // (extras are billed).
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
   const atPlanLimit =
     plans !== null &&
-    plans.tier !== 'business' &&
+    !billsExtraAccounts(plans.tier) &&
     plans.accountLimit !== null &&
     connectedCount >= plans.accountLimit;
   const planLimitReason: UpgradeReason =
@@ -159,7 +161,14 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       : plans?.tier === 'builder'
         ? 'builder_account_limit'
         : 'account_limit';
-  const [upgradeReason, setUpgradeReason] = useState<UpgradeReason | null>(null);
+  // No dialog: a plan prompt opens /billing on the plan that answers it.
+  const openPlans = (reason: UpgradeReason) =>
+    router.push(
+      billingHref({
+        plan: recommendedPlan(reason, connectedCount + (plans?.accountsPaused ?? 0), plans?.tier),
+        reason,
+      })
+    );
   const isLimitReached =
     !isUsageBilled && !plans && !subscriptionLoading && maxSocialAccounts
       ? connectedCount >= maxSocialAccounts
@@ -473,7 +482,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             break;
           // Free/Pro plans: over Free's 3 or the trial's 10. The answer is Pro.
           case 'plan_account_limit':
-            setUpgradeReason(planLimitReason);
+            openPlans(planLimitReason);
             break;
           // Past the self-serve ceiling the answer is not "upgrade" — there is
           // nothing above this to upgrade to. See SELF_SERVE_ACCOUNT_CEILING.
@@ -1184,7 +1193,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
                   // the platform's sign-in, not after it: a refusal once the
                   // user has authorised reads as a bait and switch.
                   if (atPlanLimit) {
-                    setUpgradeReason(planLimitReason);
+                    openPlans(planLimitReason);
                     return;
                   }
                   // Past the allowance, the price first (`NextAccountDialog`),
@@ -1226,24 +1235,13 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               </p>
               <button
                 type="button"
-                onClick={() => setUpgradeReason('paused')}
+                onClick={() => openPlans('paused')}
                 className="shrink-0 bg-flame px-4 py-2 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
               >
                 {tPlans('paused.upgrade')}
               </button>
             </div>
           )}
-
-          <PlanUpgradeDialog
-            open={upgradeReason !== null}
-            onOpenChange={(open) => {
-              if (!open) setUpgradeReason(null);
-            }}
-            reason={upgradeReason ?? planLimitReason}
-            returnPath={`/workspace/${workspaceId}/connections`}
-            currentTier={plans?.tier}
-            accountsHeld={connectedCount + (plans?.accountsPaused ?? 0)}
-          />
 
           {/* The wall, said on the page. The chips' tooltip never opens on
               touch, so on a phone greyed buttons did nothing and nothing said why. */}

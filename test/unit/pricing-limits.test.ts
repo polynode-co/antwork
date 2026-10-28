@@ -39,6 +39,10 @@ const CARDS = readFileSync(
   join(process.cwd(), 'src/components/pricing/plan-cards.tsx'),
   'utf8'
 )
+const COPY = readFileSync(
+  join(process.cwd(), 'src/components/pricing/plan-copy.ts'),
+  'utf8'
+)
 const LANDING = readFileSync(
   join(process.cwd(), 'src/components/landing/v5/landing-v5.tsx'),
   'utf8'
@@ -151,6 +155,7 @@ describe('the advertised price is the charged price', () => {
     for (const [name, source] of [
       ['page', PAGE],
       ['cards', CARDS],
+      ['card copy', COPY],
       ['landing', LANDING],
       ['landing copy', LANDING_COPY],
     ] as const) {
@@ -171,12 +176,18 @@ describe('the advertised price is the charged price', () => {
     expect(LANDING).toContain('PlanCards')
   })
 
-  it('sends Pro and Business to the checkout starter the page mounts', () => {
-    // The cards build `/pricing?start=${plan}` for each paid plan.
-    expect(CARDS).toContain('/pricing?start=${plan}')
-    expect(CARDS).toContain("paidCard('builder')")
-    expect(CARDS).toContain("paidCard('business')")
+  it('sends the paid plans to the checkout starter the page mounts', () => {
+    // The cards build `/pricing?start=${plan}&interval=…` for each paid plan,
+    // Agency included, and render every plan in CARD_PLANS.
+    expect(CARDS).toContain('/pricing?start=${plan}&interval=${interval}')
+    expect(CARDS).toContain('CARD_PLANS.map')
+    expect(COPY).toContain("['free', 'builder', 'business', 'agency']")
     expect(PAGE).toContain('<ProCheckoutStarter />')
+  })
+
+  it('keeps the Agency demand event on the Agency button', () => {
+    expect(CARDS).toContain('EVENTS.AGENCY_PLAN_CLICKED')
+    expect(CARDS).not.toContain('/contact?topic=sales')
   })
 
   it('still matches Stripe for the per-account price existing users pay', () => {
@@ -261,10 +272,6 @@ describe('the self-serve ceiling', () => {
     expect(QUOTA).toContain("readonly code = 'social_account_ceiling_reached'")
   })
 
-  it('is what the price list offers a person for', () => {
-    expect(CARDS).toContain('SELF_SERVE_ACCOUNT_CEILING')
-    expect(CARDS).toContain('finePrint.ceiling')
-  })
 })
 
 describe('what the page says is unlimited, is', () => {
@@ -297,7 +304,7 @@ describe('pricing copy ships in both locales', () => {
       free: { features: Record<string, string>; cta: string }
       builder: { features: Record<string, string>; cta: string; tagline: string }
       business: { features: Record<string, string>; cta: string; tagline: string }
-      finePrint: Record<string, string>
+      agency: { features: Record<string, string>; cta: string; tagline: string }
     } & Record<string, unknown>
     faq: Record<string, { q: string; a: string }>
     closing: { sub: string }
@@ -305,25 +312,26 @@ describe('pricing copy ships in both locales', () => {
 
   it.each(Object.keys(locales))('%s has the plan cards block', (locale) => {
     const page = locales[locale as 'en' | 'es'].pricingPage as unknown as Page
-    for (const key of ['intervalLabel', 'monthly', 'yearly', 'perMonth', 'perYear', 'billedMonthly', 'billedYearly']) {
+    for (const key of ['intervalLabel', 'monthly', 'yearly', 'perMonth', 'billedYearly', 'orYearly', 'firstYear']) {
       expect(page.plans[key]).toBeTruthy()
     }
-    for (const key of ['accounts', 'posts', 'workspaces', 'ai', 'caps']) {
+    for (const key of ['accounts', 'posts', 'workspaces', 'ai', 'caps', 'paused']) {
       expect(page.plans.free.features[key]).toBeTruthy()
     }
-    for (const key of ['accounts', 'posts', 'analytics', 'caps', 'workspaces']) {
+    for (const key of ['accounts', 'posts', 'analytics', 'caps', 'workspaces', 'teammates']) {
       expect(page.plans.builder.features[key]).toBeTruthy()
     }
     for (const key of ['accounts', 'posts', 'analytics', 'caps', 'extraMonthly', 'extraYearly']) {
       expect(page.plans.business.features[key]).toBeTruthy()
     }
-    for (const key of ['eyebrow', 'trialTitle', 'trialBody', 'extraTitle', 'extraBody', 'ceiling', 'ceilingValue']) {
-      expect(page.plans.finePrint[key]).toBeTruthy()
+    for (const key of ['accounts', 'extraMonthly', 'extraYearly', 'approvals', 'clientLinks', 'reports', 'allClients']) {
+      expect(page.plans.agency.features[key]).toBeTruthy()
     }
-    expect(page.plans.free.cta).toBeTruthy()
-    expect(page.plans.builder.cta).toBeTruthy()
-    expect(page.plans.business.cta).toBeTruthy()
+    for (const plan of ['free', 'builder', 'business', 'agency'] as const) {
+      expect(page.plans[plan].cta).toBeTruthy()
+    }
     expect(page.plans).not.toHaveProperty('pro')
+    expect(page.plans).not.toHaveProperty('finePrint')
   })
 
   it.each(Object.keys(locales))('%s keeps the ICU placeholders that carry the numbers', (locale) => {
@@ -331,8 +339,6 @@ describe('pricing copy ships in both locales', () => {
     // stops tracking plans.json — the exact drift this file exists to catch,
     // and easy to miss in the second locale.
     const page = locales[locale as 'en' | 'es'].pricingPage as unknown as Page
-    expect(page.headline).toContain('{free}')
-    expect(page.headline).toContain('{builderPrice}')
     expect(page.description).toContain('{trial}')
     expect(page.plans.free.features.accounts).toContain('{free}')
     expect(page.plans.free.features.posts).toContain('{posts}')
@@ -340,9 +346,12 @@ describe('pricing copy ships in both locales', () => {
     expect(page.plans.business.features.accounts).toContain('{business}')
     expect(page.plans.business.features.extraMonthly).toContain('{extra}')
     expect(page.plans.business.features.extraYearly).toContain('{extraYearly}')
+    expect(page.plans.agency.features.accounts).toContain('{agency}')
+    expect(page.plans.agency.features.extraMonthly).toContain('{agencyExtra}')
+    expect(page.plans.agency.features.extraYearly).toContain('{agencyExtraYearly}')
     expect(page.plans.billedYearly).toContain('{total}')
-    expect(page.plans.finePrint.trialTitle).toContain('{trial}')
-    expect(page.plans.finePrint.extraBody).toContain('{extra}')
+    expect((page.plans as Record<string, unknown>).firstYear).toContain('{first}')
+    expect(page.faq.q11.a).toContain('{agencyPrice}')
     expect(page.faq.q2.a).toContain('{builderPrice}')
     expect(page.faq.q2.a).toContain('{businessPrice}')
     expect(page.faq.q2.a).toContain('{free}')
