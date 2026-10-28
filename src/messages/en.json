@@ -4769,6 +4769,8 @@
         "channelFetchFailed": "Failed to fetch YouTube channel information. Please try again.",
         "noChannelFound": "No YouTube channel found. Please ensure you have a YouTube channel.",
         "instagramInsufficientRole": "Instagram isn't letting Antwork connect this account yet. Write to us and we'll sort it out, or connect another platform in the meantime.",
+        "instagramPersonalAccount": "Instagram says this is a Personal account, and only Professional accounts (Creator or Business) can be connected. Switch it in the Instagram app (it's free and keeps your followers), then connect again.",
+        "instagramPersonalAccountGuide": "How to switch",
         "connectionFailed": "Failed to connect social account. Please try again.",
         "tokenExchangeFailed": "Authentication failed. Please try connecting again.",
         "tokenExchangeFailedPlatform": "{platform} didn't accept that sign-in. It usually means the sign-in expired, so connect again and it should go through.",
