@@ -70,14 +70,12 @@ export async function releaseReportSlot(linkId: string, month: MonthKey, previou
 
 export interface ClientReportRun {
   month: MonthKey;
-  /** Links that were due a report this run (live, an email, not sent yet, a month with posts). */
+  /** Links that were due a report this run (live, an email, not sent yet). A month with no posts still sends: the client hears from the agency every month.. */
   attempted: number;
   sent: number;
   failed: number;
   /** Links already sent this month's report: a retried run. */
   alreadySent: number;
-  /** Links whose workspace published nothing in the month. */
-  skippedEmpty: number;
 }
 
 function monthLabel(month: MonthKey, locale: 'en' | 'es'): string {
@@ -87,7 +85,7 @@ function monthLabel(month: MonthKey, locale: 'en' | 'es'): string {
 
 export async function sendMonthlyClientReports(now = Date.now()): Promise<ClientReportRun> {
   const month = reportEmailMonth(now);
-  const run: ClientReportRun = { month, attempted: 0, sent: 0, failed: 0, alreadySent: 0, skippedEmpty: 0 };
+  const run: ClientReportRun = { month, attempted: 0, sent: 0, failed: 0, alreadySent: 0 };
   const db = getAdminDb();
 
   const snap = await db.collection(CLIENT_LINKS).where('scopes', 'array-contains', 'report').get();
@@ -114,10 +112,6 @@ export async function sendMonthlyClientReports(now = Date.now()): Promise<Client
 
       const workspace = workspaceIdentity(data);
       const report = await loadClientReport(workspaceId, month, workspace.timezone, now);
-      if (report.posts.value === 0) {
-        run.skippedEmpty += links.length;
-        continue;
-      }
       const preparedByName = await reportPreparedBy(ownerId);
 
       for (const { id, link } of links) {

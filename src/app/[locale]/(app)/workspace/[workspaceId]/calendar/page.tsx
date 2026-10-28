@@ -57,8 +57,8 @@ const MONTH_CELL_POSTS = 3
  * product-shot table: a month holds dozens of these.
  */
 const CARD_TONE: Record<PostStatus, { bg: string; time: string; title: string }> = {
-  scheduled: { bg: 'bg-band border-band', time: 'text-ink', title: 'text-ink' },
-  published: { bg: 'bg-white border-rule', time: 'text-ink-muted', title: 'text-ink-soft' },
+  scheduled: { bg: 'bg-[#EAF1FD] border-[#EAF1FD]', time: 'text-info', title: 'text-ink' },
+  published: { bg: 'bg-[#EEF6F0] border-[#EEF6F0]', time: 'text-ok', title: 'text-ink-soft' },
   failed: { bg: 'bg-[#FBEDED] border-[#FBEDED]', time: 'text-ink', title: 'text-ink' },
   // Held for approval (Agency): drawn where it would go, in the colour that
   // asks for someone, because nothing goes out until they answer.
@@ -69,8 +69,8 @@ const CARD_TONE: Record<PostStatus, { bg: string; time: string; title: string }>
 
 /** The same three states at mobile width, where only a dot fits. */
 const DOT_TONE: Record<PostStatus, string> = {
-  scheduled: 'bg-flame',
-  published: 'bg-[#8C857D]',
+  scheduled: 'bg-info',
+  published: 'bg-ok',
   failed: 'bg-danger',
   pending_approval: 'bg-white border-2 border-flame',
   unknown: 'bg-[#C9C2B7]',
@@ -1203,11 +1203,11 @@ export default function WorkspaceCalendar() {
             className="hidden md:flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 font-sans text-[12px] text-ink-soft"
           >
             <li className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-[2px] bg-band border border-band" aria-hidden />
+              <span className="w-3 h-3 rounded-[2px] bg-[#EAF1FD] border border-info/40" aria-hidden />
               {t('status.scheduled')}
             </li>
             <li className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-[2px] bg-white border border-rule" aria-hidden />
+              <span className="w-3 h-3 rounded-[2px] bg-[#EEF6F0] border border-ok/40" aria-hidden />
               {t('status.published')}
             </li>
             <li className="flex items-center gap-2">
