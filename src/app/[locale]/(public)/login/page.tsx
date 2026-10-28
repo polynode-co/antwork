@@ -184,7 +184,12 @@ function AuthForm() {
   const [oauthLoading, setOauthLoading] = useState(false);
   // Set when Google failed for a reason the email link does not share, so the
   // form below says to use it instead of leaving a toast and a dead button.
-  const [googleFailed, setGoogleFailed] = useState(false);
+  // Why Google sign-in last failed, when it should point at the email link
+  // (`suggestsEmailFallback`). A blocked popup also gets a second try: the
+  // first click can lose its user gesture while Firebase warms up (Safari is
+  // strictest), and a fresh click usually opens it. Over two weeks,
+  // a blocked popup could end the sign-in.
+  const [googleFailed, setGoogleFailed] = useState<string | null>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
   // Focus once the field is enabled again: it is disabled while Google runs.
   useEffect(() => {
@@ -224,7 +229,7 @@ function AuthForm() {
     const { reason, report } = classifyAuthFailure(error);
     if (method === 'google' && suggestsEmailFallback(reason)) {
       // The inline notice replaces the toast: one message, next to the field.
-      setGoogleFailed(true);
+      setGoogleFailed(reason);
     } else {
       toast.error(resolveAuthError(error, tErrors));
     }
@@ -260,7 +265,7 @@ function AuthForm() {
   const handleGoogleAuth = async () => {
     try {
       setOauthLoading(true);
-      setGoogleFailed(false);
+      setGoogleFailed(null);
       authAnalytics.attempted('google');
       await signInWithGoogle();
       authAnalytics.completed('google');
@@ -413,7 +418,19 @@ function AuthForm() {
                 {googleFailed && (
                   <div role="alert" className="border border-[#F7D6C1] bg-[#FFF7F2] p-3 space-y-1">
                     <p className="font-sans text-[13px] font-semibold text-[#1A1A1A] leading-[1.45]">{tMagic('googleFallbackTitle')}</p>
-                    <p className="font-sans text-[12.5px] text-[#555555] leading-[1.5]">{tMagic('googleFallbackBody')}</p>
+                    <p className="font-sans text-[12.5px] text-[#555555] leading-[1.5]">
+                      {googleFailed === 'auth/popup-blocked' ? tMagic('googleBlockedBody') : tMagic('googleFallbackBody')}
+                    </p>
+                    {googleFailed === 'auth/popup-blocked' && (
+                      <button
+                        type="button"
+                        onClick={handleGoogleAuth}
+                        disabled={oauthLoading || sending}
+                        className="font-sans text-[12.5px] font-semibold text-[#1A1A1A] underline underline-offset-2 decoration-[#FF6D1F] hover:text-[#FF6D1F] disabled:opacity-50"
+                      >
+                        {tMagic('googleBlockedRetry')}
+                      </button>
+                    )}
                   </div>
                 )}
                 <div className="space-y-1.5">

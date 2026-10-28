@@ -1,0 +1,77 @@
+/**
+ * Two dead ends in the connect flows.
+ *
+ * Facebook: a plain connect that came back with no Pages connects once it asks
+ * for business access, but pressing the ordinary Connect button again got zero
+ * Pages each time. The escalation now follows the user, so any entry point
+ * applies it.
+ *
+ * Google sign-in: a blocked popup could end the sign-in.
+ * The fallback notice now says the popup was blocked and offers a second try.
+ */
+
+import { readFileSync } from 'fs'
+import { join } from 'path'
+
+const stored: Record<string, unknown> = {}
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: () => ({
+      doc: () => ({
+        set: async (data: Record<string, unknown>) => Object.assign(stored, data),
+        get: async () => ({ get: (field: string) => stored[field] }),
+      }),
+    }),
+  }),
+}))
+
+import { Timestamp } from 'firebase-admin/firestore'
+import { rememberFacebookNoPages, recentlyFoundNoFacebookPages } from '@/lib/socials/facebook-no-pages'
+
+const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8')
+
+describe('Facebook: a no-Pages connect escalates the next one', () => {
+  beforeEach(() => {
+    for (const k of Object.keys(stored)) delete stored[k]
+  })
+
+  it('remembers a no-Pages result for a day', async () => {
+    expect(await recentlyFoundNoFacebookPages('uid-1')).toBe(false)
+    await rememberFacebookNoPages('uid-1')
+    expect(await recentlyFoundNoFacebookPages('uid-1')).toBe(true)
+    expect(await recentlyFoundNoFacebookPages('uid-1', Date.now() + 25 * 60 * 60 * 1000)).toBe(false)
+  })
+
+  it('treats an old flag as gone', async () => {
+    stored.facebookNoPagesAt = Timestamp.fromMillis(Date.now() - 2 * 24 * 60 * 60 * 1000)
+    expect(await recentlyFoundNoFacebookPages('uid-1')).toBe(false)
+  })
+
+  it('is applied by the connect route, whatever button started it, and tagged', () => {
+    const route = read('src/app/api/socials/facebook/connect/route.ts')
+    expect(route).toContain('recentlyFoundNoFacebookPages(userId)')
+    expect(route).toContain('const businessAccess = askedForBusiness || autoBusiness')
+    expect(route).toContain('FACEBOOK_AUTO_BUSINESS')
+  })
+
+  it('is set by the callback only when the plain connect came back empty', () => {
+    const callback = read('src/app/api/socials/facebook/callback/route.ts')
+    expect(callback).toContain('if (!stateData.businessAccess) await rememberFacebookNoPages(userId)')
+  })
+})
+
+describe('Google sign-in: a blocked popup gets a second try', () => {
+  const page = read('src/app/[locale]/(public)/login/page.tsx')
+
+  it('keeps the failure reason and offers the retry only for a blocked popup', () => {
+    expect(page).toContain('setGoogleFailed(reason)')
+    expect(page).toMatch(/googleFailed === 'auth\/popup-blocked' && \(\s*<button/)
+    expect(page).toContain("tMagic('googleBlockedRetry')")
+  })
+
+  it.each(['en', 'es'])('ships the copy in %s', (locale) => {
+    const magic = JSON.parse(read(`src/messages/${locale}.json`)).login.magicLink
+    expect(magic.googleBlockedBody).toEqual(expect.any(String))
+    expect(magic.googleBlockedRetry).toEqual(expect.any(String))
+  })
+})
