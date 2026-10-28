@@ -8,6 +8,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { workspaceAccess } from '@/lib/workspace-access';
 import { can } from '@/lib/workspace-roles';
 import { editWorkspace, WORKSPACE_EDIT_FIELDS } from '@/lib/workspaces/update-workspace';
+import { checkRequireApproval } from '@/lib/workspaces/approval-setting';
 
 const PURGE_AFTER_DAYS = 30;
 
@@ -15,7 +16,10 @@ const PURGE_AFTER_DAYS = 30;
  * PATCH /api/workspace/[workspaceId] — the web app's workspace edit: the
  * identity modal, the in-place rename and the create modal's logo step.
  *
- * Body: any of { name, website, logoUrl, timezone, preferredTimes, tagOutboundLinks };
+ * Body: any of { name, website, logoUrl, timezone, preferredTimes, tagOutboundLinks, requireApproval };
+ * `requireApproval` is this route's alone (`approval-setting.ts`): turning it
+ * on needs the owner's plan to have approvals (Agency), 403
+ * `approvals_not_on_plan` otherwise.
  * `""` clears a website or logo. Runs `editWorkspace`, the function MCP
  * `update_workspace` and `PATCH /api/v1/workspaces/{id}` run, so all three
  * refuse the same input and bump `brandVersion` the same way. The browser used
@@ -54,8 +58,14 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ wor
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'Body must be a JSON object.', code: 'invalid_body' }, { status: 400 });
     }
+    const approval = await checkRequireApproval(workspaceId, body.requireApproval);
+    if (!approval.ok) {
+      // error-reporting: log-only — a bad value or a plan without approvals; the form says which.
+      const status = approval.code === 'approvals_not_on_plan' ? 403 : 400;
+      return NextResponse.json({ error: approval.message, code: approval.code, param: approval.param }, { status });
+    }
     const input = Object.fromEntries(WORKSPACE_EDIT_FIELDS.filter((f) => f in body).map((f) => [f, body[f]]));
-    const result = await editWorkspace(workspaceId, input);
+    const result = await editWorkspace(workspaceId, input, approval);
     if (!result.ok) {
       // error-reporting: log-only — a field the rules refuse; the form says which.
       return NextResponse.json({ error: result.message, code: result.code, param: result.param }, { status: 400 });

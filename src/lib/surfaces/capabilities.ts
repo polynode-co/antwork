@@ -107,6 +107,8 @@ const TEAM_DECISION = 'Team collaboration plan (members free, owner pays), appro
 const ROLES_DECISION = 'Agency plan, PR 4 "Roles": set_member_role is web only (approved by Iker 2026-10-28)'
 const COMMENTING_DECISION = 'CLAUDE.md "Do NOT reintroduce": commenting (/api/posts/comment, first comments)'
 const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
+const APPROVAL_REASON = 'A human approves, not the agent: the gate exists to hold what the agent (or an API client) sends.'
+const APPROVAL_DECISION = 'Agency plan, approvals engine (PR 5), approved by Iker 2026-10-28; src/lib/posts/approve-post.ts'
 
 export const CAPABILITIES: readonly Capability[] = [
   // ── Drafting ────────────────────────────────────────────────────────────
@@ -325,6 +327,32 @@ export const CAPABILITIES: readonly Capability[] = [
     web: ok('POST /api/posts/disapprove', COMPOSE),
     mcp: okNote('`status="draft"`.', 'update_post'),
     api: okNote('`/unschedule`, or PATCH `status: "draft"`; cancels the queued task as MCP does.', 'POST /api/v1/posts/[postId]/unschedule', 'PATCH /api/v1/posts/[postId]'),
+  },
+  // Approvals (Agency, `settings.requireApproval`): every send is held as
+  // `pending_approval` until a person approves it (src/lib/posts/approval-gate.ts).
+  {
+    id: 'approve_post',
+    group: 'sending',
+    label: 'Approve a post held for approval, or ask for changes',
+    web: okNote('Approve replays the held send (schedule or publish now); changes hands it back as a draft with a note. The review UI comes with the approvals UI PR.', 'POST /api/posts/[postId]/approval'),
+    mcp: absent(APPROVAL_REASON, APPROVAL_DECISION),
+    api: absent(APPROVAL_REASON, APPROVAL_DECISION),
+  },
+  {
+    id: 'list_pending_approval',
+    group: 'sending',
+    label: 'See the posts waiting for approval',
+    web: okNote('Listed with the rest; their own tab comes with the approvals UI PR.', POSTS_PAGE),
+    mcp: okNote('`status="pending_approval"`; a held send answers `status: "pending_approval"`.', 'list_posts'),
+    api: okNote('`status=pending_approval`; a held send reads `status: "pending_approval"` (and `pendingApproval` on a post_result).', 'GET /api/v1/posts'),
+  },
+  {
+    id: 'require_approval',
+    group: 'workspaces',
+    label: 'Require approval before posts go out (Agency)',
+    web: okNote('`requireApproval`, refused with `approvals_not_on_plan` without Agency. The switch comes with the approvals UI PR.', 'PATCH /api/workspace/[workspaceId]'),
+    mcp: absent('The gate holds the agent\'s own sends, so the agent cannot switch it off.', APPROVAL_DECISION),
+    api: absent('The gate holds an API client\'s own sends, so the API cannot switch it off.', APPROVAL_DECISION),
   },
   {
     id: 'retry_failed',

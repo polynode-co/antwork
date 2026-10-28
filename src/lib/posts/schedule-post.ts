@@ -19,6 +19,14 @@ export interface SchedulePostInput {
   toStatus?: 'scheduled' | 'published';
   /** False re-commits a post already scheduled at this time without replacing its task. */
   mintTask?: boolean;
+  /** Who is sending, for a held send's `approval.requestedBy`. */
+  actorId?: string;
+}
+
+export interface SchedulePostResult {
+  cloudTaskName: string | null;
+  /** Held for approval (`commitPost`): no task was minted and no `post_scheduled` sent. */
+  pendingApproval?: true;
 }
 
 /**
@@ -40,16 +48,21 @@ export interface SchedulePostInput {
  * then left the post marked scheduled with no task at all, which publishes
  * nothing and tells nobody.
  *
+ * A send held for approval stops at the commit: `commitPost` already wrote
+ * `pending_approval` and cancelled any old task, so there is nothing to mint.
+ *
  * @throws PostQuotaExceededError | DailyCapRefusal | PostingGuardRefusal from
  *   `commitPost`, before anything is written. Anything else (Cloud Tasks) after
  *   the post was put back as it was.
  */
-export async function schedulePostById(input: SchedulePostInput): Promise<{ cloudTaskName: string | null }> {
+export async function schedulePostById(input: SchedulePostInput): Promise<SchedulePostResult> {
   const { postId, workspaceId, ownerId, at, platform, surface, previous } = input;
   const toStatus = input.toStatus ?? 'scheduled';
   const postRef = getAdminDb().collection('posts').doc(postId);
 
-  await commitPost({ postId, ownerId, workspaceId, toStatus, deliverAt: at, surface });
+  const committed = await commitPost({ postId, ownerId, workspaceId, toStatus, deliverAt: at, surface, actorId: input.actorId });
+  // Optional chaining: a mocked `commitPost` in older tests answers nothing.
+  if (committed?.status === 'pending_approval') return { cloudTaskName: null, pendingApproval: true };
 
   let cloudTaskName: string | null = null;
   if (toStatus === 'scheduled' && input.mintTask !== false) {

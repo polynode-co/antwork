@@ -3,7 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { scheduleStoredPost } from '@/lib/posts/publish-post';
-import { agentSendRefusal } from '@/lib/posts/send-refusal-payload';
+import { agentPendingApprovalBody, agentSendRefusal } from '@/lib/posts/send-refusal-payload';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
@@ -121,9 +121,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       surface: 'internal_schedule',
       tiktokSettings,
       at: scheduleDate,
+      actorId: typeof actorId === 'string' && actorId ? actorId : undefined,
     });
     if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
     const { platform } = outcome;
+    if (outcome.pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, scheduleDate));
 
     return NextResponse.json({
       success: true,

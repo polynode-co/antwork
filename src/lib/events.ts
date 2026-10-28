@@ -344,6 +344,15 @@ export const EVENTS = {
   // from one that was silently dropped.
   POST_SCHEDULED: 'post_scheduled',
 
+  // Approvals (Agency, `requireApproval` on the workspace). Server-side only.
+  // `post_approval_requested` is a send `commitPost` held for a person to
+  // approve, with `intent` (`now` or `at`); `post_approved` and
+  // `post_changes_requested` are that person's answer (`approve-post.ts`),
+  // with `via` (`app` or `client_link`).
+  POST_APPROVAL_REQUESTED: 'post_approval_requested',
+  POST_APPROVED: 'post_approved',
+  POST_CHANGES_REQUESTED: 'post_changes_requested',
+
   // The post-signup setup sequence.
   //
   // ONBOARDING_STEP is per step, carrying the step key and whether it was done

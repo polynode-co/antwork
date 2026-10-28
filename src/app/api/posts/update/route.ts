@@ -112,7 +112,13 @@ export async function PUT(request: NextRequest) {
       return webRefusal(outcome.refusal);
     }
 
-    return NextResponse.json({ success: true, postId, cloudTaskName: outcome.cloudTaskName });
+    return NextResponse.json({
+      success: true,
+      postId,
+      cloudTaskName: outcome.cloudTaskName,
+      // Held for approval: the post reads `pending_approval`, nothing is queued.
+      ...(outcome.pendingApproval ? { status: 'pending_approval' } : {}),
+    });
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.update', {
       distinctId: authenticatedUserId,
@@ -136,7 +142,12 @@ function webRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
     case 'published':
       return NextResponse.json({ error: 'Cannot edit posts that have been published' }, { status: 403 });
     case 'not_editable':
-      return NextResponse.json({ error: 'Can only update draft, scheduled, or failed posts' }, { status: 400 });
+      return NextResponse.json({ error: 'Can only update draft, scheduled, failed or pending-approval posts' }, { status: 400 });
+    case 'invalid_status':
+      return NextResponse.json(
+        { error: 'A post can only be set to draft, scheduled or published.', code: 'invalid_status' },
+        { status: 400 }
+      );
     case 'schedule_in_past':
       return NextResponse.json({ error: 'Scheduled time must be in the future' }, { status: 400 });
     case 'schedule_too_far':

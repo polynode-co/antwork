@@ -47,7 +47,7 @@ export const publishPost: EndpointSpec = {
   path: '/posts/{postId}/publish',
   summary: 'Send a stored post now; a failed post is retried.',
   description:
-    'Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. A failed post is requeued instead (`retried: true`). The checks and refusals are those of POST /posts. A TikTok post takes the user\'s choices for it in `tiktokSettings`; without them it is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists what to ask.',
+    'Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. In a workspace that requires approval the post is held as `status: "pending_approval"` instead, and goes out once a person approves it in the Antwork app. A failed post is requeued instead (`retried: true`). The checks and refusals are those of POST /posts. A TikTok post takes the user\'s choices for it in `tiktokSettings`; without them it is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists what to ask.',
   scope: 'publish',
   docs: '/docs/api/send-post',
   params: [postId],
@@ -64,7 +64,8 @@ export const schedulePost: EndpointSpec = {
   method: 'POST',
   path: '/posts/{postId}/schedule',
   summary: 'Schedule a stored post, or move a scheduled one.',
-  description: 'The same checks as a publish, then the post is committed for `scheduledFor`. Answers 202; poll GET /posts/{postId}.',
+  description:
+    'The same checks as a publish, then the post is committed for `scheduledFor`. Answers 202; poll GET /posts/{postId}. In a workspace that requires approval the post is held as `status: "pending_approval"` until a person approves it in the Antwork app.',
   scope: 'publish',
   docs: '/docs/api/send-post',
   params: [postId],

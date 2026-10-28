@@ -59,8 +59,15 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      const { scheduledFor } = await requeueFailedPost(postDoc, postData.workspaceId as string, 'web_retry');
-      return NextResponse.json({ success: true, postId, scheduledFor: scheduledFor.toISOString() });
+      const { scheduledFor, pendingApproval } = await requeueFailedPost(postDoc, postData.workspaceId as string, 'web_retry');
+      // `status: 'pending_approval'`: held for approval (never approved, in a
+      // workspace that now requires it), not requeued.
+      return NextResponse.json({
+        success: true,
+        postId,
+        scheduledFor: scheduledFor.toISOString(),
+        ...(pendingApproval ? { status: 'pending_approval' } : {}),
+      });
     } catch (error) {
       if (isDailyCapRefusal(error)) {
         // error-reporting: log-only — the account's daily cap, a product outcome

@@ -8,6 +8,7 @@ import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap
 import { isPostingGuardRefusal, postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
+import { agentPendingApprovalBody } from '@/lib/posts/send-refusal-payload';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 
 const adminDb = getAdminDb();
@@ -17,6 +18,8 @@ const NOT_FAILED_MESSAGES: Record<string, string> = {
     'This post is already queued to publish, so there is nothing to retry. It usually goes out within a minute; check it with get_post.',
   published: 'This post is already published, so there is nothing to retry.',
   draft: 'This post is a draft that was never sent. Use schedule_post or publish_post instead of a retry.',
+  pending_approval:
+    'This post is waiting for a person to approve it in Antwork, so there is nothing to retry. It goes out once approved.',
   other: 'Only a post whose publish failed can be retried, and this one has not failed.',
 };
 
@@ -92,8 +95,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
 
     let scheduledFor: Date;
+    let pendingApproval: true | undefined;
     try {
-      ({ scheduledFor } = await requeueFailedPost(postDoc, params.workspaceId, 'internal_retry'));
+      ({ scheduledFor, pendingApproval } = await requeueFailedPost(postDoc, params.workspaceId, 'internal_retry'));
     } catch (error) {
       if (isDailyCapRefusal(error)) {
         // error-reporting: log-only — the account's daily cap, a product outcome
@@ -112,6 +116,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       }
       throw error;
     }
+
+    // Never approved, in a workspace that now requires it: held, not retried.
+    if (pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, scheduledFor));
 
     return NextResponse.json({
       success: true,
