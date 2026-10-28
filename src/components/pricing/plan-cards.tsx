@@ -42,6 +42,23 @@ function usePlanReader() {
 
 type Reader = ReturnType<typeof usePlanReader>;
 
+/**
+ * The dark card: Pro, where every trial starts, until someone pays; then the
+ * plan they pay for. Shared by the cards and the compare table.
+ */
+function featuredFor(reader: Reader): { featured: CardPlan; paying: boolean } {
+  return { featured: reader.paidTier ?? 'builder', paying: reader.paidTier !== null };
+}
+
+export function useFeaturedPlan(): CardPlan {
+  return featuredFor(usePlanReader()).featured;
+}
+
+/** A payer's own card is dark but still clickable (switch period, manage). */
+function featuredButtonExtra(plan: CardPlan, featured: CardPlan, paying: boolean): string | false {
+  return paying && plan === featured && 'cursor-pointer hover:bg-[#34322E]';
+}
+
 type Action =
   | { kind: 'start'; label: string }
   | { kind: 'link'; href: string; label: string; agency?: boolean };
@@ -124,9 +141,14 @@ function PlanActionButton({
   );
 }
 
-/** Pro's button is flame and Free's outlined, as drawn; the rest outlined too. */
-function variantFor(plan: CardPlan): 'flame' | 'outline' {
-  return plan === 'builder' ? 'flame' : 'outline';
+/**
+ * Pro's button is flame and the rest outlined, as drawn. A payer gets no
+ * flame at all: their own plan is the dark card, and nothing nudges them to
+ * switch.
+ */
+function variantFor(plan: CardPlan, featured: CardPlan, paying: boolean): 'flame' | 'outline' | 'currentDark' {
+  if (plan !== featured) return 'outline';
+  return paying ? 'currentDark' : 'flame';
 }
 
 /**
@@ -154,6 +176,8 @@ export function PlanCards({
     if (payerInterval) setBillingInterval(payerInterval);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once the interval is known
   }, [payerInterval]);
+
+  const { featured, paying } = featuredFor(reader);
 
   const badge = (plan: CardPlan) => {
     if (reader.currentCard === plan) {
@@ -191,7 +215,7 @@ export function PlanCards({
               key={plan}
               name={copy.name(plan)}
               badge={badge(plan)}
-              dark={plan === 'builder'}
+              dark={plan === featured}
               price={`$${price.price}`}
               unit={t('perMonth')}
               note={
@@ -201,20 +225,26 @@ export function PlanCards({
                     ? t('billedYearly', { total: price.yearTotal })
                     : t('orYearly', { total: price.yearTotal })
               }
-              noteAccent={plan === 'builder'}
+              noteAccent={plan === featured}
               tagline={copy.tagline(plan)}
               features={copy.features(plan, interval)}
               action={
                 <PlanActionButton
                   action={action}
                   interval={interval}
-                  className={planButtonClass(variantFor(plan), cn(reader.resolving && 'invisible'))}
+                  className={planButtonClass(
+                    variantFor(plan, featured, paying),
+                    cn(featuredButtonExtra(plan, featured, paying), reader.resolving && 'invisible')
+                  )}
                 />
               }
               sub={
-                <span className={cn(reader.resolving && 'invisible')}>
-                  {t(`${plan}.reassure`, PLAN_COPY_VARS)}
-                </span>
+                // Pro's line is about the trial, which a payer or a trial user is past.
+                plan === 'builder' && (paying || reader.tier === 'trial') ? undefined : (
+                  <span className={cn(reader.resolving && 'invisible')}>
+                    {t(`${plan}.reassure`, PLAN_COPY_VARS)}
+                  </span>
+                )
               }
             />
           );
@@ -229,14 +259,15 @@ export function PlanCards({
 export function PlanHeaderAction({ plan, interval }: { plan: CardPlan; interval: Interval }) {
   const copy = usePlanCopy();
   const reader = usePlanReader();
+  const { featured, paying } = featuredFor(reader);
   return (
     <PlanActionButton
       action={planAction(plan, interval, reader, copy)}
       interval={interval}
       arrow={false}
       className={planButtonClass(
-        variantFor(plan),
-        cn('px-2 py-[6px] text-[12.5px] [&_svg]:hidden', reader.resolving && 'invisible')
+        variantFor(plan, featured, paying),
+        cn('px-2 py-[6px] text-[12.5px] [&_svg]:hidden', featuredButtonExtra(plan, featured, paying), reader.resolving && 'invisible')
       )}
     />
   );

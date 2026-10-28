@@ -240,9 +240,13 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     };
   };
 
+  // The dark card: Pro until they pay, then the plan they pay for, so a payer
+  // never sees a flame button pulling them to another plan.
+  const featured: CardPlan = paid ?? 'builder';
+
   const paidAction = (plan: PaidPlan, discounted: boolean): { action: ReactNode; sub?: ReactNode } => {
     const name = t(`tier.${plan}`);
-    const onDark = plan === 'builder';
+    const onDark = plan === featured;
     const isCurrent = paid === plan;
     if (isCurrent && plans.proInterval === interval) {
       return { action: <span className={planButtonClass(onDark ? 'currentDark' : 'current')}>{t('cards.current')}</span> };
@@ -271,7 +275,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
             type="button"
             onClick={() => setConfirming(plan)}
             disabled={busy !== null || !user}
-            className={planButtonClass(onDark ? 'flame' : 'outline')}
+            className={planButtonClass(onDark ? 'currentDark' : 'outline', onDark ? 'cursor-pointer hover:bg-[#34322E]' : undefined)}
           >
             {isCurrent
               ? t(interval === 'year' ? 'cards.switchToYearly' : 'cards.switchToMonthly')
@@ -329,7 +333,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
             <PlanBadge tone="ink">{tCard('newBadge')}</PlanBadge>
           ) : null
         }
-        dark={plan === 'builder'}
+        dark={plan === featured}
         highlighted={focus.plan === plan}
         was={price.was ? `$${price.was}` : null}
         price={`$${price.price}`}
