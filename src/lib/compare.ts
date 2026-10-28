@@ -178,7 +178,9 @@ export function getComparePostBySlug(slug: string, locale: string = 'en'): Compa
 export function getDevelopersPage(locale: string = 'en'): ComparePost {
   const file = path.join(process.cwd(), 'content', 'developers', `${locale}.mdx`);
   const fallback = path.join(process.cwd(), 'content', 'developers', 'en.mdx');
-  return readComparePostFile(fs.existsSync(file) ? file : fallback, 'developers');
+  // The plan figures are `{{token}}` holes, filled from `PLANS` like a compare post's.
+  const tokens = developersApiTokens(locale === 'es' ? 'es' : 'en');
+  return readComparePostFile(fs.existsSync(file) ? file : fallback, 'developers', (raw) => fillTokens(raw, tokens));
 }
 
 /**

@@ -85,6 +85,20 @@ describe('llms files', () => {
     expect(llms).not.toMatch(/Developer-mode custom app/);
   });
 
+  // The files are static text, so the prices are typed; this keeps each
+  // paid plan's quote equal to `PLANS`. Agency joined on 2026-10-28.
+  it('quote every paid plan at the price billing charges', () => {
+    const { builder, business, agency } = PLANS;
+    for (const [name, text] of [['llms.txt', llms], ['llms-full.txt', full]] as const) {
+      for (const p of [builder, business, agency]) {
+        expect(`${name}: ${text}`).toContain(`$${p.monthlyUsd} a month or $${p.yearlyUsd} a year`);
+      }
+      expect(`${name}: ${text}`).toContain(`${agency.accounts} accounts`);
+      expect(`${name}: ${text}`).toContain(`$${agency.extraAccountMonthlyUsd} a month`);
+      expect(text).not.toMatch(/Three plans/);
+    }
+  });
+
   it('do not deny that API keys exist', () => {
     expect(full).not.toMatch(/There are no API keys and no way to obtain one/);
     expect(full).toContain('https://antwork.io/docs/api');

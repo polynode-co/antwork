@@ -1015,12 +1015,12 @@
             {
               "name": "get_performance",
               "kind": "read",
-              "desc": "Engagement por post publicado y por plataforma en un periodo. Los totales van por plataforma, nunca sumados entre ellas. En Pro y Business."
+              "desc": "Engagement por post publicado y por plataforma en un periodo. Los totales van por plataforma, nunca sumados entre ellas. En todos los planes de pago."
             },
             {
               "name": "get_engagement_history",
               "kind": "read",
-              "desc": "Engagement diario del workspace, más una tabla diaria de `followers` por cuenta, o de un solo post con `post_id` (columnas acumuladas y diarias). En Pro y Business."
+              "desc": "Engagement diario del workspace, más una tabla diaria de `followers` por cuenta, o de un solo post con `post_id` (columnas acumuladas y diarias). En todos los planes de pago."
             }
           ],
           "tab": "Analítica"
@@ -1146,7 +1146,7 @@
             {
               "id": "linkedin-profile-and-pages",
               "title": "LinkedIn añadió mi perfil y la página de mi empresa",
-              "body": "Un solo inicio de sesión en LinkedIn puede traer tu perfil personal y las páginas que gestionas, y cada una que conectes cuenta como una cuenta. Gratis incluye {allowance} cuentas, Pro {builderAccounts} y Business hasta {businessAccounts}, y el selector solo marca las que caben, así que desmarca lo que no quieras antes de confirmar. Puedes desconectar una cuenta desde Conexiones cuando quieras."
+              "body": "Un solo inicio de sesión en LinkedIn puede traer tu perfil personal y las páginas que gestionas, y cada una que conectes cuenta como una cuenta. Gratis incluye {allowance} cuentas, Pro {builderAccounts}, Business {businessAccounts} y Agency {agencyAccounts}, y el selector solo marca las que caben, así que desmarca lo que no quieras antes de confirmar. Puedes desconectar una cuenta desde Conexiones cuando quieras."
             },
             {
               "id": "platform-did-not-accept-sign-in",
@@ -2672,7 +2672,7 @@
       "tagLinksNeedsWebsite": "Añade tu web arriba primero — sin ella no hay forma de saber qué enlaces son tuyos.",
       "members": {
         "heading": "Miembros",
-        "helpOwner": "Invita a otras personas a redactar, programar y publicar aquí. Los miembros son gratis en Pro y Business; tú pagas las cuentas del espacio de trabajo como hasta ahora.",
+        "helpOwner": "Invita a otras personas a redactar, programar y publicar aquí. Los miembros son gratis en todos los planes de pago; tú pagas las cuentas del espacio de trabajo como hasta ahora.",
         "helpMember": "{owner} es titular de este espacio de trabajo y paga sus cuentas. Ser miembro es gratis.",
         "you": "Tú",
         "owner": "Titular",
@@ -2708,7 +2708,7 @@
           "rate_limited": "Demasiadas invitaciones ahora mismo. Inténtalo de nuevo en unos minutos.",
           "email_failed": "No se ha podido enviar el email de invitación. Inténtalo de nuevo.",
           "generic": "Algo ha fallado. Inténtalo de nuevo.",
-          "teammates_require_upgrade": "Los compañeros vienen con Pro y Business. Mejora tu plan para invitar a gente a este espacio de trabajo.",
+          "teammates_require_upgrade": "Los compañeros vienen con todos los planes de pago. Mejora tu plan para invitar a gente a este espacio de trabajo.",
           "forbidden": "En este espacio de trabajo solo el titular y los admins pueden hacer eso.",
           "invalid_role": "Elige Admin o Editor.",
           "roles_require_agency": "Los roles vienen con el plan Agency."
@@ -9242,14 +9242,14 @@
       "timezoneLabel": "Zona horaria",
       "timezoneHint": "Las horas programadas se interpretan en esta zona.",
       "billingTitle": "Los espacios no cuestan extra. Las cuentas sí.",
-      "billingBody": "Cada espacio tiene sus propias cuentas conectadas, voz y calendario. Las cuentas se cuentan una vez entre todos tus espacios. Free incluye un espacio; Pro y Business, ilimitados.",
+      "billingBody": "Cada espacio tiene sus propias cuentas conectadas, voz y calendario. Las cuentas se cuentan una vez entre todos tus espacios. Free incluye un espacio; los planes de pago, ilimitados.",
       "footerNote": "Puedes cambiarle el nombre más adelante.",
       "cancel": "Cancelar",
       "submit": "Crear espacio",
       "creating": "Creando…",
       "created": "{name} está listo",
       "failed": "No se pudo crear ese espacio",
-      "limitReached": "Tu plan incluye un espacio de trabajo. Pro y Business tienen espacios ilimitados.",
+      "limitReached": "Tu plan incluye un espacio de trabajo. Los planes de pago tienen espacios ilimitados.",
       "seePlans": "Ver planes"
     }
   },
@@ -9510,7 +9510,7 @@
       "limits": {
         "name": "Límites",
         "lede": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir. Cuentas, límites diarios y de cola, tamaños de subida y estados.",
-        "meta": "Límites de Gratis, Pro y Business · derivado del código"
+        "meta": "Límites de los planes · derivado del código"
       },
       "index": {
         "name": "Resumen",
@@ -9719,7 +9719,7 @@
   "docsLimits": {
     "meta": {
       "title": "Límites y cuotas — Documentación de Antwork",
-      "description": "Qué incluyen los planes Gratis, Pro y Business, límites diarios y de cola por cuenta, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
+      "description": "Qué incluyen los planes Gratis, Pro, Business y Agency, límites diarios y de cola por cuenta, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
     },
     "header": {
       "eyebrow": "Documentación",
@@ -9742,11 +9742,11 @@
     },
     "accounts": {
       "title": "Planes y cuentas conectadas",
-      "meta": "{free} en Gratis · {builder} en Pro · {business} en Business",
-      "intro": "Gratis incluye {free} cuentas sociales conectadas, sin tarjeta y sin fecha de fin. Pro incluye {builder}. Business incluye {business}, y cada cuenta por encima de {business} cuesta {extra} $ al mes, o {extraYearly} $ al año con el plan anual. Pro y Business incluyen también analíticas. Cada registro nuevo empieza con {trial} días de Pro, sin tarjeta. Los espacios de trabajo son ilimitados en Pro y Business.",
+      "meta": "{free} en Gratis · {builder} en Pro · {business} en Business · {agency} en Agency",
+      "intro": "Gratis incluye {free} cuentas sociales conectadas, sin tarjeta y sin fecha de fin. Pro incluye {builder}. Business incluye {business}, y cada cuenta por encima de {business} cuesta {extra} $ al mes, o {extraYearly} $ al año con el plan anual. Agency incluye {agency}, y cada cuenta por encima de {agency} cuesta {agencyExtra} $ al mes. Todos los planes de pago incluyen también analíticas. Cada registro nuevo empieza con {trial} días de Pro, sin tarjeta. Los espacios de trabajo son ilimitados en todos los planes de pago.",
       "callout": "El límite de cuentas es por usuario, no por espacio de trabajo. Un segundo espacio no da cuentas extra, así que no hay nada que ganar repartiendo el trabajo entre varios.",
       "crossingTitle": "Al llegar al límite",
-      "crossingBody": "En Gratis o Pro, conectar más cuentas de las que incluye tu plan te pide mejorar de plan antes de empezar el inicio de sesión en la plataforma, así que nada queda a medio conectar. En Business, cada cuenta por encima de {business} se suma a tu suscripción.",
+      "crossingBody": "En Gratis o Pro, conectar más cuentas de las que incluye tu plan te pide mejorar de plan antes de empezar el inicio de sesión en la plataforma, así que nada queda a medio conectar. En Business y Agency, cada cuenta por encima de las del plan se suma a tu suscripción.",
       "disconnect": "Desconectar una cuenta libera su plaza para otra.",
       "ceilingTitle": "El techo de autoservicio",
       "ceilingBody": "Pasadas {count} cuentas conectadas, el autoservicio termina y la respuesta pasa a ser una conversación en vez de un precio.",
@@ -9756,7 +9756,7 @@
     "posts": {
       "title": "Publicaciones",
       "meta": "{posts} al mes en Gratis",
-      "intro": "Gratis incluye {posts} publicaciones al mes. Cuenta cada publicación programada o publicada, en el mes natural en que debe salir; los borradores no cuentan. Pro y Business, también durante los {trial} días de prueba, no tienen límite mensual.",
+      "intro": "Gratis incluye {posts} publicaciones al mes. Cuenta cada publicación programada o publicada, en el mes natural en que debe salir; los borradores no cuentan. Los planes de pago, también durante los {trial} días de prueba, no tienen límite mensual.",
       "refused": "Pasado el límite, programar o publicar se rechaza con `post_quota_exceeded` y el borrador se conserva. Borra una publicación programada para liberar una plaza, prográmala para el mes siguiente o mejora de plan."
     },
     "media": {
@@ -9797,16 +9797,16 @@
     "daily": {
       "title": "Límites diarios de publicación",
       "meta": "por cuenta",
-      "intro": "Los borradores, los espacios de trabajo y las campañas son ilimitados. Además de las publicaciones mensuales de Gratis, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Pro y Business, también durante la prueba, tienen la cifra más alta.",
+      "intro": "Los borradores, los espacios de trabajo y las campañas son ilimitados. Además de las publicaciones mensuales de Gratis, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Los planes de pago, también durante la prueba, tienen la cifra más alta.",
       "colPlatform": "Plataforma",
       "colLimit": "Publicaciones por cuenta en 24 horas",
-      "row": "{free} Gratis · {paid} Pro y Business",
+      "row": "{free} Gratis · {paid} planes de pago",
       "whyTitle": "Por qué hay un límite",
       "whyBody": "Las plataformas restringen las cuentas que publican en ráfagas, y pueden restringir la aplicación que las envió, lo que dejaría sin publicar a todos los usuarios de Antwork. Estas cifras están en o por debajo de lo que toleran las plataformas, y por encima de lo que alcanza alguien que publica a mano.",
       "refusedTitle": "Qué pasa al llegar al límite",
       "refusedBody": "Programar una publicación en unas 24 horas que ya están llenas, o donde haría pasar del máximo a una publicación ya programada después, se rechaza al momento con `daily_cap_reached`, y el borrador se conserva. El rechazo indica la primera hora en la que cabe. Una publicación que al salir sigue encontrando el periodo lleno se marca como fallida con el mismo motivo, y no se publica nada.",
       "queueTitle": "Publicaciones programadas por cuenta",
-      "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en Gratis, y {paid} en Pro y Business. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
+      "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en Gratis, y {paid} en los planes de pago. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
       "spacingTitle": "X y Threads",
       "spacingBody": "Las dos restringen las cuentas que se repiten o publican a ráfagas. En X y Threads, una publicación que repite otra reciente de la misma cuenta se rechaza con `duplicate_post`, y una que saldría a menos de 30 minutos de otra publicación de esa cuenta se rechaza con `posting_too_close`."
     }
@@ -10128,7 +10128,7 @@
         "invalid_preferred_times": "`400` — `preferredTimes` no es una lista de horas `HH:MM`.",
         "invalid_tag_outbound_links": "`400` — `tagOutboundLinks` no es `true` ni `false`.",
         "account_under_review": "`403` — la cuenta está en revisión y todavía no puede crear un espacio.",
-        "workspace_limit": "`402` — se ha alcanzado el límite de espacios de trabajo del plan (Gratis tiene uno); Pro y Business tienen espacios ilimitados."
+        "workspace_limit": "`402` — se ha alcanzado el límite de espacios de trabajo del plan (Gratis tiene uno); los planes de pago tienen espacios ilimitados."
       },
       "reasonsTitle": "Por qué se rechazó una cuenta",
       "reasonsBody": "El `reason` de una entrada `rejected` o `failed` en la respuesta de creación.",

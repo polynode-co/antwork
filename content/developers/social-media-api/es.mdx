@@ -29,7 +29,7 @@ methodology:
 tldr:
   - "Una clave, dos superficies. Una clave de API de Antwork sirve en la API REST y en el endpoint MCP, y las dos llegan a las {{platformCount}} redes. Una publicación de TikTok sale con las elecciones del propio usuario, que la API y las herramientas MCP le preguntan, como exige TikTok."
   - "Sin app de plataforma propia. Antwork gestiona las integraciones de Meta, LinkedIn, X, Pinterest, TikTok, Google y Bluesky. Conectas cada cuenta una vez en Antwork y publicas en ella por su id."
-  - "Los mismos planes que la app. El plan gratis cubre {{freeAccounts}} cuentas y {{freePosts}} publicaciones al mes; Pro cuesta {{proPrice}} al mes por {{proAccounts}} cuentas con publicaciones ilimitadas; Business, {{businessPrice}} al mes por {{businessAccounts}}. Las cuentas nuevas empiezan con {{trialDays}} días de Pro. La API no tiene cuota aparte ni contador por llamada."
+  - "Los mismos planes que la app. El plan gratis cubre {{freeAccounts}} cuentas y {{freePosts}} publicaciones al mes; Pro cuesta {{proPrice}} al mes por {{proAccounts}} cuentas con publicaciones ilimitadas; Business, {{businessPrice}} al mes por {{businessAccounts}}; Agency, {{agencyPrice}} al mes por {{agencyAccounts}}. Las cuentas nuevas empiezan con {{trialDays}} días de Pro. La API no tiene cuota aparte ni contador por llamada."
 faqs:
   - question: "¿Hay una API que publique en todas las redes sociales?"
     answer: "Con Antwork, una clave cubre {{platformList}}, en la API REST y en el endpoint MCP de Antwork en https://api.antwork.io/mcp. En TikTok, el usuario elige la audiencia y los ajustes de cada publicación antes de que salga, algo que TikTok exige a todas las apps: la API devuelve las opciones actuales de TikTok para que preguntes, y recibe las respuestas."
@@ -44,7 +44,7 @@ faqs:
   - question: "¿Hay una especificación OpenAPI?"
     answer: "Sí, OpenAPI 3.1 en https://antwork.io/openapi.json, generada desde las mismas especificaciones de endpoint contra las que se prueban las rutas. Impórtala en Postman o Insomnia, o genera un cliente con ella."
   - question: "¿Cuánto cuesta la API de Antwork?"
-    answer: "Lo mismo que la app: el plan gratis cubre {{freeAccounts}} cuentas conectadas y {{freePosts}} publicaciones al mes, Pro cuesta {{proPrice}} al mes por {{proAccounts}} cuentas con publicaciones ilimitadas y Business {{businessPrice}} al mes por {{businessAccounts}}. Las llamadas no se cobran; una clave tiene un techo de {{dailyCalls}} llamadas al día para frenar bucles descontrolados."
+    answer: "Lo mismo que la app: el plan gratis cubre {{freeAccounts}} cuentas conectadas y {{freePosts}} publicaciones al mes, Pro cuesta {{proPrice}} al mes por {{proAccounts}} cuentas con publicaciones ilimitadas, Business {{businessPrice}} al mes por {{businessAccounts}} y Agency {{agencyPrice}} al mes por {{agencyAccounts}}. Las llamadas no se cobran; una clave tiene un techo de {{dailyCalls}} llamadas al día para frenar bucles descontrolados."
   - question: "¿En qué se diferencia de la API de Ayrshare, Blotato o Buffer?"
     answer: "Ayrshare y Buffer cubren más redes. Ayrshare empieza en 149 $ al mes y Blotato en 29 $, y la prueba de Blotato no incluye la API. Buffer cobra por canal y limita las peticiones por clave. Antwork cobra por plan, gratis para {{freeAccounts}} cuentas, y su API REST cubre las {{platformCount}} redes en las que publica. La tabla de arriba enlaza cada cifra con la página del proveedor."
 published: true
@@ -133,7 +133,7 @@ Cada publicación se comprueba contra estas reglas en las dos superficies: un bo
 
 ## Precios
 
-La API cuesta lo mismo que la app. El plan gratis cubre {{freeAccounts}} cuentas conectadas y {{freePosts}} publicaciones al mes; Pro cuesta {{proPrice}} al mes por {{proAccounts}} cuentas con publicaciones ilimitadas; Business, {{businessPrice}} al mes por {{businessAccounts}}. Las cuentas nuevas empiezan con {{trialDays}} días de Pro, y la API no tiene cuota aparte. Cada clave tiene un techo de {{dailyCalls}} llamadas al día y {{burstPerMinute}} por minuto, para frenar bucles descontrolados, no para racionar el uso normal. Consulta los [precios](/es/pricing).
+La API cuesta lo mismo que la app. El plan gratis cubre {{freeAccounts}} cuentas conectadas y {{freePosts}} publicaciones al mes; Pro cuesta {{proPrice}} al mes por {{proAccounts}} cuentas con publicaciones ilimitadas; Business, {{businessPrice}} al mes por {{businessAccounts}}; Agency, {{agencyPrice}} al mes por {{agencyAccounts}}. Las cuentas nuevas empiezan con {{trialDays}} días de Pro, y la API no tiene cuota aparte. Cada clave tiene un techo de {{dailyCalls}} llamadas al día y {{burstPerMinute}} por minuto, para frenar bucles descontrolados, no para racionar el uso normal. Consulta los [precios](/es/pricing).
 
 ## Cuándo encaja mejor otra API
 
