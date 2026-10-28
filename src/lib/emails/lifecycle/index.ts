@@ -1,4 +1,5 @@
 import { adminNotice } from './admin-notice'
+import { postApproved, postChangesRequested } from './approval-decided'
 import { connectAbandoned } from './connect-abandoned'
 import { connectedAiNoAccount } from './connected-ai-no-account'
 import { connectedAiNoDraft } from './connected-ai-no-draft'
@@ -39,6 +40,8 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   proTrialEnding,
   proTrialEnded,
   pricingChangeNotice,
+  postApproved,
+  postChangesRequested,
   // Not a lifecycle email: the heads-ups to Iker. Here because it is a
   // workflow email, and this registry is what syncs those.
   adminNotice,

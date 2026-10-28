@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) {
     return connectAuthFailureResponse(auth, request.nextUrl);
   }
-  const { userId, workspaceId, surface } = auth.principal;
+  const { userId, workspaceId, surface, clientLinkId } = auth.principal;
   const onboarding = searchParams.get('onboarding') === 'true';
   // Reauth context — see linkedin/connect/route.ts for the rationale.
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
@@ -54,6 +54,7 @@ export async function GET(request: NextRequest) {
 
   // Store state in query params for verification in callback
   const state = signConnectState({
+    clientLinkId,
     workspaceId,
     userId,
     onboarding,

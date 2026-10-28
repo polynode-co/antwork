@@ -109,17 +109,17 @@ export async function setMarketingOptOut(
   await call(config, path, { method: 'POST', body: { identifier: email } })
 }
 
-/** The two service-alert switches, read from the person. Absent = on. */
+/** The service-alert switches, read from the person. Absent = on. */
 export async function readServiceAlertPreferences(
   config: MessagingConfig,
   distinctId: string
-): Promise<Pick<NotificationPreferences, 'publish_failed' | 'connection_expiring'>> {
+): Promise<Pick<NotificationPreferences, 'publish_failed' | 'connection_expiring' | 'approval_decided'>> {
   const body = (await call(config, '/query/', {
     method: 'POST',
     body: {
       query: {
         kind: 'HogQLQuery',
-        query: `SELECT properties.${NOTIFICATION_PERSON_PROPERTY.publish_failed}, properties.${NOTIFICATION_PERSON_PROPERTY.connection_expiring} FROM persons WHERE id IN (SELECT person_id FROM person_distinct_ids WHERE distinct_id = {distinct_id}) LIMIT 1`,
+        query: `SELECT properties.${NOTIFICATION_PERSON_PROPERTY.publish_failed}, properties.${NOTIFICATION_PERSON_PROPERTY.connection_expiring}, properties.${NOTIFICATION_PERSON_PROPERTY.approval_decided} FROM persons WHERE id IN (SELECT person_id FROM person_distinct_ids WHERE distinct_id = {distinct_id}) LIMIT 1`,
         values: { distinct_id: distinctId },
       },
       // A switch flipped a moment ago must not read back from a cache.
@@ -130,10 +130,11 @@ export async function readServiceAlertPreferences(
     throw new PostHogApiError('unexpected query response')
   }
   // No person yet means nothing was ever turned off.
-  const [publishFailed, connectionExpiring] = body.results[0] ?? []
+  const [publishFailed, connectionExpiring, approvalDecided] = body.results[0] ?? []
   const isOff = (v: unknown) => v === false || v === 'false'
   return {
     publish_failed: !isOff(publishFailed),
     connection_expiring: !isOff(connectionExpiring),
+    approval_decided: !isOff(approvalDecided),
   }
 }

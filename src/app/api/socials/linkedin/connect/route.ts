@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) {
     return connectAuthFailureResponse(auth, request.nextUrl);
   }
-  const { userId, workspaceId, surface } = auth.principal;
+  const { userId, workspaceId, surface, clientLinkId } = auth.principal;
   const onboarding = searchParams.get('onboarding') === 'true';
   // Reauth context: when an MCP tool result hands the user its
   // `reauthUrl`, the URL includes `reauthenticate=true&accountId=<id>`.
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const state = signConnectState({ workspaceId, userId, onboarding, reauthAccountId });
+  const state = signConnectState({ workspaceId, userId, onboarding, reauthAccountId, clientLinkId });
   if (!state) {
     return NextResponse.json({ error: 'Server not configured' }, { status: 500 });
   }

@@ -60,7 +60,7 @@ export async function recordConnectAttempt(args: {
   workspaceId: string
   platform: string
   isReconnect: boolean
-  surface: 'web' | 'mcp'
+  surface: 'web' | 'mcp' | 'client_link'
 }): Promise<void> {
   try {
     // A new click replaces the user's earlier live attempt on this platform:

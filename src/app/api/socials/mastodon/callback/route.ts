@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { connectActorId } from '@/lib/client-links/actor';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
@@ -78,7 +79,9 @@ export async function GET(request: NextRequest) {
   if (!claims?.userId || !claims.workspaceId || !claims.instance || !claims.clientId) {
     return respondToBadConnectState('mastodon', state);
   }
-  const { userId: actorId, workspaceId, instance: origin } = claims;
+  const { workspaceId, instance: origin } = claims;
+  // A client link's connect is `client:<linkId>`; the state's userId is then the owner.
+  const actorId = connectActorId(claims);
   // Members are free: the workspace owner pays for every account, so billing,
   // the allowance and the duplicate checks run as the owner.
   const userId = await workspaceBillingOwner(workspaceId, actorId);

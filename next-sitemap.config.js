@@ -124,6 +124,10 @@ module.exports = {
     '/auth/*',
     '/en/auth/*',
     '/es/auth/*',
+    // Client links (Agency): private pages behind a token, noindex.
+    '/client/*',
+    '/en/client/*',
+    '/es/client/*',
   ],
   robotsTxtOptions: {
     policies: [
@@ -174,6 +178,10 @@ module.exports = {
             '/settings/*',
             '/usage',
             '/data-deletion-status',
+            // Client links: the URL is the access, so a leaked one must not
+            // be fetched by crawlers at all, whatever its noindex says.
+            '/client/',
+            '/es/client/',
             // The auth surfaces (/login, /reset-password, /verify-email,
             // /auth/*, /oauth/*) are deliberately NOT disallowed here. They
             // each serve `noindex, nofollow`, and a crawler blocked in
@@ -276,7 +284,7 @@ module.exports = {
         // than a list of literals: `/auth/reviewer` was added later, nobody
         // remembered this file, and it sat in the sitemap as a noindexed URL
         // asking Google to crawl a page whose only instruction is to go away.
-        const excludedPrefixes = ['/auth/', '/oauth/'];
+        const excludedPrefixes = ['/auth/', '/oauth/', '/client/'];
 
         // Add all public routes for each locale
         for (const locale of locales) {

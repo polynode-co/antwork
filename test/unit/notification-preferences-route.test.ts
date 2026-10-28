@@ -63,7 +63,7 @@ describe('GET /api/user/notification-preferences', () => {
     const res = await GET(req())
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({
-      preferences: { marketing: true, publish_failed: true, connection_expiring: true },
+      preferences: { marketing: true, publish_failed: true, connection_expiring: true, approval_decided: true },
     })
 
     const urls = fetchMock.mock.calls.map((c) => c[0] as string)
@@ -89,11 +89,11 @@ describe('GET /api/user/notification-preferences', () => {
         }),
       persons: () =>
         json(200, {
-          results: [[false, true]],
+          results: [[false, true, false]],
         }),
     })
     expect(await (await GET(req())).json()).toEqual({
-      preferences: { marketing: false, publish_failed: false, connection_expiring: true },
+      preferences: { marketing: false, publish_failed: false, connection_expiring: true, approval_decided: false },
     })
   })
 

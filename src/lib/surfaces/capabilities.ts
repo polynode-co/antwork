@@ -108,7 +108,11 @@ const ROLES_DECISION = 'Agency plan, PR 4 "Roles": set_member_role is web only (
 const COMMENTING_DECISION = 'CLAUDE.md "Do NOT reintroduce": commenting (/api/posts/comment, first comments)'
 const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
 const APPROVAL_REASON = 'A human approves, not the agent: the gate exists to hold what the agent (or an API client) sends.'
-const APPROVAL_DECISION = 'Agency plan, approvals engine (PR 5), approved by Iker 2026-10-28; src/lib/posts/approve-post.ts'
+const CLIENT_LINKS_SECTION = 'src/components/workspace/client-links-section.tsx'
+const CLIENT_PAGE = 'src/app/[locale]/(public)/client/[token]/page.tsx'
+const CLIENT_LINKS_REASON = 'A client link is shared by a person with their client, and the client acts through it with no Antwork login; neither an agent nor an API client has a part in that.'
+const CLIENT_LINKS_DECISION = 'Agency plan, PR 7 "Client link: review and connect", approved by Iker 2026-10-28; src/lib/client-links/'
+const APPROVAL_DECISION ='Agency plan, approvals engine (PR 5), approved by Iker 2026-10-28; src/lib/posts/approve-post.ts'
 
 export const CAPABILITIES: readonly Capability[] = [
   // ── Drafting ────────────────────────────────────────────────────────────
@@ -582,6 +586,41 @@ export const CAPABILITIES: readonly Capability[] = [
     web: ok('PATCH /api/workspace/[workspaceId]/members/[memberId]', MEMBERS_SECTION),
     mcp: absent('Member management happens in the web app.', ROLES_DECISION),
     api: absent('Member management happens in the web app.', ROLES_DECISION),
+  },
+  // Agency client links (src/lib/client-links/): the owner and admins make them.
+  {
+    id: 'manage_client_links',
+    group: 'workspaces',
+    label: 'Make, copy and revoke client links (Agency)',
+    web: ok(
+      'GET /api/workspace/[workspaceId]/client-links',
+      'POST /api/workspace/[workspaceId]/client-links',
+      'GET /api/workspace/[workspaceId]/client-links/[linkId]',
+      'DELETE /api/workspace/[workspaceId]/client-links/[linkId]',
+      CLIENT_LINKS_SECTION,
+    ),
+    mcp: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+    api: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+  },
+  {
+    id: 'client_link_review',
+    group: 'workspaces',
+    label: 'A client approves posts or asks for changes from their client link',
+    web: okNote('The client page, no login: the link token is the access.', 'POST /api/client/[token]/decision', CLIENT_PAGE),
+    mcp: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+    api: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+  },
+  {
+    id: 'client_link_connect',
+    group: 'workspaces',
+    label: 'A client connects their own accounts from their client link',
+    web: okNote(
+      'Every network; the owner is the principal and pays, `connectedBy` is `client:<linkId>`.',
+      'GET /api/client/[token]/connect/[platform]',
+      'src/app/[locale]/(public)/client/[token]/select/page.tsx',
+    ),
+    mcp: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+    api: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
   },
 
   // ── Per-platform ────────────────────────────────────────────────────────

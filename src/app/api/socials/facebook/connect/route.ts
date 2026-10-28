@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) {
     return connectAuthFailureResponse(auth, request.nextUrl);
   }
-  const { userId, workspaceId, surface } = auth.principal;
+  const { userId, workspaceId, surface, clientLinkId } = auth.principal;
   const onboarding = searchParams.get('onboarding') === 'true';
   // Reauth context — see linkedin/connect/route.ts for the rationale.
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
@@ -69,6 +69,7 @@ export async function GET(request: NextRequest) {
   // never asked for business access" (escalate) from "no pages even with it"
   // (the user really has no page).
   const state = signConnectState({
+    clientLinkId,
     workspaceId,
     userId,
     onboarding,

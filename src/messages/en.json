@@ -2713,6 +2713,45 @@
           "roles_require_agency": "Roles come with the Agency plan."
         }
       },
+      "clientLinks": {
+        "heading": "Client links",
+        "help": "One private link per client: they review pending posts and connect their own accounts, no Antwork login.",
+        "agencyOnly": "Client links are part of the Agency plan.",
+        "seePlans": "See Agency",
+        "empty": "No client links yet.",
+        "scopeReview": "Review",
+        "scopeConnect": "connect",
+        "scopeReport": "report",
+        "scopeOnly": "{scope} only",
+        "openedAgo": "opened {ago}",
+        "neverOpened": "never opened",
+        "expires": "expires {date}",
+        "expired": "expired {date}",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "revoke": "Revoke",
+        "revoked": "Link revoked. It no longer works.",
+        "newLink": "New client link",
+        "namePlaceholder": "Client name",
+        "emailPlaceholder": "Email (optional)",
+        "canConnect": "Can connect accounts",
+        "create": "Create link",
+        "creating": "Creating...",
+        "cancel": "Cancel",
+        "created": "Link created and copied. Send it to {name}.",
+        "createdNotCopied": "Link created. Use Copy link to send it to {name}.",
+        "loadError": "We couldn't load the client links.",
+        "errors": {
+          "invalid_name": "Give the link a client name.",
+          "invalid_email": "That email doesn't look right.",
+          "too_many": "This workspace has as many client links as it can hold. Revoke one first.",
+          "forbidden": "Only the owner and admins manage client links.",
+          "client_links_require_agency": "Client links are part of the Agency plan.",
+          "expired": "This link has expired. Make a new one.",
+          "unconfigured": "Client links aren't available in this environment.",
+          "generic": "Something went wrong. Please try again."
+        }
+      },
       "approvals": {
         "label": "Approvals",
         "title": "Posts need approval before they go out",
@@ -2801,6 +2840,10 @@
       "connectionExpiring": {
         "label": "Expiring connection alerts",
         "hint": "An email before a connected account needs reconnecting, so scheduled posts keep going out."
+      },
+      "approvalDecided": {
+        "label": "Approval answers",
+        "hint": "An email when a client or an admin approves a post you sent, or asks for changes."
       },
       "loading": "Loading your preferences...",
       "unavailable": "Email preferences can't be changed in this environment.",
@@ -10939,6 +10982,74 @@
     "goHome": "Go to Antwork",
     "ownerPlanTitle": "This workspace can't add teammates right now",
     "ownerPlanBody": "Its owner is on the Free plan, which has no teammates. Ask them to upgrade to Pro or Business, then open this link again."
+  },
+  "clientLink": {
+    "metaTitle": "Posts for your review",
+    "metaDescription": "A private page to review posts before they go out.",
+    "headerSuffix": "posts for your review",
+    "sharedWith": "Shared with",
+    "tabs": {
+      "toReview": "To review · {count}",
+      "report": "Report",
+      "accounts": "Accounts"
+    },
+    "eyebrow": "Review · shared by {name}",
+    "eyebrowNoName": "Review",
+    "title": "{count, plural, =0 {Nothing to review} one {# post to review} other {# posts to review}}",
+    "intro": "Approve a post and it goes out as scheduled. Request changes and {name} gets your note. Nothing is published without your yes.",
+    "theTeam": "the team",
+    "empty": "When new posts are sent for your approval, they show up here.",
+    "goesOut": "Goes out",
+    "whenApproved": "As soon as you approve it",
+    "approve": "Approve",
+    "approving": "Approving...",
+    "requestChanges": "Request changes",
+    "notePlaceholder": "What should change?",
+    "noteLabel": "Your note",
+    "sendNote": "Send note",
+    "sending": "Sending...",
+    "cancel": "Cancel",
+    "changesRequested": "Changes requested",
+    "changesFollowUp": "{name} will update it and send it back.",
+    "approved": "Approved",
+    "approvedAt": "You approved it on {date}.",
+    "mediaFile": "Attachment",
+    "errors": {
+      "generic": "Your answer did not go through. Please try again.",
+      "rate_limited": "Too many answers in a row. Wait a few minutes and try again."
+    },
+    "connect": {
+      "eyebrow": "Connect your accounts",
+      "intro": "Let {workspace}'s team post for you without sharing a password. You sign in with the network, Antwork never sees it.",
+      "connected": "{platform}, connected",
+      "add": "Connect {platform}"
+    },
+    "footer": "This link is private to you and works until {date}. Questions about a post? Reply to the email you got it in.",
+    "select": {
+      "title": "Which {platform} accounts should the team post to?",
+      "intro": "Pick the accounts to connect. You can come back to your link and add more at any time.",
+      "loading": "Loading your accounts...",
+      "none": "This {platform} login has no accounts the team can post to.",
+      "expired": "This sign-in has expired. Start again from your link.",
+      "connect": "Connect selected",
+      "connecting": "Connecting...",
+      "alreadyConnected": "Already connected",
+      "typePersonal": "Personal profile",
+      "typeOrganization": "Company page",
+      "typePage": "Page",
+      "typeChannel": "Channel",
+      "saveError": "Those accounts did not connect. Please try again.",
+      "back": "Back to your link"
+    },
+    "connected": {
+      "successTitle": "{platform} is connected",
+      "successTitleGeneric": "Your account is connected",
+      "successBody": "The team can now post to it for you. You can close this page, or go back to your posts.",
+      "errorTitle": "That did not connect",
+      "errorBody": "Nothing was connected. Try again from your link, and if it keeps failing, reply to the email you got the link in.",
+      "rateLimited": "Too many tries in a row. Wait a few minutes and try again from your link.",
+      "back": "Back to your link"
+    }
   },
   "docsTroubleshooting": {
     "common": {
