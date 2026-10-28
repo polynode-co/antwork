@@ -19,6 +19,10 @@ export function usd(amount: number): string {
  *   - Business: `{business}` accounts for `${businessPrice}` a month, or
  *     `${businessYearly}` a year (`${businessYearlyMonthly}` a month), and
  *     `${extra}` a month (`${extraYearly}` a year) per account above that;
+ *   - Agency: `{agency}` accounts for `${agencyPrice}` a month, or
+ *     `${agencyYearly}` a year (`${agencyYearlyMonthly}` a month), and
+ *     `${agencyExtra}` a month (`${agencyExtraYearly}` a year) per account
+ *     above that;
  *   - yearly is `{yearlySave}`% off; a `{trial}`-day trial of Pro.
  *
  * One object, so a page cannot fill `{free}` from one constant and a price
@@ -37,6 +41,12 @@ export const PLAN_COPY_VARS = {
   businessYearlyMonthly: usd(PLANS.business.yearlyUsd / 12),
   extra: usd(PLANS.business.extraAccountMonthlyUsd),
   extraYearly: usd(PLANS.business.extraAccountYearlyUsd),
+  agency: PLANS.agency.accounts,
+  agencyPrice: usd(PLANS.agency.monthlyUsd),
+  agencyYearly: usd(PLANS.agency.yearlyUsd),
+  agencyYearlyMonthly: usd(PLANS.agency.yearlyUsd / 12),
+  agencyExtra: usd(PLANS.agency.extraAccountMonthlyUsd),
+  agencyExtraYearly: usd(PLANS.agency.extraAccountYearlyUsd),
   yearlySave: PLANS.yearlyDiscountPercent,
   trial: PLANS.trialDays,
 } as const;

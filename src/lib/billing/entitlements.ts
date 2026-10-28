@@ -2,7 +2,7 @@ import plans from './plans.json';
 import { normalizeAccountAllowance, type AccountAllowance } from './account-allowance';
 
 /**
- * What a user on the Free / Pro / Business plans may do, in one place.
+ * What a user on the Free / Pro / Business / Agency plans may do, in one place.
  *
  * The figures live in `plans.json` so the pricing page, the server and the
  * MCP service read one set of numbers. This module is pure so the browser can
@@ -18,14 +18,36 @@ import { normalizeAccountAllowance, type AccountAllowance } from './account-allo
  */
 export const PLANS = plans;
 
-/** The two paid plans. */
-export type PaidPlan = 'builder' | 'business';
+/** The three paid plans. */
+export type PaidPlan = 'builder' | 'business' | 'agency';
 
-export const PAID_PLANS: readonly PaidPlan[] = ['builder', 'business'];
+export const PAID_PLANS: readonly PaidPlan[] = ['builder', 'business', 'agency'];
 
 export function isPaidPlan(value: unknown): value is PaidPlan {
-  return value === 'builder' || value === 'business';
+  return (PAID_PLANS as readonly unknown[]).includes(value);
 }
+
+/** The paid plans that bill accounts above their included ones (`extraAccountMonthlyUsd`). */
+export type ExtraAccountPlan = 'business' | 'agency';
+
+/**
+ * Whether `plan` bills extra accounts rather than pausing them: any plan
+ * with an extra-account price in `plans.json`.
+ */
+export function billsExtraAccounts(plan: unknown): plan is ExtraAccountPlan {
+  return isPaidPlan(plan) && 'extraAccountMonthlyUsd' in PLANS[plan];
+}
+
+/** The Agency features, one flag each in every plan's `features` in `plans.json`. */
+export type PlanFeature = keyof typeof plans.free.features;
+
+export const PLAN_FEATURES: readonly PlanFeature[] = [
+  'approvals',
+  'clientLinks',
+  'roles',
+  'reports',
+  'allClients',
+];
 
 /**
  * A paid plan is live while the subscription is active, trialing or past due.
@@ -50,6 +72,8 @@ export interface PlanEntitlements {
   workspaceLimit: number | null;
   /** Whether the user's workspaces may have teammates (invites). */
   teammates: boolean;
+  /** The Agency features (approvals, client links, roles, reports, all clients). */
+  features: Record<PlanFeature, boolean>;
   /** When the no-card trial ends (ms), or `null` outside it. */
   trialEndsAt: number | null;
 }
@@ -147,8 +171,14 @@ function planLimits(plan: 'free' | PaidPlan) {
     analytics: p.analytics,
     workspaceLimit: p.workspaces,
     teammates: p.teammates,
+    features: { ...p.features },
   };
 }
+
+const ALL_FEATURES = Object.fromEntries(PLAN_FEATURES.map((f) => [f, true])) as Record<
+  PlanFeature,
+  boolean
+>;
 
 /**
  * The limits for a `plans` user.
@@ -172,6 +202,7 @@ export function resolvePlanEntitlements(
       analytics: true,
       workspaceLimit: null,
       teammates: true,
+      features: { ...ALL_FEATURES },
       trialEndsAt: null,
     };
   }
@@ -184,5 +215,10 @@ export function resolvePlanEntitlements(
     return { tier: 'trial', ...planLimits(PLANS.trialPlan as PaidPlan), trialEndsAt };
   }
   return { tier: 'free', ...planLimits('free'), trialEndsAt: null };
+}
+
+/** Whether these entitlements include an Agency feature. */
+export function planHasFeature(entitlements: PlanEntitlements, feature: PlanFeature): boolean {
+  return entitlements.features[feature] === true;
 }
 

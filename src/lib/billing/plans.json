@@ -4,7 +4,14 @@
     "postsPerMonth": 10,
     "analytics": false,
     "workspaces": 1,
-    "teammates": false
+    "teammates": false,
+    "features": {
+      "approvals": false,
+      "clientLinks": false,
+      "roles": false,
+      "reports": false,
+      "allClients": false
+    }
   },
   "builder": {
     "accounts": 5,
@@ -13,7 +20,14 @@
     "workspaces": null,
     "teammates": true,
     "monthlyUsd": 19,
-    "yearlyUsd": 180
+    "yearlyUsd": 180,
+    "features": {
+      "approvals": false,
+      "clientLinks": false,
+      "roles": false,
+      "reports": false,
+      "allClients": false
+    }
   },
   "business": {
     "accounts": 10,
@@ -24,7 +38,32 @@
     "monthlyUsd": 29,
     "yearlyUsd": 276,
     "extraAccountMonthlyUsd": 3,
-    "extraAccountYearlyUsd": 29
+    "extraAccountYearlyUsd": 29,
+    "features": {
+      "approvals": false,
+      "clientLinks": false,
+      "roles": false,
+      "reports": false,
+      "allClients": false
+    }
+  },
+  "agency": {
+    "accounts": 30,
+    "postsPerMonth": null,
+    "analytics": true,
+    "workspaces": null,
+    "teammates": true,
+    "monthlyUsd": 79,
+    "yearlyUsd": 756,
+    "extraAccountMonthlyUsd": 2,
+    "extraAccountYearlyUsd": 19,
+    "features": {
+      "approvals": true,
+      "clientLinks": true,
+      "roles": true,
+      "reports": true,
+      "allClients": true
+    }
   },
   "yearlyDiscountPercent": 20,
   "trialDays": 14,

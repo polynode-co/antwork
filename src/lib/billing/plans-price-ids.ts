@@ -1,5 +1,5 @@
 /**
- * Stripe price IDs for the Free / Pro / Business plans (pricing v2).
+ * Stripe price IDs for the Free / Pro / Business / Agency plans (pricing v2).
  *
  * A separate generated file from `price-ids.<env>.json` for the reason
  * `usage-price-ids.ts` gives: `getPlanFromPriceId` walks every key of that file
@@ -9,7 +9,7 @@
  */
 
 import { getConfig } from '@/lib/config';
-import type { PaidPlan } from './entitlements';
+import { PAID_PLANS, type ExtraAccountPlan, type PaidPlan } from './entitlements';
 
 import devPlansPriceIds from '../../../config/stripe/plans-price-ids.dev.json';
 import prdPlansPriceIds from '../../../config/stripe/plans-price-ids.prd.json';
@@ -22,11 +22,32 @@ interface PriceSet {
   yearly: string | null;
 }
 
+/**
+ * The plan prices, and one extra-account price set per plan that bills
+ * extras. Business's keeps its original key, `extraAccount`, so the ids live
+ * subscriptions already carry are still recognised; Agency's is its own Stripe
+ * price (`agencyExtraAccount`). A set may be missing from a file written
+ * before that plan existed.
+ */
 interface PlansPriceIds {
-  builder: PriceSet;
-  business: PriceSet;
-  extraAccount: PriceSet;
+  builder?: PriceSet;
+  business?: PriceSet;
+  agency?: PriceSet;
+  extraAccount?: PriceSet;
+  agencyExtraAccount?: PriceSet;
 }
+
+/** Which key of the file holds each plan's extra-account prices. */
+const EXTRA_ACCOUNT_KEY: Record<ExtraAccountPlan, keyof PlansPriceIds> = {
+  business: 'extraAccount',
+  agency: 'agencyExtraAccount',
+};
+
+const PLAN_LABEL: Record<PaidPlan, string> = {
+  builder: 'Pro',
+  business: 'Business',
+  agency: 'Agency',
+};
 
 const environment = getConfig().environment;
 
@@ -39,15 +60,28 @@ function isPrice(id: string | null | undefined): id is string {
   return typeof id === 'string' && id.startsWith('price_');
 }
 
-/** Whether Terraform has created the plan prices in this environment. */
-export function arePlansPricesConfigured(): boolean {
-  return [raw.builder, raw.business, raw.extraAccount]
-    .flatMap((set) => [set?.monthly, set?.yearly])
-    .every(isPrice);
+function isSetConfigured(set: PriceSet | undefined): boolean {
+  return isPrice(set?.monthly) && isPrice(set?.yearly);
 }
 
-function pick(set: PriceSet, interval: ProInterval, label: string): string {
-  const id = interval === 'year' ? set.yearly : set.monthly;
+/**
+ * Whether Terraform has created the Pro and Business prices in this
+ * environment, so the plans can be sold at all. Agency is asked on its own
+ * (`isPlanPriceConfigured`): a file written before Agency existed keeps Pro
+ * and Business on sale.
+ */
+export function arePlansPricesConfigured(): boolean {
+  return [raw.builder, raw.business, raw.extraAccount].every(isSetConfigured);
+}
+
+/** Whether `plan`, with its extra-account price if it bills extras, can be sold here. */
+export function isPlanPriceConfigured(plan: PaidPlan): boolean {
+  if (!isSetConfigured(raw[plan])) return false;
+  return plan === 'builder' || isSetConfigured(raw[EXTRA_ACCOUNT_KEY[plan]]);
+}
+
+function pick(set: PriceSet | undefined, interval: ProInterval, label: string): string {
+  const id = interval === 'year' ? set?.yearly : set?.monthly;
   if (!isPrice(id)) {
     throw new Error(
       `${label} price (${interval}) is not configured for env "${environment}". ` +
@@ -59,24 +93,35 @@ function pick(set: PriceSet, interval: ProInterval, label: string): string {
 
 /** @throws if Terraform has not been applied in this environment yet. */
 export function getPlanPriceId(plan: PaidPlan, interval: ProInterval): string {
-  return pick(raw[plan], interval, plan === 'builder' ? 'Pro' : 'Business');
+  return pick(raw[plan], interval, PLAN_LABEL[plan]);
 }
 
-/** @throws if Terraform has not been applied in this environment yet. */
-export function getExtraAccountPriceId(interval: ProInterval): string {
-  return pick(raw.extraAccount, interval, 'Extra account');
+/**
+ * The extra-account price of `plan`; each plan that bills extras has its own.
+ * @throws if Terraform has not been applied in this environment yet.
+ */
+export function getExtraAccountPriceId(plan: ExtraAccountPlan, interval: ProInterval): string {
+  return pick(raw[EXTRA_ACCOUNT_KEY[plan]], interval, `${PLAN_LABEL[plan]} extra account`);
 }
 
-/** Which plans price this is, for the webhook. `null` for any other price. */
-export function plansPriceKind(
-  priceId: string | null | undefined
-): { item: PaidPlan | 'extra_account'; interval: ProInterval } | null {
+export type PlansPriceKind =
+  | { item: PaidPlan; interval: ProInterval }
+  | { item: 'extra_account'; interval: ProInterval; plan: ExtraAccountPlan };
+
+/**
+ * Which plans price this is, for the webhook. `null` for any other price. An
+ * extra-account price also names the plan it belongs to.
+ */
+export function plansPriceKind(priceId: string | null | undefined): PlansPriceKind | null {
   if (!priceId) return null;
-  for (const plan of ['builder', 'business'] as const) {
+  for (const plan of PAID_PLANS) {
     if (priceId === raw[plan]?.monthly) return { item: plan, interval: 'month' };
     if (priceId === raw[plan]?.yearly) return { item: plan, interval: 'year' };
   }
-  if (priceId === raw.extraAccount.monthly) return { item: 'extra_account', interval: 'month' };
-  if (priceId === raw.extraAccount.yearly) return { item: 'extra_account', interval: 'year' };
+  for (const plan of Object.keys(EXTRA_ACCOUNT_KEY) as ExtraAccountPlan[]) {
+    const set = raw[EXTRA_ACCOUNT_KEY[plan]];
+    if (priceId === set?.monthly) return { item: 'extra_account', interval: 'month', plan };
+    if (priceId === set?.yearly) return { item: 'extra_account', interval: 'year', plan };
+  }
   return null;
 }

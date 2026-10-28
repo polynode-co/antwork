@@ -1,7 +1,12 @@
 import {
   activeFoundingOfferEnd,
+  billsExtraAccounts,
   hasProAccess,
+  isPaidPlan,
+  PAID_PLANS,
+  PLAN_FEATURES,
   PLANS,
+  planHasFeature,
   resolvePlanEntitlements,
 } from '@/lib/billing/entitlements'
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits'
@@ -17,10 +22,19 @@ import { capTierFromUser } from '@/lib/posts/daily-cap-limits'
 
 const NOW = Date.parse('2026-11-01T12:00:00Z')
 const DAY = 86_400_000
+const NO_FEATURES = { approvals: false, clientLinks: false, roles: false, reports: false, allClients: false }
+const ALL_FEATURES = { approvals: true, clientLinks: true, roles: true, reports: true, allClients: true }
 
 describe('plan figures', () => {
   it('are the ones the pricing review settled on', () => {
-    expect(PLANS.free).toEqual({ accounts: 2, postsPerMonth: 10, analytics: false, workspaces: 1, teammates: false })
+    expect(PLANS.free).toEqual({
+      accounts: 2,
+      postsPerMonth: 10,
+      analytics: false,
+      workspaces: 1,
+      teammates: false,
+      features: NO_FEATURES,
+    })
     expect(PLANS.builder).toEqual({
       accounts: 5,
       postsPerMonth: null,
@@ -29,6 +43,7 @@ describe('plan figures', () => {
       teammates: true,
       monthlyUsd: 19,
       yearlyUsd: 180,
+      features: NO_FEATURES,
     })
     expect(PLANS.business).toEqual({
       accounts: 10,
@@ -40,9 +55,44 @@ describe('plan figures', () => {
       yearlyUsd: 276,
       extraAccountMonthlyUsd: 3,
       extraAccountYearlyUsd: 29,
+      features: NO_FEATURES,
+    })
+    expect(PLANS.agency).toEqual({
+      accounts: 30,
+      postsPerMonth: null,
+      analytics: true,
+      workspaces: null,
+      teammates: true,
+      monthlyUsd: 79,
+      yearlyUsd: 756,
+      extraAccountMonthlyUsd: 2,
+      extraAccountYearlyUsd: 19,
+      features: ALL_FEATURES,
     })
     expect(PLANS.trialDays).toBe(14)
     expect(PLANS.trialPlan).toBe('builder')
+  })
+
+  it('lists every feature flag on every plan', () => {
+    for (const plan of ['free', ...PAID_PLANS] as const) {
+      expect(Object.keys(PLANS[plan].features).sort()).toEqual([...PLAN_FEATURES].sort())
+    }
+  })
+})
+
+describe('the paid plans', () => {
+  it('are Pro, Business and Agency', () => {
+    expect(PAID_PLANS).toEqual(['builder', 'business', 'agency'])
+    for (const plan of PAID_PLANS) expect(isPaidPlan(plan)).toBe(true)
+    for (const other of ['free', 'trial', 'comped', 'pro', 'enterprise', undefined, null]) {
+      expect(isPaidPlan(other)).toBe(false)
+    }
+  })
+
+  it('bill extra accounts on every plan with an extra-account price, and only those', () => {
+    expect(PAID_PLANS.filter(billsExtraAccounts)).toEqual(['business', 'agency'])
+    expect(billsExtraAccounts('free')).toBe(false)
+    expect(billsExtraAccounts('trial')).toBe(false)
   })
 })
 
@@ -55,6 +105,7 @@ describe('resolvePlanEntitlements', () => {
       analytics: false,
       workspaceLimit: 1,
       teammates: false,
+      features: NO_FEATURES,
       trialEndsAt: null,
     })
     expect(resolvePlanEntitlements(undefined, NOW).tier).toBe('free')
@@ -69,6 +120,7 @@ describe('resolvePlanEntitlements', () => {
       analytics: true,
       workspaceLimit: null,
       teammates: true,
+      features: NO_FEATURES,
       trialEndsAt: end,
     })
   })
@@ -96,6 +148,7 @@ describe('resolvePlanEntitlements', () => {
         analytics: true,
         workspaceLimit: null,
         teammates: true,
+        features: NO_FEATURES,
         trialEndsAt: null,
       })
       expect(
@@ -105,13 +158,46 @@ describe('resolvePlanEntitlements', () => {
     }
   })
 
+  it('gives Agency its 30 accounts and every Agency feature', () => {
+    const agency = resolvePlanEntitlements(
+      { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency' },
+      NOW
+    )
+    expect(agency).toEqual({
+      tier: 'agency',
+      accountLimit: 30,
+      postsPerMonth: null,
+      analytics: true,
+      workspaceLimit: null,
+      teammates: true,
+      features: ALL_FEATURES,
+      trialEndsAt: null,
+    })
+    for (const feature of PLAN_FEATURES) expect(planHasFeature(agency, feature)).toBe(true)
+  })
+
+  it('keeps the Agency features to Agency', () => {
+    const users = [
+      {},
+      { proTrialEndsAt: new Date(NOW + DAY) },
+      { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' },
+      { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' },
+      // An Agency subscription that has ended is Free.
+      { proSubscriptionId: 'sub_1', proStatus: 'canceled', proPlan: 'agency' },
+    ]
+    for (const user of users) {
+      const entitlements = resolvePlanEntitlements(user, NOW)
+      for (const feature of PLAN_FEATURES) expect(planHasFeature(entitlements, feature)).toBe(false)
+    }
+  })
+
   it('reads a live subscription without proPlan as Business, never cutting a payer', () => {
     expect(
       resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus: 'active' }, NOW).tier
     ).toBe('business')
     expect(
       resolvePlanEntitlements(
-        { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency' },
+        { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'enterprise' },
         NOW
       ).tier
     ).toBe('business')
@@ -149,6 +235,7 @@ describe('resolvePlanEntitlements', () => {
       analytics: true,
       workspaceLimit: null,
       teammates: true,
+      features: ALL_FEATURES,
       trialEndsAt: null,
     })
   })

@@ -6,6 +6,7 @@ import {
   PLANS,
   activeFoundingOfferEnd,
   resolvePlanEntitlements,
+  type PlanEntitlements,
   type PlanTier,
 } from './entitlements';
 
@@ -42,7 +43,13 @@ export interface PlansSummary {
    * year), for users moved onto the plans with it; `null` once they pay or it ends.
    */
   foundingOfferEndsAt: string | null;
-  plans: { builder: typeof PLANS.builder; business: typeof PLANS.business };
+  /** The Agency features the user's plan includes. */
+  features: PlanEntitlements['features'];
+  plans: {
+    builder: typeof PLANS.builder;
+    business: typeof PLANS.business;
+    agency: typeof PLANS.agency;
+  };
 }
 
 /**
@@ -82,7 +89,8 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       amountCents: typeof data?.proAmountCents === 'number' ? data.proAmountCents : null,
       pastDue: data?.proStatus === 'past_due',
       foundingOfferEndsAt: offerEnd ? new Date(offerEnd).toISOString() : null,
-      plans: { builder: PLANS.builder, business: PLANS.business },
+      features: entitlements.features,
+      plans: { builder: PLANS.builder, business: PLANS.business, agency: PLANS.agency },
     };
   } catch (error) {
     await reportServerError(error, 'billing.plans_summary', { distinctId: userId });

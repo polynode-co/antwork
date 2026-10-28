@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { useSubscription } from '@/hooks/use-subscription';
-import { PLANS, type PaidPlan } from '@/lib/billing/entitlements';
+import { PLANS, isPaidPlan, type PaidPlan } from '@/lib/billing/entitlements';
 import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
@@ -45,8 +45,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   const { subscription, refreshSubscription } = useSubscription();
   // The context's copy once it has one, so a cancel or resume shows at once.
   const plans = subscription?.plans ?? initial;
-  const paid: PaidPlan | null =
-    plans.tier === 'builder' || plans.tier === 'business' ? plans.tier : null;
+  const paid: PaidPlan | null = isPaidPlan(plans.tier) ? plans.tier : null;
   const offer = plans.foundingOfferEndsAt !== null;
   const offerOff = 1 - PLANS.foundingOffer.percentOff / 100;
   const [interval, setBillingInterval] = useState<'month' | 'year'>(

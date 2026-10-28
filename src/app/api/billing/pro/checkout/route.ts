@@ -4,7 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { getBillingModel } from '@/lib/billing/billing-model';
 import { AlreadyOnProError, createProCheckoutSession } from '@/lib/billing/pro-subscription';
-import { arePlansPricesConfigured } from '@/lib/billing/plans-price-ids';
+import { arePlansPricesConfigured, isPlanPriceConfigured } from '@/lib/billing/plans-price-ids';
 import { isPaidPlan } from '@/lib/billing/entitlements';
 
 /**
@@ -19,9 +19,9 @@ function isCardDeclined(error: unknown): boolean {
 }
 
 /**
- * Start a paid plan (Free / Pro / Business plans). Body: `{ plan: 'builder'
- * | 'business', interval: 'month' | 'year', returnPath? }`. Answers `{ url }`
- * for the browser to follow: Stripe Checkout, or, for someone already paying,
+ * Start a paid plan (Free / Pro / Business / Agency plans). Body: `{ plan:
+ * 'builder' | 'business' | 'agency', interval: 'month' | 'year', returnPath?
+ * }`. Answers `{ url }` for the browser to follow: Stripe Checkout, or, for someone already paying,
  * the return page once their plan has been switched in place.
  */
 export async function POST(request: NextRequest) {
@@ -52,6 +52,14 @@ export async function POST(request: NextRequest) {
     if (!arePlansPricesConfigured()) {
       return NextResponse.json(
         { error: 'Paid plans are not set up in this environment yet', code: 'pro_unavailable' },
+        { status: 503 }
+      );
+    }
+    // A plan added after the others (Agency) can be on sale before its prices
+    // exist in an environment; refuse it rather than fail inside Stripe.
+    if (!isPlanPriceConfigured(plan)) {
+      return NextResponse.json(
+        { error: 'This plan is not set up in this environment yet', code: 'plan_unavailable' },
         { status: 503 }
       );
     }

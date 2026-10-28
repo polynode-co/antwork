@@ -1,6 +1,7 @@
 // Database types for Antwork hierarchy
 import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch';
 import type { ReachBasis } from '@/lib/metrics/metric-model';
+import type { PaidPlan } from '@/lib/billing/entitlements';
 
 export interface PostMetrics {
   likes: number;
@@ -84,7 +85,7 @@ export interface User {
    */
   billingModel?: 'legacy' | 'usage' | 'plans';
   /**
-   * Free / Pro / Business plans (`billingModel: 'plans'`), written
+   * Free / Pro / Business / Agency plans (`billingModel: 'plans'`), written
    * server-side only: the no-card trial's end, and the paid subscription the
    * Stripe webhook mirrors (`proPlan` names which plan). `entitlements.ts`
    * reads them.
@@ -100,7 +101,7 @@ export interface User {
   proSubscriptionId?: string;
   proStatus?: string;
   proInterval?: 'month' | 'year';
-  proPlan?: 'builder' | 'business';
+  proPlan?: PaidPlan;
   proCancelAtPeriodEnd?: boolean;
   /** Per billing period, before tax, after discounts (cents). */
   proAmountCents?: number;
