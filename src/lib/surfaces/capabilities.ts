@@ -113,6 +113,7 @@ const CLIENT_PAGE = 'src/app/[locale]/(public)/client/[token]/page.tsx'
 const CLIENT_LINKS_REASON = 'A client link is shared by a person with their client, and the client acts through it with no Antwork login; neither an agent nor an API client has a part in that.'
 const CLIENT_LINKS_DECISION = 'Agency plan, PR 7 "Client link: review and connect", approved by Iker 2026-10-28; src/lib/client-links/'
 const APPROVAL_DECISION ='Agency plan, approvals engine (PR 5), approved by Iker 2026-10-28; src/lib/posts/approve-post.ts'
+const ALL_CLIENTS_DECISION = 'Agency plan, PR 10 "The all-clients view, /agency", approved by Iker 2026-10-28'
 
 export const CAPABILITIES: readonly Capability[] = [
   // ── Drafting ────────────────────────────────────────────────────────────
@@ -621,6 +622,25 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
     mcp: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
     api: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+  },
+  {
+    id: 'all_clients_view',
+    group: 'workspaces',
+    label: 'See every client workspace at once: accounts, posts to approve, the next post, one queue (Agency)',
+    web: okNote(
+      'Owners and admins of Agency workspaces; tiles per client and the queue by status, with approvals inline.',
+      'GET /api/agency/overview',
+      'GET /api/agency/posts',
+      'src/app/[locale]/(app)/workspace/[workspaceId]/agency/page.tsx',
+    ),
+    mcp: absent(
+      'A dashboard for a person scanning many clients. An agent works one workspace at a time: list_workspaces names them, and list_posts / list_social_accounts with `workspace_id` read each, so a cross-workspace tool would be one more description in every session for a job the existing tools already do.',
+      ALL_CLIENTS_DECISION,
+    ),
+    api: absent(
+      'GET /api/v1/posts and /api/v1/accounts are per workspace and an integration can loop over GET /api/v1/workspaces; the aggregate is a screen, not data the API lacks.',
+      ALL_CLIENTS_DECISION,
+    ),
   },
 
   // ── Per-platform ────────────────────────────────────────────────────────

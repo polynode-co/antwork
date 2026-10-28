@@ -86,6 +86,7 @@ export const INTL_SCOPES = {
     'aiNative.installPanel',
     'aiNative.setupPrompt',
     'aiNative.mcpInstall',
+    'agency',
     'analytics',
     'apiKeys',
     'billing',

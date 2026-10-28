@@ -149,7 +149,8 @@
     "apiKeys": "API keys",
     "more": "More",
     "switchOrSettings": "Switch workspace or open its settings",
-    "sharedWorkspace": "Shared"
+    "sharedWorkspace": "Shared",
+    "allClients": "All clients"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -11423,6 +11424,7 @@
         "paused": "Some of your accounts are paused because they are over your plan's limit. Upgrading brings them back.",
         "trial": "Keep everything you use in your trial.",
         "analytics": "Analytics are part of every paid plan. Free keeps drafting, scheduling and publishing.",
+        "all_clients": "Seeing every client in one place, with one approval queue, is part of the Agency plan.",
         "choose": "Pick the plan that fits. You can switch, or move to Free, at any time."
       },
       "starting": "Opening checkout…",
@@ -11542,5 +11544,50 @@
       "working": "One moment…",
       "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
     }
+  },
+  "agency": {
+    "kicker": "Agency · {clients, plural, one {# client} other {# clients}} · {accounts, plural, one {# account} other {# accounts}}",
+    "title": "All clients",
+    "description": "Every client workspace in one place: what waits for approval, what goes out next, which accounts need attention.",
+    "newClient": "New client",
+    "loadFailed": "Could not load your clients. Try again in a moment.",
+    "retry": "Try again",
+    "tile": {
+      "accounts": "{count, plural, one {# account} other {# accounts}}",
+      "toReconnect": "{count} to reconnect",
+      "toApprove": "{count} to approve",
+      "next": "next {when}",
+      "nothingNext": "nothing scheduled",
+      "open": "Open {name}"
+    },
+    "tabs": {
+      "pending_approval": "To approve",
+      "scheduled": "Scheduled",
+      "failed": "Failed",
+      "published": "Published"
+    },
+    "filter": {
+      "all": "All clients",
+      "label": "Show posts for"
+    },
+    "columns": {
+      "client": "Client",
+      "account": "Account",
+      "post": "Post",
+      "when": "When",
+      "sentTo": "Sent to client",
+      "error": "Error"
+    },
+    "sentTo": "{when} · {name}",
+    "open": "Open",
+    "noText": "(no text)",
+    "empty": {
+      "pending_approval": "Nothing waits for approval.",
+      "scheduled": "Nothing is scheduled.",
+      "failed": "No failed posts.",
+      "published": "Nothing published yet."
+    },
+    "limited": "Showing the first {count}. Filter by client to see the rest.",
+    "footnote": "Approving here counts as your own approval. Clients approve from their link; Antwork never publishes a pending post."
   }
 }
