@@ -2694,6 +2694,12 @@
         "removed": "Se ha quitado a {name}.",
         "left": "Has salido de {workspace}.",
         "loadError": "No se han podido cargar los miembros.",
+        "helpEditor": "{owner} es titular de este espacio de trabajo. Como editor, redactas, editas y envías publicaciones; el titular y los admins invitan a gente y cambian los ajustes.",
+        "roleAdmin": "Admin",
+        "roleEditor": "Editor",
+        "roleLabel": "Rol",
+        "inviteRoleLabel": "Rol de la invitación",
+        "roleChanged": "Rol actualizado para {name}.",
         "errors": {
           "invalid_email": "Eso no parece una dirección de email.",
           "already_member": "Ya es miembro.",
@@ -2701,7 +2707,10 @@
           "rate_limited": "Demasiadas invitaciones ahora mismo. Inténtalo de nuevo en unos minutos.",
           "email_failed": "No se ha podido enviar el email de invitación. Inténtalo de nuevo.",
           "generic": "Algo ha fallado. Inténtalo de nuevo.",
-          "teammates_require_upgrade": "Los compañeros vienen con Pro y Business. Mejora tu plan para invitar a gente a este espacio de trabajo."
+          "teammates_require_upgrade": "Los compañeros vienen con Pro y Business. Mejora tu plan para invitar a gente a este espacio de trabajo.",
+          "forbidden": "En este espacio de trabajo solo el titular y los admins pueden hacer eso.",
+          "invalid_role": "Elige Admin o Editor.",
+          "roles_require_agency": "Los roles vienen con el plan Agency."
         }
       }
     },
@@ -9870,6 +9879,7 @@
         "api_key_revoked": "`401` — la clave se revocó en ajustes.",
         "insufficient_scope": "`403` — la clave no tiene el permiso que necesita esta llamada.",
         "subscription_inactive": "`403` — la cuenta de la clave no tiene una suscripción activa.",
+        "role_forbidden": "`403` — en Agency, la persona de la clave es editora en este espacio de trabajo, y solo el titular y los admins pueden cambiar sus ajustes.",
         "invalid_body": "`400` — el cuerpo no es un objeto JSON.",
         "accounts_required": "`400` — falta `accounts` o está vacío.",
         "too_many_accounts": "`400` — más cuentas de las que admite una petición.",

@@ -5,6 +5,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { publishPostById } from '@/lib/posts/publish-post';
 import { agentPendingApprovalBody, agentSendRefusal } from '@/lib/posts/send-refusal-payload';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
+import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 
 const adminDb = getAdminDb();
 
@@ -19,10 +20,11 @@ const PUBLISHED_MESSAGE =
  * sequence `POST /api/v1/posts/{id}/publish` shares; this route keeps the
  * workspace check and the payloads the tools relay.
  *
- * Body: { postId: string, actorId?: string, tiktokSettings?: object } — a
+ * Body: { postId: string, actorId: string, tiktokSettings?: object } — a
  * TikTok post's choices, as the user answered them in the chat (MCP
- * `tiktok_settings`). With `actorId`, the account check (`accountDispatchRefusal`)
- * runs first, its reconnect links signed for the actor.
+ * `tiktok_settings`). The actor must be a member allowed to send posts
+ * (`internalActorRefusal`: 403 `not_a_member`); then the account check
+ * (`accountDispatchRefusal`) runs, its reconnect links signed for the actor.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;
@@ -36,6 +38,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
+    const actorRefusal = await internalActorRefusal(actorId, params.workspaceId, 'send_post');
+    if (actorRefusal) return actorRefusal;
 
     const postDoc = await adminDb.collection('posts').doc(postId).get();
     if (!postDoc.exists) {
@@ -76,7 +80,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 }
 
-/** The account check, first, when the agent names who is acting. */
+/** The account check, first after the actor's: an account that cannot post makes every other answer moot. */
 async function accountGuard(workspaceId: string, post: Record<string, unknown>, actorId: unknown, verb: string) {
   if (typeof actorId !== 'string' || !actorId) return null;
   const refusal = await accountDispatchRefusal(workspaceId, postAccountId(post), actorId, verb);

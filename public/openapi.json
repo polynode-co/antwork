@@ -3454,8 +3454,9 @@
             }
           },
           "403": {
-            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "description": "The key cannot do this. Codes: `role_forbidden`, `insufficient_scope`, `subscription_inactive`.",
             "x-error-codes": [
+              "role_forbidden",
               "insufficient_scope",
               "subscription_inactive"
             ],

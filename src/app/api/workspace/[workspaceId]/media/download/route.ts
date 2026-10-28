@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { adminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { roleIn } from '@/lib/workspace-roles';
 
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   // Hoisted above the try so the catch can attribute the failure to a
@@ -39,12 +40,10 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       );
     }
     const workspaceData = workspaceDoc.data();
-    if (workspaceData?.isActive === false) {
+    if (workspaceData?.isActive === false || workspaceData?.deletedAt) {
       return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
     }
-    const isOwner = workspaceData?.ownerId === authenticatedUserId;
-    const isMember = workspaceData?.members?.includes(authenticatedUserId);
-    if (!isOwner && !isMember) {
+    if (!roleIn(workspaceData, authenticatedUserId)) {
       return NextResponse.json(
         { error: 'Unauthorized - not a member of this workspace' },
         { status: 403 }
@@ -58,22 +57,11 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     let fileName: string | undefined;
 
     if (isUrl) {
-      // mediaId is a URL - verify the URL belongs to this workspace's storage path
+      // mediaId is a URL. Which workspace it belongs to is checked on the
+      // storage path it finally resolves to, below: checking the URL as sent
+      // let an old proxy URL name this workspace in its outer path and
+      // another workspace's file in its nested `url`.
       url = mediaId;
-
-      // Extract path and verify it belongs to this workspace
-      const pathMatch = url.match(/\/o\/(.+?)(\?|$)/);
-      if (pathMatch && pathMatch[1]) {
-        const path = decodeURIComponent(pathMatch[1]);
-        // Verify the path contains the workspace ID (workspace media is stored under workspaces/{workspaceId}/)
-        if (!path.includes(`workspaces/${workspaceId}/`) && !path.includes(`workspaces%2F${workspaceId}%2F`)) {
-          return NextResponse.json(
-            { error: 'Unauthorized - media does not belong to this workspace' },
-            { status: 403 }
-          );
-        }
-      }
-      // fileName will be extracted from path later
     } else {
       // mediaId is a document ID - fetch from Firestore (for uploaded media)
       const mediaDoc = await adminDb.collection('media').doc(mediaId).get();
@@ -128,6 +116,13 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     }
 
     const path = decodeURIComponent(pathMatch[1]);
+    // Workspace media is stored under workspaces/{workspaceId}/.
+    if (isUrl && !path.startsWith(`workspaces/${workspaceId}/`)) {
+      return NextResponse.json(
+        { error: 'Unauthorized - media does not belong to this workspace' },
+        { status: 403 }
+      );
+    }
     
     // Extract filename from path if not already set (for post media)
     if (!fileName) {

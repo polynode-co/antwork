@@ -6,6 +6,7 @@ import { scheduleStoredPost } from '@/lib/posts/publish-post';
 import { agentPendingApprovalBody, agentSendRefusal } from '@/lib/posts/send-refusal-payload';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
+import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 
 const adminDb = getAdminDb();
 
@@ -18,9 +19,10 @@ const PUBLISHED_MESSAGE =
  * Internal endpoint called by the agent service (OIDC auth) to schedule a post.
  * Creates Cloud Tasks that execute publishing at the scheduled time.
  *
- * Body: { postId: string, scheduledFor: string (ISO 8601), actorId?: string, tiktokSettings?: object }
- * With `actorId`, the account check (`accountDispatchRefusal`) runs before
- * the time is checked, its reconnect links signed for the actor.
+ * Body: { postId: string, scheduledFor: string (ISO 8601), actorId: string, tiktokSettings?: object }
+ * The actor must be a member allowed to send posts (`internalActorRefusal`:
+ * 403 `not_a_member`); then the account check (`accountDispatchRefusal`) runs
+ * before the time is checked, its reconnect links signed for the actor.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;
@@ -33,6 +35,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!postId || !scheduledFor) {
       return NextResponse.json({ error: 'postId and scheduledFor are required' }, { status: 400 });
     }
+    const actorRefusal = await internalActorRefusal(actorId, params.workspaceId, 'send_post');
+    if (actorRefusal) return actorRefusal;
 
     const postDoc = await adminDb.collection('posts').doc(postId).get();
     if (!postDoc.exists) {

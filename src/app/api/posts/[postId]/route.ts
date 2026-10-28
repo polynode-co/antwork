@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
+import { roleIn } from '@/lib/workspace-roles';
 
 const adminDb = getAdminDb();
 
@@ -93,13 +94,12 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
     }
 
     const workspaceData = workspaceDoc.data();
-    if (workspaceData?.isActive === false) {
+    if (workspaceData?.isActive === false || workspaceData?.deletedAt) {
       return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
     }
-    const workspaceMembers = workspaceData?.members || [];
 
     // Check if user is owner or member
-    if (workspaceData?.ownerId !== userId && !workspaceMembers.includes(userId)) {
+    if (!roleIn(workspaceData, userId)) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 403 }

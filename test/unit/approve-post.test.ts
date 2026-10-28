@@ -27,7 +27,7 @@ jest.mock('@/lib/firebase-admin', () => ({
 }))
 jest.mock('@/lib/billing/agency-features', () => ({ hasFeature: jest.fn(async () => true) }))
 jest.mock('@/lib/workspace-access', () => ({
-  isWorkspaceMember: jest.fn(async () => true),
+  canInWorkspace: jest.fn(async () => true),
   workspaceBillingOwner: jest.fn(async () => 'owner-1'),
 }))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
@@ -50,7 +50,7 @@ jest.mock('@/lib/api-error', () => ({ serverErrorResponse: jest.fn() }))
 import { approvePost, canDecideApproval, requestChanges } from '@/lib/posts/approve-post'
 import { publishPostById, scheduleStoredPost } from '@/lib/posts/publish-post'
 import { hasFeature } from '@/lib/billing/agency-features'
-import { isWorkspaceMember } from '@/lib/workspace-access'
+import { canInWorkspace } from '@/lib/workspace-access'
 import { captureServer } from '@/lib/server-analytics'
 import { PostQuotaExceededError } from '@/lib/posts/commit-post'
 import { POST as internalPublish } from '@/app/api/internal/workspace/[workspaceId]/publish-post/route'
@@ -76,17 +76,17 @@ const decide = { postId: 'p-1', workspaceId: 'ws-1', actor: 'admin-1', via: 'app
 beforeEach(() => {
   jest.clearAllMocks()
   ;(hasFeature as jest.Mock).mockResolvedValue(true)
-  ;(isWorkspaceMember as jest.Mock).mockResolvedValue(true)
+  ;(canInWorkspace as jest.Mock).mockResolvedValue(true)
   publish.mockImplementation(async () => ({ ok: true, platform: 'linkedin', at: new Date(), cloudTaskName: 't' }))
   schedule.mockImplementation(async ({ at }: { at: Date }) => ({ ok: true, platform: 'linkedin', at, cloudTaskName: 't' }))
 })
 
 describe('canDecideApproval', () => {
-  it('needs membership and approvals on the plan', async () => {
+  it('needs a role that may approve and approvals on the plan', async () => {
     expect(await canDecideApproval('admin-1', 'ws-1')).toBe(true)
     ;(hasFeature as jest.Mock).mockResolvedValue(false)
     expect(await canDecideApproval('admin-1', 'ws-1')).toBe(false)
-    ;(isWorkspaceMember as jest.Mock).mockResolvedValue(false)
+    ;(canInWorkspace as jest.Mock).mockResolvedValue(false)
     expect(await canDecideApproval('stranger', 'ws-1')).toBe(false)
   })
 })
@@ -152,7 +152,7 @@ describe('approvePost', () => {
   })
 
   it('trusts a client link caller and records it', async () => {
-    ;(isWorkspaceMember as jest.Mock).mockResolvedValue(false)
+    ;(canInWorkspace as jest.Mock).mockResolvedValue(false)
     posts = { 'p-1': held({ kind: 'now' }) }
     const outcome = await approvePost({ ...decide, actor: 'client:link-1', via: 'client_link' })
     expect(outcome).toMatchObject({ ok: true })

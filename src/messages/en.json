@@ -2694,6 +2694,12 @@
         "removed": "{name} was removed.",
         "left": "You left {workspace}.",
         "loadError": "Could not load the members.",
+        "helpEditor": "{owner} owns this workspace. As an editor you write, edit and send posts; the owner and admins invite people and change settings.",
+        "roleAdmin": "Admin",
+        "roleEditor": "Editor",
+        "roleLabel": "Role",
+        "inviteRoleLabel": "Role for the invite",
+        "roleChanged": "Role updated for {name}.",
         "errors": {
           "invalid_email": "That doesn't look like an email address.",
           "already_member": "They are already a member.",
@@ -2701,7 +2707,10 @@
           "rate_limited": "Too many invites just now. Try again in a few minutes.",
           "email_failed": "The invite email could not be sent. Try again.",
           "generic": "Something went wrong. Try again.",
-          "teammates_require_upgrade": "Teammates come with Pro and Business. Upgrade to invite people to this workspace."
+          "teammates_require_upgrade": "Teammates come with Pro and Business. Upgrade to invite people to this workspace.",
+          "forbidden": "Only the owner and admins can do that in this workspace.",
+          "invalid_role": "Pick Admin or Editor.",
+          "roles_require_agency": "Roles come with the Agency plan."
         }
       }
     },
@@ -9870,6 +9879,7 @@
         "api_key_revoked": "`401` — the key was revoked in settings.",
         "insufficient_scope": "`403` — the key lacks the scope this call needs.",
         "subscription_inactive": "`403` — the account behind the key has no active subscription.",
+        "role_forbidden": "`403` — on Agency, the key's person is an editor in this workspace, and only the owner and admins can change its settings.",
         "invalid_body": "`400` — the body is not a JSON object.",
         "accounts_required": "`400` — `accounts` is missing or empty.",
         "too_many_accounts": "`400` — more accounts than one request allows.",

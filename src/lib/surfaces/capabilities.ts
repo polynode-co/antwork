@@ -104,6 +104,7 @@ const API_OPTIONS_NOTE = '`options.<platform>` or `posts[].options`, checked aga
 const MEMBERS_SECTION = 'src/components/workspace/workspace-members-section.tsx'
 const TEAM_REASON = 'Membership decides who acts on accounts the owner pays for, so it changes in the web app only, like a disconnect.'
 const TEAM_DECISION = 'Team collaboration plan (members free, owner pays), approved by Iker 2026-10-23; PRs #2092-#2095'
+const ROLES_DECISION = 'Agency plan, PR 4 "Roles": set_member_role is web only (approved by Iker 2026-10-28)'
 const COMMENTING_DECISION = 'CLAUDE.md "Do NOT reintroduce": commenting (/api/posts/comment, first comments)'
 const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
 const APPROVAL_REASON = 'A human approves, not the agent: the gate exists to hold what the agent (or an API client) sends.'
@@ -572,6 +573,15 @@ export const CAPABILITIES: readonly Capability[] = [
     web: okNote('The owner removes; a member leaves. The owner can do neither.', 'DELETE /api/workspace/[workspaceId]/members/[memberId]', MEMBERS_SECTION),
     mcp: absent(TEAM_REASON, TEAM_DECISION),
     api: absent(TEAM_REASON, TEAM_DECISION),
+  },
+  // Agency roles (src/lib/workspace-roles.ts): the owner and admins set them.
+  {
+    id: 'set_member_role',
+    group: 'workspaces',
+    label: 'Make a member an admin or an editor (Agency)',
+    web: ok('PATCH /api/workspace/[workspaceId]/members/[memberId]', MEMBERS_SECTION),
+    mcp: absent('Member management happens in the web app.', ROLES_DECISION),
+    api: absent('Member management happens in the web app.', ROLES_DECISION),
   },
 
   // ── Per-platform ────────────────────────────────────────────────────────

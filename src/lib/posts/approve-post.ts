@@ -1,6 +1,6 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { hasFeature } from '@/lib/billing/agency-features';
-import { isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access';
+import { canInWorkspace, workspaceBillingOwner } from '@/lib/workspace-access';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import type { PostApproval } from '@/types/database';
@@ -24,12 +24,12 @@ type Json = Record<string, unknown>;
 export type ApprovalVia = 'app' | 'client_link';
 
 /**
- * Who may approve or request changes in this workspace: a member, while the
- * owner's plan has approvals. One function so the roles PR can narrow it to
- * admins without touching a caller.
+ * Who may approve or request changes in this workspace: a member whose role
+ * allows `approve_post` (owners and admins on Agency), while the owner's plan
+ * has approvals.
  */
 export async function canDecideApproval(uid: string, workspaceId: string): Promise<boolean> {
-  if (!(await isWorkspaceMember(uid, workspaceId))) return false;
+  if (!(await canInWorkspace(uid, workspaceId, 'approve_post'))) return false;
   return hasFeature(await workspaceBillingOwner(workspaceId, uid), 'approvals');
 }
 

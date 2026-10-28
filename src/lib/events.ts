@@ -91,6 +91,8 @@ export const EVENTS = {
   WORKSPACE_INVITE_ACCEPTED: 'workspace_invite_accepted',
   WORKSPACE_MEMBER_REMOVED: 'workspace_member_removed',
   WORKSPACE_LEFT: 'workspace_left',
+  // An Agency owner or admin making a member an admin or an editor. `role` is the new one.
+  WORKSPACE_MEMBER_ROLE_CHANGED: 'workspace_member_role_changed',
   // "Draft one like this" on Home's recent posts, the imported posts of a
   // connected account. `target` is where it opened (claude, chatgpt or
   // compose); `rank` is the post's position, best first.

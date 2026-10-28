@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { roleIn } from '@/lib/workspace-roles';
 import { getPostQuotaSnapshot } from '@/lib/quota-helpers';
 import { dailyCapOutlook } from '@/lib/posts/daily-cap';
 import type { WorkspaceLimits } from '@/lib/limits/limits-view';
@@ -18,7 +19,7 @@ const adminDb = getAdminDb();
  * functions MCP (`list_workspaces` `account.quota`, `get_post_context`
  * `dailyPostCap`) and the API (`GET /api/v1/usage`, `GET /api/v1/accounts/{id}`)
  * read, and the ones `commitPost` enforces with, keyed on the same owner: the
- * user who commits the post.
+ * workspace owner, who pays for every member's posts.
  *
  * `posts.limit` null means the plan has no monthly cap (every plan today).
  * An account maps to null when its platform has no cap.
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
 
     const workspace = (await adminDb.collection('workspaces').doc(workspaceId).get()).data();
     if (!workspace) return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
-    if (workspace.ownerId !== userId && !workspace.members?.includes(userId)) {
+    if (!roleIn(workspace, userId)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
@@ -43,7 +44,9 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       .filter((a) => a.isActive !== false);
 
     const now = Date.now();
-    const ownerId = userId;
+    // The owner pays: a member's posts count against the owner's quota
+    // (`workspaceBillingOwner`), so a member sees the owner's numbers.
+    const ownerId = typeof workspace.ownerId === 'string' && workspace.ownerId ? workspace.ownerId : userId;
     const [quota, caps] = await Promise.all([
       getPostQuotaSnapshot(ownerId),
       Promise.all(
