@@ -8965,6 +8965,7 @@
         "title": "Todos los planes, uno al lado del otro",
         "plans": "Planes",
         "yearlySaves": "El pago anual ahorra un {yearlySave}%.",
+        "swipeHint": "Desliza para ver todos los planes →",
         "forever": "para siempre",
         "perYear": "{total} $ al año",
         "values": {

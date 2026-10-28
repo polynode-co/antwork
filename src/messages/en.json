@@ -8965,6 +8965,7 @@
         "title": "Every plan, side by side",
         "plans": "Plans",
         "yearlySaves": "Yearly saves {yearlySave}%.",
+        "swipeHint": "Swipe to see every plan →",
         "forever": "forever",
         "perYear": "${total} a year",
         "values": {

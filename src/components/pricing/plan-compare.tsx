@@ -12,7 +12,12 @@ import { NETWORK_COUNT, compareRows, type CompareCell, type CompareRow } from '.
 import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
 
 const ROWS = compareRows();
-const GRID = 'grid grid-cols-[minmax(220px,1.5fr)_repeat(5,minmax(120px,1fr))] gap-x-1.5';
+// On a phone the label column narrows and stays pinned while the plans
+// scroll beside it; from md up every column fits.
+const GRID =
+  'grid grid-cols-[132px_repeat(5,112px)] md:grid-cols-[minmax(220px,1.5fr)_repeat(5,minmax(120px,1fr))] gap-x-1.5';
+/** The pinned label cell: opaque so the scrolling plan cells pass under it. */
+const STICKY_LABEL = 'sticky left-0 z-10 bg-paper md:static md:z-auto';
 
 /**
  * "Every plan, side by side": the Pencil frame's compare table. Every value
@@ -29,10 +34,11 @@ export function PlanCompare({ interval }: { interval: Interval }) {
     <section className="flex flex-col items-center gap-4">
       <BracketLabel>{t('eyebrow')}</BracketLabel>
       <h2 className="text-center font-ibm-plex text-[30px] font-light text-ink md:text-[40px]">{t('title')}</h2>
+      <p className="font-sans text-[12.5px] text-ink-soft md:hidden">{t('swipeHint')}</p>
       <div className="mt-6 w-full overflow-x-auto pb-2">
-        <div className="min-w-[840px]">
+        <div className="min-w-max md:min-w-[840px]">
           <div className={cn(GRID, 'items-stretch pb-3')}>
-            <div className="flex flex-col gap-1 pt-1">
+            <div className={cn('flex flex-col gap-1 pt-1', STICKY_LABEL)}>
               <span className="font-sans text-[14px] font-semibold text-ink">{t('plans')}</span>
               <span className="font-sans text-[12px] text-ink-soft">{t('yearlySaves', PLAN_COPY_VARS)}</span>
             </div>
@@ -83,8 +89,8 @@ function CompareLine({ row, featured }: { row: CompareRow; featured: CardPlan | 
   const hint = t(`rows.${row.key}.hint`);
   return (
     <div className={GRID}>
-      <div className="flex flex-col justify-center py-2.5 pr-2">
-        <span className="flex items-center gap-1.5 font-sans text-[13.5px] text-ink">
+      <div className={cn('flex flex-col justify-center py-2.5 pr-2', STICKY_LABEL)}>
+        <span className="flex items-center gap-1.5 font-sans text-[12.5px] text-ink md:text-[13.5px]">
           {label}
           {/* A click, not a hover tooltip: hover never fires on a phone. */}
           <button
