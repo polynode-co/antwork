@@ -101,7 +101,10 @@ jest.mock('@/lib/billing/team-limits', () => ({
 }))
 
 let rolesOn = false
-jest.mock('@/lib/billing/agency-features', () => ({ hasFeature: async (_owner: string, f: string) => f === 'roles' && rolesOn }))
+// Every Agency feature comes together, so one switch stands for the plan.
+jest.mock('@/lib/billing/agency-features', () => ({
+  hasFeature: async (_owner: string, f: string) => (f === 'roles' || f === 'approvals') && rolesOn,
+}))
 
 const EMAILS: Record<string, string> = { owner: 'owner@acme.com', member: 'member@acme.com', guest: 'guest@acme.com' }
 
@@ -245,6 +248,8 @@ describe('listMembers', () => {
     expect(result?.members.map((m) => [m.uid, m.isOwner])).toEqual([['owner', true], ['member', false]])
     expect(result?.invites.map((i) => i.email)).toEqual(['guest@acme.com'])
     expect(await listMembers('ws', 'stranger')).toBeNull()
+    // Off Agency: no approvals to switch on or decide.
+    expect(result).toMatchObject({ approvalsOn: false, requireApproval: false })
   })
 })
 
@@ -292,7 +297,7 @@ describe('roles (Agency)', () => {
     expect(store.workspaces.ws.memberRoles).toEqual({ guest: 'admin' })
     const listed = await listMembers('ws', 'guest')
     expect(listed?.members.map((m) => [m.uid, m.role])).toEqual([['owner', 'owner'], ['guest', 'admin']])
-    expect(listed).toMatchObject({ rolesOn: true, viewerRole: 'admin' })
+    expect(listed).toMatchObject({ rolesOn: true, viewerRole: 'admin', approvalsOn: true, requireApproval: false })
   })
 
   it('joins everyone as an editor when roles are off, whatever the invite asked', async () => {

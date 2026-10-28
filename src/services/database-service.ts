@@ -194,7 +194,8 @@ export class DatabaseService {
       // the empty object feeds the message fallback below
       const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
       const error = new Error(data.error || `Failed to update workspace (${res.status})`) as Error & { code?: string };
-      if (res.status === 403) error.code = 'permission-denied';
+      // A plan refusal is a 403 too, but it is not a permission problem.
+      if (res.status === 403 && data.code !== 'approvals_not_on_plan') error.code = 'permission-denied';
       else if (data.code) error.code = data.code;
       throw error;
     }

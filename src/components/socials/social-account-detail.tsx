@@ -54,6 +54,8 @@ const STATUS: Record<ReturnType<typeof getPostOverallStatus>, PostStatus> = {
   scheduled: 'scheduled',
   draft: 'draft',
   failed: 'failed',
+  pending_approval: 'pending_approval',
+  unknown: 'unknown',
 }
 
 /** The dot that ties a counter to the chips in the list under it. */

@@ -551,7 +551,7 @@ export default function ComposePage() {
   // Free/Pro plans: opened when Free's monthly posts are used up.
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   // Tracks whether the loaded post is scheduled (read-only until unscheduled)
-  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | 'failed' | null>(null)
+  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | 'failed' | 'pending_approval' | null>(null)
   // What the platform said about a failed post, shown above the editor until
   // the post is saved or sent again.
   const [loadedFailure, setLoadedFailure] = useState<string | null>(null)
@@ -898,7 +898,13 @@ export default function ComposePage() {
       }
       
       setDraftId(asClone ? null : draftPost.id)
-      const loadedStatus = asClone ? 'draft' : draftPost.status === 'scheduled' || draftPost.status === 'failed' ? draftPost.status : 'draft'
+      // A post held for approval (Agency) says so: saving an edit to it asks
+      // for a new approval, which the reviewer needs to see coming.
+      const loadedStatus = asClone
+        ? 'draft'
+        : draftPost.status === 'scheduled' || draftPost.status === 'failed' || draftPost.status === 'pending_approval'
+          ? draftPost.status
+          : 'draft'
       setLoadedPostStatus(loadedStatus)
       setLoadedFailure(loadedStatus === 'failed' ? failureAdviceOf(draftPost) : null)
       setShowDraftSelection(false)
@@ -2623,12 +2629,14 @@ export default function ComposePage() {
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                 loadedPostStatus === 'scheduled' ? 'bg-flame'
+                  : loadedPostStatus === 'pending_approval' ? 'bg-white border-2 border-flame'
                   : loadedPostStatus === 'failed' ? 'bg-red-600'
                   : 'bg-[#8C857D]'
               }`}
             />
             <span className="font-sans text-[12.5px] font-semibold text-ink-soft whitespace-nowrap truncate">
               {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled')
+                : loadedPostStatus === 'pending_approval' ? tCompose('statusPendingApproval')
                 : loadedPostStatus === 'failed' ? tCompose('statusFailed')
                 : tCompose('statusDraft')}
               {/* Phones get the state; the "saved 2 min ago" clock needs the width. */}

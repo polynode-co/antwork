@@ -366,6 +366,13 @@ export interface MembersView {
   rolesOn: boolean;
   /** The caller's own role. */
   viewerRole: WorkspaceRole;
+  /**
+   * Whether the owner's plan has client approvals (Agency): the settings
+   * switch and the review actions show only then.
+   */
+  approvalsOn: boolean;
+  /** Whether the workspace holds every send for approval (`settings.requireApproval`). */
+  requireApproval: boolean;
 }
 
 /** Members and live invites, for the Members section. Null when the caller is not a member. */
@@ -413,6 +420,8 @@ export async function listMembers(workspaceId: string, actorId: string): Promise
     ownerId: workspace.ownerId,
     rolesOn: await workspace.rolesOn(),
     viewerRole: workspace.role,
+    approvalsOn: await hasFeature(workspace.ownerId, 'approvals'),
+    requireApproval: (workspace.data.settings as { requireApproval?: unknown } | undefined)?.requireApproval === true,
   };
 }
 

@@ -42,6 +42,15 @@ import { ReachChart } from './post-details/reach-chart'
 import { Timeline, type TimelineEvent } from './post-details/timeline'
 import { SupportNote } from './post-details/support-note'
 import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
+import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
+import { useWorkspaceMemberNames } from '@/hooks/use-workspace-member-names'
+import { approvalDate, approvalOf } from '@/components/posts/shared/approval'
+import {
+  ApprovalButtons,
+  ApprovalPanel,
+  useApproveAction,
+  type ApprovalPanelMode,
+} from '@/components/posts/shared/approval-panel'
 
 
 interface PostPreviewModalProps {
@@ -150,6 +159,17 @@ export function PostPreviewModal({
   const t = useTranslations('posts.errors')
   const tDetails = useTranslations('posts.details')
   const tDelete = useTranslations('posts.delete')
+  const isPending = post?.status === 'pending_approval'
+  // Only asked for a held post: everywhere else the modal has nothing to decide.
+  const { access } = useWorkspaceAccess(open && isPending)
+  const memberNames = useWorkspaceMemberNames()
+  const [approvalPanel, setApprovalPanel] = useState<ApprovalPanelMode | null>(null)
+  const afterDecision = async () => {
+    setApprovalPanel(null)
+    onOpenChange(false)
+    if (onUpdate) await onUpdate()
+  }
+  const { approve, busy: approving } = useApproveAction(afterDecision, () => setApprovalPanel('time'))
   const [avatarFailed, setAvatarFailed] = useState(false)
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
@@ -174,7 +194,7 @@ export function PostPreviewModal({
   }, [post, socialAccounts])
 
   const computedStatus = useMemo(() => {
-    if (!post) return 'scheduled'
+    if (!post) return 'unknown'
     const overall = getPostOverallStatus(post)
     return overall === 'success' ? 'published' : overall
   }, [post])
@@ -369,19 +389,33 @@ export function PostPreviewModal({
   // The dialog's accessible name is the post's first line, the hook the user wrote.
   const title = contentText.split('\n').map(l => l.trim()).find(Boolean) || tDetails('untitled')
 
-  const statusKey =
-    computedStatus === 'failed' ? 'statusNotPublished'
-    : (`status${computedStatus.charAt(0).toUpperCase() + computedStatus.slice(1)}` as 'statusDraft' | 'statusScheduled' | 'statusPublished')
+  const statusKey = (
+    {
+      failed: 'statusNotPublished',
+      published: 'statusPublished',
+      scheduled: 'statusScheduled',
+      draft: 'statusDraft',
+      pending_approval: 'statusPendingApproval',
+      unknown: 'statusUnknown',
+    } as const
+  )[computedStatus]
   const statusChipStyle =
     computedStatus === 'published' ? 'bg-[#E6F2E9] border-ok text-ok'
     : computedStatus === 'failed' ? 'bg-[#FBEDEA] border-[#F0CFC9] text-danger'
     : computedStatus === 'scheduled' ? 'bg-paper border-ink text-ink'
+    : computedStatus === 'pending_approval' ? 'bg-flame-tint border-flame/40 text-flame'
     : 'bg-paper border-[#D8D3C9] text-ink-muted'
   const statusDotStyle =
     computedStatus === 'published' ? 'bg-ok'
     : computedStatus === 'failed' ? 'bg-danger'
     : computedStatus === 'scheduled' ? 'bg-ink'
+    : computedStatus === 'pending_approval' ? 'bg-flame'
     : 'bg-[#8C857D]'
+
+  // The approval, read once for the header line and the timeline.
+  const approval = approvalOf(post)
+  const askedNow = approval?.intent?.kind === 'now'
+  const canDecide = computedStatus === 'pending_approval' && !!access?.canDecide
 
   // Resolve the date first, then build the sentence — `longStamp` can return
   // null, and a "Published <invented date>" line is worse than no line.
@@ -389,13 +423,18 @@ export function PostPreviewModal({
     computedStatus === 'published' ? 'whenPublished'
     : computedStatus === 'failed' ? 'whenFailed'
     : computedStatus === 'draft' ? 'whenDraft'
+    : computedStatus === 'pending_approval' ? 'whenPendingApproval'
     : 'whenScheduled'
   const whenDatetime = longStamp(
     computedStatus === 'published' ? post.publishedAt || post.scheduledFor
     : computedStatus === 'draft' ? post.createdAt
     : post.scheduledFor
   )
-  const whenLine = whenDatetime ? tDetails(whenKey, { datetime: whenDatetime }) : null
+  const whenLine =
+    computedStatus === 'pending_approval' && askedNow ? tDetails('whenPendingApprovalNow')
+    : computedStatus === 'unknown' ? null
+    : whenDatetime ? tDetails(whenKey, { datetime: whenDatetime })
+    : null
   // A draft's date is a proposal at most — never "Scheduled". See draftProposal.
   const proposal = draftProposal({ status: computedStatus, scheduledFor: post.scheduledFor, createdAt: post.createdAt })
 
@@ -427,9 +466,51 @@ export function PostPreviewModal({
 
   const mediaUrls = post.content.mediaUrls || []
 
+  // Who answered an approval: "you", a teammate's first name, or the client link.
+  const decider = (() => {
+    const by = approval?.decidedBy
+    if (!by) return null
+    if (by === user?.uid) return tDetails('approvalYou')
+    if (by.startsWith('client:')) return null
+    return memberNames?.[by] ?? null
+  })()
+  const approvalEvents: TimelineEvent[] = !approval
+    ? []
+    : [
+        {
+          key: 'sentForApproval',
+          label: tDetails('timelineSentForApproval'),
+          meta: stamp(approvalDate(approval.requestedAt)),
+          tone: approval.state === 'pending' ? ('active' as const) : ('done' as const),
+        },
+        ...(approval.state === 'approved'
+          ? [{
+              key: 'approved',
+              label:
+                approval.decidedVia === 'client_link'
+                  ? decider ? tDetails('timelineApprovedViaLink', { name: decider }) : tDetails('timelineApprovedClient')
+                  : decider ? tDetails('timelineApproved', { name: decider }) : tDetails('timelineApprovedSomeone'),
+              meta: stamp(approvalDate(approval.decidedAt)),
+            }]
+          : []),
+        ...(approval.state === 'changes_requested'
+          ? [{
+              key: 'changesRequested',
+              label: approval.note
+                ? tDetails('timelineChangesRequested', { note: approval.note })
+                : tDetails('timelineChangesRequestedNoNote'),
+              meta: stamp(approvalDate(approval.decidedAt)),
+              tone: computedStatus === 'draft' ? ('active' as const) : ('done' as const),
+            }]
+          : []),
+      ]
+
   const timelineEvents: TimelineEvent[] = [
     { key: 'created', label: post.createdVia === 'mcp' ? tDetails('postedVia') : tDetails('timelineCreated'), meta: stamp(post.createdAt) },
-    ...(computedStatus === 'draft'
+    ...approvalEvents,
+    ...(computedStatus === 'pending_approval' || computedStatus === 'unknown'
+      ? []
+      : computedStatus === 'draft'
       ? proposal !== 'none'
         ? [{ key: 'proposed', label: tDetails('timelineProposed'), meta: stamp(post.scheduledFor) }]
         : []
@@ -748,6 +829,18 @@ export function PostPreviewModal({
           </div>
         </div>
 
+        {/* The note, or the choice for a time that passed, right above the
+            buttons that opened it. */}
+        {canDecide && approvalPanel && (
+          <ApprovalPanel
+            post={post}
+            mode={approvalPanel}
+            onClose={() => setApprovalPanel(null)}
+            onDecided={afterDecision}
+            className="shrink-0 border-t-[1.5px] border-t-ink"
+          />
+        )}
+
         {/* Footer */}
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5 bg-band border-t-[1.5px] border-ink">
           <div className="flex items-center">
@@ -768,7 +861,15 @@ export function PostPreviewModal({
               gets Edit beside Duplicate; a published one cannot be edited, and
               reusing it IS posting it again. A failed post's Edit lives in its
               banner, so the footer offers only Duplicate. */}
-          <div className="flex items-center gap-[9px]">
+          <div className="flex flex-wrap items-center justify-end gap-[9px]">
+            {/* A held post's first question is the reviewer's answer. */}
+            {canDecide && (
+              <ApprovalButtons
+                onApprove={() => approve(post)}
+                onRequestChanges={() => setApprovalPanel('changes')}
+                approving={approving === 'approve'}
+              />
+            )}
             {/* Reuse copies the post into compose bound to its CURRENT account.
                 From an archived platform's row that would silently target a
                 different network than the one on screen, so the action is not
@@ -780,7 +881,7 @@ export function PostPreviewModal({
                   {tDetails('duplicate')}
                 </button>
                 {!kind && (
-                  <button type="button" onClick={handleEdit} className={primaryButtonClass}>
+                  <button type="button" onClick={handleEdit} className={canDecide ? secondaryButtonClass : primaryButtonClass}>
                     <Pencil className="w-[13px] h-[13px]" />
                     {tDetails('editPost')}
                   </button>

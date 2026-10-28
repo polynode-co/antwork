@@ -13,13 +13,14 @@ import { getPostOverallStatus } from './table-utils'
  * comparator is the only one that means anything for that group — soonest
  * first for work ahead of you, most recent first for work behind you.
  */
-export type PostGroupKey = 'attention' | 'nextUp' | 'later' | 'drafts' | 'published'
+export type PostGroupKey = 'attention' | 'approval' | 'nextUp' | 'later' | 'drafts' | 'published'
 
 /** Scheduled inside this many days is "next up"; beyond it is "later". */
 export const NEXT_UP_DAYS = 14
 
 export const GROUP_ORDER: readonly PostGroupKey[] = [
   'attention',
+  'approval',
   'nextUp',
   'later',
   'drafts',
@@ -28,7 +29,11 @@ export const GROUP_ORDER: readonly PostGroupKey[] = [
 
 export function groupKeyFor(post: ScheduledPost, now: Date): PostGroupKey {
   const status = getPostOverallStatus(post)
-  if (status === 'failed') return 'attention'
+  // A status the app cannot place is something to look at, not a send on its way.
+  if (status === 'failed' || status === 'unknown') return 'attention'
+  // Held for someone's yes: nothing is queued until it comes, so it sits above
+  // the posts that are.
+  if (status === 'pending_approval') return 'approval'
   if (status === 'draft') return 'drafts'
   if (status === 'success') return 'published'
 
@@ -51,12 +56,27 @@ export function daysUntil(date: Date, now: Date): number {
 
 /** The relative line only appears where the reader is being asked to act. */
 export function showsRelativeTime(group: PostGroupKey): boolean {
-  return group === 'nextUp' || group === 'attention'
+  return group === 'nextUp' || group === 'attention' || group === 'approval'
 }
 
 /** Drafts have no scheduled date, so their date column reads "No date". */
 export function hasDate(post: ScheduledPost): boolean {
   return getPostOverallStatus(post) !== 'draft'
+}
+
+/** Held for approval (Agency): a send waiting for a person's yes. */
+export function isAwaitingApproval(post: Pick<ScheduledPost, 'status'>): boolean {
+  return post.status === 'pending_approval'
+}
+
+/**
+ * The posts the "To approve" queue holds, soonest first: the order a reviewer
+ * works through them, because the earliest is the one that can miss its time.
+ */
+export function approvalQueue<T extends { post: ScheduledPost }>(rows: T[]): T[] {
+  return rows
+    .filter(r => isAwaitingApproval(r.post))
+    .sort((a, b) => time(a.post.scheduledFor) - time(b.post.scheduledFor))
 }
 
 /**
@@ -183,6 +203,7 @@ export function clusterRows<T extends { post: ScheduledPost }>(
 function withinGroup(group: PostGroupKey, a: ScheduledPost, b: ScheduledPost): number {
   switch (group) {
     // Ahead of you: soonest first, because that is the one you act on next.
+    case 'approval':
     case 'nextUp':
     case 'later':
       return time(a.scheduledFor) - time(b.scheduledFor)

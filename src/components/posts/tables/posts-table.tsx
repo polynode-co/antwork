@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import {
   Bot,
   CalendarPlus,
+  Check,
   ChevronDown,
   Clock,
   Code2,
@@ -17,6 +18,7 @@ import {
   Heart,
   Layers,
   MessageCircle,
+  MessageSquareText,
   Monitor,
   MoreVertical,
   Paperclip,
@@ -40,6 +42,8 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { SchedulePostModal } from '../dialogs/schedule-post-modal'
+import { heldForApproval } from '../shared/approval'
+import { ApprovalPanel, useApproveAction, type ApprovalPanelMode } from '../shared/approval-panel'
 import {
   formatMetricNumber,
   getAggregatedMetrics,
@@ -86,6 +90,7 @@ export function PostsTable({
   onDeletePost,
   onReusePost,
   onRefresh,
+  canDecide,
   empty,
 }: {
   /** Already filtered, ordered by `clusterRows`, and sliced to the page. */
@@ -100,6 +105,12 @@ export function PostsTable({
   onDeletePost?: (post: ScheduledPost) => void
   onReusePost?: (post: ScheduledPost) => void
   onRefresh?: () => void
+  /**
+   * The viewer may approve or ask for changes on held posts (owner or admin,
+   * on a plan with approvals). The route checks the same; this only decides
+   * whether the actions are offered.
+   */
+  canDecide?: boolean
   /** Rendered in place of the rows when there are none and nothing is loading. */
   empty?: React.ReactNode
 }) {
@@ -128,6 +139,7 @@ export function PostsTable({
     onDeletePost,
     onReusePost,
     onRefresh,
+    canDecide,
     onSchedule: setPostToSchedule,
     onOpenMedia: (urls: string[], index: number) => setPreviewMedia({ urls, index }),
   }
@@ -265,6 +277,8 @@ const CHIP_STATUS: Record<string, PostStatus> = {
   scheduled: 'scheduled',
   draft: 'draft',
   failed: 'failed',
+  pending_approval: 'pending_approval',
+  unknown: 'unknown',
 }
 
 type RowHandlers = {
@@ -276,6 +290,7 @@ type RowHandlers = {
   onDeletePost?: (post: ScheduledPost) => void
   onReusePost?: (post: ScheduledPost) => void
   onRefresh?: () => void
+  canDecide?: boolean
   onSchedule: (post: ScheduledPost) => void
   onOpenMedia: (urls: string[], index: number) => void
 }
@@ -291,81 +306,131 @@ function Row({
   /** Rendered underneath an expanded campaign, on the campaign's rail. */
   nested?: boolean
 }) {
-  const { now, hideActions, onRowClick, onEditPost, onReusePost, onSchedule, onOpenMedia } = handlers
+  const { now, hideActions, onRowClick, onEditPost, onReusePost, onSchedule, onOpenMedia, onRefresh, canDecide } = handlers
   const t = useTranslations('posts.table')
   const tStatus = useTranslations('posts.status')
   const { post, platformAccounts } = row
   const status = getPostOverallStatus(post)
   const first = platformAccounts[0] ?? null
+  // The note or the "time has passed" choice, open under this row.
+  const [panel, setPanel] = React.useState<ApprovalPanelMode | null>(null)
+  const reviewable = !!canDecide && !hideActions && status === 'pending_approval'
+  const { approve, busy } = useApproveAction(onRefresh, () => setPanel('time'))
 
   return (
-    <div
-      className={cn(
-        'group flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 px-4 py-3 transition-colors',
-        onRowClick && 'cursor-pointer hover:bg-band/60',
-        // The rail is what tells the eye these rows belong to the campaign
-        // row above them.
-        nested && 'border-l-2 border-l-flame/60 bg-band/30'
-      )}
-      onClick={onRowClick ? () => onRowClick(post) : undefined}
-    >
-      {/* First in the DOM so a phone reads the post before its metadata; the
-          `sm:order-*` classes put it back in its column on wide screens. */}
-      <div className="flex-1 min-w-0 flex items-center gap-3 sm:order-3">
-        <Thumb post={post} onOpen={onOpenMedia} />
-        <div className="flex-1 min-w-0 flex flex-col gap-1">
-          <PostText post={post} />
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 empty:hidden">
-            {first && (
-              <span className="xl:hidden inline-flex min-w-0">
-                <AccountMark platform={first.platform} account={first.account} />
+    <>
+      <div
+        className={cn(
+          'group flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 px-4 py-3 transition-colors',
+          onRowClick && 'cursor-pointer hover:bg-band/60',
+          // The rail is what tells the eye these rows belong to the campaign
+          // row above them.
+          nested && 'border-l-2 border-l-flame/60 bg-band/30'
+        )}
+        onClick={onRowClick ? () => onRowClick(post) : undefined}
+      >
+        {/* First in the DOM so a phone reads the post before its metadata; the
+            `sm:order-*` classes put it back in its column on wide screens. */}
+        <div className="flex-1 min-w-0 flex items-center gap-3 sm:order-3">
+          <Thumb post={post} onOpen={onOpenMedia} />
+          <div className="flex-1 min-w-0 flex flex-col gap-1">
+            <PostText post={post} />
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 empty:hidden">
+              {first && (
+                <span className="xl:hidden inline-flex min-w-0">
+                  <AccountMark platform={first.platform} account={first.account} />
+                </span>
+              )}
+              <span className="2xl:hidden inline-flex">
+                <MadeBy post={post} compact />
               </span>
+              <MediaCount post={post} onOpen={onOpenMedia} />
+              <PublishedLink post={post} first={first} />
+            </div>
+          </div>
+        </div>
+
+        {/* `sm:contents` dissolves this wrapper at the breakpoint, so the
+            remaining cells become columns on wide screens and share one line
+            under the content on narrow ones. */}
+        <div className="flex items-center justify-between gap-3 sm:contents">
+          <When
+            post={post}
+            group={group}
+            now={now}
+            onSchedule={hideActions ? undefined : onSchedule}
+            className="sm:order-1"
+          />
+
+          <div className={cn(COL.account, 'sm:order-2')}>
+            {first && <AccountMark platform={first.platform} account={first.account} />}
+          </div>
+
+          <div className={cn(COL.madeBy, 'sm:order-4')}>
+            <MadeBy post={post} />
+          </div>
+
+          <div className={cn(COL.state, 'sm:order-5')}>
+            <StatusChip status={CHIP_STATUS[status] ?? 'draft'} label={tStatus(status)} />
+          </div>
+
+          <Performance post={post} />
+
+          <div className={cn(COL.actions, 'sm:order-7 flex items-center justify-end gap-1')}>
+            {!hideActions && (
+              <>
+                {reviewable ? (
+                  <ApproveQuick onApprove={() => approve(post)} busy={busy === 'approve'} />
+                ) : (
+                  <QuickActions post={post} onEditPost={onEditPost} onReusePost={onReusePost} label={t} />
+                )}
+                <RowActions
+                  row={row}
+                  {...handlers}
+                  review={
+                    reviewable
+                      ? {
+                          approve: () => approve(post),
+                          requestChanges: () => setPanel('changes'),
+                          approving: busy === 'approve',
+                        }
+                      : undefined
+                  }
+                />
+              </>
             )}
-            <span className="2xl:hidden inline-flex">
-              <MadeBy post={post} compact />
-            </span>
-            <MediaCount post={post} onOpen={onOpenMedia} />
-            <PublishedLink post={post} first={first} />
           </div>
         </div>
       </div>
-
-      {/* `sm:contents` dissolves this wrapper at the breakpoint, so the
-          remaining cells become columns on wide screens and share one line
-          under the content on narrow ones. */}
-      <div className="flex items-center justify-between gap-3 sm:contents">
-        <When
+      {reviewable && panel && (
+        <ApprovalPanel
           post={post}
-          group={group}
-          now={now}
-          onSchedule={hideActions ? undefined : onSchedule}
-          className="sm:order-1"
+          mode={panel}
+          onClose={() => setPanel(null)}
+          onDecided={onRefresh}
         />
+      )}
+    </>
+  )
+}
 
-        <div className={cn(COL.account, 'sm:order-2')}>
-          {first && <AccountMark platform={first.platform} account={first.account} />}
-        </div>
-
-        <div className={cn(COL.madeBy, 'sm:order-4')}>
-          <MadeBy post={post} />
-        </div>
-
-        <div className={cn(COL.state, 'sm:order-5')}>
-          <StatusChip status={CHIP_STATUS[status] ?? 'draft'} label={tStatus(status)} />
-        </div>
-
-        <Performance post={post} />
-
-        <div className={cn(COL.actions, 'sm:order-7 flex items-center justify-end gap-1')}>
-          {!hideActions && (
-            <>
-              <QuickActions post={post} onEditPost={onEditPost} onReusePost={onReusePost} label={t} />
-              <RowActions row={row} {...handlers} />
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+/** Approve, one click away on a held post, where Edit sits on the others. */
+function ApproveQuick({ onApprove, busy }: { onApprove: () => void; busy: boolean }) {
+  const t = useTranslations('posts.approval')
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        onApprove()
+      }}
+      disabled={busy}
+      aria-label={t('approve')}
+      title={t('approve')}
+      className="hidden lg:inline-flex items-center justify-center w-[26px] h-[26px] rounded-[4px] border border-flame bg-flame-tint text-flame hover:bg-flame hover:text-white transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
+    >
+      <Check className="w-3.5 h-3.5" />
+    </button>
   )
 }
 
@@ -527,7 +592,7 @@ function MadeBy({ post, compact }: { post: ScheduledPost; compact?: boolean }) {
  * count beside it says how many share that state, because "failed" alone
  * would read as all four.
  */
-const MIXED_ORDER = ['failed', 'scheduled', 'draft', 'success'] as const
+const MIXED_ORDER = ['failed', 'unknown', 'pending_approval', 'scheduled', 'draft', 'success'] as const
 
 function PostText({ post, lines = 2 }: { post: ScheduledPost; lines?: 1 | 2 }) {
   const t = useTranslations('posts.table')
@@ -921,8 +986,11 @@ function RowActions({
   onReusePost,
   onRefresh,
   onSchedule,
+  review,
 }: {
   row: PostRow
+  /** Approve and Request changes, on a held post the viewer may decide on. */
+  review?: { approve: () => void; requestChanges: () => void; approving: boolean }
   onPreviewClick?: (row: PostRow, e: React.MouseEvent) => void
   onEditPost?: (post: ScheduledPost) => void
   onDeletePost?: (post: ScheduledPost) => void
@@ -932,6 +1000,7 @@ function RowActions({
 }) {
   const t = useTranslations('posts.table')
   const tToasts = useTranslations('toasts.common')
+  const tApproval = useTranslations('posts.approval')
   const { user } = useAuth()
   const { post, platformAccounts } = row
   const [busy, setBusy] = React.useState<'postNow' | 'unschedule' | null>(null)
@@ -947,7 +1016,7 @@ function RowActions({
   const canDelete = !!onDeletePost && canDeletePost(post)
 
   if (
-    !canSchedule && !canPreview && !canPostNow && !canMoveToDraft &&
+    !review && !canSchedule && !canPreview && !canPostNow && !canMoveToDraft &&
     !canRetry && !canEdit && !canReuse && !canDelete
   ) {
     return null
@@ -1000,7 +1069,12 @@ function RowActions({
       })
       const data = await response.json()
       if (response.ok && data.success) {
-        toast.success(tToasts('postScheduledForNow'))
+        // A workspace with approvals on holds it rather than sending it.
+        if (heldForApproval(data)) {
+          toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
+        } else {
+          toast.success(tToasts('postScheduledForNow'))
+        }
         onRefresh?.()
       } else {
         toast.error(data.error || tToasts('failedPostNow'))
@@ -1023,6 +1097,18 @@ function RowActions({
           <MoreVertical className="w-4 h-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
+          {review && (
+            <>
+              <DropdownMenuItem onClick={review.approve} disabled={review.approving}>
+                <Check />
+                {review.approving ? tApproval('approving') : tApproval('approve')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={review.requestChanges}>
+                <MessageSquareText />
+                {tApproval('requestChanges')}
+              </DropdownMenuItem>
+            </>
+          )}
           {canEdit && (
             <DropdownMenuItem onClick={() => onEditPost!(post)}>
               <FileText />

@@ -258,13 +258,28 @@ export const getCreatedDateDisplay = (post: ScheduledPost): string => {
   })}`
 }
 
-// Single-account overall status: just defer to the bound platform's status.
-export const getPostOverallStatus = (
-  post: ScheduledPost,
-): 'success' | 'failed' | 'scheduled' | 'draft' => {
+/**
+ * What a post is, for every list, chip and count: the platform's own result
+ * for a post that was sent, the stored status for one that was not.
+ *
+ * `pending_approval` is a send held for a person's yes (Agency approvals), so
+ * it is its own state rather than a kind of scheduled: nothing is queued.
+ * A status this code does not know reads `unknown`, never `scheduled`: a
+ * post the app cannot place must not look like it is on its way.
+ */
+export type OverallStatus = 'success' | 'failed' | 'scheduled' | 'draft' | 'pending_approval' | 'unknown'
+
+const SENT_STATUSES: ReadonlySet<unknown> = new Set(['scheduled', 'published', 'failed'])
+
+export const getPostOverallStatus = (post: ScheduledPost): OverallStatus => {
   if (post.status === 'draft') return 'draft'
+  if (post.status === 'pending_approval') return 'pending_approval'
+  // A document from before `status` existed still reads by its platform result.
+  if (post.status !== undefined && !SENT_STATUSES.has(post.status)) return 'unknown'
   const platform = post.platform
-  if (!platform) return 'scheduled'
+  if (!platform) {
+    return post.status === 'published' ? 'success' : post.status === 'failed' ? 'failed' : 'scheduled'
+  }
   return getPlatformStatus(post, platform)
 }
 
@@ -305,7 +320,7 @@ export interface PostPlatformRow {
   post: ScheduledPost
   platform: string
   account: SocialAccount | null
-  platformStatus: 'success' | 'failed' | 'scheduled' | 'draft'
+  platformStatus: OverallStatus
 }
 
 
