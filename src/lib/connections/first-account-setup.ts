@@ -1,3 +1,5 @@
+import { parseConnectIntent, type ConnectPlatform } from './connect-intent'
+
 /**
  * The first-account step: the tab the consent page opens when someone allows an
  * AI client but has no social account for it to post to.
@@ -25,6 +27,22 @@
  */
 
 export const SETUP_PARAM = 'setup'
+
+/**
+ * The networks they said they post on, from the consent page's questions, so
+ * the step lists those first. Comma-separated platform ids.
+ */
+export const NETWORKS_PARAM = 'networks'
+
+/** Only real connect platforms, in the order given, each once. */
+export function parseNetworks(value: string | null | undefined): ConnectPlatform[] {
+  const seen = new Set<ConnectPlatform>()
+  for (const part of (value ?? '').split(',')) {
+    const platform = parseConnectIntent(part)
+    if (platform) seen.add(platform)
+  }
+  return [...seen]
+}
 
 export const FIRST_ACCOUNT_PATH = '/setup/first-account'
 
@@ -68,10 +86,13 @@ export function firstAccountPath(
   /** An account picker to open on arrival (LinkedIn, Facebook, YouTube). */
   picker?: { select: string; sessionId: string },
   /** Set by the hand-off from the consent page; see `FROM_CONSENT_PARAM`. */
-  fromConsent?: boolean
+  fromConsent?: boolean,
+  /** The networks they said they post on; see `NETWORKS_PARAM`. */
+  networks?: readonly ConnectPlatform[]
 ): string {
   const params = new URLSearchParams({ client })
   if (fromConsent) params.set(FROM_CONSENT_PARAM, '1')
+  if (networks?.length) params.set(NETWORKS_PARAM, networks.join(','))
   if (connected) params.set('connected', connected)
   if (notice) params.set('notice', notice)
   if (picker) {

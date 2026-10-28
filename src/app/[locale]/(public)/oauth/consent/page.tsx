@@ -9,7 +9,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { useSubscription } from '@/hooks/use-subscription'
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
-import { SETUP_PARAM } from '@/lib/connections/first-account-setup'
+import { NETWORKS_PARAM, SETUP_PARAM, parseNetworks } from '@/lib/connections/first-account-setup'
 import { isTouchDevice } from '@/lib/touch-device'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -149,6 +149,7 @@ export default function OAuthConsentPage() {
   const asksQuestions = Boolean(userProfile && !userProfile.onboardingCompletedAt)
   const asksSource = asksQuestions && !userProfile?.foundViaAnsweredAt
   const questionsAnswered = (!asksSource || foundVia !== '') && activeSocials.length > 0
+  const pickedNetworks = parseNetworks(activeSocials.join(','))
   /** An approved connection waiting on the questions: where to send them, and whether to hold first. */
   const [afterQuestions, setAfterQuestions] = useState<{ uri: string; hold: boolean } | null>(null)
   const afterQuestionsRef = useRef<{ uri: string; hold: boolean } | null>(null)
@@ -288,7 +289,9 @@ export default function OAuthConsentPage() {
       // `setup` (see `first-account-setup.ts`).
       const prefix = locale === 'en' ? '' : `/${locale}`
       window.open(
-        `${prefix}/home?${SETUP_PARAM}=${encodeURIComponent(matchMcpClient(rawClientName)?.name || clientName)}`,
+        `${prefix}/home?${SETUP_PARAM}=${encodeURIComponent(matchMcpClient(rawClientName)?.name || clientName)}` +
+          // The networks they just said they post on, listed first in the step.
+          (pickedNetworks.length ? `&${NETWORKS_PARAM}=${pickedNetworks.join(',')}` : ''),
         '_blank'
       )
     }
