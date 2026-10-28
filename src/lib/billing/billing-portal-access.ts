@@ -1,3 +1,5 @@
+import { isPaidPlan } from './entitlements'
+
 /**
  * Does this user have anything for the Stripe customer portal to show?
  *
@@ -30,8 +32,8 @@ const BILLABLE_PLAN_STATUSES = new Set(['active', 'trialing', 'past_due'])
 export function hasBillingToManage(subscription: BillingPortalSubject | null | undefined): boolean {
   if (!subscription?.stripeCustomerId) return false
   if (subscription.hasAccountSubscription) return true
-  // Pro or Business, live (the summary resolves `past_due` as still paid).
-  if (subscription.plans?.tier === 'builder' || subscription.plans?.tier === 'business') return true
+  // A paid plan, live (the summary resolves `past_due` as still paid).
+  if (isPaidPlan(subscription.plans?.tier)) return true
   return (
     Boolean(subscription.subscriptionId) &&
     BILLABLE_PLAN_STATUSES.has(subscription.subscriptionStatus ?? '')

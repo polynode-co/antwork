@@ -59,9 +59,14 @@ const PLAN_FIGURES = [
   PLANS.business.yearlyUsd / 12,
   PLANS.business.extraAccountMonthlyUsd,
   PLANS.business.extraAccountYearlyUsd,
+  PLANS.agency.monthlyUsd,
+  PLANS.agency.yearlyUsd,
+  PLANS.agency.yearlyUsd / 12,
+  PLANS.agency.extraAccountMonthlyUsd,
+  PLANS.agency.extraAccountYearlyUsd,
 ]
 
-describe('the Pro and Business prices are the ones Stripe charges', () => {
+describe('the Pro, Business and Agency prices are the ones Stripe charges', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { PLANS } = require('@/lib/billing/entitlements') as typeof import('@/lib/billing/entitlements')
   const cents = (resource: string) => {
@@ -76,6 +81,10 @@ describe('the Pro and Business prices are the ones Stripe charges', () => {
     ['plans_business_yearly', PLANS.business.yearlyUsd],
     ['plans_extra_account_monthly', PLANS.business.extraAccountMonthlyUsd],
     ['plans_extra_account_yearly', PLANS.business.extraAccountYearlyUsd],
+    ['plans_agency_monthly', PLANS.agency.monthlyUsd],
+    ['plans_agency_yearly', PLANS.agency.yearlyUsd],
+    ['plans_agency_extra_account_monthly', PLANS.agency.extraAccountMonthlyUsd],
+    ['plans_agency_extra_account_yearly', PLANS.agency.extraAccountYearlyUsd],
   ])('%s matches plans.json', (resource, usd) => {
     expect(cents(resource)).toBe(Math.round(usd * 100))
   })
@@ -86,12 +95,25 @@ describe('the Pro and Business prices are the ones Stripe charges', () => {
     // is quoted per year, rounds the year instead.
     const off = 1 - PLANS.yearlyDiscountPercent / 100
     expect(PLANS.yearlyDiscountPercent).toBe(20)
-    for (const plan of [PLANS.builder, PLANS.business]) {
+    for (const plan of [PLANS.builder, PLANS.business, PLANS.agency]) {
       expect(plan.yearlyUsd).toBe(Math.round(plan.monthlyUsd * off) * 12)
     }
-    expect(PLANS.business.extraAccountYearlyUsd).toBe(
-      Math.round(PLANS.business.extraAccountMonthlyUsd * 12 * off)
-    )
+    for (const plan of [PLANS.business, PLANS.agency]) {
+      expect(plan.extraAccountYearlyUsd).toBe(Math.round(plan.extraAccountMonthlyUsd * 12 * off))
+    }
+  })
+
+  it("writes Agency's prices, and its own extra-account prices, to the price-ids file", () => {
+    // The app reads `agency` and `agencyExtraAccount` (`plans-price-ids.ts`);
+    // Business's extras keep their original `extraAccount` key.
+    const file = TERRAFORM.slice(TERRAFORM.indexOf('resource "local_file" "stripe_plans_price_ids_json"'))
+    expect(file).toMatch(/agency = \{\s*productId = stripe_product\.plans_agency\.id/)
+    expect(file).toContain('monthly   = stripe_price.plans_agency_monthly.id')
+    expect(file).toContain('yearly    = stripe_price.plans_agency_yearly.id')
+    expect(file).toMatch(/agencyExtraAccount = \{\s*productId = stripe_product\.plans_agency_extra_account\.id/)
+    expect(file).toContain('monthly   = stripe_price.plans_agency_extra_account_monthly.id')
+    expect(file).toContain('yearly    = stripe_price.plans_agency_extra_account_yearly.id')
+    expect(file).toMatch(/extraAccount = \{\s*productId = stripe_product\.plans_extra_account\.id/)
   })
 })
 
@@ -110,6 +132,12 @@ describe('the advertised price is the charged price', () => {
       businessYearlyMonthly: '23',
       extra: '3',
       extraYearly: '29',
+      agency: PLANS.agency.accounts,
+      agencyPrice: '79',
+      agencyYearly: '756',
+      agencyYearlyMonthly: '63',
+      agencyExtra: '2',
+      agencyExtraYearly: '19',
       yearlySave: 20,
       trial: PLANS.trialDays,
     })
@@ -174,6 +202,7 @@ describe('the advertised limits are the enforced limits', () => {
   it.each([
     ['builder', PLAN_COPY_VARS.builder],
     ['business', PLAN_COPY_VARS.business],
+    ['agency', PLAN_COPY_VARS.agency],
   ] as const)('are what a %s user is held to', (plan, accounts) => {
     const paid = resolvePlanEntitlements(
       { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: plan },

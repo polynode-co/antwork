@@ -11165,6 +11165,10 @@
         "name": "Business",
         "accounts": "{business} social accounts, then ${extra} each"
       },
+      "agency": {
+        "name": "Agency",
+        "accounts": "{agency} social accounts, then ${agencyExtra} each"
+      },
       "features": {
         "posts": "Unlimited posts",
         "analytics": "Analytics",
@@ -11197,6 +11201,7 @@
         "trial": "Pro trial",
         "builder": "Pro",
         "business": "Business",
+        "agency": "Agency",
         "comped": "Complimentary"
       },
       "keepPlan": "Keep {plan}",

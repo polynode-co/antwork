@@ -16,6 +16,7 @@ import {
   PLANS,
   activeFoundingOfferEnd,
   activeTrialEnd,
+  billsExtraAccounts,
   hasPaidPro,
   isPaidPlan,
   paidPlanOf,
@@ -31,8 +32,8 @@ import {
 } from './plans-price-ids';
 
 /**
- * The paid subscription of the Free / Pro / Business plans (pricing v2).
- * One subscription per user, on Pro or Business; switching plan swaps its
+ * The paid subscription of the Free / Pro / Business / Agency plans (pricing
+ * v2). One subscription per user, on one paid plan; switching plan swaps its
  * price rather than opening a second one.
  *
  * Stripe holds the truth; the user document mirrors what the app needs to
@@ -83,14 +84,19 @@ async function accountsByAge(userId: string) {
   };
 }
 
-/** Accounts above Business's included 10, which Stripe bills one by one. */
-export function extraAccountQuantity(liveAccounts: number): number {
-  return Math.max(0, liveAccounts - PLANS.business.accounts);
+/**
+ * Accounts above the plan's included ones (Business's 10, Agency's 30), which
+ * Stripe bills one by one. None on a plan without an extra-account price:
+ * Pro pauses above its limit instead.
+ */
+export function extraAccountQuantity(plan: PaidPlan, liveAccounts: number): number {
+  return billsExtraAccounts(plan) ? Math.max(0, liveAccounts - PLANS[plan].accounts) : 0;
 }
 
 /**
- * Checkout for Pro or Business, monthly or yearly. On Business, extra
- * accounts are added at the count held now.
+ * Checkout for Pro, Business or Agency, monthly or yearly. On a plan that
+ * bills extras (Business, Agency), extra accounts are added at the count held
+ * now, at that plan's own extra-account price.
  *
  * A user already paying gets their plan switched in place instead
  * (`changePaidPlan`), and the answer is the success URL rather than a
@@ -124,14 +130,13 @@ export async function createProCheckoutSession(input: {
 
   const { live, paused } = await accountsByAge(input.userId);
   // Paused accounts come back when the plan starts, so they are billed from
-  // the start. Only Business bills extras; Pro pauses above its 3.
-  const extras =
-    input.plan === 'business' ? extraAccountQuantity(live.length + paused.length) : 0;
+  // the start. Only Business and Agency bill extras; Pro pauses above its limit.
+  const extras = extraAccountQuantity(input.plan, live.length + paused.length);
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
     { price: getPlanPriceId(input.plan, input.interval), quantity: 1 },
   ];
-  if (extras > 0) {
-    lineItems.push({ price: getExtraAccountPriceId(input.interval), quantity: extras });
+  if (extras > 0 && billsExtraAccounts(input.plan)) {
+    lineItems.push({ price: getExtraAccountPriceId(input.plan, input.interval), quantity: extras });
   }
 
   const metadata = { firebase_uid: input.userId, flow: PRO_PLAN_FLOW };
@@ -197,21 +202,24 @@ function planChangeItems(
     { id: planItem.id, price: getPlanPriceId(plan, interval) },
   ];
   if (extraItem) {
+    // Each plan's extras are its own price, so a move between Business and
+    // Agency swaps the item's price too; a plan without extras drops it.
     items.push(
-      plan === 'builder'
-        ? { id: extraItem.id, deleted: true }
-        : { id: extraItem.id, price: getExtraAccountPriceId(interval) }
+      billsExtraAccounts(plan)
+        ? { id: extraItem.id, price: getExtraAccountPriceId(plan, interval) }
+        : { id: extraItem.id, deleted: true }
     );
   }
   return { items, interval };
 }
 
 /**
- * Move a live subscription between Pro and Business, or between monthly
- * and yearly, or both. Prorated by Stripe and invoiced at once. Every item on one subscription
- * shares its interval, so the extra-account item moves with the plan item.
- * Going down to Pro drops the extra-account item, and the sync below
- * pauses accounts above Pro's 3; going up restores them and adds extras.
+ * Move a live subscription between Pro, Business and Agency, or between
+ * monthly and yearly, or both. Prorated by Stripe and invoiced at once. Every
+ * item on one subscription shares its interval, so the extra-account item
+ * moves with the plan item. Going down to Pro drops the extra-account item,
+ * and the sync below pauses accounts above Pro's limit; going up restores
+ * them and adds extras at the new plan's price.
  * Without `toInterval` the interval stays as it is.
  */
 export async function changePaidPlan(
@@ -470,7 +478,8 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
  * Free keeps its 2 oldest accounts, and the trial and Pro their 3 oldest;
  * the newest ones above that are paused (`pausedAccountBillingFields`), which
  * stops them publishing but keeps their tokens, so paying brings them straight
- * back. Business pauses nothing: accounts above 10 are billed as extras.
+ * back. Business and Agency pause nothing: accounts above their included
+ * ones are billed as extras.
  *
  * Only for `plans` users. Returns what moved.
  */
@@ -488,7 +497,7 @@ export async function enforcePlanAccountLimit(
     userSnap.createTime ? userSnap.createTime.toMillis() : null
   );
   const limit =
-    entitlements.tier === 'business' || entitlements.accountLimit === null
+    billsExtraAccounts(entitlements.tier) || entitlements.accountLimit === null
       ? Infinity
       : entitlements.accountLimit;
 
@@ -524,8 +533,8 @@ export async function enforcePlanAccountLimit(
       tier: entitlements.tier,
     });
   }
-  // Pro too: a move down from Business must leave no extra-account item.
-  if (entitlements.tier === 'business' || entitlements.tier === 'builder') {
+  // Pro too: a move down from Business or Agency must leave no extra-account item.
+  if (isPaidPlan(entitlements.tier)) {
     await syncExtraAccounts(userId, subscription);
   }
   return { paused: pausedCount, restored: restoredCount };
@@ -533,8 +542,8 @@ export async function enforcePlanAccountLimit(
 
 /**
  * Set the extra-account item on a live subscription to the accounts above
- * Business's 10, or to none on Pro. Absolute, so repeating it is harmless.
- * A no-op without a paid plan.
+ * the plan's included ones, at that plan's extra-account price, or to none
+ * on Pro. Absolute, so repeating it is harmless. A no-op without a paid plan.
  */
 export async function syncExtraAccounts(
   userId: string,
@@ -544,7 +553,8 @@ export async function syncExtraAccounts(
   const user = (await db.collection('users').doc(userId).get()).data();
   if (!hasPaidPro(user)) return { changed: false, quantity: 0 };
   const { live } = await accountsByAge(userId);
-  const quantity = paidPlanOf(user) === 'business' ? extraAccountQuantity(live.length) : 0;
+  const plan = paidPlanOf(user)!;
+  const quantity = extraAccountQuantity(plan, live.length);
 
   const stripe = stripeClient();
   const subscription =
@@ -555,27 +565,35 @@ export async function syncExtraAccounts(
     (item) => plansPriceKind(item.price.id)?.item === 'extra_account'
   );
   const interval = (user?.proInterval as ProInterval | undefined) ?? 'month';
+  const extraKind = plansPriceKind(extraItem?.price.id);
+  // An item still on another plan's extra price (a plan change Stripe applied
+  // without it) is moved to this plan's.
+  const wrongPrice =
+    extraKind?.item === 'extra_account' && billsExtraAccounts(plan) && extraKind.plan !== plan;
 
   if (!extraItem && quantity === 0) return { changed: false, quantity };
-  if (extraItem && (extraItem.quantity ?? 0) === quantity) return { changed: false, quantity };
+  if (extraItem && !wrongPrice && (extraItem.quantity ?? 0) === quantity) {
+    return { changed: false, quantity };
+  }
 
-  if (!extraItem) {
+  if (!extraItem && billsExtraAccounts(plan)) {
     await retryStripeCall(() =>
       stripe.subscriptionItems.create({
         subscription: subscription.id,
-        price: getExtraAccountPriceId(interval),
+        price: getExtraAccountPriceId(plan, interval),
         quantity,
         proration_behavior: 'create_prorations',
       })
     );
-  } else if (quantity === 0) {
+  } else if (extraItem && quantity === 0) {
     await retryStripeCall(() =>
       stripe.subscriptionItems.del(extraItem.id, { proration_behavior: 'create_prorations' })
     );
-  } else {
+  } else if (extraItem && billsExtraAccounts(plan)) {
     await retryStripeCall(() =>
       stripe.subscriptionItems.update(extraItem.id, {
         quantity,
+        ...(wrongPrice ? { price: getExtraAccountPriceId(plan, interval) } : {}),
         proration_behavior: 'create_prorations',
       })
     );

@@ -1,7 +1,7 @@
 /**
- * The paid subscription (Free / Pro / Business plans): pausing and
+ * The paid subscription (Free / Pro / Business / Agency plans): pausing and
  * restoring accounts to match the tier, mirroring the Stripe subscription onto
- * the user, and switching between Pro and Business in place.
+ * the user, and switching between paid plans in place.
  */
 
 process.env.STRIPE_SECRET_KEY ||= 'sk_test_dummy'
@@ -77,6 +77,7 @@ const coupons: Record<string, Record<string, unknown>> = {
 let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, currency: 'usd' }
 const previewCalls: Array<Record<string, unknown>> = []
 const checkoutCalls: Array<Record<string, unknown>> = []
+const itemCalls: Array<Record<string, unknown>> = []
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
     checkout: {
@@ -122,8 +123,8 @@ jest.mock('stripe', () =>
       },
     },
     subscriptionItems: {
-      create: async () => { stripeCalls.push('create') },
-      update: async () => { stripeCalls.push('update') },
+      create: async (params: Record<string, unknown>) => { stripeCalls.push('create'); itemCalls.push(params) },
+      update: async (_id: string, params: Record<string, unknown>) => { stripeCalls.push('update'); itemCalls.push(params) },
       del: async () => { stripeCalls.push('del') },
     },
   }))
@@ -133,17 +134,23 @@ jest.mock('@/services/stripe-customer-service', () => ({
   StripeCustomerService: { getOrCreateStripeCustomer: async () => 'cus_1' },
 }))
 jest.mock('@/lib/billing/plans-price-ids', () => {
-  const kinds: Record<string, { item: string; interval: string }> = {
-    price_builder_m: { item: 'builder', interval: 'month' },
-    price_business_m: { item: 'business', interval: 'month' },
-    price_builder_y: { item: 'builder', interval: 'year' },
-    price_business_y: { item: 'business', interval: 'year' },
-    price_extra_m: { item: 'extra_account', interval: 'month' },
+  // Business's extras keep their original price (`price_extra_*`); Agency's
+  // are their own.
+  const extraPrice = (plan: string, interval: string) =>
+    `${plan === 'business' ? 'price_extra' : `price_${plan}_extra`}_${interval === 'year' ? 'y' : 'm'}`
+  const kinds: Record<string, { item: string; interval: string; plan?: string }> = {}
+  for (const interval of ['month', 'year']) {
+    for (const plan of ['builder', 'business', 'agency']) {
+      kinds[`price_${plan}_${interval === 'year' ? 'y' : 'm'}`] = { item: plan, interval }
+    }
+    for (const plan of ['business', 'agency']) {
+      kinds[extraPrice(plan, interval)] = { item: 'extra_account', interval, plan }
+    }
   }
   return {
     getPlanPriceId: (plan: string, interval: string) =>
       `price_${plan}_${interval === 'year' ? 'y' : 'm'}`,
-    getExtraAccountPriceId: () => 'price_extra_m',
+    getExtraAccountPriceId: extraPrice,
     plansPriceKind: (id: string) => kinds[id] ?? null,
   }
 })
@@ -184,6 +191,7 @@ beforeEach(() => {
   listedSubscriptions = []
   previewInvoice = { amount_due: 1691, total: 1691, currency: 'usd' }
   checkoutCalls.length = 0
+  itemCalls.length = 0
   seed(0)
 })
 
@@ -216,6 +224,16 @@ describe('enforcePlanAccountLimit', () => {
     expect((await enforcePlanAccountLimit('u1')).paused).toBe(0)
   })
 
+  it('pauses nothing on Agency, and bills above 30 at its own extra price', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'year' }
+    liveSubscription = { id: 'sub_1', items: { data: [{ id: 'si_plan', price: { id: 'price_agency_y' } }] } }
+    seed(33)
+    expect((await enforcePlanAccountLimit('u1')).paused).toBe(0)
+    expect(itemCalls).toEqual([
+      expect.objectContaining({ price: 'price_agency_extra_y', quantity: 3 }),
+    ])
+  })
+
   it('restores paused accounts, oldest first, when there is room', async () => {
     seed(1)
     accounts.push(
@@ -230,9 +248,19 @@ describe('enforcePlanAccountLimit', () => {
 
 describe('extra accounts', () => {
   it('bills only what is above Business\'s 10', () => {
-    expect(extraAccountQuantity(3)).toBe(0)
-    expect(extraAccountQuantity(10)).toBe(0)
-    expect(extraAccountQuantity(13)).toBe(3)
+    expect(extraAccountQuantity('business', 3)).toBe(0)
+    expect(extraAccountQuantity('business', 10)).toBe(0)
+    expect(extraAccountQuantity('business', 13)).toBe(3)
+  })
+
+  it("bills only what is above Agency's 30", () => {
+    expect(extraAccountQuantity('agency', 13)).toBe(0)
+    expect(extraAccountQuantity('agency', 30)).toBe(0)
+    expect(extraAccountQuantity('agency', 34)).toBe(4)
+  })
+
+  it('bills none on Pro, which pauses instead', () => {
+    expect(extraAccountQuantity('builder', 40)).toBe(0)
   })
 })
 
@@ -264,6 +292,11 @@ describe('syncProSubscription', () => {
   it('names Pro from its price', async () => {
     await syncProSubscription(subscription('active', 'sub_1', 'price_builder_m'))
     expect(userUpdates[0]).toMatchObject({ proPlan: 'builder' })
+  })
+
+  it('names Agency from its price', async () => {
+    await syncProSubscription(subscription('active', 'sub_1', 'price_agency_y'))
+    expect(userUpdates[0]).toMatchObject({ proPlan: 'agency', proInterval: 'year' })
   })
 
   it('records the end and pauses accounts down to Free when the plan is cancelled', async () => {
@@ -337,6 +370,67 @@ describe('changePaidPlan', () => {
   })
 })
 
+describe('changePaidPlan: Agency', () => {
+  it("moves Business up to Agency, swapping the extras onto Agency's own price", async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_business_m' } },
+          { id: 'si_extra', price: { id: 'price_extra_m' }, quantity: 2 },
+        ],
+      },
+    }
+    seed(12)
+    await changePaidPlan('u1', userDoc, 'agency')
+    expect(subscriptionUpdates[0].items).toEqual([
+      { id: 'si_plan', price: 'price_agency_m' },
+      { id: 'si_extra', price: 'price_agency_extra_m' },
+    ])
+    expect(userDoc.proPlan).toBe('agency')
+  })
+
+  it("moves an extras item left on Business's price onto Agency's", async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_agency_m' } },
+          { id: 'si_extra', price: { id: 'price_extra_m' }, quantity: 3 },
+        ],
+      },
+    }
+    seed(33)
+    await enforcePlanAccountLimit('u1')
+    expect(stripeCalls).toContain('update')
+    expect(itemCalls).toEqual([
+      expect.objectContaining({ price: 'price_agency_extra_m', quantity: 3 }),
+    ])
+  })
+
+  it('moves Agency down to Pro, dropping the extras', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_agency_m' } },
+          { id: 'si_extra', price: { id: 'price_agency_extra_m' }, quantity: 1 },
+        ],
+      },
+    }
+    seed(31)
+    await changePaidPlan('u1', userDoc, 'builder')
+    expect(subscriptionUpdates[0].items).toEqual([
+      { id: 'si_plan', price: 'price_builder_m' },
+      { id: 'si_extra', deleted: true },
+    ])
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(26)
+  })
+})
+
 describe('changePaidPlan: billing period', () => {
   it('moves monthly to yearly, taking the extra-account item with it', async () => {
     userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proInterval: 'month' }
@@ -353,7 +447,7 @@ describe('changePaidPlan: billing period', () => {
     await changePaidPlan('u1', userDoc, 'business', 'year')
     expect(subscriptionUpdates[0].items).toEqual([
       { id: 'si_plan', price: 'price_business_y' },
-      { id: 'si_extra', price: 'price_extra_m' },
+      { id: 'si_extra', price: 'price_extra_y' },
     ])
     expect(userDoc.proInterval).toBe('year')
   })
@@ -519,6 +613,12 @@ describe('createProCheckoutSession: the founding offer', () => {
     expect(checkoutCalls[0].allow_promotion_codes).toBe(true)
   })
 
+  it('takes the coupon off a yearly Agency checkout too', async () => {
+    userDoc = { foundingOfferEndsAt: new Date(Date.now() + 5 * DAY) }
+    await createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'agency', interval: 'year' })
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'founding-50-first-year' }])
+  })
+
   it('gives nothing once the offer has ended, or to anyone never offered it', async () => {
     userDoc = { foundingOfferEndsAt: new Date(Date.now() - DAY) }
     await start('year')
@@ -528,5 +628,35 @@ describe('createProCheckoutSession: the founding offer', () => {
       expect(call.discounts).toBeUndefined()
       expect(call.allow_promotion_codes).toBe(true)
     }
+  })
+})
+
+describe('createProCheckoutSession: extra accounts', () => {
+  const start = (plan: 'builder' | 'business' | 'agency') =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan, interval: 'month' })
+
+  it("bills Agency's extras above 30 at Agency's own price", async () => {
+    seed(32)
+    await start('agency')
+    expect(checkoutCalls[0].line_items).toEqual([
+      { price: 'price_agency_m', quantity: 1 },
+      { price: 'price_agency_extra_m', quantity: 2 },
+    ])
+  })
+
+  it("bills Business's extras above 10 at Business's price", async () => {
+    seed(12)
+    await start('business')
+    expect(checkoutCalls[0].line_items).toEqual([
+      { price: 'price_business_m', quantity: 1 },
+      { price: 'price_extra_m', quantity: 2 },
+    ])
+  })
+
+  it('adds no extras inside the plan, nor on Pro', async () => {
+    seed(12)
+    await start('agency')
+    await start('builder')
+    for (const call of checkoutCalls) expect(call.line_items).toHaveLength(1)
   })
 })

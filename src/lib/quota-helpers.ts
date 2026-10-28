@@ -13,7 +13,12 @@ import {
   SELF_SERVE_ACCOUNT_CEILING,
 } from './plan-limits';
 import { getBillingModel, isUsageBilled, resolveBillingModel } from './billing/billing-model';
-import { PLANS, resolvePlanEntitlements, type PlanEntitlements } from './billing/entitlements';
+import {
+  PLANS,
+  billsExtraAccounts,
+  resolvePlanEntitlements,
+  type PlanEntitlements,
+} from './billing/entitlements';
 import { stampPlansTrial } from './billing/plans-trial';
 import { getAccountAllowance } from './billing/account-allowance-server';
 import { isBillableAccount } from './socials/account-billing';
@@ -675,16 +680,17 @@ export async function checkSocialAccountLimit(
     throw new AccountCeilingReachedError(currentCount, SELF_SERVE_ACCOUNT_CEILING);
   }
 
-  // Plans: Free stops at 2, and the trial and Pro at 3, with an upgrade
-  // refusal; Business has no wall.
+  // Plans: Free and the trial and Pro stop at their limit, with an upgrade
+  // refusal; Business and Agency have no wall.
   if ((await getBillingModel(userId)) === 'plans') {
     const { data: planUser, createdAtMs } = await readUserDoc(userId);
     const entitlements = resolvePlanEntitlements(planUser, Date.now(), createdAtMs);
     await stampPlansTrial(getAdminDb().collection('users').doc(userId), planUser, createdAtMs);
     const planLimit = entitlements.accountLimit;
-    // Business has no wall: accounts above its 10 are billed as extras
-    // (`syncExtraAccounts`, on disconnect and in the nightly reconcile).
-    if (entitlements.tier === 'business') return;
+    // Business and Agency have no wall: accounts above their included ones
+    // are billed as extras (`syncExtraAccounts`, on disconnect and in the
+    // nightly reconcile).
+    if (billsExtraAccounts(entitlements.tier)) return;
     if (planLimit === null || currentCount + adding <= planLimit) return;
     const tierPlan = planTypeOf(entitlements);
     await recordQuotaOutcome({

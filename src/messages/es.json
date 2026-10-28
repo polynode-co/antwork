@@ -11165,6 +11165,10 @@
         "name": "Business",
         "accounts": "{business} cuentas sociales, y ${extra} cada una adicional"
       },
+      "agency": {
+        "name": "Agency",
+        "accounts": "{agency} cuentas sociales, y ${agencyExtra} cada una adicional"
+      },
       "features": {
         "posts": "Publicaciones ilimitadas",
         "analytics": "Analíticas",
@@ -11197,6 +11201,7 @@
         "trial": "Prueba de Pro",
         "builder": "Pro",
         "business": "Business",
+        "agency": "Agency",
         "comped": "Cortesía"
       },
       "keepPlan": "Mantener {plan}",

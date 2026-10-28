@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
-import { PLANS, type PaidPlan, type PlanTier } from '@/lib/billing/entitlements';
+import { PLANS, isPaidPlan, type PaidPlan, type PlanTier } from '@/lib/billing/entitlements';
 import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
@@ -78,7 +78,7 @@ export function PlanUpgradeDialog({
   const { user } = useAuth();
   const { subscription } = useSubscription();
   const tier = currentTier ?? subscription?.plans?.tier;
-  const paidTier: PaidPlan | null = tier === 'builder' || tier === 'business' ? tier : null;
+  const paidTier: PaidPlan | null = isPaidPlan(tier) ? tier : null;
   /** The plan a payer would switch to: the other one. */
   const switchTarget: PaidPlan | null = paidTier ? (paidTier === 'builder' ? 'business' : 'builder') : null;
   const switching = switchTarget !== null;

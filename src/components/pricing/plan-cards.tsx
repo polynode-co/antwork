@@ -9,6 +9,7 @@ import { StartLink } from '@/components/marketing/start-link';
 import { IntervalPill, PlanCard, planButtonClass } from './plan-card';
 import { cn } from '@/lib/utils';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
+import { isPaidPlan, type PaidPlan } from '@/lib/billing/entitlements';
 import { useSubscriptionContext } from '@/contexts/subscription-context';
 import { useAuth } from '@/components/auth/auth-context';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
@@ -28,8 +29,6 @@ const EYEBROW = 'font-mono text-[11px] font-semibold tracking-[1.4px] uppercase 
  */
 const PRICING_VARS = PLAN_COPY_VARS;
 
-type PaidPlan = 'builder' | 'business';
-
 const PAID_PRICES: Record<PaidPlan, { month: string; year: string; yearMonthly: string }> = {
   builder: {
     month: PRICING_VARS.builderPrice,
@@ -40,6 +39,11 @@ const PAID_PRICES: Record<PaidPlan, { month: string; year: string; yearMonthly: 
     month: PRICING_VARS.businessPrice,
     year: PRICING_VARS.businessYearly,
     yearMonthly: PRICING_VARS.businessYearlyMonthly,
+  },
+  agency: {
+    month: PRICING_VARS.agencyPrice,
+    year: PRICING_VARS.agencyYearly,
+    yearMonthly: PRICING_VARS.agencyYearlyMonthly,
   },
 };
 
@@ -80,7 +84,7 @@ export function PlanCards() {
     !waitedEnough && (authLoading || (user !== null && subscriptionLoading && !subscription));
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
   const tier = plans?.tier ?? null;
-  const paidTier: PaidPlan | null = tier === 'builder' || tier === 'business' ? tier : null;
+  const paidTier: PaidPlan | null = isPaidPlan(tier) ? tier : null;
   /** The card that is the reader's: the trial runs on Pro. */
   const currentCard: 'free' | PaidPlan | null =
     tier === 'free' ? 'free' : tier === 'trial' ? 'builder' : paidTier;
