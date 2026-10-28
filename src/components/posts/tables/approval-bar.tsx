@@ -133,7 +133,7 @@ export function ApprovalBar({
 }
 
 /** "2 hours ago", in the page's locale. */
-function relative(date: Date, locale: string): string {
+export function relative(date: Date, locale: string): string {
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
   const minutes = Math.round((date.getTime() - Date.now()) / 60_000)
   if (Math.abs(minutes) < 60) return rtf.format(Math.min(minutes, 0), 'minute')
