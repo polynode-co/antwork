@@ -129,7 +129,7 @@ What it covers, all under https://antwork.io/api/v1:
 - Windsurf: https://antwork.io/automate/windsurf
 - Antigravity CLI: https://antwork.io/automate/antigravity (personal Google accounts since 2026-06-18, and Workspace accounts: agy mcp add, then Authenticate in /mcp)
 - Gemini CLI: https://antwork.io/automate/gemini-cli (with a Gemini API key, Vertex AI or Code Assist Standard/Enterprise)
-- n8n: https://antwork.io/automate/n8n (MCP Client Tool node; workflows save drafts only. Template: https://antwork.io/templates/n8n/rss-to-antwork-drafts.json)
+- n8n: https://antwork.io/automate/n8n (MCP Client Tool node; workflows save drafts only. Template, blog article to one draft per account, scheduled after a Slack approval: https://antwork.io/templates/n8n/rss-to-antwork-drafts.json)
 - Make: https://antwork.io/automate/make (MCP Client app with an Antwork API key; scenarios save drafts only)
 - Perplexity: https://antwork.io/automate/perplexity (a custom remote connector on the Plugins page, OAuth sign-in; not on the Free plan)
 - Gemini app: https://antwork.io/automate/gemini (a custom app in Connected Apps at gemini.google.com, OAuth sign-in with dynamic client registration; Google documents personal accounts, 18+, US, English, Keep Activity on)

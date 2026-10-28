@@ -72,6 +72,7 @@ async function describeDraft(
     ...assessment.chars,
   };
   if (draft.userTags?.length) row.userTags = draft.userTags;
+  if (draft.tagChecks?.length) row.tagChecks = draft.tagChecks;
   if (platformMetadata) row.platformMetadata = platformMetadata;
   if (Object.keys(prefilled).length) row.prefilledSettings = { values: prefilled, message: PREFILLED_SETTINGS_MESSAGE };
   const options = describePlatformOptions({ platform, accountId: entry.ref, platformMetadata });

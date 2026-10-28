@@ -5,6 +5,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { MAX_WINDOW_DAYS, buildWorkspacePerformance, parsePerformanceRange } from '@/lib/metrics/performance';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `GET /api/v1/analytics/performance` — lifetime metrics per published post,
@@ -19,7 +20,7 @@ import { MAX_WINDOW_DAYS, buildWorkspacePerformance, parsePerformanceRange } fro
  * A report, not a list: bounded by the window and `limit` (at most 500 rows),
  * so it is not cursor-paged.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
 
   try {
@@ -104,3 +105,5 @@ export async function GET(request: NextRequest) {
     return apiServerError(error, 'api.v1.analytics.performance', ownerId);
   }
 }
+
+export const GET = withApiRequestAnalytics('GET /v1/analytics/performance', handleGet);

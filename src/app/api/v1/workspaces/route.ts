@@ -10,6 +10,7 @@ import { createWorkspaceForUser } from '@/lib/workspace-provisioning';
 import { isSignupHeldError } from '@/lib/signup-gate';
 import { validateIdentity } from '@/lib/workspaces/update-workspace';
 import { isWorkspaceLimitError, upgradeUrl } from '@/lib/billing/team-limits';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `GET /api/v1/workspaces` — the workspaces this key's owner has.
@@ -22,7 +23,7 @@ import { isWorkspaceLimitError, upgradeUrl } from '@/lib/billing/team-limits';
  * Not paged: an owner has a handful of workspaces, and `/accounts` set the
  * precedent of returning a small owner-scoped set whole.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
 
   try {
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
  * The signup gate can hold an account under review; that is a 403
  * `account_under_review`, not an error on our side.
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let ownerId: string | undefined;
 
   try {
@@ -121,3 +122,6 @@ export async function POST(request: NextRequest) {
     return apiServerError(error, 'api.v1.workspaces.create', ownerId);
   }
 }
+
+export const GET = withApiRequestAnalytics('GET /v1/workspaces', handleGet);
+export const POST = withApiRequestAnalytics('POST /v1/workspaces', handlePost);

@@ -1586,7 +1586,9 @@
       "sendNewLink": "Enviarme un enlace nuevo",
       "resendFailed": "No pudimos enviar un enlace nuevo. Revisa la dirección e inténtalo de nuevo.",
       "googleFallbackTitle": "El inicio de sesión con Google no ha funcionado en este navegador.",
-      "googleFallbackBody": "Escribe tu correo abajo y te enviaremos un enlace para entrar. Es la misma cuenta."
+      "googleFallbackBody": "Escribe tu correo abajo y te enviaremos un enlace para entrar. Es la misma cuenta.",
+      "googleBlockedBody": "Tu navegador bloqueó la ventana de Google. Inténtalo otra vez, o escribe tu email abajo y te enviaremos un enlace para entrar. Es la misma cuenta.",
+      "googleBlockedRetry": "Probar Google otra vez"
     },
     "resetPassword": {
       "title": "Restablecer Contraseña",
@@ -4064,7 +4066,10 @@
         "needsMedia": "Añade una foto o un vídeo para etiquetar personas.",
         "photoN": "Foto {n}",
         "invalid": "No es un nombre de usuario de Instagram.",
-        "remove": "Quitar a @{username}"
+        "remove": "Quitar a @{username}",
+        "taggedBefore": "Etiquetadas antes",
+        "found": "Encontrada en Instagram",
+        "unchecked": "No se puede comprobar @{username} (las cuentas personales no se pueden buscar). Puedes etiquetarla igualmente."
       }
     },
     "sidebar": {
@@ -5058,14 +5063,14 @@
       }
     },
     "questionnaire": {
-      "pickAll": "Elige todas las que apliquen",
       "foundVia": {
         "title": "¿Dónde nos encontraste?",
+        "subtitle": "Una sola respuesta. Nos dice dónde nos descubre gente como tú.",
         "otherPlaceholder": "Cuéntanos dónde",
         "options": {
           "google": "Búsqueda en Google",
-          "ai_assistant": "Me lo recomendó ChatGPT, Claude u otra IA",
-          "claude_directory": "El directorio de conectores de Claude",
+          "ai_assistant": "Me lo recomendó una IA",
+          "claude_directory": "El directorio de Claude",
           "directory": "Un directorio de herramientas",
           "reddit": "Reddit",
           "linkedin": "LinkedIn",
@@ -5079,6 +5084,7 @@
       },
       "aiTools": {
         "title": "¿Qué IA usas?",
+        "subtitle": "Elige todas las que uses. Antwork funciona dentro de ella, así que ahí escribirás tus posts.",
         "options": {
           "claude": "Claude",
           "chatgpt": "ChatGPT",
@@ -5092,7 +5098,8 @@
         "otherPlaceholder": "¿Cuál?"
       },
       "activeSocials": {
-        "title": "¿En qué redes sociales estás activo?",
+        "title": "¿Dónde publicas?",
+        "subtitle": "Elige todas las que uses. Las conectarás justo después.",
         "options": {
           "instagram": "Instagram",
           "facebook": "Facebook",
@@ -5107,12 +5114,11 @@
       },
       "skip": "Saltar por ahora",
       "failed": "No se ha guardado. Inténtalo de nuevo o sáltalo por ahora.",
-      "ok": "OK",
+      "ok": "Continuar",
       "finish": "Terminar",
       "pressEnter": "pulsa Enter ↵",
-      "stepOf": "{current} de {total}",
-      "previous": "Pregunta anterior",
-      "next": "Pregunta siguiente"
+      "stepOf": "Pregunta {current} de {total}",
+      "previous": "Atrás"
     }
   },
   "onboardingSocials": {
@@ -5385,7 +5391,19 @@
       "improved": "Mejorado",
       "fixed": "Corregido"
     },
-    "empty": "Todavía no hay nada aquí."
+    "empty": "Todavía no hay nada aquí.",
+    "subscribe": {
+      "label": "Recíbelo una vez al mes",
+      "body": "Cada cuenta de Antwork recibe un email al mes con estas novedades, las principales mostradas en acción.",
+      "cta": "Empieza gratis"
+    },
+    "filters": {
+      "all": "Todo",
+      "label": "Mostrar cambios de tipo"
+    },
+    "releasesSince": "{count} versiones desde el {date}",
+    "latest": "Lo último",
+    "railLabel": "Versiones por mes"
   },
   "about": {
     "meta": {

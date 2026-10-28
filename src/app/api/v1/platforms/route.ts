@@ -3,6 +3,7 @@ import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiServerError } from '@/lib/api-v1/errors';
 import { publicPlatforms } from '@/lib/api-v1/platforms';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `GET /api/v1/platforms` — character limits, media rules, daily caps and the
@@ -12,7 +13,7 @@ import { publicPlatforms } from '@/lib/api-v1/platforms';
  * writes, for code that writes the post itself. Any valid key may read it; it
  * holds nothing about the caller.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
 
   try {
@@ -28,3 +29,5 @@ export async function GET(request: NextRequest) {
     return apiServerError(error, 'api.v1.platforms.list', ownerId);
   }
 }
+
+export const GET = withApiRequestAnalytics('GET /v1/platforms', handleGet);

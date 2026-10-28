@@ -15,12 +15,6 @@
 import type { L } from '@/components/socials/socials-content'
 
 export const LANDING_V5 = {
-  announcement: {
-    en: 'TikTok Direct Post is live: your agent can now publish public TikToks',
-    es: 'TikTok Direct Post ya funciona: tu agente ya puede publicar TikToks públicos',
-  },
-  announcementCta: { en: 'Connect TikTok', es: 'Conectar TikTok' },
-
   kicker: { en: 'AI social media manager', es: 'Gestor de redes sociales con IA' },
   h1: { en: 'AI that runs your social media', es: 'IA que lleva tus redes sociales' },
   // The words in the H1 that carry the highlighter stroke; must appear in h1 verbatim.

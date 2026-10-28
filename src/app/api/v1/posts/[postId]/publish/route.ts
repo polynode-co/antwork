@@ -6,6 +6,7 @@ import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { postDetail } from '@/lib/api-v1/post-result';
 import { sendRefusalBody } from '@/lib/api-v1/commit-refusals';
 import { loadOwnPost, readTikTokSettings, sendStoredPost } from '@/lib/api-v1/send';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `POST /api/v1/posts/{id}/publish` — send a stored post now.
@@ -23,7 +24,7 @@ import { loadOwnPost, readTikTokSettings, sendStoredPost } from '@/lib/api-v1/se
  * none chosen in the composer, it is refused with `tiktok_choices_needed` and
  * everything to ask.
  */
-export async function POST(
+async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ postId: string }> },
 ) {
@@ -65,3 +66,5 @@ export async function POST(
     return apiServerError(error, 'api.v1.posts.publish', ownerId);
   }
 }
+
+export const POST = withApiRequestAnalytics('POST /v1/posts/{postId}/publish', handlePost);

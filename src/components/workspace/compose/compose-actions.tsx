@@ -982,6 +982,8 @@ export function ComposeActions({
 
                       {platform === 'instagram' && onUserTagsChange && (
                         <InstagramTagsField
+                          workspaceId={workspaceId}
+                          accountId={account.id}
                           userTags={userTags}
                           onUserTagsChange={onUserTagsChange}
                           mediaUrls={mediaUrls}

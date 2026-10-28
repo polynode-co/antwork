@@ -1,16 +1,20 @@
 import { NextResponse } from 'next/server';
-import { Timestamp } from 'firebase-admin/firestore';
+import { Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { OUR_SIDE_RETRY_WINDOW_MS } from '@/lib/posts/our-side-failure';
+import { isPostingGuardRefusal } from '@/lib/posts/posting-guards';
 
 export const dynamic = 'force-dynamic';
 
 /** Posts requeued per run. An outage fails every X post; this keeps one run inside its deadline. */
 const BATCH = 50;
+
+/** Slots followed per post before it waits for the next run. Each hop is at least 30 minutes later. */
+const MAX_SLOT_HOPS = 12;
 
 /**
  * Retry posts that failed on our side. Called by Cloud Scheduler hourly.
@@ -26,6 +30,39 @@ const BATCH = 50;
  * Reads only marked posts (single-field index on `ourSideFailure.firstAt`), so
  * a normal hour costs one empty query.
  */
+/**
+ * Requeue one post, moving it to the account's next free slot when the burst
+ * guard refuses "now".
+ *
+ * An outage fails every post an account had queued, so their retries all land
+ * on the same minute and the burst guard refuses every one after the first,
+ * so a plain requeue sends one post per account and skips the rest. The
+ * refusal names the earliest slot that
+ * keeps the account's posts 30 minutes apart; posts are taken oldest first and
+ * each commit is visible to the next guard check, so an account's backlog goes
+ * out spaced. Any other refusal (daily cap, plan limit, duplicate) propagates.
+ *
+ * The named slot is only free of the posts the guard read, which stop 30
+ * minutes after the time asked for, so it can land on a post booked further
+ * out. Each refusal reads the
+ * window around the new time, so following it a few hops finds a real gap.
+ */
+async function requeueSpaced(doc: QueryDocumentSnapshot, workspaceId: string) {
+  let at: Date | undefined;
+  for (let hop = 0; ; hop++) {
+    try {
+      await requeueFailedPost(doc, workspaceId, 'internal_retry', at);
+      return;
+    } catch (error) {
+      // error-reporting: log-only — rethrown unless it is the burst guard, and
+      // the caller logs what it skips.
+      if (!isPostingGuardRefusal(error) || error.code !== 'posting_too_close' || !error.nextAvailableAt) throw error;
+      if (hop >= MAX_SLOT_HOPS) throw error;
+      at = error.nextAvailableAt;
+    }
+  }
+}
+
 export async function GET() {
   try {
     if (!(await verifyCloudSchedulerRequest())) {
@@ -51,7 +88,7 @@ export async function GET() {
       // Published since, or already requeued and waiting on its task.
       if (data.status !== 'failed' || !data.platform) continue;
       try {
-        await requeueFailedPost(doc, data.workspaceId as string, 'internal_retry');
+        await requeueSpaced(doc, data.workspaceId as string);
         await doc.ref.update({ 'ourSideFailure.attempts': ((data.ourSideFailure?.attempts as number) ?? 0) + 1 });
         requeued++;
       } catch (error) {

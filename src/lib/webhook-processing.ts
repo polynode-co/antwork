@@ -1131,6 +1131,7 @@ async function activatePendingAccounts(
     accountsActivated: activated,
     billableAccounts: sync.billable ?? activated,
     isFirstPayment: !hadSubscriptionBefore,
+    isPayment: true,
     checkoutSessionId: checkoutSession.id,
   });
 }

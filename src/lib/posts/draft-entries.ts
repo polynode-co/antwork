@@ -20,6 +20,7 @@ import { SUPPORTED_PLATFORMS, type CreatePostEntry, type ResolvedTarget } from '
 import { foldHashtagsForPlatform } from './fold-hashtags';
 import {
   applyPostDefaults,
+  asSocialAccount,
   normalizePlatformOptions,
   resolveUserTags,
   validateBoardChoice,
@@ -30,6 +31,7 @@ import {
 } from './draft-input';
 import type { Platform } from '@/lib/platforms/common/text-validations';
 import type { UserTag } from '@/types/database';
+import { checkInstagramTags, type InstagramTagCheck } from '@/lib/platforms/instagram/tag-lookup';
 
 type Json = Record<string, unknown>;
 
@@ -60,6 +62,8 @@ export interface PreparedDraft {
   prefilled: Json;
   /** The board the pin goes to, chosen or remembered; null when none. */
   effectiveBoard: string | null;
+  /** Instagram: each tagged handle looked up on Instagram (`tag-lookup.ts`). Absent without tags. */
+  tagChecks?: InstagramTagCheck[];
 }
 
 /** The agent mints `camp-<12hex>` (it is the `utm_campaign` of every link); so does every caller of this builder. */
@@ -132,6 +136,12 @@ export async function prepareDraft(
 
   const tags = await resolveUserTags({ account, platform, text, userTags: spec.userTags });
   if ('error' in tags) return tags;
+  // A hint, never a refusal: Instagram only answers for Business and Creator
+  // accounts, and a personal account can still be tagged.
+  const tagChecks =
+    platform === 'instagram' && tags.userTags?.length
+      ? await checkInstagramTags(asSocialAccount(account), tags.userTags)
+      : [];
 
   const settings = normalizePlatformOptions(platform, spec.platformOptions, { caller });
   // The API names the board inside its options; MCP passes it on its own,
@@ -180,5 +190,6 @@ export async function prepareDraft(
     platformMetadata,
     prefilled,
     effectiveBoard: boardId || (typeof prefilled.boardId === 'string' ? prefilled.boardId : null),
+    ...(tagChecks.length ? { tagChecks } : {}),
   };
 }

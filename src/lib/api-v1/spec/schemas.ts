@@ -142,6 +142,22 @@ export const schemas: { [name: string]: JsonSchema } = {
       retried: { type: 'boolean', description: 'Campaign publish only: a failed post was requeued (its retry).' },
       tiktokChoices: { $ref: 'TikTokChoices' },
       problems: { type: 'array', items: { type: 'object' }, description: 'With `tiktok_choices_needed` after settings were sent.' },
+      tagChecks: {
+        type: 'array',
+        description:
+          'Instagram posts with `photo_tag` userTags: each handle looked up on Instagram. `found` carries the profile; ' +
+          '`unchecked` means Instagram would not say (personal and age-gated accounts cannot be looked up), not that the handle is wrong.',
+        items: {
+          type: 'object',
+          required: ['username', 'status'],
+          properties: {
+            username: { type: 'string' },
+            status: { type: 'string', enum: ['found', 'unchecked'] },
+            name: { type: ['string', 'null'] },
+            pictureUrl: { type: ['string', 'null'] },
+          },
+        },
+      },
     },
   },
   TikTokChoices: {

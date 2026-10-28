@@ -8,24 +8,34 @@
 export const CHANGE_TYPES = ['new', 'improved', 'fixed'] as const
 export type ChangeType = (typeof CHANGE_TYPES)[number]
 
-/**
- * Who a changelog email is for, by how far they got. The monthly email goes
- * out once per segment, each leading with the one step that segment is
- * missing (see `src/lib/emails/changelog.ts`). Ordered: a person is in the
- * first segment whose step they have not done.
- */
-export const SEGMENTS = ['no_account', 'no_ai', 'not_shipped', 'active'] as const
-export type Segment = (typeof SEGMENTS)[number]
-
 export interface ChangelogItem {
   type: ChangeType
   /** One sentence. Supports `**bold**`, `` `code` `` and `[text](url)`, nothing else. */
   text: string
   /**
-   * Segments whose email should feature this item. Untagged items still
-   * appear on the page and in the full digest, just not as a highlight.
+   * Marks one of the month's few important changes: it goes in the monthly
+   * email, under this short name, which also builds the subject line
+   * ("New in Antwork: Zapier and team invites"). Everything else stays on
+   * the page.
    */
-  audience?: Segment[]
+  featured?: string
+  /** A picture of the change, shown under the item on the page and in the email. */
+  media?: ChangelogMedia
+}
+
+/**
+ * Email clients do not play video, so `image` is what every inbox shows (an
+ * animated GIF loops in most of them) and `video` is what the page plays.
+ * `image` is a site path under `public/changelog/`; `video` is a Firebase
+ * Storage URL, because videos never go in the repo.
+ */
+export interface ChangelogMedia {
+  /** PNG, JPG or GIF. The email's picture, and the page's when there is no video. */
+  image: string
+  /** MP4 in prd Storage (`landing/`). Played on the page, muted and looping; the email links its picture to the page. */
+  video?: string
+  /** Describes what the picture shows, for screen readers and images-off inboxes. */
+  alt: string
 }
 
 export interface ChangelogEntry {

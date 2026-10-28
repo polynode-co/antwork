@@ -10,6 +10,7 @@ import { dailyCapPosition } from '@/lib/posts/daily-cap';
 import { voiceSamplesFor } from '@/lib/posts/voice-samples';
 import { bestTimesFor } from '@/lib/best-times/server';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /** What `include` may ask for: the parts of MCP `get_post_context` that cost a read. */
 const INCLUDES = ['recentPosts', 'bestTimes'] as const;
@@ -34,7 +35,7 @@ const INCLUDES = ['recentPosts', 'bestTimes'] as const;
  *
  * An account someone else owns answers 404, not 403.
  */
-export async function GET(
+async function handleGet(
   request: NextRequest,
   { params }: { params: Promise<{ accountId: string }> },
 ) {
@@ -105,3 +106,5 @@ export async function GET(
     return apiServerError(error, 'api.v1.accounts.get', ownerId);
   }
 }
+
+export const GET = withApiRequestAnalytics('GET /v1/accounts/{accountId}', handleGet);

@@ -2,6 +2,7 @@ import { getPostHogServerClient } from '@/lib/posthog-server-client'
 import { getAdminDb } from '@/lib/firebase-admin'
 import { isInternalEmail } from '@/lib/internal-accounts'
 import type { EventName } from '@/lib/events'
+import { currentApiV1Request } from '@/lib/api-v1/request-context'
 
 /**
  * Product events from Next.js API routes.
@@ -165,9 +166,11 @@ export async function captureServer(
   /**
    * `surface` for an event the app records on another surface's behalf: a
    * draft the agent service hands to Next.js is still an MCP `post_created`,
-   * and every funnel splits on this. Defaults to `app`.
+   * and every funnel splits on this. Defaults to `api` inside a `/api/v1`
+   * request (`request-context.ts`), so a post the REST API schedules is not
+   * counted as the web app's, and to `app` everywhere else.
    */
-  options?: { surface?: 'mcp' }
+  options?: { surface?: 'mcp' | 'api' }
 ): Promise<void> {
   const posthog = getPostHogServerClient()
   if (!posthog || !distinctId) {
@@ -189,7 +192,7 @@ export async function captureServer(
         ...properties,
         // Every funnel query splits on this. The browser sets it as a super
         // property; server events have to carry it explicitly.
-        surface: options?.surface ?? 'app',
+        surface: options?.surface ?? (currentApiV1Request() ? 'api' : 'app'),
         server: true,
         is_internal: isInternal,
         // The server is authoritative for facts the browser cannot see —

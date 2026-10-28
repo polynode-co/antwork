@@ -4,6 +4,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { loadCampaign, parseScheduledFor, readTikTokSettings, sendCampaign } from '@/lib/api-v1/send';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `POST /api/v1/campaigns/{id}/schedule` `{scheduledFor}` — schedule every
@@ -13,7 +14,7 @@ import { loadCampaign, parseScheduledFor, readTikTokSettings, sendCampaign } fro
  * on its own. At most 10 posts. The create's batch answer, 202 when any was
  * accepted; poll each post with `GET /api/v1/posts/{id}`.
  */
-export async function POST(
+async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ campaignId: string }> },
 ) {
@@ -53,3 +54,5 @@ export async function POST(
     return apiServerError(error, 'api.v1.campaigns.schedule', ownerId);
   }
 }
+
+export const POST = withApiRequestAnalytics('POST /v1/campaigns/{campaignId}/schedule', handlePost);

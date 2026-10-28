@@ -377,6 +377,82 @@ export function Mark({
   )
 }
 
+/** The orange gradient of the hero marks: flame to peach, as the orange buttons. */
+const FLAME_GRADIENT = 'bg-[linear-gradient(135deg,#FF5A0A_0%,#FF8A3D_45%,#FFD2B3_100%)]'
+
+/** A logo in an app-icon tile: ink border, the buttons' hard shadow, a warm inside. */
+function HeroTile({ mark, label, rim }: { mark: MarkAsset | null; label: string; rim: boolean }) {
+  return (
+    <span
+      title={label}
+      className={cn(
+        'inline-flex shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-[14px] md:rounded-[16px] border-[1.5px] border-ink shadow-[0_4px_0_0_theme(colors.ink.DEFAULT)]',
+        rim ? cn(FLAME_GRADIENT, 'p-[5px]') : 'bg-white'
+      )}
+    >
+      <span
+        className={cn(
+          'flex flex-1 items-center justify-center',
+          rim && 'rounded-[9px] md:rounded-[11px] bg-[linear-gradient(180deg,#FFFFFF_0%,#FFF1E8_100%)]'
+        )}
+      >
+        {mark ? (
+          <Image
+            src={mark.src}
+            alt=""
+            aria-hidden
+            width={36}
+            height={36}
+            className={cn('object-contain w-8 h-8 md:w-9 md:h-9', mark.invert && 'brightness-0')}
+            unoptimized
+          />
+        ) : (
+          <span className="font-mono text-[16px] font-semibold text-ink">{label.charAt(0)}</span>
+        )}
+      </span>
+    </span>
+  )
+}
+
+/**
+ * The hero's mark on a source's hub (antwork.pen, "Automate · agent & platform
+ * mark", A2): its logo in an app tile with the orange gradient rim, the same
+ * language as the orange buttons. Small marks (cards, menus) stay `Mark`: a
+ * rim at 26-34px reads as a smudge.
+ */
+export function HeroMark({ mark, label }: { mark: MarkAsset | null; label: string }) {
+  return <HeroTile mark={mark} label={label} rim />
+}
+
+/**
+ * The hero's mark on a source × platform page: both in plain tiles, joined by
+ * Antwork in the orange gradient, which reads as Antwork connecting them.
+ */
+export function HeroMarkPair({
+  source,
+  platform,
+}: {
+  source: { mark: MarkAsset | null; label: string }
+  platform: { mark: MarkAsset | null; label: string }
+}) {
+  return (
+    <span className="inline-flex items-center">
+      <HeroTile mark={source.mark} label={source.label} rim={false} />
+      <span aria-hidden className="h-[3px] w-3 md:w-4 bg-[linear-gradient(90deg,#FFD2B3,#FF6D1F)]" />
+      <span
+        aria-hidden
+        className={cn('inline-flex shrink-0 w-9 h-9 md:w-10 md:h-10 rounded-full border-[1.5px] border-ink p-[3px]', FLAME_GRADIENT)}
+      >
+        <span className="flex flex-1 items-center justify-center rounded-full bg-white">
+          <Image src="/logo.svg" alt="" width={18} height={18} className="w-4 h-4 md:w-[18px] md:h-[18px]" />
+        </span>
+      </span>
+      <span aria-hidden className="h-[3px] w-3 md:w-4 bg-[linear-gradient(90deg,#FF6D1F,#FFD2B3)]" />
+      <HeroTile mark={platform.mark} label={platform.label} rim={false} />
+    </span>
+  )
+}
+
 /**
  * A card in one of the eight-up grids. Flat by the `app-surface` rule; the
  * flame edge on hover is the whole affordance, and it is enough because the

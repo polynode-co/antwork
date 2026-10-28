@@ -5,7 +5,8 @@ import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
-import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import { FACEBOOK_AUTO_BUSINESS, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import { recentlyFoundNoFacebookPages } from '@/lib/socials/facebook-no-pages';
 import { facebookConnectScopes } from '@/lib/socials/facebook-scopes';
 
 export async function GET(request: NextRequest) {
@@ -56,7 +57,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const businessAccess = searchParams.get('businessAccess') === 'true';
+  // Asked for explicitly (the no-Pages panel's retry), or because this user's
+  // last plain connect came back with no Pages: pressing Connect again would
+  // re-send the same plain grant and get zero Pages again.
+  const askedForBusiness = searchParams.get('businessAccess') === 'true';
+  const autoBusiness = !askedForBusiness && (await recentlyFoundNoFacebookPages(userId));
+  const businessAccess = askedForBusiness || autoBusiness;
 
   // Store state in query params for verification in callback.
   // `businessAccess` rides along so the callback can tell "no pages, and we
@@ -128,7 +134,9 @@ export async function GET(request: NextRequest) {
     businessAccess,
     // A retry from the no-Pages panel. Allowlisted: the value lands in an
     // event property and nothing else may put arbitrary text there.
-    recovery: searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY ? FACEBOOK_PAGE_RECOVERY : undefined,
+    recovery: autoBusiness
+      ? FACEBOOK_AUTO_BUSINESS
+      : searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY ? FACEBOOK_PAGE_RECOVERY : undefined,
   });
 
   return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));

@@ -9,5 +9,13 @@
  */
 export const FACEBOOK_PAGE_RECOVERY = 'facebook_page_guide'
 
+/**
+ * A connect the connect route escalated to business access by itself, because
+ * this user's last plain connect came back with no Pages (`facebook-no-pages.ts`).
+ * Stamped as `recovery` on `social_connect_started`, so the funnel can tell it
+ * from a retry the user pressed in the panel.
+ */
+export const FACEBOOK_AUTO_BUSINESS = 'facebook_auto_business'
+
 /** Meta's own "create a Page" flow. */
 export const FACEBOOK_CREATE_PAGE_URL = 'https://www.facebook.com/pages/create'

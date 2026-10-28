@@ -1,5 +1,5 @@
-import { emailButtonSecondary, emailText } from '../../email-layout'
-import { promptSection, promptSectionText, type Locale } from './blocks'
+import { emailButton, emailButtonPair, emailButtonSecondary, emailText } from '../../email-layout'
+import type { Locale } from './blocks'
 import {
   LIQUID_PLATFORM_NAME,
   bilingualEmail,
@@ -8,6 +8,7 @@ import {
   liquidGreeting,
   liquidMediaBranch,
   liquidMediaWord,
+  withUtm,
   type LocalizedEmail,
 } from './shell'
 import type { LifecycleEmail } from './types'
@@ -26,44 +27,55 @@ const fill = (locale: Locale) => (rendered: string) =>
   fillSlots(rendered, { [SLOT]: LIQUID_PLATFORM_NAME, [MEDIA_SLOT]: liquidMediaWord(PLATFORM_SLUG, { locale }) })
 
 /**
+ * The draft itself, open in the composer with one panel ready (`?focus=`, the
+ * same links the MCP tools hand back as `scheduleUrl` / `publishUrl` /
+ * `mediaUrl`). The server `post_created` carries `post_id` and
+ * `workspace_id`; a browser one may not, and falls back to the posts list.
+ * Opening the link sends nothing: the click in the composer does.
+ */
+function draftLink(locale: Locale, focus: 'schedule' | 'publish' | 'media'): string {
+  const compose = withUtm(
+    `https://antwork.io${locale === 'es' ? '/es' : ''}/workspace/{{ event.properties.workspace_id }}/compose?postId={{ event.properties.post_id }}&focus=${focus}`,
+    { campaign: CAMPAIGN, content: focus }
+  )
+  const fallback = homeLink(locale, 'posts', { campaign: CAMPAIGN, content: `${focus}-list` })
+  return `{% if event.properties.post_id and event.properties.workspace_id %}${compose}{% else %}${fallback}{% endif %}`
+}
+
+/**
+ * The buttons are the draft's next step, not the posts list. The old copy
+ * sent everyone to `/home?to=posts` with three prompts to paste into their
+ * AI, which asked more of the reader than one click.
+ *
  * Instagram, TikTok, YouTube and Pinterest refuse to publish or schedule a
- * draft with no media, and attaching one from the chat breaks in Claude, so
- * "publish my latest draft" was a prompt that could only fail for them.
- * Their way out is the web composer, where uploads work.
+ * draft with no media, so their one button opens the media picker on that
+ * draft, where uploads work from any client.
  */
 const COPY = {
   en: {
     subject: 'Your draft is ready when you are',
-    preheader: 'Your draft is one step away from going out.',
+    preheader: 'Pick a time or post it now. One click from your draft.',
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    lead: 'Your draft has not gone out. Antwork never publishes without you, so tell your AI one of these:',
-    promptLabel: 'Paste into your AI',
-    prompts: [
-      'Publish my latest draft now.',
-      'Schedule my latest draft for tomorrow at 9am.',
-      'Make my latest draft shorter and drop the hashtags.',
-    ],
-    cta: 'Or open it in Antwork',
-    leadMedia: `Your ${SLOT} draft has not gone out yet. ${SLOT} needs a ${MEDIA_SLOT} before a post can publish, so if your draft does not have one, add it in Antwork and publish or schedule it from there.`,
-    ctaMedia: `Add your ${MEDIA_SLOT} and publish`,
+    lead: `Your ${SLOT} draft is saved but has not gone out. Antwork never publishes without you, so it is waiting on one click:`,
+    schedule: 'Schedule it',
+    publish: 'Post it now',
+    ai: 'Prefer your AI? Tell it “Publish my latest draft”.',
+    leadMedia: `Your ${SLOT} draft is saved, but ${SLOT} only publishes with a ${MEDIA_SLOT}. Add one and it is ready to go.`,
+    ctaMedia: `Add your ${MEDIA_SLOT}`,
     noteMedia: 'Nothing goes out until you press publish.',
     reply: 'Something stopping you? Reply and tell me, I read every one.',
     reason: 'You get this because you have a draft in Antwork that has not been published.',
   },
   es: {
     subject: 'Tu borrador está listo cuando tú lo estés',
-    preheader: 'A tu borrador le falta un paso para publicarse.',
+    preheader: 'Elige una hora o publícalo ya. A un clic desde tu borrador.',
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    lead: 'Tu borrador aún no se ha publicado. Antwork nunca publica sin ti, así que dile a tu IA una de estas:',
-    promptLabel: 'Pega esto en tu IA',
-    prompts: [
-      'Publica mi último borrador ahora.',
-      'Programa mi último borrador para mañana a las 9:00.',
-      'Haz mi último borrador más corto y quita los hashtags.',
-    ],
-    cta: 'O ábrelo en Antwork',
-    leadMedia: `Tu borrador de ${SLOT} aún no se ha publicado. ${SLOT} necesita ${MEDIA_SLOT} para publicar, así que si a tu borrador le falta, añade tu ${MEDIA_SLOT} en Antwork y publica o programa el post desde ahí.`,
-    ctaMedia: `Añade tu ${MEDIA_SLOT} y publica`,
+    lead: `Tu borrador de ${SLOT} está guardado pero aún no se ha publicado. Antwork nunca publica sin ti, así que solo falta un clic:`,
+    schedule: 'Prográmalo',
+    publish: 'Publícalo ya',
+    ai: '¿Prefieres tu IA? Dile «Publica mi último borrador».',
+    leadMedia: `Tu borrador de ${SLOT} está guardado, pero ${SLOT} solo publica con ${MEDIA_SLOT}. Añádelo y estará listo.`,
+    ctaMedia: `Añade tu ${MEDIA_SLOT}`,
     noteMedia: 'No se publica nada hasta que pulses publicar.',
     reply: '¿Algo te frena? Responde y cuéntamelo, leo todos.',
     reason: 'Recibes esto porque tienes un borrador en Antwork que no se ha publicado.',
@@ -73,8 +85,9 @@ const COPY = {
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   const f = fill(locale)
-  const postsUrl = homeLink(locale, 'posts', { campaign: CAMPAIGN, content: 'open-drafts' })
-  const mediaUrl = homeLink(locale, 'posts', { campaign: CAMPAIGN, content: 'add-media' })
+  const scheduleUrl = draftLink(locale, 'schedule')
+  const publishUrl = draftLink(locale, 'publish')
+  const mediaUrl = draftLink(locale, 'media')
   return {
     subject: c.subject,
     preheader: c.preheader,
@@ -82,8 +95,12 @@ function render(locale: Locale): LocalizedEmail {
     body: [
       emailText(c.greeting),
       branch(
-        [f(emailText(c.leadMedia)), f(emailButtonSecondary(mediaUrl, c.ctaMedia)), emailText(c.noteMedia)].join('\n'),
-        [emailText(c.lead), promptSection(c.promptLabel, c.prompts), emailButtonSecondary(postsUrl, c.cta)].join('\n')
+        [f(emailText(c.leadMedia)), f(emailButton(mediaUrl, c.ctaMedia)), emailText(c.noteMedia)].join('\n'),
+        [
+          f(emailText(c.lead)),
+          emailButtonPair(emailButton(scheduleUrl, c.schedule), emailButtonSecondary(publishUrl, c.publish)),
+          emailText(c.ai),
+        ].join('\n')
       ),
       emailText(c.reply, { last: true }),
     ].join('\n'),
@@ -92,7 +109,7 @@ function render(locale: Locale): LocalizedEmail {
       '',
       branch(
         [f(c.leadMedia), '', f(`${c.ctaMedia}: ${mediaUrl}`), '', c.noteMedia].join('\n'),
-        [c.lead, '', promptSectionText(c.promptLabel, c.prompts), '', `${c.cta}: ${postsUrl}`].join('\n')
+        [f(c.lead), '', `${c.schedule}: ${scheduleUrl}`, `${c.publish}: ${publishUrl}`, '', c.ai].join('\n')
       ),
       '',
       c.reply,

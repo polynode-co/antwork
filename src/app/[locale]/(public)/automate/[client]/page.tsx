@@ -1,16 +1,14 @@
 import React from 'react'
+import Image from 'next/image'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarRange,
-  ChartNoAxesColumn,
   Check,
   Files,
   LayoutGrid,
-  Send,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react'
@@ -20,12 +18,11 @@ import { generatePageMetadata, breadcrumbStructuredData, faqStructuredData, site
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { AutomateHero, ContextBar, GUTTER, InstallBlock, Mark } from '@/components/automate/automate-chrome'
+import { AutomateHero, ContextBar, GUTTER, HeroMark, InstallBlock, Mark } from '@/components/automate/automate-chrome'
 import { CopyButton } from '@/components/docs/copy-button'
-import { TerminalProof, isTerminalClient } from '@/components/automate/terminal-proofs'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
-import { InChatBand } from '@/components/automate/in-chat-points'
-import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
+import { PromptShowcase } from '@/components/automate/prompt-showcase'
+import { HeroSetupCard } from '@/components/automate/hero-setup-card'
 import { ConnectCta } from '@/components/automate/connect-cta'
 import { PhoneStickyBarSpacer } from '@/components/automate/phone-sticky-bar'
 import { automateHeroHref, phoneBarFor } from '@/lib/automate-setup'
@@ -41,10 +38,9 @@ import {
   getClientMark,
   getPlatformMark,
   hasAutomationClient,
-  hasAutomationLeafPage,
   type AutomationLocale,
 } from '@/lib/automation-pages'
-import { ANTWORK_MCP_URL, CHATGPT_APP_URL, type McpClientId } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL, CHATGPT_APP_URL, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
 import { FaqAccordion } from '@/components/marketing/faq-section'
@@ -138,26 +134,32 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     ...p,
     mark: getPlatformMark(p.platform),
     card: PLATFORM_ANGLE[p.platform][l].card,
-    guide: hasAutomationLeafPage(client, p.platform),
   }))
-  // Platforms that have a guide first, so the routing job leads.
-  const platformCards = [...platforms].sort((a, b) => Number(b.guide) - Number(a.guide))
   const platformList = t.list(platforms.map((p) => p.displayName))
 
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
   const rawSteps = clientAngle.guideSteps ?? clientAngle.steps
   const steps = rawSteps.length > 4 ? mergeAfterUrlStep(rawSteps, t.mergedUrlTitle) : rawSteps
-  const videoOnly = isHeroConnectClient(client) && !!clientAngle.video
+  // Every client but a workflow tool connects from a card in the hero, so the
+  // setup band below would only repeat it: it keeps the walkthrough video, if
+  // there is one, and otherwise goes.
+  const cardInHero = !isWorkflowTool(client)
+  const videoOnly = cardInHero && !!clientAngle.video
   // ChatGPT's official app: the hero card is the whole setup and there is no
   // walkthrough video, so a setup band would only repeat it.
-  const setupInHeroOnly = isHeroConnectClient(client) && !clientAngle.video
+  const setupInHeroOnly = cardInHero && !clientAngle.video
+  const install = MCP_CLIENTS.find((m) => m.id === client)?.install
+  // A step's copy is written around the walkthrough, which demos LinkedIn; the
+  // hub covers every platform.
+  const stepBody = (body: string) => body.replace(/\byour LinkedIn\b/g, t.yourAccounts).replace(/\btu LinkedIn\b/g, t.yourAccounts)
   // The hero's primary, pinned to the bottom of a phone's viewport.
   const phoneBar = phoneBarFor(client, 'hub')
 
-  const faq = [
-    { question: t.faqLead(c.name), answer: t.faqLeadAnswer(c.name, platformList) },
-    ...(clientAngle.faq ?? []),
-  ]
+  // The client's own questions. "Can <client> post to social media?" is the
+  // short-answer band above, so it is not asked again here; it still leads
+  // the FAQ data, where the band's question and answer are the visible text.
+  const faq = clientAngle.faq ?? []
+  const faqData = [{ question: t.shortQuestion(c.name), answer: t.answer(client, c.name, c.installKind, platformList, chatApp) }, ...faq]
 
   const otherApps = automationClients()
     .filter((id) => id !== client)
@@ -185,7 +187,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         title={title}
         lede={t.subhead(client, c.name, platformList)}
         fine={client === 'make' ? t.fineWithKey : t.fine}
-        mark={<Mark mark={clientMark} label={c.name} size="lg" />}
+        mark={<HeroMark mark={clientMark} label={c.name} />}
         cta={{
           // A one-click client's install IS the primary action, so the button
           // opens the app rather than jumping to the steps.
@@ -210,36 +212,72 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               />
             ) : undefined,
         }}
-        install={c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
-        // Claude and ChatGPT: the setup card beside the headline, and the chat
-        // proof in the band below. The terminal apps keep their command on the
-        // left and their terminal on the right.
+        install={!cardInHero && c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
+        // The setup card beside the headline: Claude's and ChatGPT's own, the
+        // client's steps for everyone else. A workflow tool keeps its workflow.
         aside={
           isHeroConnectClient(client) ? (
             <HeroConnect client={client} locale={l} surface="automate_hub" />
-          ) : isTerminalClient(client) ? (
-            <TerminalProof
-              client={client}
-              script={{ ask: t.terminalAsk, drafted: t.terminalDrafted, lines: t.terminalLines, confirm: t.terminalConfirm }}
-            />
           ) : isWorkflowTool(client) ? (
             <WorkflowProof t={t} appName={c.name} />
-          ) : isConnectorChatApp(client) ? (
-            // A chat app, so the chat proof rather than a terminal. Drawn, not
-            // recorded: we have not run Antwork in Grok end to end.
-            <CampaignProof t={t} client={client} appName={c.name} />
           ) : (
-            <IdeTerminal t={t} appName={c.name} />
+            <HeroSetupCard
+              client={client}
+              surface="automate_hub"
+              install={{
+                kind: c.installKind,
+                value: c.install,
+                deeplinkUrl: c.deeplinkUrl,
+                openUrl: install?.kind === 'deeplink-copy' ? install.deeplinkUrl : undefined,
+              }}
+              // A command client's steps start after the command (they were written
+              // with it shown above them), so it gets a step of its own.
+              steps={[
+                ...(c.installKind === 'command' ? [{ title: t.runCommandTitle, body: t.runCommandNote }] : []),
+                ...steps.map((s) => ({ ...s, body: stepBody(s.body) })),
+              ]}
+              notes={[
+                ...(clientAngle.prerequisite ? [clientAngle.prerequisite] : []),
+                ...(t.mobileTip(client) ? [t.mobileTip(client)] : []),
+                ...(clientAngle.seeAlso
+                  ? [
+                      <>
+                        {clientAngle.seeAlso.before}
+                        <Link
+                          href={`/automate/${automationSlug(clientAngle.seeAlso.client)}` as never}
+                          className="font-semibold underline decoration-flame underline-offset-4 hover:text-flame"
+                        >
+                          {clientAngle.seeAlso.label}
+                        </Link>
+                        {clientAngle.seeAlso.after}
+                      </>,
+                    ]
+                  : []),
+              ]}
+              labels={{
+                head: t.setupTitle(c.name, steps.length + (c.installKind === 'command' ? 1 : 0)),
+                copy: t.copy,
+                copied: t.copied,
+                installButton: t.installButton(c.name),
+                openButton: t.connect(c.name),
+                openNote: t.opensWithUrl(c.name),
+              }}
+            />
           )
         }
       />
 
-      {isHeroConnectClient(client) ? (
-        <Band eyebrow={t.inChatEyebrow} title={t.inChatTitle(c.name)}>
-          <InChatBand
-            proof={<CampaignProof t={t} client={client} appName={c.name} />}
-            tryLabel={t.tryLabel}
-            points={t.inChatPoints(c.name)}
+      {/* What it looks like once connected: a request, Antwork's steps and the
+          result, in the client's own window. Not for a workflow tool, which
+          runs unattended and only drafts. */}
+      {cardInHero ? (
+        <Band id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle} sub={t.promptsSub} centered>
+          <PromptShowcase
+            variant={promptVariant(client)}
+            locale={l}
+            clientName={c.name}
+            clientLogo={clientMark}
+            labels={{ ...t.showcase, ask: t.showcase.ask(c.name) }}
           />
         </Band>
       ) : null}
@@ -288,30 +326,37 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {/* Routing is the hub's real job: each card goes to the pair's guide
           where one exists, otherwise to the platform's rules page. */}
       <Band id="platforms" eyebrow={t.platformsEyebrow} title={t.platformsTitle(c.name)} sub={t.platformsSub}>
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {platformCards.map((p) => (
+        {/* One row per network, all alike (antwork.pen, "Automate · platforms
+            grid — D"): the logo, the name and which account it posts as. */}
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {platforms.map((p) => (
             <li key={p.platform}>
               <Link
                 href={p.href as never}
-                className="group flex flex-col gap-3 h-full p-5 bg-paper border border-[#D8D3C9] rounded-[6px] hover:border-ink transition-colors"
+                className="group flex h-full min-h-[84px] items-center gap-3.5 px-[18px] py-3 bg-white border border-[#D8D3C9] rounded-[8px] hover:border-ink transition-colors"
               >
-                <span className="flex items-center gap-2.5">
-                  <Mark mark={p.mark} label={p.displayName} size="md" />
-                  <span className="font-ibm-plex text-[18px] font-bold text-ink">{p.displayName}</span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] bg-band">
+                  {p.mark ? (
+                    <Image
+                      src={p.mark.src}
+                      alt=""
+                      aria-hidden
+                      width={24}
+                      height={24}
+                      unoptimized
+                      className={cn('h-6 w-6 object-contain', p.mark.invert && 'brightness-0')}
+                    />
+                  ) : null}
                 </span>
-                <span className="flex flex-col gap-[3px]">
-                  <span className="font-sans text-[13.5px] font-semibold text-ink">{p.card.who}</span>
-                  <span className="font-sans text-[13px] text-ink-soft">{p.card.posts}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                  <span className="font-ibm-plex text-[16px] font-bold leading-tight text-ink">{p.displayName}</span>
+                  <span className="font-sans text-[13px] leading-[18px] text-ink-soft">{p.card.who}</span>
                 </span>
-                <span
-                  className={cn(
-                    'mt-auto inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold',
-                    p.guide ? 'text-flame' : 'text-ink-soft group-hover:text-ink'
-                  )}
-                >
-                  {p.guide ? t.setupGuide : t.limitsAndRules}
-                  <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
-                </span>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-[#8C857D] transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+                  strokeWidth={2}
+                />
               </Link>
             </li>
           ))}
@@ -428,28 +473,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           would both contradict the page. */}
       {isWorkflowTool(client) ? null : (
         <>
-      {/* Cross-account prompts: the thing a single-platform guide cannot show. */}
-      <Band id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle} sub={t.promptsSub(c.name)}>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {(['plan', 'publish', 'learn'] as const).map((g) => {
-            const Icon = { plan: CalendarRange, publish: Send, learn: ChartNoAxesColumn }[g]
-            return (
-              <div key={g} className="flex flex-col gap-2.5">
-                <span className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-ink">
-                  <Icon aria-hidden="true" className="w-4 h-4 text-flame" strokeWidth={2} />
-                  {t.groupLabel[g]}
-                </span>
-                {t.prompts[g].map((prompt) => (
-                  <div key={prompt} className="flex items-start gap-2.5 px-3.5 py-3 bg-paper border border-[#D8D3C9] rounded-[6px]">
-                    <span className="flex-1 font-sans text-[14px] leading-[21px] text-ink">&ldquo;{prompt}&rdquo;</span>
-                    <CopyButton value={prompt} label={t.copy} copiedLabel={t.copied} iconOnly />
-                  </div>
-                ))}
-              </div>
-            )
-          })}
-        </div>
-      </Band>
 
       {/* The options, compared on approach rather than on named products. */}
       <Band id="options" eyebrow={t.optionsEyebrow} title={t.optionsTitle(c.name)} sub={t.optionsSub} alt>
@@ -526,18 +549,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </>
       )}
 
-      <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)}>
-        <FaqAccordion items={faq} />
-        {/* The server details and the fixes live in the docs, which rank for
-            them; this page's searches are all "connect <app> to <platform>". */}
-        <Link
-          href="/docs/mcp/troubleshooting"
-          className="inline-flex items-center gap-1.5 self-start mt-4 font-sans text-[14px] font-semibold text-ink hover:text-flame transition-colors"
-        >
-          {t.troubleLink}
-          <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
-        </Link>
-      </Band>
+      {faq.length > 0 ? (
+        <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)}>
+          <FaqAccordion items={faq} />
+        </Band>
+      ) : null}
 
       {/* Other apps, each with its own mark and how it installs. */}
       <Band eyebrow={t.otherEyebrow} title={t.otherTitle} alt>
@@ -615,7 +631,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             name: t.setupTitle(c.name, steps.length),
             step: rawSteps.map((step, i) => ({ '@type': 'HowToStep', position: i + 1, name: step.title, text: step.body })),
           },
-          faqStructuredData(faq),
+          faqStructuredData(faqData),
           breadcrumbStructuredData([
             { name: 'Antwork', url: `${siteConfig.url}${localePath}` },
             { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate` },
@@ -660,6 +676,11 @@ function isConnectorChatApp(client: string): boolean {
 }
 
 /** Claude, ChatGPT, Grok and the other chat apps: the chat is the proof. */
+/** The "What you can ask" window: a chat app's own chat, a terminal for coding tools and agents. */
+function promptVariant(client: string): 'chat' | 'terminal' {
+  return MCP_CLIENTS.find((m) => m.id === client)?.sourceKind === 'chat' ? 'chat' : 'terminal'
+}
+
 function isChatApp(client: string): boolean {
   return client === 'chatgpt' || isConnectorChatApp(client)
 }
@@ -679,6 +700,7 @@ function Band({
   title,
   sub,
   alt,
+  centered,
   children,
 }: {
   id?: string
@@ -686,12 +708,14 @@ function Band({
   title: string
   sub?: string | null
   alt?: boolean
+  /** Heading and content centred from `md` up. */
+  centered?: boolean
   children: React.ReactNode
 }) {
   return (
     <section id={id} className={cn('border-t border-rule scroll-mt-20', alt ? 'bg-band' : 'bg-paper')}>
-      <div className={cn(GUTTER, 'flex flex-col gap-7 py-14 md:py-[72px]')}>
-        <div className="flex flex-col gap-2.5">
+      <div className={cn(GUTTER, 'flex flex-col gap-7 py-14 md:py-[72px]', centered && 'md:items-center')}>
+        <div className={cn('flex flex-col gap-2.5', centered && 'md:items-center md:text-center')}>
           <span className="font-mono text-[11px] font-semibold tracking-[0.14em] uppercase text-[#8C857D]">{eyebrow}</span>
           <h2 className="font-ibm-plex text-[28px] md:text-[34px] font-bold leading-[1.15] tracking-[-0.01em] text-ink">{title}</h2>
           {sub ? <p className="max-w-[760px] font-sans text-[16px] leading-[25px] text-ink-soft">{sub}</p> : null}
@@ -699,37 +723,6 @@ function Band({
         {children}
       </div>
     </section>
-  )
-}
-
-/**
- * The proof for the chat apps: one ask producing a post per platform, each
- * written for its account. What a single-platform page can't show. Drawn as
- * the chat shows it since #1843: the drafts as text, then the links into
- * Antwork, including the one Instagram needs for its photos. Grok's hub shows
- * it beside the headline, drawn the same way rather than from its own UI.
- */
-function CampaignProof({ t, client, appName }: { t: Labels; client: string; appName: string }) {
-  const drafts = [
-    { label: 'Instagram', text: t.campaign.instagram },
-    { label: 'LinkedIn', text: t.campaign.linkedin },
-    { label: 'X', text: t.campaign.x },
-  ]
-  return (
-    <ChatWindow
-      host={client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-desktop' ? 'claude.ai' : client === 'grok' ? 'grok.com' : client === 'muse' ? 'Muse' : client === 'grok-bot' ? 'Grok Bot' : client === 'perplexity' ? 'perplexity.ai' : client === 'le-chat' ? 'chat.mistral.ai' : client === 'gemini-app' ? 'gemini.google.com' : appName}
-    >
-      <UserTurn>{t.campaignAsk}</UserTurn>
-      <ToolChip>{t.campaignTool}</ToolChip>
-      <ReplyText>{t.campaignReply}</ReplyText>
-      {drafts.map((d) => (
-        <DraftQuote key={d.label} label={`${d.label} · ${t.cardWhen}`}>
-          {d.text}
-        </DraftQuote>
-      ))}
-      <ReplyText>{t.campaignMedia}</ReplyText>
-      <AntworkLinks links={[t.draftLinks, t.campaignMediaLink]} />
-    </ChatWindow>
   )
 }
 
@@ -751,34 +744,6 @@ function WorkflowProof({ t, appName }: { t: Labels; appName: string }) {
         <p className="font-semibold text-[#F2EDE4]">{t.workflowDrafted}</p>
         <p className="pl-3 text-[#CFC8BD] break-words">{t.workflowDraft}</p>
         <p className="font-semibold text-[#FF8A4C]">{t.workflowNext}</p>
-      </div>
-    </div>
-  )
-}
-
-/** The proof for IDE apps (Cursor, VS Code), and for Hermes Agent, whose own UI
- *  we have not recorded: the same campaign, as the text it is there. */
-function IdeTerminal({ t, appName }: { t: Labels; appName: string }) {
-  return (
-    <div className="flex flex-col bg-[#1A1917] border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2.5 bg-[#262420]">
-        {['#E8695C', '#E9B949', '#6FB76A'].map((c) => (
-          <span key={c} className="w-[9px] h-[9px] rounded-full" style={{ background: c }} aria-hidden="true" />
-        ))}
-        <span className="ml-1 font-mono text-[11px] text-[#8E877C]">{appName}</span>
-      </div>
-      <div className="flex flex-col gap-2.5 p-5 font-mono text-[12.5px] leading-[19px]">
-        <p className="text-[#F2EDE4]">&gt; {t.terminalAsk}</p>
-        <p className="text-[#E9B949]">● antwork · get_post_context</p>
-        <p className="text-[#E9B949]">● antwork · create_campaign</p>
-        <p className="font-semibold text-[#F2EDE4]">{t.terminalDrafted}</p>
-        {t.terminalLines.map(([p, line]) => (
-          <p key={p} className="flex gap-3 pl-3 text-[#CFC8BD]">
-            <span className="w-[76px] shrink-0 text-[#8E877C]">{p}</span>
-            <span className="min-w-0 break-words">{line}</span>
-          </p>
-        ))}
-        <p className="font-semibold text-[#FF8A4C]">{t.terminalConfirm}</p>
       </div>
     </div>
   )
@@ -814,7 +779,7 @@ const LABELS = {
         : `Add Antwork to ${c}, then draft, schedule and publish to ${list} without leaving it: launch posts from a changelog, the same idea written for each account.`,
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     fineWithKey: `Free for ${PLANS.free.accounts} social accounts. No card.`,
-    templateLink: (c: string) => `Download the RSS to drafts workflow for ${c}`,
+    templateLink: (c: string) => `Download the blog-to-social workflow for ${c}, with Slack approval`,
     workflowRun: (c: string) => `${c} · execution`,
     workflowTrigger: 'RSS Feed Trigger · 1 new item: "Our autumn menu is in"',
     workflowDrafted: 'Draft saved in Antwork (not published):',
@@ -867,10 +832,8 @@ const LABELS = {
       { title: 'You approve every post', body: 'Drafting and publishing are separate steps. Nothing goes out until you say so.' },
     ],
     platformsEyebrow: 'Pick your platform',
-    platformsTitle: (c: string) => `What ${c} can post to`,
+    platformsTitle: (c: string) => `Where ${c} can post`,
     platformsSub: 'Each platform has its own rules. The guides cover the setup, what that platform accepts, and what to ask.',
-    setupGuide: 'Setup guide',
-    limitsAndRules: 'Limits and rules',
     setupEyebrow: 'Set it up',
     setupTitle: (c: string, n: number) => `Connect ${c} in ${n} steps`,
     setupSub: (client: string, c: string, prerequisite?: string) =>
@@ -924,24 +887,13 @@ const LABELS = {
     videoTitle: (s: number) => `Prefer to watch? The whole setup in ${s} seconds.`,
     promptsEyebrow: 'What you can ask',
     promptsTitle: 'Run every account from one chat',
-    promptsSub: (c: string) => `Copy one into ${c} to try it. ${c} shows you each post before anything is scheduled or published.`,
-    groupLabel: { plan: 'Plan', publish: 'Publish', learn: 'Learn' },
-    prompts: {
-      plan: [
-        "Plan next week's posts for Instagram, LinkedIn and X, and show me the calendar.",
-        'Turn this blog post into a post for each of my accounts.',
-        'Give me three post ideas for this month, based on what has worked.',
-      ],
-      publish: [
-        'Post this announcement to all my accounts, each in its own style.',
-        'Schedule the LinkedIn and X versions for Tuesday at 9am.',
-        "What is scheduled this week? Move Friday's posts to Monday.",
-      ],
-      learn: [
-        'Which account did best last month, and why?',
-        'Compare my Instagram and LinkedIn engagement this quarter.',
-        'What should I post more of on each account?',
-      ],
+    promptsSub: 'One request, a draft for every account. Nothing is scheduled or published until you say so.',
+    showcase: {
+      groups: { plan: 'Plan', publish: 'Publish', learn: 'Learn' },
+      newChat: 'New chat',
+      ask: (c: string) => `Ask ${c} anything`,
+      connected: 'connected',
+      of: '{n} of {total}',
     },
     optionsEyebrow: 'Your options',
     optionsTitle: (c: string) => `Three ways to run social media from ${c}`,
@@ -954,12 +906,8 @@ const LABELS = {
       ['Shows the post first', 'Every time', 'Depends on the workflow', 'Depends on your build'],
       ['Code needed', 'None', 'None', 'Yes'],
     ],
-    troubleLink: 'Something not working? See troubleshooting',
     faqEyebrow: 'Questions',
     faqTitle: (c: string) => `${c} and social media, answered`,
-    faqLead: (c: string) => `Can ${c} post to social media?`,
-    faqLeadAnswer: (c: string, list: string) =>
-      `Yes, through Antwork. ${c} publishes to ${list} from the same place, each account connected once over that platform's own login. Drafting and publishing are separate steps, so nothing goes out until you say so.`,
     otherEyebrow: 'Other AI agents',
     otherTitle: 'Use a different assistant?',
     installHow: (id: string, kind: InstallKind) =>
@@ -1013,6 +961,9 @@ const LABELS = {
     onePaste: 'One value to paste',
     oneClick: 'One click',
     installButton: (c: string) => `Add to ${c}`,
+    runCommandTitle: 'Run this in your terminal',
+    runCommandNote: 'It adds Antwork as an MCP server. No API key to paste.',
+    opensWithUrl: (c: string) => `Opens ${c} with the server URL copied`,
     deeplinkNote: 'the server name and URL travel inside the link',
   },
   es: {
@@ -1035,7 +986,7 @@ const LABELS = {
         : `Añade Antwork a ${c} y redacta, programa y publica en ${list} sin salir de él: lanzamientos a partir de un changelog, la misma idea escrita para cada cuenta.`,
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     fineWithKey: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta.`,
-    templateLink: (c: string) => `Descarga el flujo de RSS a borradores para ${c}`,
+    templateLink: (c: string) => `Descarga el flujo de blog a redes para ${c}, con aprobación en Slack`,
     workflowRun: (c: string) => `${c} · ejecución`,
     workflowTrigger: 'RSS Feed Trigger · 1 elemento nuevo: "Ya está aquí nuestra carta de otoño"',
     workflowDrafted: 'Borrador guardado en Antwork (sin publicar):',
@@ -1088,10 +1039,8 @@ const LABELS = {
       { title: 'Apruebas cada publicación', body: 'Redactar y publicar son pasos separados. Nada sale hasta que lo dices.' },
     ],
     platformsEyebrow: 'Elige tu plataforma',
-    platformsTitle: (c: string) => `En qué puede publicar ${c}`,
+    platformsTitle: (c: string) => `Dónde puede publicar ${c}`,
     platformsSub: 'Cada plataforma tiene sus reglas. Las guías cubren la configuración, qué acepta esa plataforma y qué pedir.',
-    setupGuide: 'Guía de configuración',
-    limitsAndRules: 'Límites y reglas',
     setupEyebrow: 'Configúralo',
     setupTitle: (c: string, n: number) => `Conecta ${c} en ${n} pasos`,
     setupSub: (client: string, c: string, prerequisite?: string) =>
@@ -1145,24 +1094,13 @@ const LABELS = {
     videoTitle: (s: number) => `¿Prefieres verlo? Toda la configuración en ${s} segundos.`,
     promptsEyebrow: 'Qué puedes pedir',
     promptsTitle: 'Gestiona todas tus cuentas desde un chat',
-    promptsSub: (c: string) => `Copia uno en ${c} para probarlo. ${c} te enseña cada publicación antes de programar o publicar nada.`,
-    groupLabel: { plan: 'Planificar', publish: 'Publicar', learn: 'Aprender' },
-    prompts: {
-      plan: [
-        'Planifica las publicaciones de la semana que viene para Instagram, LinkedIn y X, y enséñame el calendario.',
-        'Convierte este artículo del blog en una publicación para cada una de mis cuentas.',
-        'Dame tres ideas de publicación para este mes, según lo que ha funcionado.',
-      ],
-      publish: [
-        'Publica este anuncio en todas mis cuentas, cada una con su estilo.',
-        'Programa las versiones de LinkedIn y X para el martes a las 9.',
-        '¿Qué hay programado esta semana? Pasa las del viernes al lunes.',
-      ],
-      learn: [
-        '¿Qué cuenta funcionó mejor el mes pasado, y por qué?',
-        'Compara la interacción de mi Instagram y mi LinkedIn este trimestre.',
-        '¿De qué debería publicar más en cada cuenta?',
-      ],
+    promptsSub: 'Una petición, un borrador para cada cuenta. No se programa ni se publica nada hasta que lo digas.',
+    showcase: {
+      groups: { plan: 'Planificar', publish: 'Publicar', learn: 'Aprender' },
+      newChat: 'Nuevo chat',
+      ask: (c: string) => `Pregunta lo que quieras a ${c}`,
+      connected: 'conectado',
+      of: '{n} de {total}',
     },
     optionsEyebrow: 'Tus opciones',
     optionsTitle: (c: string) => `Tres formas de gestionar tus redes desde ${c}`,
@@ -1175,12 +1113,8 @@ const LABELS = {
       ['Te enseña la publicación antes', 'Siempre', 'Depende del flujo', 'Depende de lo que construyas'],
       ['Código necesario', 'Ninguno', 'Ninguno', 'Sí'],
     ],
-    troubleLink: '¿Algo no funciona? Consulta la solución de problemas',
     faqEyebrow: 'Preguntas',
     faqTitle: (c: string) => `${c} y las redes sociales, respondido`,
-    faqLead: (c: string) => `¿Puede ${c} publicar en redes sociales?`,
-    faqLeadAnswer: (c: string, list: string) =>
-      `Sí, con Antwork. ${c} publica en ${list} desde el mismo sitio, con cada cuenta conectada una vez por el inicio de sesión de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.`,
     otherEyebrow: 'Otros agentes de IA',
     otherTitle: '¿Usas otro asistente?',
     installHow: (id: string, kind: InstallKind) =>
@@ -1233,6 +1167,9 @@ const LABELS = {
     onePaste: 'Un valor que pegar',
     oneClick: 'Un clic',
     installButton: (c: string) => `Añadir a ${c}`,
+    runCommandTitle: 'Ejecuta esto en tu terminal',
+    runCommandNote: 'Añade Antwork como servidor MCP. Sin clave de API que pegar.',
+    opensWithUrl: (c: string) => `Abre ${c} con la URL del servidor copiada`,
     deeplinkNote: 'el nombre del servidor y la URL van dentro del enlace',
   },
 } as const

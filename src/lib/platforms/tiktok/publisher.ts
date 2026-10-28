@@ -7,7 +7,9 @@ import { parseTikTokStatusJson, type StatusBody } from './post-url';
 import { planTikTokChunks, TIKTOK_MAX_VIDEO_BYTES } from './chunk-plan';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
-import { checkVideoDuration } from '../common/video-duration-check';
+import { checkDurationSeconds } from '../common/video-duration-check';
+import { readStoredVideoDurationSeconds, storageRangeBody, streamedInit } from '../common/storage-stream';
+import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import {
   fetchTikTokCreatorInfo,
@@ -152,6 +154,8 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   // Find the first video file
   let videoPath: string | null = null;
   let videoContentType: string = 'video/mp4';
+  let videoSize = 0;
+  let videoMediaUrl: string | null = null;
 
   let mediaDeleted = false;
   for (const mediaUrl of post.content.mediaUrls) {
@@ -202,6 +206,8 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       // Use the first video file found
       videoPath = path;
       videoContentType = contentType;
+      videoSize = Number(metadata.size ?? 0);
+      videoMediaUrl = mediaUrl;
       break;
     } catch (error) {
       // error-reporting: log-only — per-item media failure; it is collected into
@@ -219,34 +225,35 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
 
   console.log('Found video file:', { videoPath, videoContentType });
 
-  // Download video from Firebase Storage
-  const bucket = getAdminStorage().bucket();
-  const file = bucket.file(videoPath);
-  const [fileBuffer] = await file.download();
-
-  console.log('Downloaded video:', {
-    path: videoPath,
-    size: fileBuffer.length,
-    contentType: videoContentType
-  });
+  // Streamed from storage, never downloaded whole: a few videos held in
+  // memory at once can exhaust the instance (see `storage-stream.ts`).
+  const file = getAdminStorage().bucket().file(videoPath);
+  console.log('Video to upload:', { path: videoPath, size: videoSize, contentType: videoContentType });
 
   // TikTok's cap is per creator, not per app — creator_info returns the real
   // number for this account, and it is often well below the API's own 10
   // minutes. Checked before the upload so an over-length video costs one
-  // message rather than a full transfer and a rejection.
-  const durationError = checkVideoDuration('tiktok', fileBuffer, {
-    overrideMaxSeconds: creatorInfo.maxVideoPostDurationSec,
-    displayName: 'TikTok',
-  });
+  // message rather than a full transfer and a rejection. The length stored at
+  // upload comes first; otherwise only the file's `moov` box is read.
+  const known = videoMediaUrl && post.workspaceId ? await getMediaDurationsByUrl(post.workspaceId, [videoMediaUrl]) : null;
+  const durationSeconds =
+    (videoMediaUrl ? known?.get(videoMediaUrl) : undefined) ?? (await readStoredVideoDurationSeconds(file, videoSize));
+  const durationError =
+    durationSeconds === null
+      ? null
+      : checkDurationSeconds('tiktok', durationSeconds, {
+          overrideMaxSeconds: creatorInfo.maxVideoPostDurationSec,
+          displayName: 'TikTok',
+        });
   if (durationError) {
     throw new PreflightRejectionError(durationError);
   }
 
-  if (fileBuffer.length > TIKTOK_MAX_VIDEO_BYTES) {
+  if (videoSize > TIKTOK_MAX_VIDEO_BYTES) {
     throw new PreflightRejectionError('TikTok accepts videos up to 4 GB. Use a smaller file.');
   }
   // Over 64 MB a video must go up in several chunks; see chunk-plan.ts.
-  const chunkPlan = planTikTokChunks(fileBuffer.length);
+  const chunkPlan = planTikTokChunks(videoSize);
 
   // TikTok Content Posting API v2
   // Step 1: Initialize upload to get upload URL
@@ -352,21 +359,19 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   // Docs: https://developers.tiktok.com/doc/content-posting-api-media-transfer-guide
   let uploadResponse: Response | null = null;
   for (const chunk of chunkPlan.chunks) {
-    // Copy the slice into its own ArrayBuffer for the fetch body.
-    const body = fileBuffer.buffer.slice(
-      fileBuffer.byteOffset + chunk.start,
-      fileBuffer.byteOffset + chunk.end + 1
-    ) as ArrayBuffer;
-
-    uploadResponse = await fetch(uploadUrl, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': videoContentType,
-        'Content-Length': chunk.length.toString(),
-        'Content-Range': chunk.contentRange,
-      },
-      body,
-    });
+    // This chunk's bytes, streamed from storage.
+    uploadResponse = await fetch(
+      uploadUrl,
+      streamedInit({
+        method: 'PUT',
+        headers: {
+          'Content-Type': videoContentType,
+          'Content-Length': chunk.length.toString(),
+          'Content-Range': chunk.contentRange,
+        },
+        body: storageRangeBody(file, chunk.start, chunk.end),
+      })
+    );
 
     if (!uploadResponse.ok) {
       const errorText = await uploadResponse.text();

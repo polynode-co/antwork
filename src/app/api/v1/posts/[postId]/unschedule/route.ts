@@ -5,6 +5,7 @@ import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { postDetail } from '@/lib/api-v1/post-result';
 import { loadOwnPost } from '@/lib/api-v1/send';
 import { unschedulePostById } from '@/lib/posts/unschedule-post';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `POST /api/v1/posts/{id}/unschedule` — move a scheduled post back to draft.
@@ -20,7 +21,7 @@ import { unschedulePostById } from '@/lib/posts/unschedule-post';
  * `update_post(status="draft")` and the PATCH follow. Synchronous, so a 200
  * with the post rather than a 202.
  */
-export async function POST(
+async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ postId: string }> },
 ) {
@@ -57,3 +58,5 @@ export async function POST(
     return apiServerError(error, 'api.v1.posts.unschedule', ownerId);
   }
 }
+
+export const POST = withApiRequestAnalytics('POST /v1/posts/{postId}/unschedule', handlePost);

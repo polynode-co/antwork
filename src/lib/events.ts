@@ -289,6 +289,11 @@ export const EVENTS = {
   // `lastUsedAt` timestamp nobody looked at.
   API_KEY_CREATED: 'api_key_created',
   API_KEY_FIRST_USED: 'api_key_first_used',
+  // One per authenticated `/api/v1/*` call: `endpoint` (route template),
+  // `status`, `ok`, `error_code`, `key_id`, `duration_ms`. Added 2026-10-28
+  // because nothing said whether a post came through the API
+  // (`api-v1/request-analytics.ts`).
+  API_REQUEST: 'api_request',
 
   // A connection died on its own, which is different from a user ending it.
   //

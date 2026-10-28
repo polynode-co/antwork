@@ -12,8 +12,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { getChangelog, getChangelogForMonth } from '@/lib/changelog'
-import { SEGMENTS, parseInline, plainInline } from '@/lib/changelog-shared'
-import { renderChangelogEmail, renderSegmentEmail, segmentHighlights } from '@/lib/emails/changelog'
+import { parseInline, plainInline } from '@/lib/changelog-shared'
+import { MAX_FEATURED, featuredItems, renderChangelogEmail } from '@/lib/emails/changelog'
 
 const PUBLIC_PAGES = path.join(process.cwd(), 'src/app/[locale]/(public)')
 
@@ -50,8 +50,11 @@ describe('changelog entries', () => {
     expect(es.map((e) => e.slug)).toEqual(en.map((e) => e.slug))
     en.forEach((entry, i) => {
       expect(es[i].items.map((x) => x.type)).toEqual(entry.items.map((x) => x.type))
-      // A segment's highlights must be the same changes in both languages.
-      expect(es[i].items.map((x) => x.audience ?? [])).toEqual(entry.items.map((x) => x.audience ?? []))
+      // The email features the same changes in both languages.
+      expect(es[i].items.map((x) => Boolean(x.featured))).toEqual(entry.items.map((x) => Boolean(x.featured)))
+      // Same picture in both; only the alt text is translated.
+      const files = (items: typeof entry.items) => items.map((x) => (x.media ? [x.media.image, x.media.video ?? null] : null))
+      expect(files(es[i].items)).toEqual(files(entry.items))
       expect(es[i].through).toEqual(entry.through)
     })
   })
@@ -102,43 +105,72 @@ describe('parseInline', () => {
 
 describe('the monthly changelog email', () => {
   const months = [...new Set(getChangelog('en').map((e) => e.date.slice(0, 7)))]
+  // Months before 2026-10 went out as the older segmented email and feature nothing.
+  const featuredMonths = months.filter((m) => featuredItems(getChangelogForMonth(m, 'en')).length > 0)
 
-  it.each(months)('renders %s in both languages', (month) => {
+  it('has a featured month to send', () => {
+    expect(featuredMonths).toContain(months[0])
+  })
+
+  it.each(featuredMonths)('renders %s in both languages, one email for everyone', (month) => {
     for (const locale of ['en', 'es']) {
-      const email = renderChangelogEmail(getChangelogForMonth(month, locale), month, locale)
+      const entries = getChangelogForMonth(month, locale)
+      const email = renderChangelogEmail(entries, month, locale)
+      expect(featuredItems(entries).length).toBeLessThanOrEqual(MAX_FEATURED)
+      // The email shows proof, not claims: every featured change has its picture.
+      for (const item of featuredItems(entries)) expect({ featured: item.featured, media: Boolean(item.media) }).toEqual({ featured: item.featured, media: true })
       expect(email.subject).toContain('Antwork')
-      expect(email.html).toContain('utm_campaign=changelog-')
+      for (const item of featuredItems(entries).slice(0, 2)) expect(email.subject).toContain(item.featured)
+      expect(email.html).toContain(`utm_campaign=changelog-${month}`)
+      // A broadcast is marketing email: it must carry its own unsubscribe link.
+      expect(email.html).toContain('{{ unsubscribe_url }}')
+      expect(email.text).toContain('{{ unsubscribe_url }}')
       expect(email.html).not.toMatch(/\]\(|\*\*/) // no unrendered markdown
       expect(email.text).not.toMatch(/\]\(|\*\*/)
+      // Informing, not activating: no setup prompts.
+      expect(email.html).not.toContain('claude.ai/new')
     }
   })
 
-  it('refuses to render an empty month', () => {
+  it('refuses a month with nothing featured, or too much', () => {
     expect(() => renderChangelogEmail([], '2000-01')).toThrow()
+    const item = { type: 'new' as const, text: 'x', featured: 'x' }
+    const entry = { slug: '2000-01-01', date: '2000-01-01', title: 't', summary: 's', items: Array(MAX_FEATURED + 1).fill(item) }
+    expect(() => renderChangelogEmail([entry], '2000-01')).toThrow(/at most/)
   })
 
-  describe.each(SEGMENTS)('the %s version', (segment) => {
-    it.each(months)('renders %s with one lead action and at most three highlights', (month) => {
-      for (const locale of ['en', 'es']) {
-        const entries = getChangelogForMonth(month, locale)
-        const email = renderSegmentEmail(entries, month, segment, locale)
-        expect(email.html).toContain(`utm_campaign=changelog-${month}-${segment}`)
-        // A broadcast is marketing email: it must carry its own unsubscribe link.
-        expect(email.html).toContain('{{ unsubscribe_url }}')
-        expect(email.text).toContain('{{ unsubscribe_url }}')
-        expect(email.html).not.toMatch(/\]\(|\*\*/)
-        expect(email.text).not.toMatch(/\]\(|\*\*/)
-        expect(segmentHighlights(entries, segment).length).toBeLessThanOrEqual(3)
-        // Setup segments land in the app; the rest open the AI with the prompt typed.
-        if (segment === 'no_account' || segment === 'no_ai') {
-          expect(email.html).toContain('https://antwork.io/home?')
-          expect(email.html).not.toContain('claude.ai/new')
-        } else {
-          expect(email.html).toContain('https://claude.ai/new?q=')
-          expect(email.html).toContain('https://chatgpt.com/?q=')
-        }
-      }
-    })
+  it('lists the featured names in the subject, with Spanish "e" before an i sound', () => {
+    const items = ['3 new networks', 'Zapier', 'team invites'].map((featured) => ({ type: 'new' as const, text: 'x', featured }))
+    const entry = { slug: '2026-10-26', date: '2026-10-26', title: 't', summary: 's', items }
+    expect(renderChangelogEmail([entry], '2026-10').subject).toBe('New in Antwork: 3 new networks, Zapier and team invites')
+    const es = { ...entry, items: ['Zapier', 'invitaciones de equipo'].map((featured) => ({ type: 'new' as const, text: 'x', featured })) }
+    expect(renderChangelogEmail([es], '2026-10', 'es').subject).toBe('Novedades de Antwork: Zapier e invitaciones de equipo')
+    const many = { ...entry, items: ['a', 'b', 'c', 'd'].map((featured) => ({ type: 'new' as const, text: 'x', featured })) }
+    expect(renderChangelogEmail([many], '2026-10').subject).toBe('New in Antwork: a, b and more')
+    expect(renderChangelogEmail([many], '2026-10', 'es').subject).toBe('Novedades de Antwork: a, b y más')
+  })
+
+  it('shows a featured item’s picture, linked to the page, and never a video tag', () => {
+    const entry = {
+      slug: '2026-10-26',
+      date: '2026-10-26',
+      title: 't',
+      summary: 's',
+      items: [
+        {
+          type: 'new' as const,
+          text: 'Post to Discord.',
+          featured: '3 new networks',
+          media: { image: '/changelog/2026-10/new-networks.gif', video: 'https://firebasestorage.googleapis.com/v0/b/antwork-app-prd-01.firebasestorage.app/o/landing%2Fchangelog-2026-10-new-networks.mp4?alt=media', alt: 'A <demo>' },
+        },
+        { type: 'fixed' as const, text: 'Not featured, so not in the email.' },
+      ],
+    }
+    const email = renderChangelogEmail([entry], '2026-10')
+    expect(email.html).toContain('<img src="https://antwork.io/changelog/2026-10/new-networks.gif" alt="A &lt;demo&gt;"')
+    expect(email.html).toMatch(/<a href="https:\/\/antwork\.io\/changelog\?[^"]*utm_content=media"/)
+    expect(email.html).not.toContain('<video')
+    expect(email.html).not.toContain('Not featured')
   })
 
   if (process.env.CHANGELOG_EMAIL_OUT) {
@@ -154,15 +186,6 @@ describe('the monthly changelog email', () => {
           path.join(out, `${month}.${locale}.json`),
           `${JSON.stringify({ subject: email.subject, preheader: email.preheader }, null, 2)}\n`
         )
-      }
-      for (const segment of SEGMENTS) {
-        for (const locale of ['en', 'es']) {
-          const email = renderSegmentEmail(getChangelogForMonth(month, locale), month, segment, locale)
-          const base = path.join(out, `${month}.${segment}.${locale}`)
-          fs.writeFileSync(`${base}.html`, email.html)
-          fs.writeFileSync(`${base}.txt`, email.text)
-          fs.writeFileSync(`${base}.json`, `${JSON.stringify({ subject: email.subject, preheader: email.preheader }, null, 2)}\n`)
-        }
       }
       console.log(`Wrote ${month} to ${out}`)
     })
