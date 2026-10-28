@@ -15,16 +15,16 @@ export function usePlanCopy() {
   const vars = { ...PLAN_COPY_VARS, workspaces: PLANS.free.workspaces };
   const features = (plan: CardPlan, interval: Interval, opts: { freePaused?: boolean } = {}): string[] => {
     const f = (key: string) => t(`${plan}.features.${key}`, vars);
-    const extra = interval === 'year' ? 'extraYearly' : 'extraMonthly';
     switch (plan) {
       case 'free':
         return ['accounts', 'posts', 'ai', 'workspaces', opts.freePaused ? 'paused' : 'caps'].map(f);
       case 'builder':
         return ['accounts', 'posts', 'analytics', 'caps', 'workspaces', 'teammates'].map(f);
       case 'business':
-        return ['accounts', extra, 'posts', 'analytics', 'caps', 'workspaces'].map(f);
+        // Extra-account prices live in the compare table, not on the cards.
+        return ['accounts', 'posts', 'analytics', 'caps', 'workspaces'].map(f);
       case 'agency':
-        return ['accounts', extra, 'approvals', 'clientLinks', 'reports', 'allClients'].map(f);
+        return ['accounts', 'approvals', 'clientLinks', 'reports', 'allClients'].map(f);
     }
   };
   return {
