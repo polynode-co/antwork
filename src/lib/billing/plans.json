@@ -37,8 +37,6 @@
     "teammates": true,
     "monthlyUsd": 29,
     "yearlyUsd": 276,
-    "extraAccountMonthlyUsd": 3,
-    "extraAccountYearlyUsd": 29,
     "features": {
       "approvals": false,
       "clientLinks": false,
@@ -48,13 +46,13 @@
     }
   },
   "agency": {
-    "accounts": 30,
+    "accounts": 50,
     "postsPerMonth": null,
     "analytics": true,
     "workspaces": null,
     "teammates": true,
-    "monthlyUsd": 79,
-    "yearlyUsd": 756,
+    "monthlyUsd": 99,
+    "yearlyUsd": 948,
     "extraAccountMonthlyUsd": 2,
     "extraAccountYearlyUsd": 19,
     "features": {

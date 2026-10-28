@@ -18,7 +18,7 @@ export function usd(amount: number): string {
  *     `${builderYearly}` a year (`${builderYearlyMonthly}` a month);
  *   - Business: `{business}` accounts for `${businessPrice}` a month, or
  *     `${businessYearly}` a year (`${businessYearlyMonthly}` a month), and
- *     `${extra}` a month (`${extraYearly}` a year) per account above that;
+ *     no extra accounts: above that the next plan is Agency;
  *   - Agency: `{agency}` accounts for `${agencyPrice}` a month, or
  *     `${agencyYearly}` a year (`${agencyYearlyMonthly}` a month), and
  *     `${agencyExtra}` a month (`${agencyExtraYearly}` a year) per account
@@ -39,8 +39,6 @@ export const PLAN_COPY_VARS = {
   businessPrice: usd(PLANS.business.monthlyUsd),
   businessYearly: usd(PLANS.business.yearlyUsd),
   businessYearlyMonthly: usd(PLANS.business.yearlyUsd / 12),
-  extra: usd(PLANS.business.extraAccountMonthlyUsd),
-  extraYearly: usd(PLANS.business.extraAccountYearlyUsd),
   agency: PLANS.agency.accounts,
   agencyPrice: usd(PLANS.agency.monthlyUsd),
   agencyYearly: usd(PLANS.agency.yearlyUsd),

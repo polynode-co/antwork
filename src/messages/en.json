@@ -8822,7 +8822,7 @@
         },
         "q2": {
           "q": "How does the pricing work?",
-          "a": "Four plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${builderPrice} a month or ${builderYearly} a year for {builder} accounts. Business is ${businessPrice} a month or ${businessYearly} a year for {business} accounts, then ${extra} each. Agency is ${agencyPrice} a month or ${agencyYearly} a year for {agency} accounts, then ${agencyExtra} each, with client approvals, client links, reports and roles. Every paid plan has unlimited posts, analytics and higher daily posting limits. No seats; workspaces and teammates are unlimited on every paid plan."
+          "a": "Four plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${builderPrice} a month or ${builderYearly} a year for {builder} accounts. Business is ${businessPrice} a month or ${businessYearly} a year for {business} accounts. Agency is ${agencyPrice} a month or ${agencyYearly} a year for {agency} accounts, then ${agencyExtra} each, with client approvals, client links, reports and roles. Every paid plan has unlimited posts, analytics and higher daily posting limits. No seats; workspaces and teammates are unlimited on every paid plan."
         },
         "q3": {
           "q": "What counts as a connected account?",
@@ -8968,7 +8968,7 @@
         "rows": {
           "accounts": {
             "label": "Social accounts",
-            "hint": "Profiles connected across your workspaces. Above the included ones, Business and Agency bill each extra account."
+            "hint": "Profiles connected across your workspaces. Above the included ones, Agency bills each extra account; on the other plans the next plan up holds more."
           },
           "posts": {
             "label": "Posts scheduled or published a month",
@@ -9738,10 +9738,10 @@
     "accounts": {
       "title": "Plans and connected accounts",
       "meta": "{free} on Free · {builder} on Pro · {business} on Business · {agency} on Agency",
-      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {builder}. Business includes {business}, and each account above {business} is ${extra} a month, or ${extraYearly} a year on the yearly plan. Agency includes {agency}, and each account above {agency} is ${agencyExtra} a month. Every paid plan also includes analytics. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on every paid plan.",
+      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {builder}. Business includes {business}; above that, the next plan is Agency. Agency includes {agency}, and each account above {agency} is ${agencyExtra} a month. Every paid plan also includes analytics. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on every paid plan.",
       "callout": "The account limit is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
       "crossingTitle": "Reaching the limit",
-      "crossingBody": "On Free or Pro, connecting more accounts than your plan includes asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Business and Agency, each account above the plan's own is added to your subscription.",
+      "crossingBody": "On Free, Pro or Business, connecting more accounts than your plan includes asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Agency, each account above the plan's own is added to your subscription.",
       "disconnect": "Disconnecting an account frees its place for another.",
       "ceilingTitle": "The self-serve ceiling",
       "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price.",
@@ -11453,8 +11453,9 @@
     "upgrade": {
       "reason": {
         "account_limit": "Free includes {free} social accounts. Pro includes {builder}, Business {business} and Agency {agency}.",
-        "trial_account_limit": "Your trial includes {builder} social accounts. Business includes {business}, and each one after that is ${extra} a month.",
-        "builder_account_limit": "Pro includes {builder} social accounts. Business includes {business}, and each one after that is ${extra} a month.",
+        "trial_account_limit": "Your trial includes {builder} social accounts. Business includes {business}, and Agency {agency}.",
+        "builder_account_limit": "Pro includes {builder} social accounts. Business includes {business}, and Agency {agency}.",
+        "business_account_limit": "Business includes {business} social accounts. Agency includes {agency}, and each one after that is ${agencyExtra} a month.",
         "post_limit": "You have used this month's {posts} posts on Free. Paid plans have no monthly limit.",
         "paused": "Some of your accounts are paused because they are over your plan's limit. Upgrading brings them back.",
         "trial": "Keep everything you use in your trial.",

@@ -61,8 +61,6 @@ const PLAN_FIGURES = [
   PLANS.business.monthlyUsd,
   PLANS.business.yearlyUsd,
   PLANS.business.yearlyUsd / 12,
-  PLANS.business.extraAccountMonthlyUsd,
-  PLANS.business.extraAccountYearlyUsd,
   PLANS.agency.monthlyUsd,
   PLANS.agency.yearlyUsd,
   PLANS.agency.yearlyUsd / 12,
@@ -83,8 +81,6 @@ describe('the Pro, Business and Agency prices are the ones Stripe charges', () =
     ['plans_builder_yearly', PLANS.builder.yearlyUsd],
     ['plans_business_monthly', PLANS.business.monthlyUsd],
     ['plans_business_yearly', PLANS.business.yearlyUsd],
-    ['plans_extra_account_monthly', PLANS.business.extraAccountMonthlyUsd],
-    ['plans_extra_account_yearly', PLANS.business.extraAccountYearlyUsd],
     ['plans_agency_monthly', PLANS.agency.monthlyUsd],
     ['plans_agency_yearly', PLANS.agency.yearlyUsd],
     ['plans_agency_extra_account_monthly', PLANS.agency.extraAccountMonthlyUsd],
@@ -102,14 +98,13 @@ describe('the Pro, Business and Agency prices are the ones Stripe charges', () =
     for (const plan of [PLANS.builder, PLANS.business, PLANS.agency]) {
       expect(plan.yearlyUsd).toBe(Math.round(plan.monthlyUsd * off) * 12)
     }
-    for (const plan of [PLANS.business, PLANS.agency]) {
-      expect(plan.extraAccountYearlyUsd).toBe(Math.round(plan.extraAccountMonthlyUsd * 12 * off))
-    }
+    expect(PLANS.agency.extraAccountYearlyUsd).toBe(
+      Math.round(PLANS.agency.extraAccountMonthlyUsd * 12 * off)
+    )
   })
 
   it("writes Agency's prices, and its own extra-account prices, to the price-ids file", () => {
-    // The app reads `agency` and `agencyExtraAccount` (`plans-price-ids.ts`);
-    // Business's extras keep their original `extraAccount` key.
+    // The app reads `agency` and `agencyExtraAccount` (`plans-price-ids.ts`).
     const file = TERRAFORM.slice(TERRAFORM.indexOf('resource "local_file" "stripe_plans_price_ids_json"'))
     expect(file).toMatch(/agency = \{\s*productId = stripe_product\.plans_agency\.id/)
     expect(file).toContain('monthly   = stripe_price.plans_agency_monthly.id')
@@ -117,7 +112,22 @@ describe('the Pro, Business and Agency prices are the ones Stripe charges', () =
     expect(file).toMatch(/agencyExtraAccount = \{\s*productId = stripe_product\.plans_agency_extra_account\.id/)
     expect(file).toContain('monthly   = stripe_price.plans_agency_extra_account_monthly.id')
     expect(file).toContain('yearly    = stripe_price.plans_agency_extra_account_yearly.id')
-    expect(file).toMatch(/extraAccount = \{\s*productId = stripe_product\.plans_extra_account\.id/)
+  })
+
+  // Business stopped selling extra accounts on 2026-10-28 (Iker): above its
+  // 10 the next plan is Agency, so neither plans.json, Stripe nor the
+  // price-ids files carry a Business extra-account price.
+  it('has no Business extra-account price anywhere', () => {
+    expect('extraAccountMonthlyUsd' in PLANS.business).toBe(false)
+    expect('extraAccountYearlyUsd' in PLANS.business).toBe(false)
+    expect(TERRAFORM).not.toMatch(/"stripe_(product|price)" "plans_extra_account/)
+    expect(TERRAFORM).not.toMatch(/\bextraAccount = \{/)
+    for (const env of ['dev', 'prd']) {
+      const ids = JSON.parse(
+        readFileSync(join(process.cwd(), `config/stripe/plans-price-ids.${env}.json`), 'utf8')
+      )
+      expect(Object.keys(ids).sort()).toEqual(['agency', 'agencyExtraAccount', 'builder', 'business'])
+    }
   })
 })
 
@@ -134,12 +144,10 @@ describe('the advertised price is the charged price', () => {
       businessPrice: '29',
       businessYearly: '276',
       businessYearlyMonthly: '23',
-      extra: '3',
-      extraYearly: '29',
       agency: PLANS.agency.accounts,
-      agencyPrice: '79',
-      agencyYearly: '756',
-      agencyYearlyMonthly: '63',
+      agencyPrice: '99',
+      agencyYearly: '948',
+      agencyYearlyMonthly: '79',
       agencyExtra: '2',
       agencyExtraYearly: '19',
       yearlySave: 20,

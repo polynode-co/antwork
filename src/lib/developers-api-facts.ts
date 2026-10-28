@@ -107,7 +107,6 @@ export function developersApiTokens(locale: Locale): Record<string, string> {
     businessAccounts: String(PLANS.business.accounts),
     proYearlyPrice: money(PLANS.builder.yearlyUsd, locale),
     businessYearlyPrice: money(PLANS.business.yearlyUsd, locale),
-    businessExtra: money(PLANS.business.extraAccountMonthlyUsd, locale),
     agencyPrice: money(PLANS.agency.monthlyUsd, locale),
     agencyYearlyPrice: money(PLANS.agency.yearlyUsd, locale),
     agencyAccounts: String(PLANS.agency.accounts),

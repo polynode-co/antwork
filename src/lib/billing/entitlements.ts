@@ -27,8 +27,13 @@ export function isPaidPlan(value: unknown): value is PaidPlan {
   return (PAID_PLANS as readonly unknown[]).includes(value);
 }
 
-/** The paid plans that bill accounts above their included ones (`extraAccountMonthlyUsd`). */
-export type ExtraAccountPlan = 'business' | 'agency';
+/**
+ * The paid plans that bill accounts above their included ones
+ * (`extraAccountMonthlyUsd`). Only Agency: Business stopped selling extras on
+ * 2026-10-28 (Iker), so above its 10 the next plan is Agency, as Business is
+ * above Pro's 5.
+ */
+export type ExtraAccountPlan = 'agency';
 
 /**
  * Whether `plan` bills extra accounts rather than pausing them: any plan

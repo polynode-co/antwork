@@ -20,11 +20,8 @@ describe('the compare table', () => {
   it('quotes accounts from PLANS, with the extra-account price where a plan bills extras', () => {
     expect(rows.accounts.free).toEqual({ kind: 'number', value: PLANS.free.accounts })
     expect(rows.accounts.builder).toEqual({ kind: 'number', value: PLANS.builder.accounts })
-    expect(rows.accounts.business).toEqual({
-      kind: 'then',
-      accounts: PLANS.business.accounts,
-      extra: usd(PLANS.business.extraAccountMonthlyUsd),
-    })
+    // Business sells no extras (2026-10-28): just its 10.
+    expect(rows.accounts.business).toEqual({ kind: 'number', value: PLANS.business.accounts })
     expect(rows.accounts.agency).toEqual({
       kind: 'then',
       accounts: PLANS.agency.accounts,
@@ -116,6 +113,16 @@ describe('the link every plan prompt follows', () => {
     expect(recommendedPlan('builder_account_limit', 5, 'builder')).toBe('business')
     expect(recommendedPlan('paused', 1, 'builder')).toBe('business')
     expect(recommendedPlan('paused', 20, 'business')).toBe('agency')
+  })
+
+  // Business sells no extra accounts, so Business over its limit is Agency's
+  // job, as Pro over its 5 is Business's.
+  it('sends Business over its limit to Agency', () => {
+    expect(recommendedPlan('business_account_limit', PLANS.business.accounts, 'business')).toBe('agency')
+    expect(recommendedPlan('account_limit', PLANS.business.accounts + 1, 'business')).toBe('agency')
+    expect(recommendedPlan('paused', PLANS.business.accounts + 1, 'free')).toBe('agency')
+    expect(recommendedPlan('trial_account_limit', PLANS.business.accounts + 1, 'trial')).toBe('agency')
+    expect(recommendedPlan('account_limit', PLANS.business.accounts, 'free')).toBe('business')
   })
 })
 

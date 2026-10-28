@@ -359,14 +359,31 @@ describe('checkSocialAccountLimit', () => {
       }
     });
 
-    it('has no wall on Business: accounts above 10 are billed as extras', async () => {
+    // Business sells no extras since 2026-10-28 (Iker): above 10 it is Agency.
+    it('stops Business at 10, pointing at Agency', async () => {
       userDoc = {
         billingModel: 'plans',
         proSubscriptionId: 'sub_1',
         proStatus: 'active',
         proPlan: 'business',
       };
-      seed(14);
+      seed(9);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+      seed(10);
+      const error = await refusal();
+      expect(error.limit).toBe(10);
+      expect(error.code).toBe('plan_account_limit');
+      expect(error.message).toContain('Upgrade to Agency');
+    });
+
+    it('has no wall on Agency: accounts above 50 are billed as extras', async () => {
+      userDoc = {
+        billingModel: 'plans',
+        proSubscriptionId: 'sub_1',
+        proStatus: 'active',
+        proPlan: 'agency',
+      };
+      seed(54);
       await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
     });
 
