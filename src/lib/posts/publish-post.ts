@@ -50,7 +50,12 @@ export type SendRefusalKind =
   | { kind: 'commit'; error: PostQuotaExceededError | DailyCapRefusal | PostingGuardRefusal };
 
 export type SendOutcome =
-  | { ok: true; platform: string; at: Date; cloudTaskName: string | null }
+  /**
+   * `pendingApproval`: the workspace requires approval and this post has none,
+   * so `commitPost` held it (`pending_approval`); nothing is queued yet and
+   * `at` is the time it asked for.
+   */
+  | { ok: true; platform: string; at: Date; cloudTaskName: string | null; pendingApproval?: true }
   | { ok: false; refusal: SendRefusalKind };
 
 export interface SendInput {
@@ -65,6 +70,8 @@ export interface SendInput {
    * creator info and written to this post only once every check passes.
    */
   tiktokSettings?: unknown;
+  /** Who is sending, for a held send's `approval.requestedBy`. */
+  actorId?: string;
 }
 
 /** API surfaces word the TikTok next step with the API's field names. */
@@ -137,14 +144,20 @@ export async function publishPostById(input: SendInput): Promise<SendOutcome> {
   // publish queued behind it.
   const deliverAt = new Date();
   try {
-    await commitPost({
+    const committed = await commitPost({
       postId,
       ownerId: post.ownerId as string,
       workspaceId,
       toStatus: 'scheduled',
       deliverAt,
       surface,
+      publishNow: true,
+      actorId: input.actorId,
     });
+    // Held for approval: the approval replays this publish, so nothing more here.
+    if (committed?.status === 'pending_approval') {
+      return { ok: true, platform, at: deliverAt, cloudTaskName: null, pendingApproval: true };
+    }
   } catch (error) {
     // error-reporting: log-only — `commitOutcome` returns a commit refusal and
     // rethrows anything else to the caller's own reporting.
@@ -198,7 +211,7 @@ export async function scheduleStoredPost(input: SendInput & { at: Date }): Promi
   const platform = post.platform as string;
   await writeTikTokSettings(postId, checked.platformMetadata);
   try {
-    const { cloudTaskName } = await schedulePostById({
+    const { cloudTaskName, pendingApproval } = await schedulePostById({
       postId,
       workspaceId,
       ownerId: post.ownerId as string,
@@ -206,8 +219,9 @@ export async function scheduleStoredPost(input: SendInput & { at: Date }): Promi
       platform,
       surface,
       previous: post,
+      actorId: input.actorId,
     });
-    return { ok: true, platform, at, cloudTaskName };
+    return { ok: true, platform, at, cloudTaskName, ...(pendingApproval ? { pendingApproval } : {}) };
   } catch (error) {
     // error-reporting: log-only — `commitOutcome` returns a commit refusal and
     // rethrows anything else (Cloud Tasks) to the caller's own reporting.

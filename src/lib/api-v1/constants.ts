@@ -14,8 +14,12 @@ export const MAX_TARGETS_PER_REQUEST = 25;
 export const DEFAULT_PAGE_SIZE = 25;
 export const MAX_PAGE_SIZE = 100;
 
-/** Every status a post can be in, and so every value the list filter takes. */
-export const POST_STATUSES = ['draft', 'scheduled', 'published', 'failed'] as const;
+/**
+ * Every status a post can be in, and so every value the list filter takes.
+ * `pending_approval` is read-only from every surface but the web app's
+ * approval: `commitPost` writes it, and only an approval moves it on.
+ */
+export const POST_STATUSES = ['draft', 'scheduled', 'published', 'failed', 'pending_approval'] as const;
 
 /** URL ingests (`POST /api/v1/media` `{url}`) per key per ten minutes, as the agent's `url_fetch_limiter` per user. */
 export const URL_INGEST_PER_WINDOW = 20;

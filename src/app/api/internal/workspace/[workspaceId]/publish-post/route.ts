@@ -3,7 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { serverErrorResponse } from '@/lib/api-error';
 import { publishPostById } from '@/lib/posts/publish-post';
-import { agentSendRefusal } from '@/lib/posts/send-refusal-payload';
+import { agentPendingApprovalBody, agentSendRefusal } from '@/lib/posts/send-refusal-payload';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 
 const adminDb = getAdminDb();
@@ -56,9 +56,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       workspaceId: params.workspaceId,
       surface: 'internal_publish',
       tiktokSettings,
+      actorId: typeof actorId === 'string' && actorId ? actorId : undefined,
     });
     if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
     const { platform } = outcome;
+    if (outcome.pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, outcome.at));
 
     return NextResponse.json({
       success: true,

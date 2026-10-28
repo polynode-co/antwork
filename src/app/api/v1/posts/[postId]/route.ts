@@ -260,7 +260,7 @@ async function handlePatch(
         409,
         'invalid_request_error',
         'post_not_editable',
-        `Only a draft, scheduled or failed post can be edited; this one is ${String(notEditable.status)}.`,
+        `Only a draft, scheduled, failed or pending_approval post can be edited; this one is ${String(notEditable.status)}.`,
         undefined,
         headers,
       );
@@ -435,6 +435,10 @@ async function handlePatch(
           return refusedAnswer(409, 'invalid_request_error', 'post_already_published', 'This post is already published.', board);
         case 'not_editable':
           return refusedAnswer(409, 'invalid_request_error', 'post_not_editable', 'This post can no longer be edited.', board);
+        case 'invalid_status':
+          // Unreachable: `status` other than 'draft' is refused above. Kept so a
+          // widening of that check still answers with the right code.
+          return refusedAnswer(400, 'invalid_request_error', 'invalid_status', "`status` can only be 'draft' here.", board, 'status');
         case 'not_bound':
           return refusedAnswer(400, 'invalid_request_error', 'account_unresolved', 'This post is not bound to an account; set `accountId`.', board, 'accountId');
         default:

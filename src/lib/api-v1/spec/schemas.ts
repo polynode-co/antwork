@@ -48,7 +48,11 @@ export const schemas: { [name: string]: JsonSchema } = {
       platform: { type: ['string', 'null'] },
       campaignId: { type: ['string', 'null'] },
       goal: { type: ['string', 'null'], description: 'The goal the post is tagged with (Educate, Promote, …).' },
-      status: { type: 'string', enum: ['draft', 'scheduled', 'published', 'failed'] },
+      status: {
+        type: 'string',
+        enum: ['draft', 'scheduled', 'published', 'failed', 'pending_approval'],
+        description: '`pending_approval`: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app.',
+      },
       text: { type: 'string' },
       mediaUrls: { type: 'array', items: { type: 'string' } },
       scheduledFor: isoDate,
@@ -140,6 +144,10 @@ export const schemas: { [name: string]: JsonSchema } = {
       editUrl: { type: ['string', 'null'], description: 'The post in the Antwork composer.' },
       settingsUrl: { type: ['string', 'null'], description: 'The post in the composer with its settings open.' },
       retried: { type: 'boolean', description: 'Campaign publish only: a failed post was requeued (its retry).' },
+      pendingApproval: {
+        type: 'boolean',
+        description: 'Accepted for approval, not for publishing: the workspace requires approval, so the post is `pending_approval` and goes out once a person approves it in the Antwork app.',
+      },
       tiktokChoices: { $ref: 'TikTokChoices' },
       problems: { type: 'array', items: { type: 'object' }, description: 'With `tiktok_choices_needed` after settings were sent.' },
       tagChecks: {

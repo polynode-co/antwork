@@ -6,6 +6,29 @@ import { postingGuardRefusalPayload } from './posting-guards';
 import type { SendRefusalKind } from './publish-post';
 
 /**
+ * The words the agent relays for a send held for approval (Agency): a
+ * success, not a refusal, because nothing about the post is wrong. The model
+ * must not call it scheduled or published, and must not try another way round.
+ */
+export const PENDING_APPROVAL_MESSAGE =
+  'Sent for approval: this workspace requires a person to approve each post before it goes out. ' +
+  'It is pending approval, not scheduled or published yet; it goes out at the time asked for (or right away) once approved in Antwork. ' +
+  'Tell the user it is waiting for approval. Do not send it again.';
+
+/** The success body of an agent send that was held for approval. */
+export function agentPendingApprovalBody(postId: string, platform: string | undefined, at: Date) {
+  return {
+    success: true,
+    postId,
+    platform: platform ?? null,
+    status: 'pending_approval',
+    pendingApproval: true,
+    requestedFor: at.toISOString(),
+    message: PENDING_APPROVAL_MESSAGE,
+  };
+}
+
+/**
  * A `publishPostById` / `scheduleStoredPost` refusal as the agent's internal
  * routes answer it: the coded payloads and statuses the tools relay, which
  * `nextjs_client` raises as `InternalRefusal` (a coded 4xx). Unchanged from

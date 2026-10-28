@@ -87,7 +87,7 @@ export const listPosts: EndpointSpec = {
   description:
     'Unfiltered and campaign lists are ordered by createdAt, workspace and account lists by scheduledFor, newest first. Only filter combinations an index answers are served; any other is invalid_filter.',
   params: [
-    { name: 'status', in: 'query', description: 'Only posts in this status.', schema: { type: 'string', enum: ['draft', 'scheduled', 'published', 'failed'] } },
+    { name: 'status', in: 'query', description: 'Only posts in this status.', schema: { type: 'string', enum: ['draft', 'scheduled', 'published', 'failed', 'pending_approval'] } },
     { name: 'workspaceId', in: 'query', description: "Only this workspace's posts.", schema: { type: 'string' } },
     { name: 'accountId', in: 'query', description: "Only this account's posts. Needs `status`.", schema: { type: 'string' } },
     { name: 'campaignId', in: 'query', description: "Only this campaign's posts.", schema: { type: 'string' } },

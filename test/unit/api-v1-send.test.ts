@@ -136,7 +136,7 @@ describe('POST /api/v1/posts/{id}/publish', () => {
     expect(auth).toHaveBeenCalledWith(expect.anything(), { scope: 'publish' })
     expect(res.status).toBe(202)
     expect(res.headers.get('X-RateLimit-Limit')).toBe('10000')
-    expect(publishOne).toHaveBeenCalledWith({ postId: 'p1', post: docs.p1, workspaceId: 'ws-1', surface: 'api_publish' })
+    expect(publishOne).toHaveBeenCalledWith({ postId: 'p1', post: docs.p1, workspaceId: 'ws-1', surface: 'api_publish', actorId: 'user-1', tiktokSettings: undefined })
     expect(await res.json()).toMatchObject({ object: 'post', id: 'p1', retried: false })
   })
 
