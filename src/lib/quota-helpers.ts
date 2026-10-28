@@ -20,6 +20,7 @@ import {
   type PlanEntitlements,
 } from './billing/entitlements';
 import { stampPlansTrial } from './billing/plans-trial';
+import { ownerTeamLimits } from './billing/team-limits';
 import { getAccountAllowance } from './billing/account-allowance-server';
 import { isBillableAccount } from './socials/account-billing';
 import { isPausedAccount } from './socials/billable-account';
@@ -312,17 +313,20 @@ export async function recordQuotaOutcome(input: {
 /**
  * Active workspaces this user owns, and what their plan allows.
  *
- * The legacy and per-account plans cap no workspaces, so `limit` is null for
- * them and this returns without touching Firestore. Free under the plans model
- * is capped at one; that limit is enforced where workspaces are created
- * (`createWorkspaceForUser`, via `ownerTeamLimits`), not here.
+ * The limit is the one `createWorkspaceForUser` enforces: `ownerTeamLimits`,
+ * which caps Free under the plans model at one. Reading the legacy
+ * `PLAN_LIMITS` instead told MCP `list_workspaces` and `/api/v1/usage` that
+ * Free had unlimited workspaces, then the create refused the second one.
+ * Every other model and tier is uncapped, so `limit` is null for them and
+ * this returns without counting.
  */
 export async function getWorkspaceQuota(
   userId: string
 ): Promise<{ plan: PlanType; used: number; limit: number | null; remaining: number | null }> {
   const adminDb = getAdminDb();
-  const plan = planFromUser(await readUser(userId));
-  const limit = getPlanLimits(plan).workspaces;
+  const [user, team] = await Promise.all([readUser(userId), ownerTeamLimits(userId)]);
+  const plan = planFromUser(user);
+  const limit = team.workspaceLimit ?? getPlanLimits(plan).workspaces;
 
   if (limit === null) {
     return { plan, used: 0, limit: null, remaining: null };
@@ -339,6 +343,26 @@ export async function getWorkspaceQuota(
 
   const used = snapshot.size;
   return { plan, used, limit, remaining: Math.max(0, limit - used) };
+}
+
+/**
+ * The workspaces a user owns and the teammates in them, for the usage table
+ * on `/billing`. A teammate is anyone other than the owner in a workspace's
+ * `members`, counted once across workspaces. One read per owned workspace.
+ */
+export async function countOwnedTeam(userId: string): Promise<{ workspaces: number; teammates: number }> {
+  const snapshot = await getAdminDb()
+    .collection('workspaces')
+    .where('ownerId', '==', userId)
+    .where('isActive', '==', true)
+    .get();
+  const teammates = new Set<string>();
+  for (const doc of snapshot.docs) {
+    const members = doc.get('members');
+    if (!Array.isArray(members)) continue;
+    for (const uid of members) if (typeof uid === 'string' && uid !== userId) teammates.add(uid);
+  }
+  return { workspaces: snapshot.size, teammates: teammates.size };
 }
 
 /**

@@ -16,7 +16,7 @@ import { PLANS } from '@/lib/billing/entitlements'
 // This is the copy Google renders, so it drifts silently — nothing on the page
 // looks wrong when the description is stale. Every number is read from `PLANS`
 // for that reason.
-const { free, builder, business, trialDays } = PLANS
+const { free, builder, business, agency, trialDays } = PLANS
 const META = {
   en: {
     title: `Antwork pricing: Free, Pro $${usd(builder.monthlyUsd)}/mo, Business $${usd(business.monthlyUsd)}/mo`,
@@ -24,6 +24,7 @@ const META = {
       `Free: ${free.accounts} social accounts and ${free.postsPerMonth} posts a month, no card. ` +
       `Pro: $${usd(builder.monthlyUsd)} a month or $${usd(builder.yearlyUsd)} a year for ${builder.accounts} accounts, unlimited posts and analytics. ` +
       `Business: $${usd(business.monthlyUsd)} a month or $${usd(business.yearlyUsd)} a year for ${business.accounts} accounts, then $${usd(business.extraAccountMonthlyUsd)} a month per extra account. ` +
+      `Agency: $${usd(agency.monthlyUsd)} a month for ${agency.accounts} accounts, with client approvals and reports. ` +
       `Every new account starts with a ${trialDays}-day Pro trial, no card. Workspaces are unlimited.`,
     keywords: [
       'Antwork pricing',
@@ -39,6 +40,7 @@ const META = {
       `Gratis: ${free.accounts} cuentas sociales y ${free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
       `Pro: ${usd(builder.monthlyUsd)} $ al mes o ${usd(builder.yearlyUsd)} $ al año, con ${builder.accounts} cuentas, publicaciones ilimitadas y analíticas. ` +
       `Business: ${usd(business.monthlyUsd)} $ al mes o ${usd(business.yearlyUsd)} $ al año, con ${business.accounts} cuentas; cada cuenta extra cuesta ${usd(business.extraAccountMonthlyUsd)} $ al mes. ` +
+      `Agency: ${usd(agency.monthlyUsd)} $ al mes por ${agency.accounts} cuentas, con aprobaciones del cliente e informes. ` +
       `Las cuentas nuevas empiezan con ${trialDays} días de Pro gratis, sin tarjeta. Espacios de trabajo ilimitados.`,
     keywords: [
       'precios Antwork',

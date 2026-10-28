@@ -1,61 +1,67 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Layers, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { useSubscription } from '@/hooks/use-subscription';
-import { PLANS, isPaidPlan, type PaidPlan } from '@/lib/billing/entitlements';
+import { PLANS, billsExtraAccounts, isPaidPlan, type PaidPlan } from '@/lib/billing/entitlements';
 import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
+import { readBillingFocus } from '@/lib/billing/billing-link';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import type { PlansSummary } from '@/lib/billing/plans-summary';
+import { cn } from '@/lib/utils';
 import { PageShell } from '@/components/ui/app-page';
-import { IntervalPill, PlanCard, planButtonClass } from '@/components/pricing/plan-card';
-import { RaisedButton } from '@/components/ui/raised-button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { PlanSwitchConfirm } from './plan-switch-confirm';
+import { BracketLabel, IntervalToggle, PlanBadge, PlanCard, planButtonClass } from '@/components/pricing/plan-card';
+import { CARD_PLANS, usePlanCopy } from '@/components/pricing/plan-copy';
+import { planCardPrice, type CardPlan, type Interval } from '@/components/pricing/plan-prices';
+import { formatMinor, useSwitchPreview } from './use-switch-preview';
 
 /**
- * `/billing` for anyone on the Free / Pro / Business plans: which plan
- * they are on, what they have used against it, and every way to change it.
+ * `/billing` for anyone on the Free / Pro / Business / Agency plans, built
+ * from the Pencil frames `sU1VM` (trial, founding offer) and `xggvz` (a payer
+ * switching plan): which plan they are on, the same four cards as
+ * `/pricing`, and what they have used this month.
  *
- * Upgrades and switches between Pro and Business, or between monthly and
- * yearly, go through `/api/billing/pro/checkout` (Checkout for a first plan,
- * an in-place prorated switch after). Moving to Free is a cancellation at the
- * end of the paid period, and can be taken back until then. The card,
- * invoices and receipts stay in Stripe's portal, which already does them.
+ * Nothing here opens a dialog. A first purchase goes straight to Stripe
+ * Checkout, which is its own confirm step. A live subscription changing plan
+ * or period confirms inside the card it is moving to, with Stripe's prorated
+ * amount, because the switch charges the saved card at once. Moving to Free
+ * confirms inside the Free card and cancels at the end of the paid period.
+ * The card, invoices and receipts stay in Stripe's portal.
+ *
+ * Every plan prompt in the app links here (`billingHref`): `?plan=` rings and
+ * scrolls to that card, `?reason=` says why they were sent.
  */
 export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   const t = useTranslations('plans.page');
   const tUpgrade = useTranslations('plans.upgrade');
+  const copy = usePlanCopy();
+  const tCard = useTranslations('aiNative.pricingPage.plans');
   const locale = useLocale();
   const { user } = useAuth();
   const { subscription, refreshSubscription } = useSubscription();
+  const params = useSearchParams();
+  const focus = readBillingFocus(params);
   // The context's copy once it has one, so a cancel or resume shows at once.
   const plans = subscription?.plans ?? initial;
-  const paid: PaidPlan | null = isPaidPlan(plans.tier) ? plans.tier : null;
-  const offer = plans.foundingOfferEndsAt !== null;
-  const offerOff = 1 - PLANS.foundingOffer.percentOff / 100;
-  const [interval, setBillingInterval] = useState<'month' | 'year'>(
-    plans.proInterval ?? (offer ? 'year' : 'month')
+  const tier = plans.tier;
+  const paid: PaidPlan | null = isPaidPlan(tier) ? tier : null;
+  const offerPercent = plans.foundingOfferEndsAt !== null ? PLANS.foundingOffer.percentOff : null;
+  const [interval, setBillingInterval] = useState<Interval>(
+    focus.interval ?? plans.proInterval ?? (offerPercent !== null ? 'year' : 'month')
   );
   const [busy, setBusy] = useState<string | null>(null);
-  const [confirmFree, setConfirmFree] = useState(false);
-  // A live plan switching in place charges the saved card, so it confirms first.
-  const [switchTo, setSwitchTo] = useState<PaidPlan | null>(null);
-  const params = useSearchParams();
+  /** The card showing its inline confirm: a paid plan to switch to, or Free. */
+  const [confirming, setConfirming] = useState<CardPlan | null>(null);
+  const accountsHeld = plans.accountsUsed + plans.accountsPaused;
+  // Read once: the days left and the reset date need a clock, and a render must not.
+  const [nowMs] = useState(() => Date.now());
 
   // Ask Stripe on every visit rather than trusting the webhook to have
   // landed: back from Checkout it usually has not yet, and on dev it never
@@ -85,8 +91,16 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per visit
   }, [user?.uid]);
 
-  const date = (iso: string | null) =>
-    iso ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  // A link that named a plan lands on its card.
+  useEffect(() => {
+    if (!focus.plan) return;
+    document.getElementById(`plan-${focus.plan}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focus.plan]);
+
+  const date = (iso: string | null, withYear = true) =>
+    iso
+      ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', ...(withYear ? { year: 'numeric' } : {}) })
+      : '';
 
   const choose = async (plan: PaidPlan) => {
     if (!user) return;
@@ -97,7 +111,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
       if (error instanceof ApiResponseError && error.code === 'card_declined') {
         // The card, not us: say so, keep the plan, offer the card page.
         toast.error(t('toast.declined'));
-        setSwitchTo(null);
+        setConfirming(null);
       } else {
         reportClientFailure(error, 'billing.plan_page_checkout');
         toast.error(tUpgrade('failed'));
@@ -121,7 +135,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
       if (!response.ok) throw await apiResponseError(response, 'Could not change the plan');
       await refreshSubscription();
       toast.success(cancel ? t('toast.cancelled') : t('toast.resumed'));
-      setConfirmFree(false);
+      setConfirming(null);
     } catch (error) {
       reportClientFailure(error, 'billing.plan_page_cancel');
       toast.error(t('toast.failed'));
@@ -149,117 +163,216 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
 
   // --- Current plan ---------------------------------------------------------
 
-  const tierName = t(`tier.${plans.tier}`);
-  let detail: string | null = null;
+  const tierName = t(`tier.${tier}`);
+  /** The plan's name in "No limit on Pro": the trial is Pro. */
+  const planName = tier === 'trial' ? t('tier.builder') : tierName;
+  const details: string[] = [];
   if (paid && plans.cancelAtPeriodEnd) {
-    detail = t('short.cancelling', { date: date(plans.currentPeriodEnd) });
+    details.push(t('short.cancelling', { date: date(plans.currentPeriodEnd) }));
   } else if (paid) {
     const figures = PLANS[paid];
-    detail = t(plans.proInterval === 'year' ? 'short.paidYearly' : 'short.paidMonthly', {
-      // The amount Stripe bills them (a grandfathered discount included),
-      // falling back to the list price before the first sync records it.
-      price:
-        plans.amountCents !== null
-          ? usd(plans.amountCents / 100)
-          : usd(plans.proInterval === 'year' ? figures.yearlyUsd : figures.monthlyUsd),
-      date: date(plans.currentPeriodEnd),
-    });
-  } else if (plans.tier === 'trial') {
-    detail = t('short.trial', { date: date(plans.trialEndsAt) });
+    // The amount Stripe bills them (a grandfathered discount included),
+    // falling back to the list price before the first sync records it.
+    const price =
+      plans.amountCents !== null
+        ? usd(plans.amountCents / 100)
+        : usd(plans.proInterval === 'year' ? figures.yearlyUsd : figures.monthlyUsd);
+    details.push(t(plans.proInterval === 'year' ? 'short.paidYearly' : 'short.paidMonthly', { price }));
+    if (plans.currentPeriodEnd) details.push(t('short.renews', { date: date(plans.currentPeriodEnd) }));
+  } else if (tier === 'trial' && plans.trialEndsAt) {
+    details.push(t('short.trial', { date: date(plans.trialEndsAt, false) }));
+    const days = Math.max(0, Math.ceil((Date.parse(plans.trialEndsAt) - nowMs) / 86_400_000));
+    details.push(t('daysLeft', { count: days }));
   }
 
   // --- Plan cards -----------------------------------------------------------
 
-  const cardAction = (key: PaidPlan) => {
-    const isCurrent = paid === key;
-    const variant = key === 'builder' ? 'light' : 'dark';
-    if (isCurrent && plans.proInterval === interval) {
-      return (
-        <span className={planButtonClass(variant, 'cursor-default opacity-60 hover:opacity-60')}>{t('cards.current')}</span>
-      );
+  const freeAction = (): { action: ReactNode; sub?: ReactNode } => {
+    if (tier === 'comped') return { action: null };
+    if (tier === 'free') {
+      return { action: <span className={planButtonClass('current')}>{t('cards.current')}</span> };
     }
-    const label = isCurrent
-      ? t(interval === 'year' ? 'cards.switchToYearly' : 'cards.switchToMonthly')
-      : paid
-        ? t('cards.switchTo', { plan: t(`tier.${key}`) })
-        : t('cards.upgrade', { plan: t(`tier.${key}`) });
-    return (
-      <button
-        type="button"
-        onClick={() => (paid ? setSwitchTo(key) : choose(key))}
-        disabled={busy !== null || !user}
-        className={planButtonClass(variant)}
-      >
-        {busy === key ? tUpgrade('starting') : label}
-        {busy !== key && <ArrowRight className="h-4 w-4" aria-hidden />}
-      </button>
-    );
+    if (tier === 'trial') {
+      return {
+        action: <span className={planButtonClass('current')}>{t('cards.freeFrom', { date: date(plans.trialEndsAt, false) })}</span>,
+        sub: t('cards.nothingToDo'),
+      };
+    }
+    if (plans.cancelAtPeriodEnd) {
+      return {
+        action: (
+          <span className={planButtonClass('current')}>{t('cards.movingToFree', { date: date(plans.currentPeriodEnd, false) })}</span>
+        ),
+      };
+    }
+    if (confirming === 'free') {
+      return {
+        action: (
+          <InlineConfirm
+            eyebrow={t('confirmFree.eyebrow')}
+            lines={[
+              t('confirmFree.body', { ...PLAN_COPY_VARS, date: date(plans.currentPeriodEnd), plan: tierName }),
+              ...(plans.accountsUsed > PLANS.free.accounts
+                ? [t('confirmFree.paused', { count: plans.accountsUsed - PLANS.free.accounts, free: PLANS.free.accounts })]
+                : []),
+            ]}
+            confirmLabel={busy === 'cancel' ? t('working') : t('confirmFree.confirm')}
+            cancelLabel={t('confirmFree.keep', { plan: tierName })}
+            busy={busy !== null}
+            onConfirm={() => setCancellation(true)}
+            onCancel={() => setConfirming(null)}
+          />
+        ),
+      };
+    }
+    return {
+      action: (
+        <button
+          type="button"
+          onClick={() => setConfirming('free')}
+          disabled={busy !== null}
+          className={planButtonClass('outline')}
+        >
+          {t('cards.moveToFree')}
+        </button>
+      ),
+      sub: t('cards.moveToFreeSub', { period: plans.proInterval ?? 'month' }),
+    };
   };
 
-  const card = (key: PaidPlan) => {
-    const figures = PLANS[key];
-    const yearly = interval === 'year';
-    const discounted = yearly && offer;
-    const current = paid === key || (key === 'builder' && plans.tier === 'trial');
+  const paidAction = (plan: PaidPlan, discounted: boolean): { action: ReactNode; sub?: ReactNode } => {
+    const name = t(`tier.${plan}`);
+    const onDark = plan === 'builder';
+    const isCurrent = paid === plan;
+    if (isCurrent && plans.proInterval === interval) {
+      return { action: <span className={planButtonClass(onDark ? 'currentDark' : 'current')}>{t('cards.current')}</span> };
+    }
+    if (paid) {
+      // A live subscription: the switch is confirmed here, in the card.
+      if (confirming === plan) {
+        return {
+          action: (
+            <SwitchConfirm
+              plan={plan}
+              interval={interval}
+              intervalOnly={isCurrent}
+              accountsHeld={accountsHeld}
+              periodEnd={plans.currentPeriodEnd}
+              busy={busy === plan}
+              onConfirm={() => choose(plan)}
+              onCancel={() => setConfirming(null)}
+            />
+          ),
+        };
+      }
+      return {
+        action: (
+          <button
+            type="button"
+            onClick={() => setConfirming(plan)}
+            disabled={busy !== null || !user}
+            className={planButtonClass(onDark ? 'flame' : 'outline')}
+          >
+            {isCurrent
+              ? t(interval === 'year' ? 'cards.switchToYearly' : 'cards.switchToMonthly')
+              : t('cards.switchTo', { plan: name })}
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </button>
+        ),
+      };
+    }
+    // No paid plan yet: Stripe Checkout is the confirm step.
+    const label =
+      tier === 'trial' && plan === 'builder'
+        ? discounted
+          ? t('cards.keepOffer', { plan: name, percent: PLANS.foundingOffer.percentOff })
+          : t('cards.keep', { plan: name })
+        : t('cards.upgrade', { plan: name });
+    return {
+      action: (
+        <button
+          type="button"
+          onClick={() => choose(plan)}
+          disabled={busy !== null || !user}
+          className={planButtonClass(onDark ? 'flame' : 'dark')}
+        >
+          {busy === plan ? tUpgrade('starting') : label}
+          {busy !== plan && <ArrowRight className="h-4 w-4" aria-hidden />}
+        </button>
+      ),
+      sub: t('cards.checkoutSub'),
+    };
+  };
+
+  const card = (plan: CardPlan) => {
+    const discounted = plan !== 'free' && interval === 'year' && offerPercent !== null;
+    const price = planCardPrice(plan, interval, discounted ? offerPercent : null);
+    const current = plan === 'free' ? tier === 'free' : paid === plan || (plan === 'builder' && tier === 'trial');
+    const { action, sub } = plan === 'free' ? freeAction() : paidAction(plan, discounted);
+    let note: string;
+    if (plan === 'free') {
+      note = tier === 'trial' ? tCard('free.landOn', { date: date(plans.trialEndsAt, false) }) : tCard('free.noCard');
+    } else if (discounted) {
+      note = tCard('firstYear', { first: price.firstYear ?? '', total: price.yearTotal });
+    } else {
+      note = interval === 'year' ? tCard('billedYearly', { total: price.yearTotal }) : tCard('orYearly', { total: price.yearTotal });
+    }
     return (
       <PlanCard
-        key={key}
-        name={t(`tier.${key}`)}
-        tagline={t(`cards.${key}.tagline`)}
-        icon={key === 'builder' ? Zap : Layers}
-        dark={key === 'builder'}
+        key={plan}
+        id={`plan-${plan}`}
+        name={copy.name(plan)}
         badge={
           current ? (
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-flame">
-              {plans.tier === 'trial' ? t('cards.yourTrial') : t('cards.current')}
-            </span>
+            <PlanBadge tone="flame">{tier === 'trial' ? t('cards.yourTrial') : t('cards.badge')}</PlanBadge>
+          ) : plan === 'agency' ? (
+            <PlanBadge tone="ink">{tCard('newBadge')}</PlanBadge>
           ) : null
         }
-        was={discounted ? `$${usd(figures.yearlyUsd / 12)}` : null}
-        price={`$${usd(yearly ? (figures.yearlyUsd * (discounted ? offerOff : 1)) / 12 : figures.monthlyUsd)}`}
-        unit={t('cards.perMonth')}
-        note={
-          discounted
-            ? t('cards.billedFirstYear', { total: usd(figures.yearlyUsd * offerOff) })
-            : yearly
-              ? t('cards.billedYearly', { total: usd(figures.yearlyUsd) })
-              : t('cards.orYearly', { total: usd(figures.yearlyUsd) })
-        }
-        extra={discounted ? t('foundingOffer.extra', { percent: PLANS.foundingOffer.percentOff }) : null}
-        action={cardAction(key)}
-        lead={t(`cards.${key}.lead`)}
-        features={
-          key === 'builder'
-            ? (['accounts', 'posts', 'analytics', 'caps', 'workspaces'] as const).map((line) =>
-                t(`cards.builder.${line}`, PLAN_COPY_VARS)
-              )
-            : (['accounts', 'extra'] as const).map((line) => t(`cards.business.${line}`, PLAN_COPY_VARS))
-        }
+        dark={plan === 'builder'}
+        highlighted={focus.plan === plan}
+        was={price.was ? `$${price.was}` : null}
+        price={`$${price.price}`}
+        unit={tCard('perMonth')}
+        note={note}
+        noteAccent={plan !== 'free'}
+        tagline={copy.tagline(plan)}
+        features={copy.features(plan, interval, { freePaused: tier !== 'free' })}
+        action={action}
+        sub={sub}
       />
     );
   };
 
-  const stat = (label: string, value: string) => (
-    <div className="flex flex-col gap-0.5">
-      <span className="font-sans text-[12px] text-ink-soft">{label}</span>
-      <span className="font-sans text-[14px] font-medium text-ink tabular-nums">{value}</span>
-    </div>
-  );
+  // --- Usage ----------------------------------------------------------------
+
+  const now = new Date(nowMs);
+  const resets = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString();
 
   return (
     <PageShell>
       {/* /billing sits outside any workspace, so it has no sidebar to leave by.
           `/home` opens the workspace the user was last in. */}
-      <Link
-        href="/home"
-        className="inline-flex w-fit items-center gap-1.5 font-sans text-[13px] font-semibold text-ink-soft hover:text-ink"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-        {t('back')}
-      </Link>
+      <div className="-mx-4 flex items-center justify-between gap-4 border-b border-rule px-4 pb-4 sm:-mx-6 sm:px-6">
+        <Link href="/home" className="inline-flex items-center gap-1.5 font-sans text-[14px] text-ink-soft hover:text-ink">
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+          {t('back')}
+        </Link>
+        {hasBillingToManage(subscription) && (
+          <button
+            type="button"
+            onClick={openPortal}
+            disabled={busy !== null}
+            className="inline-flex items-center gap-1 font-sans text-[14px] text-ink-soft hover:text-ink"
+          >
+            {busy === 'portal' ? t('working') : t('portal')}
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        )}
+      </div>
 
       {plans.pastDue && (
-        <div className="mx-auto w-full max-w-[800px] rounded-[12px] border border-flame bg-flame-tint px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="mx-auto mt-6 flex w-full max-w-[1240px] flex-col justify-between gap-3 border-[1.5px] border-flame bg-flame-tint px-4 py-3 sm:flex-row sm:items-center">
           <p className="font-sans text-[13px] text-ink">{t('pastDue')}</p>
           <button type="button" onClick={openPortal} disabled={busy !== null} className={planButtonClass('dark', 'w-auto shrink-0 px-4 py-2 text-[13px]')}>
             {t('updateCard')}
@@ -267,149 +380,290 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
         </div>
       )}
 
-      <div className="mx-auto flex w-full max-w-[800px] flex-col items-center pt-4 pb-12">
-        <h1 className="font-ibm-plex text-[32px] font-light text-ink text-center">{t('title')}</h1>
-        <p className="pt-2.5 font-sans text-[15px] text-ink-soft text-center">
-          {t('currentLine', { plan: tierName })}
-          {detail && `, ${detail}`}
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col items-center pt-12 pb-16">
+        <BracketLabel>{t('eyebrow')}</BracketLabel>
+        <h1 className="pt-4 text-center font-ibm-plex text-[36px] font-light text-ink md:text-[48px]">{t('title')}</h1>
+        <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 pt-3 text-center font-sans text-[15px] text-ink-soft">
+          <span>{t('currentLabel')}</span>
+          <span className="bg-ink px-2 py-0.5 font-sans text-[13px] font-semibold text-paper">{tierName}</span>
+          {details.map((part) => (
+            <span key={part}>· {part}</span>
+          ))}
         </p>
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-2">
-          {paid && plans.cancelAtPeriodEnd && (
-            <button
-              type="button"
-              onClick={() => setCancellation(false)}
-              disabled={busy !== null}
-              className="font-sans text-[13px] font-semibold text-flame underline underline-offset-2"
-            >
-              {busy === 'resume' ? t('working') : t('keepPlan', { plan: tierName })}
-            </button>
-          )}
-          {hasBillingToManage(subscription) && (
-            <button
-              type="button"
-              onClick={openPortal}
-              disabled={busy !== null}
-              className="font-sans text-[13px] text-ink-soft underline underline-offset-2 hover:text-ink"
-            >
-              {busy === 'portal' ? t('working') : t('portal')}
-            </button>
-          )}
-        </div>
+        {paid && plans.cancelAtPeriodEnd && (
+          <button
+            type="button"
+            onClick={() => setCancellation(false)}
+            disabled={busy !== null}
+            className="pt-2 font-sans text-[13px] font-semibold text-flame underline underline-offset-2"
+          >
+            {busy === 'resume' ? t('working') : t('keepPlan', { plan: tierName })}
+          </button>
+        )}
+        {focus.reason && (
+          <p className="mt-4 max-w-[620px] border-l-[3px] border-flame pl-3 text-left font-sans text-[14px] leading-[1.5] text-ink">
+            {tUpgrade(`reason.${focus.reason}`, PLAN_COPY_VARS)}
+          </p>
+        )}
 
         <div className="pt-6 pb-10">
-          <IntervalPill
+          <IntervalToggle
             value={interval}
-            onChange={setBillingInterval}
-            label={tUpgrade('intervalLabel')}
-            monthly={tUpgrade('monthly')}
-            yearly={tUpgrade('yearly')}
-            save={tUpgrade('yearlySave', PLAN_COPY_VARS)}
+            onChange={(value) => {
+              // A confirm is for one plan at one period; changing the period closes it.
+              setBillingInterval(value);
+              setConfirming(null);
+            }}
+            label={tCard('intervalLabel')}
+            monthly={tCard('monthly')}
+            yearly={tCard('yearly')}
+            save={tCard('yearlySave', PLAN_COPY_VARS)}
           />
         </div>
 
-        <div className="flex w-full flex-col gap-4">
-          {offer && (
-            <div className="flex items-center justify-between gap-4 rounded-[12px] bg-band px-5 py-[18px]">
+        <div className="flex w-full flex-col gap-5">
+          {offerPercent !== null && (
+            <div className="flex items-center justify-between gap-4 border-[1.5px] border-flame bg-flame-tint px-5 py-4">
               <div className="flex flex-col gap-1">
                 <span className="font-sans text-[15px] font-semibold text-ink">
-                  {t('foundingOffer.title', { percent: PLANS.foundingOffer.percentOff, date: date(plans.foundingOfferEndsAt) })}
+                  {t('foundingOffer.title', { percent: offerPercent, date: date(plans.foundingOfferEndsAt, false) })}
                 </span>
                 <span className="font-sans text-[13px] text-ink-soft">{t('foundingOffer.body')}</span>
               </div>
-              <span className="shrink-0 rounded-full bg-flame px-3 py-1.5 font-sans text-[13px] font-bold text-white">
-                {t('foundingOffer.pill', { percent: PLANS.foundingOffer.percentOff })}
+              <span className="shrink-0 bg-flame px-3 py-1.5 font-mono text-[12px] font-semibold tracking-[0.12em] text-white">
+                {t('foundingOffer.pill', { percent: offerPercent })}
               </span>
             </div>
           )}
-          <div className="grid gap-4 md:grid-cols-2">{(['builder', 'business'] as const).map(card)}</div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">{CARD_PLANS.map(card)}</div>
         </div>
 
-        <div className="pt-7 text-center font-sans text-[13px] text-ink-soft">
-          {paid && !plans.cancelAtPeriodEnd ? (
-            <button
-              type="button"
-              onClick={() => setConfirmFree(true)}
-              disabled={busy !== null}
-              className="underline underline-offset-2 hover:text-ink"
-            >
-              {t('cards.moveToFree')}
-            </button>
-          ) : plans.tier === 'trial' ? (
-            t('cards.trialEnds', { date: date(plans.trialEndsAt), ...PLAN_COPY_VARS })
-          ) : plans.tier === 'free' ? (
-            t('cards.onFree', PLAN_COPY_VARS)
-          ) : null}
-        </div>
-
-        <div className="mt-12 grid w-full grid-cols-3 gap-4 border-t border-rule pt-6">
-          {stat(
-            t('usage.accounts'),
-            plans.accountLimit === null
-              ? t('usage.unlimitedCount', { used: plans.accountsUsed })
-              : t('usage.ofLimit', { used: plans.accountsUsed, limit: plans.accountLimit })
+        <section className="w-full pt-16">
+          <div className="flex items-end justify-between gap-4 pb-5">
+            <div className="flex flex-col gap-2">
+              <BracketLabel>{t('usage.eyebrow')}</BracketLabel>
+              <h2 className="font-ibm-plex text-[28px] font-light text-ink md:text-[32px]">{t('usage.title')}</h2>
+            </div>
+            <span className="font-mono text-[12px] tracking-[0.06em] text-[#8C857D]">
+              {t('usage.resets', { date: date(resets, false) })}
+            </span>
+          </div>
+          <div className="flex flex-col gap-2">
+            <UsageRow
+              label={t('usage.accounts')}
+              value={
+                plans.accountLimit === null
+                  ? String(plans.accountsUsed)
+                  : t('usage.ofLimit', { used: plans.accountsUsed, limit: plans.accountLimit })
+              }
+              meter={plans.accountLimit !== null ? { used: plans.accountsUsed, limit: plans.accountLimit } : null}
+              hint={plans.accountLimit !== null ? t('usage.hint.limit', { plan: tierName }) : null}
+            />
+            <UsageRow
+              label={t('usage.posts')}
+              value={
+                plans.postsPerMonth === null
+                  ? String(plans.postsUsed)
+                  : t('usage.ofLimit', { used: plans.postsUsed, limit: plans.postsPerMonth })
+              }
+              hint={
+                plans.postsPerMonth === null
+                  ? t('usage.hint.noLimit', { plan: planName })
+                  : t('usage.hint.limit', { plan: planName })
+              }
+            />
+            <UsageRow
+              label={t('usage.analytics')}
+              value={plans.analytics ? t('usage.included') : t('usage.notIncluded')}
+              hint={plans.analytics ? t('usage.hint.freeNoAnalytics') : t('usage.hint.paidOnly')}
+            />
+            <UsageRow
+              label={t('usage.workspaces')}
+              value={
+                plans.workspaceLimit === null
+                  ? String(plans.workspacesOwned)
+                  : t('usage.ofLimit', { used: plans.workspacesOwned, limit: plans.workspaceLimit })
+              }
+              hint={
+                plans.workspaceLimit === null
+                  ? t('usage.hint.unlimited', { plan: planName })
+                  : t('usage.hint.limit', { plan: planName })
+              }
+            />
+            <UsageRow
+              label={t('usage.teammates')}
+              value={plans.teammatesAllowed ? String(plans.teammatesUsed) : t('usage.notIncluded')}
+              hint={plans.teammatesAllowed ? t('usage.hint.teammatesFree') : t('usage.hint.paidOnly')}
+            />
+          </div>
+          {plans.accountsPaused > 0 && (
+            <p className="pt-3 font-sans text-[12.5px] text-ink-soft">{t('usage.paused', { count: plans.accountsPaused })}</p>
           )}
-          {stat(
-            t('usage.posts'),
-            plans.postsPerMonth === null
-              ? t('usage.unlimitedCount', { used: plans.postsUsed })
-              : t('usage.ofLimit', { used: plans.postsUsed, limit: plans.postsPerMonth })
-          )}
-          {stat(t('usage.analytics'), plans.analytics ? t('usage.included') : t('usage.notIncluded'))}
-        </div>
-        {plans.accountsPaused > 0 && (
-          <p className="w-full pt-3 font-sans text-[12px] text-ink-soft">{t('usage.paused', { count: plans.accountsPaused })}</p>
-        )}
-        <p className="w-full pt-4 font-sans text-[12px] text-ink-soft">{t('cards.note', PLAN_COPY_VARS)}</p>
+          <p className="pt-5 font-sans text-[12.5px] text-[#8C857D]">{t('usage.footnote')}</p>
+        </section>
       </div>
-
-      {switchTo && (
-        <PlanSwitchConfirm
-          open
-          onOpenChange={(open) => {
-            if (!open) setSwitchTo(null);
-          }}
-          plan={switchTo}
-          interval={interval}
-          accountsHeld={plans.accountsUsed + plans.accountsPaused}
-          busy={busy === switchTo}
-          onConfirm={() => choose(switchTo)}
-          currentPlan={paid}
-        />
-      )}
-
-      <Dialog open={confirmFree} onOpenChange={setConfirmFree}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('confirmFree.title')}</DialogTitle>
-            <DialogDescription>
-              {t('confirmFree.body', { ...PLAN_COPY_VARS, date: date(plans.currentPeriodEnd), plan: tierName })}
-            </DialogDescription>
-          </DialogHeader>
-          {plans.accountsUsed > PLANS.free.accounts && (
-            <p className="font-sans text-[13px] text-ink">
-              {t('confirmFree.paused', { count: plans.accountsUsed - PLANS.free.accounts, free: PLANS.free.accounts })}
-            </p>
-          )}
-          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
-            <RaisedButton
-              variant="primary"
-              className="w-full justify-center px-4 py-2.5 text-[14px] font-semibold"
-              disabled={busy !== null}
-              onClick={() => setCancellation(true)}
-            >
-              {busy === 'cancel' ? t('working') : t('confirmFree.confirm')}
-            </RaisedButton>
-            <button
-              type="button"
-              className="font-sans text-[13px] text-ink-soft underline underline-offset-2 hover:text-ink py-1"
-              disabled={busy !== null}
-              onClick={() => setConfirmFree(false)}
-            >
-              {t('confirmFree.keep', { plan: tierName })}
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </PageShell>
+  );
+}
+
+/** A row of "Your usage": the label, then the figure, an optional meter and a hint. */
+function UsageRow({
+  label,
+  value,
+  meter,
+  hint,
+}: {
+  label: string;
+  value: string;
+  meter?: { used: number; limit: number } | null;
+  hint?: string | null;
+}) {
+  // One segment per included account, as drawn; past ~30 segments a bar reads better.
+  const segments = meter ? Math.min(meter.limit, 30) : 0;
+  const filled = meter ? Math.round((Math.min(meter.used, meter.limit) / meter.limit) * segments) : 0;
+  return (
+    <div className="grid grid-cols-1 items-center gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] md:gap-6">
+      <span className="font-sans text-[14px] text-ink">{label}</span>
+      <div className="flex min-h-[52px] items-center gap-4 border border-rule bg-band px-5 py-3">
+        <span className="shrink-0 font-mono text-[13px] font-semibold text-ink">{value}</span>
+        <div className="flex min-w-0 flex-1 items-center gap-[3px]" aria-hidden>
+          {Array.from({ length: segments }, (_, i) => (
+            <span key={i} className={cn('h-[5px] flex-1', i < filled ? 'bg-ink' : 'bg-[#E5E2DC]')} />
+          ))}
+        </div>
+        {hint && <span className="shrink-0 text-right font-sans text-[12.5px] text-ink-soft">{hint}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** The flame-tinted box a card shows in place of its button while confirming. */
+function InlineConfirm({
+  eyebrow,
+  lines,
+  confirmLabel,
+  cancelLabel,
+  busy,
+  confirmDisabled,
+  onConfirm,
+  onCancel,
+}: {
+  eyebrow: string;
+  lines: string[];
+  confirmLabel: string;
+  cancelLabel: string;
+  busy: boolean;
+  confirmDisabled?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div role="group" aria-label={eyebrow} className="flex flex-col gap-3 border-[1.5px] border-flame bg-flame-tint p-4 text-left text-ink">
+      <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-flame">[{eyebrow}]</span>
+      {lines.map((line) => (
+        <p key={line} className="font-sans text-[13px] leading-[1.55]">
+          {line}
+        </p>
+      ))}
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={busy || confirmDisabled}
+          className={planButtonClass('dark', 'w-auto px-3 py-2 text-[13px]')}
+        >
+          {confirmLabel}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={busy}
+          className="font-sans text-[13px] text-ink-soft hover:text-ink"
+        >
+          {cancelLabel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The inline confirm before a live subscription changes plan or period. It
+ * says what Stripe takes (or credits) today, from its proration preview,
+ * what the plan costs after, and what a move to a plan with fewer included
+ * accounts pauses (plans that bill extra accounts pause nothing).
+ */
+function SwitchConfirm({
+  plan,
+  interval,
+  intervalOnly,
+  accountsHeld,
+  periodEnd,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  plan: PaidPlan;
+  interval: Interval;
+  /** Same plan, other billing period. */
+  intervalOnly: boolean;
+  accountsHeld: number;
+  periodEnd: string | null;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslations('plans.switch');
+  const tPage = useTranslations('plans.page');
+  const locale = useLocale();
+  const preview = useSwitchPreview(true, plan, interval);
+  const figures = PLANS[plan];
+  const price = usd(interval === 'year' ? figures.yearlyUsd : figures.monthlyUsd);
+
+  let charge: string;
+  let amount: string | null = null;
+  if (preview.state === 'ready') {
+    const formatted = formatMinor(preview.amountDue, preview.currency, locale);
+    if (preview.amountDue > 0) amount = formatted;
+    charge =
+      preview.amountDue > 0
+        ? t('chargeToday', { amount: formatted, period: interval })
+        : preview.amountDue < 0
+          ? t('creditToday', { amount: formatted, period: interval })
+          : t('nothingToday');
+  } else if (preview.state === 'failed') {
+    charge = t('chargeUnknown');
+  } else {
+    charge = t('working');
+  }
+  // A period change moves the renewal date, so only a plan change can name it.
+  const then =
+    !intervalOnly && periodEnd
+      ? t('then', {
+          price,
+          period: interval,
+          date: new Date(periodEnd).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }),
+        })
+      : t('thenNoDate', { price, period: interval });
+  const paused = billsExtraAccounts(plan) ? 0 : Math.max(0, accountsHeld - figures.accounts);
+
+  return (
+    <InlineConfirm
+      eyebrow={
+        intervalOnly
+          ? t(interval === 'year' ? 'eyebrowYearly' : 'eyebrowMonthly')
+          : t('eyebrow', { plan: tPage(`tier.${plan}`) })
+      }
+      lines={[
+        `${charge} ${then}`,
+        ...(paused > 0 ? [t('paused', { count: paused, limit: figures.accounts })] : []),
+      ]}
+      confirmLabel={busy ? t('working') : amount ? t('confirmPay', { amount }) : t('confirm')}
+      cancelLabel={t('cancel')}
+      busy={busy}
+      confirmDisabled={preview.state === 'loading' || preview.state === 'idle'}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
   );
 }

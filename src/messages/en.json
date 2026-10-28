@@ -8695,16 +8695,11 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRICING · FREE, PRO AND BUSINESS",
-      "headline": "Free for {free} accounts.\nPro for ${builderPrice} a month.",
-      "description": "Every new account starts with {trial} days of Pro, no card. After that you stay on Free unless you pay. Whether you run a brand, a creator account or a content page, you pay for how much you post, not for seats. Drafts, your AI assistant and every platform come with every plan; Pro and Business add unlimited workspaces and teammates.",
-      "trust": "No credit card to start. Free has no end date.",
+      "eyebrow": "Pricing",
+      "headline": "Simple pricing, from one brand to many",
+      "description": "Every plan works with Claude, ChatGPT or any AI agent. New accounts start with {trial} days of Pro, no card.",
       "cta": "Start free",
-      "strip": {
-        "drivenFrom": "Driven from",
-        "postedTo": "Posted to"
-      },
-      "faqHeadline": "Things people ask\nbefore they install.",
+      "faqHeadline": "Frequently asked questions",
       "faq": {
         "q1": {
           "q": "Do I need to sign up to install?",
@@ -8712,7 +8707,7 @@
         },
         "q2": {
           "q": "How does the pricing work?",
-          "a": "Three plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${builderPrice} a month or ${builderYearly} a year, with {builder} accounts, unlimited posts, analytics and higher daily posting limits. Business is ${businessPrice} a month or ${businessYearly} a year for {business} accounts, and each account above {business} is ${extra} a month. There are no seats, and workspaces and teammates are unlimited on Pro and Business."
+          "a": "Four plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${builderPrice} a month or ${builderYearly} a year for {builder} accounts. Business is ${businessPrice} a month or ${businessYearly} a year for {business} accounts, then ${extra} each. Agency is ${agencyPrice} a month or ${agencyYearly} a year for {agency} accounts, then ${agencyExtra} each, with client approvals, client links, reports and roles. Every paid plan has unlimited posts, analytics and higher daily posting limits. No seats; workspaces and teammates are unlimited on every paid plan."
         },
         "q3": {
           "q": "What counts as a connected account?",
@@ -8720,7 +8715,7 @@
         },
         "q4": {
           "q": "Can I cancel?",
-          "a": "Yes, at any time. When Pro or Business ends you move to Free, with no cancellation fee and no minimum term. Nothing is deleted: accounts above {free} are paused, kept connected but not publishing, until you pay again or disconnect others."
+          "a": "Yes, at any time. When a paid plan ends you move to Free, with no cancellation fee and no minimum term. Nothing is deleted: accounts above {free} are paused, kept connected but not publishing, until you pay again or disconnect others."
         },
         "q5": {
           "q": "Can I switch AIs without losing my work?",
@@ -8728,11 +8723,11 @@
         },
         "q6": {
           "q": "Is there a limit on posts or workspaces?",
-          "a": "Free includes {posts} posts a month, counting every post scheduled or published; drafts do not count. Pro and Business have no monthly limit. Drafts, campaigns and media are unlimited on every plan. Free has one workspace; Pro and Business have unlimited workspaces, and team members at no extra cost: you invite them from Workspace settings, and the workspace owner pays for its connected accounts. Each connected account can also publish up to a daily maximum per platform, set by what the platforms themselves tolerate: on Free that is 15 posts a day on X and 50 on Threads and Instagram, and Pro and Business get higher limits. Each account can hold up to 100 scheduled posts at a time on Free, or 1,000 on Pro and Business. The full table is on the Limits page."
+          "a": "Free includes {posts} posts a month, counting every post scheduled or published; drafts do not count. Paid plans have no monthly limit. Drafts, campaigns and media are unlimited on every plan. Free has one workspace; every paid plan has unlimited workspaces, and team members at no extra cost: you invite them from Workspace settings, and the workspace owner pays for its connected accounts. Each connected account can also publish up to a daily maximum per platform, set by what the platforms themselves tolerate: on Free that is 15 posts a day on X and 50 on Threads and Instagram, and paid plans get higher limits. Each account can hold up to 100 scheduled posts at a time on Free, or 1,000 on a paid plan. The full table is on the Limits page."
         },
         "q7": {
           "q": "How do I pay?",
-          "a": "By card, through Stripe. Pro and Business are billed monthly or yearly. Yearly, Pro is ${builderYearly} (${builderYearlyMonthly} a month) and Business is ${businessYearly} (${businessYearlyMonthly} a month)."
+          "a": "By card, through Stripe. Every paid plan is billed monthly or yearly. Yearly, Pro is ${builderYearly} (${builderYearlyMonthly} a month), Business is ${businessYearly} (${businessYearlyMonthly} a month) and Agency is ${agencyYearly} (${agencyYearlyMonthly} a month)."
         },
         "q8": {
           "q": "Do I need to be a developer?",
@@ -8744,7 +8739,11 @@
         },
         "q10": {
           "q": "What does Free leave out?",
-          "a": "Analytics. Free has no analytics page and no analytics tools in your AI, though your drafts still learn from what performed. Pro and Business include both. Your AI assistant works on every plan, Free included."
+          "a": "Analytics. Free has no analytics page and no analytics tools in your AI, though your drafts still learn from what performed. Every paid plan includes both. Your AI assistant works on every plan, Free included."
+        },
+        "q11": {
+          "q": "What does the Agency plan add?",
+          "a": "Everything in Business, with {agency} social accounts and ${agencyExtra} a month for each one after that. On top: client approvals you turn on per workspace, a private link per client to review posts and connect their own accounts, a monthly report per client, every client in one view, and owner, admin and editor roles for your team. It is ${agencyPrice} a month or ${agencyYearly} a year."
         }
       },
       "closing": {
@@ -8756,72 +8755,73 @@
         "intervalLabel": "Billing period",
         "monthly": "Monthly",
         "yearly": "Yearly",
-        "perMonth": "/month",
-        "perYear": "/year",
-        "billedMonthly": "Billed monthly. Cancel any time.",
+        "yearlySave": "−{yearlySave}%",
+        "perMonth": "/mo",
         "billedYearly": "Billed ${total} a year",
+        "orYearly": "Or ${total} a year",
+        "firstYear": "${first} your first year, then ${total}",
+        "newBadge": "New",
         "free": {
           "name": "Free",
-          "tagline": "For a page or a brand posting a few times a week.",
-          "noCard": "No card, no end date.",
+          "tagline": "For a brand posting a few times a week",
+          "noCard": "No card, no end date",
+          "landOn": "Where you land on {date}",
           "features": {
             "accounts": "{free} social accounts",
-            "posts": "{posts} posts a month, scheduled or published",
-            "ai": "Drafts from Claude, ChatGPT and other AI assistants, learning from what performed",
-            "workspaces": "1 workspace, unlimited drafts",
-            "caps": "Standard daily posting limits"
+            "posts": "{posts} posts a month",
+            "ai": "Drafts from your own AI agent",
+            "workspaces": "{workspaces, plural, one {# workspace} other {# workspaces}}",
+            "caps": "Standard daily posting limits",
+            "paused": "Accounts above {free} paused, never deleted"
           },
-          "cta": "Start free",
-          "reassure": "No card. Takes about a minute.",
-          "lead": "Includes"
+          "cta": "Start for free",
+          "reassure": "Takes about a minute"
         },
         "builder": {
           "name": "Pro",
           "badge": "Every trial starts here",
-          "tagline": "For creators and pages that post every day.",
+          "tagline": "For one brand posting every day",
           "features": {
             "accounts": "{builder} social accounts",
             "posts": "Unlimited posts",
-            "analytics": "Analytics: which posts, days and platforms work",
+            "analytics": "Analytics on every post",
             "caps": "Higher daily posting limits",
-            "workspaces": "Unlimited workspaces and drafts, teammates free"
+            "workspaces": "Unlimited workspaces",
+            "teammates": "Teammates at no extra cost"
           },
-          "cta": "Get Pro",
-          "reassure": "Or start free: new accounts get {trial} days of Pro, no card.",
-          "lead": "Everything in Free, plus"
+          "cta": "Start {trial}-day trial",
+          "reassure": "No card for the trial"
         },
         "business": {
           "name": "Business",
-          "tagline": "For running several pages or brands, on more networks.",
+          "tagline": "For several brands and networks",
           "features": {
             "accounts": "{business} social accounts",
+            "extraMonthly": "${extra} a month per extra account",
+            "extraYearly": "${extraYearly} a year per extra account",
             "posts": "Unlimited posts",
-            "analytics": "Analytics: which posts, days and platforms work",
+            "analytics": "Analytics on every post",
             "caps": "Higher daily posting limits",
-            "extraMonthly": "Each account above {business}: ${extra} a month",
-            "extraYearly": "Each account above {business}: ${extraYearly} a year"
+            "workspaces": "Unlimited workspaces and teammates"
           },
           "cta": "Get Business",
-          "reassure": "Monthly or yearly. Cancel any time.",
-          "lead": "Everything in Pro, plus"
+          "reassure": "Cancel any time"
         },
         "agency": {
           "name": "Agency",
-          "tagline": "Managing client brands?",
-          "body": "An Agency plan with client approvals, client logins by link and reports is in the works, shaped by the agencies that ask. Tell us how many clients you run and what you need, and we will set you up.",
-          "cta": "Talk to us",
-          "short": "An Agency plan with client approvals is in the works. Tell us what you need."
+          "tagline": "For agencies running client brands",
+          "features": {
+            "accounts": "{agency} social accounts",
+            "extraMonthly": "${agencyExtra} a month per extra account",
+            "extraYearly": "${agencyExtraYearly} a year per extra account",
+            "approvals": "Client approvals, opt-in per workspace",
+            "clientLinks": "A private link per client to review and connect",
+            "reports": "Monthly client reports",
+            "allClients": "All clients in one view, with roles"
+          },
+          "cta": "Get Agency",
+          "reassure": "Cancel any time"
         },
-        "finePrint": {
-          "eyebrow": "The rest of the price list",
-          "trialTitle": "{trial}-day Pro trial, no card",
-          "trialBody": "Every new sign-up starts on Pro. On day {trial} it moves to Free unless you pay. Accounts above {free} are paused: kept connected, not publishing, never deleted.",
-          "extraTitle": "More than {business} accounts",
-          "extraBody": "On Business, each account above {business} is ${extra} a month, or ${extraYearly} a year on the yearly plan.",
-          "ceiling": "Above {ceiling, number} accounts",
-          "ceilingValue": "Talk to us"
-        },
-        "yearlySave": "Save {yearlySave}%",
         "current": {
           "badge": "Your plan",
           "trialBadge": "Your trial",
@@ -8831,11 +8831,92 @@
           "keep": "Keep {plan} after the trial",
           "moveToFree": "Move to Free",
           "switchToYearly": "Switch to yearly",
-          "switchToMonthly": "Switch to monthly"
+          "switchToMonthly": "Switch to monthly",
+          "yourCurrent": "Your current plan"
         },
-        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies.",
+        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies."
+      },
+      "faqEyebrow": "FAQ",
+      "compare": {
+        "eyebrow": "Compare",
+        "title": "Every plan, side by side",
+        "plans": "Plans",
+        "yearlySaves": "Yearly saves {yearlySave}%.",
         "forever": "forever",
-        "orYearly": "or ${total} a year"
+        "perYear": "${total} a year",
+        "values": {
+          "unlimited": "Unlimited",
+          "then": "{accounts}, then ${extra} each",
+          "free": "Free",
+          "freeRoles": "Free, with roles",
+          "standard": "Standard",
+          "higher": "Higher",
+          "included": "Included",
+          "notIncluded": "Not included",
+          "moreInfo": "About {row}"
+        },
+        "rows": {
+          "accounts": {
+            "label": "Social accounts",
+            "hint": "Profiles connected across your workspaces. Above the included ones, Business and Agency bill each extra account."
+          },
+          "posts": {
+            "label": "Posts scheduled or published a month",
+            "hint": "Every post scheduled or published counts once. Drafts never count."
+          },
+          "analytics": {
+            "label": "Analytics",
+            "hint": "What each post earned, which days work and which platforms bring the most, on the web and in your AI."
+          },
+          "workspaces": {
+            "label": "Workspaces",
+            "hint": "One per brand or client, each with its own accounts and calendar."
+          },
+          "teammates": {
+            "label": "Teammates",
+            "hint": "People you invite into your workspaces. There are no seats; Agency adds owner, admin and editor roles."
+          },
+          "queue": {
+            "label": "Scheduled posts per account at a time",
+            "hint": "How many posts one account can have waiting to go out."
+          },
+          "daily": {
+            "label": "Daily posting limits",
+            "hint": "Each account can publish up to a daily maximum per platform. The full table is on the Limits page."
+          },
+          "drafts": {
+            "label": "Drafts, campaigns and media",
+            "hint": "Never metered, on any plan."
+          },
+          "agents": {
+            "label": "Claude, ChatGPT or any MCP agent",
+            "hint": "Your own AI drafts, schedules and reads results through Antwork."
+          },
+          "networks": {
+            "label": "{count} networks",
+            "hint": "Every network Antwork publishes to, on every plan."
+          },
+          "calendar": {
+            "label": "Web calendar and composer",
+            "hint": "Plan, write and schedule in the browser when you would rather not use an AI."
+          },
+          "approvals": {
+            "label": "Client approvals",
+            "hint": "Posts wait for the client to approve them before they go out. Turned on per workspace."
+          },
+          "clientLink": {
+            "label": "Client review and connect link",
+            "hint": "A private link per client to review posts and connect their own accounts, with no login."
+          },
+          "reports": {
+            "label": "Monthly client reports",
+            "hint": "A report per client of what went out and how it did."
+          },
+          "allClients": {
+            "label": "All-clients view",
+            "hint": "Every client workspace in one view."
+          }
+        }
       }
     },
     "firstPrompt": {
@@ -11153,49 +11234,18 @@
   },
   "plans": {
     "upgrade": {
-      "title": "Pick a plan",
       "reason": {
-        "account_limit": "Free includes {free} social accounts. Pro includes {builder}, and Business {business}.",
+        "account_limit": "Free includes {free} social accounts. Pro includes {builder}, Business {business} and Agency {agency}.",
         "trial_account_limit": "Your trial includes {builder} social accounts. Business includes {business}, and each one after that is ${extra} a month.",
         "builder_account_limit": "Pro includes {builder} social accounts. Business includes {business}, and each one after that is ${extra} a month.",
-        "post_limit": "You have used this month's {posts} posts on Free. Pro and Business have no monthly limit.",
+        "post_limit": "You have used this month's {posts} posts on Free. Paid plans have no monthly limit.",
         "paused": "Some of your accounts are paused because they are over your plan's limit. Upgrading brings them back.",
         "trial": "Keep everything you use in your trial.",
-        "analytics": "Analytics are part of Pro and Business. Free keeps drafting, scheduling and publishing.",
+        "analytics": "Analytics are part of every paid plan. Free keeps drafting, scheduling and publishing.",
         "choose": "Pick the plan that fits. You can switch, or move to Free, at any time."
       },
-      "intervalLabel": "Billing period",
-      "planLabel": "Plan",
-      "monthly": "Monthly",
-      "yearly": "Yearly",
-      "perMonth": "${price} a month",
-      "perYear": "${price} a month, billed ${total} a year",
-      "yearlySaving": "Yearly is {yearlySave}% off monthly.",
-      "builder": {
-        "name": "Pro",
-        "accounts": "{builder} social accounts"
-      },
-      "business": {
-        "name": "Business",
-        "accounts": "{business} social accounts, then ${extra} each"
-      },
-      "agency": {
-        "name": "Agency",
-        "accounts": "{agency} social accounts, then ${agencyExtra} each"
-      },
-      "features": {
-        "posts": "Unlimited posts",
-        "analytics": "Analytics",
-        "caps": "Higher daily posting limits"
-      },
-      "switchNote": "Your billing period stays the same, and Stripe charges only the difference for the rest of it.",
-      "cta": "Continue with {plan}",
-      "switchCta": "Switch to {plan}",
       "starting": "Opening checkout…",
-      "notNow": "Not now",
-      "failed": "Could not open checkout. Try again in a moment.",
-      "yearlySave": "−{yearlySave}%",
-      "titleSwitch": "Move to {plan}"
+      "failed": "Could not open checkout. Try again in a moment."
     },
     "paused": {
       "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Disconnect one to bring the next back, or upgrade.",
@@ -11203,7 +11253,7 @@
       "upgrade": "Upgrade"
     },
     "analyticsLocked": {
-      "title": "Analytics are on Pro and Business",
+      "title": "Analytics are on every paid plan",
       "body": "See what each post earned, which days work and which platforms bring the most. Your drafts still learn from what performed on Free.",
       "cta": "See plans"
     },
@@ -11224,54 +11274,50 @@
       "pastDue": "Your last payment did not go through. Stripe will retry; update your card to keep your plan.",
       "working": "One moment…",
       "usage": {
+        "eyebrow": "This month",
+        "title": "Your usage",
+        "resets": "Resets {date}",
         "accounts": "Connected accounts",
         "posts": "Posts scheduled or published",
         "analytics": "Analytics",
+        "workspaces": "Workspaces",
+        "teammates": "Teammates",
         "ofLimit": "{used} of {limit}",
-        "unlimitedCount": "{used}, no limit",
-        "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
-        "extras": "Each account above {business} is ${extra} a month.",
         "included": "Included",
-        "notIncluded": "Not on Free"
+        "notIncluded": "Not on Free",
+        "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
+        "hint": {
+          "limit": "{plan} limit",
+          "noLimit": "No limit on {plan}",
+          "unlimited": "Unlimited on {plan}",
+          "freeNoAnalytics": "Free has no analytics",
+          "paidOnly": "On every paid plan",
+          "teammatesFree": "Free on every paid plan"
+        },
+        "footnote": "Switching plans later is prorated: you pay or get credit for the difference that day. Prices in US dollars, before tax."
       },
       "cards": {
-        "current": "Current",
+        "current": "Your current plan",
+        "badge": "Your plan",
         "yourTrial": "Your trial",
+        "upgrade": "Upgrade to {plan}",
         "switchTo": "Switch to {plan}",
         "switchToYearly": "Switch to yearly",
         "switchToMonthly": "Switch to monthly",
+        "keep": "Keep {plan}",
+        "keepOffer": "Keep {plan}, {percent}% off",
+        "checkoutSub": "Goes to Stripe checkout",
+        "freeFrom": "Your plan from {date}",
+        "nothingToDo": "Nothing to do",
         "moveToFree": "Move to Free",
-        "builder": {
-          "accounts": "{builder} social accounts",
-          "posts": "Unlimited posts",
-          "analytics": "Analytics on every post",
-          "tagline": "For one brand posting every day",
-          "lead": "Everything in Free, plus",
-          "caps": "Higher daily posting limits",
-          "workspaces": "Unlimited workspaces and teammates"
-        },
-        "business": {
-          "accounts": "{business} social accounts",
-          "posts": "Unlimited posts",
-          "analytics": "Analytics",
-          "tagline": "For several brands and networks",
-          "lead": "Everything in Pro, plus",
-          "extra": "${extra} a month for each account above {business}"
-        },
-        "note": "Switching plans is prorated: Stripe charges or credits the difference today. Prices are before tax. Workspaces are unlimited on Pro and Business.",
-        "upgrade": "Upgrade to {plan}",
-        "perMonth": "/ month",
-        "billedFirstYear": "Billed ${total} for the first year",
-        "billedYearly": "Billed ${total} a year",
-        "orYearly": "or ${total} a year",
-        "trialEnds": "Not now? You move to Free on {date}. Nothing is deleted.",
-        "onFree": "You are on Free: {free} social accounts and {posts} posts a month."
+        "moveToFreeSub": "At the end of your {period, select, year {year} other {month}}, undo any time",
+        "movingToFree": "Your plan from {date}"
       },
       "confirmFree": {
-        "title": "Move to Free?",
+        "eyebrow": "Move to Free",
         "body": "{plan} keeps working until {date}. After that you are on Free: {free} accounts, {posts} posts a month and no analytics. You can change your mind until then.",
         "paused": "Your {count, plural, one {newest account} other {# newest accounts}} will be paused, not deleted, so {free} stay active.",
-        "confirm": "Move to Free at the end of the period",
+        "confirm": "Confirm move to Free",
         "keep": "Keep {plan}"
       },
       "toast": {
@@ -11283,34 +11329,37 @@
         "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
       },
       "foundingOffer": {
-        "title": "Extra {percent}% off yearly plans until {date}",
+        "title": "Extra {percent}% off your first year on yearly plans, until {date}",
         "body": "Our thank-you for being here before the plans. Applied automatically at checkout.",
-        "pill": "{percent}% OFF",
-        "extra": "Extra {percent}% off your first year"
+        "pill": "{percent}% OFF"
       },
-      "currentLine": "Current plan: {plan}",
       "short": {
         "trial": "ends {date}",
-        "paidMonthly": "${price} a month, renews {date}",
-        "paidYearly": "${price} a year, renews {date}",
+        "paidMonthly": "${price} a month",
+        "paidYearly": "${price} a year",
+        "renews": "renews {date}",
         "cancelling": "moves to Free on {date}"
-      }
+      },
+      "eyebrow": "Plan and billing",
+      "currentLabel": "Current plan:",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}"
     },
     "switch": {
-      "title": "Switch to {plan}?",
-      "chargeToday": "Stripe charges {amount} today, tax included, on the card you already use: the difference for the rest of this billing period.",
-      "creditToday": "You get a {amount} credit, tax included, for the rest of this billing period, taken off your next invoices.",
+      "eyebrow": "Switch to {plan}",
+      "eyebrowYearly": "Switch to yearly",
+      "eyebrowMonthly": "Switch to monthly",
+      "chargeToday": "You pay {amount} today, the difference for the rest of your {period, select, year {year} other {month}}.",
+      "creditToday": "You get {amount} in credit for the rest of your {period, select, year {year} other {month}}, taken off your next invoices.",
       "nothingToday": "Nothing is charged today. The new price starts with your next invoice.",
-      "chargeUnknown": "Stripe charges or credits the difference for the rest of this billing period today, on the card you already use.",
+      "chargeUnknown": "You pay or get credit for the difference for the rest of this billing period, on the card you already use.",
+      "then": "Then ${price} a {period, select, year {year} other {month}} from {date}.",
+      "thenNoDate": "Then ${price} a {period, select, year {year} other {month}}.",
+      "confirmPay": "Confirm and pay {amount}",
+      "confirm": "Confirm switch",
+      "cancel": "Cancel",
       "paused": "{count, plural, one {Your newest account will be paused} other {Your # newest accounts will be paused}}, not deleted, so {limit} stay active.",
-      "confirm": "Switch to {plan}",
-      "cancel": "Keep my current plan",
       "working": "One moment…",
-      "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again.",
-      "titleInterval": "Switch to yearly billing?",
-      "titleIntervalMonthly": "Switch to monthly billing?",
-      "confirmInterval": "Switch to yearly",
-      "confirmIntervalMonthly": "Switch to monthly"
+      "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
     }
   }
 }
