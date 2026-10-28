@@ -19,8 +19,8 @@ function isCardDeclined(error: unknown): boolean {
 }
 
 /**
- * Start a paid plan (Free / Pro / Business / Agency plans). Body: `{ plan:
- * 'builder' | 'business' | 'agency', interval: 'month' | 'year', returnPath?
+ * Start a paid plan (Free / Pro / Business / Scale / Agency plans). Body: `{ plan:
+ * 'builder' | 'business' | 'scale' | 'agency', interval: 'month' | 'year', returnPath?
  * }`. Answers `{ url }` for the browser to follow: Stripe Checkout, or, for someone already paying,
  * the return page once their plan has been switched in place.
  */

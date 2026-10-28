@@ -45,14 +45,30 @@
       "allClients": false
     }
   },
-  "agency": {
-    "accounts": 50,
+  "scale": {
+    "accounts": 30,
     "postsPerMonth": null,
     "analytics": true,
     "workspaces": null,
     "teammates": true,
-    "monthlyUsd": 99,
-    "yearlyUsd": 948,
+    "monthlyUsd": 39,
+    "yearlyUsd": 372,
+    "features": {
+      "approvals": false,
+      "clientLinks": false,
+      "roles": false,
+      "reports": false,
+      "allClients": false
+    }
+  },
+  "agency": {
+    "accounts": 100,
+    "postsPerMonth": null,
+    "analytics": true,
+    "workspaces": null,
+    "teammates": true,
+    "monthlyUsd": 89,
+    "yearlyUsd": 852,
     "extraAccountMonthlyUsd": 2,
     "extraAccountYearlyUsd": 19,
     "features": {

@@ -147,7 +147,7 @@ function variantFor(plan: CardPlan, featured: CardPlan | null): 'dark' | 'outlin
 }
 
 /**
- * Free, Pro, Business and Agency, side by side, with one monthly/yearly
+ * Free, Pro, Business, Scale and Agency, side by side, with one monthly/yearly
  * switch above. Used by `/pricing` (which also passes the interval to the
  * compare table) and by the landing's pricing section.
  */
@@ -199,7 +199,7 @@ export function PlanCards({
           save={t('yearlySave', PLAN_COPY_VARS)}
         />
       </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:gap-4">
         {CARD_PLANS.map((plan) => {
           const price = planCardPrice(plan, interval, null);
           const action = planAction(plan, interval, reader, copy);

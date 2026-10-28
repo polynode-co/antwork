@@ -22,6 +22,8 @@ describe('the compare table', () => {
     expect(rows.accounts.builder).toEqual({ kind: 'number', value: PLANS.builder.accounts })
     // Business sells no extras (2026-10-28): just its 10.
     expect(rows.accounts.business).toEqual({ kind: 'number', value: PLANS.business.accounts })
+    // Scale never sold extras: just its 30.
+    expect(rows.accounts.scale).toEqual({ kind: 'number', value: PLANS.scale.accounts })
     expect(rows.accounts.agency).toEqual({
       kind: 'then',
       accounts: PLANS.agency.accounts,
@@ -32,14 +34,14 @@ describe('the compare table', () => {
   it('caps posts and workspaces only where PLANS does', () => {
     expect(rows.posts.free).toEqual({ kind: 'number', value: PLANS.free.postsPerMonth })
     expect(rows.workspaces.free).toEqual({ kind: 'number', value: PLANS.free.workspaces })
-    for (const plan of ['builder', 'business', 'agency'] as const) {
+    for (const plan of ['builder', 'business', 'scale', 'agency'] as const) {
       expect(rows.posts[plan]).toEqual({ kind: 'word', word: 'unlimited' })
       expect(rows.workspaces[plan]).toEqual({ kind: 'word', word: 'unlimited' })
     }
   })
 
   it('marks analytics, teammates and the Agency features from PLANS', () => {
-    for (const plan of ['free', 'builder', 'business', 'agency'] as const) {
+    for (const plan of ['free', 'builder', 'business', 'scale', 'agency'] as const) {
       expect(rows.analytics[plan].kind).toBe(PLANS[plan].analytics ? 'yes' : 'no')
       expect(rows.approvals[plan].kind).toBe(PLANS[plan].features.approvals ? 'yes' : 'no')
       expect(rows.clientLink[plan].kind).toBe(PLANS[plan].features.clientLinks ? 'yes' : 'no')
@@ -48,6 +50,8 @@ describe('the compare table', () => {
     }
     expect(rows.teammates.free).toEqual({ kind: 'no' })
     expect(rows.teammates.builder).toEqual({ kind: 'word', word: 'free' })
+    expect(rows.teammates.scale).toEqual({ kind: 'word', word: 'free' })
+    expect(rows.approvals.scale).toEqual({ kind: 'no' })
     expect(rows.teammates.agency).toEqual({ kind: 'word', word: 'freeRoles' })
   })
 
@@ -112,17 +116,40 @@ describe('the link every plan prompt follows', () => {
     expect(recommendedPlan('account_limit', PLANS.builder.accounts + 1, 'free')).toBe('business')
     expect(recommendedPlan('builder_account_limit', 5, 'builder')).toBe('business')
     expect(recommendedPlan('paused', 1, 'builder')).toBe('business')
-    expect(recommendedPlan('paused', 20, 'business')).toBe('agency')
+    expect(recommendedPlan('paused', 20, 'business')).toBe('scale')
+    expect(recommendedPlan('paused', 40, 'business')).toBe('agency')
+    expect(recommendedPlan('all_clients', 1, 'scale')).toBe('agency')
   })
 
-  // Business sells no extra accounts, so Business over its limit is Agency's
-  // job, as Pro over its 5 is Business's.
-  it('sends Business over its limit to Agency', () => {
-    expect(recommendedPlan('business_account_limit', PLANS.business.accounts, 'business')).toBe('agency')
-    expect(recommendedPlan('account_limit', PLANS.business.accounts + 1, 'business')).toBe('agency')
-    expect(recommendedPlan('paused', PLANS.business.accounts + 1, 'free')).toBe('agency')
-    expect(recommendedPlan('trial_account_limit', PLANS.business.accounts + 1, 'trial')).toBe('agency')
+  // Neither Business nor Scale sells extra accounts, so each one over its
+  // limit is the next plan's job, as Pro over its 5 is Business's.
+  it('sends Business over its limit to Scale', () => {
+    expect(recommendedPlan('business_account_limit', PLANS.business.accounts, 'business')).toBe('scale')
+    expect(recommendedPlan('account_limit', PLANS.business.accounts + 1, 'business')).toBe('scale')
+    expect(recommendedPlan('paused', PLANS.business.accounts + 1, 'free')).toBe('scale')
+    expect(recommendedPlan('trial_account_limit', PLANS.business.accounts + 1, 'trial')).toBe('scale')
     expect(recommendedPlan('account_limit', PLANS.business.accounts, 'free')).toBe('business')
+    // More than Scale holds already: straight to Agency.
+    expect(recommendedPlan('business_account_limit', PLANS.scale.accounts + 1, 'business')).toBe('agency')
+  })
+
+  it('sends Scale over its limit to Agency', () => {
+    expect(recommendedPlan('scale_account_limit', PLANS.scale.accounts, 'scale')).toBe('agency')
+    expect(recommendedPlan('account_limit', PLANS.scale.accounts + 1, 'scale')).toBe('agency')
+    expect(recommendedPlan('paused', PLANS.scale.accounts + 1, 'free')).toBe('agency')
+    expect(recommendedPlan('account_limit', PLANS.scale.accounts, 'free')).toBe('scale')
+    // A payer on Scale is never pointed at Scale.
+    expect(recommendedPlan('paused', PLANS.business.accounts + 1, 'scale')).toBe('agency')
+    // Agency is the top: an Agency payer stays pointed at it.
+    expect(recommendedPlan('paused', 500, 'agency')).toBe('agency')
+  })
+
+  it('knows the scale_account_limit reason', () => {
+    expect(readBillingFocus(new URLSearchParams('plan=scale&reason=scale_account_limit'))).toEqual({
+      plan: 'scale',
+      reason: 'scale_account_limit',
+      interval: null,
+    })
   })
 })
 

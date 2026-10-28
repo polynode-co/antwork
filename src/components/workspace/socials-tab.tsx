@@ -148,7 +148,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const isUsageBilled = subscription?.billingModel === 'usage';
   // Plans: the limit is the tier's, and reaching it sends the user to the plan
   // page rather than disabling the buttons. Agency has no limit (extras are
-  // billed); Business's sends the user to Agency.
+  // billed); Business's sends the user to Scale, and Scale's to Agency.
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
   const atPlanLimit =
     plans !== null &&
@@ -162,7 +162,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         ? 'builder_account_limit'
         : plans?.tier === 'business'
           ? 'business_account_limit'
-          : 'account_limit';
+          : plans?.tier === 'scale'
+            ? 'scale_account_limit'
+            : 'account_limit';
   // No dialog: a plan prompt opens /billing on the plan that answers it.
   const openPlans = (reason: UpgradeReason) =>
     router.push(
@@ -482,7 +484,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           case 'social_account_limit_reached':
             toast.error(tErrorToasts('socialAccountLimitReached'), { duration: 6000 });
             break;
-          // Free, trial, Pro or Business: over the plan's limit. The answer is the next plan.
+          // Free, trial, Pro, Business or Scale: over the plan's limit. The answer is the next plan.
           case 'plan_account_limit':
             openPlans(planLimitReason);
             break;

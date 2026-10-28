@@ -105,6 +105,7 @@ export default async function LimitsDocsPage({
     posts: String(PLANS.free.postsPerMonth),
     builder: String(PLANS.builder.accounts),
     business: String(PLANS.business.accounts),
+    scale: String(PLANS.scale.accounts),
     agency: String(PLANS.agency.accounts),
     agencyExtra: usd(PLANS.agency.extraAccountMonthlyUsd),
     trial: String(PLANS.trialDays),

@@ -32,7 +32,7 @@ import {
 } from './plans-price-ids';
 
 /**
- * The paid subscription of the Free / Pro / Business / Agency plans (pricing
+ * The paid subscription of the Free / Pro / Business / Scale / Agency plans (pricing
  * v2). One subscription per user, on one paid plan; switching plan swaps its
  * price rather than opening a second one.
  *
@@ -85,18 +85,18 @@ async function accountsByAge(userId: string) {
 }
 
 /**
- * Accounts above the plan's included ones (Agency's 50), which Stripe bills
- * one by one. None on a plan without an extra-account price: Pro and
- * Business pause above their limit instead, and the next plan up holds more.
+ * Accounts above the plan's included ones (Agency's 100), which Stripe bills
+ * one by one. None on a plan without an extra-account price: Pro, Business
+ * and Scale pause above their limit instead, and the next plan up holds more.
  */
 export function extraAccountQuantity(plan: PaidPlan, liveAccounts: number): number {
   return billsExtraAccounts(plan) ? Math.max(0, liveAccounts - PLANS[plan].accounts) : 0;
 }
 
 /**
- * Checkout for Pro, Business or Agency, monthly or yearly. On the plan that
+ * Checkout for Pro, Business, Scale or Agency, monthly or yearly. On the plan that
  * bills extras (Agency), extra accounts are added at the count held now, at
- * its extra-account price; Pro and Business never get an extra-account line.
+ * its extra-account price; Pro, Business and Scale never get an extra-account line.
  *
  * A user already paying gets their plan switched in place instead
  * (`changePaidPlan`), and the answer is the success URL rather than a
@@ -130,7 +130,7 @@ export async function createProCheckoutSession(input: {
 
   const { live, paused } = await accountsByAge(input.userId);
   // Paused accounts come back when the plan starts, so they are billed from
-  // the start. Only Agency bills extras; Pro and Business pause above their limit.
+  // the start. Only Agency bills extras; the other plans pause above their limit.
   const extras = extraAccountQuantity(input.plan, live.length + paused.length);
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
     { price: getPlanPriceId(input.plan, input.interval), quantity: 1 },
@@ -224,7 +224,7 @@ function planChangeItems(
     { id: planItem.id, price: getPlanPriceId(plan, interval) },
   ];
   if (extraItem) {
-    // A plan without extras (Pro, Business) drops the item.
+    // A plan without extras (Pro, Business, Scale) drops the item.
     items.push(
       billsExtraAccounts(plan)
         ? { id: extraItem.id, price: getExtraAccountPriceId(plan, interval) }
@@ -238,7 +238,7 @@ function planChangeItems(
 }
 
 /**
- * Move a live subscription between Pro, Business and Agency, or between
+ * Move a live subscription between Pro, Business, Scale and Agency, or between
  * monthly and yearly, or both. Prorated by Stripe and invoiced at once. Every
  * item on one subscription shares its interval, so the extra-account item
  * moves with the plan item. Going down from Agency drops the extra-account
@@ -499,7 +499,7 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
 /**
  * Pause or restore accounts so the user holds what their tier allows.
  *
- * Free, the trial, Pro and Business keep their oldest accounts up to the
+ * Free, the trial, Pro, Business and Scale keep their oldest accounts up to the
  * plan's limit; the newest ones above that are paused
  * (`pausedAccountBillingFields`), which stops them publishing but keeps their
  * tokens, so paying for a bigger plan brings them straight back. Agency
@@ -557,7 +557,7 @@ export async function enforcePlanAccountLimit(
       tier: entitlements.tier,
     });
   }
-  // Pro and Business too: a move down from Agency must leave no extra-account item.
+  // The other paid plans too: a move down from Agency must leave no extra-account item.
   if (isPaidPlan(entitlements.tier)) {
     await syncExtraAccounts(userId, subscription);
   }
@@ -567,7 +567,7 @@ export async function enforcePlanAccountLimit(
 /**
  * Set the extra-account item on a live subscription to the accounts above
  * the plan's included ones, at that plan's extra-account price, or to none
- * on Pro and Business. Absolute, so repeating it is harmless. A no-op
+ * on the plans without extras. Absolute, so repeating it is harmless. A no-op
  * without a paid plan. Items on a retired price (`strayItems`) are dropped.
  */
 export async function syncExtraAccounts(

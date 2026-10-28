@@ -1146,7 +1146,7 @@
             {
               "id": "linkedin-profile-and-pages",
               "title": "LinkedIn añadió mi perfil y la página de mi empresa",
-              "body": "Un solo inicio de sesión en LinkedIn puede traer tu perfil personal y las páginas que gestionas, y cada una que conectes cuenta como una cuenta. Gratis incluye {allowance} cuentas, Pro {builderAccounts}, Business {businessAccounts} y Agency {agencyAccounts}, y el selector solo marca las que caben, así que desmarca lo que no quieras antes de confirmar. Puedes desconectar una cuenta desde Conexiones cuando quieras."
+              "body": "Un solo inicio de sesión en LinkedIn puede traer tu perfil personal y las páginas que gestionas, y cada una que conectes cuenta como una cuenta. Gratis incluye {allowance} cuentas, Pro {builderAccounts}, Business {businessAccounts}, Scale {scaleAccounts} y Agency {agencyAccounts}, y el selector solo marca las que caben, así que desmarca lo que no quieras antes de confirmar. Puedes desconectar una cuenta desde Conexiones cuando quieras."
             },
             {
               "id": "platform-did-not-accept-sign-in",
@@ -8592,7 +8592,7 @@
     },
     "pricing": {
       "headline": "Empieza gratis.\nPro cuesta {builderPrice} $ al mes.",
-      "description": "Gratis incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro incluye {builder} cuentas con publicaciones ilimitadas y analíticas, y Business {business}. Cada cuenta nueva empieza con {trial} días de Pro, sin tarjeta.",
+      "description": "Gratis incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro incluye {builder} cuentas con publicaciones ilimitadas y analíticas. Business incluye {business} y Scale {scale}. Cada cuenta nueva empieza con {trial} días de Pro, sin tarjeta.",
       "fullLink": "Ver precios completos y FAQ"
     },
     "videoShowcase": {
@@ -8822,7 +8822,7 @@
         },
         "q2": {
           "q": "¿Cómo funcionan los precios?",
-          "a": "Cuatro planes. Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro cuesta {builderPrice} $ al mes o {builderYearly} $ al año, con {builder} cuentas. Business cuesta {businessPrice} $ al mes o {businessYearly} $ al año con {business} cuentas. Agency cuesta {agencyPrice} $ al mes o {agencyYearly} $ al año con {agency} cuentas, y después {agencyExtra} $ por cada una, con aprobaciones del cliente, enlaces de cliente, informes y roles. Todos los planes de pago tienen publicaciones ilimitadas, analíticas y límites diarios más altos. No hay usuarios de pago; los espacios de trabajo y los compañeros son ilimitados en todos los planes de pago."
+          "a": "Cinco planes. Gratis cuesta 0 $ e incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro cuesta {builderPrice} $ al mes o {builderYearly} $ al año, con {builder} cuentas. Business cuesta {businessPrice} $ al mes o {businessYearly} $ al año con {business} cuentas. Scale cuesta {scalePrice} $ al mes o {scaleYearly} $ al año con {scale} cuentas. Agency cuesta {agencyPrice} $ al mes o {agencyYearly} $ al año con {agency} cuentas, y después {agencyExtra} $ por cada una, con aprobaciones del cliente, enlaces de cliente, informes y roles. Todos los planes de pago tienen publicaciones ilimitadas, analíticas y límites diarios más altos. No hay usuarios de pago; los espacios de trabajo y los compañeros son ilimitados en todos los planes de pago."
         },
         "q3": {
           "q": "¿Qué cuenta como cuenta conectada?",
@@ -8842,7 +8842,7 @@
         },
         "q7": {
           "q": "¿Cómo se paga?",
-          "a": "Con tarjeta, a través de Stripe. Todos los planes de pago se pagan al mes o al año. En anual, Pro cuesta {builderYearly} $ ({builderYearlyMonthly} $ al mes), Business {businessYearly} $ ({businessYearlyMonthly} $ al mes) y Agency {agencyYearly} $ ({agencyYearlyMonthly} $ al mes)."
+          "a": "Con tarjeta, a través de Stripe. Todos los planes de pago se pagan al mes o al año. En anual, Pro cuesta {builderYearly} $ ({builderYearlyMonthly} $ al mes), Business {businessYearly} $ ({businessYearlyMonthly} $ al mes), Scale {scaleYearly} $ ({scaleYearlyMonthly} $ al mes) y Agency {agencyYearly} $ ({agencyYearlyMonthly} $ al mes)."
         },
         "q8": {
           "q": "¿Necesito ser desarrollador?",
@@ -8858,7 +8858,7 @@
         },
         "q11": {
           "q": "¿Qué añade el plan Agency?",
-          "a": "Todo lo de Business, con {agency} cuentas sociales y {agencyExtra} $ al mes por cada una más. Además: aprobaciones del cliente que activas por espacio de trabajo, un enlace privado por cliente para revisar publicaciones y conectar sus propias cuentas, un informe mensual por cliente, todos los clientes en una vista y roles de propietario, administrador y editor para tu equipo. Cuesta {agencyPrice} $ al mes o {agencyYearly} $ al año."
+          "a": "Todo lo de Scale, con {agency} cuentas sociales y {agencyExtra} $ al mes por cada una más. Además: aprobaciones del cliente que activas por espacio de trabajo, un enlace privado por cliente para revisar publicaciones y conectar sus propias cuentas, un informe mensual por cliente, todos los clientes en una vista y roles de propietario, administrador y editor para tu equipo. Cuesta {agencyPrice} $ al mes o {agencyYearly} $ al año."
         }
       },
       "closing": {
@@ -8917,6 +8917,19 @@
             "workspaces": "Espacios de trabajo y compañeros ilimitados"
           },
           "cta": "Elegir Business",
+          "reassure": "Cancela cuando quieras"
+        },
+        "scale": {
+          "name": "Scale",
+          "tagline": "Para muchas marcas a la vez",
+          "features": {
+            "accounts": "{scale} cuentas sociales",
+            "posts": "Publicaciones ilimitadas",
+            "analytics": "Analíticas de cada publicación",
+            "caps": "Límites diarios de publicación más altos",
+            "workspaces": "Espacios de trabajo y compañeros ilimitados"
+          },
+          "cta": "Elegir Scale",
           "reassure": "Cancela cuando quieras"
         },
         "agency": {
@@ -9714,7 +9727,7 @@
   "docsLimits": {
     "meta": {
       "title": "Límites y cuotas — Documentación de Antwork",
-      "description": "Qué incluyen los planes Gratis, Pro, Business y Agency, límites diarios y de cola por cuenta, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
+      "description": "Qué incluyen los planes Gratis, Pro, Business, Scale y Agency, límites diarios y de cola por cuenta, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
     },
     "header": {
       "eyebrow": "Documentación",
@@ -9737,11 +9750,11 @@
     },
     "accounts": {
       "title": "Planes y cuentas conectadas",
-      "meta": "{free} en Gratis · {builder} en Pro · {business} en Business · {agency} en Agency",
-      "intro": "Gratis incluye {free} cuentas sociales conectadas, sin tarjeta y sin fecha de fin. Pro incluye {builder}. Business incluye {business}; por encima, el plan siguiente es Agency. Agency incluye {agency}, y cada cuenta por encima de {agency} cuesta {agencyExtra} $ al mes. Todos los planes de pago incluyen también analíticas. Cada registro nuevo empieza con {trial} días de Pro, sin tarjeta. Los espacios de trabajo son ilimitados en todos los planes de pago.",
+      "meta": "{free} en Gratis · {builder} en Pro · {business} en Business · {scale} en Scale · {agency} en Agency",
+      "intro": "Gratis incluye {free} cuentas sociales conectadas, sin tarjeta y sin fecha de fin. Pro incluye {builder}. Business incluye {business}, y Scale {scale}; por encima de Scale, el plan siguiente es Agency. Agency incluye {agency}, y cada cuenta por encima de {agency} cuesta {agencyExtra} $ al mes. Todos los planes de pago incluyen también analíticas. Cada registro nuevo empieza con {trial} días de Pro, sin tarjeta. Los espacios de trabajo son ilimitados en todos los planes de pago.",
       "callout": "El límite de cuentas es por usuario, no por espacio de trabajo. Un segundo espacio no da cuentas extra, así que no hay nada que ganar repartiendo el trabajo entre varios.",
       "crossingTitle": "Al llegar al límite",
-      "crossingBody": "En Gratis, Pro o Business, conectar más cuentas de las que incluye tu plan te pide mejorar de plan antes de empezar el inicio de sesión en la plataforma, así que nada queda a medio conectar. En Agency, cada cuenta por encima de las del plan se suma a tu suscripción.",
+      "crossingBody": "En Gratis, Pro, Business o Scale, conectar más cuentas de las que incluye tu plan te pide mejorar de plan antes de empezar el inicio de sesión en la plataforma, así que nada queda a medio conectar. En Agency, cada cuenta por encima de las del plan se suma a tu suscripción.",
       "disconnect": "Desconectar una cuenta libera su plaza para otra.",
       "ceilingTitle": "El techo de autoservicio",
       "ceilingBody": "Pasadas {count} cuentas conectadas, el autoservicio termina y la respuesta pasa a ser una conversación en vez de un precio.",
@@ -10978,7 +10991,7 @@
     "errorBody": "No hemos podido aceptar la invitación. Recarga la página para intentarlo de nuevo.",
     "goHome": "Ir a Antwork",
     "ownerPlanTitle": "Este espacio de trabajo no puede añadir compañeros ahora",
-    "ownerPlanBody": "Su propietario está en el plan gratuito, que no incluye compañeros. Pídele que mejore a Pro o Business y vuelve a abrir este enlace."
+    "ownerPlanBody": "Su propietario está en el plan gratuito, que no incluye compañeros. Pídele que mejore a cualquier plan de pago y vuelve a abrir este enlace."
   },
   "clientLink": {
     "metaTitle": "Posts para tu revisión",
@@ -11452,10 +11465,11 @@
   "plans": {
     "upgrade": {
       "reason": {
-        "account_limit": "Gratis incluye {free} cuentas sociales. Pro incluye {builder}, Business {business} y Agency {agency}.",
-        "trial_account_limit": "Tu prueba incluye {builder} cuentas sociales. Business incluye {business}, y Agency {agency}.",
-        "builder_account_limit": "Pro incluye {builder} cuentas sociales. Business incluye {business}, y Agency {agency}.",
-        "business_account_limit": "Business incluye {business} cuentas sociales. Agency incluye {agency}, y cada una adicional cuesta {agencyExtra} $ al mes.",
+        "account_limit": "Gratis incluye {free} cuentas sociales. Pro incluye {builder}, Business {business}, Scale {scale} y Agency {agency}.",
+        "trial_account_limit": "Tu prueba incluye {builder} cuentas sociales. Business incluye {business}, Scale {scale} y Agency {agency}.",
+        "builder_account_limit": "Pro incluye {builder} cuentas sociales. Business incluye {business}, Scale {scale} y Agency {agency}.",
+        "business_account_limit": "Business incluye {business} cuentas sociales. Scale incluye {scale}, y Agency {agency}.",
+        "scale_account_limit": "Scale incluye {scale} cuentas sociales. Agency incluye {agency}, y cada una adicional cuesta {agencyExtra} $ al mes.",
         "post_limit": "Has usado las {posts} publicaciones de este mes en Gratis. Los planes de pago no tienen límite mensual.",
         "paused": "Algunas de tus cuentas están en pausa porque superan el límite de tu plan. Al mejorar el plan vuelven todas.",
         "trial": "Conserva todo lo que usas en tu prueba.",
@@ -11484,6 +11498,7 @@
         "trial": "Prueba de Pro",
         "builder": "Pro",
         "business": "Business",
+        "scale": "Scale",
         "agency": "Agency",
         "comped": "Cortesía"
       },

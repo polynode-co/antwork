@@ -39,7 +39,7 @@ export interface CompareRow {
 
 const YES: CompareCell = { kind: 'yes' };
 const NO: CompareCell = { kind: 'no' };
-const COLUMNS: readonly CardPlan[] = ['free', 'builder', 'business', 'agency'];
+const COLUMNS: readonly CardPlan[] = ['free', 'builder', 'business', 'scale', 'agency'];
 
 function each(cell: (plan: CardPlan) => CompareCell): Record<CardPlan, CompareCell> {
   return Object.fromEntries(COLUMNS.map((plan) => [plan, cell(plan)])) as Record<CardPlan, CompareCell>;

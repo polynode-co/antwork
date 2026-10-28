@@ -54,6 +54,7 @@ export interface PlansSummary {
   plans: {
     builder: typeof PLANS.builder;
     business: typeof PLANS.business;
+    scale: typeof PLANS.scale;
     agency: typeof PLANS.agency;
   };
 }
@@ -101,7 +102,7 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       pastDue: data?.proStatus === 'past_due',
       foundingOfferEndsAt: offerEnd ? new Date(offerEnd).toISOString() : null,
       features: entitlements.features,
-      plans: { builder: PLANS.builder, business: PLANS.business, agency: PLANS.agency },
+      plans: { builder: PLANS.builder, business: PLANS.business, scale: PLANS.scale, agency: PLANS.agency },
     };
   } catch (error) {
     await reportServerError(error, 'billing.plans_summary', { distinctId: userId });

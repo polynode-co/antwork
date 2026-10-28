@@ -37,10 +37,16 @@ describe.each(['en', 'es'])('%s pricing copy', (locale) => {
       }
     }
     walk(pricing, '')
-    expect(claims.sort()).toEqual(['faq.q2.a', 'plans.builder.features.posts', 'plans.business.features.posts'])
+    expect(claims.sort()).toEqual([
+      'faq.q2.a',
+      'plans.builder.features.posts',
+      'plans.business.features.posts',
+      'plans.scale.features.posts',
+    ])
     expect(pricing.faq.q2.a).toMatch(/daily|diarios/)
     expect(pricing.plans.builder.features.caps).toMatch(/daily|diari/)
     expect(pricing.plans.business.features.caps).toMatch(/daily|diari/)
+    expect(pricing.plans.scale.features.caps).toMatch(/daily|diari/)
   })
 })
 
