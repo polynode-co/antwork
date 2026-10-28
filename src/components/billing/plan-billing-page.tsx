@@ -1,5 +1,6 @@
 'use client';
 
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -205,10 +206,9 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
         ),
       };
     }
-    if (confirming === 'free') {
-      return {
-        action: (
-          <InlineConfirm
+    const freeConfirm =
+      confirming === 'free' ? (
+          <ConfirmDialog
             eyebrow={t('confirmFree.eyebrow')}
             lines={[
               t('confirmFree.body', { ...PLAN_COPY_VARS, date: date(plans.currentPeriodEnd), plan: tierName }),
@@ -222,19 +222,20 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
             onConfirm={() => setCancellation(true)}
             onCancel={() => setConfirming(null)}
           />
-        ),
-      };
-    }
+      ) : null;
     return {
       action: (
-        <button
-          type="button"
-          onClick={() => setConfirming('free')}
-          disabled={busy !== null}
-          className={planButtonClass('outline')}
-        >
-          {t('cards.moveToFree')}
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={() => setConfirming('free')}
+            disabled={busy !== null}
+            className={planButtonClass('outline')}
+          >
+            {t('cards.moveToFree')}
+          </button>
+          {freeConfirm}
+        </>
       ),
       sub: t('cards.moveToFreeSub', { period: plans.proInterval ?? 'month' }),
     };
@@ -251,10 +252,9 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
       return { action: <span className={planButtonClass(onDark ? 'currentDark' : 'current')}>{t('cards.current')}</span> };
     }
     if (paid) {
-      // A live subscription: the switch is confirmed here, in the card.
-      if (confirming === plan) {
-        return {
-          action: (
+      // A live subscription: the switch is confirmed in a dialog over the card.
+      const switchConfirm =
+        confirming === plan ? (
             <SwitchConfirm
               plan={plan}
               interval={interval}
@@ -265,11 +265,10 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
               onConfirm={() => choose(plan)}
               onCancel={() => setConfirming(null)}
             />
-          ),
-        };
-      }
+        ) : null;
       return {
         action: (
+          <>
           <button
             type="button"
             onClick={() => setConfirming(plan)}
@@ -281,6 +280,8 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
               : t('cards.switchTo', { plan: name })}
             <ArrowRight className="h-4 w-4" aria-hidden />
           </button>
+          {switchConfirm}
+          </>
         ),
       };
     }
@@ -540,8 +541,11 @@ function UsageRow({
   );
 }
 
-/** The flame-tinted box a card shows in place of its button while confirming. */
-function InlineConfirm({
+/**
+ * The confirm before a plan change or a move to Free: a small dialog over the
+ * card, closed by Cancel, Escape or a click outside (never mid-request).
+ */
+function ConfirmDialog({
   eyebrow,
   lines,
   confirmLabel,
@@ -561,37 +565,49 @@ function InlineConfirm({
   onCancel: () => void;
 }) {
   return (
-    <div role="group" aria-label={eyebrow} className="flex flex-col gap-3 border-[1.5px] border-flame bg-flame-tint p-4 text-left text-ink">
-      <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-flame">[{eyebrow}]</span>
-      {lines.map((line) => (
-        <p key={line} className="font-sans text-[13px] leading-[1.55]">
-          {line}
-        </p>
-      ))}
-      <div className="flex flex-wrap items-center gap-3 pt-1">
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={busy || confirmDisabled}
-          className={planButtonClass('dark', 'w-auto px-3 py-2 text-[13px]')}
-        >
-          {confirmLabel}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={busy}
-          className="font-sans text-[13px] text-ink-soft hover:text-ink"
-        >
-          {cancelLabel}
-        </button>
-      </div>
-    </div>
+    <Dialog open onOpenChange={(open) => !open && !busy && onCancel()}>
+      <DialogContent className="max-w-[440px] gap-0 rounded-[4px] border-[1.5px] border-ink bg-paper p-0 shadow-[0_6px_0_0_theme(colors.lift)] [&>button:last-child]:hidden">
+        <div className="flex flex-col gap-3 px-6 pt-6 pb-5 text-left text-ink">
+          <DialogTitle className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-flame">
+            [{eyebrow}]
+          </DialogTitle>
+          {lines.map((line, i) =>
+            i === 0 ? (
+              <DialogDescription key={line} className="font-sans text-[14px] leading-[1.55] text-ink">
+                {line}
+              </DialogDescription>
+            ) : (
+              <p key={line} className="font-sans text-[14px] leading-[1.55]">
+                {line}
+              </p>
+            )
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-rule bg-band px-6 py-4">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="font-sans text-[13px] text-ink-soft hover:text-ink"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy || confirmDisabled}
+            className={planButtonClass('dark', 'w-auto px-4 py-2 text-[13px]')}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 /**
- * The inline confirm before a live subscription changes plan or period. It
+ * The confirm before a live subscription changes plan or period. It
  * says what Stripe takes (or credits) today, from its proration preview,
  * what the plan costs after, and what a move to a plan with fewer included
  * accounts pauses (plans that bill extra accounts pause nothing).
@@ -651,7 +667,7 @@ function SwitchConfirm({
   const paused = billsExtraAccounts(plan) ? 0 : Math.max(0, accountsHeld - figures.accounts);
 
   return (
-    <InlineConfirm
+    <ConfirmDialog
       eyebrow={
         intervalOnly
           ? t(interval === 'year' ? 'eyebrowYearly' : 'eyebrowMonthly')

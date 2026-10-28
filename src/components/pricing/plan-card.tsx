@@ -99,7 +99,8 @@ export function PlanCard({
 
       <div className="mt-auto flex flex-col items-stretch gap-1.5">
         {action}
-        {sub && <span className={cn('text-center font-sans text-[11.5px]', muted)}>{sub}</span>}
+        {/* Always there, empty or not, so every card's button sits on the same line. */}
+        <span className={cn('min-h-[17px] text-center font-sans text-[11.5px]', muted)}>{sub}</span>
       </div>
     </div>
   );

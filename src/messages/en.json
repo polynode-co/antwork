@@ -8878,7 +8878,7 @@
         "newBadge": "New",
         "free": {
           "name": "Free",
-          "tagline": "For a brand posting a few times a week",
+          "tagline": "For posting a few times a week",
           "noCard": "No card, no end date",
           "landOn": "Where you land on {date}",
           "features": {

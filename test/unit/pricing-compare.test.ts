@@ -124,10 +124,17 @@ describe('no plan dialog is left', () => {
     'src/components/workspace/socials-tab.tsx',
     'src/app/[locale]/(app)/workspace/[workspaceId]/analytics/page.tsx',
     'src/app/[locale]/(app)/workspace/[workspaceId]/compose/page.tsx',
-    'src/components/billing/plan-billing-page.tsx',
     'src/components/billing/pro-checkout-starter.tsx',
   ])('%s links to /billing instead', (file) => {
     const source = readFileSync(join(process.cwd(), file), 'utf8')
     expect(source).not.toMatch(/PlanUpgradeDialog|PlanSwitchConfirm|@\/components\/ui\/dialog/)
+  })
+
+  // Picking a plan happens on the cards; the one dialog on /billing is the
+  // confirm of a switch or a move to Free (Iker, 2026-10-28).
+  it('/billing has no plan-picking dialog, only the confirm', () => {
+    const source = readFileSync(join(process.cwd(), 'src/components/billing/plan-billing-page.tsx'), 'utf8')
+    expect(source).not.toMatch(/PlanUpgradeDialog|PlanSwitchConfirm/)
+    expect(source.match(/<Dialog\b/g) ?? []).toHaveLength(1)
   })
 })
