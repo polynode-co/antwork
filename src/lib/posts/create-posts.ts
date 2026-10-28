@@ -84,7 +84,9 @@ export type RejectionReason =
   | 'tiktok_privacy_required'
   // Platform-standing guards, see posting-guards.ts.
   | 'duplicate_post'
-  | 'posting_too_close';
+  | 'posting_too_close'
+  // An X post with a link from a free account: X bills links 13x.
+  | 'x_link_requires_paid';
 
 /** A dispatch-guard refusal (`dispatch-guards.ts`) as a rejection reason the API documents. */
 const GUARD_REASONS: Record<string, RejectionReason> = {

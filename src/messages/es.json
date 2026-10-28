@@ -9879,6 +9879,7 @@
         "schedule_queue_full": "Esta cuenta ya tiene el máximo de publicaciones que Antwork pone en cola por cuenta (100 en el plan gratuito, 1.000 en el de pago). Programa más cuando se hayan publicado algunas.",
         "duplicate_post": "El texto repite una publicación reciente de esta cuenta de X o Threads, y ambas lo tratan como spam.",
         "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 30 minutos de diferencia. Sepáralas más.",
+        "x_link_requires_paid": "Una publicación de X con un enlace, desde una cuenta del plan gratuito. Los enlaces en X están incluidos en los planes de pago; quita el enlace o mejora tu plan.",
         "schedule_failed": "La publicación se creó pero no se pudo poner en cola (`failed`). Existe y no se enviará.",
         "invalid_option": "Un ajuste de `options` es desconocido, tiene un valor que la plataforma no admite o es de una plataforma que no está en la petición. En la forma `accounts` rechaza toda la petición (`400`, con `param`); en `posts` rechaza esa publicación.",
         "tiktok_settings_need_the_creator": "Se enviaron ajustes de TikTok donde se compartirían o quedarían en la edición de un borrador (`options.tiktok` en la forma `accounts`, o `PATCH /posts/{id}`). TikTok exige que el usuario los elija en cada publicación: envíalos en el `posts[].options` de esa publicación, o como `tiktokSettings` en /publish o /schedule.",
