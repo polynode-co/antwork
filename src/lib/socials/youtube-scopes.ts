@@ -1,3 +1,5 @@
+import { inScopeReview } from './scope-review';
+
 /**
  * The scopes Google's consent screen asks for on a YouTube connect.
  *
@@ -19,7 +21,32 @@ export const YOUTUBE_SCOPES = [
   'https://www.googleapis.com/auth/yt-analytics.readonly',
 ] as const;
 
+/**
+ * Replying to comments (`comments.insert`, `commentThreads.insert`) needs
+ * `youtube.force-ssl`. It is a SENSITIVE scope: before anyone outside the
+ * OAuth consent screen's test users can be asked for it, Google has to verify
+ * it for the app (Google Auth Platform, Data Access: a justification and a
+ * demo video of replying from the comments panel). An unverified sensitive
+ * scope shows everyone else the "Google hasn't verified this app" wall, so
+ * while `YOUTUBE_REPLIES_LIVE` is false it is asked only of the accounts in
+ * `scope-review.ts`.
+ *
+ * THE SWITCH: `YOUTUBE_REPLIES_LIVE`.
+ * Every connect then asks for it and the comments registry offers replies on
+ * YouTube to everyone; a channel connected before that answers
+ * `reconnect_for_comments` with this scope (Google's 403
+ * `insufficientPermissions`) until it reconnects.
+ */
+export const YOUTUBE_REPLIES_LIVE = false;
+
+export const YOUTUBE_REPLY_SCOPES = ['https://www.googleapis.com/auth/youtube.force-ssl'] as const;
+
+/** Whether this user is asked for `youtube.force-ssl`, and so can reply on YouTube. */
+export function youtubeRepliesRequestedFor(userId: string | null | undefined): boolean {
+  return YOUTUBE_REPLIES_LIVE || inScopeReview(userId);
+}
+
 /** The space-separated `scope` Google's authorize URL takes. */
-export function youtubeConnectScope(): string {
-  return YOUTUBE_SCOPES.join(' ');
+export function youtubeConnectScope(userId?: string | null): string {
+  return [...YOUTUBE_SCOPES, ...(youtubeRepliesRequestedFor(userId) ? YOUTUBE_REPLY_SCOPES : [])].join(' ');
 }

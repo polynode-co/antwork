@@ -125,6 +125,19 @@ describe('listPostComments', () => {
     expect(out).toMatchObject({ ok: true, reply: { allowed: false, reason: 'youtube_reply_scope' } })
     expect(await replyToPostComment(POST_ID, 'c1', 'hi', actor)).toMatchObject({ code: 'comments_unsupported', reason: 'youtube_reply_scope' })
   })
+
+  it('YouTube replies for an allow-listed account (YOUTUBE_REPLIES_LIVE off); a missing scope asks for a reconnect', async () => {
+    seed({ platform: 'youtube', platformStatus: { youtube: { status: 'success', postId: 'vid' } } }, { platform: 'youtube', ownerId: 'RedactedUid03000000000000000', accessToken: 'yt' })
+    const fetchMock = jest.fn().mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+    global.fetch = fetchMock as unknown as typeof fetch
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ ok: true, reply: { allowed: true, topLevel: true } })
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: { errors: [{ reason: 'insufficientPermissions' }] } }), { status: 403 }))
+    expect(await replyToPostComment(POST_ID, 'c1', 'hi', actor)).toMatchObject({
+      code: 'reconnect_for_comments',
+      scopes: ['https://www.googleapis.com/auth/youtube.force-ssl'],
+    })
+    expect(captured.at(-1)).toMatchObject({ event: 'comments_platform_refused', props: { platform: 'youtube', action: 'reply', kind: 'permission' } })
+  })
 })
 
 describe('replyToPostComment', () => {
