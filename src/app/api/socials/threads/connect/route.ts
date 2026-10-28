@@ -5,6 +5,7 @@ import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socia
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { THREADS_COMMENTS_SCOPES, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,11 +57,13 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Threads OAuth scopes
+    // Threads OAuth scopes. The reply scopes are asked only of the
+    // listed accounts (meta-comments-scopes.ts).
     const scopes = [
       'threads_basic',
       'threads_content_publish',
-      'threads_manage_insights'
+      'threads_manage_insights',
+      ...(metaCommentsRequestedFor(userId) ? THREADS_COMMENTS_SCOPES : []),
     ].join(',');
 
     const state = signConnectState({

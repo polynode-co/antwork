@@ -29,7 +29,8 @@ import {
  * - `comments_unsupported` (409): the network, or this kind of account, does
  *   not share comments with apps (`reason` says which);
  * - `reconnect_for_comments` (409): the network refused the account's token,
- *   or the account is marked for reconnection;
+ *   the token lacks the comment permission (`scopes` names it), or the
+ *   account is marked for reconnection;
  * - `account_inactive` (409): the account the post went out from is gone;
  * - `invalid_text` (400): an empty reply, or one over the network's limit;
  * - `platform_error` (502): the network refused or failed the call.
@@ -117,6 +118,9 @@ function refuse(code: CommentsRefusalCode, message: string, extra: Partial<Comme
 }
 
 function unsupportedRefusal(ability: Extract<CommentAbility, { ok: false }>): CommentsRefusal {
+  if ('reconnect' in ability) {
+    return refuse('reconnect_for_comments', ability.message, { scopes: ability.scopes });
+  }
   return refuse('comments_unsupported', ability.message, {
     reason: ability.reason,
     ...(ability.scopes ? { scopes: ability.scopes } : {}),
@@ -179,10 +183,12 @@ function platformRefusal(error: unknown, target: Target, action: 'list' | 'reply
     undefined,
     actor.surface ? { surface: actor.surface } : undefined,
   );
-  if (kind === 'auth') {
+  if (kind === 'auth' || kind === 'permission') {
+    const scopes = isCommentsPlatformError(error) && error.scopes?.length ? [...error.scopes] : undefined;
     return refuse(
       'reconnect_for_comments',
       'The network refused this account\'s permission to read or reply to comments. Reconnect the account and try again.',
+      scopes ? { scopes } : {},
     );
   }
   if (kind === 'not_found') {
@@ -213,6 +219,7 @@ function platformRefusal(error: unknown, target: Target, action: 'list' | 'reply
 
 function replyAbility(support: CommentSupport): ReplyAbility {
   if (support.reply.ok) return { allowed: true, topLevel: support.topLevelReply };
+  if ('reconnect' in support.reply) return { allowed: false, topLevel: false, message: support.reply.message };
   return { allowed: false, topLevel: false, reason: support.reply.reason, message: support.reply.message };
 }
 

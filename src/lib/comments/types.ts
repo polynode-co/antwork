@@ -80,7 +80,13 @@ export type CommentsUnsupportedReason =
 /** What a network allows, for reading and for replying, separately. */
 export type CommentAbility =
   | { ok: true }
-  | { ok: false; reason: CommentsUnsupportedReason; message: string; scopes?: string[] };
+  | { ok: false; reason: CommentsUnsupportedReason; message: string; scopes?: string[] }
+  /**
+   * The network allows it, and the account's recorded grant lacks `scopes`
+   * (Instagram stores what was granted at connect): a reconnect asks for them.
+   * Answered as `reconnect_for_comments`, never as unsupported.
+   */
+  | { ok: false; reconnect: true; message: string; scopes: string[] };
 
 export interface CommentSupport {
   read: CommentAbility;
@@ -99,8 +105,13 @@ export interface CommentSupport {
 /**
  * `credits`: Antwork's own API allowance with the network is spent (X's
  * monthly spend cap, 402 credits depleted). The user's token is fine.
+ *
+ * `permission`: the token works but was granted without the comment
+ * permission (Meta's #10 / #200, an account connected before it was asked
+ * for, YouTube's insufficient scope). A reconnect asks for the `scopes` on
+ * the error.
  */
-export type CommentsErrorKind = 'auth' | 'not_found' | 'rejected' | 'rate_limited' | 'credits' | 'unavailable';
+export type CommentsErrorKind = 'auth' | 'permission' | 'not_found' | 'rejected' | 'rate_limited' | 'credits' | 'unavailable';
 
 /**
  * The network refused a comments call. A product outcome, not a defect:
@@ -116,6 +127,8 @@ export class CommentsPlatformError extends Error {
     public readonly kind: CommentsErrorKind,
     public readonly status: number,
     detail: string,
+    /** With `permission`: what a reconnect has to grant. */
+    public readonly scopes?: readonly string[],
   ) {
     super(`${platform} comments failed (${status}): ${detail}`);
     this.name = 'CommentsPlatformError';
