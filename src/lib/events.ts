@@ -255,8 +255,8 @@ export const EVENTS = {
   // other two, so this is the only record of them.
   ACCOUNT_PAYWALL_CHOICE: 'account_paywall_choice',
 
-  // Free / Pro / Business / Agency plans (pricing v2). The `pro_` names mean "a paid
-  // plan", and each carries `plan` (builder | business | agency).
+  // Free / Pro / Business / Scale / Agency plans (pricing v2). The `pro_` names mean "a paid
+  // plan", and each carries `plan` (builder | business | scale | agency).
   // `pro_checkout_started` → `pro_subscribed` (`during_trial`) is the
   // conversion; `pro_ended` the churn; `plan_changed` a move between paid
   // plans or between monthly and yearly; `plan_cancel_scheduled` /

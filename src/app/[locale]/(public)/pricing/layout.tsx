@@ -16,15 +16,16 @@ import { PLANS } from '@/lib/billing/entitlements'
 // This is the copy Google renders, so it drifts silently — nothing on the page
 // looks wrong when the description is stale. Every number is read from `PLANS`
 // for that reason.
-const { free, builder, business, agency, trialDays } = PLANS
+const { free, builder, business, scale, agency, trialDays } = PLANS
 const META = {
   en: {
-    title: `Antwork pricing: Free, Pro $${usd(builder.monthlyUsd)}/mo, Business $${usd(business.monthlyUsd)}/mo, Agency $${usd(agency.monthlyUsd)}/mo`,
+    title: `Antwork pricing: Free, Pro $${usd(builder.monthlyUsd)}/mo, Business $${usd(business.monthlyUsd)}/mo, Scale $${usd(scale.monthlyUsd)}/mo, Agency $${usd(agency.monthlyUsd)}/mo`,
     description:
       `Free: ${free.accounts} social accounts and ${free.postsPerMonth} posts a month, no card. ` +
       `Pro: $${usd(builder.monthlyUsd)} a month or $${usd(builder.yearlyUsd)} a year for ${builder.accounts} accounts, unlimited posts and analytics. ` +
       `Business: $${usd(business.monthlyUsd)} a month or $${usd(business.yearlyUsd)} a year for ${business.accounts} accounts. ` +
-      `Agency: $${usd(agency.monthlyUsd)} a month for ${agency.accounts} accounts, then $${usd(agency.extraAccountMonthlyUsd)} a month per extra account, with client approvals and reports. ` +
+      `Scale: $${usd(scale.monthlyUsd)} a month or $${usd(scale.yearlyUsd)} a year for ${scale.accounts} accounts. ` +
+      `Agency: $${usd(agency.monthlyUsd)} a month or $${usd(agency.yearlyUsd)} a year for ${agency.accounts} accounts, then $${usd(agency.extraAccountMonthlyUsd)} a month per extra account, with client approvals and reports. ` +
       `Every new account starts with a ${trialDays}-day Pro trial, no card. Workspaces are unlimited.`,
     keywords: [
       'Antwork pricing',
@@ -35,12 +36,13 @@ const META = {
     ],
   },
   es: {
-    title: `Precios de Antwork: Gratis, Pro ${usd(builder.monthlyUsd)} $/mes, Business ${usd(business.monthlyUsd)} $/mes, Agency ${usd(agency.monthlyUsd)} $/mes`,
+    title: `Precios de Antwork: Gratis, Pro ${usd(builder.monthlyUsd)} $/mes, Business ${usd(business.monthlyUsd)} $/mes, Scale ${usd(scale.monthlyUsd)} $/mes, Agency ${usd(agency.monthlyUsd)} $/mes`,
     description:
       `Gratis: ${free.accounts} cuentas sociales y ${free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
       `Pro: ${usd(builder.monthlyUsd)} $ al mes o ${usd(builder.yearlyUsd)} $ al año, con ${builder.accounts} cuentas, publicaciones ilimitadas y analíticas. ` +
       `Business: ${usd(business.monthlyUsd)} $ al mes o ${usd(business.yearlyUsd)} $ al año, con ${business.accounts} cuentas. ` +
-      `Agency: ${usd(agency.monthlyUsd)} $ al mes por ${agency.accounts} cuentas; cada cuenta extra cuesta ${usd(agency.extraAccountMonthlyUsd)} $ al mes. Con aprobaciones del cliente e informes. ` +
+      `Scale: ${usd(scale.monthlyUsd)} $ al mes o ${usd(scale.yearlyUsd)} $ al año, con ${scale.accounts} cuentas. ` +
+      `Agency: ${usd(agency.monthlyUsd)} $ al mes o ${usd(agency.yearlyUsd)} $ al año por ${agency.accounts} cuentas; cada cuenta extra cuesta ${usd(agency.extraAccountMonthlyUsd)} $ al mes. Con aprobaciones del cliente e informes. ` +
       `Las cuentas nuevas empiezan con ${trialDays} días de Pro gratis, sin tarjeta. Espacios de trabajo ilimitados.`,
     keywords: [
       'precios Antwork',

@@ -29,7 +29,7 @@ methodology:
 tldr:
   - "One key, two surfaces. An Antwork API key works on the REST API and on the MCP endpoint, and both reach all {{platformCount}} networks. A TikTok post publishes with the user's own choices for it, which the API and MCP tools ask for, as TikTok requires."
   - "No platform app of yours. Antwork runs the Meta, LinkedIn, X, Pinterest, TikTok, Google and Bluesky integrations. You connect each social account once in Antwork, then post to it by account id."
-  - "Same plans as the app. Free covers {{freeAccounts}} accounts and {{freePosts}} posts a month; Pro is {{proPrice}} a month for {{proAccounts}} accounts with unlimited posts; Business is {{businessPrice}} a month for {{businessAccounts}}; Agency is {{agencyPrice}} a month for {{agencyAccounts}}. New accounts start with {{trialDays}} days of Pro. The API has no separate fee and no per-call meter."
+  - "Same plans as the app. Free covers {{freeAccounts}} accounts and {{freePosts}} posts a month; Pro is {{proPrice}} a month for {{proAccounts}} accounts with unlimited posts; Business is {{businessPrice}} a month for {{businessAccounts}}; Scale is {{scalePrice}} a month for {{scaleAccounts}}; Agency is {{agencyPrice}} a month for {{agencyAccounts}}. New accounts start with {{trialDays}} days of Pro. The API has no separate fee and no per-call meter."
 faqs:
   - question: "Is there one API that posts to every social network?"
     answer: "With Antwork, one key covers {{platformList}}, on the REST API and on Antwork's MCP endpoint at https://api.antwork.io/mcp. On TikTok the user chooses each post's audience and settings before it publishes, which TikTok requires of every app: the API returns TikTok's live options for you to ask, and takes the answers."
@@ -44,7 +44,7 @@ faqs:
   - question: "Is there an OpenAPI spec?"
     answer: "Yes, OpenAPI 3.1 at https://antwork.io/openapi.json, generated from the same endpoint specs the routes are tested against. Import it into Postman or Insomnia, or generate a client from it."
   - question: "How much does the Antwork API cost?"
-    answer: "The same as the app: Free covers {{freeAccounts}} connected accounts and {{freePosts}} posts a month, Pro is {{proPrice}} a month for {{proAccounts}} accounts with unlimited posts, Business is {{businessPrice}} a month for {{businessAccounts}} and Agency is {{agencyPrice}} a month for {{agencyAccounts}}. Calls are not metered; a key has a ceiling of {{dailyCalls}} calls a day to stop runaway loops."
+    answer: "The same as the app: Free covers {{freeAccounts}} connected accounts and {{freePosts}} posts a month, Pro is {{proPrice}} a month for {{proAccounts}} accounts with unlimited posts, Business is {{businessPrice}} a month for {{businessAccounts}}, Scale is {{scalePrice}} a month for {{scaleAccounts}} and Agency is {{agencyPrice}} a month for {{agencyAccounts}}. Calls are not metered; a key has a ceiling of {{dailyCalls}} calls a day to stop runaway loops."
   - question: "How is this different from Ayrshare, Blotato or Buffer's API?"
     answer: "Ayrshare and Buffer cover more networks. Ayrshare starts at $149 a month and Blotato at $29, and Blotato's trial excludes the API. Buffer bills per channel and caps requests per key. Antwork prices by plan, free for {{freeAccounts}} accounts, and its REST API covers the {{platformCount}} networks it publishes to. The table above links every figure to the vendor's page."
 published: true
@@ -133,7 +133,7 @@ Every post is checked against these rules on both surfaces: a draft is flagged, 
 
 ## Pricing
 
-The API is priced like the app. Free covers {{freeAccounts}} connected accounts and {{freePosts}} posts a month; Pro is {{proPrice}} a month for {{proAccounts}} accounts with unlimited posts; Business is {{businessPrice}} a month for {{businessAccounts}}; Agency is {{agencyPrice}} a month for {{agencyAccounts}}. New accounts start with {{trialDays}} days of Pro, and the API has no separate fee. Each key has a ceiling of {{dailyCalls}} calls a day and {{burstPerMinute}} a minute, to stop runaway loops rather than ration normal use. See [pricing](/pricing).
+The API is priced like the app. Free covers {{freeAccounts}} connected accounts and {{freePosts}} posts a month; Pro is {{proPrice}} a month for {{proAccounts}} accounts with unlimited posts; Business is {{businessPrice}} a month for {{businessAccounts}}; Scale is {{scalePrice}} a month for {{scaleAccounts}}; Agency is {{agencyPrice}} a month for {{agencyAccounts}}. New accounts start with {{trialDays}} days of Pro, and the API has no separate fee. Each key has a ceiling of {{dailyCalls}} calls a day and {{burstPerMinute}} a minute, to stop runaway loops rather than ration normal use. See [pricing](/pricing).
 
 ## When another API fits better
 

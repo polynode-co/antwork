@@ -12,7 +12,7 @@ import { NETWORK_COUNT, compareRows, type CompareCell, type CompareRow } from '.
 import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
 
 const ROWS = compareRows();
-const GRID = 'grid grid-cols-[minmax(250px,1.5fr)_repeat(4,minmax(128px,1fr))] gap-x-1.5';
+const GRID = 'grid grid-cols-[minmax(220px,1.5fr)_repeat(5,minmax(120px,1fr))] gap-x-1.5';
 
 /**
  * "Every plan, side by side": the Pencil frame's compare table. Every value
@@ -30,7 +30,7 @@ export function PlanCompare({ interval }: { interval: Interval }) {
       <BracketLabel>{t('eyebrow')}</BracketLabel>
       <h2 className="text-center font-ibm-plex text-[30px] font-light text-ink md:text-[40px]">{t('title')}</h2>
       <div className="mt-6 w-full overflow-x-auto pb-2">
-        <div className="min-w-[760px]">
+        <div className="min-w-[840px]">
           <div className={cn(GRID, 'items-stretch pb-3')}>
             <div className="flex flex-col gap-1 pt-1">
               <span className="font-sans text-[14px] font-semibold text-ink">{t('plans')}</span>

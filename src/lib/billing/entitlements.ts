@@ -2,7 +2,7 @@ import plans from './plans.json';
 import { normalizeAccountAllowance, type AccountAllowance } from './account-allowance';
 
 /**
- * What a user on the Free / Pro / Business / Agency plans may do, in one place.
+ * What a user on the Free / Pro / Business / Scale / Agency plans may do, in one place.
  *
  * The figures live in `plans.json` so the pricing page, the server and the
  * MCP service read one set of numbers. This module is pure so the browser can
@@ -18,10 +18,10 @@ import { normalizeAccountAllowance, type AccountAllowance } from './account-allo
  */
 export const PLANS = plans;
 
-/** The three paid plans. */
-export type PaidPlan = 'builder' | 'business' | 'agency';
+/** The four paid plans, smallest first. */
+export type PaidPlan = 'builder' | 'business' | 'scale' | 'agency';
 
-export const PAID_PLANS: readonly PaidPlan[] = ['builder', 'business', 'agency'];
+export const PAID_PLANS: readonly PaidPlan[] = ['builder', 'business', 'scale', 'agency'];
 
 export function isPaidPlan(value: unknown): value is PaidPlan {
   return (PAID_PLANS as readonly unknown[]).includes(value);
@@ -30,8 +30,8 @@ export function isPaidPlan(value: unknown): value is PaidPlan {
 /**
  * The paid plans that bill accounts above their included ones
  * (`extraAccountMonthlyUsd`). Only Agency: Business stopped selling extras on
- * 2026-10-28 (Iker), so above its 10 the next plan is Agency, as Business is
- * above Pro's 5.
+ * 2026-10-28 (Iker), and Scale never sold them, so above each plan's accounts
+ * the next plan up holds more (Pro 5 → Business 10 → Scale 30 → Agency 100).
  */
 export type ExtraAccountPlan = 'agency';
 
@@ -97,7 +97,7 @@ function millis(value: unknown): number | null {
   return null;
 }
 
-/** A paid subscription (Pro or Business) that Stripe still considers live. */
+/** A paid subscription (any paid plan) that Stripe still considers live. */
 export function hasPaidPro(user: Record<string, unknown> | undefined): boolean {
   if (!user) return false;
   return (

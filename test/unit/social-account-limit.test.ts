@@ -331,7 +331,7 @@ describe('checkSocialAccountLimit', () => {
     });
   });
 
-  describe('Free / Pro / Business plans', () => {
+  describe('Free / Pro / Business / Scale / Agency plans', () => {
     it('stops a Free user at 2 accounts, whatever the onboarding state', async () => {
       userDoc = { billingModel: 'plans' };
       seed(1);
@@ -359,8 +359,8 @@ describe('checkSocialAccountLimit', () => {
       }
     });
 
-    // Business sells no extras since 2026-10-28 (Iker): above 10 it is Agency.
-    it('stops Business at 10, pointing at Agency', async () => {
+    // Business sells no extras since 2026-10-28 (Iker): above 10 it is Scale.
+    it('stops Business at 10, pointing at Scale', async () => {
       userDoc = {
         billingModel: 'plans',
         proSubscriptionId: 'sub_1',
@@ -373,17 +373,35 @@ describe('checkSocialAccountLimit', () => {
       const error = await refusal();
       expect(error.limit).toBe(10);
       expect(error.code).toBe('plan_account_limit');
-      expect(error.message).toContain('Upgrade to Agency');
+      expect(error.message).toContain('Upgrade to Scale');
     });
 
-    it('has no wall on Agency: accounts above 50 are billed as extras', async () => {
+    // Scale sells no extras either: above 30 it is Agency.
+    it('stops Scale at 30, pointing at Agency', async () => {
+      userDoc = {
+        billingModel: 'plans',
+        proSubscriptionId: 'sub_1',
+        proStatus: 'active',
+        proPlan: 'scale',
+      };
+      seed(29);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+      seed(30);
+      const error = await refusal();
+      expect(error.limit).toBe(30);
+      expect(error.code).toBe('plan_account_limit');
+      expect(error.message).toContain('Upgrade to Agency');
+      expect(error.message).toContain('up to 100');
+    });
+
+    it('has no wall on Agency: accounts above 100 are billed as extras', async () => {
       userDoc = {
         billingModel: 'plans',
         proSubscriptionId: 'sub_1',
         proStatus: 'active',
         proPlan: 'agency',
       };
-      seed(54);
+      seed(104);
       await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
     });
 

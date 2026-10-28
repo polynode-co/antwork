@@ -19,8 +19,8 @@ import es from '@/messages/es.json'
  * The original version of this file guarded a two-tier page whose free limits
  * were hand-written sentences in two languages — change the tier, forget a
  * locale, and the site advertised a quota the product would refuse. Then it
- * guarded a per-account calculator. Now it guards the Free, Pro and
- * Business plan cards, and the same two things must not drift.
+ * guarded a per-account calculator. Now it guards the Free, Pro, Business,
+ * Scale and Agency plan cards, and the same two things must not drift.
  *
  *   1. The limits shown must be the ones the server enforces.
  *   2. The dollar figures shown must be the ones Stripe actually charges.
@@ -61,6 +61,9 @@ const PLAN_FIGURES = [
   PLANS.business.monthlyUsd,
   PLANS.business.yearlyUsd,
   PLANS.business.yearlyUsd / 12,
+  PLANS.scale.monthlyUsd,
+  PLANS.scale.yearlyUsd,
+  PLANS.scale.yearlyUsd / 12,
   PLANS.agency.monthlyUsd,
   PLANS.agency.yearlyUsd,
   PLANS.agency.yearlyUsd / 12,
@@ -68,7 +71,7 @@ const PLAN_FIGURES = [
   PLANS.agency.extraAccountYearlyUsd,
 ]
 
-describe('the Pro, Business and Agency prices are the ones Stripe charges', () => {
+describe('the Pro, Business, Scale and Agency prices are the ones Stripe charges', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { PLANS } = require('@/lib/billing/entitlements') as typeof import('@/lib/billing/entitlements')
   const cents = (resource: string) => {
@@ -81,6 +84,8 @@ describe('the Pro, Business and Agency prices are the ones Stripe charges', () =
     ['plans_builder_yearly', PLANS.builder.yearlyUsd],
     ['plans_business_monthly', PLANS.business.monthlyUsd],
     ['plans_business_yearly', PLANS.business.yearlyUsd],
+    ['plans_scale_monthly', PLANS.scale.monthlyUsd],
+    ['plans_scale_yearly', PLANS.scale.yearlyUsd],
     ['plans_agency_monthly', PLANS.agency.monthlyUsd],
     ['plans_agency_yearly', PLANS.agency.yearlyUsd],
     ['plans_agency_extra_account_monthly', PLANS.agency.extraAccountMonthlyUsd],
@@ -90,17 +95,37 @@ describe('the Pro, Business and Agency prices are the ones Stripe charges', () =
   })
 
   it('makes every yearly price the stated discount, in whole dollars', () => {
-    // A plan's yearly price is twelve whole-dollar months at the discount, so
-    // the card can lead with a round monthly figure; the extra account, which
-    // is quoted per year, rounds the year instead.
+    // A plan's yearly price is twelve whole-dollar months at the discount,
+    // rounded down (Iker, 2026-10-28: floor(monthly x 0.8) x 12), so the card
+    // can lead with a round monthly figure; the extra account, which is
+    // quoted per year, rounds the year instead.
     const off = 1 - PLANS.yearlyDiscountPercent / 100
     expect(PLANS.yearlyDiscountPercent).toBe(20)
-    for (const plan of [PLANS.builder, PLANS.business, PLANS.agency]) {
-      expect(plan.yearlyUsd).toBe(Math.round(plan.monthlyUsd * off) * 12)
+    for (const plan of [PLANS.builder, PLANS.business, PLANS.scale, PLANS.agency]) {
+      expect(plan.yearlyUsd).toBe(Math.floor(plan.monthlyUsd * off) * 12)
     }
     expect(PLANS.agency.extraAccountYearlyUsd).toBe(
       Math.round(PLANS.agency.extraAccountMonthlyUsd * 12 * off)
     )
+  })
+
+  it("writes Scale's prices to the price-ids file", () => {
+    const file = TERRAFORM.slice(TERRAFORM.indexOf('resource "local_file" "stripe_plans_price_ids_json"'))
+    expect(file).toMatch(/scale = \{\s*productId = stripe_product\.plans_scale\.id/)
+    expect(file).toContain('monthly   = stripe_price.plans_scale_monthly.id')
+    expect(file).toContain('yearly    = stripe_price.plans_scale_yearly.id')
+    expect(file).toContain('stripe_price.plans_scale_monthly,')
+    expect(file).toContain('stripe_price.plans_scale_yearly,')
+  })
+
+  it('describes the Scale and Agency products with their own account counts', () => {
+    const product = (name: string) => {
+      const block = TERRAFORM.slice(TERRAFORM.indexOf(`resource "stripe_product" "${name}"`))
+      return block.match(/description\s*=\s*"([^"]+)"/)![1]
+    }
+    expect(product('plans_scale')).toContain(`Up to ${PLANS.scale.accounts} social accounts`)
+    expect(product('plans_agency')).toContain(`Up to ${PLANS.agency.accounts} social accounts`)
+    expect(product('plans_agency_extra_account')).toContain(`beyond the ${PLANS.agency.accounts} included`)
   })
 
   it("writes Agency's prices, and its own extra-account prices, to the price-ids file", () => {
@@ -114,19 +139,23 @@ describe('the Pro, Business and Agency prices are the ones Stripe charges', () =
     expect(file).toContain('yearly    = stripe_price.plans_agency_extra_account_yearly.id')
   })
 
-  // Business stopped selling extra accounts on 2026-10-28 (Iker): above its
-  // 10 the next plan is Agency, so neither plans.json, Stripe nor the
-  // price-ids files carry a Business extra-account price.
-  it('has no Business extra-account price anywhere', () => {
-    expect('extraAccountMonthlyUsd' in PLANS.business).toBe(false)
-    expect('extraAccountYearlyUsd' in PLANS.business).toBe(false)
+  // Business stopped selling extra accounts on 2026-10-28 (Iker), and Scale
+  // never sold them: above each plan's accounts the next plan up holds more,
+  // so neither plans.json, Stripe nor the price-ids files carry an
+  // extra-account price for either.
+  it('has no Business or Scale extra-account price anywhere', () => {
+    for (const plan of [PLANS.business, PLANS.scale]) {
+      expect('extraAccountMonthlyUsd' in plan).toBe(false)
+      expect('extraAccountYearlyUsd' in plan).toBe(false)
+    }
+    expect(TERRAFORM).not.toMatch(/"stripe_(product|price)" "plans_scale_extra/)
     expect(TERRAFORM).not.toMatch(/"stripe_(product|price)" "plans_extra_account/)
     expect(TERRAFORM).not.toMatch(/\bextraAccount = \{/)
     for (const env of ['dev', 'prd']) {
       const ids = JSON.parse(
         readFileSync(join(process.cwd(), `config/stripe/plans-price-ids.${env}.json`), 'utf8')
       )
-      expect(Object.keys(ids).sort()).toEqual(['agency', 'agencyExtraAccount', 'builder', 'business'])
+      expect(Object.keys(ids).sort()).toEqual(['agency', 'agencyExtraAccount', 'builder', 'business', 'scale'])
     }
   })
 })
@@ -144,10 +173,14 @@ describe('the advertised price is the charged price', () => {
       businessPrice: '29',
       businessYearly: '276',
       businessYearlyMonthly: '23',
+      scale: PLANS.scale.accounts,
+      scalePrice: '39',
+      scaleYearly: '372',
+      scaleYearlyMonthly: '31',
       agency: PLANS.agency.accounts,
-      agencyPrice: '99',
-      agencyYearly: '948',
-      agencyYearlyMonthly: '79',
+      agencyPrice: '89',
+      agencyYearly: '852',
+      agencyYearlyMonthly: '71',
       agencyExtra: '2',
       agencyExtraYearly: '19',
       yearlySave: 20,
@@ -189,7 +222,7 @@ describe('the advertised price is the charged price', () => {
     // Agency included, and render every plan in CARD_PLANS.
     expect(CARDS).toContain('/pricing?start=${plan}&interval=${interval}')
     expect(CARDS).toContain('CARD_PLANS.map')
-    expect(COPY).toContain("['free', 'builder', 'business', 'agency']")
+    expect(COPY).toContain("['free', 'builder', 'business', 'scale', 'agency']")
     expect(PAGE).toContain('<ProCheckoutStarter />')
   })
 
@@ -221,6 +254,7 @@ describe('the advertised limits are the enforced limits', () => {
   it.each([
     ['builder', PLAN_COPY_VARS.builder],
     ['business', PLAN_COPY_VARS.business],
+    ['scale', PLAN_COPY_VARS.scale],
     ['agency', PLAN_COPY_VARS.agency],
   ] as const)('are what a %s user is held to', (plan, accounts) => {
     const paid = resolvePlanEntitlements(
@@ -312,6 +346,7 @@ describe('pricing copy ships in both locales', () => {
       free: { features: Record<string, string>; cta: string }
       builder: { features: Record<string, string>; cta: string; tagline: string }
       business: { features: Record<string, string>; cta: string; tagline: string }
+      scale: { features: Record<string, string>; cta: string; tagline: string }
       agency: { features: Record<string, string>; cta: string; tagline: string }
     } & Record<string, unknown>
     faq: Record<string, { q: string; a: string }>
@@ -331,11 +366,14 @@ describe('pricing copy ships in both locales', () => {
     }
     for (const key of ['accounts', 'posts', 'analytics', 'caps', 'workspaces']) {
       expect(page.plans.business.features[key]).toBeTruthy()
+      expect(page.plans.scale.features[key]).toBeTruthy()
     }
+    // Scale's card has Business's shape: no extra-account line, no Agency feature.
+    expect(Object.keys(page.plans.scale.features).sort()).toEqual(Object.keys(page.plans.business.features).sort())
     for (const key of ['accounts', 'approvals', 'clientLinks', 'reports', 'allClients']) {
       expect(page.plans.agency.features[key]).toBeTruthy()
     }
-    for (const plan of ['free', 'builder', 'business', 'agency'] as const) {
+    for (const plan of ['free', 'builder', 'business', 'scale', 'agency'] as const) {
       expect(page.plans[plan].cta).toBeTruthy()
     }
     expect(page.plans).not.toHaveProperty('pro')
@@ -352,12 +390,15 @@ describe('pricing copy ships in both locales', () => {
     expect(page.plans.free.features.posts).toContain('{posts}')
     expect(page.plans.builder.features.accounts).toContain('{builder}')
     expect(page.plans.business.features.accounts).toContain('{business}')
+    expect(page.plans.scale.features.accounts).toContain('{scale}')
     expect(page.plans.agency.features.accounts).toContain('{agency}')
     expect(page.plans.billedYearly).toContain('{total}')
     expect((page.plans as Record<string, unknown>).firstYear).toContain('{first}')
     expect(page.faq.q11.a).toContain('{agencyPrice}')
     expect(page.faq.q2.a).toContain('{builderPrice}')
     expect(page.faq.q2.a).toContain('{businessPrice}')
+    expect(page.faq.q2.a).toContain('{scalePrice}')
+    expect(page.faq.q7.a).toContain('{scaleYearly}')
     expect(page.faq.q2.a).toContain('{free}')
     expect(page.closing.sub).toContain('{trial}')
   })

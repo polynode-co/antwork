@@ -1146,7 +1146,7 @@
             {
               "id": "linkedin-profile-and-pages",
               "title": "LinkedIn added my profile and my company page",
-              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Free includes {allowance} accounts, Pro {builderAccounts}, Business {businessAccounts} and Agency {agencyAccounts}, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
+              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Free includes {allowance} accounts, Pro {builderAccounts}, Business {businessAccounts}, Scale {scaleAccounts} and Agency {agencyAccounts}, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
             },
             {
               "id": "platform-did-not-accept-sign-in",
@@ -8592,7 +8592,7 @@
     },
     "pricing": {
       "headline": "Free to start.\nPro is ${builderPrice} a month.",
-      "description": "Free covers {free} social accounts and {posts} posts a month. Pro covers {builder} accounts with unlimited posts and analytics, and Business covers {business}. Every new account starts with {trial} days of Pro, no card.",
+      "description": "Free covers {free} social accounts and {posts} posts a month. Pro covers {builder} accounts with unlimited posts and analytics. Business covers {business} and Scale {scale}. Every new account starts with {trial} days of Pro, no card.",
       "fullLink": "See full pricing & FAQ"
     },
     "videoShowcase": {
@@ -8822,7 +8822,7 @@
         },
         "q2": {
           "q": "How does the pricing work?",
-          "a": "Four plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${builderPrice} a month or ${builderYearly} a year for {builder} accounts. Business is ${businessPrice} a month or ${businessYearly} a year for {business} accounts. Agency is ${agencyPrice} a month or ${agencyYearly} a year for {agency} accounts, then ${agencyExtra} each, with client approvals, client links, reports and roles. Every paid plan has unlimited posts, analytics and higher daily posting limits. No seats; workspaces and teammates are unlimited on every paid plan."
+          "a": "Five plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${builderPrice} a month or ${builderYearly} a year for {builder} accounts. Business is ${businessPrice} a month or ${businessYearly} a year for {business} accounts. Scale is ${scalePrice} a month or ${scaleYearly} a year for {scale} accounts. Agency is ${agencyPrice} a month or ${agencyYearly} a year for {agency} accounts, then ${agencyExtra} each, with client approvals, client links, reports and roles. Every paid plan has unlimited posts, analytics and higher daily posting limits. No seats; workspaces and teammates are unlimited on every paid plan."
         },
         "q3": {
           "q": "What counts as a connected account?",
@@ -8842,7 +8842,7 @@
         },
         "q7": {
           "q": "How do I pay?",
-          "a": "By card, through Stripe. Every paid plan is billed monthly or yearly. Yearly, Pro is ${builderYearly} (${builderYearlyMonthly} a month), Business is ${businessYearly} (${businessYearlyMonthly} a month) and Agency is ${agencyYearly} (${agencyYearlyMonthly} a month)."
+          "a": "By card, through Stripe. Every paid plan is billed monthly or yearly. Yearly, Pro is ${builderYearly} (${builderYearlyMonthly} a month), Business is ${businessYearly} (${businessYearlyMonthly} a month), Scale is ${scaleYearly} (${scaleYearlyMonthly} a month) and Agency is ${agencyYearly} (${agencyYearlyMonthly} a month)."
         },
         "q8": {
           "q": "Do I need to be a developer?",
@@ -8858,7 +8858,7 @@
         },
         "q11": {
           "q": "What does the Agency plan add?",
-          "a": "Everything in Business, with {agency} social accounts and ${agencyExtra} a month for each one after that. On top: client approvals you turn on per workspace, a private link per client to review posts and connect their own accounts, a monthly report per client, every client in one view, and owner, admin and editor roles for your team. It is ${agencyPrice} a month or ${agencyYearly} a year."
+          "a": "Everything in Scale, with {agency} social accounts and ${agencyExtra} a month for each one after that. On top: client approvals you turn on per workspace, a private link per client to review posts and connect their own accounts, a monthly report per client, every client in one view, and owner, admin and editor roles for your team. It is ${agencyPrice} a month or ${agencyYearly} a year."
         }
       },
       "closing": {
@@ -8917,6 +8917,19 @@
             "workspaces": "Unlimited workspaces and teammates"
           },
           "cta": "Get Business",
+          "reassure": "Cancel any time"
+        },
+        "scale": {
+          "name": "Scale",
+          "tagline": "For many brands at once",
+          "features": {
+            "accounts": "{scale} social accounts",
+            "posts": "Unlimited posts",
+            "analytics": "Analytics on every post",
+            "caps": "Higher daily posting limits",
+            "workspaces": "Unlimited workspaces and teammates"
+          },
+          "cta": "Get Scale",
           "reassure": "Cancel any time"
         },
         "agency": {
@@ -9714,7 +9727,7 @@
   "docsLimits": {
     "meta": {
       "title": "Limits and allowances — Antwork docs",
-      "description": "What the Free, Pro, Business and Agency plans include, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
+      "description": "What the Free, Pro, Business, Scale and Agency plans include, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
     },
     "header": {
       "eyebrow": "Docs",
@@ -9737,11 +9750,11 @@
     },
     "accounts": {
       "title": "Plans and connected accounts",
-      "meta": "{free} on Free · {builder} on Pro · {business} on Business · {agency} on Agency",
-      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {builder}. Business includes {business}; above that, the next plan is Agency. Agency includes {agency}, and each account above {agency} is ${agencyExtra} a month. Every paid plan also includes analytics. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on every paid plan.",
+      "meta": "{free} on Free · {builder} on Pro · {business} on Business · {scale} on Scale · {agency} on Agency",
+      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {builder}. Business includes {business}, and Scale {scale}; above Scale, the next plan is Agency. Agency includes {agency}, and each account above {agency} is ${agencyExtra} a month. Every paid plan also includes analytics. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on every paid plan.",
       "callout": "The account limit is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
       "crossingTitle": "Reaching the limit",
-      "crossingBody": "On Free, Pro or Business, connecting more accounts than your plan includes asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Agency, each account above the plan's own is added to your subscription.",
+      "crossingBody": "On Free, Pro, Business or Scale, connecting more accounts than your plan includes asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Agency, each account above the plan's own is added to your subscription.",
       "disconnect": "Disconnecting an account frees its place for another.",
       "ceilingTitle": "The self-serve ceiling",
       "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price.",
@@ -10978,7 +10991,7 @@
     "errorBody": "We could not accept the invite. Reload the page to try again.",
     "goHome": "Go to Antwork",
     "ownerPlanTitle": "This workspace can't add teammates right now",
-    "ownerPlanBody": "Its owner is on the Free plan, which has no teammates. Ask them to upgrade to Pro or Business, then open this link again."
+    "ownerPlanBody": "Its owner is on the Free plan, which has no teammates. Ask them to upgrade to any paid plan, then open this link again."
   },
   "clientLink": {
     "metaTitle": "Posts for your review",
@@ -11452,10 +11465,11 @@
   "plans": {
     "upgrade": {
       "reason": {
-        "account_limit": "Free includes {free} social accounts. Pro includes {builder}, Business {business} and Agency {agency}.",
-        "trial_account_limit": "Your trial includes {builder} social accounts. Business includes {business}, and Agency {agency}.",
-        "builder_account_limit": "Pro includes {builder} social accounts. Business includes {business}, and Agency {agency}.",
-        "business_account_limit": "Business includes {business} social accounts. Agency includes {agency}, and each one after that is ${agencyExtra} a month.",
+        "account_limit": "Free includes {free} social accounts. Pro includes {builder}, Business {business}, Scale {scale} and Agency {agency}.",
+        "trial_account_limit": "Your trial includes {builder} social accounts. Business includes {business}, Scale {scale} and Agency {agency}.",
+        "builder_account_limit": "Pro includes {builder} social accounts. Business includes {business}, Scale {scale} and Agency {agency}.",
+        "business_account_limit": "Business includes {business} social accounts. Scale includes {scale}, and Agency {agency}.",
+        "scale_account_limit": "Scale includes {scale} social accounts. Agency includes {agency}, and each one after that is ${agencyExtra} a month.",
         "post_limit": "You have used this month's {posts} posts on Free. Paid plans have no monthly limit.",
         "paused": "Some of your accounts are paused because they are over your plan's limit. Upgrading brings them back.",
         "trial": "Keep everything you use in your trial.",
@@ -11484,6 +11498,7 @@
         "trial": "Pro trial",
         "builder": "Pro",
         "business": "Business",
+        "scale": "Scale",
         "agency": "Agency",
         "comped": "Complimentary"
       },

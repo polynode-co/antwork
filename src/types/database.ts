@@ -85,7 +85,7 @@ export interface User {
    */
   billingModel?: 'legacy' | 'usage' | 'plans';
   /**
-   * Free / Pro / Business / Agency plans (`billingModel: 'plans'`), written
+   * Free / Pro / Business / Scale / Agency plans (`billingModel: 'plans'`), written
    * server-side only: the no-card trial's end, and the paid subscription the
    * Stripe webhook mirrors (`proPlan` names which plan). `entitlements.ts`
    * reads them.
@@ -93,7 +93,7 @@ export interface User {
   proTrialEndsAt?: Date;
   /**
    * The founding offer for users who were here before the plans: until this
-   * date, a yearly Pro, Business or Agency checkout takes `PLANS.foundingOffer`'s
+   * date, a yearly Pro, Business, Scale or Agency checkout takes `PLANS.foundingOffer`'s
    * coupon (50% off the first year). Stamped by `scripts/migrate-to-plans.js
    * --founding-offer`.
    */

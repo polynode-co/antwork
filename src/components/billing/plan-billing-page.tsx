@@ -24,7 +24,7 @@ import { planCardPrice, type CardPlan, type Interval } from '@/components/pricin
 import { formatMinor, useSwitchPreview } from './use-switch-preview';
 
 /**
- * `/billing` for anyone on the Free / Pro / Business / Agency plans, built
+ * `/billing` for anyone on the Free / Pro / Business / Scale / Agency plans, built
  * from the Pencil frames `sU1VM` (trial, founding offer) and `xggvz` (a payer
  * switching plan): which plan they are on, the same four cards as
  * `/pricing`, and what they have used this month.
@@ -439,7 +439,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
               </span>
             </div>
           )}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">{CARD_PLANS.map(card)}</div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:gap-4">{CARD_PLANS.map(card)}</div>
         </div>
 
         <section className="w-full pt-16">

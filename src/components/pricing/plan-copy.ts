@@ -3,7 +3,7 @@ import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { PLANS } from '@/lib/billing/entitlements';
 import type { CardPlan, Interval } from './plan-prices';
 
-export const CARD_PLANS: readonly CardPlan[] = ['free', 'builder', 'business', 'agency'];
+export const CARD_PLANS: readonly CardPlan[] = ['free', 'builder', 'business', 'scale', 'agency'];
 
 /**
  * The card copy, shared by `/pricing`, the landing and `/billing`. Every
@@ -21,6 +21,7 @@ export function usePlanCopy() {
       case 'builder':
         return ['accounts', 'posts', 'analytics', 'caps', 'workspaces', 'teammates'].map(f);
       case 'business':
+      case 'scale':
         // Extra-account prices live in the compare table, not on the cards.
         return ['accounts', 'posts', 'analytics', 'caps', 'workspaces'].map(f);
       case 'agency':

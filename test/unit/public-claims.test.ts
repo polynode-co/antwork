@@ -76,6 +76,14 @@ describe('Business sells no extra accounts', () => {
   it.each(files)('%s quotes no Business extra-account price', (file) => {
     expect(read(file)).not.toMatch(BUSINESS_EXTRA);
   });
+
+  // Scale (2026-10-28) never sold extras either: above its 30 it is Agency.
+  const SCALE_EXTRA =
+    /\{\{scaleExtra\}\}|\{scaleExtra\}|Scale(?:(?!Agency)[^.\n]){0,160}(per extra account|each account above|each one after|cuenta extra|cada una adicional|por encima de \{?\w+\}? cuesta)/i;
+
+  it.each(files)('%s quotes no Scale extra-account price', (file) => {
+    expect(read(file)).not.toMatch(SCALE_EXTRA);
+  });
 });
 
 describe('llms files', () => {
@@ -108,16 +116,17 @@ describe('llms files', () => {
   });
 
   // The files are static text, so the prices are typed; this keeps each
-  // paid plan's quote equal to `PLANS`. Agency joined on 2026-10-28.
+  // paid plan's quote equal to `PLANS`. Agency and Scale joined on 2026-10-28.
   it('quote every paid plan at the price billing charges', () => {
-    const { builder, business, agency } = PLANS;
+    const { builder, business, scale, agency } = PLANS;
     for (const [name, text] of [['llms.txt', llms], ['llms-full.txt', full]] as const) {
-      for (const p of [builder, business, agency]) {
+      for (const p of [builder, business, scale, agency]) {
         expect(`${name}: ${text}`).toContain(`$${p.monthlyUsd} a month or $${p.yearlyUsd} a year`);
       }
+      expect(`${name}: ${text}`).toContain(`${scale.accounts} accounts`);
       expect(`${name}: ${text}`).toContain(`${agency.accounts} accounts`);
       expect(`${name}: ${text}`).toContain(`$${agency.extraAccountMonthlyUsd} a month`);
-      expect(text).not.toMatch(/Three plans/);
+      expect(text).not.toMatch(/Three plans|Four plans/);
     }
   });
 

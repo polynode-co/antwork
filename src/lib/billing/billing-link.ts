@@ -1,4 +1,4 @@
-import { PLANS, isPaidPlan, type PaidPlan, type PlanTier } from './entitlements';
+import { PAID_PLANS, PLANS, billsExtraAccounts, isPaidPlan, type PaidPlan, type PlanTier } from './entitlements';
 
 /**
  * Why someone was sent to `/billing`. Each has a line in
@@ -9,6 +9,7 @@ export type UpgradeReason =
   | 'trial_account_limit'
   | 'builder_account_limit'
   | 'business_account_limit'
+  | 'scale_account_limit'
   | 'post_limit'
   | 'paused'
   | 'trial'
@@ -22,6 +23,7 @@ const REASONS: readonly UpgradeReason[] = [
   'trial_account_limit',
   'builder_account_limit',
   'business_account_limit',
+  'scale_account_limit',
   'post_limit',
   'paused',
   'trial',
@@ -35,24 +37,45 @@ export function isUpgradeReason(value: unknown): value is UpgradeReason {
 }
 
 /**
- * The paid plan that answers a reason. Pro's (or the trial's) account limit
- * is answered by Business, and Business's by Agency, the only plan that sells
- * accounts above its included ones; everything else by Pro, the cheaper one,
- * unless more accounts than a plan holds are already connected or paused,
- * then the smallest plan that holds them. A payer is never pointed at the
- * plan they already have.
+ * The plan whose limit each `<plan>_account_limit` reason is about. Reaching
+ * it is answered by the next plan up.
+ */
+const LIMIT_REASON_PLAN: Partial<Record<UpgradeReason, PaidPlan>> = {
+  trial_account_limit: 'builder',
+  builder_account_limit: 'builder',
+  business_account_limit: 'business',
+  scale_account_limit: 'scale',
+};
+
+/** The paid plan above `plan`, or `plan` itself when it is the largest. */
+function nextPlanUp(plan: PaidPlan): PaidPlan {
+  const index = PAID_PLANS.indexOf(plan);
+  return PAID_PLANS[Math.min(index + 1, PAID_PLANS.length - 1)];
+}
+
+/**
+ * The smallest paid plan whose included accounts hold `accounts`. Agency,
+ * the only plan that sells accounts above its included ones, holds any count.
+ */
+function smallestPlanHolding(accounts: number): PaidPlan {
+  return PAID_PLANS.find((plan) => billsExtraAccounts(plan) || accounts <= PLANS[plan].accounts) ?? 'agency';
+}
+
+/**
+ * The paid plan that answers a reason. A plan's account limit (the trial's
+ * is Pro's) is answered by the next plan up: Pro by Business, Business by
+ * Scale, Scale by Agency. The all-clients view is Agency's. Everything else
+ * by Pro, the cheapest, unless more accounts than a plan holds are already
+ * connected or paused, then the smallest plan that holds them. A payer is
+ * never pointed at the plan they already have.
  */
 export function recommendedPlan(reason: UpgradeReason, accountsHeld: number, tier?: PlanTier | null): PaidPlan {
-  if (reason === 'all_clients' || reason === 'business_account_limit') return 'agency';
-  let plan: PaidPlan =
-    accountsHeld > PLANS.business.accounts
-      ? 'agency'
-      : reason === 'trial_account_limit' ||
-          reason === 'builder_account_limit' ||
-          accountsHeld > PLANS.builder.accounts
-        ? 'business'
-        : 'builder';
-  if (tier === plan) plan = plan === 'builder' ? 'business' : 'agency';
+  if (reason === 'all_clients') return 'agency';
+  const limited = LIMIT_REASON_PLAN[reason];
+  const floor = limited ? nextPlanUp(limited) : 'builder';
+  const holding = smallestPlanHolding(accountsHeld);
+  let plan = PAID_PLANS.indexOf(holding) > PAID_PLANS.indexOf(floor) ? holding : floor;
+  if (tier === plan) plan = nextPlanUp(plan);
   return plan;
 }
 

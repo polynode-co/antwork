@@ -1,5 +1,5 @@
 /**
- * Stripe price IDs for the Free / Pro / Business / Agency plans (pricing v2).
+ * Stripe price IDs for the Free / Pro / Business / Scale / Agency plans (pricing v2).
  *
  * A separate generated file from `price-ids.<env>.json` for the reason
  * `usage-price-ids.ts` gives: `getPlanFromPriceId` walks every key of that file
@@ -32,6 +32,7 @@ interface PriceSet {
 interface PlansPriceIds {
   builder?: PriceSet;
   business?: PriceSet;
+  scale?: PriceSet;
   agency?: PriceSet;
   agencyExtraAccount?: PriceSet;
 }
@@ -44,6 +45,7 @@ const EXTRA_ACCOUNT_KEY: Record<ExtraAccountPlan, keyof PlansPriceIds> = {
 const PLAN_LABEL: Record<PaidPlan, string> = {
   builder: 'Pro',
   business: 'Business',
+  scale: 'Scale',
   agency: 'Agency',
 };
 
@@ -64,9 +66,9 @@ function isSetConfigured(set: PriceSet | undefined): boolean {
 
 /**
  * Whether Terraform has created the Pro and Business prices in this
- * environment, so the plans can be sold at all. Agency is asked on its own
- * (`isPlanPriceConfigured`): a file written before Agency existed keeps Pro
- * and Business on sale.
+ * environment, so the plans can be sold at all. Scale and Agency are asked
+ * on their own (`isPlanPriceConfigured`): a file written before they existed
+ * keeps Pro and Business on sale.
  */
 export function arePlansPricesConfigured(): boolean {
   return [raw.builder, raw.business].every(isSetConfigured);

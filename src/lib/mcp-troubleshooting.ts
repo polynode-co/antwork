@@ -50,6 +50,7 @@ export function fillTroubleshootCopy(text: string, prompt: string): string {
     allowance: String(PLANS.free.accounts),
     builderAccounts: String(PLANS.builder.accounts),
     businessAccounts: String(PLANS.business.accounts),
+    scaleAccounts: String(PLANS.scale.accounts),
     agencyAccounts: String(PLANS.agency.accounts),
     switchMinutes: String(RECENT_DISCONNECT_WINDOW_MS / 60_000),
     ttl: String(CONSENT_REQUEST_TTL_MINUTES),
