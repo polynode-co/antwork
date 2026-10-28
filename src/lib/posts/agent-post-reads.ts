@@ -1,6 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { postMetricCells, type PostMetricCells } from '@/lib/metrics/post-metric-cells';
+import { isDocumentId } from '@/lib/firestore-ids';
 
 /**
  * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
@@ -422,6 +423,7 @@ export async function agentReadPost(
   workspaceId: string,
   postId: string,
 ): Promise<{ post: Doc; metricCells: PostMetricCells | null } | null> {
+  if (!isDocumentId(postId)) return null;
   const snap = await getAdminDb().collection('posts').doc(postId).get();
   const data = snap.exists ? ((snap.data() ?? {}) as Doc) : null;
   const post = agentPost(snap.id ?? postId, data);
