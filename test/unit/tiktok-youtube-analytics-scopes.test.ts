@@ -5,7 +5,8 @@
  * read or a zero.
  */
 import { tiktokConnectScope, tiktokAnalyticsRequestedFor } from '@/lib/socials/tiktok-scopes'
-import { youtubeConnectScope } from '@/lib/socials/youtube-scopes'
+import { YOUTUBE_REPLIES_LIVE, youtubeConnectScope, youtubeRepliesRequestedFor } from '@/lib/socials/youtube-scopes'
+import { commentSupportFor } from '@/lib/comments/registry'
 import { facebookConnectScopes } from '@/lib/socials/facebook-scopes'
 import { fetchTikTokMetrics, requiresScopeResult } from '@/lib/platforms/tiktok/metrics'
 import { fetchTikTokFollowers } from '@/lib/platforms/tiktok/followers'
@@ -78,6 +79,16 @@ describe('scope gating per user', () => {
       'https://www.googleapis.com/auth/youtube.upload',
       'https://www.googleapis.com/auth/yt-analytics.readonly',
     ]))
+  })
+
+  it('asks only the allowlisted accounts for youtube.force-ssl while replies are off', () => {
+    expect(YOUTUBE_REPLIES_LIVE).toBe(false)
+    expect(youtubeConnectScope(OUTSIDER)).not.toContain('youtube.force-ssl')
+    expect(youtubeConnectScope()).not.toContain('youtube.force-ssl')
+    expect(youtubeConnectScope(REVIEWER).split(' ')).toContain('https://www.googleapis.com/auth/youtube.force-ssl')
+    expect(youtubeRepliesRequestedFor(REVIEWER)).toBe(true)
+    expect(commentSupportFor('youtube', { ownerId: OUTSIDER } as SocialAccount).reply).toMatchObject({ ok: false, reason: 'youtube_reply_scope' })
+    expect(commentSupportFor('youtube', { ownerId: REVIEWER } as SocialAccount).reply).toEqual({ ok: true })
   })
 
   it('facebook asks everyone for read_insights', () => {

@@ -8,6 +8,7 @@ import { instagramComments } from '@/lib/platforms/instagram/comments';
 import { facebookComments } from '@/lib/platforms/facebook/comments';
 import { threadsComments } from '@/lib/platforms/threads/comments';
 import { INSTAGRAM_COMMENTS_SCOPES, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
+import { YOUTUBE_REPLY_SCOPES, youtubeRepliesRequestedFor } from '@/lib/socials/youtube-scopes';
 import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from './types';
 
 /**
@@ -28,7 +29,8 @@ import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from '
  * `scope-review.ts` lists, so everyone else is told it is not available yet, not
  * (`scope-review.ts`), so everyone else is told "coming soon", not
  * "reconnect": reconnecting would not grant a scope they are never asked for.
- * The one switch for Meta is `META_COMMENTS_LIVE` (`meta-comments-scopes.ts`).
+ * The one switch for Meta is `META_COMMENTS_LIVE` (`meta-comments-scopes.ts`),
+ * for YouTube replies `YOUTUBE_REPLIES_LIVE` (`youtube-scopes.ts`).
  */
 
 const OK: CommentAbility = { ok: true };
@@ -50,9 +52,6 @@ function unsupported(reason: CommentsUnsupportedReason): CommentSupport {
   const ability = no(reason);
   return { read: ability, reply: ability, topLevelReply: false, adapter: null };
 }
-
-/** The YouTube scope a reply needs (`comments.insert`). */
-export const YOUTUBE_REPLY_SCOPES = ['https://www.googleapis.com/auth/youtube.force-ssl'];
 
 const RECONNECT_MESSAGE = 'Reconnect this account to let Antwork read and reply to its comments: it was connected before Antwork asked for that permission.';
 
@@ -94,7 +93,12 @@ export function commentSupportFor(
       if (account?.accountType !== 'organization') return unsupported('linkedin_personal');
       return { read: OK, reply: OK, topLevelReply: true, adapter: linkedinComments };
     case 'youtube':
-      return { read: OK, reply: no('youtube_reply_scope', YOUTUBE_REPLY_SCOPES), topLevelReply: false, adapter: youtubeComments };
+      // A channel connected before its owner was asked answers Google's 403
+      // insufficientPermissions, which the adapter turns into a reconnect.
+      if (!youtubeRepliesRequestedFor(account?.ownerId)) {
+        return { read: OK, reply: no('youtube_reply_scope', [...YOUTUBE_REPLY_SCOPES]), topLevelReply: false, adapter: youtubeComments };
+      }
+      return { read: OK, reply: OK, topLevelReply: true, adapter: youtubeComments };
     case 'x':
       return { read: OK, reply: OK, topLevelReply: true, adapter: xComments, cacheTtlMs: X_COMMENTS_CACHE_TTL_MS };
     case 'instagram':

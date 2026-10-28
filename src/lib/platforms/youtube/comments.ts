@@ -1,24 +1,37 @@
 import type { SocialAccount } from '@/types/database';
 import { CommentsPlatformError, kindForStatus, type Comment, type CommentPage, type CommentsAdapter } from '@/lib/comments/types';
+import { YOUTUBE_REPLY_SCOPES } from '@/lib/socials/youtube-scopes';
+import { isInsufficientScope } from './analytics';
 import { isYouTubeTokenExpired, refreshYouTubeToken } from './token';
 
 /**
- * A video's comments: `commentThreads.list`, which `youtube.readonly` (asked
- * at connect) covers. Read only: a reply is `comments.insert`, which needs
- * `youtube.force-ssl`, a sensitive scope Antwork does not ask for yet (the
- * registry says so, and the panel offers no reply box).
+ * A video's comments.
+ *
+ *   list       GET  commentThreads?part=snippet,replies&videoId   (youtube.readonly)
+ *   reply      POST comments?part=snippet  {snippet: {parentId, textOriginal}}
+ *   top-level  POST commentThreads?part=snippet
+ *                   {snippet: {videoId, topLevelComment: {snippet: {textOriginal}}}}
+ *
+ * Both writes need `youtube.force-ssl`, a SENSITIVE scope that needs Google
+ * OAuth verification. It is asked
+ * only of the listed accounts (`YOUTUBE_REPLIES_LIVE`, `youtube-scopes.ts`);
+ * the registry tells everyone else `youtube_reply_scope`. A token without it
+ * answers 403 `insufficientPermissions`, which becomes
+ * `reconnect_for_comments` with the scope.
  *
  * A thread carries at most a few of its replies (`replies.comments`); that is
- * what is shown. A video with comments turned off answers 403
- * `commentsDisabled`, which is an empty list, not a failure.
+ * what is shown. YouTube threads one level: `parentId` must be a top-level
+ * comment, so replies carry `canReply: false`. A video with comments turned
+ * off answers 403 `commentsDisabled`, which is an empty list, not a failure.
  */
 
-const API = 'https://www.googleapis.com/youtube/v3/commentThreads';
+const API = 'https://www.googleapis.com/youtube/v3';
 
 interface CommentSnippet {
   authorDisplayName?: string;
   authorProfileImageUrl?: string;
   authorChannelUrl?: string;
+  authorChannelId?: { value?: string };
   textOriginal?: string;
   textDisplay?: string;
   publishedAt?: string;
@@ -26,16 +39,21 @@ interface CommentSnippet {
   parentId?: string;
 }
 
+interface YtComment {
+  id: string;
+  snippet?: CommentSnippet;
+}
+
 interface ThreadsResponse {
   nextPageToken?: string;
   items?: Array<{
     id: string;
-    snippet?: { videoId?: string; topLevelComment?: { id: string; snippet?: CommentSnippet } };
-    replies?: { comments?: Array<{ id: string; snippet?: CommentSnippet }> };
+    snippet?: { videoId?: string; topLevelComment?: YtComment };
+    replies?: { comments?: YtComment[] };
   }>;
 }
 
-function toComment(id: string, s: CommentSnippet | undefined, parentId: string | null, videoId: string): Comment {
+function toComment(id: string, s: CommentSnippet | undefined, parentId: string | null, videoId: string, ownChannelId: string): Comment {
   const handle = s?.authorChannelUrl?.match(/youtube\.com\/(@[^/?#]+)/)?.[1] ?? null;
   return {
     id,
@@ -44,35 +62,33 @@ function toComment(id: string, s: CommentSnippet | undefined, parentId: string |
     text: s?.textOriginal ?? s?.textDisplay ?? '',
     createdAt: s?.publishedAt ?? null,
     likeCount: s?.likeCount ?? 0,
-    canReply: false,
+    // Only a top-level comment can be a `parentId`.
+    canReply: parentId === null,
     url: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&lc=${encodeURIComponent(id)}`,
+    isOwn: Boolean(ownChannelId && s?.authorChannelId?.value === ownChannelId),
   };
 }
 
-async function listComments(
-  account: SocialAccount,
-  platformPostId: string,
-  opts: { cursor?: string | null; limit: number },
-): Promise<CommentPage> {
+/**
+ * One Data API call with the channel's token; a 401 refreshes once. A 403 for
+ * want of a scope is `permission` with `youtube.force-ssl`; `commentsDisabled`
+ * comes back as null for the caller to read.
+ */
+async function ytCall<T>(account: SocialAccount, url: URL, init: RequestInit = {}): Promise<T | null> {
   if (isYouTubeTokenExpired(account) && account.refreshToken) {
     try {
       await refreshYouTubeToken(account);
     } catch (error) {
       // error-reporting: log-only — the 401 below retries the refresh and a dead token is a reconnect
-      console.warn('YouTube token refresh failed before reading comments:', error);
+      console.warn('YouTube token refresh failed before a comments call:', error);
     }
   }
-
-  const url = new URL(API);
-  url.searchParams.set('part', 'snippet,replies');
-  url.searchParams.set('videoId', platformPostId);
-  url.searchParams.set('maxResults', String(Math.min(100, Math.max(1, opts.limit))));
-  url.searchParams.set('order', 'time');
-  url.searchParams.set('textFormat', 'plainText');
-  if (opts.cursor) url.searchParams.set('pageToken', opts.cursor);
-
   const send = (token: string | undefined) =>
-    fetch(url, { headers: { Authorization: `Bearer ${token ?? ''}` }, signal: AbortSignal.timeout(20_000) });
+    fetch(url, {
+      ...init,
+      headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token ?? ''}` },
+      signal: AbortSignal.timeout(20_000),
+    });
 
   let res = await send(account.accessToken);
   if (res.status === 401 && account.refreshToken) {
@@ -85,22 +101,101 @@ async function listComments(
     }
     res = await send(fresh);
   }
-  if (!res.ok) {
-    const detail = await res.text();
-    if (res.status === 403 && detail.includes('commentsDisabled')) return { comments: [], nextCursor: null };
-    throw new CommentsPlatformError('youtube', kindForStatus(res.status), res.status, detail.slice(0, 300));
+  if (res.ok) return (await res.json()) as T;
+  const detail = await res
+    .text()
+    // error-reporting: log-only — an unreadable error body still answers with the status below.
+    .catch(() => '');
+  if (res.status === 403 && detail.includes('commentsDisabled')) return null;
+  if (res.status === 403) {
+    let body: unknown = null;
+    try {
+      body = JSON.parse(detail);
+    } catch {
+      // error-reporting: log-only — a body that is not JSON is read by its status below
+    }
+    if (isInsufficientScope(body)) {
+      throw new CommentsPlatformError('youtube', 'permission', 403, detail.slice(0, 300), YOUTUBE_REPLY_SCOPES);
+    }
   }
+  throw new CommentsPlatformError('youtube', kindForStatus(res.status), res.status, detail.slice(0, 300));
+}
 
-  const data = (await res.json()) as ThreadsResponse;
+async function listComments(
+  account: SocialAccount,
+  platformPostId: string,
+  opts: { cursor?: string | null; limit: number },
+): Promise<CommentPage> {
+  const url = new URL(`${API}/commentThreads`);
+  url.searchParams.set('part', 'snippet,replies');
+  url.searchParams.set('videoId', platformPostId);
+  url.searchParams.set('maxResults', String(Math.min(100, Math.max(1, opts.limit))));
+  url.searchParams.set('order', 'time');
+  url.searchParams.set('textFormat', 'plainText');
+  if (opts.cursor) url.searchParams.set('pageToken', opts.cursor);
+
+  const data = await ytCall<ThreadsResponse>(account, url);
+  if (!data) return { comments: [], nextCursor: null };
+  const own = account.accountId;
   const comments = (data.items ?? []).flatMap((item) => {
     const top = item.snippet?.topLevelComment;
     if (!top) return [];
     const replies = (item.replies?.comments ?? [])
-      .map((r) => toComment(r.id, r.snippet, top.id, platformPostId))
+      .map((r) => toComment(r.id, r.snippet, top.id, platformPostId, own))
       .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
-    return [{ ...toComment(top.id, top.snippet, null, platformPostId), replies }];
+    return [{ ...toComment(top.id, top.snippet, null, platformPostId, own), replies }];
   });
   return { comments, nextCursor: data.nextPageToken ?? null };
 }
 
-export const youtubeComments: CommentsAdapter = { listComments };
+async function replyToComment(
+  account: SocialAccount,
+  platformPostId: string,
+  commentId: string | null,
+  text: string,
+): Promise<Comment> {
+  const post = (path: string, body: unknown) => {
+    const url = new URL(`${API}/${path}`);
+    url.searchParams.set('part', 'snippet');
+    return ytCall<YtComment & { snippet?: CommentSnippet & { topLevelComment?: YtComment } }>(account, url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  };
+
+  // `commentsDisabled` on a write is YouTube refusing it, not an empty answer.
+  const disabled = () => new CommentsPlatformError('youtube', 'rejected', 403, 'commentsDisabled');
+  let created: YtComment | undefined;
+  if (commentId) {
+    const res = await post('comments', { snippet: { parentId: commentId, textOriginal: text } });
+    if (!res) throw disabled();
+    created = res;
+  } else {
+    const res = await post('commentThreads', {
+      snippet: { videoId: platformPostId, topLevelComment: { snippet: { textOriginal: text } } },
+    });
+    if (!res) throw disabled();
+    created = res.snippet?.topLevelComment;
+  }
+  if (!created?.id) throw new CommentsPlatformError('youtube', 'unavailable', 502, 'reply created without an id');
+
+  return {
+    ...toComment(
+      created.id,
+      {
+        ...created.snippet,
+        textOriginal: created.snippet?.textOriginal ?? text,
+        authorDisplayName: created.snippet?.authorDisplayName ?? account.accountName,
+        authorProfileImageUrl: created.snippet?.authorProfileImageUrl ?? account.profileImageUrl,
+        publishedAt: created.snippet?.publishedAt ?? new Date().toISOString(),
+      },
+      commentId,
+      platformPostId,
+      account.accountId,
+    ),
+    isOwn: true,
+  };
+}
+
+export const youtubeComments: CommentsAdapter = { listComments, replyToComment };
