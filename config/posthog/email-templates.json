@@ -187,7 +187,9 @@
       "key": "post-approved",
       "name": "Service — post approved (Agency)",
       "target": {
-        "kind": "unpublished"
+        "kind": "hog_flow_action",
+        "id": "01a182e1-e7cd-0000-29a0-3c4d5f2838a5",
+        "actionId": "email_user"
       },
       "subject": "{% if person.properties.locale == 'es' %}Tu post de {{ event.properties.platform | replace: 'linkedin', 'LinkedIn' | replace: 'tiktok', 'TikTok' | replace: 'youtube', 'YouTube' | replace: 'instagram', 'Instagram' | replace: 'threads', 'Threads' | replace: 'facebook', 'Facebook' | replace: 'pinterest', 'Pinterest' | replace: 'bluesky', 'Bluesky' | replace: 'discord', 'Discord' | replace: 'mastodon', 'Mastodon' | replace: 'telegram', 'Telegram' | replace: 'x', 'X' }} está aprobado{% else %}Your {{ event.properties.platform | replace: 'linkedin', 'LinkedIn' | replace: 'tiktok', 'TikTok' | replace: 'youtube', 'YouTube' | replace: 'instagram', 'Instagram' | replace: 'threads', 'Threads' | replace: 'facebook', 'Facebook' | replace: 'pinterest', 'Pinterest' | replace: 'bluesky', 'Bluesky' | replace: 'discord', 'Discord' | replace: 'mastodon', 'Mastodon' | replace: 'telegram', 'Telegram' | replace: 'x', 'X' }} post was approved{% endif %}",
       "preheader": "{% if person.properties.locale == 'es' %}Se publica tal como lo programaste.{% else %}It goes out as you scheduled it.{% endif %}",
@@ -198,7 +200,9 @@
       "key": "post-changes-requested",
       "name": "Service — post changes requested (Agency)",
       "target": {
-        "kind": "unpublished"
+        "kind": "hog_flow_action",
+        "id": "01a182e2-48fa-0000-da9a-709bb5bd2f3a",
+        "actionId": "email_user"
       },
       "subject": "{% if person.properties.locale == 'es' %}Piden cambios en tu post de {{ event.properties.platform | replace: 'linkedin', 'LinkedIn' | replace: 'tiktok', 'TikTok' | replace: 'youtube', 'YouTube' | replace: 'instagram', 'Instagram' | replace: 'threads', 'Threads' | replace: 'facebook', 'Facebook' | replace: 'pinterest', 'Pinterest' | replace: 'bluesky', 'Bluesky' | replace: 'discord', 'Discord' | replace: 'mastodon', 'Mastodon' | replace: 'telegram', 'Telegram' | replace: 'x', 'X' }}{% else %}Changes requested on your {{ event.properties.platform | replace: 'linkedin', 'LinkedIn' | replace: 'tiktok', 'TikTok' | replace: 'youtube', 'YouTube' | replace: 'instagram', 'Instagram' | replace: 'threads', 'Threads' | replace: 'facebook', 'Facebook' | replace: 'pinterest', 'Pinterest' | replace: 'bluesky', 'Bluesky' | replace: 'discord', 'Discord' | replace: 'mastodon', 'Mastodon' | replace: 'telegram', 'Telegram' | replace: 'x', 'X' }} post{% endif %}",
       "preheader": "{% if person.properties.locale == 'es' %}El post vuelve a tus borradores con una nota.{% else %}The post is back in your drafts with a note.{% endif %}",

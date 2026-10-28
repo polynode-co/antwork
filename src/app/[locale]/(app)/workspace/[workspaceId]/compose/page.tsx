@@ -2621,9 +2621,9 @@ export default function ComposePage() {
           <span className="flex min-w-0 items-center gap-[7px] px-2.5 py-[5px] rounded-[3px] bg-band border border-[#D8D3C9]">
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                loadedPostStatus === 'scheduled' ? 'bg-flame'
+                loadedPostStatus === 'scheduled' ? 'bg-info'
                   : loadedPostStatus === 'pending_approval' ? 'bg-white border-2 border-flame'
-                  : loadedPostStatus === 'failed' ? 'bg-red-600'
+                  : loadedPostStatus === 'failed' ? 'bg-danger'
                   : 'bg-[#8C857D]'
               }`}
             />

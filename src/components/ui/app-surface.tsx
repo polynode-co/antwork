@@ -197,13 +197,13 @@ export type PostStatus = 'published' | 'scheduled' | 'draft' | 'failed' | 'pendi
  * of chips is read by colour before it is read by word, and an outline chip
  * puts that colour on a 1px border where it barely registers.
  *
- * Flame is the one colour that asks for someone, so it belongs to "To approve"
- * (Agency approvals): scheduled is on its way and reads green, published is
- * done and reads quiet (the Posts frame in Pencil, mZ8VH).
+ * One colour per state, the same everywhere a post's status shows: draft
+ * gray, scheduled blue, published green, failed red. Flame is the one colour
+ * that asks for someone, so it belongs to "To approve" (Agency approvals).
  */
 const statusTone: Record<PostStatus, { bg: string; dot: string; label: string }> = {
-  published: { bg: 'bg-white border border-rule', dot: 'bg-ink', label: 'text-ink' },
-  scheduled: { bg: 'bg-[#EEF6F0]', dot: 'bg-ok', label: 'text-ok' },
+  published: { bg: 'bg-[#EEF6F0]', dot: 'bg-ok', label: 'text-ok' },
+  scheduled: { bg: 'bg-[#EAF1FD]', dot: 'bg-info', label: 'text-info' },
   pending_approval: { bg: 'bg-flame-tint', dot: 'bg-flame', label: 'text-flame' },
   draft: { bg: 'bg-band', dot: 'bg-[#8C857D]', label: 'text-ink-soft' },
   failed: { bg: 'bg-[#FBEDED]', dot: 'bg-danger', label: 'text-danger' },

@@ -402,13 +402,13 @@ export function PostPreviewModal({
   const statusChipStyle =
     computedStatus === 'published' ? 'bg-[#E6F2E9] border-ok text-ok'
     : computedStatus === 'failed' ? 'bg-[#FBEDEA] border-[#F0CFC9] text-danger'
-    : computedStatus === 'scheduled' ? 'bg-paper border-ink text-ink'
+    : computedStatus === 'scheduled' ? 'bg-[#EAF1FD] border-info/40 text-info'
     : computedStatus === 'pending_approval' ? 'bg-flame-tint border-flame/40 text-flame'
     : 'bg-paper border-[#D8D3C9] text-ink-muted'
   const statusDotStyle =
     computedStatus === 'published' ? 'bg-ok'
     : computedStatus === 'failed' ? 'bg-danger'
-    : computedStatus === 'scheduled' ? 'bg-ink'
+    : computedStatus === 'scheduled' ? 'bg-info'
     : computedStatus === 'pending_approval' ? 'bg-flame'
     : 'bg-[#8C857D]'
 

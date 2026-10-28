@@ -82,4 +82,6 @@ export const surfaceColors = {
   lift: '#525252',
   danger: '#B91C1C',
   ok: '#16A34A',
+  /** Scheduled posts: on their way, not yet out. */
+  info: '#2563EB',
 } as const;

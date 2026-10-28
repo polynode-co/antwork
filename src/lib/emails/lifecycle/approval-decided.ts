@@ -13,8 +13,8 @@ import type { LifecycleEmail } from './types'
  * not true (no email for approving your own post), and the person's
  * `notify_approval_decided` is not false (Settings → Notifications).
  *
- * Unpublished: the two workflows are created in PostHog first, then their ids
- * replace `unpublished` here (CLAUDE.md, lifecycle emails).
+ * The two workflows were created in PostHog on 2026-10-28 as drafts (not
+ * enabled); the prd deploy's sync fills in their copy from here.
  *
  * The note is the reviewer's own text, so it goes through Liquid's `escape`
  * before it reaches the HTML. No unsubscribe link: it answers something the
@@ -101,13 +101,13 @@ function changes(locale: Locale): LocalizedEmail {
 export const postApproved: LifecycleEmail = {
   key: 'post-approved',
   name: 'Service — post approved (Agency)',
-  target: { kind: 'unpublished' },
+  target: { kind: 'hog_flow_action', id: '01a182e1-e7cd-0000-29a0-3c4d5f2838a5', actionId: 'email_user' },
   ...bilingualEmail({ en: approved('en'), es: approved('es') }, { campaign: 'post-approved', unsubscribe: false }),
 }
 
 export const postChangesRequested: LifecycleEmail = {
   key: 'post-changes-requested',
   name: 'Service — post changes requested (Agency)',
-  target: { kind: 'unpublished' },
+  target: { kind: 'hog_flow_action', id: '01a182e2-48fa-0000-da9a-709bb5bd2f3a', actionId: 'email_user' },
   ...bilingualEmail({ en: changes('en'), es: changes('es') }, { campaign: 'post-changes-requested', unsubscribe: false }),
 }

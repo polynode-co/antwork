@@ -160,13 +160,12 @@ it('sends nothing when the owner plan has no reports', async () => {
   expect(store.client_links.l1.lastReportSentMonth).toBeNull()
 })
 
-it('sends nothing for a month with no posts, and leaves the link unclaimed', async () => {
+it('still sends for a month with no posts', async () => {
   store.client_links = { l1: link() }
   postsInMonth = 0
   const run = await sendMonthlyClientReports(NOW)
-  expect(run).toMatchObject({ attempted: 0, sent: 0, skippedEmpty: 1 })
-  expect(send).not.toHaveBeenCalled()
-  expect(store.client_links.l1.lastReportSentMonth).toBeNull()
+  expect(run).toMatchObject({ attempted: 1, sent: 1 })
+  expect(send).toHaveBeenCalledTimes(1)
 })
 
 it('words the email in the link language', async () => {

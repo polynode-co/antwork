@@ -37,7 +37,6 @@ export async function GET() {
       updated: run.sent,
       failed: run.failed,
       already_sent: run.alreadySent,
-      skipped_empty: run.skippedEmpty,
     });
 
     if (run.attempted > 0 && run.sent === 0) {

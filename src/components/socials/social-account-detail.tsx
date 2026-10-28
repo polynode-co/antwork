@@ -62,7 +62,7 @@ const STATUS: Record<ReturnType<typeof getPostOverallStatus>, PostStatus> = {
 const STAT_DOT: Record<string, string> = {
   total: 'bg-ink',
   published: 'bg-ok',
-  scheduled: 'bg-flame',
+  scheduled: 'bg-info',
   draft: 'bg-[#8C857D]',
   failed: 'bg-danger',
 }
