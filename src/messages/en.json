@@ -9881,6 +9881,7 @@
         "schedule_queue_full": "This account already has the most posts Antwork queues for one account (100 on free, 1,000 on paid). Schedule more once some have published.",
         "duplicate_post": "The text repeats a recent post on this X or Threads account, which both treat as spam.",
         "posting_too_close": "Another post goes out on this X or Threads account within 30 minutes. Space them further apart.",
+        "x_link_requires_paid": "An X post with a link, from an account on the free plan. Links in X posts are included on paid plans; remove the link or upgrade.",
         "schedule_failed": "The post was created but could not be queued (`failed`). It exists and will not go out.",
         "invalid_option": "A setting in `options` is unknown, has a value the platform does not take, or is for a platform not in the request. In the `accounts` form it refuses the whole request (`400`, with `param`); in `posts` it refuses that post.",
         "tiktok_settings_need_the_creator": "TikTok settings were sent where they would be shared or kept on a draft edit (`options.tiktok` on the `accounts` form, or `PATCH /posts/{id}`). TikTok requires the user to choose them for each post: send them in that post's `posts[].options`, or as `tiktokSettings` on /publish or /schedule.",

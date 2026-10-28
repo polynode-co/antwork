@@ -116,7 +116,12 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
 
   // Platform-standing guards (duplicates, bursts) before the quota: a refused
   // post must not consume a slot. Throws `PostingGuardRefusal`.
-  await assertPostingAllowed(await guardSubject(postId, workspaceId, deliverAt, fields));
+  await assertPostingAllowed({
+    ...(await guardSubject(postId, workspaceId, deliverAt, fields)),
+    ownerId,
+    // Our own retry re-sends a post that was accepted before the X link rule.
+    enforceXLinkRule: surface !== 'internal_retry',
+  });
 
   const writeFields = {
     ...fields,

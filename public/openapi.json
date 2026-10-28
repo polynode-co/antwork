@@ -2289,8 +2289,9 @@
             }
           },
           "403": {
-            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "description": "The key cannot do this. Codes: `x_link_requires_paid`, `insufficient_scope`, `subscription_inactive`.",
             "x-error-codes": [
+              "x_link_requires_paid",
               "insufficient_scope",
               "subscription_inactive"
             ],
@@ -2616,8 +2617,9 @@
             }
           },
           "403": {
-            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "description": "The key cannot do this. Codes: `x_link_requires_paid`, `insufficient_scope`, `subscription_inactive`.",
             "x-error-codes": [
+              "x_link_requires_paid",
               "insufficient_scope",
               "subscription_inactive"
             ],
@@ -2801,8 +2803,9 @@
             }
           },
           "403": {
-            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "description": "The key cannot do this. Codes: `x_link_requires_paid`, `insufficient_scope`, `subscription_inactive`.",
             "x-error-codes": [
+              "x_link_requires_paid",
               "insufficient_scope",
               "subscription_inactive"
             ],

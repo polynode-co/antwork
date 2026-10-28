@@ -117,6 +117,9 @@ _EXPECTED_CODES = frozenset(
         # of another. Refusals the model acts on by rewording or rescheduling.
         "duplicate_post",
         "posting_too_close",
+        # An X post with a link from a free account (posting-guards.ts): the
+        # model removes the link or tells the user it needs a paid plan.
+        "x_link_requires_paid",
         # `add_media` given no source or more than one, or library items with
         # no target post. The refusal names the sources; the model retries.
         "invalid_arguments",

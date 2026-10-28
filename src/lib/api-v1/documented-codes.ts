@@ -100,6 +100,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'schedule_queue_full',
   'duplicate_post',
   'posting_too_close',
+  'x_link_requires_paid',
   'schedule_failed',
 ] as const
 
