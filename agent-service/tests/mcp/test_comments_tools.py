@@ -71,6 +71,16 @@ async def test_get_post_adds_the_latest_twenty_comments(monkeypatch):
     assert "moreComments" not in out
 
 
+async def test_get_post_says_when_x_search_misses_older_replies(monkeypatch):
+    _stub_post(monkeypatch)
+    note = "This network only searches replies from the last 7 days and this post is older."
+    read = {**COMMENTS, "platform": "x", "comments": [], "olderThanSearchWindow": True, "note": note}
+    monkeypatch.setattr(nextjs_client, "post_comments", lambda *a, **k: read)
+    out = await server.get_post("p1", include_comments=True)
+    assert out["comments"] == []
+    assert out["commentsNote"] == note
+
+
 async def test_get_post_skips_comments_on_a_draft(monkeypatch):
     _stub_post(monkeypatch, status="draft")
     monkeypatch.setattr(nextjs_client, "post_comments", lambda *a, **k: pytest.fail("no read for a draft"))

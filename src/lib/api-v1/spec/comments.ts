@@ -18,7 +18,7 @@ export const listPostComments: EndpointSpec = {
   path: '/posts/{postId}/comments',
   summary: 'Read the comments on a published post.',
   description:
-    "Read live from the network, never stored: newest first, each with its replies one level deep. Mastodon, Bluesky, LinkedIn company pages and YouTube today; X, Instagram, Facebook and Threads are coming; TikTok, Pinterest, Discord, Telegram and LinkedIn personal profiles do not share comments with apps (409 `comments_unsupported`). `reply.allowed` says whether this network takes replies from Antwork.",
+    "Read live from the network: newest first, each with its replies one level deep. X, Mastodon, Bluesky, LinkedIn company pages and YouTube today; Instagram, Facebook and Threads are coming; TikTok, Pinterest, Discord, Telegram and LinkedIn personal profiles do not share comments with apps (409 `comments_unsupported`). X bills every reply read, so there a read returns at most 50, the first page is kept for 10 minutes (`cachedAt` when served from it; a reply through Antwork clears it), and the search reaches back 7 days: an older post answers `olderThanSearchWindow: true` and a `note`, because earlier replies are missing, not absent. `reply.allowed` says whether this network takes replies from Antwork.",
   scope: 'read',
   docs: '/docs/api/get-post',
   params: [

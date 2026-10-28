@@ -3,6 +3,7 @@ import { blueskyComments } from '@/lib/platforms/bluesky/comments';
 import { linkedinComments } from '@/lib/platforms/linkedin/comments';
 import { mastodonComments } from '@/lib/platforms/mastodon/comments';
 import { youtubeComments } from '@/lib/platforms/youtube/comments';
+import { X_COMMENTS_CACHE_TTL_MS, xComments } from '@/lib/platforms/x/comments';
 import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from './types';
 
 /**
@@ -14,7 +15,8 @@ import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from '
  * Research behind each row: `capabilities.ts` (`comments_read`).
  *
  * Rollout: step 1 is Mastodon, Bluesky, LinkedIn pages and YouTube (read).
- * X is step 2 (cost guard first: X bills each reply read); Instagram, Facebook
+ * X is step 2, behind a cost guard: X bills each reply read, so its first
+ * page is cached (`cacheTtlMs`, `cache.ts`) and capped at 50; Instagram, Facebook
  * and Threads are step 3, behind a switch per comment scope; YouTube
  * replies are step 4 (`youtube.force-ssl`). Until then those say "coming soon",
  * not "reconnect": reconnecting would not grant a scope nobody asks for yet.
@@ -58,6 +60,7 @@ export function commentSupportFor(
     case 'youtube':
       return { read: OK, reply: no('youtube_reply_scope', YOUTUBE_REPLY_SCOPES), topLevelReply: false, adapter: youtubeComments };
     case 'x':
+      return { read: OK, reply: OK, topLevelReply: true, adapter: xComments, cacheTtlMs: X_COMMENTS_CACHE_TTL_MS };
     case 'instagram':
     case 'facebook':
     case 'threads':

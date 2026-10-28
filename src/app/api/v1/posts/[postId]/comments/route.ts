@@ -39,8 +39,20 @@ async function handleGet(
     const { postId } = await params;
     const result = await listPostComments(postId, { actorId: ownerId }, { limit, cursor: request.nextUrl.searchParams.get('cursor') });
     if (!result.ok) return commentsRefusal(result, headers);
-    const { postId: id, platform, accountId, comments, nextCursor, reply } = result;
-    return NextResponse.json({ postId: id, platform, accountId, comments, nextCursor, reply }, { headers });
+    const { postId: id, platform, accountId, comments, nextCursor, reply, olderThanSearchWindow, note, cachedAt } = result;
+    return NextResponse.json(
+      {
+        postId: id,
+        platform,
+        accountId,
+        comments,
+        nextCursor,
+        reply,
+        ...(olderThanSearchWindow ? { olderThanSearchWindow, note } : {}),
+        ...(cachedAt ? { cachedAt } : {}),
+      },
+      { headers },
+    );
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.comments.list', ownerId);
   }

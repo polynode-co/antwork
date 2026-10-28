@@ -12,7 +12,8 @@ import { listPostComments, DEFAULT_COMMENTS_LIMIT } from '@/lib/comments/service
  * panel and `GET /api/v1/posts/{id}/comments` share. Live from the network.
  *
  * Body: { actorId, postId, limit? (default 20), cursor? }
- * 200:  { ok, postId, platform, accountId, comments, nextCursor, reply }
+ * 200:  { ok, postId, platform, accountId, comments, nextCursor, reply,
+ *         olderThanSearchWindow?, note?, cachedAt? } (the last three: X)
  * 4xx:  { error: <code>, message, reason?, scopes? } — `post_not_found`,
  *       `not_published`, `comments_unsupported`, `reconnect_for_comments`,
  *       `account_inactive`; 502 `platform_error`.

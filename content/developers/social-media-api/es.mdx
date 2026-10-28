@@ -75,7 +75,7 @@ Todo está bajo `https://antwork.io/api/v1` y usa la misma clave. La API complet
 - `PATCH /posts/{id}` edita un borrador, una publicación programada o una fallida: texto, hashtags, objetivo, cuenta, ajustes o su hora. `PUT /posts/{id}/media` fija sus medios, en orden.
 - `POST /posts/{id}/publish` envía ya una publicación guardada (una fallida se reintenta), `POST /posts/{id}/schedule` la programa o la mueve, y `POST /posts/{id}/unschedule` la devuelve a borrador. `POST /campaigns/{id}/publish` y `POST /campaigns/{id}/schedule` envían todas las publicaciones de una campaña, hasta {{maxCampaignPosts}}, cada una por separado.
 - `DELETE /posts/{id}` borra una publicación de Antwork. Con `deleteFromPlatform=true` también encola el borrado de la publicación en la red, e indica qué redes no lo permiten.
-- `GET /posts/{id}/comments` lee en directo de la red los comentarios de una publicación ya publicada, y `POST /posts/{id}/comments` responde a uno, o a la publicación, como la cuenta. Mastodon, Bluesky y las páginas de empresa de LinkedIn leen y responden; YouTube lee.
+- `GET /posts/{id}/comments` lee en directo de la red los comentarios de una publicación ya publicada, y `POST /posts/{id}/comments` responde a uno, o a la publicación, como la cuenta. X, Mastodon, Bluesky y las páginas de empresa de LinkedIn leen y responden; YouTube lee. En X una lectura devuelve como mucho 50 respuestas de los últimos 7 días (una publicación más antigua indica `olderThanSearchWindow`) y se guarda en caché 10 minutos.
 
 **Medios**
 

@@ -1008,7 +1008,7 @@
             {
               "name": "reply_to_comment",
               "kind": "write",
-              "desc": "Responde en público, como la cuenta, a un comentario de una publicación ya publicada (o a la propia publicación), cuando apruebas el texto exacto. Mastodon, Bluesky y páginas de empresa de LinkedIn."
+              "desc": "Responde en público, como la cuenta, a un comentario de una publicación ya publicada (o a la propia publicación), cuando apruebas el texto exacto. X, Mastodon, Bluesky y páginas de empresa de LinkedIn."
             }
           ],
           "tab": "Publicación"
@@ -3642,6 +3642,7 @@
         "cancel": "Cancelar",
         "replySent": "Respuesta publicada",
         "replyFailed": "No se pudo publicar la respuesta.",
+        "olderThanSearchWindow": "En {platform}, Antwork solo puede leer las respuestas de los últimos 7 días y esta publicación es anterior. Las respuestas más antiguas siguen en {platform}.",
         "loadMore": "Cargar más",
         "publicNote": "Las respuestas se publican en abierto en {platform}, como {account}.",
         "reconnectEyebrow": "Vuelve a conectar para ver los comentarios",
@@ -9867,7 +9868,7 @@
         "post_already_published": "`409` — la publicación ya está publicada; una edición no llegaría a la publicación en vivo.",
         "post_not_editable": "`409` — solo se puede editar un borrador, una publicación programada o una fallida.",
         "not_published": "`409` — la publicación aún no está publicada, así que no tiene comentarios que leer ni responder.",
-        "comments_unsupported": "`409` — esta red, o este tipo de cuenta, no comparte comentarios con apps (TikTok, Pinterest, Discord, Telegram, perfiles personales de LinkedIn), o sus comentarios aún no están en Antwork (X, Instagram, Facebook, Threads; respuestas en YouTube).",
+        "comments_unsupported": "`409` — esta red, o este tipo de cuenta, no comparte comentarios con apps (TikTok, Pinterest, Discord, Telegram, perfiles personales de LinkedIn), o sus comentarios aún no están en Antwork (Instagram, Facebook, Threads; respuestas en YouTube).",
         "reconnect_for_comments": "`409` — la red rechazó el permiso de la cuenta para leer o responder comentarios. Vuelve a conectar la cuenta en Antwork.",
         "campaign_not_found": "`404` — no existe esa campaña en tu cuenta.",
         "too_many_posts": "`400` — la campaña tiene más publicaciones de las que envía una llamada; envíalas una a una.",
@@ -9895,7 +9896,7 @@
         "url_ingest_rate_limited": "`429` — esta clave descargó demasiados enlaces en 10 minutos. Espera lo que indique `Retry-After`.",
         "platform_read_rate_limited": "`429` — esta clave hizo demasiadas lecturas que van a una plataforma (`platform-posts:fetch`, `include=recentPosts`) en 10 minutos. Espera lo que indique `Retry-After`.",
         "storage_failed": "`500` — el archivo se descargó pero no se pudo guardar. Reinténtalo.",
-        "platform_error": "`502` — la red rechazó o no respondió a la petición de comentarios. Reinténtalo en un momento.",
+        "platform_error": "`502` — la red rechazó o no respondió a la petición de comentarios, la limitó, o la cuota de API de Antwork con ella (X) está agotada por ahora. El `message` dice cuál. Reinténtalo más tarde.",
         "invalid_name": "`400` — el `name` del espacio falta, está vacío o pasa de 60 caracteres.",
         "invalid_website": "`400` — `website` no es una URL https.",
         "invalid_logo_url": "`400` — `logoUrl` no es una URL https.",

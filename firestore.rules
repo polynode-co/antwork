@@ -166,6 +166,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Comments cache (`src/lib/comments/cache.ts`): a network's comments on
+    // a post, kept 10 minutes because X bills each read
+    match /comment_cache/{postId} {
+      // Server-only, both ways. It holds other people's replies, read with
+      // the account owner's token; the web panel reads through
+      // /api/posts/[postId]/comments, which checks membership first.
+      allow read, write: if false;
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

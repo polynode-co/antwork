@@ -2386,7 +2386,7 @@
       "get": {
         "operationId": "listPostComments",
         "summary": "Read the comments on a published post.",
-        "description": "Read live from the network, never stored: newest first, each with its replies one level deep. Mastodon, Bluesky, LinkedIn company pages and YouTube today; X, Instagram, Facebook and Threads are coming; TikTok, Pinterest, Discord, Telegram and LinkedIn personal profiles do not share comments with apps (409 `comments_unsupported`). `reply.allowed` says whether this network takes replies from Antwork.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/get-post",
+        "description": "Read live from the network: newest first, each with its replies one level deep. X, Mastodon, Bluesky, LinkedIn company pages and YouTube today; Instagram, Facebook and Threads are coming; TikTok, Pinterest, Discord, Telegram and LinkedIn personal profiles do not share comments with apps (409 `comments_unsupported`). X bills every reply read, so there a read returns at most 50, the first page is kept for 10 minutes (`cachedAt` when served from it; a reply through Antwork clears it), and the search reaches back 7 days: an older post answers `olderThanSearchWindow: true` and a `note`, because earlier replies are missing, not absent. `reply.allowed` says whether this network takes replies from Antwork.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/get-post",
         "x-antwork-scope": "read",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/get-post"
@@ -4306,6 +4306,22 @@
                 "type": "string"
               }
             }
+          },
+          "olderThanSearchWindow": {
+            "type": "boolean",
+            "description": "X: the post is older than the 7 days recent search reaches, so earlier replies are missing from `comments`. Present only when true."
+          },
+          "note": {
+            "type": "string",
+            "description": "Why the list may be incomplete, in plain English. Present with `olderThanSearchWindow`."
+          },
+          "cachedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "X: served from the 10-minute cache; when it was read from the network."
           }
         }
       },
