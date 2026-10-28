@@ -2716,7 +2716,7 @@
       },
       "clientLinks": {
         "heading": "Enlaces para clientes",
-        "help": "Un enlace privado por cliente: revisa los posts pendientes y conecta sus propias cuentas, sin cuenta de Antwork.",
+        "help": "Un enlace privado por cliente: revisa los posts pendientes, conecta sus propias cuentas y lee un informe mensual, sin cuenta de Antwork.",
         "agencyOnly": "Los enlaces para clientes son parte del plan Agencia.",
         "seePlans": "Ver Agencia",
         "empty": "Todavía no hay enlaces para clientes.",
@@ -2736,6 +2736,7 @@
         "namePlaceholder": "Nombre del cliente",
         "emailPlaceholder": "Email (opcional)",
         "canConnect": "Puede conectar cuentas",
+        "monthlyReport": "Informe mensual",
         "create": "Crear enlace",
         "creating": "Creando...",
         "cancel": "Cancelar",
@@ -11050,6 +11051,45 @@
       "errorBody": "No se ha conectado nada. Vuelve a intentarlo desde tu enlace y, si sigue fallando, responde al correo en el que recibiste el enlace.",
       "rateLimited": "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo desde tu enlace.",
       "back": "Volver a tu enlace"
+    },
+    "report": {
+      "metaTitle": "Tu informe mensual",
+      "headerSuffix": "informe mensual",
+      "eyebrow": "Informe · preparado por {name}",
+      "eyebrowNoName": "Informe",
+      "subline": "Lo que salió en tus cuentas en {month}, y lo que funcionó.",
+      "sublinePartial": "Lo que ha salido en tus cuentas en lo que va de mes, y lo que funcionó.",
+      "chooseMonth": "Elige un mes",
+      "download": "Descargar CSV",
+      "posts": "Posts publicados",
+      "engagements": "Interacciones",
+      "bestDay": "Mejor día",
+      "bestDayDetail": "{posts} posts, {rate} de interacción",
+      "bestDayNone": "Hacen falta {min} posts en un mismo día de la semana",
+      "vsMonth": "{change} frente a {month}",
+      "noComparison": "Sin {month} con qué comparar",
+      "notCounting": "Sin contar {networks}",
+      "notMeasured": "Sin medir",
+      "basis": {
+        "impressions": "Impresiones",
+        "views": "Visualizaciones",
+        "reach": "Alcance",
+        "reach_30d": "Alcance, últimos 30 días"
+      },
+      "unit": {
+        "impressions": "impresiones",
+        "views": "visualizaciones",
+        "reach": "personas alcanzadas",
+        "reach_30d": "alcanzadas en 30 días"
+      },
+      "topPosts": "Mejores posts",
+      "engagementCount": "{count} interacciones",
+      "byNetwork": "{basis} por red",
+      "byNetworkFallback": "Por red",
+      "otherMeasure": "Cuenta {unit}, por eso no entra en la barra",
+      "postCount": "{count, plural, one {# post} other {# posts}}",
+      "empty": "No salió nada en tus cuentas en {month}.",
+      "footer": "Solo para ti. Este enlace funciona hasta el {date}. Los números vienen de cada red y se actualizan cada 6 horas."
     }
   },
   "docsTroubleshooting": {
