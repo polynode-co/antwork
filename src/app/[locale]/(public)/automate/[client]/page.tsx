@@ -17,7 +17,7 @@ import { generatePageMetadata, breadcrumbStructuredData, faqStructuredData, site
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { AutomateHero, ContextBar, GUTTER, InstallBlock, Mark } from '@/components/automate/automate-chrome'
+import { AutomateHero, ContextBar, GUTTER, HeroMark, InstallBlock, Mark } from '@/components/automate/automate-chrome'
 import { CopyButton } from '@/components/docs/copy-button'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
 import { PromptShowcase } from '@/components/automate/prompt-showcase'
@@ -189,7 +189,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         title={title}
         lede={t.subhead(client, c.name, platformList)}
         fine={client === 'make' ? t.fineWithKey : t.fine}
-        mark={<Mark mark={clientMark} label={c.name} size="lg" />}
+        mark={<HeroMark mark={clientMark} label={c.name} />}
         cta={{
           // A one-click client's install IS the primary action, so the button
           // opens the app rather than jumping to the steps.

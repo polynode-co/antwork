@@ -15,7 +15,7 @@ import {
   AutomateHero,
   ContextBar,
   GUTTER,
-  Mark,
+  HeroMarkPair,
 } from '@/components/automate/automate-chrome'
 import { cn } from '@/lib/utils'
 import { resolveClientAngle } from '@/lib/client-angle-server'
@@ -223,13 +223,10 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         lede={leaf.subhead}
         fine={t.fine}
         mark={
-          <div className="flex items-center gap-3">
-            <Mark mark={clientMark} label={c.name} size="lg" />
-            <span className="font-mono text-[17px] text-flame leading-none" aria-hidden="true">
-              ×
-            </span>
-            <Mark mark={platformMark} label={p.displayName} size="lg" />
-          </div>
+          <HeroMarkPair
+            source={{ mark: clientMark, label: c.name }}
+            platform={{ mark: platformMark, label: p.displayName }}
+          />
         }
         cta={{
           // Into the setup itself, never /login: the connector's OAuth step is
