@@ -1,4 +1,5 @@
 import React from 'react'
+import Image from 'next/image'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
@@ -37,7 +38,6 @@ import {
   getClientMark,
   getPlatformMark,
   hasAutomationClient,
-  hasAutomationLeafPage,
   type AutomationLocale,
 } from '@/lib/automation-pages'
 import { ANTWORK_MCP_URL, CHATGPT_APP_URL, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
@@ -133,10 +133,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     ...p,
     mark: getPlatformMark(p.platform),
     card: PLATFORM_ANGLE[p.platform][l].card,
-    guide: hasAutomationLeafPage(client, p.platform),
   }))
-  // Platforms that have a guide first, so the routing job leads.
-  const platformCards = [...platforms].sort((a, b) => Number(b.guide) - Number(a.guide))
   const platformList = t.list(platforms.map((p) => p.displayName))
 
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
@@ -328,30 +325,37 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {/* Routing is the hub's real job: each card goes to the pair's guide
           where one exists, otherwise to the platform's rules page. */}
       <Band id="platforms" eyebrow={t.platformsEyebrow} title={t.platformsTitle(c.name)} sub={t.platformsSub}>
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {platformCards.map((p) => (
+        {/* One row per network, all alike (antwork.pen, "Automate · platforms
+            grid — D"): the logo, the name and which account it posts as. */}
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {platforms.map((p) => (
             <li key={p.platform}>
               <Link
                 href={p.href as never}
-                className="group flex flex-col gap-3 h-full p-5 bg-paper border border-[#D8D3C9] rounded-[6px] hover:border-ink transition-colors"
+                className="group flex h-full min-h-[84px] items-center gap-3.5 px-[18px] py-3 bg-white border border-[#D8D3C9] rounded-[8px] hover:border-ink transition-colors"
               >
-                <span className="flex items-center gap-2.5">
-                  <Mark mark={p.mark} label={p.displayName} size="md" />
-                  <span className="font-ibm-plex text-[18px] font-bold text-ink">{p.displayName}</span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] bg-band">
+                  {p.mark ? (
+                    <Image
+                      src={p.mark.src}
+                      alt=""
+                      aria-hidden
+                      width={24}
+                      height={24}
+                      unoptimized
+                      className={cn('h-6 w-6 object-contain', p.mark.invert && 'brightness-0')}
+                    />
+                  ) : null}
                 </span>
-                <span className="flex flex-col gap-[3px]">
-                  <span className="font-sans text-[13.5px] font-semibold text-ink">{p.card.who}</span>
-                  <span className="font-sans text-[13px] text-ink-soft">{p.card.posts}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                  <span className="font-ibm-plex text-[16px] font-bold leading-tight text-ink">{p.displayName}</span>
+                  <span className="font-sans text-[13px] leading-[18px] text-ink-soft">{p.card.who}</span>
                 </span>
-                <span
-                  className={cn(
-                    'mt-auto inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold',
-                    p.guide ? 'text-flame' : 'text-ink-soft group-hover:text-ink'
-                  )}
-                >
-                  {p.guide ? t.setupGuide : t.limitsAndRules}
-                  <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
-                </span>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-[#8C857D] transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+                  strokeWidth={2}
+                />
               </Link>
             </li>
           ))}
@@ -829,8 +833,6 @@ const LABELS = {
     platformsEyebrow: 'Pick your platform',
     platformsTitle: (c: string) => `Where ${c} can post`,
     platformsSub: 'Each platform has its own rules. The guides cover the setup, what that platform accepts, and what to ask.',
-    setupGuide: 'Setup guide',
-    limitsAndRules: 'Limits and rules',
     setupEyebrow: 'Set it up',
     setupTitle: (c: string, n: number) => `Connect ${c} in ${n} steps`,
     setupSub: (client: string, c: string, prerequisite?: string) =>
@@ -1038,8 +1040,6 @@ const LABELS = {
     platformsEyebrow: 'Elige tu plataforma',
     platformsTitle: (c: string) => `Dónde puede publicar ${c}`,
     platformsSub: 'Cada plataforma tiene sus reglas. Las guías cubren la configuración, qué acepta esa plataforma y qué pedir.',
-    setupGuide: 'Guía de configuración',
-    limitsAndRules: 'Límites y reglas',
     setupEyebrow: 'Configúralo',
     setupTitle: (c: string, n: number) => `Conecta ${c} en ${n} pasos`,
     setupSub: (client: string, c: string, prerequisite?: string) =>
