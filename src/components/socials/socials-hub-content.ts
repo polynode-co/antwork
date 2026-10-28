@@ -138,8 +138,8 @@ export const HUB = {
     bullet: { en: "Drafts start from each account's own recent posts", es: 'Los borradores parten de los posts de cada cuenta' },
     firstLabel: { en: 'LinkedIn draft', es: 'Borrador de LinkedIn' },
     first: {
-      en: 'We rebuilt pricing this week. Three plans now, and the free one has no end date. Here is why.',
-      es: 'Esta semana rehicimos los precios. Ahora hay tres planes, y el gratis no caduca. Te cuento por qué.',
+      en: 'We rebuilt pricing this week. Four plans now, and the free one has no end date. Here is why.',
+      es: 'Esta semana rehicimos los precios. Ahora hay cuatro planes, y el gratis no caduca. Te cuento por qué.',
     },
     secondLabel: { en: 'X draft', es: 'Borrador de X' },
     second: {

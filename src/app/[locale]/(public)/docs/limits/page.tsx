@@ -107,6 +107,8 @@ export default async function LimitsDocsPage({
     business: String(PLANS.business.accounts),
     extra: String(PLANS.business.extraAccountMonthlyUsd),
     extraYearly: usd(PLANS.business.extraAccountYearlyUsd),
+    agency: String(PLANS.agency.accounts),
+    agencyExtra: usd(PLANS.agency.extraAccountMonthlyUsd),
     trial: String(PLANS.trialDays),
   }
   const ceiling = num(SELF_SERVE_ACCOUNT_CEILING)

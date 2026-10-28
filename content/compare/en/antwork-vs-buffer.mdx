@@ -3,7 +3,7 @@ title: "Buffer MCP in 2026: What It Does, and Antwork as an Alternative"
 seoTitle: "Buffer MCP: What It Does, and an Alternative (2026)"
 description: "Buffer has an official MCP server. Here is what it does, per Buffer's own docs, next to Antwork row by row: sign-in, platforms, drafting, scheduling, analytics and price. Plus the plain scheduler comparison."
 date: "2026-05-21"
-updated: "2026-10-22"
+updated: "2026-10-28"
 author: "Iker G."
 tags: ["comparison", "buffer", "buffer mcp", "MCP", "social media tools"]
 image: /compare/antwork-vs-buffer.png
@@ -14,7 +14,7 @@ tldr:
   - "Buffer has an official MCP server too, at mcp.buffer.com/mcp, with OAuth and no API key. In Claude you pick Buffer from the connector list; in ChatGPT, Buffer's guide has you turn on Developer mode and add it by URL. Buffer says MCP access is included on every plan, Free too."
   - "Through it your AI can create, schedule, edit and delete posts, save ideas, manage templates and read post metrics, on the 12 networks Buffer supports."
   - "Antwork is an MCP server too, built only for that job: your AI reads each account's recent posts before drafting, sends one campaign to several accounts with a different text per account, and shows each draft in the chat with a link to open it in Antwork."
-  - "Buffer is the better pick for Substack or Google Business Profile, a community inbox, or a team that also wants a polished scheduler app. Antwork is the better pick if the chat is where you work and you post a lot on a few accounts: Pro is $19 a month for 5 accounts with unlimited posts, and Free covers 2 accounts and 10 posts a month."
+  - "Buffer is the better pick for Substack or Google Business Profile, a community inbox, or a team that also wants a polished scheduler app. Antwork is the better pick if the chat is where you work and you post a lot on a few accounts: Pro is $19 a month for 5 accounts with unlimited posts, and Free covers {{freeAccounts}} accounts and {{freePosts}} posts a month."
   - "Every Buffer fact below links to Buffer's own page, last verified on 22 October 2026."
 faqs:
   - question: "Does Buffer have an MCP server?"
@@ -26,7 +26,7 @@ faqs:
   - question: "What's the difference between the Buffer MCP and Antwork?"
     answer: "Both let Claude or ChatGPT draft and schedule posts. Buffer's MCP is a door into Buffer's scheduler, with more networks, ideas and templates. Antwork is built around the chat: one call gives your AI the account's recent posts and their engagement before it drafts, a campaign sends a different text to each account in one step, and each draft comes back in the conversation with a link into Antwork's composer."
   - question: "Is the Buffer MCP free?"
-    answer: "Buffer says MCP access is included on every plan, including Free. The Free plan covers 3 channels with 10 scheduled posts per channel, and MCP calls share the plan's API request allowance (3,000 a month on Free, per Buffer's pricing page). Antwork's MCP is included on every plan: Free covers 2 connected accounts and 10 posts a month, Pro is $19 a month for 5 accounts and Business $29 a month for 10, both with unlimited posts."
+    answer: "Buffer says MCP access is included on every plan, including Free. The Free plan covers 3 channels with 10 scheduled posts per channel, and MCP calls share the plan's API request allowance (3,000 a month on Free, per Buffer's pricing page). Antwork's MCP is included on every plan: Free covers 2 connected accounts and 10 posts a month, Pro is {{proPrice}} a month for {{proAccounts}} accounts, Business {{businessPrice}} a month for {{businessAccounts}} and Agency {{agencyPrice}} a month for {{agencyAccounts}}, all with unlimited posts."
   - question: "Which is cheaper for managing more than 5 social channels?"
     answer: "It depends on how many you connect. Buffer charges $5 per channel on Essentials and $10 on Team, so 5 channels run $25-50 a month before any discount on channels past the tenth. Antwork prices by plan instead: Pro is $19 a month for 5 accounts and Business $29 a month for 10, both with unlimited posts, so 5 channels cost $19, and each account above 10 is $3 a month."
   - question: "Does Buffer have a free plan?"
@@ -102,7 +102,7 @@ Buffer also offers a real free tier: 3 channels, 10 scheduled posts each, the AI
 Prices as published by Buffer, last verified on 22 October 2026, monthly billing; yearly is $60 and $120 per channel. Paid plans have a 14-day free trial. Vendors change pricing without notice, so open the linked page before you decide anything on these numbers.
 </Callout>
 
-Antwork has three plans. Free covers 2 accounts and 10 posts a month. Pro is $19 a month or $180 a year for 5 accounts, unlimited posts, analytics and higher daily posting limits. Business is $29 a month or $276 a year for 10 accounts, and each account above 10 is $3 a month. Workspaces and teammates are unlimited on Pro and Business (Free has one workspace), and new accounts start with a 14-day Pro trial, no card. Against Buffer Essentials at $5 a channel, Pro costs less from four channels up ($19 for up to five, against $20 for four on Buffer), Business costs less from six channels up, and each account can queue up to 100 scheduled posts (1,000 on Pro and Business). On Free, each account can publish up to 15 posts a day on X and 50 on Threads and Instagram; Pro and Business raise those daily limits.
+Antwork has four plans. Free covers {{freeAccounts}} accounts and {{freePosts}} posts a month. Pro is {{proPrice}} a month or {{proYearlyPrice}} a year for {{proAccounts}} accounts, unlimited posts, analytics and higher daily posting limits. Business is {{businessPrice}} a month or {{businessYearlyPrice}} a year for {{businessAccounts}} accounts, and each account above {{businessAccounts}} is {{businessExtra}} a month. Agency is {{agencyPrice}} a month or {{agencyYearlyPrice}} a year for {{agencyAccounts}} accounts, each account above that is {{agencyExtra}} a month, and it adds client approvals, a private link per client to review posts and connect accounts, and a monthly report per client. Workspaces and teammates are unlimited on every paid plan (Free has one workspace), and new accounts start with a {{trialDays}}-day Pro trial, no card. Against Buffer Essentials at $5 a channel, Pro costs less from four channels up ({{proPrice}} for up to {{proAccounts}}, against $20 for four on Buffer), Business costs less from six channels up, and each account can queue up to 100 scheduled posts (1,000 on paid plans). On Free, each account can publish up to 15 posts a day on X and 50 on Threads and Instagram; every paid plan raises those daily limits.
 
 ## Feature-by-feature
 
@@ -124,13 +124,13 @@ Buffer's community inbox surfaces comments and replies across networks, with AI 
 
 ### Multi-workspace / agencies
 
-Each client's channels add to Buffer's bill. Antwork gives each client a workspace with its own accounts and content history; workspaces and teammates are unlimited, and Business covers 10 accounts for $29 a month.
+Each client's channels add to Buffer's bill. Antwork gives each client a workspace with its own accounts and content history; workspaces and teammates are unlimited, Business covers {{businessAccounts}} accounts for {{businessPrice}} a month, and Agency covers {{agencyAccounts}} for {{agencyPrice}} a month with client approvals, a private link per client to review posts and connect accounts, and a monthly report per client.
 
 ## Pros and Cons
 
 ### Antwork Pros
 - **Built for the chat**: Claude or ChatGPT drafts, shows you the draft and publishes without another app.
-- **Simple pricing**: free for 2 accounts and 10 posts a month; Pro is $19 a month for 5 accounts and Business $29 a month for 10, both with unlimited posts. Workspaces and teammates are unlimited on Pro and Business (Free has one workspace).
+- **Simple pricing**: free for 2 accounts and 10 posts a month; Pro is {{proPrice}} a month for {{proAccounts}} accounts, Business {{businessPrice}} a month for {{businessAccounts}} and Agency {{agencyPrice}} a month for {{agencyAccounts}}, all with unlimited posts. Workspaces and teammates are unlimited on every paid plan (Free has one workspace).
 - **Voice from your own posts**: your AI reads each account's recent posts before drafting.
 - **Campaigns across accounts** with a different text per account.
 

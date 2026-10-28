@@ -1015,12 +1015,12 @@
             {
               "name": "get_performance",
               "kind": "read",
-              "desc": "Engagement per published post, per platform, for a given window. Totals are kept per platform, never summed across them. On Pro and Business."
+              "desc": "Engagement per published post, per platform, for a given window. Totals are kept per platform, never summed across them. On every paid plan."
             },
             {
               "name": "get_engagement_history",
               "kind": "read",
-              "desc": "Per-day engagement across the workspace, plus a daily `followers` table per account, or for one post with `post_id` (cumulative and daily columns). On Pro and Business."
+              "desc": "Per-day engagement across the workspace, plus a daily `followers` table per account, or for one post with `post_id` (cumulative and daily columns). On every paid plan."
             }
           ],
           "tab": "Analytics"
@@ -1146,7 +1146,7 @@
             {
               "id": "linkedin-profile-and-pages",
               "title": "LinkedIn added my profile and my company page",
-              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Free includes {allowance} accounts, Pro {builderAccounts} and Business up to {businessAccounts}, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
+              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Free includes {allowance} accounts, Pro {builderAccounts}, Business {businessAccounts} and Agency {agencyAccounts}, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
             },
             {
               "id": "platform-did-not-accept-sign-in",
@@ -2672,7 +2672,7 @@
       "tagLinksNeedsWebsite": "Add your website above first — without it there is no way to tell which links are yours.",
       "members": {
         "heading": "Members",
-        "helpOwner": "Invite people to draft, schedule and publish here. Members are free on Pro and Business; you pay for the workspace's accounts as you do now.",
+        "helpOwner": "Invite people to draft, schedule and publish here. Members are free on every paid plan; you pay for the workspace's accounts as you do now.",
         "helpMember": "{owner} owns this workspace and pays for its accounts. Being a member is free.",
         "you": "You",
         "owner": "Owner",
@@ -2708,7 +2708,7 @@
           "rate_limited": "Too many invites just now. Try again in a few minutes.",
           "email_failed": "The invite email could not be sent. Try again.",
           "generic": "Something went wrong. Try again.",
-          "teammates_require_upgrade": "Teammates come with Pro and Business. Upgrade to invite people to this workspace.",
+          "teammates_require_upgrade": "Teammates come with every paid plan. Upgrade to invite people to this workspace.",
           "forbidden": "Only the owner and admins can do that in this workspace.",
           "invalid_role": "Pick Admin or Editor.",
           "roles_require_agency": "Roles come with the Agency plan."
@@ -9242,14 +9242,14 @@
       "timezoneLabel": "Timezone",
       "timezoneHint": "Scheduled times are interpreted in this zone.",
       "billingTitle": "Workspaces cost nothing extra. Accounts do.",
-      "billingBody": "Each workspace keeps its own connected accounts, voice and calendar. Accounts count once across all your workspaces. Free includes one workspace; Pro and Business have unlimited.",
+      "billingBody": "Each workspace keeps its own connected accounts, voice and calendar. Accounts count once across all your workspaces. Free includes one workspace; every paid plan has unlimited.",
       "footerNote": "You can rename it later.",
       "cancel": "Cancel",
       "submit": "Create workspace",
       "creating": "Creating…",
       "created": "{name} is ready",
       "failed": "Could not create that workspace",
-      "limitReached": "Your plan includes one workspace. Pro and Business have unlimited workspaces.",
+      "limitReached": "Your plan includes one workspace. Every paid plan has unlimited workspaces.",
       "seePlans": "See plans"
     }
   },
@@ -9510,7 +9510,7 @@
       "limits": {
         "name": "Limits",
         "lede": "What is included, what is metered, and what happens when a post cannot go out. Accounts, daily and queue limits, upload sizes and post statuses.",
-        "meta": "Free, Pro and Business limits · derived from the code"
+        "meta": "Plan limits · derived from the code"
       },
       "index": {
         "name": "Overview",
@@ -9719,7 +9719,7 @@
   "docsLimits": {
     "meta": {
       "title": "Limits and allowances — Antwork docs",
-      "description": "What the Free, Pro and Business plans include, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
+      "description": "What the Free, Pro, Business and Agency plans include, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
     },
     "header": {
       "eyebrow": "Docs",
@@ -9742,11 +9742,11 @@
     },
     "accounts": {
       "title": "Plans and connected accounts",
-      "meta": "{free} on Free · {builder} on Pro · {business} on Business",
-      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {builder}. Business includes {business}, and each account above {business} is ${extra} a month, or ${extraYearly} a year on the yearly plan. Pro and Business also include analytics. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on Pro and Business.",
+      "meta": "{free} on Free · {builder} on Pro · {business} on Business · {agency} on Agency",
+      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {builder}. Business includes {business}, and each account above {business} is ${extra} a month, or ${extraYearly} a year on the yearly plan. Agency includes {agency}, and each account above {agency} is ${agencyExtra} a month. Every paid plan also includes analytics. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on every paid plan.",
       "callout": "The account limit is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
       "crossingTitle": "Reaching the limit",
-      "crossingBody": "On Free or Pro, connecting more accounts than your plan includes asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Business, each account above {business} is added to your subscription.",
+      "crossingBody": "On Free or Pro, connecting more accounts than your plan includes asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Business and Agency, each account above the plan's own is added to your subscription.",
       "disconnect": "Disconnecting an account frees its place for another.",
       "ceilingTitle": "The self-serve ceiling",
       "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price.",
@@ -9756,7 +9756,7 @@
     "posts": {
       "title": "Posts",
       "meta": "{posts} a month on Free",
-      "intro": "Free includes {posts} posts a month. Every post scheduled or published counts, in the calendar month it is due to go out; drafts do not count. Pro and Business, including the {trial}-day trial, have no monthly limit.",
+      "intro": "Free includes {posts} posts a month. Every post scheduled or published counts, in the calendar month it is due to go out; drafts do not count. The paid plans, including the {trial}-day trial, have no monthly limit.",
       "refused": "Past the limit, scheduling or publishing is refused with `post_quota_exceeded` and the draft is kept. Delete a scheduled post to free a place, schedule it for next month, or upgrade."
     },
     "media": {
@@ -9797,16 +9797,16 @@
     "daily": {
       "title": "Daily posting limits",
       "meta": "per account",
-      "intro": "Drafts, workspaces and campaigns are unlimited. Besides the monthly posts on Free, what is limited is how many posts one connected account sends in any rolling 24 hours, per platform. Pro and Business, including the trial, get the higher figure.",
+      "intro": "Drafts, workspaces and campaigns are unlimited. Besides the monthly posts on Free, what is limited is how many posts one connected account sends in any rolling 24 hours, per platform. The paid plans, including the trial, get the higher figure.",
       "colPlatform": "Platform",
       "colLimit": "Posts per account, rolling 24 hours",
-      "row": "{free} Free · {paid} Pro and Business",
+      "row": "{free} Free · {paid} paid plans",
       "whyTitle": "Why there is a limit",
       "whyBody": "The platforms restrict accounts that post in bursts, and they can restrict the app that sent them, which would stop posting for every Antwork user. These figures sit at or under what the platforms tolerate, and above anything a person posting by hand reaches.",
       "refusedTitle": "What happens at the limit",
       "refusedBody": "Scheduling a post into a 24 hours that is already full, or where it would push a post already scheduled after it over the maximum, is refused straight away with `daily_cap_reached`, and the draft is kept. The refusal names the earliest time the post fits. A post that still meets a full window when it goes out is marked failed with the same reason, and nothing is published.",
       "queueTitle": "Scheduled posts per account",
-      "queueBody": "One account can hold up to {free} scheduled posts at a time on Free, and {paid} on Pro and Business. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
+      "queueBody": "One account can hold up to {free} scheduled posts at a time on Free, and {paid} on the paid plans. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
       "spacingTitle": "X and Threads",
       "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 30 minutes of another post on that account is refused with `posting_too_close`."
     }
@@ -10128,7 +10128,7 @@
         "invalid_preferred_times": "`400` — `preferredTimes` is not a list of `HH:MM` times.",
         "invalid_tag_outbound_links": "`400` — `tagOutboundLinks` is not `true` or `false`.",
         "account_under_review": "`403` — the account is under review and cannot create a workspace yet.",
-        "workspace_limit": "`402` — the plan's workspace limit is reached (Free has one workspace); Pro and Business have unlimited workspaces."
+        "workspace_limit": "`402` — the plan's workspace limit is reached (Free has one workspace); every paid plan has unlimited workspaces."
       },
       "reasonsTitle": "Why an account was rejected",
       "reasonsBody": "The `reason` on a `rejected` or `failed` entry in a create response.",
