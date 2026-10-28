@@ -29,6 +29,8 @@ import { resolveLocalZone, timezoneOptions, zoneLabel } from '@/lib/timezones'
 import { cn } from '@/lib/utils'
 import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit'
 import { WorkspaceMembersSection } from '@/components/workspace/workspace-members-section'
+import { WorkspaceApprovalsSection } from '@/components/workspace/workspace-approvals-section'
+import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024
 const ALLOWED_LOGO_MIME = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/gif', 'image/webp']
@@ -129,6 +131,10 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const isOwner = !!(user?.uid && currentWorkspace?.ownerId === user.uid)
+  // On Agency an editor sees the settings but cannot change them (the PATCH
+  // answers `role_forbidden`), so the fields say so instead of failing on Save.
+  const { access, refresh: refreshAccess } = useWorkspaceAccess(open)
+  const readOnly = !!access && !access.canEditSettings
 
   // An account must always keep one workspace. Deleting the last one soft-
   // deletes everything in it and then lands the user in a brand-new empty
@@ -428,6 +434,11 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
 
           {/* Body */}
           <div className="flex flex-col gap-5 p-6">
+            {readOnly && (
+              <p className="px-3 py-2.5 bg-band border border-rule rounded-[4px] font-sans text-[12.5px] text-ink-soft">
+                {t('editorReadOnly')}
+              </p>
+            )}
             {/* Logo */}
             <div className="flex flex-wrap items-center gap-[15px]">
               <button
@@ -438,8 +449,8 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                   setIsDragging(true)
                 }}
                 onDragLeave={() => setIsDragging(false)}
-                onDrop={handleDrop}
-                disabled={saving}
+                onDrop={readOnly ? (e) => e.preventDefault() : handleDrop}
+                disabled={saving || readOnly}
                 aria-label={logoPreview ? t('logoReplace') : t('logoUpload')}
                 className={cn(
                   'w-[58px] h-[58px] shrink-0 flex items-center justify-center overflow-hidden rounded-[4px] transition-colors disabled:opacity-50',
@@ -470,7 +481,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                   <button
                     type="button"
                     onClick={handleRemove}
-                    disabled={saving}
+                    disabled={saving || readOnly}
                     className="flex items-center gap-[7px] px-3.5 py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[12px] font-semibold text-ink-soft hover:border-danger hover:text-danger transition-colors disabled:opacity-50"
                   >
                     <X className="w-[13px] h-[13px]" />
@@ -480,7 +491,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={saving}
+                  disabled={saving || readOnly}
                   className="flex items-center gap-[7px] px-3.5 py-[9px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50"
                 >
                   <Upload className="w-[13px] h-[13px]" />
@@ -510,7 +521,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                 onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                 placeholder={t('namePlaceholder')}
                 maxLength={WORKSPACE_NAME_MAX_LENGTH}
-                disabled={!currentWorkspace || saving}
+                disabled={!currentWorkspace || saving || readOnly}
                 className="w-full px-[13px] py-[11px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[14px] text-ink placeholder:text-ink-faint caret-flame focus:outline-none focus:ring-2 focus:ring-flame/25 disabled:opacity-50"
               />
               <p className="font-sans text-[11.5px] leading-[17px] text-ink-muted">
@@ -544,7 +555,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                   }}
                   placeholder={t('websitePlaceholder')}
                   inputMode="url"
-                  disabled={!currentWorkspace || saving}
+                  disabled={!currentWorkspace || saving || readOnly}
                   className="w-full bg-transparent font-sans text-[14px] text-ink placeholder:text-ink-faint focus:outline-none disabled:opacity-50"
                 />
               </div>
@@ -566,7 +577,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                 htmlFor="ws-modal-tag-links"
                 className={cn(
                   'flex items-start gap-[11px] cursor-pointer',
-                  (!form.website || saving) && 'opacity-50 cursor-not-allowed'
+                  (!form.website || saving || readOnly) && 'opacity-50 cursor-not-allowed'
                 )}
               >
                 <input
@@ -576,7 +587,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, tagOutboundLinks: e.target.checked }))
                   }
-                  disabled={!currentWorkspace || saving || !form.website}
+                  disabled={!currentWorkspace || saving || readOnly || !form.website}
                   className="mt-[3px] w-[15px] h-[15px] shrink-0 accent-flame cursor-pointer disabled:cursor-not-allowed"
                 />
                 <span className="flex flex-col gap-[3px]">
@@ -597,7 +608,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                   id="ws-modal-timezone"
                   value={form.timezone}
                   onChange={(e) => setForm((prev) => ({ ...prev, timezone: e.target.value }))}
-                  disabled={!currentWorkspace || saving}
+                  disabled={!currentWorkspace || saving || readOnly}
                   className="w-full appearance-none px-[13px] py-[11px] pr-10 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[14px] text-ink focus:outline-none focus:border-ink transition-colors disabled:opacity-50"
                 >
                   {/* A zone the runtime cannot enumerate still has to render as
@@ -620,6 +631,13 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
 
             {open && (
               <>
+                {/* Approvals sit right above the team they hold back. */}
+                {access && (access.approvalsOn || access.canEditSettings) && (
+                  <>
+                    <div className="h-px w-full bg-rule" />
+                    <WorkspaceApprovalsSection access={access} onChanged={refreshAccess} />
+                  </>
+                )}
                 <div className="h-px w-full bg-rule" />
                 <WorkspaceMembersSection />
               </>
@@ -697,7 +715,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
               </button>
               <button
                 type="submit"
-                disabled={!currentWorkspace || saving || !trimmedName || !isDirty}
+                disabled={!currentWorkspace || saving || readOnly || !trimmedName || !isDirty}
                 className="flex items-center gap-2 px-[18px] py-[11px] bg-flame border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-white transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? t('saving') : t('save')}

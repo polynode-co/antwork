@@ -14,6 +14,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations, useLocale } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { FIELD_LABEL } from '@/components/ui/text-styles'
+import { heldForApproval } from '@/components/posts/shared/approval'
 
 interface SchedulePostModalProps {
   post: ScheduledPost | null
@@ -30,6 +31,7 @@ export function SchedulePostModal({
 }: SchedulePostModalProps) {
   const { user } = useAuth()
   const t = useTranslations('posts.schedule')
+  const tApproval = useTranslations('posts.approval')
   const locale = useLocale()
   // Date stored as 'YYYY-MM-DD' to match DateTimePicker contract
   const [selectedDate, setSelectedDate] = useState<string>('')
@@ -95,7 +97,12 @@ export function SchedulePostModal({
       console.log('Schedule response:', data)
       
       if (response.ok && data.success) {
-        toast.success(t('success'))
+        // A workspace with approvals on holds it for a yes rather than queueing it.
+        if (heldForApproval(data)) {
+          toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
+        } else {
+          toast.success(t('success'))
+        }
         onOpenChange(false)
         if (onScheduleComplete) {
           await onScheduleComplete()

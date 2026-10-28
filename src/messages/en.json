@@ -2712,7 +2712,20 @@
           "invalid_role": "Pick Admin or Editor.",
           "roles_require_agency": "Roles come with the Agency plan."
         }
-      }
+      },
+      "approvals": {
+        "label": "Approvals",
+        "title": "Posts need approval before they go out",
+        "help": "Scheduling or publishing, from the app or your AI, sends the post to the client link and your admins first.",
+        "upsell": "Client approvals are part of the Agency plan.",
+        "upsellCta": "See Agency",
+        "readOnly": "Only the owner and admins can change this.",
+        "turnedOn": "Approvals are on. New sends wait for a yes.",
+        "turnedOff": "Approvals are off. Sends go out as scheduled.",
+        "saveError": "Could not change approvals. Try again.",
+        "notOnPlan": "Approvals are part of the Agency plan."
+      },
+      "editorReadOnly": "Only the owner and admins can change these settings."
     },
     "account": {
       "title": "Account Settings",
@@ -3497,7 +3510,9 @@
       "scheduled": "Scheduled",
       "published": "Published",
       "success": "Published",
-      "failed": "Failed"
+      "failed": "Failed",
+      "pending_approval": "To approve",
+      "unknown": "Unknown"
     },
     "table": {
       "status": "Status",
@@ -3722,7 +3737,19 @@
       "metricsProfileVisits": "Profile visits",
       "metricsFollows": "Follows",
       "metricsWatchTime": "Watch time",
-      "avgWatch": "{seconds} per view"
+      "avgWatch": "{seconds} per view",
+      "statusPendingApproval": "To approve",
+      "statusUnknown": "Unknown",
+      "whenPendingApproval": "Waiting for approval · asked for {datetime}",
+      "whenPendingApprovalNow": "Waiting for approval · goes out once approved",
+      "timelineSentForApproval": "Sent for approval",
+      "timelineApproved": "Approved by {name}",
+      "timelineApprovedViaLink": "Approved by {name} via client link",
+      "timelineApprovedClient": "Approved via client link",
+      "timelineApprovedSomeone": "Approved",
+      "timelineChangesRequested": "Changes requested: {note}",
+      "timelineChangesRequestedNoNote": "Changes requested",
+      "approvalYou": "you"
     },
     "metrics": {
       "likes": "Likes",
@@ -3749,7 +3776,8 @@
       "later": "Later",
       "drafts": "Drafts",
       "published": "Published",
-      "noDateSet": "No date set"
+      "noDateSet": "No date set",
+      "approval": "To approve"
     },
     "relative": {
       "today": "today",
@@ -3791,6 +3819,45 @@
       "body": "Each one says why and what to do.",
       "cta": "See why",
       "dismiss": "Dismiss"
+    },
+    "approval": {
+      "approve": "Approve",
+      "requestChanges": "Request changes",
+      "approving": "Approving…",
+      "noteLabel": "Note for the author",
+      "notePlaceholder": "What should change? The author sees this note.",
+      "send": "Send",
+      "sending": "Sending…",
+      "cancel": "Cancel",
+      "timePassed": "It asked to go out {when}, and that time has passed.",
+      "publishNow": "Publish now",
+      "orPickTime": "Or pick a new time",
+      "approveForTime": "Approve for this time",
+      "approvedScheduled": "Approved. It goes out {when}.",
+      "approvedPublishing": "Approved. It is going out now.",
+      "changesSent": "Sent back to its author as a draft.",
+      "stale": "Someone already answered this one.",
+      "forbidden": "Only the owner and admins can approve posts here.",
+      "tooFar": "That is too far ahead. Pick a closer time.",
+      "pickFuture": "Pick a time in the future.",
+      "refused": "It could not be sent, so it is still waiting.",
+      "failed": "Could not record the answer. Try again.",
+      "sentForApproval": "Sent for approval",
+      "sentForApprovalDescription": "It goes out once someone approves it.",
+      "bar": {
+        "title": "{count, plural, one {# post is waiting for {client}'s approval} other {# posts are waiting for {client}'s approval}}",
+        "sentTo": "Sent to {name} through the client link {when}.",
+        "sentAt": "Sent for approval {when}.",
+        "on": "Approvals are on for this workspace.",
+        "off": "Approvals are off now; these were held before that.",
+        "copyLink": "Copy client link",
+        "linkCopied": "Client link copied.",
+        "approveAll": "Approve as admin",
+        "approvingAll": "Approving…",
+        "approvedAll": "{count, plural, one {# post approved.} other {# posts approved.}}",
+        "skippedPassed": "{count, plural, one {# post's time has passed. Approve it from its row to publish now or pick a time.} other {# posts' times have passed. Approve each from its row to publish now or pick a time.}}",
+        "someRefused": "{count, plural, one {# could not be sent and is still waiting.} other {# could not be sent and are still waiting.}}"
+      }
     }
   },
   "compose": {
@@ -4256,7 +4323,8 @@
         "linksOn": "@handles link on {platforms}.",
         "plainOn": "Plain text on {platforms}.",
         "linkedinTab": "To tag a company on LinkedIn, open the LinkedIn copy."
-      }
+      },
+      "statusPendingApproval": "To approve"
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",
@@ -5026,7 +5094,9 @@
     "status": {
       "scheduled": "Scheduled",
       "published": "Published",
-      "failed": "Failed"
+      "failed": "Failed",
+      "pending_approval": "To approve",
+      "unknown": "Unknown"
     },
     "title": "Calendar",
     "today": "Today",
