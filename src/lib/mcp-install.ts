@@ -346,8 +346,8 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     id: 'grok-bot',
     sourceKind: 'agent',
     name: 'Grok Bot',
-    // xAI's own Grok mark; Grok Bot has no separate asset of ours.
-    logo: '/mcp-clients/grok-logo.png',
+    // Grok Bot's own app icon, not the Grok chat app's mark.
+    logo: '/mcp-clients/grok-bot-logo.png',
     stepKeys: [
       'aiNative.mcpInstall.grokBot.step1',
       'aiNative.mcpInstall.grokBot.step2',

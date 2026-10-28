@@ -52,6 +52,11 @@ describe('parseQuestionnaireAnswers', () => {
         expect(existsSync(join(process.cwd(), 'public', logo!))).toBe(true)
       }
     }
+    for (const value of ['google', 'claude_directory', 'reddit', 'linkedin', 'x', 'youtube', 'instagram'] as const) {
+      const logo = OPTION_LOGOS[value]
+      expect(logo).toBeDefined()
+      expect(existsSync(join(process.cwd(), 'public', logo!))).toBe(true)
+    }
     expect(AI_TOOL_CLIENT.grok).toBe('grok')
     expect(AI_TOOL_CLIENT.gemini).toBe('gemini-app')
   })

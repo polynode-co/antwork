@@ -193,6 +193,7 @@ export async function provisionPaidAccount(input: {
       accountsActivated: 1,
       billableAccounts: billable ?? 0,
       isFirstPayment: false,
+      isPayment: true,
     });
 
     return NextResponse.redirect(`${connectionsUrl}?success=account_added_to_subscription`);
@@ -446,6 +447,7 @@ export async function resolveSelectionBilling(input: {
         accountsActivated: input.pendingAccountIds.length,
         billableAccounts: billable + input.pendingAccountIds.length,
         isFirstPayment: false,
+        isPayment: false,
       });
       return { outcome: 'activated', quantity: null };
     }
@@ -485,6 +487,7 @@ export async function resolveSelectionBilling(input: {
         accountsActivated: input.pendingAccountIds.length,
         billableAccounts: billable ?? 0,
         isFirstPayment: false,
+        isPayment: true,
       });
     };
 

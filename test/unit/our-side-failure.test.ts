@@ -32,6 +32,7 @@ jest.mock('@/lib/firebase-admin', () => ({
 import { GET } from '@/app/api/cron/retry-our-side-failures/route'
 import { isRecoverableOnOurSide } from '@/lib/posts/our-side-failure'
 import { firstPublishFailed } from '@/lib/emails/lifecycle/first-publish-failed'
+import { PostingGuardRefusal } from '@/lib/posts/posting-guards'
 
 const CAPPED = 'X API auth error (403): {"detail":"Your monthly spend cap has been reached.","type":"https://api.x.com/2/problems/spend-cap-reached"}'
 
@@ -103,5 +104,52 @@ describe('retry-our-side-failures cron', () => {
     expect(await res.json()).toMatchObject({ requeued: 1, skipped: 1 })
     const fields = logInfo.mock.calls[0][1] as Record<string, unknown>
     for (const name of ['attempted', 'updated', 'failed']) expect(fields).not.toHaveProperty(name)
+  })
+
+  it("moves a post the burst guard refuses to the account's next free slot", async () => {
+    // An outage leaves an account several failed posts; all retried "now", the
+    // guard refused every one after the first.
+    verify.mockResolvedValue(true)
+    docs = [doc('a', { status: 'failed', platform: 'x', workspaceId: 'w' })]
+    const slot = new Date(Date.now() + 30 * 60 * 1000)
+    requeue
+      .mockRejectedValueOnce(new PostingGuardRefusal({ code: 'posting_too_close', platform: 'x', nextAvailableAt: slot }))
+      .mockResolvedValueOnce({})
+    const res = await GET()
+    expect(await res.json()).toMatchObject({ requeued: 1, skipped: 0 })
+    expect(requeue).toHaveBeenCalledTimes(2)
+    expect(requeue.mock.calls[1][3]).toBe(slot)
+  })
+
+  it('still skips a duplicate rather than rescheduling it', async () => {
+    verify.mockResolvedValue(true)
+    docs = [doc('a', { status: 'failed', platform: 'x', workspaceId: 'w' })]
+    requeue.mockRejectedValueOnce(new PostingGuardRefusal({ code: 'duplicate_post', platform: 'x', duplicateOf: 'b' }))
+    const res = await GET()
+    expect(await res.json()).toMatchObject({ requeued: 0, skipped: 1 })
+    expect(requeue).toHaveBeenCalledTimes(1)
+  })
+
+  it('follows the slot again when the named one is already taken further out', async () => {
+    // The guard reads 30 minutes past the time asked, so its slot can collide
+    // with a post booked beyond that.
+    verify.mockResolvedValue(true)
+    docs = [doc('a', { status: 'failed', platform: 'x', workspaceId: 'w' })]
+    const first = new Date(Date.now() + 30 * 60 * 1000)
+    const second = new Date(Date.now() + 60 * 60 * 1000)
+    requeue
+      .mockRejectedValueOnce(new PostingGuardRefusal({ code: 'posting_too_close', platform: 'x', nextAvailableAt: first }))
+      .mockRejectedValueOnce(new PostingGuardRefusal({ code: 'posting_too_close', platform: 'x', nextAvailableAt: second }))
+      .mockResolvedValueOnce({})
+    expect(await (await GET()).json()).toMatchObject({ requeued: 1, skipped: 0 })
+    expect(requeue.mock.calls.map((c) => c[3])).toEqual([undefined, first, second])
+  })
+
+  it('gives up after a bounded number of hops', async () => {
+    verify.mockResolvedValue(true)
+    docs = [doc('a', { status: 'failed', platform: 'x', workspaceId: 'w' })]
+    requeue.mockRejectedValue(new PostingGuardRefusal({ code: 'posting_too_close', platform: 'x', nextAvailableAt: new Date() }))
+    expect(await (await GET()).json()).toMatchObject({ requeued: 0, skipped: 1 })
+    expect(requeue).toHaveBeenCalledTimes(13)
   })
 })

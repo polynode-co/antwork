@@ -184,6 +184,16 @@ describe('activation is emitted on every path that makes an account billable', (
     expect(emits).toBe(3)
   })
 
+  it('only the nothing-to-bill path says no one paid', () => {
+    // A comp or a paywall swap activates accounts without touching Stripe; the
+    // card-on-file paths and the checkout webhook charge.
+    expect(PROVISION.match(/isPayment: (true|false)/g)).toEqual(['isPayment: true', 'isPayment: false', 'isPayment: true'])
+    const free = PROVISION.indexOf('billableQuantity(billable + pending, allowance) === 0')
+    expect(PROVISION.indexOf('isPayment: false')).toBeGreaterThan(free)
+    expect(PROVISION.indexOf('isPayment: false')).toBeLessThan(PROVISION.indexOf('getLiveAccountSubscription(input.userId)', free))
+    expect(WEBHOOK).toContain('isPayment: true')
+  })
+
   it('the selection path still emits when the quantity sync throws', () => {
     // The accounts ARE billable — the write happened — and the reconciler will
     // charge for them tonight. Dropping the event would lose the purchase

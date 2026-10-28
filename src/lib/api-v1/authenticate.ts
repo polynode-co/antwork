@@ -3,6 +3,7 @@ import { verifySubscriptionAccess } from '@/lib/api-auth';
 import { verifyApiKey } from '@/lib/api-keys/verify';
 import { hasScope, type ApiKeyPrincipal, type ApiKeyScope } from '@/lib/api-keys/types';
 import { apiError } from './errors';
+import { noteApiV1Principal } from './request-context';
 import { checkApiRateLimit, rateLimitHeaders, type RateLimitVerdict } from './rate-limit';
 
 /**
@@ -65,6 +66,9 @@ export async function authenticateApiV1(
   }
 
   const { principal } = verification;
+  // Attribute the request before any refusal below, so a 403 or 429 is
+  // counted against the key that earned it.
+  noteApiV1Principal(principal);
 
   if (options?.scope && !hasScope(principal.scopes, options.scope)) {
     return {

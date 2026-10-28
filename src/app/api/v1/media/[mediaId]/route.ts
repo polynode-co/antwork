@@ -5,6 +5,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { deleteMedia, getMedia } from '@/lib/media/library';
 import { belongsTo } from '@/lib/api-v1/workspace';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `DELETE /api/v1/media/{id}` — remove a file from the media library.
@@ -16,7 +17,7 @@ import { belongsTo } from '@/lib/api-v1/workspace';
  *
  * A file in a workspace someone else owns answers 404, not 403.
  */
-export async function DELETE(
+async function handleDelete(
   request: NextRequest,
   { params }: { params: Promise<{ mediaId: string }> },
 ) {
@@ -59,3 +60,5 @@ export async function DELETE(
     return apiServerError(error, 'api.v1.media.delete', ownerId);
   }
 }
+
+export const DELETE = withApiRequestAnalytics('DELETE /v1/media/{mediaId}', handleDelete);

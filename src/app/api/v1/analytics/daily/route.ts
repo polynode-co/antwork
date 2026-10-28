@@ -5,6 +5,7 @@ import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { loadOwnPost } from '@/lib/api-v1/send';
 import { postEngagementHistory, workspaceEngagementHistory } from '@/lib/metrics/engagement-history';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 const MAX_DAYS = 365;
 
@@ -21,7 +22,7 @@ const MAX_DAYS = 365;
  * a 0 is a measured zero. Metrics refresh every six hours and the rollup runs
  * once a day; nothing here forces either.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
 
   try {
@@ -83,3 +84,5 @@ export async function GET(request: NextRequest) {
     return apiServerError(error, 'api.v1.analytics.daily', ownerId);
   }
 }
+
+export const GET = withApiRequestAnalytics('GET /v1/analytics/daily', handleGet);

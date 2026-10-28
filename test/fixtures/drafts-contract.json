@@ -3432,6 +3432,12 @@
                   "y": 0.4
                 }
               ],
+              "tagChecks": [
+                {
+                  "username": "friend.one",
+                  "status": "unchecked"
+                }
+              ],
               "platformOptions": {
                 "platform": "instagram",
                 "fields": [
@@ -4685,6 +4691,12 @@
                   "username": "friend",
                   "platform": "instagram",
                   "type": "photo_tag"
+                }
+              ],
+              "tagChecks": [
+                {
+                  "username": "friend",
+                  "status": "unchecked"
                 }
               ],
               "platformOptions": {

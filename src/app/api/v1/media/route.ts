@@ -15,6 +15,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { URL_INGEST_PER_WINDOW, URL_INGEST_WINDOW_MS } from '@/lib/api-v1/constants';
 import { formatUploadCap } from '@/lib/media/upload-limits';
 import { MAX_TICKET_POSTS, UPLOAD_MIME_TYPES, mintUploadTicket, uploadCapForMime } from '@/lib/media/upload-ticket';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /** Posts one upload attaches to, as the agent's upload ticket. */
 const MAX_ATTACH_POSTS = MAX_TICKET_POSTS;
@@ -55,7 +56,7 @@ function parseUpload(
  * The files a post's `media` may name: the same library the web media page
  * and MCP `list_media` read, through `src/lib/media/library.ts`.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
 
   try {
@@ -156,7 +157,7 @@ export async function GET(request: NextRequest) {
  * each key gets its own limit (20 per 10 minutes, `url_ingest_rate_limited`)
  * on top of the API's. Honours `Idempotency-Key`: a retry stores nothing twice.
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let ownerId: string | undefined;
 
   try {
@@ -285,3 +286,6 @@ export async function POST(request: NextRequest) {
     return apiServerError(error, 'api.v1.media.create', ownerId);
   }
 }
+
+export const GET = withApiRequestAnalytics('GET /v1/media', handleGet);
+export const POST = withApiRequestAnalytics('POST /v1/media', handlePost);

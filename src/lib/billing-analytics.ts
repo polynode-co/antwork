@@ -322,6 +322,11 @@ export async function captureAccountCheckoutStarted(ctx: {
  * separates them, `is_first_payment` picks out the moment a user became a
  * customer.
  *
+ * `is_payment` says whether anyone was charged. The same step also covers
+ * accounts that went live with nothing to bill: a comp, or a "swap" in the
+ * paywall that freed a slot by disconnecting another account. Once a
+ * swap read as a new paying customer; count revenue on `is_payment = true`.
+ *
  * `plan` is deliberately NOT written. A grandfathered user holds both a plan
  * subscription and a per-account one, and their tier is paid for by the other
  * one — `webhook-processing.ts` guards that hazard in six places, and writing
@@ -335,6 +340,8 @@ export async function captureAccountBillingActivated(ctx: {
   accountsActivated: number
   billableAccounts: number
   isFirstPayment: boolean
+  /** False when the allowance already covered the accounts and Stripe was not touched. */
+  isPayment: boolean
   checkoutSessionId?: string | null
 }): Promise<void> {
   try {
@@ -348,6 +355,7 @@ export async function captureAccountBillingActivated(ctx: {
         accounts_activated: ctx.accountsActivated,
         billable_accounts: ctx.billableAccounts,
         is_first_payment: ctx.isFirstPayment,
+        is_payment: ctx.isPayment,
         checkout_session_id: ctx.checkoutSessionId ?? null,
       },
       {

@@ -24,6 +24,14 @@ export const GUARDED_PLATFORMS = new Set(['x', 'threads']);
 /** Minimum time between two committed posts on one account. */
 export const MIN_GAP_MS = 30 * 60 * 1000;
 
+/**
+ * How far past the asked-for time the next free slot is looked for. The burst
+ * guard holds an account's posts 30 minutes apart, so this window holds at
+ * most 97 of them and `FREE_SLOT_READ_LIMIT` reads all of it.
+ */
+const FREE_SLOT_HORIZON_MS = 48 * 60 * 60 * 1000;
+const FREE_SLOT_READ_LIMIT = 200;
+
 /** How far back a new post is compared against the account's earlier ones. */
 const DUPLICATE_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -147,7 +155,8 @@ export function nextFreeSlot(wanted: Date, others: Date[]): Date {
  *
  * One query, on the existing `accountId + status + workspaceId + scheduledFor`
  * index: the account's committed posts from two weeks back to half an hour past
- * delivery. At most 60 reads per commit.
+ * delivery. At most 60 reads per commit, plus up to 200 more on a
+ * `posting_too_close` refusal to name a slot that is really free.
  */
 export async function assertPostingAllowed(input: {
   postId?: string;
@@ -160,26 +169,12 @@ export async function assertPostingAllowed(input: {
   const { postId, workspaceId, accountId, platform, deliverAt } = input;
   if (!accountId || !platform || !GUARDED_PLATFORMS.has(platform)) return;
 
-  const snap = await getAdminDb()
-    .collection('posts')
-    .where('accountId', '==', accountId)
-    .where('status', 'in', ['scheduled', 'published'])
-    .where('workspaceId', '==', workspaceId)
-    .where('scheduledFor', '>=', new Date(deliverAt.getTime() - DUPLICATE_LOOKBACK_MS))
-    .where('scheduledFor', '<=', new Date(deliverAt.getTime() + MIN_GAP_MS))
-    .orderBy('scheduledFor', 'desc')
-    .limit(60)
-    .get();
-
-  const others: CommittedPost[] = [];
-  for (const doc of snap.docs) {
-    if (doc.id === postId) continue;
-    const data = doc.data();
-    if (data.deletedAt) continue;
-    const at = data.scheduledFor?.toDate?.() ?? data.scheduledFor;
-    if (!(at instanceof Date)) continue;
-    others.push({ id: doc.id, at, text: String(data.content?.text ?? '') });
-  }
+  const others = await committedPosts(
+    { postId, workspaceId, accountId },
+    new Date(deliverAt.getTime() - DUPLICATE_LOOKBACK_MS),
+    new Date(deliverAt.getTime() + MIN_GAP_MS),
+    60,
+  );
 
   const text = input.text ?? '';
   const duplicate = text ? others.find((o) => isSubstantiallySimilar(o.text, text)) : undefined;
@@ -188,10 +183,54 @@ export async function assertPostingAllowed(input: {
   }
 
   if (others.some((o) => Math.abs(o.at.getTime() - deliverAt.getTime()) < MIN_GAP_MS)) {
+    // The read above stops 30 minutes past `deliverAt`, so a slot found in it
+    // alone can land on a post booked further out: on 2026-10-26 the retry
+    // cron was offered 17:31 on an account with a post at 17:31, and every
+    // surface quoting the slot to a user had the same flaw. Read ahead only on
+    // refusal, which is the rare path.
+    const ahead = await committedPosts(
+      { postId, workspaceId, accountId },
+      deliverAt,
+      new Date(deliverAt.getTime() + FREE_SLOT_HORIZON_MS),
+      FREE_SLOT_READ_LIMIT,
+    );
     throw new PostingGuardRefusal({
       code: 'posting_too_close',
       platform,
-      nextAvailableAt: nextFreeSlot(deliverAt, others.map((o) => o.at)),
+      nextAvailableAt: nextFreeSlot(deliverAt, [...others, ...ahead].map((o) => o.at)),
     });
   }
+}
+
+/**
+ * The account's committed posts with `scheduledFor` in `[from, to]`, newest
+ * first, on the `accountId + status + workspaceId + scheduledFor` index.
+ */
+async function committedPosts(
+  q: { postId?: string; workspaceId: string; accountId: string },
+  from: Date,
+  to: Date,
+  limit: number,
+): Promise<CommittedPost[]> {
+  const snap = await getAdminDb()
+    .collection('posts')
+    .where('accountId', '==', q.accountId)
+    .where('status', 'in', ['scheduled', 'published'])
+    .where('workspaceId', '==', q.workspaceId)
+    .where('scheduledFor', '>=', from)
+    .where('scheduledFor', '<=', to)
+    .orderBy('scheduledFor', 'desc')
+    .limit(limit)
+    .get();
+
+  const posts: CommittedPost[] = [];
+  for (const doc of snap.docs) {
+    if (doc.id === q.postId) continue;
+    const data = doc.data();
+    if (data.deletedAt) continue;
+    const at = data.scheduledFor?.toDate?.() ?? data.scheduledFor;
+    if (!(at instanceof Date)) continue;
+    posts.push({ id: doc.id, at, text: String(data.content?.text ?? '') });
+  }
+  return posts;
 }

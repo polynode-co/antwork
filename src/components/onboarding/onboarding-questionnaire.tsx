@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, Check, ChevronDown, ChevronUp } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Ellipsis, LayoutGrid, Sparkles, Users, type LucideIcon } from 'lucide-react'
 
 import { useAuth } from '@/components/auth/auth-context'
 import { cn } from '@/lib/utils'
@@ -22,7 +22,7 @@ import {
 /**
  * Three questions a new account answers once, before Connections — one per
  * screen, full-screen over the app (design: `antwork.pen`, "App - Onboarding
- * Q1–Q3").
+ * Q1–Q3"; v2 frames dated 2026-10-26).
  *
  * The answers are the point: where people hear about us (self-reported, which
  * no referrer can tell us — an AI answer or a friend leaves no trace), which AI
@@ -31,7 +31,7 @@ import {
  * `src/lib/onboarding-questionnaire.ts`.
  *
  * Keyboard: the letter on each option toggles it, Enter is OK, and ↑/↓ move
- * between questions, the same as the chevrons. A question must be answered to
+ * between questions, the same as Back and Continue. A question must be answered to
  * move past it; "Skip for now" is always there, because a form you cannot
  * leave loses the people who would have answered one question.
  */
@@ -159,7 +159,7 @@ export function OnboardingQuestionnaire() {
       if (e.key === 'Enter') {
         // Enter on an option is OK, not a toggle — clicking one leaves focus on
         // it, and "press Enter" has to work after a mouse pick. Space still
-        // toggles. Other buttons (Skip, the chevrons) keep their own Enter.
+        // toggles. Other buttons (Skip, Back) keep their own Enter.
         if (e.target instanceof HTMLButtonElement && !e.target.dataset.option) return
         e.preventDefault()
         next()
@@ -199,15 +199,17 @@ export function OnboardingQuestionnaire() {
     // `data-captures-keys`: this screen answers with letter keys, so app-wide
     // shortcuts (the sidebar's "C" for New post) stand down while it is up.
     <div data-captures-keys className="fixed inset-0 z-50 flex flex-col bg-paper">
-      <div className="h-1 w-full shrink-0 bg-rule" aria-hidden>
-        <div
-          className="h-full bg-flame transition-[width] duration-300"
-          style={{ width: `${((step + 1) / steps.length) * 100}%` }}
-        />
+      <div className="flex shrink-0 gap-1.5 px-4 pt-6 sm:px-12" aria-hidden>
+        {steps.map((s, i) => (
+          <div
+            key={s}
+            className={cn('h-1 flex-1 rounded-full transition-colors duration-300', i <= step ? 'bg-flame' : 'bg-rule')}
+          />
+        ))}
       </div>
 
-      <div className="flex shrink-0 items-center justify-between px-4 py-5 sm:px-8">
-        <span className="font-ibm-plex text-[16px] font-bold text-ink">antwork</span>
+      <div className="flex shrink-0 items-center justify-between px-4 py-[18px] sm:px-12">
+        <span className="font-ibm-plex text-[17px] font-bold text-ink">antwork</span>
         <button
           type="button"
           onClick={() => submit('skipped')}
@@ -219,31 +221,29 @@ export function OnboardingQuestionnaire() {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 sm:px-8">
-        <div className="mx-auto my-auto flex w-full max-w-[720px] flex-col gap-7 py-8">
-          <div className="flex flex-col gap-2.5">
-            <div className="flex items-center gap-1.5 text-flame" aria-hidden>
-              <span className="font-mono text-[14px]">{step + 1}</span>
-              <ArrowRight className="h-[13px] w-[13px]" />
-            </div>
+        <div className="mx-auto my-auto flex w-full max-w-[760px] flex-col gap-8 py-8">
+          <div className="flex flex-col gap-3">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.13em] text-flame">
+              {t('stepOf', { current: step + 1, total: steps.length })}
+            </span>
             <h1
               id={titleId}
               ref={headingRef}
               tabIndex={-1}
-              className="font-ibm-plex text-[28px] font-bold leading-[34px] text-ink outline-none sm:text-[38px] sm:leading-[44px]"
+              className="font-ibm-plex text-[30px] font-bold leading-[1.1] text-ink outline-none sm:text-[40px]"
             >
               {t(`${key}.title`)}
             </h1>
-            {multi && <p className="font-sans text-[14px] text-ink-muted">{t('pickAll')}</p>}
+            <p className="font-sans text-[15px] leading-[1.45] text-ink-soft">{t(`${key}.subtitle`)}</p>
           </div>
 
           <div
             role={multi ? 'group' : 'radiogroup'}
             aria-labelledby={titleId}
-            // Question 1 has 11 options, which ran past the fold on a laptop.
-            // Two columns from `sm` up for all three, filled top-to-bottom so
-            // the letters still read A, B, C down the left column first.
+            // Two columns from `sm` up, filled top-to-bottom so the letters
+            // still read A, B, C down the left column first.
             style={{ '--rows': Math.ceil(options.length / 2) } as React.CSSProperties}
-            className="grid w-full gap-[9px] sm:grid-flow-col sm:grid-cols-2 sm:[grid-template-rows:repeat(var(--rows),auto)]"
+            className="grid w-full gap-2.5 sm:grid-flow-col sm:grid-cols-2 sm:[grid-template-rows:repeat(var(--rows),auto)]"
           >
             {options.map((value, i) => (
               <Option
@@ -251,6 +251,7 @@ export function OnboardingQuestionnaire() {
                 letter={LETTERS[i]}
                 label={t(`${key}.options.${value}`)}
                 logo={OPTION_LOGOS[value as keyof typeof OPTION_LOGOS]}
+                icon={OPTION_ICONS[value]}
                 selected={isSelected(value)}
                 multi={multi}
                 onClick={() => toggle(value)}
@@ -268,55 +269,64 @@ export function OnboardingQuestionnaire() {
               onChange={(e) => setOtherText((prev) => ({ ...prev, [key]: e.target.value }))}
               placeholder={t(`${key}.otherPlaceholder`)}
               aria-label={t(`${key}.otherPlaceholder`)}
-              className="w-full rounded-[4px] border-[1.5px] border-rule-strong bg-white px-3 py-2.5 font-sans text-[16px] text-ink placeholder:text-ink-warm focus:border-ink focus:outline-none"
+              className="w-full rounded-[6px] border-[1.5px] border-rule-strong bg-white px-3.5 py-3 font-sans text-[16px] text-ink placeholder:text-ink-warm focus:border-ink focus:outline-none"
             />
           )}
 
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-3.5">
-              <button
-                type="button"
-                onClick={next}
-                disabled={!answered || busy}
-                className="inline-flex items-center gap-2 rounded-[4px] border-[1.5px] border-ink bg-flame px-5 py-[11px] font-sans text-[15px] font-semibold text-white shadow-[0_3px_0_0_theme(colors.lift)] transition-[transform,box-shadow] duration-100 hover:-translate-y-[1px] hover:shadow-[0_4px_0_0_theme(colors.lift)] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_theme(colors.lift)]"
-              >
-                {last ? t('finish') : t('ok')}
-                <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden />
-              </button>
-              <span className="hidden font-mono text-[12px] text-ink-warm sm:inline" aria-hidden>
-                {t('pressEnter')}
-              </span>
-            </div>
-            {failed && (
-              <p role="alert" className="font-sans text-[12.5px] text-danger">
-                {t('failed')}
-              </p>
-            )}
-          </div>
+          {failed && (
+            <p role="alert" className="font-sans text-[12.5px] text-danger">
+              {t('failed')}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between px-4 py-5 sm:px-8">
-        <span className="font-mono text-[12px] text-ink-muted">
-          {t('stepOf', { current: step + 1, total: steps.length })}
+      <div className="flex shrink-0 items-center gap-3.5 px-4 pb-7 pt-5 sm:px-12">
+        {step > 0 && (
+          <button
+            type="button"
+            onClick={previous}
+            className="inline-flex items-center gap-1.5 rounded-[4px] border-[1.5px] border-rule-strong bg-white px-3.5 py-2.5 font-sans text-[14px] font-medium text-ink hover:border-ink"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+            {t('previous')}
+          </button>
+        )}
+        <span className="flex-1" />
+        <span className="hidden font-mono text-[12px] text-ink-warm sm:inline" aria-hidden>
+          {t('pressEnter')}
         </span>
-        <div className="flex gap-1.5">
-          <NavButton label={t('previous')} onClick={previous} disabled={step === 0}>
-            <ChevronUp className="h-4 w-4" />
-          </NavButton>
-          <NavButton label={t('next')} onClick={next} disabled={!answered || last || busy}>
-            <ChevronDown className="h-4 w-4" />
-          </NavButton>
-        </div>
+        <button
+          type="button"
+          onClick={next}
+          disabled={!answered || busy}
+          className="inline-flex items-center gap-2 rounded-[4px] border-[1.5px] border-ink bg-flame px-[22px] py-3 font-sans text-[15px] font-semibold text-white shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)] transition-[transform,box-shadow] duration-100 hover:-translate-y-[1px] hover:shadow-[0_4px_0_0_theme(colors.ink.DEFAULT)] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_theme(colors.ink.DEFAULT)]"
+        >
+          {last ? t('finish') : t('ok')}
+          {last ? (
+            <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+          ) : (
+            <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+          )}
+        </button>
       </div>
     </div>
   )
+}
+
+/** Options with no brand mark get an icon, so every tile has something on its left. */
+const OPTION_ICONS: Partial<Record<string, LucideIcon>> = {
+  ai_assistant: Sparkles,
+  directory: LayoutGrid,
+  friend: Users,
+  other: Ellipsis,
 }
 
 function Option({
   letter,
   label,
   logo,
+  icon: Icon,
   selected,
   multi,
   onClick,
@@ -324,6 +334,7 @@ function Option({
   letter: string
   label: string
   logo?: string
+  icon?: LucideIcon
   selected: boolean
   multi: boolean
   onClick: () => void
@@ -336,49 +347,36 @@ function Option({
       data-option
       onClick={onClick}
       className={cn(
-        'flex w-full items-center gap-3 rounded-[4px] border-[1.5px] px-3 py-[9px] text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper',
-        selected ? 'border-flame bg-flame-tint' : 'border-rule-strong bg-white hover:border-ink'
+        'flex min-h-14 w-full items-center gap-3 rounded-[6px] border-[1.5px] px-3.5 py-2 text-left transition-[border-color,background-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper',
+        selected
+          ? 'border-flame bg-flame-tint shadow-[0_3px_0_0_theme(colors.flame.DEFAULT)]'
+          : 'border-rule-strong bg-white hover:border-ink'
       )}
     >
       <span
         className={cn(
-          'flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] border font-mono text-[12px]',
-          selected ? 'border-flame bg-flame text-white' : 'border-rule-strong text-ink-warm'
+          'flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[6px]',
+          logo ? 'bg-white' : 'border border-rule bg-paper'
         )}
         aria-hidden
       >
-        {letter}
+        {logo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a 22px mark; next/image adds nothing here
+          <img src={logo} alt="" width={22} height={22} className="h-[22px] w-[22px] object-contain" />
+        ) : (
+          Icon && <Icon className="h-4 w-4 text-ink-soft" />
+        )}
       </span>
-      {logo && (
-        // eslint-disable-next-line @next/next/no-img-element -- a 20px mark; next/image adds nothing here
-        <img src={logo} alt="" aria-hidden width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
-      )}
-      <span className="flex-1 font-sans text-[16px] text-ink">{label}</span>
-      {selected && <Check className="h-4 w-4 shrink-0 text-flame" strokeWidth={2.5} aria-hidden />}
-    </button>
-  )
-}
-
-function NavButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  disabled?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      disabled={disabled}
-      className="flex h-[30px] w-9 items-center justify-center rounded-[4px] border-[1.5px] border-ink bg-white text-ink shadow-[0_2px_0_0_theme(colors.lift)] transition-[transform,box-shadow] duration-100 active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-40 disabled:active:translate-y-0 disabled:active:shadow-[0_2px_0_0_theme(colors.lift)]"
-    >
-      {children}
+      <span className={cn('flex-1 font-sans text-[15px] text-ink', selected && 'font-semibold')}>{label}</span>
+      <span
+        className={cn(
+          'flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[4px] border font-mono text-[11px]',
+          selected ? 'border-flame bg-flame text-white' : 'border-rule-strong bg-white text-ink-warm'
+        )}
+        aria-hidden
+      >
+        {selected ? <Check className="h-[13px] w-[13px]" strokeWidth={3} /> : letter}
+      </span>
     </button>
   )
 }

@@ -242,9 +242,21 @@ function FooterGrid({ table }: { table: React.RefObject<HTMLElement | null> }) {
       const top = Math.round(n.top - b.top)
       const head = nav.firstElementChild?.firstElementChild?.getBoundingClientRect()
       const headBorder = head ? Math.round(head.bottom - b.top) - 1 : top + HEAD_H
+      // Inside the table, its own row borders: a later section's 52px header
+      // breaks the 44px rhythm, so stepping by ROW_H would drift off the rows.
+      const inside = new Set<number>([top])
+      for (const col of Array.from(nav.children)) {
+        for (const cell of Array.from(col.children)) {
+          const r = cell.getBoundingClientRect()
+          if (r.height >= ROW_H - 2) inside.add(Math.round(r.bottom - b.top) - 1)
+        }
+      }
+      const rows = [...inside].sort((x, y) => x - y).filter((y, i, all) => i === 0 || y - all[i - 1] > 2)
+      const bottom = Math.round(n.bottom - b.top) - 1
       const ys: number[] = []
-      for (let y = top; y > 0; y -= ROW_H) ys.unshift(y)
-      for (let y = headBorder; y < b.height; y += ROW_H) ys.push(y)
+      for (let y = top - ROW_H; y > 0; y -= ROW_H) ys.unshift(y)
+      ys.push(...rows.filter((y) => y <= bottom))
+      for (let y = Math.max(bottom, rows[rows.length - 1] ?? headBorder) + ROW_H; y < b.height; y += ROW_H) ys.push(y)
       setGrid({ xs, ys })
     }
     measure()
@@ -289,7 +301,6 @@ function GridFooter({
   signIn: { href: string; label: string }
   fallback: { eyebrow: string; title: string; body: string }
 }) {
-  const longest = Math.max(...navCols.map((c) => c.links.length))
   const table = useRef<HTMLElement>(null)
   const ask = useRef<HTMLDivElement>(null)
   const buttons = useRef<HTMLDivElement>(null)
@@ -332,23 +343,32 @@ function GridFooter({
       </div>
 
       <div className="relative mx-auto w-full max-w-[1200px] px-4 md:px-0">
-        {/* Every link in a cell of its own, the columns padded with empty
-            cells to the longest one, so the footer reads as one table. */}
+        {/* Every link in a cell of its own, each column ruled down to the
+            longest beside it, so the footer reads as one table. */}
         {/* Seven columns in one row from xl (1280px), where each is about
             170px; four from md; two on a phone, wrapping into rows. Labels
             truncate from sm up and wrap below it, so nothing scrolls sideways. */}
         <nav ref={table} className="grid grid-cols-2 bg-[#292824] border-l border-t border-white/10 md:grid-cols-4 xl:grid-cols-[0.95fr_1.1fr_1.05fr_0.95fr_1fr_1.1fr_0.85fr]">
           {navCols.map((col) => (
-            <div key={col.title} className="flex min-w-0 flex-col border-r border-white/10">
+            // Seven columns: the last sits alone on a phone (two across) and
+            // one short on a tablet (four across), so below xl it spans two.
+            <div key={col.title} className="flex min-w-0 flex-col border-r border-white/10 last:col-span-2 xl:last:col-span-1">
               <span className="flex h-[52px] items-center border-b border-white/10 bg-white/[0.05] px-4 font-mono text-[10.5px] font-semibold uppercase tracking-[1.6px] text-[#A8A29A]">
                 {col.title}
               </span>
               {col.links.map((link) => (
                 <GridLink key={`${link.href}:${link.label}`} link={link} />
               ))}
-              {Array.from({ length: longest - col.links.length }, (_, i) => (
-                <span key={i} className="hidden h-[44px] border-b border-white/10 xl:block" aria-hidden />
-              ))}
+              {/* A shorter column's leftover height, ruled like its rows, so every
+                  column in a grid row ends flush at any width (on a phone the
+                  two columns side by side rarely have the same length). */}
+              <span
+                aria-hidden
+                className="flex-1"
+                style={{
+                  backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${ROW_H - 1}px, ${GRID_LINE} ${ROW_H - 1}px ${ROW_H}px)`,
+                }}
+              />
             </div>
           ))}
         </nav>
@@ -467,13 +487,14 @@ function GridLink({ link }: { link: FooterLink }) {
   }
   const cls = cn(
     CELL_HOVER,
-    'flex min-h-[44px] items-center gap-2 border-b border-white/10 px-4 py-1.5 text-[13.5px] sm:h-[44px] sm:py-0',
+    'flex h-[44px] items-center gap-2 border-b border-white/10 px-3 text-[12.5px] sm:px-4 sm:text-[13.5px]',
     link.more ? 'font-semibold text-flame' : 'text-[#EDEAE4]'
   )
   const inner = (
     <>
-      {/* Wraps on a phone, where two columns cut the longer labels; one line from sm up. */}
-      <span className="min-w-0 flex-1 leading-[1.3] sm:truncate">{link.label}</span>
+      {/* One line at every width, so each row is 44px and the columns side by
+          side stay ruled together; a phone gets a smaller size to fit. */}
+      <span className="min-w-0 flex-1 truncate leading-[1.3]">{link.label}</span>
       <ArrowUpRight
         aria-hidden
         className="h-3.5 w-3.5 shrink-0 text-white/70 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"

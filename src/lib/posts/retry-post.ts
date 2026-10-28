@@ -4,7 +4,7 @@ import { commitPost } from '@/lib/posts/commit-post';
 import type { QuotaSurface } from '@/lib/quota-helpers';
 
 /**
- * Re-queue a failed post one minute out.
+ * Re-queue a failed post one minute out, or at `at` when the caller has a slot.
  *
  * Shared by the agent's internal route and the web's `/api/posts/retry`, so a
  * retry from the Posts list and one from `publish_post` on a failed post are the same
@@ -18,6 +18,7 @@ export async function requeueFailedPost(
   postDoc: DocumentSnapshot,
   workspaceId: string,
   surface: QuotaSurface,
+  at?: Date,
 ): Promise<{ scheduledFor: Date; platform: string }> {
   const postData = postDoc.data()!;
   const platform = postData.platform as string;
@@ -31,8 +32,9 @@ export async function requeueFailedPost(
     }
   }
 
-  const scheduledFor = new Date();
-  scheduledFor.setMinutes(scheduledFor.getMinutes() + 1);
+  const soonest = new Date();
+  soonest.setMinutes(soonest.getMinutes() + 1);
+  const scheduledFor = at && at > soonest ? at : soonest;
 
   // A retry is failed -> scheduled, and failed posts hold no slot, so this
   // genuinely consumes one. Commit before minting the task.
