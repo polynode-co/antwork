@@ -131,12 +131,12 @@
     "get_post": {
       "annotations": {
         "readOnlyHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Reads a single post with its aggregated and per-platform metrics and returns it unchanged.",
-        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "read_only_justification": "Reads a single post with its aggregated and per-platform metrics, and on request its comments, and returns them unchanged.",
+        "open_world_justification": "With include_comments it reads the comments people left on the published post from the third-party social platform; otherwise it reads only Antwork's own workspace storage.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
       }
     },
@@ -186,6 +186,18 @@
         "read_only_justification": "Publishes one or several stored drafts (or a whole campaign) to their target social accounts, or re-queues a post whose publish failed, and writes the resulting platform ids and status back onto each post.",
         "open_world_justification": "Posts the content to a third-party social platform, where it becomes publicly visible.",
         "destructive_justification": "Publishing is immediate and cannot be undone from within the app once the platform has accepted the post."
+      }
+    },
+    "reply_to_comment": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Posts a reply, as the connected account, to a comment on one of the user's published posts (or to the post itself).",
+        "open_world_justification": "The reply is published on a third-party social platform, where it is publicly visible.",
+        "destructive_justification": "Adds a new reply and changes nothing that already exists; it does not delete, overwrite or revoke anything."
       }
     },
     "schedule_post": {

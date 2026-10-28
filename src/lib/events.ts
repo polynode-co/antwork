@@ -400,6 +400,17 @@ export const EVENTS = {
   // in-chat post card, so this is how often the AI hands a post over to the
   // web app, and for what.
   COMPOSE_DEEP_LINK_OPENED: 'compose_deep_link_opened',
+
+  // Comments on published posts (2026-10-28: read and reply, no first
+  // comments), emitted server-side by `src/lib/comments/service.ts` for every
+  // surface; split on `surface`. `post_comments_viewed` is a successful read
+  // (`comment_count`, `paged`); `comment_replied` a reply the network accepted
+  // (`is_top_level`). `comments_platform_refused` is the network saying no
+  // (`action` list|reply, `kind` auth|not_found|rejected|rate_limited|
+  // unavailable): a product outcome to count, never an `$exception`.
+  POST_COMMENTS_VIEWED: 'post_comments_viewed',
+  COMMENT_REPLIED: 'comment_replied',
+  COMMENTS_PLATFORM_REFUSED: 'comments_platform_refused',
 } as const
 
 export type EventName = (typeof EVENTS)[keyof typeof EVENTS]

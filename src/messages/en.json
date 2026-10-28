@@ -961,7 +961,7 @@
             {
               "name": "get_post",
               "kind": "read",
-              "desc": "Single post with full payload (text, media, status, per-platform URLs, and an `editUrl` to the web composer)."
+              "desc": "Single post with full payload (text, media, status, per-platform URLs, and an `editUrl` to the web composer). With `include_comments`, a published post's latest 20 comments, read live from the network."
             }
           ],
           "tab": "Posts · read"
@@ -1004,6 +1004,11 @@
               "name": "schedule_post",
               "kind": "destructive",
               "desc": "Schedule one post, several, or a whole campaign for a future time. A post that cannot be scheduled is reported on its own and the rest still go. TikTok posts take your answers as `tiktok_settings`, as on publish_post."
+            },
+            {
+              "name": "reply_to_comment",
+              "kind": "write",
+              "desc": "Reply in public, as the account, to a comment on a published post (or to the post itself), once you approved the exact text. Mastodon, Bluesky and LinkedIn company pages."
             }
           ],
           "tab": "Publishing"
@@ -3620,6 +3625,37 @@
       "syncedAt": "Synced {time}",
       "noEngagementYet": "No engagement yet. {platform} usually reports within a few hours.",
       "timeline": "Timeline",
+      "comments": {
+        "title": "Comments",
+        "refresh": "Refresh",
+        "loading": "Reading comments…",
+        "empty": "No comments yet.",
+        "error": "Couldn't load the comments.",
+        "retry": "Try again",
+        "unknownAuthor": "{platform} member",
+        "openOnPlatform": "Open on {platform}",
+        "reply": "Reply",
+        "replyToPost": "Reply to the post",
+        "replyPlaceholder": "Write a reply…",
+        "send": "Send reply",
+        "sending": "Sending…",
+        "cancel": "Cancel",
+        "replySent": "Reply posted",
+        "replyFailed": "Couldn't post the reply.",
+        "loadMore": "Load more",
+        "publicNote": "Replies post in public on {platform}, as {account}.",
+        "reconnectEyebrow": "Reconnect to see comments",
+        "reconnectBody": "{platform} refused this account's permission to read or reply to comments. Reconnect it and try again.",
+        "reconnectAction": "Reconnect",
+        "reasons": {
+          "coming_soon": "Comments on {platform} are coming soon.",
+          "no_comments_api": "{platform} doesn't share comments with apps.",
+          "linkedin_personal": "LinkedIn doesn't share comments on personal profiles with apps. Comments work on company pages.",
+          "discord_webhook": "Antwork posts to Discord through a webhook, which can't read replies.",
+          "telegram_bot": "Antwork's bot isn't in the channel's discussion group, so it can't read comments.",
+          "youtube_reply_scope": "Replying on YouTube isn't available yet. You can read the comments here and answer them on YouTube."
+        }
+      },
       "timelineCreated": "Created",
       "timelineScheduled": "Scheduled",
       "timelineProposed": "Proposed time (not scheduled)",
@@ -9830,6 +9866,9 @@
         "post_not_found": "`404` — no such post on your account.",
         "post_already_published": "`409` — the post is published; an edit would not reach the live post.",
         "post_not_editable": "`409` — only a draft, scheduled or failed post can be edited.",
+        "not_published": "`409` — the post is not published yet, so it has no comments to read or answer.",
+        "comments_unsupported": "`409` — this network, or this kind of account, does not share comments with apps (TikTok, Pinterest, Discord, Telegram, LinkedIn personal profiles), or its comments are not in Antwork yet (X, Instagram, Facebook, Threads; YouTube replies).",
+        "reconnect_for_comments": "`409` — the network refused the account's permission to read or reply to comments. Reconnect the account in Antwork.",
         "campaign_not_found": "`404` — no such campaign on your account.",
         "too_many_posts": "`400` — the campaign has more posts than one call sends; send them one by one.",
         "idempotency_in_flight": "`409` — a request with this `Idempotency-Key` is still running.",
@@ -9856,6 +9895,7 @@
         "url_ingest_rate_limited": "`429` — this key fetched too many links in 10 minutes. Wait for `Retry-After`.",
         "platform_read_rate_limited": "`429` — this key made too many reads that go to a platform (`platform-posts:fetch`, `include=recentPosts`) in 10 minutes. Wait for `Retry-After`.",
         "storage_failed": "`500` — the file downloaded but could not be stored. Retry.",
+        "platform_error": "`502` — the network refused or did not answer the comments request. Retry shortly.",
         "invalid_name": "`400` — a workspace `name` is missing, empty or longer than 60 characters.",
         "invalid_website": "`400` — `website` is not an https URL.",
         "invalid_logo_url": "`400` — `logoUrl` is not an https URL.",

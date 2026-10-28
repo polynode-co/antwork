@@ -961,7 +961,7 @@
             {
               "name": "get_post",
               "kind": "read",
-              "desc": "Un post con payload completo (texto, media, estado, URLs por plataforma y un `editUrl` al compositor web)."
+              "desc": "Un post con payload completo (texto, media, estado, URLs por plataforma y un `editUrl` al compositor web). Con `include_comments`, los últimos 20 comentarios de una publicación ya publicada, leídos en directo de la red."
             }
           ],
           "tab": "Posts · lectura"
@@ -1004,6 +1004,11 @@
               "name": "schedule_post",
               "kind": "destructive",
               "desc": "Programa una publicación, varias o una campaña entera para una hora futura. La que no se pueda programar se informa por separado y las demás salen igual. Las de TikTok reciben tus respuestas como `tiktok_settings`, igual que en publish_post."
+            },
+            {
+              "name": "reply_to_comment",
+              "kind": "write",
+              "desc": "Responde en público, como la cuenta, a un comentario de una publicación ya publicada (o a la propia publicación), cuando apruebas el texto exacto. Mastodon, Bluesky y páginas de empresa de LinkedIn."
             }
           ],
           "tab": "Publicación"
@@ -3620,6 +3625,37 @@
       "syncedAt": "Sincronizado {time}",
       "noEngagementYet": "Aún no hay interacciones. {platform} suele reportarlas en unas horas.",
       "timeline": "Cronología",
+      "comments": {
+        "title": "Comentarios",
+        "refresh": "Actualizar",
+        "loading": "Leyendo comentarios…",
+        "empty": "Todavía no hay comentarios.",
+        "error": "No se pudieron cargar los comentarios.",
+        "retry": "Reintentar",
+        "unknownAuthor": "Miembro de {platform}",
+        "openOnPlatform": "Abrir en {platform}",
+        "reply": "Responder",
+        "replyToPost": "Responder a la publicación",
+        "replyPlaceholder": "Escribe una respuesta…",
+        "send": "Enviar respuesta",
+        "sending": "Enviando…",
+        "cancel": "Cancelar",
+        "replySent": "Respuesta publicada",
+        "replyFailed": "No se pudo publicar la respuesta.",
+        "loadMore": "Cargar más",
+        "publicNote": "Las respuestas se publican en abierto en {platform}, como {account}.",
+        "reconnectEyebrow": "Vuelve a conectar para ver los comentarios",
+        "reconnectBody": "{platform} rechazó el permiso de esta cuenta para leer o responder comentarios. Vuelve a conectarla e inténtalo de nuevo.",
+        "reconnectAction": "Volver a conectar",
+        "reasons": {
+          "coming_soon": "Los comentarios de {platform} llegan pronto.",
+          "no_comments_api": "{platform} no comparte comentarios con apps.",
+          "linkedin_personal": "LinkedIn no comparte con apps los comentarios de perfiles personales. Los comentarios funcionan en páginas de empresa.",
+          "discord_webhook": "Antwork publica en Discord con un webhook, que no puede leer respuestas.",
+          "telegram_bot": "El bot de Antwork no está en el grupo de debate del canal, así que no puede leer comentarios.",
+          "youtube_reply_scope": "Todavía no se puede responder en YouTube. Puedes leer los comentarios aquí y contestarlos en YouTube."
+        }
+      },
       "timelineCreated": "Creado",
       "timelineScheduled": "Programado",
       "timelineProposed": "Hora propuesta (sin programar)",
@@ -9830,6 +9866,9 @@
         "post_not_found": "`404` — no existe esa publicación en tu cuenta.",
         "post_already_published": "`409` — la publicación ya está publicada; una edición no llegaría a la publicación en vivo.",
         "post_not_editable": "`409` — solo se puede editar un borrador, una publicación programada o una fallida.",
+        "not_published": "`409` — la publicación aún no está publicada, así que no tiene comentarios que leer ni responder.",
+        "comments_unsupported": "`409` — esta red, o este tipo de cuenta, no comparte comentarios con apps (TikTok, Pinterest, Discord, Telegram, perfiles personales de LinkedIn), o sus comentarios aún no están en Antwork (X, Instagram, Facebook, Threads; respuestas en YouTube).",
+        "reconnect_for_comments": "`409` — la red rechazó el permiso de la cuenta para leer o responder comentarios. Vuelve a conectar la cuenta en Antwork.",
         "campaign_not_found": "`404` — no existe esa campaña en tu cuenta.",
         "too_many_posts": "`400` — la campaña tiene más publicaciones de las que envía una llamada; envíalas una a una.",
         "idempotency_in_flight": "`409` — una petición con esta `Idempotency-Key` sigue en curso.",
@@ -9856,6 +9895,7 @@
         "url_ingest_rate_limited": "`429` — esta clave descargó demasiados enlaces en 10 minutos. Espera lo que indique `Retry-After`.",
         "platform_read_rate_limited": "`429` — esta clave hizo demasiadas lecturas que van a una plataforma (`platform-posts:fetch`, `include=recentPosts`) en 10 minutos. Espera lo que indique `Retry-After`.",
         "storage_failed": "`500` — el archivo se descargó pero no se pudo guardar. Reinténtalo.",
+        "platform_error": "`502` — la red rechazó o no respondió a la petición de comentarios. Reinténtalo en un momento.",
         "invalid_name": "`400` — el `name` del espacio falta, está vacío o pasa de 60 caracteres.",
         "invalid_website": "`400` — `website` no es una URL https.",
         "invalid_logo_url": "`400` — `logoUrl` no es una URL https.",

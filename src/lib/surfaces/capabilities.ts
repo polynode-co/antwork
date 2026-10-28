@@ -104,7 +104,12 @@ const API_OPTIONS_NOTE = '`options.<platform>` or `posts[].options`, checked aga
 const MEMBERS_SECTION = 'src/components/workspace/workspace-members-section.tsx'
 const TEAM_REASON = 'Membership decides who acts on accounts the owner pays for, so it changes in the web app only, like a disconnect.'
 const TEAM_DECISION = 'Team collaboration plan (members free, owner pays), approved by Iker 2026-10-23; PRs #2092-#2095'
-const COMMENTING_DECISION = 'CLAUDE.md "Do NOT reintroduce": commenting (/api/posts/comment, first comments)'
+const COMMENTING_DECISION =
+  'Iker, 2026-10-28: read and reply to comments on published posts come back on every surface; first comments (posted automatically at publish) stay out. CLAUDE.md "Do NOT reintroduce": first comments'
+const COMMENTS_PANEL = 'src/components/posts/dialogs/post-details/comments-panel.tsx'
+/** Which networks do what: `src/lib/comments/registry.ts`, one table for every surface. */
+const COMMENTS_NETWORKS =
+  'Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads only (a reply needs `youtube.force-ssl`, step 4). X (step 2) and Instagram, Facebook, Threads (step 3, App Review) answer "coming soon"; TikTok, Pinterest, Discord (webhook), Telegram (bot outside the discussion group) and LinkedIn personal profiles answer `comments_unsupported`. Live from the network, never stored (src/lib/comments/service.ts).'
 const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
 
 export const CAPABILITIES: readonly Capability[] = [
@@ -228,12 +233,28 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
   },
   {
-    id: 'comment',
+    id: 'comments_read',
+    group: 'reading',
+    label: 'Read the comments on a published post',
+    web: okNote(COMMENTS_NETWORKS, 'GET /api/posts/[postId]/comments', COMMENTS_PANEL),
+    mcp: okNote('`get_post(include_comments=True)`: the latest 20, through the internal post-comments route.', 'get_post'),
+    api: okNote('`limit` 1-50, `cursor` where the network pages.', 'GET /api/v1/posts/[postId]/comments'),
+  },
+  {
+    id: 'comments_reply',
+    group: 'sending',
+    label: 'Reply to a comment, or to the post, as the account',
+    web: okNote('A reply box per comment and one for the post, in the post details.', 'POST /api/posts/[postId]/comments', COMMENTS_PANEL),
+    mcp: okNote('Publish scope. The instructions require the user to approve the exact text first.', 'reply_to_comment'),
+    api: okNote('`write` scope, `Idempotency-Key` honoured.', 'POST /api/v1/posts/[postId]/comments'),
+  },
+  {
+    id: 'first_comment',
     group: 'drafting',
-    label: 'Comment on a post / first comment',
-    web: absent('Commenting was removed from every surface.', COMMENTING_DECISION),
-    mcp: absent('Commenting was removed from every surface.', COMMENTING_DECISION),
-    api: absent('Commenting was removed from every surface.', COMMENTING_DECISION),
+    label: 'First comment (posted automatically right after publishing)',
+    web: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
+    mcp: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
+    api: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
   },
 
   // ── Media ───────────────────────────────────────────────────────────────

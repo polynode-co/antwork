@@ -75,6 +75,7 @@ Everything lives under `https://antwork.io/api/v1` and takes the same key. The w
 - `PATCH /posts/{id}` edits a draft, scheduled or failed post: text, hashtags, goal, account, settings, or its time. `PUT /posts/{id}/media` sets its media, in order.
 - `POST /posts/{id}/publish` sends a stored post now (a failed one is retried), `POST /posts/{id}/schedule` schedules or moves it, and `POST /posts/{id}/unschedule` takes it back to draft. `POST /campaigns/{id}/publish` and `POST /campaigns/{id}/schedule` send every post of a campaign, up to {{maxCampaignPosts}}, each on its own.
 - `DELETE /posts/{id}` removes a post from Antwork. With `deleteFromPlatform=true` it also queues deletion of the live post, and says which networks do not support that.
+- `GET /posts/{id}/comments` reads the comments on a published post live from the network, and `POST /posts/{id}/comments` replies to one, or to the post, as the account. Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads.
 
 **Media**
 

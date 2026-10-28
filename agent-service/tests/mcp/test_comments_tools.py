@@ -1,0 +1,148 @@
+"""`get_post(include_comments=True)` and `reply_to_comment`, over the Next.js comments routes.
+
+The engine is `src/lib/comments/service.ts` behind the internal
+`post-comments` and `reply-comment` routes (`test/unit/comments-routes.test.ts`
+holds those). Here: what the tools send, what they hand the model, and that
+every refusal comes back as `{"error": ...}`, never a raise.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from app.mcp import context, nextjs_client, server
+
+WID = "ws-1"
+USER = "user-1"
+COMMENTS = {
+    "ok": True,
+    "postId": "p1",
+    "platform": "mastodon",
+    "accountId": "acc1",
+    "comments": [{"id": "c1", "parentId": "555", "text": "hi", "canReply": True, "replies": []}],
+    "nextCursor": None,
+    "reply": {"allowed": True, "topLevel": True},
+}
+
+
+@pytest.fixture(autouse=True)
+def _ctx(monkeypatch):
+    context.set_user_context(USER, ["read", "write", "publish"])
+
+    async def resolve(_w=None):
+        return WID
+
+    monkeypatch.setattr(server, "resolve_workspace_id", resolve)
+
+
+def _stub_post(monkeypatch, status="published"):
+    async def read(post_id, workspace_id):
+        return {"id": post_id, "status": status, "text": "hello"}
+
+    monkeypatch.setattr(server, "_get_post_via_next", read)
+
+
+def _tools() -> dict:
+    return {t.name: t for t in server.mcp._tool_manager.list_tools()}
+
+
+async def test_get_post_leaves_comments_out_unless_asked(monkeypatch):
+    _stub_post(monkeypatch)
+    calls = []
+    monkeypatch.setattr(nextjs_client, "post_comments", lambda *a, **k: calls.append(k) or COMMENTS)
+    out = await server.get_post("p1")
+    assert "comments" not in out
+    assert calls == []
+
+
+async def test_get_post_adds_the_latest_twenty_comments(monkeypatch):
+    _stub_post(monkeypatch)
+    calls = []
+
+    def route(wid, **kwargs):
+        calls.append({"wid": wid, **kwargs})
+        return COMMENTS
+
+    monkeypatch.setattr(nextjs_client, "post_comments", route)
+    out = await server.get_post("p1", include_comments=True)
+    assert calls == [{"wid": WID, "actor_id": USER, "post_id": "p1", "limit": 20}]
+    assert out["comments"] == COMMENTS["comments"]
+    assert out["commentReply"] == {"allowed": True, "topLevel": True}
+    assert "moreComments" not in out
+
+
+async def test_get_post_skips_comments_on_a_draft(monkeypatch):
+    _stub_post(monkeypatch, status="draft")
+    monkeypatch.setattr(nextjs_client, "post_comments", lambda *a, **k: pytest.fail("no read for a draft"))
+    out = await server.get_post("p1", include_comments=True)
+    assert "comments" not in out and "commentsUnavailable" not in out
+
+
+async def test_get_post_carries_a_comments_refusal_without_failing(monkeypatch):
+    _stub_post(monkeypatch)
+    refusal = {"error": "comments_unsupported", "message": "TikTok doesn't share comments.", "reason": "no_comments_api"}
+
+    def route(*_a, **_k):
+        raise nextjs_client.InternalRefusal(refusal)
+
+    monkeypatch.setattr(nextjs_client, "post_comments", route)
+    out = await server.get_post("p1", include_comments=True)
+    assert out["text"] == "hello"
+    assert out["commentsUnavailable"] == refusal
+
+
+async def test_reply_sends_the_approved_text(monkeypatch):
+    calls = []
+
+    def route(wid, **kwargs):
+        calls.append({"wid": wid, **kwargs})
+        return {"ok": True, "postId": "p1", "platform": "mastodon", "comment": {"id": "c9", "text": "thanks"}}
+
+    monkeypatch.setattr(nextjs_client, "reply_comment", route)
+    out = await server.reply_to_comment("p1", "thanks", comment_id="c1")
+    assert calls == [{"wid": WID, "actor_id": USER, "post_id": "p1", "comment_id": "c1", "text": "thanks"}]
+    assert out == {"success": True, "postId": "p1", "platform": "mastodon", "comment": {"id": "c9", "text": "thanks"}}
+
+
+async def test_reply_without_a_comment_answers_the_post(monkeypatch):
+    calls = []
+    monkeypatch.setattr(nextjs_client, "reply_comment", lambda wid, **k: calls.append(k) or {"comment": {}})
+    await server.reply_to_comment("p1", "hello all")
+    assert calls[0]["comment_id"] is None
+
+
+@pytest.mark.parametrize(
+    "raised, expected",
+    [
+        (nextjs_client.InternalRefusal({"error": "invalid_text", "message": "Too long"}), {"error": "invalid_text", "message": "Too long"}),
+        (nextjs_client.InternalServerError("boom", 500), {"error": "Failed to send the reply."}),
+    ],
+)
+async def test_reply_returns_errors_and_never_raises(monkeypatch, raised, expected):
+    def route(*_a, **_k):
+        raise raised
+
+    monkeypatch.setattr(nextjs_client, "reply_comment", route)
+    assert await server.reply_to_comment("p1", "x") == expected
+
+
+def test_reply_is_an_open_world_write_on_the_publish_scope():
+    tool = _tools()["reply_to_comment"]
+    assert tool.annotations.read_only_hint is False
+    assert tool.annotations.open_world_hint is True
+    assert tool.annotations.destructive_hint is False
+    assert _tools()["get_post"].annotations.open_world_hint is True
+
+
+async def test_reply_needs_the_publish_scope(monkeypatch):
+    context.set_user_context(USER, ["read", "write"])
+    monkeypatch.setattr(nextjs_client, "reply_comment", lambda *a, **k: pytest.fail("must not be called"))
+    # The scope gate is the protocol's error (`requires`), as on publish_post.
+    with pytest.raises(Exception, match="Missing required scope 'publish'"):
+        await server.reply_to_comment("p1", "x")
+
+
+def test_the_instructions_require_approval_before_a_reply():
+    text = server.mcp.instructions or ""
+    assert "reply_to_comment" in text
+    assert "approved the exact text" in text
