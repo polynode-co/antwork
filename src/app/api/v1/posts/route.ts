@@ -43,6 +43,7 @@ import {
   type PreparedDraft,
 } from '@/lib/posts/draft-entries';
 import { createCachedLookups } from '@/lib/posts/post-readiness';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `POST /api/v1/posts` — create one post per target account.
@@ -107,7 +108,7 @@ async function resultRow(
   };
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   let ownerId: string | undefined;
   let idempotencyDocId: string | undefined;
 
@@ -609,7 +610,7 @@ async function idempotencyGate(
  * reason. Unfiltered, it stays what it always was: every post the owner has,
  * newest first.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
 
   try {
@@ -687,3 +688,6 @@ export async function GET(request: NextRequest) {
     return apiServerError(error, 'api.v1.posts.list', ownerId);
   }
 }
+
+export const POST = withApiRequestAnalytics('POST /v1/posts', handlePost);
+export const GET = withApiRequestAnalytics('GET /v1/posts', handleGet);

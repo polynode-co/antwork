@@ -3,6 +3,7 @@ import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiServerError } from '@/lib/api-v1/errors';
 import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
+import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
  * `GET /api/v1/usage` — the key owner's plan and quota position.
@@ -14,7 +15,7 @@ import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
  * plan has no cap, and then `used` is not counted (0) and `limit` and
  * `remaining` are null. Daily per-account caps are on `GET /accounts/{id}`.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
 
   try {
@@ -52,3 +53,5 @@ export async function GET(request: NextRequest) {
     return apiServerError(error, 'api.v1.usage', ownerId);
   }
 }
+
+export const GET = withApiRequestAnalytics('GET /v1/usage', handleGet);
