@@ -1,5 +1,6 @@
 import React from 'react'
 import { Metadata } from 'next'
+import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
 import {
@@ -23,8 +24,12 @@ import { Link } from '@/i18n/routing'
 import {
   ArrowRight,
   ArrowUpRight,
+  BookOpen,
+  Bot,
   Check,
   Images,
+  LayoutGrid,
+  Ruler,
   ShieldCheck,
   Smartphone,
   UserCheck,
@@ -578,34 +583,67 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {/* Keep going: the sibling pairs, and the same platform from the other
           assistant. */}
       <Band2 eyebrow={t.keepGoing} title={t.relatedTitle(c.name)}>
+        {/* Each with the two logos it joins (antwork.pen, "Automate leaf · Keep
+            going — A"), then the wider links as chips. */}
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {related.map((r) => (
             <li key={r.href}>
               <Link
                 href={r.href}
-                className="flex flex-col gap-1 h-full px-[18px] py-4 bg-paper border border-[#D8D3C9] rounded-[6px] hover:border-ink transition-colors"
+                className="group flex h-full flex-col gap-3.5 p-[18px] bg-white border border-[#D8D3C9] rounded-[10px] hover:border-ink transition-colors"
               >
-                <span className="flex items-center gap-2">
-                  <span className="flex-1 font-sans text-[15px] font-semibold text-ink">{r.title}</span>
-                  <ArrowUpRight aria-hidden="true" className="w-[15px] h-[15px] text-flame" strokeWidth={2} />
+                <span className="flex items-center">
+                  <span className="flex">
+                    {r.marks.map((m, i) => (
+                      <span
+                        key={i}
+                        className={cn(
+                          'flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#D8D3C9] bg-white',
+                          i > 0 && '-ml-1.5 ring-2 ring-paper'
+                        )}
+                      >
+                        {m ? (
+                          <Image
+                            src={m.src}
+                            alt=""
+                            aria-hidden
+                            width={22}
+                            height={22}
+                            unoptimized
+                            className={cn('h-[22px] w-[22px] object-contain', m.invert && 'brightness-0')}
+                          />
+                        ) : null}
+                      </span>
+                    ))}
+                  </span>
+                  <ArrowUpRight aria-hidden="true" className="ml-auto h-4 w-4 text-flame" strokeWidth={2} />
                 </span>
-                <span className="font-sans text-[13px] text-ink-muted">{r.sub}</span>
+                <span className="flex flex-col gap-[3px]">
+                  <span className="font-ibm-plex text-[16px] font-bold leading-tight text-ink">{r.title}</span>
+                  <span className="font-sans text-[13px] text-ink-soft">{r.sub}</span>
+                </span>
               </Link>
             </li>
           ))}
         </ul>
-        <p className="flex flex-wrap gap-x-5 gap-y-1.5 font-sans text-[13.5px] text-ink-soft">
+        <ul className="flex flex-wrap gap-2.5">
           {[
-            { href: '/automate', label: t.linkIndex },
-            { href: `/automate/${slug}`, label: t.linkHub(c.name) },
-            { href: '/docs/mcp', label: t.linkClientDocs },
-            { href: `/socials/${platform}`, label: t.linkPlatform(p.displayName) },
-          ].map((lnk) => (
-            <Link key={lnk.href} href={lnk.href} className="underline decoration-rule underline-offset-4 hover:text-ink">
-              {lnk.label}
-            </Link>
+            { href: '/automate', label: t.linkIndex, Icon: Bot },
+            { href: `/automate/${slug}`, label: t.linkHub(c.name), Icon: LayoutGrid },
+            { href: '/docs/mcp', label: t.linkClientDocs, Icon: BookOpen },
+            { href: `/socials/${platform}`, label: t.linkPlatform(p.displayName), Icon: Ruler },
+          ].map(({ href, label, Icon }) => (
+            <li key={href}>
+              <Link
+                href={href as never}
+                className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-band px-3 py-1.5 font-sans text-[13px] font-medium text-ink hover:border-ink transition-colors"
+              >
+                <Icon aria-hidden="true" className="h-[13px] w-[13px] text-ink-soft" strokeWidth={2} />
+                {label}
+              </Link>
+            </li>
           ))}
-        </p>
+        </ul>
       </Band2>
 
 
@@ -839,11 +877,13 @@ function relatedLeaves(client: string, platform: string, l: AutomationLocale) {
     href: `/automate/${automationSlug(x.client)}/${x.platform}`,
     title: `${name(x.client)} × ${pname(x.platform)}`,
     sub: PLATFORM_ANGLE[x.platform][l].keyFacts?.[0]?.title ?? '',
+    marks: [getClientMark(x.client), getPlatformMark(x.platform)],
   }))
   const samePlatform = AUTOMATION_LEAF_PAGES.filter((x) => x.platform === platform && x.client !== client).map((x) => ({
     href: `/automate/${automationSlug(x.client)}/${x.platform}`,
     title: `${name(x.client)} × ${pname(x.platform)}`,
     sub: LABELS[l].sameFrom(name(x.client)),
+    marks: [getClientMark(x.client), getPlatformMark(x.platform)],
   }))
   return [...sameClient.slice(0, 3), ...samePlatform].slice(0, 4)
 }
