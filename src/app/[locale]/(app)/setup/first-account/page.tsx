@@ -27,6 +27,8 @@ import { reportClientFailure } from '@/lib/client-failure'
 import { isConnectComingSoon, parseConnectIntent, type ConnectPlatform } from '@/lib/connections/connect-intent'
 import {
   FROM_CONSENT_PARAM,
+  NETWORKS_PARAM,
+  parseNetworks,
   SETUP_PARAM,
   clearFirstAccountSetup,
   firstAccountPath,
@@ -125,6 +127,14 @@ function FirstAccountStep() {
       : null
   const clientMeta = matchMcpClient(client)
   const fromConsent = searchParams.get(FROM_CONSENT_PARAM) === '1'
+  // The networks they said they post on (consent page), listed first, the
+  // first of them as the lead; Instagram leads otherwise.
+  const picked = parseNetworks(searchParams.get(NETWORKS_PARAM))
+  const platforms = [
+    ...picked.flatMap((id) => PLATFORMS.filter((p) => p.id === id)),
+    ...PLATFORMS.filter((p) => !picked.includes(p.id)),
+  ]
+  const leadId: ConnectPlatform = platforms[0]?.id ?? 'instagram'
   const hasPicker = picker !== null
   const [starting, setStarting] = useState<ConnectPlatform | null>(null)
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false)
@@ -399,8 +409,8 @@ function FirstAccountStep() {
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 px-5 sm:px-9 pb-6">
-                {PLATFORMS.map(({ id, logo }) => {
-                  const lead = id === 'instagram'
+                {platforms.map(({ id, logo }) => {
+                  const lead = id === leadId
                   const comingSoon = isConnectComingSoon(id, user?.uid)
                   return (
                     <button

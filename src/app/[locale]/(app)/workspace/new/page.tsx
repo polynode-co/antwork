@@ -9,7 +9,7 @@ import { useSubscription } from '@/hooks/use-subscription'
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent'
-import { SETUP_PARAM, firstAccountPath, parseSetupClient } from '@/lib/connections/first-account-setup'
+import { NETWORKS_PARAM, SETUP_PARAM, firstAccountPath, parseNetworks, parseSetupClient } from '@/lib/connections/first-account-setup'
 
 /**
  * Provisions a workspace and drops the user into it.
@@ -131,7 +131,7 @@ export default function NewWorkspacePage() {
         // workspace exists now, so the step can run.
         const setupClient = parseSetupClient(search.get(SETUP_PARAM))
         if (setupClient) {
-          window.location.assign(firstAccountPath(setupClient, undefined, undefined, undefined, true))
+          window.location.assign(firstAccountPath(setupClient, undefined, undefined, undefined, true, parseNetworks(search.get(NETWORKS_PARAM))))
           return
         }
         const connect = parseConnectIntent(search.get(CONNECT_PARAM))

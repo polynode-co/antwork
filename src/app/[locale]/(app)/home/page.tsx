@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useTranslations } from 'next-intl';
 import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent';
-import { SETUP_PARAM, firstAccountPath, parseSetupClient } from '@/lib/connections/first-account-setup';
+import { NETWORKS_PARAM, SETUP_PARAM, firstAccountPath, parseNetworks, parseSetupClient } from '@/lib/connections/first-account-setup';
 
 /**
  * /home is a redirect-only route that always navigates users to their workspace.
@@ -172,6 +172,8 @@ function HomeRedirectContent() {
         const carry = new URLSearchParams();
         if (firstConnect) carry.set(CONNECT_PARAM, firstConnect);
         if (firstSetup) carry.set(SETUP_PARAM, firstSetup);
+        const firstNetworks = parseNetworks(searchParams.get(NETWORKS_PARAM));
+        if (firstSetup && firstNetworks.length) carry.set(NETWORKS_PARAM, firstNetworks.join(','));
         const carried = carry.toString();
         router.replace(carried ? `/workspace/new?${carried}` : '/workspace/new');
         return;
@@ -233,7 +235,7 @@ function HomeRedirectContent() {
         // above is settled, so AuthGuard does not bounce the step back here.
         const setupClient = parseSetupClient(searchParams.get(SETUP_PARAM));
         if (setupClient) {
-          router.replace(firstAccountPath(setupClient, undefined, undefined, undefined, true));
+          router.replace(firstAccountPath(setupClient, undefined, undefined, undefined, true, parseNetworks(searchParams.get(NETWORKS_PARAM))));
           return;
         }
         // `?to=` lets a page outside the app link to a workspace page without
