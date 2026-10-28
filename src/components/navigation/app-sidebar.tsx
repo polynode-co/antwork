@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, Image as ImageIcon, LifeBuoy, Plug, Plus, Settings, TriangleAlert } from 'lucide-react'
+import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, LayoutGrid, Image as ImageIcon, LifeBuoy, Plug, Plus, Settings, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -19,6 +19,8 @@ import { useWorkspace } from "@/contexts/workspace-context"
 import { useAuth } from "@/components/auth/auth-context"
 import { useSocialAccounts } from "@/components/forms/shared/platform-selector"
 import { useWorkspaceAccountCounts } from "@/hooks/use-workspace-account-counts"
+import { useSubscription } from "@/hooks/use-subscription"
+import { useWorkspaceAccess } from "@/hooks/use-workspace-access"
 import { PLATFORM_BRAND, type SocialPlatform } from "@/components/socials/platform-brand"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
 import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-modal"
@@ -379,6 +381,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
   const isMobile = useIsMobile()
+  const { subscription } = useSubscription()
 
   // The switcher's per-workspace counts are a snapshot, and the sidebar
   // outlives the pages that change them. The live workspace subscription is the
@@ -387,11 +390,31 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     refreshWorkspaceAccountCounts()
   }, [socialAccounts.length, refreshWorkspaceAccountCounts])
 
+  // "All clients" (Agency) shows for anyone the view would let in: the
+  // owner's own plan has it, or they run this workspace (owner or admin) on
+  // someone else's Agency plan (`rolesOn` is that plan's flag set). The
+  // second asks only when the first is no, from the members answer the
+  // approvals UI already caches. A shortcut, never the gate: the page's
+  // route decides.
+  const ownAgency = subscription?.plans?.features?.allClients === true
+  const { access } = useWorkspaceAccess(!ownAgency)
+  const showAllClients =
+    ownAgency || (!!access && access.rolesOn && (access.role === "owner" || access.role === "admin"))
+
   if (!currentWorkspace) return null
 
   const wsId = currentWorkspace.id
 
+  const agencyItem: NavItem = {
+    key: "allClients",
+    labelKey: "allClients",
+    href: `/workspace/${wsId}/agency`,
+    match: "/agency",
+    icon: LayoutGrid,
+  }
+
   const navItems: NavItem[] = [
+    ...(showAllClients ? [agencyItem] : []),
     { key: "home", labelKey: "home", href: `/workspace/${wsId}/home`, match: "/home", icon: House },
     { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
     { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },

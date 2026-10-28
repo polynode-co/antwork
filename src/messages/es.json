@@ -149,7 +149,8 @@
     "apiKeys": "Claves de API",
     "more": "Más",
     "switchOrSettings": "Cambia de espacio o abre sus ajustes",
-    "sharedWorkspace": "Compartido"
+    "sharedWorkspace": "Compartido",
+    "allClients": "Todos los clientes"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -11463,6 +11464,7 @@
         "paused": "Algunas de tus cuentas están en pausa porque superan el límite de tu plan. Al mejorar el plan vuelven todas.",
         "trial": "Conserva todo lo que usas en tu prueba.",
         "analytics": "Las analíticas forman parte de todos los planes de pago. En Gratis sigues redactando, programando y publicando.",
+        "all_clients": "Ver todos tus clientes en un solo lugar, con una sola cola de aprobación, es parte del plan Agency.",
         "choose": "Elige el plan que te encaje. Puedes cambiar, o pasar a Gratis, cuando quieras."
       },
       "starting": "Abriendo el pago…",
@@ -11582,5 +11584,50 @@
       "working": "Un momento…",
       "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
     }
+  },
+  "agency": {
+    "kicker": "Agency · {clients, plural, one {# cliente} other {# clientes}} · {accounts, plural, one {# cuenta} other {# cuentas}}",
+    "title": "Todos los clientes",
+    "description": "Todos los espacios de tus clientes en un solo lugar: qué espera aprobación, qué sale después y qué cuentas necesitan atención.",
+    "newClient": "Nuevo cliente",
+    "loadFailed": "No se pudieron cargar tus clientes. Inténtalo de nuevo en un momento.",
+    "retry": "Reintentar",
+    "tile": {
+      "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
+      "toReconnect": "{count} por reconectar",
+      "toApprove": "{count} por aprobar",
+      "next": "próximo {when}",
+      "nothingNext": "nada programado",
+      "open": "Abrir {name}"
+    },
+    "tabs": {
+      "pending_approval": "Por aprobar",
+      "scheduled": "Programados",
+      "failed": "Fallidos",
+      "published": "Publicados"
+    },
+    "filter": {
+      "all": "Todos los clientes",
+      "label": "Mostrar publicaciones de"
+    },
+    "columns": {
+      "client": "Cliente",
+      "account": "Cuenta",
+      "post": "Publicación",
+      "when": "Cuándo",
+      "sentTo": "Enviado al cliente",
+      "error": "Error"
+    },
+    "sentTo": "{when} · {name}",
+    "open": "Abrir",
+    "noText": "(sin texto)",
+    "empty": {
+      "pending_approval": "Nada espera aprobación.",
+      "scheduled": "No hay nada programado.",
+      "failed": "No hay publicaciones fallidas.",
+      "published": "Aún no hay nada publicado."
+    },
+    "limited": "Se muestran las primeras {count}. Filtra por cliente para ver el resto.",
+    "footnote": "Aprobar aquí cuenta como tu propia aprobación. Los clientes aprueban desde su enlace; Antwork nunca publica una publicación pendiente."
   }
 }

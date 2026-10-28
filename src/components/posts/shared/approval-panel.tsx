@@ -28,6 +28,9 @@ import {
 
 export type ApprovalPanelMode = 'changes' | 'time'
 
+/** What a decision reads off a post: the posts list's and the all-clients queue's rows both carry it. */
+export type ReviewablePost = Pick<ScheduledPost, 'id' | 'status' | 'approval'>
+
 /** One clock-readable "Fri 23 Oct, 18:00" in the reader's locale. */
 export function formatWhen(date: Date, locale: string): string {
   return date.toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -74,7 +77,7 @@ export function useApprovalDecision(onDecided?: () => void | Promise<void>) {
   }
 
   const decide = async (
-    post: ScheduledPost,
+    post: ReviewablePost,
     input: { decision: Decision; note?: string; at?: Date },
     options: { quiet?: boolean } = {}
   ): Promise<DecisionResult | null> => {
@@ -108,7 +111,7 @@ export function useApproveAction(
   openTime: () => void
 ) {
   const { decide, busy } = useApprovalDecision(onDecided)
-  const approve = async (post: ScheduledPost) => {
+  const approve = async (post: ReviewablePost) => {
     if (intentHasPassed(post, new Date())) {
       openTime()
       return
@@ -127,7 +130,7 @@ export function ApprovalPanel({
   onDecided,
   className,
 }: {
-  post: ScheduledPost
+  post: ReviewablePost
   mode: ApprovalPanelMode
   onClose: () => void
   onDecided?: () => void | Promise<void>

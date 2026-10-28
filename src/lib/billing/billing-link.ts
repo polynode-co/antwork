@@ -12,6 +12,8 @@ export type UpgradeReason =
   | 'paused'
   | 'trial'
   | 'analytics'
+  /** The all-clients view (`/agency`), an Agency feature. */
+  | 'all_clients'
   | 'choose';
 
 const REASONS: readonly UpgradeReason[] = [
@@ -22,6 +24,7 @@ const REASONS: readonly UpgradeReason[] = [
   'paused',
   'trial',
   'analytics',
+  'all_clients',
   'choose',
 ];
 
@@ -36,6 +39,7 @@ export function isUpgradeReason(value: unknown): value is UpgradeReason {
  * payer is never pointed at the plan they already have.
  */
 export function recommendedPlan(reason: UpgradeReason, accountsHeld: number, tier?: PlanTier | null): PaidPlan {
+  if (reason === 'all_clients') return 'agency';
   let plan: PaidPlan =
     reason === 'trial_account_limit' || reason === 'builder_account_limit' || accountsHeld > PLANS.builder.accounts
       ? 'business'
