@@ -51,6 +51,8 @@ export interface ClientLinkRecord {
   lastOpenedAt?: Timestamp | null;
   /** Last "posts waiting for your approval" email (`notify.ts`). */
   lastNotifiedAt?: Timestamp | null;
+  /** `YYYY-MM` of the last monthly report emailed (`report-email.ts`), claimed before the send. */
+  lastReportSentMonth?: string | null;
 }
 
 export function hashClientLinkToken(token: string): string {

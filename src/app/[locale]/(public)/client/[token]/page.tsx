@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Check, Plus } from 'lucide-react';
 import { setRequestLocale } from 'next-intl/server';
@@ -7,6 +7,7 @@ import { getMessages, createTranslator } from '@/lib/translations';
 import { recordClientLinkOpen, resolveClientLinkToken } from '@/lib/client-links/client-links';
 import { loadClientReview } from '@/lib/client-links/review';
 import { formatClientDate, formatClientDay } from '@/lib/client-links/format';
+import { hasFeature } from '@/lib/billing/agency-features';
 import { CLIENT_CONNECT_PLATFORMS } from '@/lib/client-links/platforms';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
@@ -49,6 +50,14 @@ export default async function ClientLinkPage({ params }: Props) {
   const link = await resolveClientLinkToken(token);
   if (!link) notFound();
 
+  const base = `${locale === 'es' ? '/es' : ''}/client/${encodeURIComponent(token)}`;
+  const canReport = link.scopes.includes('report') && (await hasFeature(link.ownerId, 'reports'));
+  // A report-only link has nothing on this page: its home is the report.
+  if (!link.scopes.includes('review') && !link.scopes.includes('connect')) {
+    if (canReport) redirect(`${base}/report`);
+    notFound();
+  }
+
   try {
     if (await recordClientLinkOpen(link)) {
       await captureServer(link.ownerId, EVENTS.CLIENT_LINK_OPENED, {
@@ -73,7 +82,7 @@ export default async function ClientLinkPage({ params }: Props) {
 
   const tabs = [
     ...(canReview ? [{ label: t('tabs.toReview', { count: pending }), href: '#review', active: true }] : []),
-    // The report tab comes with the client report.
+    ...(canReport ? [{ label: t('tabs.report'), href: `${base}/report`, active: false }] : []),
     ...(canConnect ? [{ label: t('tabs.accounts'), href: '#accounts', active: !canReview }] : []),
   ];
 

@@ -113,6 +113,18 @@ export function toClientPost(id: string, post: Json, accounts: Map<string, Json>
   };
 }
 
+/** The workspace as the client pages draw it: name, logo, and the zone its posts are scheduled in. */
+export function workspaceIdentity(data: unknown): ClientReview['workspace'] {
+  const workspace = isObject(data) ? data : {};
+  const settings = isObject(workspace.settings) ? workspace.settings : {};
+  const schedule = isObject(settings.defaultPostingSchedule) ? settings.defaultPostingSchedule : {};
+  return {
+    name: typeof workspace.name === 'string' && workspace.name ? workspace.name : 'Antwork',
+    logoUrl: typeof workspace.logoUrl === 'string' && workspace.logoUrl ? workspace.logoUrl : null,
+    timezone: typeof schedule.timezone === 'string' && schedule.timezone ? schedule.timezone : null,
+  };
+}
+
 /** Pending first, soonest out first; then decided, latest decision first. */
 export function sortClientPosts(posts: ClientReviewPost[]): ClientReviewPost[] {
   const at = (p: ClientReviewPost) => (p.goesOutAt ? Date.parse(p.goesOutAt) : 0);
@@ -151,10 +163,6 @@ export async function loadClientReview(link: ResolvedClientLink, now = Date.now(
     if (post) byId.set(doc.id, post);
   }
 
-  const workspace = (workspaceSnap.data() ?? {}) as Json;
-  const settings = isObject(workspace.settings) ? workspace.settings : {};
-  const schedule = isObject(settings.defaultPostingSchedule) ? settings.defaultPostingSchedule : {};
-
   let sharedBy = '';
   try {
     const creator = await getAdminAuth().getUser(link.createdBy);
@@ -171,11 +179,7 @@ export async function loadClientReview(link: ResolvedClientLink, now = Date.now(
   }
 
   return {
-    workspace: {
-      name: typeof workspace.name === 'string' && workspace.name ? workspace.name : 'Antwork',
-      logoUrl: typeof workspace.logoUrl === 'string' && workspace.logoUrl ? workspace.logoUrl : null,
-      timezone: typeof schedule.timezone === 'string' && schedule.timezone ? schedule.timezone : null,
-    },
+    workspace: workspaceIdentity(workspaceSnap.data()),
     sharedBy,
     clientName: link.clientName,
     expiresAt: link.expiresAt.toISOString(),

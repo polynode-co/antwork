@@ -65,6 +65,8 @@ export function ClientLinksSection() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [canConnect, setCanConnect] = useState(true)
+  // On for every new link: the section only shows on Agency, where reports are included.
+  const [monthlyReport, setMonthlyReport] = useState(true)
 
   const call = useCallback(
     async (path: string, init?: RequestInit) => {
@@ -159,7 +161,7 @@ export function ClientLinksSection() {
         body: JSON.stringify({
           clientName: name.trim(),
           clientEmail: email.trim() || undefined,
-          scopes: canConnect ? ['review', 'connect'] : ['review'],
+          scopes: ['review', ...(canConnect ? ['connect'] : []), ...(monthlyReport ? ['report'] : [])],
           locale,
         }),
       })
@@ -172,6 +174,7 @@ export function ClientLinksSection() {
       setName('')
       setEmail('')
       setCanConnect(true)
+      setMonthlyReport(true)
     } catch (error) {
       reportHandledError(error, 'client_links.create')
       toast.error(t('errors.generic'))
@@ -287,8 +290,8 @@ export function ClientLinksSection() {
                     className="flex-1 min-w-0 px-[13px] py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink disabled:opacity-50"
                   />
                 </div>
-                <div className="flex items-center gap-3">
-                  <label className="flex flex-1 items-center gap-2 font-sans text-[12.5px] text-ink-soft">
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="flex items-center gap-2 font-sans text-[12.5px] text-ink-soft">
                     <input
                       type="checkbox"
                       checked={canConnect}
@@ -298,6 +301,17 @@ export function ClientLinksSection() {
                     />
                     {t('canConnect')}
                   </label>
+                  <label className="flex items-center gap-2 font-sans text-[12.5px] text-ink-soft">
+                    <input
+                      type="checkbox"
+                      checked={monthlyReport}
+                      onChange={(e) => setMonthlyReport(e.target.checked)}
+                      disabled={!!busy}
+                      className="accent-[#FF6D1F]"
+                    />
+                    {t('monthlyReport')}
+                  </label>
+                  <span className="flex-1" />
                   <button
                     type="button"
                     onClick={() => setFormOpen(false)}

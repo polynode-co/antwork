@@ -112,6 +112,9 @@ const CLIENT_LINKS_SECTION = 'src/components/workspace/client-links-section.tsx'
 const CLIENT_PAGE = 'src/app/[locale]/(public)/client/[token]/page.tsx'
 const CLIENT_LINKS_REASON = 'A client link is shared by a person with their client, and the client acts through it with no Antwork login; neither an agent nor an API client has a part in that.'
 const CLIENT_LINKS_DECISION = 'Agency plan, PR 7 "Client link: review and connect", approved by Iker 2026-10-28; src/lib/client-links/'
+const CLIENT_REPORT_REASON =
+  'The report is a page a client reads through their link. The same numbers for any month are already on these surfaces: get_performance and GET /api/v1/analytics/performance take the month as from/to (posts by publish date, lifetime metrics), so a second tool or route would repeat them.'
+const CLIENT_REPORT_DECISION = 'Agency plan, PR 9 "The client report", approved by Iker 2026-10-28; src/lib/client-links/report.ts'
 const APPROVAL_DECISION ='Agency plan, approvals engine (PR 5), approved by Iker 2026-10-28; src/lib/posts/approve-post.ts'
 
 export const CAPABILITIES: readonly Capability[] = [
@@ -621,6 +624,19 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
     mcp: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
     api: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+  },
+  {
+    id: 'client_report',
+    group: 'workspaces',
+    label: 'A client reads the monthly report from their client link, downloads it as CSV, and gets it by email on the 1st',
+    web: okNote(
+      'Built by src/lib/client-links/report.ts over the Analytics engine; the email is the client-reports cron.',
+      'src/app/[locale]/(public)/client/[token]/report/page.tsx',
+      'GET /api/client/[token]/report/csv',
+      'GET /api/cron/client-reports',
+    ),
+    mcp: absent(CLIENT_REPORT_REASON, CLIENT_REPORT_DECISION),
+    api: absent(CLIENT_REPORT_REASON, CLIENT_REPORT_DECISION),
   },
 
   // ── Per-platform ────────────────────────────────────────────────────────

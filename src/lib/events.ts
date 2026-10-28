@@ -362,6 +362,10 @@ export const EVENTS = {
   CLIENT_LINK_REVOKED: 'client_link_revoked',
   CLIENT_LINK_OPENED: 'client_link_opened',
   CLIENT_APPROVAL_EMAIL_SENT: 'client_approval_email_sent',
+  // The monthly report (`lib/client-links/report*.ts`): the report page viewed
+  // from a link (every view, with its `month`), and the email on the 1st.
+  CLIENT_REPORT_VIEWED: 'client_report_viewed',
+  CLIENT_REPORT_EMAIL_SENT: 'client_report_email_sent',
 
   // The post-signup setup sequence.
   //

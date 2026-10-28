@@ -2715,7 +2715,7 @@
       },
       "clientLinks": {
         "heading": "Client links",
-        "help": "One private link per client: they review pending posts and connect their own accounts, no Antwork login.",
+        "help": "One private link per client: they review pending posts, connect their own accounts and read a monthly report, no Antwork login.",
         "agencyOnly": "Client links are part of the Agency plan.",
         "seePlans": "See Agency",
         "empty": "No client links yet.",
@@ -2735,6 +2735,7 @@
         "namePlaceholder": "Client name",
         "emailPlaceholder": "Email (optional)",
         "canConnect": "Can connect accounts",
+        "monthlyReport": "Monthly report",
         "create": "Create link",
         "creating": "Creating...",
         "cancel": "Cancel",
@@ -11049,6 +11050,45 @@
       "errorBody": "Nothing was connected. Try again from your link, and if it keeps failing, reply to the email you got the link in.",
       "rateLimited": "Too many tries in a row. Wait a few minutes and try again from your link.",
       "back": "Back to your link"
+    },
+    "report": {
+      "metaTitle": "Your monthly report",
+      "headerSuffix": "monthly report",
+      "eyebrow": "Report · prepared by {name}",
+      "eyebrowNoName": "Report",
+      "subline": "What went out on your accounts in {month}, and what worked.",
+      "sublinePartial": "What went out on your accounts so far this month, and what worked.",
+      "chooseMonth": "Choose a month",
+      "download": "Download CSV",
+      "posts": "Posts published",
+      "engagements": "Engagements",
+      "bestDay": "Best day",
+      "bestDayDetail": "{posts} posts, {rate} engagement",
+      "bestDayNone": "Needs {min} posts on one weekday",
+      "vsMonth": "{change} vs {month}",
+      "noComparison": "Nothing to compare with {month}",
+      "notCounting": "Not counting {networks}",
+      "notMeasured": "Not measured",
+      "basis": {
+        "impressions": "Impressions",
+        "views": "Views",
+        "reach": "Reach",
+        "reach_30d": "Reach, last 30 days"
+      },
+      "unit": {
+        "impressions": "impressions",
+        "views": "views",
+        "reach": "reached",
+        "reach_30d": "reached in 30 days"
+      },
+      "topPosts": "Top posts",
+      "engagementCount": "{count} engagements",
+      "byNetwork": "{basis} by network",
+      "byNetworkFallback": "By network",
+      "otherMeasure": "Counts {unit}, so it is not in the bar",
+      "postCount": "{count, plural, one {# post} other {# posts}}",
+      "empty": "Nothing went out on your accounts in {month}.",
+      "footer": "Private to you. This link works until {date}. Numbers come from each network and refresh every 6 hours."
     }
   },
   "docsTroubleshooting": {
