@@ -386,7 +386,9 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
           '[&>button]:hidden'
         )}
       >
-        <form onSubmit={handleSubmit}>
+        {/* min-w-0: DialogContent is a grid, and a grid item never shrinks below
+            its content, so a long client-link line would widen the whole form. */}
+        <form onSubmit={handleSubmit} className="min-w-0">
           {/* Header */}
           <div className="flex items-start justify-between gap-5 px-6 py-[19px] border-b-[1.5px] border-ink">
             <div className="flex flex-col items-start gap-[7px]">
