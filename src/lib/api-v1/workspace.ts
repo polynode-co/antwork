@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { roleIn } from '@/lib/workspace-roles';
 
 /**
  * Which workspace a request acts on.
@@ -29,13 +30,13 @@ function usable(row: WorkspaceRow): boolean {
 }
 
 /**
- * The owner or a member of the workspace `data` describes: the test
- * `isWorkspaceMember` makes, for a document the caller already read. An API key
- * belongs to a person, so it reaches every workspace that person belongs to.
+ * The owner or a member of the live workspace `data` describes: `roleIn`, the
+ * test `isWorkspaceMember` makes, for a document the caller already read. An
+ * API key belongs to a person, so it reaches every workspace that person
+ * belongs to. A deleted workspace belongs to nobody.
  */
 export function belongsTo(data: Record<string, unknown> | undefined, uid: string): boolean {
-  if (!data) return false;
-  return data.ownerId === uid || (Array.isArray(data.members) && data.members.includes(uid));
+  return roleIn(data, uid) !== null;
 }
 
 export async function resolveWorkspace(

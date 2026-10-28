@@ -25,6 +25,8 @@ export interface WorkspaceEdit {
   timezone?: string;
   preferredTimes?: string[];
   tagOutboundLinks?: boolean;
+  /** Agency: hold every send for approval. Refused with `approvals_not_on_plan` without it. */
+  requireApproval?: boolean;
 }
 
 // Helper to parse Firestore dates (handles various formats including serialized timestamps from Cloud Run)

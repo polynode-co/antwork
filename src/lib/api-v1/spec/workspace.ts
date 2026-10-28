@@ -29,5 +29,6 @@ export const updateWorkspace: EndpointSpec = {
   responses: {
     '200': { description: 'The workspace as saved.', schema: { $ref: 'Workspace' } },
   },
-  codes: ['workspace_not_found', 'invalid_body', 'invalid_name', 'invalid_website', 'invalid_logo_url', 'invalid_timezone', 'invalid_preferred_times', 'invalid_tag_outbound_links'],
+  codes: ['workspace_not_found', 'role_forbidden', 'invalid_body', 'invalid_name', 'invalid_website', 'invalid_logo_url', 'invalid_timezone', 'invalid_preferred_times', 'invalid_tag_outbound_links'],
+  statuses: { role_forbidden: 403 },
 }

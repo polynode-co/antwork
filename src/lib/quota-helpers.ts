@@ -54,7 +54,11 @@ export type QuotaSurface =
   // twins), and the publish of a failed post, which is its retry.
   | 'api_publish'
   | 'api_schedule'
-  | 'api_retry';
+  | 'api_retry'
+  // An approval replaying a held send (`approve-post.ts`): from the app, or
+  // from a client link.
+  | 'approval_app'
+  | 'approval_client_link';
 
 export interface QuotaSnapshot {
   plan: PlanType;

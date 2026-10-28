@@ -2694,6 +2694,12 @@
         "removed": "Se ha quitado a {name}.",
         "left": "Has salido de {workspace}.",
         "loadError": "No se han podido cargar los miembros.",
+        "helpEditor": "{owner} es titular de este espacio de trabajo. Como editor, redactas, editas y envías publicaciones; el titular y los admins invitan a gente y cambian los ajustes.",
+        "roleAdmin": "Admin",
+        "roleEditor": "Editor",
+        "roleLabel": "Rol",
+        "inviteRoleLabel": "Rol de la invitación",
+        "roleChanged": "Rol actualizado para {name}.",
         "errors": {
           "invalid_email": "Eso no parece una dirección de email.",
           "already_member": "Ya es miembro.",
@@ -2701,7 +2707,10 @@
           "rate_limited": "Demasiadas invitaciones ahora mismo. Inténtalo de nuevo en unos minutos.",
           "email_failed": "No se ha podido enviar el email de invitación. Inténtalo de nuevo.",
           "generic": "Algo ha fallado. Inténtalo de nuevo.",
-          "teammates_require_upgrade": "Los compañeros vienen con Pro y Business. Mejora tu plan para invitar a gente a este espacio de trabajo."
+          "teammates_require_upgrade": "Los compañeros vienen con Pro y Business. Mejora tu plan para invitar a gente a este espacio de trabajo.",
+          "forbidden": "En este espacio de trabajo solo el titular y los admins pueden hacer eso.",
+          "invalid_role": "Elige Admin o Editor.",
+          "roles_require_agency": "Los roles vienen con el plan Agency."
         }
       }
     },
@@ -3865,7 +3874,10 @@
         "scheduledManyDescription": "Sale {when}.",
         "viewCalendar": "Ver en el calendario",
         "sendFailed": "No se pudo enviar la publicación",
-        "scheduleFailed": "No se pudo programar la publicación"
+        "scheduleFailed": "No se pudo programar la publicación",
+        "sentForApproval": "Enviada para aprobación",
+        "sentForApprovalDescription": "{count, plural, one {Sale cuando alguien la apruebe.} other {# publicaciones salen cuando alguien las apruebe.}}",
+        "viewPosts": "Ver publicaciones"
       }
     },
     "aiChat": {
@@ -9878,7 +9890,8 @@
         "draft": "`draft` — guardada, sin programar. No se enviará.",
         "scheduled": "`scheduled` — esperando su hora, o enviándose ahora mismo.",
         "published": "`published` — publicada en la plataforma. `publishedUrl` y `platformPostId` están rellenos.",
-        "failed": "`failed` — no se publicó. `error` explica por qué."
+        "failed": "`failed` — no se publicó. `error` explica por qué.",
+        "pending_approval": "`pending_approval` — el espacio de trabajo exige aprobación y nadie la ha aprobado todavía. No está en cola; sale cuando una persona la aprueba en Antwork."
       },
       "notFoundBody": "Una publicación que no existe, es de otra persona o se ha eliminado responde `404` con `post_not_found`. Necesita el permiso `read`.",
       "linksBody": "`editUrl` abre la publicación en el editor web de Antwork y `settingsUrl` la abre con los ajustes de su plataforma a la vista. Manda ahí a una persona para corregir lo que tu integración no puede. Quien no tenga la sesión iniciada entra y llega a la misma página.",
@@ -9947,6 +9960,7 @@
         "api_key_revoked": "`401` — la clave se revocó en ajustes.",
         "insufficient_scope": "`403` — la clave no tiene el permiso que necesita esta llamada.",
         "subscription_inactive": "`403` — la cuenta de la clave no tiene una suscripción activa.",
+        "role_forbidden": "`403` — en Agency, la persona de la clave es editora en este espacio de trabajo, y solo el titular y los admins pueden cambiar sus ajustes.",
         "invalid_body": "`400` — el cuerpo no es un objeto JSON.",
         "accounts_required": "`400` — falta `accounts` o está vacío.",
         "too_many_accounts": "`400` — más cuentas de las que admite una petición.",
@@ -9965,7 +9979,7 @@
         "invalid_cursor": "`400` — `cursor` no lo emitió esta API.",
         "post_not_found": "`404` — no existe esa publicación en tu cuenta.",
         "post_already_published": "`409` — la publicación ya está publicada; una edición no llegaría a la publicación en vivo.",
-        "post_not_editable": "`409` — solo se puede editar un borrador, una publicación programada o una fallida.",
+        "post_not_editable": "`409` — solo se puede editar un borrador, una publicación programada, una fallida o una `pending_approval`.",
         "campaign_not_found": "`404` — no existe esa campaña en tu cuenta.",
         "too_many_posts": "`400` — la campaña tiene más publicaciones de las que envía una llamada; envíalas una a una.",
         "idempotency_in_flight": "`409` — una petición con esta `Idempotency-Key` sigue en curso.",
@@ -10120,7 +10134,7 @@
         "description": "GET /api/v1/posts: lista tus publicaciones de Antwork, filtra por espacio de trabajo, cuenta, campaña, estado o fecha programada, y pagina con un cursor.",
         "filters": {
           "intro": "Cada filtro lo resuelve un índice de la base de datos, así que una página nunca sale corta por haber filtrado algo después de leerlo. Una combinación que ningún índice resuelve se rechaza con `invalid_filter` en lugar de servirse despacio.",
-          "status": "Uno de `draft`, `scheduled`, `published`, `failed`. Se combina con cualquier otro filtro.",
+          "status": "Uno de `draft`, `scheduled`, `published`, `failed`, `pending_approval`. Se combina con cualquier otro filtro.",
           "workspaceId": "Solo las publicaciones de este espacio, ordenadas por `scheduledFor`, de la más reciente a la más antigua.",
           "accountId": "Solo las publicaciones de esta cuenta. Requiere también `status`: las publicaciones de una cuenta se listan un estado cada vez.",
           "campaignId": "Solo las publicaciones que creó juntas una misma llamada. Se combina con cualquier otro filtro.",

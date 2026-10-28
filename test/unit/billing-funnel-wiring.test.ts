@@ -270,7 +270,7 @@ describe('churn is captured for the per-account model', () => {
   it('disconnect emits, after the write and the sync', () => {
     // Ordering again: the seat count has to be the one after the release, or
     // the event describes the world as it was a moment before the churn.
-    const sync = DISCONNECT.indexOf('await syncAccountQuantity(userId)')
+    const sync = DISCONNECT.indexOf('await syncAccountQuantity(billingOwnerId)')
     const emit = DISCONNECT.indexOf('captureSocialAccountDisconnected({')
     expect(sync).toBeGreaterThan(-1)
     expect(emit).toBeGreaterThan(sync)

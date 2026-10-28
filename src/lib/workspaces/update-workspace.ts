@@ -170,8 +170,8 @@ function isTimeZone(value: string): boolean {
  * never as a whole `settings` object, so an edit to one setting cannot stamp
  * a stale copy of the others. `updatedFields` uses MCP's names, in MCP's order.
  */
-export function validateWorkspaceEdit(input: WorkspaceEditInput): WorkspaceEditValidation {
-  if (!WORKSPACE_EDIT_FIELDS.some((field) => input[field] !== undefined)) {
+export function validateWorkspaceEdit(input: WorkspaceEditInput, hasOtherFields = false): WorkspaceEditValidation {
+  if (!hasOtherFields && !WORKSPACE_EDIT_FIELDS.some((field) => input[field] !== undefined)) {
     return { ok: false, code: 'no_fields', message: 'No fields to update. Provide at least one parameter.' };
   }
 
@@ -272,14 +272,33 @@ export type WorkspaceEditResult =
   | WorkspaceEditRefusal;
 
 /**
+ * Fields only one surface may write, already checked by that surface, written
+ * in the same update (the web app's `requireApproval`,
+ * `approval-setting.ts`).
+ */
+export interface SurfaceOnlyEdit {
+  updates: Record<string, unknown>;
+  updatedFields: string[];
+}
+
+/**
  * Validate, write, and read the workspace back as saved.
  *
  * The caller has already checked who may edit it. `workspace` is null only
  * when the read-back finds nothing (the write itself would have thrown).
  */
-export async function editWorkspace(workspaceId: string, input: WorkspaceEditInput): Promise<WorkspaceEditResult> {
-  const edit = validateWorkspaceEdit(input);
+export async function editWorkspace(
+  workspaceId: string,
+  input: WorkspaceEditInput,
+  surfaceOnly?: SurfaceOnlyEdit,
+): Promise<WorkspaceEditResult> {
+  const hasOther = Boolean(surfaceOnly && surfaceOnly.updatedFields.length > 0);
+  const edit = validateWorkspaceEdit(input, hasOther);
   if (!edit.ok) return edit;
+  if (surfaceOnly) {
+    Object.assign(edit.updates, surfaceOnly.updates);
+    edit.updatedFields.push(...surfaceOnly.updatedFields);
+  }
   await updateWorkspace(workspaceId, edit.updates);
   const snap = await getAdminDb().collection('workspaces').doc(workspaceId).get();
   const data = snap.exists ? ((snap.data() ?? {}) as Record<string, unknown>) : null;

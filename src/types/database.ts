@@ -144,6 +144,12 @@ export interface Workspace {
   members: string[];
   /** When each invited member joined, keyed by uid. Absent for the owner. */
   memberJoinedAt?: Record<string, Date>;
+  /**
+   * Each invited member's role, keyed by uid (`lib/workspace-access.ts`). The
+   * owner has none: they are always the owner. A missing entry is an editor.
+   * Only enforced when the owner is on Agency.
+   */
+  memberRoles?: Record<string, 'admin' | 'editor'>;
   createdAt: Date;
   updatedAt: Date;
   // Soft-delete fields
@@ -196,7 +202,34 @@ export interface Workspace {
      * ships untagged rather than failing. See `src/lib/social-utm.ts`.
      */
     tagOutboundLinks?: boolean;
+    /**
+     * Hold every send for a person to approve (Agency only; set from the web
+     * app, never MCP or the API, so the agent cannot switch its own gate off).
+     * Inert when the owner's plan has no approvals.
+     */
+    requireApproval?: boolean;
   };
+}
+
+/** What the sender asked for when a send was held: publish now, or at a time (ISO 8601). */
+export type ApprovalIntent = { kind: 'at'; at: string } | { kind: 'now' };
+
+/**
+ * A post's approval (Agency). `approved` lets `commitPost` through, retries
+ * included, until the post's text, media or account change.
+ */
+export interface PostApproval {
+  state: 'pending' | 'approved' | 'changes_requested';
+  requestedAt: Date;
+  /** Who sent it. */
+  requestedBy: string;
+  decidedAt?: Date;
+  /** A member's uid, or `client:<linkId>` from a client link. */
+  decidedBy?: string;
+  decidedVia?: 'app' | 'client_link';
+  /** With `changes_requested`: what to change. */
+  note?: string;
+  intent: ApprovalIntent;
 }
 
 /** Structured mention/tag for platform-specific tagging */
@@ -240,7 +273,14 @@ export interface ScheduledPost {
   platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram';
   /** Optional opaque grouping ID for related drafts (cross-account variants of one idea). */
   campaignId?: string;
-  status: 'draft' | 'scheduled' | 'published' | 'failed';
+  /**
+   * `pending_approval`: a send held until a person approves it (Agency,
+   * `settings.requireApproval`); `approval` says what was asked. Only
+   * `commitPost` writes it, never a caller's `status` (`updatePost` allowlist).
+   */
+  status: 'draft' | 'scheduled' | 'published' | 'failed' | 'pending_approval';
+  /** The approval this post is waiting on or was given (`approval-gate.ts`, `approve-post.ts`). */
+  approval?: PostApproval;
   /**
    * Which surface authored this post. Read by the publish worker, which runs
    * later from a Cloud Task with only the document to go on and otherwise

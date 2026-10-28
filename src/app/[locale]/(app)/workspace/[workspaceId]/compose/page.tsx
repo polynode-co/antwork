@@ -82,6 +82,8 @@ interface CreatePostResponse {
     platform: string | null
     postId?: string
     status: 'queued' | 'rejected' | 'failed'
+    /** Queued for approval (Agency): no task yet, so there is no outcome to watch. */
+    pendingApproval?: true
   }>
 }
 
@@ -1799,9 +1801,22 @@ export default function ComposePage() {
     // `watchPublishOutcomes`); a scheduled post's outcome is hours away and
     // lands in the posts list.
     const posts = result?.posts ?? []
-    const queued = posts.filter(p => p.status === 'queued')
+    const accepted = posts.filter(p => p.status === 'queued')
     const rejected = posts.filter(p => p.status !== 'queued')
     const accounts = socialAccountsRef.current
+
+    // A workspace that requires approval holds every send: those posts wait
+    // for a yes, with no task, so there is no publish to follow.
+    const awaitingApproval = accepted.filter(p => p.pendingApproval)
+    const queued = accepted.filter(p => !p.pendingApproval)
+    if (awaitingApproval.length > 0) {
+      toast.success(tOutcome('sentForApproval'), {
+        description: tOutcome('sentForApprovalDescription', { count: awaitingApproval.length }),
+        duration: 8000,
+        action: { label: tOutcome('viewPosts'), onClick: () => router.push(`/workspace/${workspaceId}/posts`) },
+      })
+      if (queued.length === 0 && rejected.length === 0) return
+    }
 
     if (rejected.length > 0) {
       const named = rejected
@@ -1810,7 +1825,7 @@ export default function ComposePage() {
         .join(', ')
       toast.warning(
         tToasts(isScheduled ? 'campaignScheduledPartial' : 'campaignQueuedPartial', {
-          count: queued.length,
+          count: accepted.length,
           total: posts.length,
         }),
         { description: tOutcome('notSentTo', { accounts: named }), duration: 12000 }

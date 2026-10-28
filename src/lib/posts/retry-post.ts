@@ -13,13 +13,17 @@ import type { QuotaSurface } from '@/lib/quota-helpers';
  * answers that differently (a machine code for the agent, a sentence for the
  * browser). Throws `PostQuotaExceededError` from `commitPost` when the plan is
  * spent.
+ *
+ * An approved post retries straight through; one that never had a yes in a
+ * workspace that now requires it is held for approval instead
+ * (`pendingApproval`), its old task already cancelled above.
  */
 export async function requeueFailedPost(
   postDoc: DocumentSnapshot,
   workspaceId: string,
   surface: QuotaSurface,
   at?: Date,
-): Promise<{ scheduledFor: Date; platform: string }> {
+): Promise<{ scheduledFor: Date; platform: string; pendingApproval?: true }> {
   const postData = postDoc.data()!;
   const platform = postData.platform as string;
 
@@ -38,7 +42,7 @@ export async function requeueFailedPost(
 
   // A retry is failed -> scheduled, and failed posts hold no slot, so this
   // genuinely consumes one. Commit before minting the task.
-  await commitPost({
+  const committed = await commitPost({
     postId: postDoc.id,
     ownerId: postData.ownerId as string,
     workspaceId,
@@ -50,6 +54,7 @@ export async function requeueFailedPost(
       errorMessage: FieldValue.delete(),
     },
   });
+  if (committed?.status === 'pending_approval') return { scheduledFor, platform, pendingApproval: true };
 
   const cloudTaskName = await CloudTasksService.schedulePost(postDoc.id, scheduledFor, platform, false);
   await postDoc.ref.update({ cloudTaskName, updatedAt: Timestamp.now() });

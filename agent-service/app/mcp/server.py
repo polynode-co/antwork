@@ -103,6 +103,11 @@ def _char_limit_sentence() -> str:
         for p, limit in ordered
     )
 
+#: The statuses update_post may SET. `pending_approval` is deliberately not
+#: one: only the send path writes it (`commitPost` in Next, when the workspace
+#: requires approval) and only a person approving in the app moves it on.
+#: list_posts filters on any status, `pending_approval` included, and does not
+#: read this set.
 VALID_STATUSES = {"draft", "scheduled"}
 
 def _normalize_hashtags(hashtags: list[str] | str | None) -> list[str] | None:
@@ -691,7 +696,10 @@ mcp = MCPServer(
         "on a failed post retries it. After a draft, offer the user its next "
         "step as a choice: publish now, schedule (propose a time, e.g. when "
         "the account's `topPosts` went out), or keep as a draft; their pick is "
-        "the approval for that call.\n"
+        "the approval for that call. In a workspace that requires approval, "
+        "a send answers `status: \"pending_approval\"`: it waits for a person "
+        "to approve it in Antwork and is not scheduled or published yet, and "
+        "nothing in the tools approves it.\n"
         "update_post is for a later change the user asks for, batched into "
         "one call.\n\n"
         "Platform rules (refused at publish, flagged at draft):\n"
@@ -1047,7 +1055,7 @@ async def list_posts(
     Monday of this week through 30 days ahead.
 
     Args:
-        status: "draft", "scheduled", "published", or "failed".
+        status: "draft", "scheduled", "published", "failed", or "pending_approval" (waiting for a person to approve).
         query: Keyword matched against post text, case-insensitive.
         platform: e.g. "linkedin", "x".
         campaign_id: Only the posts of one campaign (from create_campaign).
@@ -2388,6 +2396,33 @@ RETRY_QUEUED_MESSAGE = (
     "a minute; get_post shows the outcome."
 )
 
+#: A send held for approval (Agency, the workspace's `requireApproval`). The
+#: Next.js route answers it as a success with `pendingApproval: true` and
+#: these words; batch rows reuse them so one post and ten read the same.
+PENDING_APPROVAL_MESSAGE = (
+    "Sent for approval: this workspace requires a person to approve each post "
+    "before it goes out. It is pending approval, not scheduled or published "
+    "yet; it goes out once approved in Antwork. Tell the user it is waiting "
+    "for approval. Do not send it again."
+)
+
+
+def _pending_approval_entry(post_id: str, answer: Any, platform: str | None = None) -> dict[str, Any] | None:
+    """A route's answer as a `pending_approval` row, or None when it was not held."""
+    if not (isinstance(answer, dict) and answer.get("pendingApproval")):
+        return None
+    entry: dict[str, Any] = {
+        "postId": post_id,
+        "status": "pending_approval",
+        "pendingApproval": True,
+        "message": answer.get("message") or PENDING_APPROVAL_MESSAGE,
+    }
+    if platform or answer.get("platform"):
+        entry["platform"] = platform or answer.get("platform")
+    if answer.get("requestedFor"):
+        entry["requestedFor"] = answer["requestedFor"]
+    return entry
+
 
 # The dispatch guards on the post itself (character limit, text, media, video
 # length, TikTok audience) run in the Next.js publish-post / schedule-post /
@@ -2606,6 +2641,9 @@ async def _retry_failed(post: dict, wid: str) -> dict[str, Any]:
     except Exception as e:
         logger.error("[MCP publish_post retry] Error: %s", e, exc_info=True)
         return {"error": f"Failed to retry post {post_id}."}
+    held = _pending_approval_entry(post_id, queued, post.get("platform"))
+    if held:
+        return held
     return {
         **(queued if isinstance(queued, dict) else {}),
         "postId": post_id,
@@ -2639,6 +2677,12 @@ async def _publish_single(
     except Exception as e:
         logger.error("[MCP publish_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to publish post {post_id}."}
+
+    # Held for approval: nothing was queued, so there is nothing to wait for.
+    held = _pending_approval_entry(post_id, queue_result, post.get("platform"))
+    if held:
+        held.update(_post_links(wid, post_id))
+        return await _stamp_connections(held, wid)
 
     target_platform = post.get("platform") or ""
     if not target_platform:
@@ -2729,14 +2773,15 @@ async def publish_post(
 
     async def _queue(post: dict) -> dict[str, Any]:
         try:
-            await _queue_publish(wid, post["id"], tiktok_by_post.get(post["id"]))
+            answer = await _queue_publish(wid, post["id"], tiktok_by_post.get(post["id"]))
         except nextjs_client.InternalRefusal as refusal:
             # error-reporting: log-only — refusal tier, same as a single publish.
             return {"postId": post["id"], "status": "refused", **refusal.payload}
         except Exception as e:
             logger.error("[MCP publish_post batch] Error: %s", e, exc_info=True)
             return {"postId": post["id"], "status": "failed", "error": "Failed to publish."}
-        return {"postId": post["id"], "status": "queued"}
+        held = _pending_approval_entry(post["id"], answer, post.get("platform"))
+        return held or {"postId": post["id"], "status": "queued"}
 
     queued = list(await asyncio.gather(*[_queue(p) for p in dispatchable]))
     queued = _place_guard_refusals(results, early, queued)
@@ -2762,11 +2807,14 @@ async def publish_post(
         results.append({"postId": pid, "platform": platform, **detail})
 
     published = [r for r in results if r.get("status") == "success"]
+    held = [r for r in results if r.get("status") == "pending_approval"]
     payload: dict[str, Any] = {
-        "success": bool(published) or any(r.get("retried") for r in results),
+        "success": bool(published) or bool(held) or any(r.get("retried") for r in results),
         "publishedCount": len(published),
         "posts": results,
     }
+    if held:
+        payload["pendingApprovalCount"] = len(held)
     if campaign_id:
         payload["campaignId"] = campaign_id
     if urls:
@@ -2861,7 +2909,7 @@ async def schedule_post(
 
     async def _one(post: dict) -> dict[str, Any]:
         try:
-            await _queue_schedule(wid, post["id"], scheduled_for, tiktok_by_post.get(post["id"]))
+            answer = await _queue_schedule(wid, post["id"], scheduled_for, tiktok_by_post.get(post["id"]))
         except nextjs_client.InternalRefusal as refusal:
             # error-reporting: log-only — refusal tier. A plan limit declining
             # a request is a product outcome, not a defect.
@@ -2869,6 +2917,9 @@ async def schedule_post(
         except Exception as e:
             logger.error("[MCP schedule_post batch] Error: %s", e, exc_info=True)
             return {"postId": post["id"], "status": "failed", "error": "Failed to schedule."}
+        held = _pending_approval_entry(post["id"], answer, post.get("platform"))
+        if held:
+            return held
         return {
             "postId": post["id"],
             "platform": post.get("platform"),
@@ -2879,11 +2930,14 @@ async def schedule_post(
     scheduled_entries = list(await asyncio.gather(*[_one(p) for p in dispatchable]))
     results.extend(_place_guard_refusals(results, early, scheduled_entries))
     scheduled = [r for r in results if r.get("status") == "scheduled"]
+    held = [r for r in results if r.get("status") == "pending_approval"]
     payload: dict[str, Any] = {
-        "success": bool(scheduled),
+        "success": bool(scheduled) or bool(held),
         "scheduledCount": len(scheduled),
         "posts": results,
     }
+    if held:
+        payload["pendingApprovalCount"] = len(held)
     if campaign_id:
         payload["campaignId"] = campaign_id
     return await _stamp_connections(payload, wid)

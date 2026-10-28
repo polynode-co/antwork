@@ -104,6 +104,8 @@ async function resultRow(
     reason: p.reason ?? null,
     message: p.error ?? null,
     readiness,
+    // Accepted, but held for a person to approve: not queued to publish yet.
+    ...(p.pendingApproval ? { pendingApproval: true } : {}),
     ...(id ? postResultLinks(workspaceId, id) : { editUrl: null, settingsUrl: null }),
   };
 }

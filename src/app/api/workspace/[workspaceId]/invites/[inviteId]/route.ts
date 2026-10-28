@@ -5,7 +5,10 @@ import { revokeInvite } from '@/lib/workspaces/invites';
 
 export const dynamic = 'force-dynamic';
 
-/** DELETE /api/workspace/[workspaceId]/invites/[inviteId]: revoke a pending invite. Any member. */
+/**
+ * DELETE /api/workspace/[workspaceId]/invites/[inviteId]: revoke a pending
+ * invite. Whoever may invite: any member, or on Agency the owner and admins.
+ */
 export async function DELETE(
   request: NextRequest,
   props: { params: Promise<{ workspaceId: string; inviteId: string }> }

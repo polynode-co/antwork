@@ -91,6 +91,8 @@ export const EVENTS = {
   WORKSPACE_INVITE_ACCEPTED: 'workspace_invite_accepted',
   WORKSPACE_MEMBER_REMOVED: 'workspace_member_removed',
   WORKSPACE_LEFT: 'workspace_left',
+  // An Agency owner or admin making a member an admin or an editor. `role` is the new one.
+  WORKSPACE_MEMBER_ROLE_CHANGED: 'workspace_member_role_changed',
   // "Draft one like this" on Home's recent posts, the imported posts of a
   // connected account. `target` is where it opened (claude, chatgpt or
   // compose); `rank` is the post's position, best first.
@@ -341,6 +343,15 @@ export const EVENTS = {
   // accounted for the posts in between. A post that is created, scheduled, and simply waiting was indistinguishable
   // from one that was silently dropped.
   POST_SCHEDULED: 'post_scheduled',
+
+  // Approvals (Agency, `requireApproval` on the workspace). Server-side only.
+  // `post_approval_requested` is a send `commitPost` held for a person to
+  // approve, with `intent` (`now` or `at`); `post_approved` and
+  // `post_changes_requested` are that person's answer (`approve-post.ts`),
+  // with `via` (`app` or `client_link`).
+  POST_APPROVAL_REQUESTED: 'post_approval_requested',
+  POST_APPROVED: 'post_approved',
+  POST_CHANGES_REQUESTED: 'post_changes_requested',
 
   // The post-signup setup sequence.
   //
