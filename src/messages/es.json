@@ -5081,7 +5081,7 @@
           "friend": "Un amigo o compañero",
           "other": "En otro sitio"
         },
-        "optionalPlaceholder": "Opcional. Elige una"
+        "placeholder": "Elige una"
       },
       "aiTools": {
         "title": "¿Qué IA usas?",
@@ -8813,6 +8813,9 @@
     "trustMeta": "OAuth 2.1 · PKCE · Revocable",
     "trustCopy": "Revócalo cuando quieras en Ajustes → Aplicaciones conectadas.",
     "authorizedEyebrow": "Autorizado",
+    "questionsTitle": "Una última cosa",
+    "questionsBody": "Ya estás conectado. Dos respuestas rápidas nos ayudan a construir Antwork según cómo publicas.",
+    "questionsContinue": "Continuar a {client}",
     "authorizedTitle": "Conexión activa.",
     "authorizedBody": "<name>{client}</name> ya puede comunicarse con tu espacio de Antwork. Puedes cerrar esta pestaña y volver a la aplicación.",
     "firstPromptLabel": "Prueba esto primero",
