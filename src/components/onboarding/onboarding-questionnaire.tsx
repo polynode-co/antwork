@@ -32,8 +32,9 @@ import {
  *
  * Keyboard: the letter on each option toggles it, Enter is OK, and ↑/↓ move
  * between questions, the same as Back and Continue. A question must be answered to
- * move past it; "Skip for now" is always there, because a form you cannot
- * leave loses the people who would have answered one question.
+ * move past it, and there is no skip (2026-10-28): the answers are the only
+ * record of who signs up, and every question has an "other" option, so no one
+ * is stuck.
  */
 
 type StepKey = 'foundVia' | 'aiTools' | 'activeSocials'
@@ -92,7 +93,7 @@ export function OnboardingQuestionnaire() {
   )
 
   const submit = useCallback(
-    async (outcome: 'completed' | 'skipped') => {
+    async () => {
       if (!user || busy) return
       setBusy(true)
       setFailed(false)
@@ -101,12 +102,8 @@ export function OnboardingQuestionnaire() {
         const res = await fetch('/api/user/onboarding', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          // A skip sends what was answered so far too. It used to send only the
-          // outcome, so "Google search" picked on question one vanished the
-          // moment someone skipped question two; the route records each
-          // answered question and leaves the rest absent.
           body: JSON.stringify({
-            outcome,
+            outcome: 'completed',
             answers: {
               foundVia,
               foundViaOther: otherText.foundVia,
@@ -119,8 +116,8 @@ export function OnboardingQuestionnaire() {
         })
         if (!res.ok) throw new Error(`onboarding ${res.status}`)
         // Hand the first AI they named to Connections, which opens its install
-        // steps. Only on a real answer: a skip opens nothing.
-        const client = outcome === 'completed' ? aiTools.map((a) => AI_TOOL_CLIENT[a]).find(Boolean) : undefined
+        // steps.
+        const client = aiTools.map((a) => AI_TOOL_CLIENT[a]).find(Boolean)
         if (client) {
           try {
             window.sessionStorage.setItem(ONBOARDING_AI_CLIENT_KEY, client)
@@ -144,7 +141,7 @@ export function OnboardingQuestionnaire() {
 
   const next = useCallback(() => {
     if (!answered || busy) return
-    if (last) void submit('completed')
+    if (last) void submit()
     else setStep((s) => s + 1)
   }, [answered, last, busy, submit])
 
@@ -159,7 +156,7 @@ export function OnboardingQuestionnaire() {
       if (e.key === 'Enter') {
         // Enter on an option is OK, not a toggle — clicking one leaves focus on
         // it, and "press Enter" has to work after a mouse pick. Space still
-        // toggles. Other buttons (Skip, Back) keep their own Enter.
+        // toggles. Other buttons (Back) keep their own Enter.
         if (e.target instanceof HTMLButtonElement && !e.target.dataset.option) return
         e.preventDefault()
         next()
@@ -208,16 +205,8 @@ export function OnboardingQuestionnaire() {
         ))}
       </div>
 
-      <div className="flex shrink-0 items-center justify-between px-4 py-[18px] sm:px-12">
+      <div className="flex shrink-0 items-center px-4 py-[18px] sm:px-12">
         <span className="font-ibm-plex text-[17px] font-bold text-ink">antwork</span>
-        <button
-          type="button"
-          onClick={() => submit('skipped')}
-          disabled={busy}
-          className="font-sans text-[13px] text-ink-muted underline-offset-2 hover:text-ink hover:underline disabled:opacity-50"
-        >
-          {t('skip')}
-        </button>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 sm:px-8">

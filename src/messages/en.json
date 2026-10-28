@@ -5113,8 +5113,7 @@
         },
         "otherPlaceholder": "Which one?"
       },
-      "skip": "Skip for now",
-      "failed": "That didn't save. Try again, or skip for now.",
+      "failed": "That didn't save. Try again.",
       "ok": "Continue",
       "finish": "Finish",
       "pressEnter": "press Enter ↵",

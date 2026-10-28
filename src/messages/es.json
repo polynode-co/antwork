@@ -5113,8 +5113,7 @@
         },
         "otherPlaceholder": "¿Cuál?"
       },
-      "skip": "Saltar por ahora",
-      "failed": "No se ha guardado. Inténtalo de nuevo o sáltalo por ahora.",
+      "failed": "No se ha guardado. Inténtalo de nuevo.",
       "ok": "Continuar",
       "finish": "Terminar",
       "pressEnter": "pulsa Enter ↵",
