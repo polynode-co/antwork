@@ -8,6 +8,7 @@ import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap
 import { isPostingGuardRefusal, postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
+import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 
 const adminDb = getAdminDb();
 
@@ -25,8 +26,9 @@ const NOT_FAILED_MESSAGES: Record<string, string> = {
  * Internal endpoint called by the agent service (OIDC auth) to retry a failed post.
  * Clears platform errors and reschedules via Cloud Tasks (1 minute from now).
  *
- * Body: { postId: string, actorId?: string } — with `actorId`, the account
- * check (`accountDispatchRefusal`) runs first, its reconnect links signed for
+ * Body: { postId: string, actorId: string } — the actor must be a member
+ * allowed to send posts (`internalActorRefusal`: 403 `not_a_member`); then the
+ * account check (`accountDispatchRefusal`) runs, its reconnect links signed for
  * the actor.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
@@ -40,6 +42,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
+    const actorRefusal = await internalActorRefusal(actorId, params.workspaceId, 'send_post');
+    if (actorRefusal) return actorRefusal;
 
     const postDoc = await adminDb.collection('posts').doc(postId).get();
     if (!postDoc.exists) {

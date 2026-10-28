@@ -315,6 +315,7 @@ async function deleteUserWorkspaces(userId: string, db: FirebaseFirestore.Firest
       await workspaceDoc.ref.update({
         members: FieldValue.arrayRemove(userId),
         [`memberJoinedAt.${userId}`]: FieldValue.delete(),
+        [`memberRoles.${userId}`]: FieldValue.delete(),
       });
     } catch (error) {
       // error-reporting: log-only — best-effort teardown; the remaining cleanup

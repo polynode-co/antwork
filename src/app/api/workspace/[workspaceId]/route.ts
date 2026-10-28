@@ -5,7 +5,8 @@ import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { Timestamp } from 'firebase-admin/firestore';
 import { LAST_WORKSPACE } from '@/lib/workspace-errors';
 import { serverErrorResponse } from '@/lib/api-error';
-import { isWorkspaceMember } from '@/lib/workspace-access';
+import { workspaceAccess } from '@/lib/workspace-access';
+import { can } from '@/lib/workspace-roles';
 import { editWorkspace, WORKSPACE_EDIT_FIELDS } from '@/lib/workspaces/update-workspace';
 
 const PURGE_AFTER_DAYS = 30;
@@ -22,7 +23,9 @@ const PURGE_AFTER_DAYS = 30;
  * SDK); firestore.rules now deny that.
  *
  * 200: { updatedFields, workspace }. 400: { error: message, code, param? }.
- * 403: not a member. Any member may edit, as the rules allowed before.
+ * 403: not a member, or (`code: role_forbidden`) an editor in an Agency
+ * workspace, where settings are the owner's and admins'. On other plans any
+ * member may edit, as the rules allowed before.
  */
 export async function PATCH(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -36,8 +39,13 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ wor
   }
 
   try {
-    if (!(await isWorkspaceMember(userId, workspaceId))) {
+    const access = await workspaceAccess(userId, workspaceId);
+    if (!access) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if (!can(access.role, 'edit_settings', access.rolesOn)) {
+      // error-reporting: log-only — an Agency editor asking for an admin's edit, refused with a code.
+      return NextResponse.json({ error: 'Forbidden', code: 'role_forbidden' }, { status: 403 });
     }
     const body = (await request
       .json()

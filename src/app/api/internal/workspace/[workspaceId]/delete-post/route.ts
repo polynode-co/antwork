@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
 import { serverErrorResponse } from '@/lib/api-error';
+import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 
 const adminDb = getAdminDb();
 
@@ -18,8 +19,11 @@ const adminDb = getAdminDb();
  *   postId: string,
  *   deleteFromPlatforms?: boolean | string[],
  *   preserveAnalytics?: boolean,
- *   userId?: string,
+ *   userId: string,
  * }
+ *
+ * `userId` is the actor (the agent's name for it here), and must be a member
+ * allowed to edit posts (`internalActorRefusal`: 403 `not_a_member`).
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const params = await props.params;
@@ -39,6 +43,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
+    const actorRefusal = await internalActorRefusal(userId, params.workspaceId, 'edit_post');
+    if (actorRefusal) return actorRefusal;
 
     // Enforce workspace scoping — the agent service must not be able to delete
     // posts outside the workspace it's acting on.

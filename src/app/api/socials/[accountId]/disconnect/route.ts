@@ -11,6 +11,8 @@ import {
 import { captureSocialAccountDisconnected } from '@/lib/social-connect-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { enforcePlanAccountLimit } from '@/lib/billing/pro-subscription';
+import { workspaceAccess } from '@/lib/workspace-access';
+import { can } from '@/lib/workspace-roles';
 
 const adminDb = getAdminDb();
 
@@ -53,11 +55,21 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
 
     const account = accountDoc.data();
 
-    // Ownership is checked on `ownerId` alone, not on a workspaceId from the
-    // query string. The caller does not get to nominate which workspace it
-    // belongs to.
-    if (account?.ownerId !== userId) {
+    // Ownership is checked on the account document, not on a workspaceId from
+    // the query string. The caller does not get to nominate which workspace it
+    // belongs to. The one who pays for the account (`ownerId`, the workspace
+    // owner) may always give it back; on Agency so may an admin of the
+    // account's workspace, as long as that workspace's owner is who pays.
+    const billingOwnerId = typeof account?.ownerId === 'string' ? account.ownerId : '';
+    if (!billingOwnerId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+    }
+    if (billingOwnerId !== userId) {
+      const access =
+        typeof account?.workspaceId === 'string' ? await workspaceAccess(userId, account.workspaceId) : null;
+      if (!access || access.ownerId !== billingOwnerId || !can(access.role, 'disconnect_account', access.rolesOn)) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+      }
     }
 
     const alreadyReleased =
@@ -91,18 +103,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
     let quantitySynced = false;
     let sync: QuantitySyncResult | undefined;
     try {
-      sync = await syncAccountQuantity(userId);
+      sync = await syncAccountQuantity(billingOwnerId);
       quantitySynced = sync.changed;
     } catch (error) {
-      await reportServerError(error, 'billing.sync_on_disconnect', { distinctId: userId });
+      await reportServerError(error, 'billing.sync_on_disconnect', { distinctId: billingOwnerId });
     }
 
     // Free/Pro plans: the freed slot brings back the oldest paused account, and
     // on Pro the extra-account item drops. A no-op for any other model.
     try {
-      await enforcePlanAccountLimit(userId);
+      await enforcePlanAccountLimit(billingOwnerId);
     } catch (error) {
-      await reportServerError(error, 'billing.plans_on_disconnect', { distinctId: userId });
+      await reportServerError(error, 'billing.plans_on_disconnect', { distinctId: billingOwnerId });
     }
 
     // Churn, and the partner of `social_account_connected`. Disconnecting

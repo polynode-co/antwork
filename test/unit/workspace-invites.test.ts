@@ -100,6 +100,9 @@ jest.mock('@/lib/billing/team-limits', () => ({
   ownerTeamLimits: async () => ({ workspaceLimit: ownerTeammates ? null : 1, teammates: ownerTeammates }),
 }))
 
+let rolesOn = false
+jest.mock('@/lib/billing/agency-features', () => ({ hasFeature: async (_owner: string, f: string) => f === 'roles' && rolesOn }))
+
 const EMAILS: Record<string, string> = { owner: 'owner@acme.com', member: 'member@acme.com', guest: 'guest@acme.com' }
 
 import {
@@ -108,11 +111,13 @@ import {
   listMembers,
   removeMember,
   revokeInvite,
+  setMemberRole,
   MAX_WORKSPACE_SEATS,
 } from '@/lib/workspaces/invites'
 
 beforeEach(() => {
   ownerTeammates = true
+  rolesOn = false
   for (const k of Object.keys(store)) delete store[k]
   store.workspaces = { ws: { name: 'Acme', ownerId: 'owner', members: ['owner'], isActive: true } }
   store.workspace_invites = {}
@@ -270,6 +275,84 @@ describe('teammates on Free', () => {
       ok: true,
       workspaceId: 'ws',
       alreadyMember: true,
+    })
+  })
+})
+
+describe('roles (Agency)', () => {
+  const asRole = (email: string, role: unknown, inviterId = 'owner') =>
+    createInvite({ workspaceId: 'ws', inviterId, email, role })
+
+  it('keeps an admin invite on Agency, and writes the role on accept', async () => {
+    rolesOn = true
+    const created = await asRole('guest@acme.com', 'admin')
+    if (!created.ok) throw new Error(created.code)
+    expect(store.workspace_invites[created.inviteId].role).toBe('admin')
+    await acceptInvite({ token: created.token, uid: 'guest', email: 'guest@acme.com' })
+    expect(store.workspaces.ws.memberRoles).toEqual({ guest: 'admin' })
+    const listed = await listMembers('ws', 'guest')
+    expect(listed?.members.map((m) => [m.uid, m.role])).toEqual([['owner', 'owner'], ['guest', 'admin']])
+    expect(listed).toMatchObject({ rolesOn: true, viewerRole: 'admin' })
+  })
+
+  it('joins everyone as an editor when roles are off, whatever the invite asked', async () => {
+    const created = await asRole('guest@acme.com', 'admin')
+    if (!created.ok) throw new Error(created.code)
+    expect(store.workspace_invites[created.inviteId].role).toBe('editor')
+    await acceptInvite({ token: created.token, uid: 'guest', email: 'guest@acme.com' })
+    expect(store.workspaces.ws.memberRoles).toEqual({ guest: 'editor' })
+    expect(await listMembers('ws', 'guest')).toMatchObject({ rolesOn: false, viewerRole: 'editor' })
+  })
+
+  it('refuses an unknown role', async () => {
+    expect(await asRole('guest@acme.com', 'owner')).toEqual({ ok: false, code: 'invalid_role' })
+  })
+
+  it('lets only the owner and admins invite and revoke on Agency; any member elsewhere', async () => {
+    store.workspaces.ws.members = ['owner', 'member', 'boss']
+    store.workspaces.ws.memberRoles = { member: 'editor', boss: 'admin' }
+    // Off: an editor still invites, as before roles.
+    const before = await asRole('a@acme.com', undefined, 'member')
+    expect(before.ok).toBe(true)
+
+    rolesOn = true
+    expect(await asRole('b@acme.com', undefined, 'member')).toEqual({ ok: false, code: 'forbidden' })
+    if (!before.ok) throw new Error(before.code)
+    expect(await revokeInvite('ws', 'member', before.inviteId)).toBe(false)
+    expect((await asRole('c@acme.com', 'editor', 'boss')).ok).toBe(true)
+    expect(await revokeInvite('ws', 'boss', before.inviteId)).toBe(true)
+  })
+
+  describe('setMemberRole', () => {
+    beforeEach(() => {
+      rolesOn = true
+      store.workspaces.ws.members = ['owner', 'member', 'boss']
+      store.workspaces.ws.memberRoles = { member: 'editor', boss: 'admin' }
+    })
+
+    it('lets the owner and admins change a member, never the owner', async () => {
+      expect(await setMemberRole('ws', 'owner', 'member', 'admin')).toEqual({ ok: true, role: 'admin' })
+      expect(store.workspaces.ws.memberRoles).toEqual({ member: 'admin', boss: 'admin' })
+      expect(await setMemberRole('ws', 'boss', 'member', 'editor')).toEqual({ ok: true, role: 'editor' })
+      expect(await setMemberRole('ws', 'boss', 'owner', 'editor')).toEqual({ ok: false, code: 'owner' })
+    })
+
+    it('refuses an editor, a stranger, an unknown member and an unknown role', async () => {
+      expect(await setMemberRole('ws', 'member', 'boss', 'editor')).toEqual({ ok: false, code: 'forbidden' })
+      expect(await setMemberRole('ws', 'stranger', 'member', 'admin')).toEqual({ ok: false, code: 'not_found' })
+      expect(await setMemberRole('ws', 'owner', 'guest', 'admin')).toEqual({ ok: false, code: 'not_found' })
+      expect(await setMemberRole('ws', 'owner', 'member', 'owner')).toEqual({ ok: false, code: 'invalid_role' })
+      expect(store.workspaces.ws.memberRoles).toEqual({ member: 'editor', boss: 'admin' })
+    })
+
+    it('is Agency only', async () => {
+      rolesOn = false
+      expect(await setMemberRole('ws', 'owner', 'member', 'admin')).toEqual({ ok: false, code: 'roles_require_agency' })
+    })
+
+    it('drops the role with the member', async () => {
+      await removeMember('ws', 'owner', 'boss')
+      expect(store.workspaces.ws.memberRoles).toEqual({ member: 'editor' })
     })
   })
 })

@@ -144,6 +144,12 @@ export interface Workspace {
   members: string[];
   /** When each invited member joined, keyed by uid. Absent for the owner. */
   memberJoinedAt?: Record<string, Date>;
+  /**
+   * Each invited member's role, keyed by uid (`lib/workspace-access.ts`). The
+   * owner has none: they are always the owner. A missing entry is an editor.
+   * Only enforced when the owner is on Agency.
+   */
+  memberRoles?: Record<string, 'admin' | 'editor'>;
   createdAt: Date;
   updatedAt: Date;
   // Soft-delete fields

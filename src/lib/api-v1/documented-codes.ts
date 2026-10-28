@@ -17,6 +17,7 @@ export const DOCUMENTED_ERROR_CODES = [
   'subscription_inactive',
   'account_under_review',
   'workspace_limit',
+  'role_forbidden',
   'invalid_body',
   'accounts_required',
   'too_many_accounts',

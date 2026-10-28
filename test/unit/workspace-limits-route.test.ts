@@ -67,11 +67,12 @@ it('flags an unreadable quota count instead of reporting zero', async () => {
   expect(body.posts).toMatchObject({ limit: 30, usageUnavailable: true })
 })
 
-it('lets a workspace member read, keyed on the member as the committing owner', async () => {
+it('lets a workspace member read, keyed on the workspace owner who pays for their posts', async () => {
   workspace.ownerId = 'someone-else'
   workspace.members = ['uid-123']
   expect((await call()).status).toBe(200)
-  expect(getPostQuotaSnapshot).toHaveBeenCalledWith('uid-123')
+  expect(getPostQuotaSnapshot).toHaveBeenCalledWith('someone-else')
+  expect(dailyCapOutlook).toHaveBeenCalledWith(expect.anything(), 'someone-else', expect.any(Number))
 })
 
 it('refuses a user outside the workspace', async () => {

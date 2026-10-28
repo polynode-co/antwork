@@ -15,6 +15,8 @@ let stored: Record<string, unknown>
 const get = jest.fn(async () => ({ exists: true, data: () => stored }))
 const doc = jest.fn(() => ({ get, update: jest.fn() }))
 
+// The actor check (`internalActorRefusal`) has its own suite, internal-actor.test.ts.
+jest.mock('@/lib/mcp/internal-actor', () => ({ internalActorRefusal: jest.fn(async () => null) }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({ collection: jest.fn(() => ({ doc })) })),
 }))

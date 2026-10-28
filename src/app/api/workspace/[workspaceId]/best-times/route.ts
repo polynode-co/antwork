@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { roleIn } from '@/lib/workspace-roles';
 import { bestTimesFor } from '@/lib/best-times/server';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     const workspaceDoc = await adminDb.collection('workspaces').doc(params.workspaceId).get();
     const workspace = workspaceDoc.data();
     if (!workspace) return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
-    if (workspace.ownerId !== userId && !workspace.members?.includes(userId)) {
+    if (!roleIn(workspace, userId)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
