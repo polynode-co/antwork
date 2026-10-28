@@ -19,7 +19,7 @@ import { PLANS } from '@/lib/billing/entitlements'
 const { free, builder, business, agency, trialDays } = PLANS
 const META = {
   en: {
-    title: `Antwork pricing: Free, Pro $${usd(builder.monthlyUsd)}/mo, Business $${usd(business.monthlyUsd)}/mo`,
+    title: `Antwork pricing: Free, Pro $${usd(builder.monthlyUsd)}/mo, Business $${usd(business.monthlyUsd)}/mo, Agency $${usd(agency.monthlyUsd)}/mo`,
     description:
       `Free: ${free.accounts} social accounts and ${free.postsPerMonth} posts a month, no card. ` +
       `Pro: $${usd(builder.monthlyUsd)} a month or $${usd(builder.yearlyUsd)} a year for ${builder.accounts} accounts, unlimited posts and analytics. ` +
@@ -35,7 +35,7 @@ const META = {
     ],
   },
   es: {
-    title: `Precios de Antwork: Gratis, Pro ${usd(builder.monthlyUsd)} $/mes, Business ${usd(business.monthlyUsd)} $/mes`,
+    title: `Precios de Antwork: Gratis, Pro ${usd(builder.monthlyUsd)} $/mes, Business ${usd(business.monthlyUsd)} $/mes, Agency ${usd(agency.monthlyUsd)} $/mes`,
     description:
       `Gratis: ${free.accounts} cuentas sociales y ${free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
       `Pro: ${usd(builder.monthlyUsd)} $ al mes o ${usd(builder.yearlyUsd)} $ al año, con ${builder.accounts} cuentas, publicaciones ilimitadas y analíticas. ` +

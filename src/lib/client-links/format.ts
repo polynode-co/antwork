@@ -16,13 +16,13 @@ function zone(timeZone: string | null): string | undefined {
   }
 }
 
-/** "Thu 22 · 12:00", the way the design writes a time. */
+/** "Fri, Nov 20 · 11:00": a client reads it weeks ahead, so the month is in it. */
 export function formatClientDate(iso: string, locale: string, timeZone: string | null): string {
   const date = new Date(iso)
   const tz = zone(timeZone)
-  const day = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', timeZone: tz }).format(date)
+  const day = new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', timeZone: tz }).format(date)
   const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }).format(date)
-  return `${day.replace(',', '')} · ${time}`
+  return `${day} · ${time}`
 }
 
 /** "January 24", for "works until" and "you approved it on". */
