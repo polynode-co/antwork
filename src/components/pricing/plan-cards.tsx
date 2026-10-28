@@ -43,20 +43,16 @@ function usePlanReader() {
 type Reader = ReturnType<typeof usePlanReader>;
 
 /**
- * The dark card: Pro, where every trial starts, until someone pays; then the
- * plan they pay for. Shared by the cards and the compare table.
+ * The one card drawn dark: the plan the reader pays for. Nobody else sees a
+ * featured plan. Shared by the cards and the compare table.
  */
-function featuredFor(reader: Reader): { featured: CardPlan; paying: boolean } {
-  return { featured: reader.paidTier ?? 'builder', paying: reader.paidTier !== null };
-}
-
-export function useFeaturedPlan(): CardPlan {
-  return featuredFor(usePlanReader()).featured;
+export function useFeaturedPlan(): CardPlan | null {
+  return usePlanReader().paidTier;
 }
 
 /** A payer's own card is dark but still clickable (switch period, manage). */
-function featuredButtonExtra(plan: CardPlan, featured: CardPlan, paying: boolean): string | false {
-  return paying && plan === featured && 'cursor-pointer hover:bg-[#34322E]';
+function featuredButtonExtra(plan: CardPlan, featured: CardPlan | null): string | false {
+  return plan === featured && 'cursor-pointer hover:bg-[#34322E]';
 }
 
 type Action =
@@ -142,13 +138,12 @@ function PlanActionButton({
 }
 
 /**
- * Pro's button is flame and the rest outlined, as drawn. A payer gets no
- * flame at all: their own plan is the dark card, and nothing nudges them to
- * switch.
+ * No plan is pushed: Free outlined, the paid plans solid. A payer's own plan
+ * is the dark card, its button the dark slab.
  */
-function variantFor(plan: CardPlan, featured: CardPlan, paying: boolean): 'flame' | 'outline' | 'currentDark' {
-  if (plan !== featured) return 'outline';
-  return paying ? 'currentDark' : 'flame';
+function variantFor(plan: CardPlan, featured: CardPlan | null): 'dark' | 'outline' | 'currentDark' {
+  if (plan === featured) return 'currentDark';
+  return plan === 'free' ? 'outline' : 'dark';
 }
 
 /**
@@ -177,7 +172,8 @@ export function PlanCards({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once the interval is known
   }, [payerInterval]);
 
-  const { featured, paying } = featuredFor(reader);
+  const featured = reader.paidTier;
+  const paying = featured !== null;
 
   const badge = (plan: CardPlan) => {
     if (reader.currentCard === plan) {
@@ -186,9 +182,6 @@ export function PlanCards({
           {reader.tier === 'trial' ? t('current.trialBadge') : t('current.badge')}
         </PlanBadge>
       );
-    }
-    if (plan === 'builder' && !reader.currentCard) {
-      return <PlanBadge tone="flame" hidden={reader.resolving}>{t('builder.badge')}</PlanBadge>;
     }
     if (plan === 'agency') return <PlanBadge tone="ink">{t('newBadge')}</PlanBadge>;
     return null;
@@ -233,8 +226,8 @@ export function PlanCards({
                   action={action}
                   interval={interval}
                   className={planButtonClass(
-                    variantFor(plan, featured, paying),
-                    cn(featuredButtonExtra(plan, featured, paying), reader.resolving && 'invisible')
+                    variantFor(plan, featured),
+                    cn(featuredButtonExtra(plan, featured), reader.resolving && 'invisible')
                   )}
                 />
               }
@@ -259,15 +252,15 @@ export function PlanCards({
 export function PlanHeaderAction({ plan, interval }: { plan: CardPlan; interval: Interval }) {
   const copy = usePlanCopy();
   const reader = usePlanReader();
-  const { featured, paying } = featuredFor(reader);
+  const featured = reader.paidTier;
   return (
     <PlanActionButton
       action={planAction(plan, interval, reader, copy)}
       interval={interval}
       arrow={false}
       className={planButtonClass(
-        variantFor(plan, featured, paying),
-        cn('px-2 py-[6px] text-[12.5px] [&_svg]:hidden', featuredButtonExtra(plan, featured, paying), reader.resolving && 'invisible')
+        variantFor(plan, featured),
+        cn('px-2 py-[6px] text-[12.5px] [&_svg]:hidden', featuredButtonExtra(plan, featured), reader.resolving && 'invisible')
       )}
     />
   );

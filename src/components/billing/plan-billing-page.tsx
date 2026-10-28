@@ -240,9 +240,8 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     };
   };
 
-  // The dark card: Pro until they pay, then the plan they pay for, so a payer
-  // never sees a flame button pulling them to another plan.
-  const featured: CardPlan = paid ?? 'builder';
+  // The one dark card is the plan they pay for; before that, no plan is pushed.
+  const featured: CardPlan | null = paid;
 
   const paidAction = (plan: PaidPlan, discounted: boolean): { action: ReactNode; sub?: ReactNode } => {
     const name = t(`tier.${plan}`);
@@ -298,7 +297,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
           type="button"
           onClick={() => choose(plan)}
           disabled={busy !== null || !user}
-          className={planButtonClass(onDark ? 'flame' : 'dark')}
+          className={planButtonClass('dark')}
         >
           {busy === plan ? tUpgrade('starting') : label}
           {busy !== plan && <ArrowRight className="h-4 w-4" aria-hidden />}
