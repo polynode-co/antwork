@@ -347,9 +347,8 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     id: 'claude-duet',
     sourceKind: 'agent',
     name: 'Claude Duet',
-    // Duet is Anthropic's agent inside Claude and has no mark of its own in
-    // our assets, so it wears Claude's.
-    logo: '/claude-logo.png',
+    // Duet's own app icon, not Claude's mark.
+    logo: '/mcp-clients/claude-duet-logo.svg',
     stepKeys: [
       'aiNative.mcpInstall.claudeDuet.step1',
       'aiNative.mcpInstall.claudeDuet.step2',
