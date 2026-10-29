@@ -27,6 +27,7 @@ const SEND_CODES = [
   'schedule_queue_full',
   'duplicate_post',
   'posting_too_close',
+  'x_link_requires_paid',
   'idempotency_in_flight',
   'idempotency_key_reused',
 ] as const
@@ -40,6 +41,7 @@ const SEND_STATUSES = {
   schedule_queue_full: 409,
   duplicate_post: 409,
   posting_too_close: 409,
+  x_link_requires_paid: 403,
 }
 
 export const publishPost: EndpointSpec = {

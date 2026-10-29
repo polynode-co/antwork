@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { capTierFromUser } from '@/lib/posts/daily-cap-limits';
 
 /**
  * Guards that keep a connected account in good standing with its platform.
@@ -41,7 +42,7 @@ const SIMILARITY_THRESHOLD = 0.85;
 /** Below this many distinct words, only an exact match counts: short posts legitimately overlap. */
 const MIN_WORDS_FOR_SIMILARITY = 8;
 
-export type PostingGuardCode = 'duplicate_post' | 'posting_too_close';
+export type PostingGuardCode = 'duplicate_post' | 'posting_too_close' | 'x_link_requires_paid';
 
 /**
  * A guard declined the commit.
@@ -82,6 +83,9 @@ const PLATFORM_NAME: Record<string, string> = { x: 'X', threads: 'Threads' };
 /** One sentence a person can act on. Compose and the REST API show this as-is. */
 export function postingGuardMessage(refusal: PostingGuardRefusal): string {
   const name = PLATFORM_NAME[refusal.platform] ?? refusal.platform;
+  if (refusal.code === 'x_link_requires_paid') {
+    return 'Links in X posts are included on paid plans, because X charges about 13 times more for a post with a link. Remove the link (your profile bio is the usual place for it) or upgrade to post it.';
+  }
   if (refusal.code === 'duplicate_post') {
     return `This repeats a post already on this ${name} account. ${name} treats repeated posts as spam, so change the wording before posting it again.`;
   }
@@ -151,7 +155,26 @@ export function nextFreeSlot(wanted: Date, others: Date[]): Date {
 }
 
 /**
- * Throw `PostingGuardRefusal` when committing this post would break either rule.
+ * Whether X will bill this post as one with a URL.
+ *
+ * X charges $0.015 to create a post and $0.20 when it carries a link, and it
+ * links bare domains as well as `https://` ones. A link post costs far more X spend than one
+ * without. Deliberately broad: a false positive costs a free
+ * user one rewording, a miss costs many posts' worth.
+ */
+const LINK = /https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|io|co|net|org|app|ai|dev|xyz|me|ly|gg|tv|es|uk|de|fr|info|biz|site|store|shop|link|page|so|sh|to|cc|us|ca|au|in)\b/i;
+
+export function hasLink(text: string): boolean {
+  return LINK.test(text);
+}
+
+/**
+ * Throw `PostingGuardRefusal` when committing this post would break a rule.
+ *
+ * Besides duplicates and bursts, an X post with a link from a free account is
+ * refused (`x_link_requires_paid`): links are what X bills us 13x for. Posts
+ * re-sent by our own retry (`enforceXLinkRule: false`) were accepted before
+ * the rule and are not refused now.
  *
  * One query, on the existing `accountId + status + workspaceId + scheduledFor`
  * index: the account's committed posts from two weeks back to half an hour past
@@ -165,9 +188,21 @@ export async function assertPostingAllowed(input: {
   platform?: string;
   text?: string;
   deliverAt: Date;
+  /** The billing owner, whose tier decides the X link rule. */
+  ownerId?: string;
+  /** False for a post our retry re-sends: it was accepted before. Default true. */
+  enforceXLinkRule?: boolean;
 }): Promise<void> {
   const { postId, workspaceId, accountId, platform, deliverAt } = input;
   if (!accountId || !platform || !GUARDED_PLATFORMS.has(platform)) return;
+
+  // Read the owner only for an X post that has a link, which is the rare case.
+  if (platform === 'x' && input.ownerId && input.enforceXLinkRule !== false && hasLink(input.text ?? '')) {
+    const owner = (await getAdminDb().collection('users').doc(input.ownerId).get()).data();
+    if (capTierFromUser(owner) === 'free') {
+      throw new PostingGuardRefusal({ code: 'x_link_requires_paid', platform });
+    }
+  }
 
   const others = await committedPosts(
     { postId, workspaceId, accountId },

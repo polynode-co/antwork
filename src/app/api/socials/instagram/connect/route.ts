@@ -5,6 +5,7 @@ import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { INSTAGRAM_COMMENTS_SCOPES, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -81,7 +82,14 @@ export async function GET(request: NextRequest) {
   // - instagram_business_basic: Required for basic Instagram account info
   // - instagram_business_content_publish: Required for publishing content to Instagram
   // - instagram_business_manage_insights: Required for post insights (impressions, reach, saves)
-  const scope = 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights';
+  // - instagram_business_manage_comments: read and answer comments;
+  //   asked only of the listed accounts (meta-comments-scopes.ts)
+  const scope = [
+    'instagram_business_basic',
+    'instagram_business_content_publish',
+    'instagram_business_manage_insights',
+    ...(metaCommentsRequestedFor(userId) ? INSTAGRAM_COMMENTS_SCOPES : []),
+  ].join(',');
   
   // Use Instagram-specific OAuth endpoint for Business Login
   // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-1--get-authorization

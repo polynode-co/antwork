@@ -17,6 +17,7 @@ import { createEditBoard, prepareEdit } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost } from '@/lib/posts/update-post';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
+import { isDocumentId } from '@/lib/firestore-ids';
 
 /**
  * `GET /api/v1/posts/{id}` — the poll target.
@@ -41,8 +42,8 @@ async function handleGet(
     ownerId = auth.principal.ownerId;
 
     const { postId } = await params;
-    const snap = await getAdminDb().collection('posts').doc(postId).get();
-    const data = snap.exists ? (snap.data() as Record<string, unknown>) : undefined;
+    const snap = isDocumentId(postId) ? await getAdminDb().collection('posts').doc(postId).get() : null;
+    const data = snap?.exists ? (snap.data() as Record<string, unknown>) : undefined;
 
     // Soft-deleted posts are gone as far as the API is concerned. The document
     // survives for analytics; that is not the caller's concern.
@@ -89,8 +90,8 @@ async function handleDelete(
     const headers = rateLimitHeaders(auth.rateLimit);
 
     const { postId } = await params;
-    const snap = await getAdminDb().collection('posts').doc(postId).get();
-    const data = snap.exists ? (snap.data() as Record<string, unknown>) : undefined;
+    const snap = isDocumentId(postId) ? await getAdminDb().collection('posts').doc(postId).get() : null;
+    const data = snap?.exists ? (snap.data() as Record<string, unknown>) : undefined;
 
     // Ownership is checked here rather than left to the helper, so a post
     // belonging to someone else is indistinguishable from one that is gone.
@@ -239,8 +240,8 @@ async function handlePatch(
 
     const { postId } = await params;
     const db = getAdminDb();
-    const snap = await db.collection('posts').doc(postId).get();
-    const post = snap.exists ? (snap.data() as Json) : undefined;
+    const snap = isDocumentId(postId) ? await db.collection('posts').doc(postId).get() : null;
+    const post = snap?.exists ? (snap.data() as Json) : undefined;
     if (!post || post.deletedAt || !(await isWorkspaceMember(ownerId, String(post.workspaceId ?? '')))) {
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`, undefined, headers);
     }

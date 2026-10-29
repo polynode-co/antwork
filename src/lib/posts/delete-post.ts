@@ -4,6 +4,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import type { ScheduledPost } from '@/types/database';
+import { isDocumentId } from '@/lib/firestore-ids';
 
 const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram'] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
@@ -103,6 +104,9 @@ export async function deletePostWithCascade(
   postId: string,
   options: DeletePostOptions = {}
 ): Promise<DeletePostResult> {
+  if (!isDocumentId(postId)) {
+    throw new Error('Post not found');
+  }
   const adminDb = getAdminDb();
   const postRef = adminDb.collection('posts').doc(postId);
   const postDoc = await postRef.get();

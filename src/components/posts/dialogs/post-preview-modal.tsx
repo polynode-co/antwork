@@ -41,6 +41,7 @@ import { PerformanceBand } from './post-details/performance-band'
 import { ReachChart } from './post-details/reach-chart'
 import { Timeline, type TimelineEvent } from './post-details/timeline'
 import { SupportNote } from './post-details/support-note'
+import { CommentsPanel } from './post-details/comments-panel'
 import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
 import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
 import { useWorkspaceMemberNames } from '@/hooks/use-workspace-member-names'
@@ -783,6 +784,21 @@ export function PostPreviewModal({
                   <p className="font-sans text-[12px] leading-[1.5] text-danger">{tDetails('proposalPassed')}</p>
                 )}
               </div>
+
+              {isPublished && showsBoundPlatform && platform && (
+                <>
+                  <div className="w-full h-px bg-rule" />
+                  <CommentsPanel
+                    key={post.id}
+                    postId={post.id}
+                    platform={platform}
+                    platformName={platformName}
+                    accountName={account?.accountName ?? null}
+                    user={user}
+                    onReconnect={handleReconnect}
+                  />
+                </>
+              )}
 
               {rawError && (
                 <>

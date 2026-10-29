@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { FOUND_VIA, FOUND_VIA_OTHER_MAX, type FoundVia } from '@/lib/onboarding-questionnaire'
 
 /**
- * "Where did you find us?" as one optional picker, for the MCP consent screen.
+ * "Where did you find us?" as one picker, for the MCP consent screen.
  *
  * The same question and options as the questionnaire's first step, for people
  * who sign up inside their AI and may never reach the questionnaire. Its own
@@ -41,7 +41,7 @@ export function FoundViaSelect({
         disabled={disabled}
         className={fieldClassName}
       >
-        <option value="">{t('optionalPlaceholder')}</option>
+        <option value="">{t('placeholder')}</option>
         {FOUND_VIA.map((option) => (
           <option key={option} value={option}>
             {t(`options.${option}`)}

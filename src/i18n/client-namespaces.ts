@@ -47,7 +47,7 @@ export const INTL_SCOPES = {
   pricing: ['aiNative.pricingPage', 'plans.upgrade'],
   login: ['aiNative.hero', 'login'],
   authReviewer: ['reviewerAccess'],
-  oauthConsent: ['oauthConsent', 'onboarding.questionnaire.foundVia'],
+  oauthConsent: ['oauthConsent', 'onboarding.questionnaire.foundVia', 'onboarding.questionnaire.activeSocials'],
   connectHandoff: ['connectHandoff', 'socials.instagramCheck', 'socials.platforms'],
   /** The public client-link pages (Agency): review, account picker, connect outcome. */
   clientLink: ['clientLink'],
