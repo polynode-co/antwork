@@ -34,19 +34,25 @@ export function storageLimitHref(error: ApiResponseError): string {
  */
 export function showStorageLimitToast(
   error: ApiResponseError,
-  t: (key: 'full' | 'fullBody' | 'upgrade') => string,
+  t: (key: 'full' | 'fullBody' | 'fullBodyTopPlan' | 'upgrade') => string,
   options: { id?: string | number } = {}
 ): void {
   const href = storageLimitHref(error)
+  // On Agency no plan holds more, so there is no "See plans" to offer.
+  const topPlan = error.body?.topPlan === true
   toast.error(t('full'), {
     ...(options.id !== undefined ? { id: options.id } : {}),
-    description: t('fullBody'),
+    description: t(topPlan ? 'fullBodyTopPlan' : 'fullBody'),
     duration: Infinity,
-    action: {
-      label: t('upgrade'),
-      onClick: () => {
-        window.location.assign(href)
-      },
-    },
+    ...(topPlan
+      ? {}
+      : {
+          action: {
+            label: t('upgrade'),
+            onClick: () => {
+              window.location.assign(href)
+            },
+          },
+        }),
   })
 }

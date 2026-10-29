@@ -54,6 +54,7 @@ const REFUSAL: StorageRefusal = {
   upgradeUrl: 'https://antwork.io/billing?ref=mcp_storage',
   upgradeHref: '/billing?plan=business&reason=storage_limit',
   nextPlan: 'business',
+      topPlan: false,
   usedBytes: 9.9 * 1024 ** 3,
   limitBytes: 10 * 1024 ** 3,
   incomingBytes: 200 * 1024 ** 2,
