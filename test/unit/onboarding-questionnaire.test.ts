@@ -5,9 +5,75 @@ import {
   AI_TOOL_CLIENT,
   AI_TOOLS,
   OPTION_LOGOS,
+  needsOnboardingQuestionnaire,
+  onboardingDoneKey,
+  onboardingDoneLocally,
   parsePartialQuestionnaireAnswers,
   parseQuestionnaireAnswers,
+  rememberOnboardingDone,
 } from '@/lib/onboarding-questionnaire'
+
+/**
+ * The questionnaire is not put up again after a successful submit. On
+ * 2026-10-29 a dev signup answered it twice: two tabs, each on its own
+ * Connections, each with a profile read before the other's submit. The submit
+ * records completion in localStorage (shared by tabs), and Connections reads it
+ * alongside the profile.
+ */
+describe('the questionnaire after a submit', () => {
+  const memoryStorage = () => {
+    const data = new Map<string, string>()
+    return {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+    }
+  }
+  // What Connections sees with a profile loaded before the submit landed.
+  const staleProfile = { profileLoaded: true, completedAt: undefined, inFinishFlow: false }
+
+  it('is asked of a new account nothing has recorded as done', () => {
+    const storage = memoryStorage()
+    expect(
+      needsOnboardingQuestionnaire({ ...staleProfile, doneLocally: onboardingDoneLocally('u1', storage) })
+    ).toBe(true)
+  })
+
+  it('is not asked again once submitted, even with the stale profile (another tab, another workspace, a remount)', () => {
+    const storage = memoryStorage()
+    rememberOnboardingDone('u1', storage)
+    // A fresh read, as a remount or a second tab does it.
+    expect(
+      needsOnboardingQuestionnaire({ ...staleProfile, doneLocally: onboardingDoneLocally('u1', storage) })
+    ).toBe(false)
+  })
+
+  it('is keyed by account: someone else on the same browser is still asked', () => {
+    const storage = memoryStorage()
+    rememberOnboardingDone('u1', storage)
+    expect(onboardingDoneLocally('u2', storage)).toBe(false)
+    expect(storage.getItem(onboardingDoneKey('u1'))).toBe('1')
+  })
+
+  it('the profile stamp alone still hides it, and the finish flow still defers it', () => {
+    expect(needsOnboardingQuestionnaire({ ...staleProfile, completedAt: new Date(), doneLocally: false })).toBe(false)
+    expect(needsOnboardingQuestionnaire({ ...staleProfile, inFinishFlow: true, doneLocally: false })).toBe(false)
+    expect(needsOnboardingQuestionnaire({ ...staleProfile, profileLoaded: false, doneLocally: false })).toBe(false)
+  })
+
+  it('blocked storage leaves the profile to decide instead of throwing', () => {
+    const blocked = {
+      getItem: () => {
+        throw new Error('SecurityError')
+      },
+      setItem: () => {
+        throw new Error('SecurityError')
+      },
+    }
+    expect(() => rememberOnboardingDone('u1', blocked)).not.toThrow()
+    expect(onboardingDoneLocally('u1', blocked)).toBe(false)
+    expect(onboardingDoneLocally(null, null)).toBe(false)
+  })
+})
 
 describe('parseQuestionnaireAnswers', () => {
   const valid = { foundVia: 'reddit', aiTools: ['claude'], activeSocials: ['linkedin', 'pinterest'] }

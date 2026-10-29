@@ -44,19 +44,31 @@ jest.mock('@/lib/signup-gate', () => {
     ),
   }
 })
-jest.mock('@/lib/firebase-admin', () => ({
-  getAdminDb: () => ({
-    collection: () => ({
-      where: () => ({
-        get: async () => ({ docs: existing.map((d) => ({ id: d.id, get: (k: string) => d.data[k] })) }),
+jest.mock('@/lib/firebase-admin', () => {
+  const query = {
+    get: async () => ({ docs: existing.map((d) => ({ id: d.id, get: (k: string) => d.data[k] })) }),
+  }
+  return {
+    getAdminDb: () => ({
+      collection: () => ({
+        where: () => query,
+        add: async (data: Doc) => {
+          added.push(data)
+          return { id: 'ws-new' }
+        },
+        doc: (id?: string) => ({ id: id ?? 'ws-new', get: async () => ({ exists: false, data: () => undefined }) }),
       }),
-      add: async (data: Doc) => {
-        added.push(data)
-        return { id: 'ws-new' }
-      },
+      // The provision path's transaction (see workspace-provisioning-race.test.ts
+      // for one that models contention).
+      runTransaction: async <T,>(fn: (tx: unknown) => Promise<T>) =>
+        fn({
+          get: async (target: { get?: () => Promise<unknown> }) => (target.get ? target.get() : { exists: false }),
+          create: (_ref: unknown, data: Doc) => added.push(data),
+          set: () => undefined,
+        }),
     }),
-  }),
-}))
+  }
+})
 
 import { POST } from '@/app/api/internal/user/[userId]/workspace/route'
 
