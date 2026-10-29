@@ -353,8 +353,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return true;
     }
 
-    // Check against allowlist
-    const normalizedEmail = email.toLowerCase().trim();
+    // Check against allowlist. A plus-address of an allowed email is allowed
+    // too (founder+trial@example.test), so a fresh test account on dev
+    // needs no list edit: Firebase treats it as a new user.
+    const normalizedEmail = email.toLowerCase().trim().replace(/\+[^@]*@/, '@');
     return allowedUsers.map(e => e.toLowerCase()).includes(normalizedEmail);
   };
 
