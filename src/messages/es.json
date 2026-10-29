@@ -1192,7 +1192,7 @@
             {
               "id": "post-stays-as-draft-after-i-asked-to-schedule-it",
               "title": "\"El post se queda como DRAFT después de pedir programarlo\"",
-              "body": "`create_post` solo crea un borrador. Tu asistente debe encadenar con `schedule_post(post_id, scheduled_for)` o `publish_post(post_id)`. El Antwork Poster Skill (github.com/polynode-co/antwork-skills) codifica este two-step para que Claude no lo salte."
+              "body": "`create_post` solo crea un borrador. Tu asistente debe encadenar con `schedule_post(post_id, scheduled_for)` o `publish_post(post_id)`. El Antwork Poster Skill (github.com/polynode-co/antwork) codifica este two-step para que Claude no lo salte."
             },
             {
               "id": "the-wrong-account-got-the-post-multiple-accounts",
