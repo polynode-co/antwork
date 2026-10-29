@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { MAX_TICKET_POSTS, mintUploadTicket } from '@/lib/media/upload-ticket';
+import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-limit';
 
 /**
  * POST /api/internal/workspace/[workspaceId]/upload-ticket
@@ -13,8 +14,12 @@ import { MAX_TICKET_POSTS, mintUploadTicket } from '@/lib/media/upload-ticket';
  * The agent still reads and spends the ticket when the bytes reach its
  * `PUT /uploads/{ticket}`, and builds the address from its own origin.
  *
- * Body: { actorId, postIds? } — the posts the file attaches to (the agent checked them).
+ * Body: { actorId, postIds?, size? } — the posts the file attaches to (the agent
+ *       checked them), and the file's size when the model gave one.
  * 200:  { ticketId, expiresAt }
+ * 402:  { error: 'storage_limit_reached', userMessage, upgradeUrl, ... } — the
+ *       owner's media storage is full, or `size` would overfill it. The
+ *       upload endpoint checks the real bytes again before it stores them.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -25,6 +30,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const body = (await request.json()) as Record<string, unknown>;
     const { actorId } = body;
     const postIds = body.postIds ?? [];
+    const size = typeof body.size === 'number' && Number.isFinite(body.size) ? body.size : 0;
     if (
       typeof actorId !== 'string' ||
       !actorId ||
@@ -40,6 +46,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
     if (!(await isWorkspaceMember(actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
+    }
+    const storage = await checkMediaStorage({ workspaceId, actorId, incomingBytes: size });
+    if (!storage.ok) {
+      return NextResponse.json(storageRefusalForAgent(storage.refusal), { status: 402 });
     }
     const ticket = await mintUploadTicket({ userId: actorId, workspaceId, postIds: postIds as string[] });
     return NextResponse.json({ ticketId: ticket.ticketId, expiresAt: ticket.expiresAt.toISOString() });

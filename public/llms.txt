@@ -8,7 +8,7 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 
 - [How it works](https://antwork.io/#how-it-works): Your AI writes the post; Antwork saves it as a draft, then schedules or publishes it on the account you chose
 - [Drafting](https://antwork.io/#features): Before writing, your AI reads the target account's recent posts and how each performed, so drafts sound like that account. No stored voice profile
-- [Pricing](https://antwork.io/pricing): Free (2 accounts, 10 posts a month), Pro $19/mo for 5 accounts, Business $29/mo for 10, Scale $39/mo for 30, Agency $89/mo for 100. Workspaces, drafts and team members are unlimited and free
+- [Pricing](https://antwork.io/pricing): Free (2 accounts, 10 posts a month), Pro $19/mo for 5 accounts, Business $29/mo for 10, Scale $39/mo for 30, Agency $89/mo for 100. Workspaces, drafts and team members are unlimited and free. Media storage, across all of an owner's workspaces: 1 GB on Free, 10 GB on Pro, 25 GB on Business, 50 GB on Scale, 100 GB on Agency
 - [MCP tool reference](https://antwork.io/docs/mcp/tools): Every tool, including the analytics ones (lifetime metrics per post, day-by-day engagement history; analytics tools need a paid plan)
 
 ## Connect an AI agent
@@ -66,7 +66,7 @@ One person running one brand's or one page's social media with the AI assistant 
 
 ## Pricing
 
-- [Pricing](https://antwork.io/pricing): Free: 2 social accounts and 10 posts a month, no card. Pro: $19 a month or $180 a year for 5 accounts, unlimited posts and analytics. Business: $29 a month or $276 a year for 10 accounts. Scale: $39 a month or $372 a year for 30 accounts. Agency: $89 a month or $852 a year for 100 accounts; each account above 100 is $2 a month; adds client approvals, a private link per client to review posts and connect accounts, a monthly report per client, all clients in one view, and owner, admin and editor roles. New sign-ups start with a 7-day Pro trial, no card; Business, Scale or Agency can be tried instead (one trial per account). MCP access is on every plan. Drafts are unlimited on every plan; workspaces and teammates are unlimited on every paid plan (Free has one workspace); each account has a daily posting limit.
+- [Pricing](https://antwork.io/pricing): Free: 2 social accounts and 10 posts a month, no card. Pro: $19 a month or $180 a year for 5 accounts, unlimited posts and analytics. Business: $29 a month or $276 a year for 10 accounts. Scale: $39 a month or $372 a year for 30 accounts. Agency: $89 a month or $852 a year for 100 accounts; each account above 100 is $2 a month; adds client approvals, a private link per client to review posts and connect accounts, a monthly report per client, all clients in one view, and owner, admin and editor roles. New sign-ups start with a 7-day Pro trial, no card; Business, Scale or Agency can be tried instead (one trial per account). MCP access is on every plan. Drafts are unlimited on every plan; workspaces and teammates are unlimited on every paid plan (Free has one workspace); each account has a daily posting limit. Media storage, across all of an owner's workspaces: 1 GB on Free, 10 GB on Pro, 25 GB on Business, 50 GB on Scale, 100 GB on Agency.
 - [Limits and allowances](https://antwork.io/docs/limits): What each plan covers, the daily and queue limits per account, the upload ceilings, and what each post status means — every figure read from the constant the server enforces.
 
 ## Platforms

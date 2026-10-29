@@ -81,6 +81,12 @@ export async function uploadAndRegisterComposeMedia(args: {
   fetchImpl?: typeof fetch
   /** Told which step is running, so a failure can say where it stopped. */
   onStage?: (stage: ComposeUploadStage) => void
+  /**
+   * Removes a stored file the library then refused (the media storage limit,
+   * when several files passed the pre-upload check together), so a refused
+   * file does not stay in the bucket. Best-effort.
+   */
+  discard?: (url: string) => Promise<void>
 }): Promise<string> {
   const { workspaceId, file, userId, authToken, durationSeconds, upload } = args
   const fetchImpl = args.fetchImpl ?? fetch
@@ -111,7 +117,14 @@ export async function uploadAndRegisterComposeMedia(args: {
     }),
   })
   if (!res.ok) {
-    throw await apiResponseError(res, 'Failed to save media to the library')
+    const refusal = await apiResponseError(res, 'Failed to save media to the library')
+    if (refusal.code === 'storage_limit_reached' && args.discard) {
+      await args.discard(url).catch(() => {
+        // error-reporting: log-only — an orphaned object costs storage, not
+        // the user; the refusal below is what they need to see.
+      })
+    }
+    throw refusal
   }
   return url
 }

@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { ingestUrl } from '@/lib/media/ingest-url';
+import { storageRefusalForAgent } from '@/lib/media/storage-limit';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was fetched.
@@ -22,6 +23,8 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  * 200:  { mediaId, url, type, mimeType, size, durationSeconds }
  *     | { failure: { code, status?, size?, maxSize? } } — the agent's
  *       `UrlUploadFailure`, which it words for the model as it always has.
+ * 402:  { error: 'storage_limit_reached', userMessage, upgradeUrl, ... } — the
+ *       fetched file would overfill the owner's media storage; nothing stored.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -39,6 +42,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
 
     const outcome = await ingestUrl({ workspaceId, userId: body.actorId, sourceUrl: body.url.trim() });
+    if (!outcome.ok && outcome.failure.code === 'storage_limit_reached' && outcome.failure.refusal) {
+      return NextResponse.json(storageRefusalForAgent(outcome.failure.refusal), { status: 402 });
+    }
     if (!outcome.ok) return NextResponse.json({ failure: outcome.failure });
     return NextResponse.json(outcome.media);
   } catch (error) {

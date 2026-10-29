@@ -1,0 +1,52 @@
+import { toast } from 'sonner'
+import { ApiResponseError } from '@/lib/client-failure'
+import { billingHref } from '@/lib/billing/billing-link'
+
+/**
+ * The browser's side of the media storage limit (`storage-limit.ts`): an
+ * upload our routes refused with `storage_limit_reached`, and the toast that
+ * says so with a link to `/billing?plan=<next>&reason=storage_limit`.
+ *
+ * Recognised by `name` and `code`, not `instanceof`: the error can cross
+ * Next.js chunks.
+ */
+
+export const STORAGE_LIMIT_CODE = 'storage_limit_reached'
+
+export function isStorageLimitError(error: unknown): error is ApiResponseError {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { name?: unknown }).name === 'ApiResponseError' &&
+    (error as { code?: unknown }).code === STORAGE_LIMIT_CODE
+  )
+}
+
+/** The plan page link the refusal named, or the generic one with the reason. */
+export function storageLimitHref(error: ApiResponseError): string {
+  const href = error.body?.upgradeHref
+  return typeof href === 'string' && href.startsWith('/billing') ? href : billingHref({ reason: 'storage_limit' })
+}
+
+/**
+ * Say the library is full, with "See plans". `t` is `media.storage`. Stays
+ * until dismissed: an upgrade prompt that fades before it is read is noise.
+ */
+export function showStorageLimitToast(
+  error: ApiResponseError,
+  t: (key: 'full' | 'fullBody' | 'upgrade') => string,
+  options: { id?: string | number } = {}
+): void {
+  const href = storageLimitHref(error)
+  toast.error(t('full'), {
+    ...(options.id !== undefined ? { id: options.id } : {}),
+    description: t('fullBody'),
+    duration: Infinity,
+    action: {
+      label: t('upgrade'),
+      onClick: () => {
+        window.location.assign(href)
+      },
+    },
+  })
+}

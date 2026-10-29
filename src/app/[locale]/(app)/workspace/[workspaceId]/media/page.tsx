@@ -1,6 +1,6 @@
 'use client'
 
-import { reportClientFailure } from '@/lib/client-failure'
+import { apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
@@ -47,6 +47,8 @@ import {
 import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
 import { formatUploadCap, uploadCapForFile } from '@/lib/media/upload-limits'
 import { cn } from '@/lib/utils'
+import { formatStorageGb } from '@/lib/media/storage-format'
+import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
 import { GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
 type MediaFile = LibraryMediaFile
@@ -66,6 +68,7 @@ export default function MediaPage() {
   const t = useTranslations('media')
   const tEmpty = useTranslations('media.empty')
   const tToasts = useTranslations('media.toasts')
+  const tStorage = useTranslations('media.storage')
 
   const params = useParams()
   const workspaceId = params.workspaceId as string
@@ -135,6 +138,34 @@ export default function MediaPage() {
     if (sort !== 'newest' && sort !== 'oldest') return null
     return groupMediaByDate(shown)
   }, [shown, sort])
+
+  /**
+   * The owner's media storage across all their workspaces, against the plan's
+   * limit (`?storage=1`, one aggregation). Refetched after uploads and deletes.
+   */
+  const [storage, setStorage] = useState<{ usedBytes: number; limitGb: number | null } | null>(null)
+  const loadStorage = useCallback(async () => {
+    if (!user) return
+    try {
+      const token = await user.getIdToken()
+      const res = await fetch(`/api/workspace/${workspaceId}/media?storage=1`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) return
+      const body = (await res.json()) as { usedBytes?: unknown; limitGb?: unknown }
+      setStorage({
+        usedBytes: typeof body.usedBytes === 'number' ? body.usedBytes : 0,
+        limitGb: typeof body.limitGb === 'number' ? body.limitGb : null,
+      })
+    } catch {
+      // error-reporting: log-only — the usage line is informational; the page
+      // works without it, and the route reports its own failures.
+    }
+  }, [user, workspaceId])
+
+  useEffect(() => {
+    if (currentWorkspace) void loadStorage()
+  }, [currentWorkspace, loadStorage])
 
   const totalBytes = useMemo(() => mediaFiles.reduce((sum, f) => sum + (f.size || 0), 0), [mediaFiles])
 
@@ -221,7 +252,7 @@ export default function MediaPage() {
           const durationSeconds = await resolveVideoDurationForUpload(file)
 
           const token = await user.getIdToken()
-          await fetch(`/api/workspace/${workspaceId}/media`, {
+          const registered = await fetch(`/api/workspace/${workspaceId}/media`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -237,6 +268,14 @@ export default function MediaPage() {
               durationSeconds,
             }),
           })
+          if (!registered.ok) {
+            // Refused after the bytes were stored (the storage limit, when
+            // several files passed the pre-upload check together): the file
+            // is not in the library, so it does not stay in the bucket either.
+            const refusal = await apiResponseError(registered, 'Failed to save media to the library')
+            await StorageService.deleteFile(url)
+            throw refusal
+          }
         })
       )
 
@@ -246,9 +285,15 @@ export default function MediaPage() {
       // Through the classifier: a dropped connection or a server refusal is a
       // counted outcome, not an issue (both filed as `$exception` before).
       reportClientFailure(error, 'media_page.file_select')
-      toast.error(tToasts('uploadError'))
+      if (isStorageLimitError(error)) {
+        showStorageLimitToast(error, tStorage)
+        await loadMediaFiles()
+      } else {
+        toast.error(tToasts('uploadError'))
+      }
     } finally {
       setUploading(false)
+      void loadStorage()
     }
   }
 
@@ -278,6 +323,7 @@ export default function MediaPage() {
       toast.success(tToasts('deleteSuccess'))
       setSelected(new Set())
       await loadMediaFiles()
+      void loadStorage()
     } catch (error) {
       reportClientFailure(error, 'media_page.delete')
       toast.error(tToasts('deleteError'))
@@ -426,7 +472,20 @@ export default function MediaPage() {
           look="landing"
           eyebrow={hasAnyMedia ? `${t('title')} · ${countChip}` : t('title')}
           title={t('title')}
-          description={t('description')}
+          description={
+            storage ? (
+              <>
+                {t('description')}
+                <span className="mt-1 block font-mono text-[12px] tracking-[0.04em] text-ink-soft">
+                  {storage.limitGb === null
+                    ? tStorage('usageNoLimit', { used: formatStorageGb(storage.usedBytes) })
+                    : tStorage('usage', { used: formatStorageGb(storage.usedBytes), limit: storage.limitGb })}
+                </span>
+              </>
+            ) : (
+              t('description')
+            )
+          }
           actions={
               <div className="flex items-center gap-2.5">
                 {hasAnyMedia && (

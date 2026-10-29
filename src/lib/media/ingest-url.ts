@@ -25,7 +25,9 @@
  * Every failure but the store is the caller's link, so it is a code, not an
  * `$exception`: `remote_http_error`, `not_a_file`, `unsupported_type`,
  * `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`.
- * `storage_failed` is ours and reported.
+ * `storage_failed` is ours and reported. `storage_limit_reached` is the
+ * owner's plan (`storage-limit.ts`), checked once the size is known and before
+ * anything is stored; it carries the `refusal` each surface words.
  */
 
 import { randomBytes, randomUUID } from 'crypto';
@@ -35,6 +37,7 @@ import { readVideoDurationSeconds } from '@/lib/platforms/common/video-metadata'
 import { reportServerError } from '@/lib/server-error-reporting';
 import { SsrfError, ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
 import { mediaKindFromSource, mediaNameFromSource, registerMedia, type MediaKind } from './library';
+import { checkMediaStorage, type StorageRefusal } from './storage-limit';
 
 const IMAGE_MAX_BYTES: number = rules.uploadLimits.imageBytes;
 /** A link is read whole into memory before it is stored, so it has its own, lower cap. */
@@ -53,7 +56,8 @@ export type IngestFailureCode =
   | 'blocked_url'
   | 'fetch_timeout'
   | 'fetch_failed'
-  | 'storage_failed';
+  | 'storage_failed'
+  | 'storage_limit_reached';
 
 /** Why a URL did not become a stored file. The agent's `UrlUploadFailure`. */
 export interface IngestFailure {
@@ -61,6 +65,8 @@ export interface IngestFailure {
   status?: number;
   size?: number;
   maxSize?: number;
+  /** With `storage_limit_reached`: the plan's refusal. */
+  refusal?: StorageRefusal;
 }
 
 export interface IngestedMedia {
@@ -219,6 +225,13 @@ export async function ingestUrl(input: {
     // error-reporting: log-only — the caller's file is not one we store.
     console.warn(`[ingest-url] ${hostOf(sourceUrl)} refused (${checked.code})`);
     return { ok: false, failure: checked };
+  }
+
+  const storage = await checkMediaStorage({ workspaceId, actorId: userId, incomingBytes: fetched.length });
+  if (!storage.ok) {
+    // error-reporting: log-only — the owner's plan, answered with a code.
+    console.warn(`[ingest-url] storage limit reached for workspace ${workspaceId}`);
+    return { ok: false, failure: { code: 'storage_limit_reached', size: fetched.length, refusal: storage.refusal } };
   }
 
   let url: string;

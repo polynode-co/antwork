@@ -18,11 +18,13 @@ import { ingestUrl } from '@/lib/media/ingest-url'
 import { attachMedia } from '@/lib/posts/attach-media'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 import { mintUploadTicket } from '@/lib/media/upload-ticket'
+import { checkMediaStorage } from '@/lib/media/storage-limit'
 
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
 jest.mock('@/lib/api-v1/workspace', () => ({ resolveWorkspace: jest.fn() }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
 jest.mock('@/lib/media/ingest-url', () => ({ ingestUrl: jest.fn() }))
+jest.mock('@/lib/media/storage-limit', () => ({ checkMediaStorage: jest.fn(async () => ({ ok: true })) }))
 jest.mock('@/lib/posts/attach-media', () => ({ attachMedia: jest.fn() }))
 jest.mock('@/lib/media/upload-ticket', () => ({
   ...jest.requireActual('@/lib/media/upload-ticket'),
@@ -159,6 +161,11 @@ describe('POST /api/v1/media {url}', () => {
     [{ code: 'fetch_timeout' }, 400, /60 seconds/],
     [{ code: 'fetch_failed' }, 400, /connect/],
     [{ code: 'storage_failed' }, 500, /could not be stored/],
+    [
+      { code: 'storage_limit_reached', refusal: { message: 'This file would take media storage past the 1 GB included in the Free plan.' } },
+      402,
+      /past the 1 GB included in the Free plan/,
+    ],
   ])('answers the ingest failure %o with its code', async (failure, status, message) => {
     ingest.mockResolvedValueOnce({ ok: false, failure })
     const res = await post({ url: 'https://x/a.png', attachToPostIds: ['p1'] })
@@ -203,6 +210,22 @@ describe('POST /api/v1/media {upload}', () => {
     const res = await post(body)
     expect(res.status).toBe(400)
     expect((await res.json()).error).toMatchObject({ code, param })
+    expect(mintUploadTicket).not.toHaveBeenCalled()
+  })
+
+  it("refuses an upload that would overfill the owner's media storage, before minting", async () => {
+    ;(checkMediaStorage as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      refusal: { code: 'storage_limit_reached', message: 'This file would take media storage past the 10 GB included in the Pro plan.' },
+    })
+    const res = await post({ upload: UPLOAD })
+    expect(checkMediaStorage).toHaveBeenCalledWith({ workspaceId: 'ws-1', actorId: 'user-1', incomingBytes: UPLOAD.size })
+    expect(res.status).toBe(402)
+    expect((await res.json()).error).toMatchObject({
+      type: 'invalid_request_error',
+      code: 'storage_limit_reached',
+      param: 'upload.size',
+    })
     expect(mintUploadTicket).not.toHaveBeenCalled()
   })
 

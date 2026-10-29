@@ -110,6 +110,14 @@ export default async function LimitsDocsPage({
     agencyExtra: usd(PLANS.agency.extraAccountMonthlyUsd),
     trial: String(PLANS.trialDays),
   }
+  // Media storage per plan, in GB, across every workspace the owner owns.
+  const storage = {
+    freeStorage: num(PLANS.free.mediaStorageGb),
+    builderStorage: num(PLANS.builder.mediaStorageGb),
+    businessStorage: num(PLANS.business.mediaStorageGb),
+    scaleStorage: num(PLANS.scale.mediaStorageGb),
+    agencyStorage: num(PLANS.agency.mediaStorageGb),
+  }
   const ceiling = num(SELF_SERVE_ACCOUNT_CEILING)
 
   // Read from the constant the publish path and `commitPost` both enforce, so
@@ -204,6 +212,9 @@ export default async function LimitsDocsPage({
               t('media.link', { size: formatFileSize(MAX_URL_FETCH_UPLOAD_BYTES) }),
             ]}
           />
+          <Sub>{t('media.storageTitle')}</Sub>
+          <P>{t('media.storage', storage)}</P>
+          <P>{renderInlineCode(t('media.storageRefused'))}</P>
           <Callout>
             {renderInlineCode(t('media.platformNote'))}{' '}
             <Link href="/docs/platforms" className="text-flame underline hover:no-underline">

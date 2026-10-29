@@ -298,6 +298,8 @@ function CellValue({ cell, accent }: { cell: CompareCell; accent: boolean }) {
     case 'then':
       // Only the accounts row carries one, and it draws it itself (`AccountsValue`).
       return <span className={text}>{new Intl.NumberFormat(locale).format(cell.accounts)}</span>;
+    case 'gb':
+      return <span className={text}>{t('gb', { value: new Intl.NumberFormat(locale).format(cell.value) })}</span>;
     case 'word':
       return <span className={text}>{t(cell.word)}</span>;
   }

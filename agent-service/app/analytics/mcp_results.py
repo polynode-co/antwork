@@ -89,6 +89,8 @@ _EXPECTED_CODES = frozenset(
         "workspace_limit_reached",
         "analytics_requires_upgrade",
         "comments_requires_upgrade",
+        # `add_media` past the owner's media storage (`storage-limit.ts`).
+        "storage_limit_reached",
         # `get_post_context` declining to guess which of several accounts on a
         # platform the user meant. The refusal is the feature — guessing is what
         # would be the bug — and it reached prd as `unexpected` on 2026-09-01
