@@ -37,9 +37,15 @@ export function PlanCompare({ interval }: { interval: Interval }) {
         <BracketLabel>{t('eyebrow')}</BracketLabel>
         <h2 className="text-center font-ibm-plex text-[30px] font-light text-ink md:text-[40px]">{t('title')}</h2>
         <p className="font-sans text-[12.5px] text-ink-soft md:hidden">{t('swipeHint')}</p>
-        <div className="mt-6 w-full overflow-x-auto pb-2">
+        {/* From lg the table fits the page, so it drops its sideways scroll box and
+            the plan header can pin under the site header (64px) while the rows
+            scroll; a sticky row cannot stick to the page from inside a scroller.
+            Below lg the table still scrolls sideways and the header scrolls with it. */}
+        {/* `relative`: the cells' sr-only labels are absolutely positioned; without a
+            positioned ancestor inside the scroller they escape it and widen the page. */}
+        <div className="relative mt-6 w-full overflow-x-auto pb-2 lg:overflow-visible">
           <div className="min-w-max md:min-w-[840px]">
-            <div className={cn(GRID, 'items-stretch pb-3')}>
+            <div className={cn(GRID, 'items-stretch pb-3 lg:sticky lg:top-16 lg:z-20 lg:bg-paper lg:pt-3')}>
               <div className={cn('flex flex-col gap-1 pt-1', STICKY_LABEL)}>
                 <span className="font-sans text-[14px] font-semibold text-ink">{t('plans')}</span>
                 <span className="font-sans text-[12px] text-ink-soft">{t('yearlySaves', PLAN_COPY_VARS)}</span>
