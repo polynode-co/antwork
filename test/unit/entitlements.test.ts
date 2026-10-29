@@ -83,8 +83,8 @@ describe('plan figures', () => {
       mediaStorageGb: 100,
       monthlyUsd: 89,
       yearlyUsd: 852,
-      extraAccountMonthlyUsd: 2,
-      extraAccountYearlyUsd: 19,
+      extraAccountMonthlyUsd: 1,
+      extraAccountYearlyUsd: 10,
       features: ALL_FEATURES,
     })
     // A sign-up's trial is a week of Pro (Iker, 2026-10-29); the users moved
