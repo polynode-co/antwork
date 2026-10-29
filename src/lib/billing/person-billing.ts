@@ -23,9 +23,11 @@ export async function billingPersonProperties(
     const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;
     const model = resolveBillingModel(data?.billingModel, createdAtMs);
     if (model === 'plans') {
+      const entitlements = resolvePlanEntitlements(data, Date.now(), createdAtMs);
       return {
         billing_model: 'plans',
-        plan_tier: resolvePlanEntitlements(data, Date.now(), createdAtMs).tier,
+        // A comp at a plan counts as comped, not as that plan's payers.
+        plan_tier: entitlements.comped ? 'comped' : entitlements.tier,
         billable_accounts: billableAccounts,
         is_paying: hasPaidPro(data),
       };

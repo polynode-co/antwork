@@ -11670,7 +11670,8 @@
         "daysLeft": "{count, plural, one {día restante} other {días restantes}}",
         "trialEnds": "Termina el {date} · sin tarjeta",
         "cancel": "Cancelar plan",
-        "freeFacts": "{free} cuentas, {posts} publicaciones al mes"
+        "freeFacts": "{free} cuentas, {posts} publicaciones al mes",
+        "onTheHouse": "Por cuenta de la casa · nada que pagar, sin tarjeta"
       },
       "offer": {
         "label": "Oferta fundadora",

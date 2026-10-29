@@ -23,8 +23,8 @@ export interface BillingPortalSubject {
   subscriptionStatus?: string | null
   hasAccountSubscription?: boolean
   billingModel?: string | null
-  /** The plans summary; its tier names a paid plan once there is one. */
-  plans?: { tier?: string } | null
+  /** The plans summary; its tier names a paid plan once there is one, unless `comped`. */
+  plans?: { tier?: string; comped?: boolean } | null
 }
 
 const BILLABLE_PLAN_STATUSES = new Set(['active', 'trialing', 'past_due'])
@@ -32,8 +32,9 @@ const BILLABLE_PLAN_STATUSES = new Set(['active', 'trialing', 'past_due'])
 export function hasBillingToManage(subscription: BillingPortalSubject | null | undefined): boolean {
   if (!subscription?.stripeCustomerId) return false
   if (subscription.hasAccountSubscription) return true
-  // A paid plan, live (the summary resolves `past_due` as still paid).
-  if (isPaidPlan(subscription.plans?.tier)) return true
+  // A paid plan, live (the summary resolves `past_due` as still paid). A comp
+  // at a plan reads as that plan but bills nothing.
+  if (isPaidPlan(subscription.plans?.tier) && subscription.plans?.comped !== true) return true
   return (
     Boolean(subscription.subscriptionId) &&
     BILLABLE_PLAN_STATUSES.has(subscription.subscriptionStatus ?? '')

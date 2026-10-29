@@ -1,5 +1,5 @@
 import Stripe from 'stripe';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -18,6 +18,7 @@ import {
   activeTrialEnd,
   billsExtraAccounts,
   hasPaidPro,
+  isComped,
   isPaidPlan,
   paidPlanOf,
   resolvePlanEntitlements,
@@ -62,6 +63,19 @@ export class AlreadyOnProError extends Error {
   constructor(userId: string) {
     super(`User ${userId} is already on that plan`);
     this.name = 'AlreadyOnProError';
+  }
+}
+
+/**
+ * A comped user (`compPlan`, or the unlimited comp) asked to buy a plan. A
+ * comp is never billed, so nothing is sold over it; the billing page offers
+ * no button for it, and this keeps a stale tab or a direct call from opening
+ * a paid checkout silently.
+ */
+export class CompedPlanError extends Error {
+  constructor(userId: string) {
+    super(`User ${userId} is comped; there is nothing to buy`);
+    this.name = 'CompedPlanError';
   }
 }
 
@@ -113,6 +127,7 @@ export async function createProCheckoutSession(input: {
   const db = getAdminDb();
   const user = (await db.collection('users').doc(input.userId).get()).data();
   const returnTo = input.returnPath ?? '/home';
+  if (isComped(user)) throw new CompedPlanError(input.userId);
   // One subscription per user. A second checkout would bill twice.
   const current = paidPlanOf(user);
   if (current === input.plan && user?.proInterval === input.interval) {
@@ -238,6 +253,54 @@ function planChangeItems(
   return { items, interval };
 }
 
+/** Coupons made by `scripts/migrate-to-plans.js --keep-price`: `grandfathered-<plan>-<cents>`. */
+const GRANDFATHERED_COUPON_PREFIX = 'grandfathered-';
+
+function couponIdOf(discount: unknown): string | null {
+  const coupon = couponOf(discount);
+  if (typeof coupon === 'string') return coupon;
+  return coupon?.id ?? null;
+}
+
+/**
+ * The discounts a plan change leaves on the subscription, or `undefined` to
+ * leave them as they are.
+ *
+ *   - A grandfathered price (`grandfathered-*`, a forever amount off the
+ *     monthly plan a kept payer was put on) holds only for that plan, monthly.
+ *     Any other plan or period drops it: an amount off one monthly price must
+ *     never ride onto another plan or a yearly one.
+ *   - A monthly payer still inside the founding offer (`foundingOfferEndsAt`)
+ *     moving to yearly gets its coupon, as a checkout would: 50% off the one
+ *     invoice raised now, which is the first year. Like the checkout, it is
+ *     that coupon alone.
+ *
+ * `subscription.discounts` must be expanded (`changePaidPlan` and the preview
+ * retrieve it so); an unexpanded id cannot be told apart and is kept as it is.
+ */
+export function planChangeDiscounts(
+  subscription: Stripe.Subscription,
+  user: Record<string, unknown>,
+  plan: PaidPlan,
+  interval: ProInterval
+): Stripe.SubscriptionUpdateParams['discounts'] {
+  const planItem = subscription.items.data.find((item) => isPaidPlan(plansPriceKind(item.price.id)?.item));
+  const from = plansPriceKind(planItem?.price.id);
+  const fromInterval = from?.interval ?? null;
+  if (interval === 'year' && fromInterval === 'month' && activeFoundingOfferEnd(user) !== null) {
+    return [{ coupon: PLANS.foundingOffer.couponId }];
+  }
+  const unchanged = from?.item === plan && fromInterval === interval;
+  const attached = subscription.discounts ?? [];
+  const grandfathered = attached.filter((d) => couponIdOf(d)?.startsWith(GRANDFATHERED_COUPON_PREFIX));
+  if (unchanged || grandfathered.length === 0) return undefined;
+  const kept = attached
+    .filter((d) => !grandfathered.includes(d))
+    .map((d) => ({ discount: typeof d === 'string' ? d : d.id }));
+  // An empty string clears every discount; an empty list would not.
+  return kept.length > 0 ? kept : '';
+}
+
 /**
  * Move a live subscription between Pro, Business, Scale and Agency, or between
  * monthly and yearly, or both. Prorated by Stripe and invoiced at once. Every
@@ -245,7 +308,8 @@ function planChangeItems(
  * moves with the plan item. Going down from Agency drops the extra-account
  * item, and the sync below pauses accounts above the new plan's limit; going
  * up restores them and, on Agency, adds extras.
- * Without `toInterval` the interval stays as it is.
+ * Without `toInterval` the interval stays as it is. A grandfathered price is
+ * dropped and the founding offer applied as `planChangeDiscounts` says.
  */
 export async function changePaidPlan(
   userId: string,
@@ -255,13 +319,15 @@ export async function changePaidPlan(
 ): Promise<void> {
   const stripe = stripeClient();
   const subscription = await retryStripeCall(() =>
-    stripe.subscriptions.retrieve(user.proSubscriptionId as string)
+    stripe.subscriptions.retrieve(user.proSubscriptionId as string, { expand: ['discounts'] })
   );
   const { items, interval } = planChangeItems(subscription, plan, toInterval);
+  const discounts = planChangeDiscounts(subscription, user, plan, interval);
 
   const updated = await retryStripeCall(() =>
     stripe.subscriptions.update(subscription.id, {
       items,
+      ...(discounts !== undefined ? { discounts } : {}),
       // Invoiced and charged now, not queued for the next invoice: the
       // confirm step tells the user what is taken today, and that has to be
       // true. A move down leaves a credit on the customer's balance.
@@ -273,7 +339,12 @@ export async function changePaidPlan(
       payment_behavior: 'error_if_incomplete',
     })
   );
-  await captureServer(userId, EVENTS.PLAN_CHANGED, { from: paidPlanOf(user), plan, interval });
+  await captureServer(userId, EVENTS.PLAN_CHANGED, {
+    from: paidPlanOf(user),
+    plan,
+    interval,
+    founding_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === PLANS.foundingOffer.couponId),
+  });
   // The webhook would do this too; doing it now means the page the user
   // returns to already shows the new plan.
   await syncProSubscription(updated);
@@ -292,13 +363,17 @@ export async function previewPaidPlanChange(
 ): Promise<{ amountDue: number; currency: string }> {
   const stripe = stripeClient();
   const subscription = await retryStripeCall(() =>
-    stripe.subscriptions.retrieve(user.proSubscriptionId as string)
+    stripe.subscriptions.retrieve(user.proSubscriptionId as string, { expand: ['discounts'] })
   );
   const { items } = planChangeItems(subscription, plan, interval);
+  // The discounts the switch would leave (founding offer on, grandfathered
+  // price off), so the confirm states what the card is actually charged.
+  const discounts = planChangeDiscounts(subscription, user, plan, interval);
   const preview = await retryStripeCall(() =>
     stripe.invoices.createPreview({
       customer: subscription.customer as string,
       subscription: subscription.id,
+      ...(discounts !== undefined ? { discounts } : {}),
       // The invoice `changePaidPlan` would raise right now, tax included.
       subscription_details: { items, proration_behavior: 'always_invoice' },
     })
@@ -456,6 +531,7 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
   const wasLive = hasPaidPro(user);
 
   const amountCents = await subscriptionAmountCents(subscription);
+  const live = !ENDED_STATUSES.has(subscription.status) && subscription.status !== 'incomplete';
 
   await userRef.update({
     proSubscriptionId: subscription.id,
@@ -473,10 +549,15 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     ...(subscription.status === 'active' && trialEnd(user) !== null && trialEnd(user)! > Date.now()
       ? { proTrialEndsAt: Timestamp.now() }
       : {}),
+    // A live yearly plan has had its first year, with the founding offer or
+    // without: the offer is spent, so a yearly-monthly-yearly round trip
+    // cannot take the 50% twice.
+    ...(live && interval === 'year' && user?.foundingOfferEndsAt
+      ? { foundingOfferEndsAt: FieldValue.delete() }
+      : {}),
     updatedAt: Timestamp.now(),
   });
 
-  const live = !ENDED_STATUSES.has(subscription.status) && subscription.status !== 'incomplete';
   if (live && !wasLive) {
     await captureServer(
       userId,

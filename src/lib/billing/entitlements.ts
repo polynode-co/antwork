@@ -77,7 +77,18 @@ const PRO_STATUSES = new Set(['active', 'trialing', 'past_due']);
 export type PlanTier = 'free' | 'trial' | PaidPlan | 'comped';
 
 export interface PlanEntitlements {
+  /**
+   * The plan whose limits apply. A comp at a plan (`compPlan`) reads as that
+   * plan, with `comped` set; the unlimited comp (`accountAllowance: null`) is
+   * its own tier, `comped`.
+   */
   tier: PlanTier;
+  /**
+   * Given, never billed: the unlimited comp, or a comp at a plan
+   * (`compPlan`). No trial, no founding offer, nothing to buy, switch or
+   * cancel.
+   */
+  comped: boolean;
   /** The connected-account limit. `null` = unlimited (a comp). */
   accountLimit: AccountAllowance;
   /** Posts scheduled or published per calendar month. `null` = unlimited. */
@@ -153,6 +164,21 @@ export function trialPlanOf(user: Record<string, unknown> | undefined): PaidPlan
 }
 
 /**
+ * The paid plan a user is given for free (`compPlan`), or null. Set by hand or
+ * by `scripts/migrate-to-plans.js --comp=<uid>:<plan>`: that plan's limits and
+ * features, never billed, no trial and no founding offer.
+ */
+export function compPlanOf(user: Record<string, unknown> | undefined): PaidPlan | null {
+  return isPaidPlan(user?.compPlan) ? user.compPlan : null;
+}
+
+/** Whether the user is comped: at a plan (`compPlan`), or unlimited (`accountAllowance: null`). */
+export function isComped(user: Record<string, unknown> | undefined): boolean {
+  if (compPlanOf(user) !== null) return true;
+  return Boolean(user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null);
+}
+
+/**
  * Where a `plans` user stands with the one trial an account gets:
  *   - `active`: inside it; choosing another plan's trial switches its plan and
  *     keeps its end;
@@ -170,8 +196,7 @@ export function trialStatus(
   nowMs: number = Date.now(),
   createdAtMs?: number | null
 ): TrialStatus {
-  if (hasPaidPro(user)) return 'none';
-  if (user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null) return 'none';
+  if (hasPaidPro(user) || isComped(user)) return 'none';
   const end = trialEnd(user, createdAtMs);
   if (end === null) return 'available';
   return end > nowMs ? 'active' : 'used';
@@ -200,15 +225,15 @@ export function activeTrialEnd(
 }
 
 /**
- * Paid limits right now (the higher daily caps): a paid plan, or inside the
- * trial. Legacy and usage users never carry these fields, so this is safe to
+ * Paid limits right now (the higher daily caps): a paid plan, a comp at a
+ * plan, or inside the trial. Legacy and usage users never carry these fields, so this is safe to
  * ask about anyone.
  */
 export function hasProAccess(
   user: Record<string, unknown> | undefined,
   nowMs: number = Date.now()
 ): boolean {
-  return hasPaidPro(user) || activeTrialEnd(user, nowMs) !== null;
+  return hasPaidPro(user) || compPlanOf(user) !== null || activeTrialEnd(user, nowMs) !== null;
 }
 
 /**
@@ -244,6 +269,10 @@ const ALL_FEATURES = Object.fromEntries(PLAN_FEATURES.map((f) => [f, true])) as 
 /**
  * The limits for a `plans` user.
  *
+ * A comp at a plan (`compPlan`) comes first: that plan's limits and features,
+ * `comped: true`, no trial. It wins over a live subscription too, so a comp
+ * given to a payer can never also be billed for as another plan.
+ *
  * An explicit `accountAllowance: null` is still the comp, exactly as under
  * per-account pricing, so a partner or reviewer account keeps working without
  * a subscription. A numeric allowance is ignored here: under plans the account
@@ -255,9 +284,12 @@ export function resolvePlanEntitlements(
   nowMs: number = Date.now(),
   createdAtMs?: number | null
 ): PlanEntitlements {
+  const comp = compPlanOf(user);
+  if (comp) return { tier: comp, comped: true, ...planLimits(comp), trialEndsAt: null, trialPlan: null };
   if (user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null) {
     return {
       tier: 'comped',
+      comped: true,
       accountLimit: null,
       postsPerMonth: null,
       analytics: true,
@@ -271,7 +303,7 @@ export function resolvePlanEntitlements(
     };
   }
   const paid = paidPlanOf(user);
-  if (paid) return { tier: paid, ...planLimits(paid), trialEndsAt: null, trialPlan: null };
+  if (paid) return { tier: paid, comped: false, ...planLimits(paid), trialEndsAt: null, trialPlan: null };
   const trialEndsAt = activeTrialEnd(user, nowMs, createdAtMs);
   if (trialEndsAt !== null) {
     // The trial is the trial plan's limits and features (Pro unless another
@@ -279,9 +311,9 @@ export function resolvePlanEntitlements(
     // bills extra accounts, which need a card, so it stops at that plan's
     // account limit.
     const trialPlan = trialPlanOf(user);
-    return { tier: 'trial', ...planLimits(trialPlan), trialEndsAt, trialPlan };
+    return { tier: 'trial', comped: false, ...planLimits(trialPlan), trialEndsAt, trialPlan };
   }
-  return { tier: 'free', ...planLimits('free'), trialEndsAt: null, trialPlan: null };
+  return { tier: 'free', comped: false, ...planLimits('free'), trialEndsAt: null, trialPlan: null };
 }
 
 /** Whether these entitlements include an Agency feature. */

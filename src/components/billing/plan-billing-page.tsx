@@ -57,7 +57,10 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   // The context's copy once it has one, so a cancel or resume shows at once.
   const plans = subscription?.plans ?? initial;
   const tier = plans.tier;
-  const paid: PaidPlan | null = isPaidPlan(tier) ? tier : null;
+  /** A comp at a plan (`compPlan`): shown as that plan, on the house, with nothing to buy, switch or cancel. */
+  const compPlan: PaidPlan | null = isPaidPlan(tier) && plans.comped === true ? tier : null;
+  /** The plan a live subscription pays for. */
+  const paid: PaidPlan | null = isPaidPlan(tier) && compPlan === null ? tier : null;
   /** The plan the running trial gives (Pro unless another was chosen). */
   const trialPlan: PaidPlan | null = tier === 'trial' ? (plans.trialPlan ?? 'builder') : null;
   const offerPercent = plans.foundingOfferEndsAt !== null ? PLANS.foundingOffer.percentOff : null;
@@ -196,10 +199,10 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   // --- Plan cards -----------------------------------------------------------
 
   /** The one dark card: the plan they pay for, or the one their trial gives. */
-  const featured: CardPlan | null = paid ?? trialPlan;
+  const featured: CardPlan | null = paid ?? trialPlan ?? compPlan;
   const arrow = <ArrowRight className="h-4 w-4" aria-hidden />;
   /** Lines under the buttons: none for a payer (as drawn), a slot on every card otherwise. */
-  const withSubs = paid === null;
+  const withSubs = paid === null && compPlan === null;
   const offerHint =
     offerPercent !== null ? (
       <button
@@ -212,7 +215,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     ) : null;
 
   const freeAction = (): { button: ReactNode; sub?: ReactNode } => {
-    if (tier === 'comped') return { button: null };
+    if (tier === 'comped' || compPlan) return { button: null };
     if (tier === 'free') {
       return { button: <span className={planButtonClass('current')}>{t('cards.current')}</span> };
     }
@@ -247,6 +250,10 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     const name = t(`tier.${plan}`);
     const onDark = plan === featured;
     const isCurrent = paid === plan;
+    // A comp: its own plan is current at either period, and nothing else is for sale.
+    if (compPlan) {
+      return { button: plan === compPlan ? <span className={planButtonClass('currentDark')}>{t('cards.current')}</span> : null };
+    }
     if (isCurrent && plans.proInterval === interval) {
       return { button: <span className={planButtonClass('currentDark')}>{t('cards.current')}</span> };
     }
@@ -345,7 +352,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
       sub: withSubs ? (sub ?? null) : undefined,
       highlighted: focus.plan === plan,
       // Someone leaving a plan for Free hears what happens to their accounts.
-      features: plan === 'free' && tier !== 'free' ? copy.features('free', interval, { accounts: false, freePaused: true }) : undefined,
+      features: plan === 'free' && tier !== 'free' && compPlan === null ? copy.features('free', interval, { accounts: false, freePaused: true }) : undefined,
     };
   };
 
@@ -417,11 +424,17 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
           <div className="flex flex-col gap-6 rounded-[4px] border-[1.5px] border-ink bg-[#FAF7F1] px-5 py-6 shadow-[4px_4px_0_0_theme(colors.ink.DEFAULT)] sm:px-9 sm:py-8 md:flex-row md:items-center md:justify-between md:gap-12">
             <div className="flex min-w-0 flex-col">
               <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                {tier !== 'comped' && <PlanMark plan={paid ?? trialPlan ?? 'free'} size={28} />}
+                {tier !== 'comped' && <PlanMark plan={paid ?? trialPlan ?? compPlan ?? 'free'} size={28} />}
                 <span className="font-sans text-[22px] font-semibold text-ink">{tierName}</span>
                 {tier !== 'free' && <PlanBadge tone="flame">{tier === 'trial' ? t('cards.yourTrial') : t('cards.badge')}</PlanBadge>}
               </span>
               {paid && <PaidFigures plans={plans} plan={paid} date={date} />}
+              {compPlan && (
+                <>
+                  <BigFigure figure="$0" unit={t('panel.perMonth')} />
+                  <PanelLine>{t('panel.onTheHouse')}</PanelLine>
+                </>
+              )}
               {tier === 'trial' && plans.trialEndsAt && (
                 <>
                   <BigFigure figure={String(trialDaysLeft)} unit={t('panel.daysLeft', { count: trialDaysLeft })} />

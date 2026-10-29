@@ -6,6 +6,7 @@ import { resolveBillingModel } from './billing-model';
 import {
   PLANS,
   activeFoundingOfferEnd,
+  isPaidPlan,
   resolvePlanEntitlements,
   trialStatus,
   type PaidPlan,
@@ -23,6 +24,11 @@ function isoOf(value: unknown): string | null {
 /** What the app shell shows a plans user: tier, limits and usage. */
 export interface PlansSummary {
   tier: PlanTier;
+  /**
+   * Given, never billed (`PlanEntitlements.comped`): a comp at a plan reads
+   * as that plan's tier with this set. Nothing to buy, switch or cancel.
+   */
+  comped: boolean;
   accountLimit: number | null;
   accountsUsed: number;
   /** Accounts paused above the tier's limit (`pausedAccountBillingFields`). */
@@ -63,8 +69,10 @@ export interface PlansSummary {
   /** Stripe still retrying a failed charge: the card needs updating. */
   pastDue: boolean;
   /**
-   * Until when a yearly checkout takes the founding offer (50% off the first
-   * year), for users moved onto the plans with it; `null` once they pay or it ends.
+   * Until when a yearly plan takes the founding offer (50% off the first
+   * year), for users moved onto the plans with it: a checkout from Free or the
+   * trial, or a monthly payer's switch to yearly (a payer kept on their old
+   * price included). `null` once it ends, on a yearly plan, or comped.
    */
   foundingOfferEndsAt: string | null;
   /** The Agency features the user's plan includes. */
@@ -105,11 +113,15 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       return 0;
     });
     const interval = data?.proInterval;
-    const offerEnd = entitlements.tier === 'trial' || entitlements.tier === 'free'
-      ? activeFoundingOfferEnd(data)
-      : null;
+    const offerOpen =
+      !entitlements.comped &&
+      (entitlements.tier === 'trial' ||
+        entitlements.tier === 'free' ||
+        (isPaidPlan(entitlements.tier) && interval === 'month'));
+    const offerEnd = offerOpen ? activeFoundingOfferEnd(data) : null;
     return {
       tier: entitlements.tier,
+      comped: entitlements.comped,
       accountLimit: entitlements.accountLimit,
       accountsUsed,
       accountsPaused,

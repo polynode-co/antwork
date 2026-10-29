@@ -1,13 +1,16 @@
 import {
   activeFoundingOfferEnd,
   billsExtraAccounts,
+  compPlanOf,
   hasProAccess,
+  isComped,
   isPaidPlan,
   PAID_PLANS,
   PLAN_FEATURES,
   PLANS,
   planHasFeature,
   resolvePlanEntitlements,
+  trialStatus,
 } from '@/lib/billing/entitlements'
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits'
 
@@ -125,6 +128,7 @@ describe('resolvePlanEntitlements', () => {
   it('gives Free to a user with nothing on their document', () => {
     expect(resolvePlanEntitlements({}, NOW)).toEqual({
       tier: 'free',
+      comped: false,
       accountLimit: 2,
       postsPerMonth: 10,
       analytics: false,
@@ -143,6 +147,7 @@ describe('resolvePlanEntitlements', () => {
     const end = NOW + 3 * DAY
     expect(resolvePlanEntitlements({ proTrialEndsAt: new Date(end) }, NOW)).toEqual({
       tier: 'trial',
+      comped: false,
       accountLimit: 5,
       postsPerMonth: null,
       analytics: true,
@@ -174,6 +179,7 @@ describe('resolvePlanEntitlements', () => {
         resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus, proPlan: 'builder' }, NOW)
       ).toEqual({
         tier: 'builder',
+        comped: false,
         accountLimit: 5,
         postsPerMonth: null,
         analytics: true,
@@ -197,6 +203,7 @@ describe('resolvePlanEntitlements', () => {
       resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'scale' }, NOW)
     ).toEqual({
       tier: 'scale',
+      comped: false,
       accountLimit: 30,
       postsPerMonth: null,
       analytics: true,
@@ -217,6 +224,7 @@ describe('resolvePlanEntitlements', () => {
     )
     expect(agency).toEqual({
       tier: 'agency',
+      comped: false,
       accountLimit: 100,
       postsPerMonth: null,
       analytics: true,
@@ -286,6 +294,7 @@ describe('resolvePlanEntitlements', () => {
   it('keeps an explicit null allowance as the comp', () => {
     expect(resolvePlanEntitlements({ accountAllowance: null }, NOW)).toEqual({
       tier: 'comped',
+      comped: true,
       accountLimit: null,
       postsPerMonth: null,
       analytics: true,
@@ -341,5 +350,63 @@ describe('the founding offer', () => {
   it('belongs to nobody who was not given one', () => {
     expect(activeFoundingOfferEnd({}, NOW)).toBeNull()
     expect(activeFoundingOfferEnd(undefined, NOW)).toBeNull()
+  })
+})
+
+describe('a comp at a plan (compPlan)', () => {
+  it("gives that plan's limits and features, unbilled, with no trial", () => {
+    expect(resolvePlanEntitlements({ compPlan: 'scale' }, NOW)).toEqual({
+      tier: 'scale',
+      comped: true,
+      accountLimit: PLANS.scale.accounts,
+      postsPerMonth: null,
+      analytics: true,
+      comments: true,
+      workspaceLimit: null,
+      teammates: true,
+      mediaStorageGb: PLANS.scale.mediaStorageGb,
+      features: NO_FEATURES,
+      trialEndsAt: null,
+      trialPlan: null,
+    })
+    expect(resolvePlanEntitlements({ compPlan: 'agency' }, NOW).features).toEqual(ALL_FEATURES)
+  })
+
+  it('wins over a running trial, the unlimited comp and a live subscription', () => {
+    const trial = { compPlan: 'scale', proTrialEndsAt: new Date(NOW + 10 * DAY) }
+    expect(resolvePlanEntitlements(trial, NOW)).toMatchObject({ tier: 'scale', comped: true, trialEndsAt: null })
+    expect(resolvePlanEntitlements({ compPlan: 'scale', accountAllowance: null }, NOW).accountLimit).toBe(30)
+    expect(
+      resolvePlanEntitlements(
+        { compPlan: 'scale', proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' },
+        NOW
+      )
+    ).toMatchObject({ tier: 'scale', comped: true })
+  })
+
+  it('ignores anything that is not a paid plan', () => {
+    for (const value of ['free', 'trial', 'comped', 'pro', '', null, 3]) {
+      expect(compPlanOf({ compPlan: value })).toBeNull()
+      expect(resolvePlanEntitlements({ compPlan: value }, NOW).comped).toBe(false)
+    }
+  })
+
+  it('has no trial to end, and the paid daily caps', () => {
+    const user = { compPlan: 'scale', proTrialEndsAt: new Date(NOW + DAY) }
+    expect(isComped(user)).toBe(true)
+    expect(trialStatus(user, NOW)).toBe('none')
+    expect(hasProAccess({ compPlan: 'scale' }, NOW)).toBe(true)
+    expect(capTierFromUser({ compPlan: 'scale' })).toBe('paid')
+  })
+
+  it('marks every other tier as not comped', () => {
+    expect(resolvePlanEntitlements({}, NOW).comped).toBe(false)
+    expect(resolvePlanEntitlements({ proTrialEndsAt: new Date(NOW + DAY) }, NOW).comped).toBe(false)
+    expect(
+      resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'scale' }, NOW).comped
+    ).toBe(false)
+    expect(isComped({ accountAllowance: null })).toBe(true)
+    expect(isComped({ accountAllowance: 2 })).toBe(false)
+    expect(isComped(undefined)).toBe(false)
   })
 })
