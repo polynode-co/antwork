@@ -46,7 +46,8 @@ export default function PricingPage() {
           <PlanCards interval={interval} onIntervalChange={setBillingInterval} />
         </section>
 
-        <section className={`${GUTTER} mx-auto max-w-[1240px] pb-24`}>
+        {/* As wide as the cards above it, so the two read as one block. */}
+        <section className={`${GUTTER} mx-auto max-w-[1600px] pb-24`}>
           <PlanCompare interval={interval} />
         </section>
 
