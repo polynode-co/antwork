@@ -158,6 +158,8 @@ import {
   subscriptionAmountCents,
   changePaidPlan,
   previewPaidPlanChange,
+  planChangeDiscounts,
+  CompedPlanError,
   refreshProSubscription,
   setPaidPlanCancellation,
   enforcePlanAccountLimit,
@@ -165,6 +167,7 @@ import {
   isProPlanSubscription,
   syncProSubscription,
 } from '@/lib/billing/pro-subscription'
+import { PLANS } from '@/lib/billing/entitlements'
 
 const DAY = 86_400_000
 
@@ -805,5 +808,109 @@ describe('createProCheckoutSession: extra accounts', () => {
     await start('business')
     await start('scale')
     for (const call of checkoutCalls) expect(call.line_items).toHaveLength(1)
+  })
+})
+
+/**
+ * Pro monthly with a forever `grandfathered-pro-<cents>` amount off, and has
+ * the founding offer like everyone moved. Switching to yearly must take the
+ * offer and drop the grandfathered coupon; any other switch drops it too.
+ */
+describe('changePaidPlan: a kept price and the founding offer', () => {
+  const grandfathered = { id: 'di_gf', source: { coupon: 'grandfathered-pro-1500' } }
+  const keptSubscription = (discounts: unknown[] = [grandfathered]) => ({
+    id: 'sub_1',
+    customer: 'cus_1',
+    discounts,
+    items: { data: [{ id: 'si_plan', price: { id: 'price_builder_m', unit_amount: 1900 }, quantity: 1 }] },
+  })
+  const kept = (offerEndsAt: number | null) => ({
+    proSubscriptionId: 'sub_1',
+    proStatus: 'active',
+    proPlan: 'builder',
+    proInterval: 'month',
+    proAmountCents: 1500,
+    ...(offerEndsAt !== null ? { foundingOfferEndsAt: new Date(offerEndsAt) } : {}),
+  })
+
+  it('moving to yearly inside the offer swaps the grandfathered coupon for the founding one', async () => {
+    userDoc = kept(Date.now() + 10 * DAY)
+    liveSubscription = keptSubscription()
+    seed(5)
+    await changePaidPlan('u1', userDoc, 'builder', 'year')
+    expect(subscriptionUpdates[0].items).toEqual([{ id: 'si_plan', price: 'price_builder_y' }])
+    expect(subscriptionUpdates[0].discounts).toEqual([{ coupon: PLANS.foundingOffer.couponId }])
+    // A live yearly plan spends the offer, so it cannot be taken twice.
+    expect(userUpdates.at(-1)).toMatchObject({ proInterval: 'year', foundingOfferEndsAt: '__delete__' })
+  })
+
+  it('takes the offer on a yearly move to another plan too', async () => {
+    userDoc = kept(Date.now() + 10 * DAY)
+    liveSubscription = keptSubscription()
+    await changePaidPlan('u1', userDoc, 'business', 'year')
+    expect(subscriptionUpdates[0].discounts).toEqual([{ coupon: PLANS.foundingOffer.couponId }])
+  })
+
+  it('drops the grandfathered coupon on a monthly move to another plan', async () => {
+    userDoc = kept(Date.now() + 10 * DAY)
+    liveSubscription = keptSubscription()
+    await changePaidPlan('u1', userDoc, 'business')
+    expect(subscriptionUpdates[0].items).toEqual([{ id: 'si_plan', price: 'price_business_m' }])
+    expect(subscriptionUpdates[0].discounts).toBe('')
+  })
+
+  it('drops it on a move to yearly once the offer has ended, with no founding coupon', async () => {
+    userDoc = kept(Date.now() - DAY)
+    liveSubscription = keptSubscription()
+    await changePaidPlan('u1', userDoc, 'builder', 'year')
+    expect(subscriptionUpdates[0].discounts).toBe('')
+  })
+
+  it('keeps any other discount when it drops the grandfathered one', async () => {
+    userDoc = kept(null)
+    liveSubscription = keptSubscription([grandfathered, { id: 'di_promo', source: { coupon: 'half' } }])
+    await changePaidPlan('u1', userDoc, 'scale')
+    expect(subscriptionUpdates[0].discounts).toEqual([{ discount: 'di_promo' }])
+  })
+
+  it('leaves the discounts alone on a subscription without a grandfathered coupon or the offer', async () => {
+    userDoc = kept(null)
+    liveSubscription = keptSubscription([{ id: 'di_promo', source: { coupon: 'half' } }])
+    await changePaidPlan('u1', userDoc, 'business')
+    expect(subscriptionUpdates[0]).not.toHaveProperty('discounts')
+  })
+
+  it('keeps the grandfathered coupon while the plan and period stay Pro monthly', () => {
+    const sub = keptSubscription() as unknown as Parameters<typeof planChangeDiscounts>[0]
+    expect(planChangeDiscounts(sub, kept(Date.now() + DAY), 'builder', 'month')).toBeUndefined()
+  })
+
+  it('never gives the founding coupon to a yearly payer moving between yearly plans', () => {
+    const sub = {
+      ...keptSubscription([]),
+      items: { data: [{ id: 'si_plan', price: { id: 'price_builder_y' } }] },
+    } as unknown as Parameters<typeof planChangeDiscounts>[0]
+    expect(planChangeDiscounts(sub, kept(Date.now() + DAY), 'business', 'year')).toBeUndefined()
+  })
+
+  it('quotes the switch with the discounts it would leave', async () => {
+    liveSubscription = keptSubscription()
+    await previewPaidPlanChange(kept(Date.now() + 10 * DAY), 'builder', 'year')
+    expect(previewCalls.at(-1)).toMatchObject({ discounts: [{ coupon: PLANS.foundingOffer.couponId }] })
+    await previewPaidPlanChange(kept(null), 'business', 'month')
+    expect(previewCalls.at(-1)).toMatchObject({ discounts: '' })
+  })
+})
+
+describe('createProCheckoutSession: comped', () => {
+  it('sells nothing to a comp at a plan, or the unlimited comp', async () => {
+    for (const comp of [{ compPlan: 'scale' }, { accountAllowance: null }]) {
+      userDoc = comp
+      await expect(
+        createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'agency', interval: 'month' })
+      ).rejects.toBeInstanceOf(CompedPlanError)
+    }
+    expect(checkoutCalls).toHaveLength(0)
+    expect(subscriptionUpdates).toHaveLength(0)
   })
 })

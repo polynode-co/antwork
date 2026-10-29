@@ -79,3 +79,36 @@ it('carries the founding offer while it runs and the user is not paying', async 
   }
   expect((await getPlansSummary('u1'))?.foundingOfferEndsAt).toBeNull()
 })
+
+it('offers the founding offer to a monthly payer (a kept price included), not a yearly one', async () => {
+  const end = Date.now() + 10 * 86_400_000
+  const payer = {
+    billingModel: 'plans',
+    foundingOfferEndsAt: new Date(end),
+    proSubscriptionId: 'sub_1',
+    proStatus: 'active',
+    proPlan: 'builder',
+    proAmountCents: 1500,
+  }
+  userDoc = { ...payer, proInterval: 'month' }
+  expect((await getPlansSummary('u1'))?.foundingOfferEndsAt).toBe(new Date(end).toISOString())
+  userDoc = { ...payer, proInterval: 'year' }
+  expect((await getPlansSummary('u1'))?.foundingOfferEndsAt).toBeNull()
+})
+
+it('shows a comp at a plan as that plan, comped, with no trial and no offer', async () => {
+  userDoc = {
+    billingModel: 'plans',
+    compPlan: 'scale',
+    foundingOfferEndsAt: new Date(Date.now() + 10 * 86_400_000),
+  }
+  expect(await getPlansSummary('u1')).toMatchObject({
+    tier: 'scale',
+    comped: true,
+    accountLimit: 30,
+    trialEndsAt: null,
+    canTrial: false,
+    foundingOfferEndsAt: null,
+    amountCents: null,
+  })
+})

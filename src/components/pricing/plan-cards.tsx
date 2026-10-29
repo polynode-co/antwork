@@ -83,7 +83,11 @@ export function planAction(plan: CardPlan, interval: Interval, reader: Reader, c
   const start = `/pricing?start=${plan}&interval=${interval}`;
   const trialStart = `${start}&trial=1`;
   const { plans, tier, paidTier } = reader;
-  const onPlans = plans !== null && tier !== 'comped';
+  // A comp (unlimited, or at a plan) has nothing to buy or switch: the cards
+  // read as they do for anyone off the plans, except a comp's own plan,
+  // which goes to /billing, where it shows as on the house.
+  const onPlans = plans !== null && tier !== 'comped' && plans.comped !== true;
+  if (plans?.comped && plan === paidTier) return { kind: 'link', href: '/billing', label: tCurrent('manage') };
 
   if (plan === 'free') {
     if (!onPlans) return { kind: 'start', label: t('free.cta') };

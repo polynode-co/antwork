@@ -3,7 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { getBillingModel } from '@/lib/billing/billing-model';
-import { AlreadyOnProError, createProCheckoutSession } from '@/lib/billing/pro-subscription';
+import { AlreadyOnProError, CompedPlanError, createProCheckoutSession } from '@/lib/billing/pro-subscription';
 import { arePlansPricesConfigured, isPlanPriceConfigured } from '@/lib/billing/plans-price-ids';
 import { isPaidPlan } from '@/lib/billing/entitlements';
 
@@ -93,6 +93,12 @@ export async function POST(request: NextRequest) {
     }
     if (error instanceof AlreadyOnProError) {
       return NextResponse.json({ error: 'You are already on this plan', code: 'already_pro' }, { status: 409 });
+    }
+    if (error instanceof CompedPlanError || (error as Error | null)?.name === 'CompedPlanError') {
+      return NextResponse.json(
+        { error: 'Your plan is on the house, so there is nothing to buy', code: 'comped' },
+        { status: 409 }
+      );
     }
     return serverErrorResponse(error, 'api.billing.pro.checkout');
   }

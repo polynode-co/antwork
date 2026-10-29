@@ -43,6 +43,10 @@ describe('the plans', () => {
     }
   })
 
+  it('has nothing in the portal for a comp at a plan, which bills nothing', () => {
+    expect(hasBillingToManage({ stripeCustomerId: 'cus_1', plans: { tier: 'scale', comped: true } })).toBe(false)
+  })
+
   it('has nothing in the portal for Free or the trial', () => {
     for (const tier of ['free', 'trial']) {
       expect(hasBillingToManage({ stripeCustomerId: 'cus_1', plans: { tier } })).toBe(false)

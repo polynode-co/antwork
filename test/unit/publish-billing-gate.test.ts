@@ -24,7 +24,8 @@ describe('publish billing gate', () => {
     expect(PUBLISH).toMatch(
       /let unpaid = account\?\.billingState === 'pending_payment' \|\| account\?\.billingState === 'abandoned'/
     )
-    expect(PUBLISH).toMatch(/normalizeAccountAllowance\(ownerSnap\.data\(\)\?\.accountAllowance\) === null\) unpaid = false/)
+    // `isComped`: the unlimited allowance (`accountAllowance: null`) or a comp at a plan (`compPlan`).
+    expect(PUBLISH).toMatch(/if \(isComped\(ownerSnap\.data\(\)\)\) unpaid = false/)
   })
 
   it('names an unpaid account as unpaid, not as needing a reconnect', () => {

@@ -59,6 +59,8 @@ async function accountSummary(userId: string, user: Doc, createdAtMs: number | n
     const entitlements = resolvePlanEntitlements(user, Date.now(), createdAtMs);
     const publicName = (tier: string) => (tier === 'builder' ? 'pro' : tier);
     account.plan = publicName(entitlements.tier);
+    // Given, not paid for: the AI must not suggest upgrading or cancelling.
+    if (entitlements.comped) account.comped = true;
     if (entitlements.tier === 'trial' && entitlements.trialPlan) {
       account.trialPlan = publicName(entitlements.trialPlan);
       account.trialEndsAt = new Date(entitlements.trialEndsAt as number).toISOString();

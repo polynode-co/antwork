@@ -130,6 +130,8 @@ it('skips a comped user, whom the migration also gave a trial date', async () =>
   users = [
     { id: 'comp-ended', data: { proTrialEndsAt: ts(NOW - DAY), accountAllowance: null } },
     { id: 'comp-ending', data: { proTrialEndsAt: ts(NOW + DAY), accountAllowance: null } },
+    { id: 'comp-plan-ended', data: { proTrialEndsAt: ts(NOW - DAY), compPlan: 'scale' } },
+    { id: 'comp-plan-ending', data: { proTrialEndsAt: ts(NOW + DAY), compPlan: 'scale' } },
   ]
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
   expect(enforced).toEqual([])

@@ -106,8 +106,9 @@ export interface User {
   /**
    * The founding offer for users who were here before the plans: until this
    * date, a yearly Pro, Business, Scale or Agency checkout takes `PLANS.foundingOffer`'s
-   * coupon (50% off the first year). Stamped by `scripts/migrate-to-plans.js
-   * --founding-offer`.
+   * coupon (50% off the first year), and so does a monthly payer's switch to
+   * yearly (`changePaidPlan`). Stamped by `scripts/migrate-to-plans.js
+   * --founding-offer`; cleared once a yearly plan is live.
    */
   foundingOfferEndsAt?: Date;
   proSubscriptionId?: string;
@@ -118,6 +119,12 @@ export interface User {
   /** Per billing period, before tax, after discounts (cents). */
   proAmountCents?: number;
   proCurrentPeriodEnd?: Date;
+  /**
+   * A paid plan given for free (`compPlan` in `entitlements.ts`): its limits
+   * and features, never billed, no trial and no founding offer. Set by hand or
+   * by `scripts/migrate-to-plans.js --comp=<uid>:<plan>`.
+   */
+  compPlan?: PaidPlan;
   /**
    * Connected accounts included before per-account billing starts.
    *
