@@ -30,6 +30,25 @@ describe('classifyTokenExchangeFailure', () => {
     ).toBe('code_replayed')
   })
 
+  it('reads Instagram Login’s replay message as a duplicate delivery', () => {
+    // Verbatim from prd, under a second after the same code connected the account.
+    expect(
+      classifyTokenExchangeFailure(
+        400,
+        '{"error_type": "OAuthException", "code": 400, "error_message": "You must provide a valid client_secret and code"}'
+      )
+    ).toBe('code_replayed')
+  })
+
+  it('keeps a wrong client secret as ours', () => {
+    expect(
+      classifyTokenExchangeFailure(
+        400,
+        '{"error_type": "OAuthException", "code": 101, "error_message": "Error validating client secret."}'
+      )
+    ).toBe('unexpected')
+  })
+
   it('reads TikTok’s combined wording as a replay too', () => {
     expect(
       classifyTokenExchangeFailure(
