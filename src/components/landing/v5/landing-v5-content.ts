@@ -225,6 +225,7 @@ export const LANDING_V5 = {
       cursor: { en: 'One click installs it in Cursor', es: 'Se instala en Cursor con un clic' },
       grok: { en: 'Add the connector in Grok', es: 'Añade el conector en Grok' },
     } as Record<string, L>,
+    picker: { en: 'Your AI', es: 'Tu IA' },
     panelTitle: { en: 'Where {client} can post', es: 'Dónde puede publicar {client}' },
     panelSub: {
       en: 'Pick a network to see the setup and what to ask {client}.',
