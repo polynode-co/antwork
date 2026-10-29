@@ -19,6 +19,7 @@ import {
 import {
   TelegramApiError,
   checkChannelAccess,
+  channelInputShape,
   normalizeChannelRef,
   type ChannelAccess,
   type TelegramChat,
@@ -54,6 +55,8 @@ type FailureCode =
   | 'invalid_request'
   | 'state_expired'
   | 'invalid_channel'
+  | 'invite_link'
+  | 'channel_title'
   | 'not_found'
   | 'not_channel'
   | 'bot_not_admin'
@@ -104,13 +107,18 @@ export async function POST(request: NextRequest) {
   const raw = typeof body.channel === 'string' ? body.channel : '';
   if (!raw.trim() || raw.length > 200) return refuse('invalid_request', 400);
 
-  const fail = async (code: FailureCode, status: number) => {
-    await captureSocialConnectFailed({ userId, workspaceId, platform: 'telegram', reason: code });
+  const fail = async (code: FailureCode, status: number, inputShape?: string) => {
+    await captureSocialConnectFailed({ userId, workspaceId, platform: 'telegram', reason: code, inputShape });
     return refuse(code, status);
   };
 
   const chatRef = normalizeChannelRef(raw);
-  if (!chatRef) return fail('invalid_channel', 400);
+  if (!chatRef) {
+    // The shape, never the text: it is the user's channel name.
+    const shape = channelInputShape(raw);
+    const code = shape === 'invite_link' ? 'invite_link' : shape === 'channel_title' ? 'channel_title' : 'invalid_channel';
+    return fail(code, 400, shape);
+  }
 
   let chat: TelegramChat;
   try {
