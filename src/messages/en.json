@@ -4749,6 +4749,7 @@
     "storage": {
       "full": "Your media storage is full",
       "fullBody": "Delete files you no longer need, or upgrade for more space.",
+      "fullBodyTopPlan": "You are on the largest plan. Delete files you no longer need to make room, or write to iker.gonzalez@antwork.io for more.",
       "upgrade": "See plans",
       "usage": "{used} of {limit} GB used across your workspaces",
       "usageNoLimit": "{used} GB used across your workspaces"

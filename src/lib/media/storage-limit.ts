@@ -153,6 +153,8 @@ export interface StorageRefusal {
   /** The in-app plan page link, with the next plan up and the reason. */
   upgradeHref: string;
   nextPlan: PaidPlan;
+  /** On Agency (paid or trial): no plan holds more, so there is no upgrade to offer. */
+  topPlan: boolean;
   usedBytes: number;
   limitBytes: number;
   incomingBytes: number;
@@ -188,7 +190,8 @@ export async function checkMediaStorage(input: {
 
   const plan = planName(tier, trialPlan);
   const nextPlan = recommendedPlan('storage_limit', 0, tier, trialPlan);
-  const reply = limitReply('storage', { limit: limitGb, plan });
+  const topPlan = (tier === 'trial' ? trialPlan : tier) === 'agency';
+  const reply = limitReply('storage', { limit: limitGb, plan, topPlan });
   return {
     ok: false,
     refusal: {
@@ -199,11 +202,14 @@ export async function checkMediaStorage(input: {
             `(${formatStorageGb(usedBytes)} GB used across all the owner's workspaces). `
           : `The ${limitGb} GB of media storage included in the ${plan} plan is full ` +
             `(${formatStorageGb(usedBytes)} GB used across all the owner's workspaces). `) +
-        'Nothing stored is affected. Delete files that are no longer needed from the media library, or upgrade for more.',
+        (topPlan
+          ? `Nothing stored is affected. ${plan} is the largest plan: delete files that are no longer needed from the media library to make room.`
+          : 'Nothing stored is affected. Delete files that are no longer needed from the media library, or upgrade for more.'),
       userMessage: reply.userMessage,
       upgradeUrl: reply.upgradeUrl,
       upgradeHref: billingHref({ plan: nextPlan, reason: 'storage_limit' }),
       nextPlan,
+      topPlan,
       usedBytes,
       limitBytes,
       incomingBytes,
@@ -219,7 +225,7 @@ export async function checkMediaStorage(input: {
 export function storageRefusalForAgent(refusal: StorageRefusal) {
   return {
     error: refusal.code,
-    message: `${limitReply('storage').instruction} ${refusal.message}`,
+    message: `${limitReply('storage', { topPlan: refusal.topPlan }).instruction} ${refusal.message}`,
     userMessage: refusal.userMessage,
     upgradeUrl: refusal.upgradeUrl,
     usedBytes: refusal.usedBytes,
@@ -237,6 +243,7 @@ export function storageRefusalForWeb(refusal: StorageRefusal) {
     code: refusal.code,
     upgradeHref: refusal.upgradeHref,
     nextPlan: refusal.nextPlan,
+    ...(refusal.topPlan ? { topPlan: true } : {}),
     usedBytes: refusal.usedBytes,
     limitBytes: refusal.limitBytes,
   };

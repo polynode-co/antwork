@@ -18,6 +18,8 @@ export function billingUrl(ref?: string): string {
   return ref ? `${base}/billing?ref=${encodeURIComponent(ref)}` : `${base}/billing`;
 }
 
+const SUPPORT_EMAIL = 'iker.gonzalez@antwork.io';
+
 const CARRY_ON = "Once you've upgraded, let me know and I'll pick up from here.";
 
 /**
@@ -26,7 +28,7 @@ const CARRY_ON = "Once you've upgraded, let me know and I'll pick up from here."
  */
 export function limitReply(
   kind: LimitKind,
-  vars: { limit?: number; plan?: string } = {}
+  vars: { limit?: number; plan?: string; topPlan?: boolean } = {}
 ): { userMessage: string; upgradeUrl: string; instruction: string } {
   const upgradeUrl = billingUrl(`mcp_${kind}`);
   const plan = vars.plan ?? 'Free';
@@ -40,6 +42,12 @@ export function limitReply(
     userMessage =
       `Your ${plan} plan includes ${n} workspace${n === 1 ? '' : 's'}, so I can't create another one right now. ` +
       `To add more, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
+  } else if (kind === 'storage' && vars.topPlan) {
+    // Agency is the largest plan: there is nothing to upgrade to, so the way
+    // forward is making room, or asking us for more.
+    userMessage =
+      `Your ${plan} plan includes ${vars.limit} GB of media storage across your workspaces, and this file would go past it, so I can't add it right now. ` +
+      `Everything already in your library still publishes. ${plan} is the largest plan, so deleting files you no longer need is how to make room; for more storage, write to ${SUPPORT_EMAIL}.`;
   } else if (kind === 'storage') {
     // `limit` is the plan's media storage in GB. Nothing already stored is
     // touched, so the sentence says what still works and how to make room.
@@ -58,7 +66,10 @@ export function limitReply(
   return {
     userMessage,
     upgradeUrl,
-    instruction: 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and do not retry.',
+    instruction:
+      kind === 'storage' && vars.topPlan
+        ? 'A plan limit, not an error: tell the user `userMessage` as written, and do not retry.'
+        : 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and do not retry.',
   };
 }
 

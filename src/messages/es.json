@@ -4749,6 +4749,7 @@
     "storage": {
       "full": "Tu almacenamiento de medios está lleno",
       "fullBody": "Borra archivos que ya no necesites o mejora el plan para tener más espacio.",
+      "fullBodyTopPlan": "Ya tienes el plan más grande. Borra archivos que ya no necesites para hacer sitio, o escribe a iker.gonzalez@antwork.io si necesitas más.",
       "upgrade": "Ver planes",
       "usage": "{used} de {limit} GB usados en todos tus espacios de trabajo",
       "usageNoLimit": "{used} GB usados en todos tus espacios de trabajo"

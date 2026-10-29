@@ -30,4 +30,10 @@ describe('limitReply', () => {
   it('tells the model to relay, not retry', () => {
     expect(analyticsRefusalFields().message).toMatch(/^A plan limit, not an error/)
   })
+  it('storage on the top plan offers no upgrade, only making room', () => {
+    const reply = limitReply('storage', { limit: 100, plan: 'Agency', topPlan: true })
+    expect(reply.userMessage).toContain('Agency is the largest plan')
+    expect(reply.userMessage).not.toContain(reply.upgradeUrl)
+    expect(reply.instruction).not.toContain('with its link')
+  })
 })
