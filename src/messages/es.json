@@ -9010,7 +9010,6 @@
           "unlimited": "Ilimitado",
           "then": "{accounts}, luego {extra} $ cada una",
           "free": "Gratis",
-          "freeRoles": "Gratis, con roles",
           "standard": "Estándar",
           "higher": "Más altos",
           "included": "Incluido",
@@ -9019,64 +9018,76 @@
         },
         "rows": {
           "accounts": {
-            "label": "Cuentas sociales",
-            "hint": "Perfiles conectados en todos tus espacios de trabajo. Por encima de los incluidos, Agency cobra cada cuenta extra; en los demás planes, el plan siguiente incluye más."
+            "label": "Cuentas",
+            "hint": "Perfiles sociales conectados en todos tus espacios de trabajo. Agency cobra cada cuenta por encima de las incluidas; en los demás planes, el plan siguiente incluye más."
           },
           "posts": {
-            "label": "Publicaciones programadas o publicadas al mes",
-            "hint": "Cada publicación programada o publicada cuenta una vez. Los borradores nunca cuentan."
+            "label": "Publicaciones al mes",
+            "hint": "Publicaciones programadas o publicadas en un mes. Cada una cuenta una vez; los borradores nunca cuentan."
           },
-          "analytics": {
-            "label": "Analíticas",
-            "hint": "Lo que consiguió cada publicación, qué días funcionan y qué plataformas aportan más, en la web y en tu IA."
+          "queue": {
+            "label": "Cola por cuenta",
+            "hint": "Cuántas publicaciones programadas puede tener una cuenta esperando a salir a la vez."
+          },
+          "daily": {
+            "label": "Límites diarios",
+            "hint": "Cuántas publicaciones puede publicar cada cuenta al día, por plataforma. La tabla completa está en la página de Límites."
+          },
+          "drafts": {
+            "label": "Borradores y medios",
+            "hint": "Los borradores, las campañas y la biblioteca de medios no tienen límite, en ningún plan."
           },
           "workspaces": {
             "label": "Espacios de trabajo",
             "hint": "Uno por marca o cliente, cada uno con sus cuentas y su calendario."
           },
-          "teammates": {
-            "label": "Compañeros",
-            "hint": "Personas que invitas a tus espacios de trabajo. No hay usuarios de pago; Agency añade roles de propietario, administrador y editor."
-          },
-          "queue": {
-            "label": "Publicaciones programadas por cuenta a la vez",
-            "hint": "Cuántas publicaciones puede tener una cuenta esperando a salir."
-          },
-          "daily": {
-            "label": "Límites diarios de publicación",
-            "hint": "Cada cuenta puede publicar hasta un máximo diario por plataforma. La tabla completa está en la página de Límites."
-          },
-          "drafts": {
-            "label": "Borradores, campañas y medios",
-            "hint": "Sin límite, en ningún plan."
+          "analytics": {
+            "label": "Analíticas",
+            "hint": "Lo que consiguió cada publicación, qué días funcionan y qué plataformas aportan más, en la web y en tu IA."
           },
           "agents": {
-            "label": "Claude, ChatGPT o cualquier agente MCP",
-            "hint": "Tu propia IA redacta, programa y lee resultados a través de Antwork."
+            "label": "Funciona con tu IA",
+            "hint": "Claude, ChatGPT, Claude Code o cualquier agente MCP redacta, programa y lee resultados a través de Antwork."
           },
           "networks": {
             "label": "{count} redes",
             "hint": "Todas las redes en las que publica Antwork, en todos los planes."
           },
           "calendar": {
-            "label": "Calendario y editor web",
-            "hint": "Planifica, escribe y programa en el navegador cuando prefieras no usar una IA."
+            "label": "App web",
+            "hint": "Un calendario y un editor para planificar, escribir y programar en el navegador cuando prefieras no usar una IA."
+          },
+          "comments": {
+            "label": "Responder comentarios",
+            "hint": "Lee y responde comentarios de publicaciones ya publicadas, desde la web o tu IA. Hoy en X, páginas de LinkedIn, Bluesky y Mastodon, y lectura en YouTube; más redes a medida que lo aprueben."
+          },
+          "api": {
+            "label": "API REST",
+            "hint": "Claves de API para tus propios scripts y herramientas: crea, programa y publica publicaciones, sube medios y responde comentarios."
+          },
+          "teammates": {
+            "label": "Compañeros",
+            "hint": "Personas que invitas a tus espacios de trabajo. No hay usuarios que pagar."
+          },
+          "roles": {
+            "label": "Roles",
+            "hint": "Cada compañero es administrador o editor. Los administradores gestionan la configuración, los enlaces de clientes y las aprobaciones; los editores escriben y envían publicaciones. La facturación es del propietario."
           },
           "approvals": {
-            "label": "Aprobaciones del cliente",
+            "label": "Aprobaciones",
             "hint": "Las publicaciones esperan a que el cliente las apruebe antes de salir. Se activan por espacio de trabajo."
           },
           "clientLink": {
-            "label": "Enlace de revisión y conexión para clientes",
+            "label": "Enlace de cliente",
             "hint": "Un enlace privado por cliente para revisar publicaciones y conectar sus propias cuentas, sin iniciar sesión."
           },
           "reports": {
-            "label": "Informes mensuales para clientes",
-            "hint": "Un informe por cliente de lo que salió y cómo fue."
+            "label": "Informes de clientes",
+            "hint": "Un informe mensual por cliente de lo que salió y cómo fue."
           },
           "allClients": {
-            "label": "Vista de todos los clientes",
-            "hint": "Todos los espacios de clientes en una vista."
+            "label": "Todos los clientes",
+            "hint": "Todos los espacios de clientes en una sola vista."
           }
         }
       }
