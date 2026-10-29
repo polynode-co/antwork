@@ -9,6 +9,8 @@ import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { getPlatformLogo } from '@/lib/platform-utils'
+import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
+import { automationPlatformsForClient, automationSlug } from '@/lib/automation-pages'
 import { cn } from '@/lib/utils'
 import { faqStructuredData } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
@@ -19,7 +21,7 @@ import { CopyMcpUrl } from './copy-mcp-url'
 import { FOOTER_CELL_CONTENT } from '@/components/landing/ai-native/footer-cell'
 import { HeroGrid } from './hero-grid'
 import { ProductShot } from './product-shot'
-import { DraftingCards } from './drafting-cards'
+import { PostFromYourAi, type PostFromAiClient } from './post-from-your-ai'
 import { AsciiColony } from './ascii-colony'
 import { NetworkConstellation } from './network-constellation'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
@@ -29,6 +31,46 @@ import { Appear, RevealScope, Typed } from './motion'
 
 // The strip under the prompt names the same agents as the orbit rings.
 const AGENTS = orbitAgents()
+
+/**
+ * The assistants "Post from your AI" lists, in the order the page names them.
+ * Antigravity stays on the orbit only.
+ */
+const POST_FROM_AI_CLIENTS: McpClientId[] = ['claude-desktop', 'claude-code', 'chatgpt', 'codex', 'cursor', 'grok']
+
+/** Each listed client with every network it posts to, each linking to an /automate page. */
+function postFromAiClients(t: (l: L) => string): PostFromAiClient[] {
+  const C = LANDING_V5.postFromAi
+  return POST_FROM_AI_CLIENTS.map((id) => {
+    const meta = MCP_CLIENTS.find((c) => c.id === id)
+    if (!meta) throw new Error(`landing-v5: unknown MCP client "${id}"`)
+    const vars = { client: meta.name }
+    const hubHref = `/automate/${automationSlug(id)}`
+    return {
+      key: id,
+      name: meta.name,
+      logo: meta.logo,
+      line: t(C.clients[id]),
+      hubHref,
+      setup: fill(t(C.setup), vars),
+      panelTitle: fill(t(C.panelTitle), vars),
+      panelSub: fill(t(C.panelSub), vars),
+      // A network without its own page for this client goes to the client's
+      // hub, not the network's /socials page: the section exists to put
+      // visitors on /automate.
+      platforms: automationPlatformsForClient(id).map((p) => {
+        const leaf = p.href.startsWith('/automate/')
+        return {
+          platform: p.platform,
+          name: p.displayName,
+          logo: getPlatformLogo(p.platform) ?? '',
+          href: leaf ? p.href : hubHref,
+          detail: leaf ? t(C.leafDetail) : fill(t(C.hubDetail), vars),
+        }
+      }),
+    }
+  })
+}
 
 const LABEL = 'font-mono text-[11px] font-medium uppercase tracking-[0.14em]'
 const H2 = 'font-ibm-plex font-light text-[36px] md:text-[54px] leading-[1.08] tracking-[-0.03em] text-ink'
@@ -288,34 +330,16 @@ export function LandingV5({ locale }: { locale: string }) {
           />
         </Section>
 
-        {/* Drafting. `#features` is what the header links to. */}
-        <Section id="features" label={t(C.drafting.label)} title={t(C.drafting.title)} sub={t(C.drafting.sub)}>
-          <DraftingCards
-            copy={{
-              routeTitle: t(C.drafting.routeTitle),
-              routeBody: t(C.drafting.routeBody),
-              routeLink: t(C.drafting.routeLink),
-              routeAsk: t(C.drafting.routeAsk),
-              routeChecking: t(C.drafting.routeChecking),
-              routeBest: t(C.drafting.routeBest),
-              routes: C.drafting.routes.map((r) => ({ platform: r.platform, best: t(r.best), what: t(r.what), skip: r.skip })),
-              routeDone: t(C.drafting.routeDone),
-              learnTitle: t(C.drafting.learnTitle),
-              learnBody: t(C.drafting.learnBody),
-              learnLink: t(C.drafting.learnLink),
-              learnPosts: C.drafting.learnPosts.map((p) => ({
-                label: t(p.label),
-                text: t(p.text),
-                result: t(p.result),
-                height: p.height,
-                best: p.best,
-                built: p.built,
-              })),
-              learnInsight: t(C.drafting.learnInsight),
-              learnBuilt: t(C.drafting.learnBuilt),
-              learnLoop: t(C.drafting.learnLoop),
-            }}
-          />
+        {/* Post from your AI. `#features` is what the header links to. */}
+        <Section id="features" label={t(C.postFromAi.label)} title={t(C.postFromAi.title)} sub={t(C.postFromAi.sub)}>
+          <PostFromYourAi clients={postFromAiClients(t)} />
+          <p className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[14px] text-ink-soft">
+            {t(C.postFromAi.other)}
+            <Link href={'/docs/mcp' as never} className="inline-flex items-center gap-1 font-semibold text-ink hover:text-flame">
+              {t(C.postFromAi.otherLink)}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          </p>
         </Section>
 
         {/* Pricing */}
