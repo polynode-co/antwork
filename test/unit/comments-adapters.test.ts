@@ -180,6 +180,7 @@ describe('LinkedIn (company pages)', () => {
     id: 'acc1', platform: 'linkedin', accountId: '12345', accountType: 'organization', accountName: 'Polynode',
     accessToken: 'li-tok', refreshToken: 'r', expiresAt: inFuture, isActive: true,
   } as unknown as SocialAccount
+  const liKey = (urn: string) => encodeURIComponent(urn).replace(/\(/g, '%28').replace(/\)/g, '%29')
   const POST = 'urn:li:share:777'
   const C1 = 'urn:li:comment:(urn:li:activity:777,1)'
 
@@ -189,14 +190,15 @@ describe('LinkedIn (company pages)', () => {
       const headers = init?.headers as Record<string, string>
       expect(headers.Authorization).toBe('Bearer li-tok')
       expect(headers['LinkedIn-Version']).toMatch(/^\d{6}$/)
-      if (url.startsWith(`https://api.linkedin.com/rest/socialActions/${encodeURIComponent(POST)}/comments`)) {
+      if (url.startsWith(`https://api.linkedin.com/rest/socialActions/${liKey(POST)}/comments`)) {
         expect(url).toContain('start=0&count=20')
         return json({
           paging: { start: 0, count: 20, total: 25 },
           elements: [{ commentUrn: C1, actor: 'urn:li:person:abc', message: { text: 'Great' }, created: { time: Date.UTC(2026, 9, 20) }, likesSummary: { totalLikes: 3 }, commentsSummary: { aggregatedTotalComments: 1 } }],
         })
       }
-      expect(url).toBe(`https://api.linkedin.com/rest/socialActions/${encodeURIComponent(C1)}/comments?start=0&count=50`)
+      expect(url).toContain('%28')
+      expect(url).toBe(`https://api.linkedin.com/rest/socialActions/${liKey(C1)}/comments?start=0&count=50`)
       return json({ elements: [{ commentUrn: 'urn:li:comment:(urn:li:activity:777,2)', actor: 'urn:li:organization:12345', parentComment: C1, message: { text: 'Thanks' }, created: { time: Date.UTC(2026, 9, 21) } }] })
     })
     const page = await linkedinComments.listComments(account, POST, { limit: 20 })
@@ -214,11 +216,11 @@ describe('LinkedIn (company pages)', () => {
     const reply = await linkedinComments.replyToComment!(account, POST, C1, 'Thank you')
     await linkedinComments.replyToComment!(account, POST, null, 'To everyone')
     expect(calls[0]).toEqual({
-      url: `https://api.linkedin.com/rest/socialActions/${encodeURIComponent(C1)}/comments`,
+      url: `https://api.linkedin.com/rest/socialActions/${liKey(C1)}/comments`,
       body: { actor: 'urn:li:organization:12345', object: 'urn:li:activity:777', message: { text: 'Thank you' }, parentComment: C1 },
     })
     expect(calls[1]).toEqual({
-      url: `https://api.linkedin.com/rest/socialActions/${encodeURIComponent(POST)}/comments`,
+      url: `https://api.linkedin.com/rest/socialActions/${liKey(POST)}/comments`,
       body: { actor: 'urn:li:organization:12345', object: POST, message: { text: 'To everyone' } },
     })
     expect(reply).toMatchObject({ id: 'urn:li:comment:(urn:li:activity:777,3)', parentId: C1, isOwn: true })
