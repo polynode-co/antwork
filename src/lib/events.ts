@@ -277,6 +277,10 @@ export const EVENTS = {
   TRIAL_PLAN_SWITCHED: 'trial_plan_switched',
   PRO_TRIAL_ENDING: 'pro_trial_ending',
   PRO_TRIAL_ENDED: 'pro_trial_ended',
+  // From the same daily sweep, 7 days before `foundingOfferEndsAt`, to anyone
+  // who can still take the founding offer (on the trial, or paying monthly).
+  // Drives the "your 50% off ends soon" email.
+  FOUNDING_OFFER_ENDING: 'founding_offer_ending',
   PLAN_ACCOUNTS_PAUSED: 'plan_accounts_paused',
 
   // The churn signal, and the partner of `social_account_connected`.

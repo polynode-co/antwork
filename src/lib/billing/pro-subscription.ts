@@ -100,6 +100,43 @@ async function accountsByAge(userId: string) {
 }
 
 /**
+ * Posts still scheduled after `afterMs` on the accounts a drop to Free would
+ * pause: the live ones past the oldest `keep` (`PLANS.free.accounts`), in the
+ * order `enforcePlanAccountLimit` pauses them. The trial emails warn with it.
+ *
+ * One `count()` per such account, on the daily cap's index (accountId, status,
+ * workspaceId, scheduledFor DESC), so a Firestore read per account however
+ * many posts it holds. Nothing is read beyond the accounts list when no
+ * account would pause.
+ */
+export async function scheduledPostsOnPausingAccounts(
+  userId: string,
+  afterMs: number,
+  keep: number = PLANS.free.accounts
+): Promise<number> {
+  const { live } = await accountsByAge(userId);
+  const pausing = live.slice(keep);
+  if (pausing.length === 0) return 0;
+  const posts = getAdminDb().collection('posts');
+  const counts = await Promise.all(
+    pausing.map(async (doc) => {
+      const workspaceId = doc.data().workspaceId as string | undefined;
+      if (!workspaceId) return 0;
+      const snap = await posts
+        .where('accountId', '==', doc.id)
+        .where('status', '==', 'scheduled')
+        .where('workspaceId', '==', workspaceId)
+        .where('scheduledFor', '>', Timestamp.fromMillis(afterMs))
+        .orderBy('scheduledFor', 'desc')
+        .count()
+        .get();
+      return snap.data().count;
+    })
+  );
+  return counts.reduce((sum, n) => sum + n, 0);
+}
+
+/**
  * Accounts above the plan's included ones (Agency's 100), which Stripe bills
  * one by one. None on a plan without an extra-account price: Pro, Business
  * and Scale pause above their limit instead, and the next plan up holds more.

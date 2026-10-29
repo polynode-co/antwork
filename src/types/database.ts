@@ -111,6 +111,8 @@ export interface User {
    * --founding-offer`; cleared once a yearly plan is live.
    */
   foundingOfferEndsAt?: Date;
+  /** When the founding offer's 7-day reminder went out (`sweepFoundingOffers`); it goes once. */
+  foundingOfferEndingNotifiedAt?: Date;
   proSubscriptionId?: string;
   proStatus?: string;
   proInterval?: 'month' | 'year';

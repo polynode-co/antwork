@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
-import { sweepProTrials } from '@/lib/billing/pro-trial-sweep';
+import { sweepFoundingOffers, sweepProTrials } from '@/lib/billing/pro-trial-sweep';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * The daily Pro-trial sweep (Free/Pro plans): the day-10 notice and the
- * day-14 move to Free. Called by Cloud Scheduler. See `pro-trial-sweep.ts`.
+ * The daily trial sweep (Free/Pro plans): the notice before a trial ends,
+ * the move to Free after it, and the founding offer's reminder a week before
+ * it ends. Called by Cloud Scheduler. See `pro-trial-sweep.ts`.
  */
 export async function GET() {
   try {
@@ -19,7 +20,7 @@ export async function GET() {
       );
     }
 
-    const result = await sweepProTrials();
+    const result = { ...(await sweepProTrials()), ...(await sweepFoundingOffers()) };
 
     // No `attempted` / `updated` / `failed`: a day with no trial ending is a
     // healthy run, not a dead one. See connect-sweep.
@@ -28,6 +29,7 @@ export async function GET() {
       job: 'pro_trial_sweep',
       trials_ending: result.ending,
       trials_ended: result.ended,
+      offers_ending: result.offersEnding,
     });
 
     return NextResponse.json({ success: true, ...result });

@@ -19,6 +19,9 @@ let userCreatedAtMs: number
 let accounts: FakeAccount[]
 let userUpdates: Array<Record<string, unknown>>
 let events: string[]
+/** Scheduled posts per account id, and the queries that counted them. */
+let scheduledPosts: Record<string, number> = {}
+const postQueries: Array<Array<[string, string, unknown]>> = []
 
 const at = (ms: number) => ({ toMillis: () => ms })
 
@@ -41,6 +44,21 @@ jest.mock('@/lib/firebase-admin', () => ({
         }
       }
       if (name === 'workspaces') return { doc: () => ({ update: async () => {} }) }
+      if (name === 'posts') {
+        // Immutable, like a Firestore query: each `where` is a new query.
+        const query = (filters: Array<[string, string, unknown]>): unknown => ({
+          where: (field: string, op: string, value: unknown) => query([...filters, [field, op, value]]),
+          orderBy: () => query(filters),
+          count: () => ({
+            get: async () => {
+              postQueries.push(filters)
+              const account = filters.find(([f]) => f === 'accountId')?.[2] as string
+              return { data: () => ({ count: scheduledPosts[account] ?? 0 }) }
+            },
+          }),
+        })
+        return query([])
+      }
       return {
         where: () => ({
           get: async () => ({
@@ -163,6 +181,7 @@ import {
   refreshProSubscription,
   setPaidPlanCancellation,
   enforcePlanAccountLimit,
+  scheduledPostsOnPausingAccounts,
   extraAccountQuantity,
   isProPlanSubscription,
   syncProSubscription,
@@ -912,5 +931,33 @@ describe('createProCheckoutSession: comped', () => {
     }
     expect(checkoutCalls).toHaveLength(0)
     expect(subscriptionUpdates).toHaveLength(0)
+  })
+})
+
+describe('scheduledPostsOnPausingAccounts', () => {
+  beforeEach(() => {
+    scheduledPosts = {}
+    postQueries.length = 0
+  })
+
+  it('counts posts after the date on the accounts above the oldest Free ones, and only those', async () => {
+    seed(4)
+    // a0 and a1 are the oldest and stay; a2 and a3 would pause.
+    scheduledPosts = { a0: 9, a1: 9, a2: 2, a3: 1 }
+    expect(await scheduledPostsOnPausingAccounts('u1', 5_000)).toBe(3)
+    expect(postQueries.map((q) => q.find(([f]) => f === 'accountId')?.[2])).toEqual(['a2', 'a3'])
+    expect(postQueries[0]).toEqual(
+      expect.arrayContaining([
+        ['status', '==', 'scheduled'],
+        ['workspaceId', '==', 'ws1'],
+        ['scheduledFor', '>', expect.objectContaining({ toMillis: expect.any(Function) })],
+      ])
+    )
+  })
+
+  it('reads no posts when nothing would pause', async () => {
+    seed(PLANS.free.accounts)
+    expect(await scheduledPostsOnPausingAccounts('u1', 5_000)).toBe(0)
+    expect(postQueries).toEqual([])
   })
 })

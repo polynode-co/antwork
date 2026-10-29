@@ -7,6 +7,7 @@ import { draftedNeverPublished } from './drafted-never-published'
 import { exploredNoDraft } from './explored-no-draft'
 import { firstPostPublished } from './first-post-published'
 import { firstPublishFailed } from './first-publish-failed'
+import { foundingOfferEnding } from './founding-offer-ending'
 import { pricingChangeNotice } from './pricing-change-notice'
 import { proTrialEnded } from './pro-trial-ended'
 import { proTrialEnding } from './pro-trial-ending'
@@ -37,6 +38,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   firstPostPublished,
   firstPublishFailed,
   socialConnectionExpiring,
+  foundingOfferEnding,
   proTrialEnding,
   proTrialEnded,
   pricingChangeNotice,
