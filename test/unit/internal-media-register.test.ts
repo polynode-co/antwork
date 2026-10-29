@@ -53,6 +53,10 @@ jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () 
 jest.mock('@/lib/workspace-access', () => ({
   isWorkspaceMember: jest.fn(async (actor: string, wid: string) => actor === 'u1' && wid === 'ws-a'),
 }))
+jest.mock('@/lib/media/storage-limit', () => ({
+  ...jest.requireActual('@/lib/media/storage-limit'),
+  checkMediaStorage: jest.fn(async () => ({ ok: true })),
+}))
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async (_e: unknown, _s: string, o: { body?: unknown } = {}) =>
     new Response(JSON.stringify(o.body ?? {}), { status: 500 }),
@@ -61,7 +65,32 @@ jest.mock('@/lib/api-error', () => ({
 
 import { POST as registerRoute } from '@/app/api/internal/workspace/[workspaceId]/media-register/route'
 import { POST as ticketRoute } from '@/app/api/internal/workspace/[workspaceId]/upload-ticket/route'
+import { POST as storageCheckRoute } from '@/app/api/internal/workspace/[workspaceId]/storage-check/route'
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth'
+import { checkMediaStorage, type StorageRefusal } from '@/lib/media/storage-limit'
+
+const REFUSAL: StorageRefusal = {
+  code: 'storage_limit_reached',
+  message: 'This file would take media storage past the 1 GB included in the Free plan (0.9 GB used across all the owner\'s workspaces).',
+  userMessage: 'Your Free plan includes 1 GB of media storage across your workspaces, and this file would go past it.',
+  upgradeUrl: 'https://antwork.io/billing?ref=mcp_storage',
+  upgradeHref: '/billing?plan=builder&reason=storage_limit',
+  nextPlan: 'builder',
+  usedBytes: 900,
+  limitBytes: 1000,
+  incomingBytes: 200,
+}
+const refuseStorage = () => (checkMediaStorage as jest.Mock).mockResolvedValueOnce({ ok: false, refusal: REFUSAL })
+
+/** What the agent receives: the code in `error`, so `nextjs_client` raises `InternalRefusal`. */
+const AGENT_REFUSAL = {
+  error: 'storage_limit_reached',
+  message: expect.stringMatching(/^A plan limit, not an error.*past the 1 GB included in the Free plan/),
+  userMessage: REFUSAL.userMessage,
+  upgradeUrl: REFUSAL.upgradeUrl,
+  usedBytes: 900,
+  limitBytes: 1000,
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const call = async (route: any, body: unknown, workspaceId = 'ws-a') => {
@@ -72,6 +101,7 @@ const call = async (route: any, body: unknown, workspaceId = 'ws-a') => {
 beforeEach(() => {
   added.length = 0
   created.length = 0
+  ;(checkMediaStorage as jest.Mock).mockClear()
 })
 
 describe('media-register contract fixture (the old Python record)', () => {
@@ -94,6 +124,13 @@ describe('media-register contract fixture (the old Python record)', () => {
   it('keeps the size the upload endpoint measured', async () => {
     await call(registerRoute, { ...fixture.cases[0].request, size: 1234 })
     expect(added[0].size).toBe(1234)
+  })
+
+  it("refuses a file past the owner's media storage, writing no record (the agent removes the file)", async () => {
+    refuseStorage()
+    expect(await call(registerRoute, { ...fixture.cases[0].request, size: 200 })).toEqual({ status: 402, body: AGENT_REFUSAL })
+    expect(checkMediaStorage).toHaveBeenCalledWith({ workspaceId: 'ws-a', actorId: 'u1', incomingBytes: 200 })
+    expect(added).toEqual([])
   })
 
   it('refuses a caller without the agent identity, an outsider and a bad body, writing nothing', async () => {
@@ -123,9 +160,39 @@ describe('upload-ticket route', () => {
     })
   })
 
+  it("issues no address once the owner's media storage is full, or the declared size would overfill it", async () => {
+    refuseStorage()
+    expect(await call(ticketRoute, { actorId: 'u1', postIds: [], size: 200 })).toEqual({ status: 402, body: AGENT_REFUSAL })
+    expect(checkMediaStorage).toHaveBeenCalledWith({ workspaceId: 'ws-a', actorId: 'u1', incomingBytes: 200 })
+    expect(created).toEqual([])
+    // No size from the model: the check still asks whether the library is full.
+    await call(ticketRoute, { actorId: 'u1', postIds: [] })
+    expect(checkMediaStorage).toHaveBeenLastCalledWith({ workspaceId: 'ws-a', actorId: 'u1', incomingBytes: 0 })
+  })
+
   it('refuses an outsider and more posts than one upload attaches to', async () => {
     expect((await call(ticketRoute, { actorId: 'u9', postIds: [] })).status).toBe(403)
     expect((await call(ticketRoute, { actorId: 'u1', postIds: Array.from({ length: 21 }, (_, i) => `p${i}`) })).status).toBe(400)
     expect(created).toEqual([])
+  })
+})
+
+describe('storage-check route (the agent, before it stores a file it moves itself)', () => {
+  it('answers ok when the file fits', async () => {
+    expect(await call(storageCheckRoute, { actorId: 'u1', size: 5000 })).toEqual({ status: 200, body: { ok: true } })
+    expect(checkMediaStorage).toHaveBeenCalledWith({ workspaceId: 'ws-a', actorId: 'u1', incomingBytes: 5000 })
+  })
+
+  it('answers the refusal the agent relays', async () => {
+    refuseStorage()
+    expect(await call(storageCheckRoute, { actorId: 'u1', size: 200 })).toEqual({ status: 402, body: AGENT_REFUSAL })
+  })
+
+  it('refuses a caller without the agent identity, an outsider and a bad body, checking nothing', async () => {
+    ;(verifyGoogleOidcRequest as jest.Mock).mockResolvedValueOnce(false)
+    expect((await call(storageCheckRoute, { actorId: 'u1', size: 1 })).status).toBe(401)
+    expect((await call(storageCheckRoute, { actorId: 'u9', size: 1 })).status).toBe(403)
+    expect((await call(storageCheckRoute, { actorId: 'u1', size: 'big' })).status).toBe(400)
+    expect(checkMediaStorage).not.toHaveBeenCalled()
   })
 })

@@ -16,6 +16,7 @@ import { URL_INGEST_PER_WINDOW, URL_INGEST_WINDOW_MS } from '@/lib/api-v1/consta
 import { formatUploadCap } from '@/lib/media/upload-limits';
 import { MAX_TICKET_POSTS, UPLOAD_MIME_TYPES, mintUploadTicket, uploadCapForMime } from '@/lib/media/upload-ticket';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
+import { checkMediaStorage } from '@/lib/media/storage-limit';
 
 /** Posts one upload attaches to, as the agent's upload ticket. */
 const MAX_ATTACH_POSTS = MAX_TICKET_POSTS;
@@ -153,6 +154,11 @@ async function handleGet(request: NextRequest) {
  * `attachToPostIds` appends the file to those posts, as `add_media` does
  * (`attachMedia`, append mode); a published one is listed in `notAttached`.
  *
+ * Either way a file that would take the workspace owner's media storage past
+ * their plan's limit (`storage-limit.ts`) is refused before it is stored:
+ * `storage_limit_reached`, 402. For `{upload}` that is checked against the
+ * declared `size` here, and against the real bytes when they arrive.
+ *
  * Needs the `media` scope. A link fetch is costly for us and for the host, so
  * each key gets its own limit (20 per 10 minutes, `url_ingest_rate_limited`)
  * on top of the API's. Honours `Idempotency-Key`: a retry stores nothing twice.
@@ -232,6 +238,11 @@ async function handlePost(request: NextRequest) {
     // `{upload}`: a one-time address on the agent's upload endpoint. Nothing is
     // stored until the file arrives there, so there is nothing to idempotency-key.
     if (upload) {
+      const declared = (body.upload as { size: number }).size;
+      const storage = await checkMediaStorage({ workspaceId, actorId: ownerId, incomingBytes: declared });
+      if (!storage.ok) {
+        return apiError(402, 'invalid_request_error', storage.refusal.code, storage.refusal.message, 'upload.size', headers);
+      }
       const ticket = await mintUploadTicket({ userId: ownerId, workspaceId, postIds });
       return NextResponse.json(
         {

@@ -185,6 +185,11 @@ describe('the advertised price is the charged price', () => {
       agencyExtraYearly: '19',
       yearlySave: 20,
       trial: PLANS.trialDays,
+      freeStorage: 1,
+      builderStorage: 10,
+      businessStorage: 25,
+      scaleStorage: 50,
+      agencyStorage: 100,
     })
   })
 

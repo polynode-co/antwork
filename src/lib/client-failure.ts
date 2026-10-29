@@ -53,13 +53,25 @@ export class ApiResponseError extends Error {
    * is a stable identifier chosen for querying.
    */
   readonly code?: string
+  /**
+   * The whole JSON body, for a refusal that carries more than its code: a
+   * plan limit's `upgradeHref` (`storage_limit_reached`).
+   */
+  readonly body?: Record<string, unknown>
 
-  constructor(message: string, status: number, serverMessage?: string, code?: string) {
+  constructor(
+    message: string,
+    status: number,
+    serverMessage?: string,
+    code?: string,
+    body?: Record<string, unknown>
+  ) {
     super(message)
     this.name = 'ApiResponseError'
     this.status = status
     this.serverMessage = serverMessage
     this.code = code
+    this.body = body
   }
 }
 
@@ -76,8 +88,10 @@ export async function apiResponseError(
 ): Promise<ApiResponseError> {
   let serverMessage: string | undefined
   let code: string | undefined
+  let parsed: Record<string, unknown> | undefined
   try {
     const body = (await response.json()) as { error?: unknown; code?: unknown }
+    if (body && typeof body === 'object' && !Array.isArray(body)) parsed = body as Record<string, unknown>
     if (typeof body?.error === 'string') {
       serverMessage = body.error
     }
@@ -88,7 +102,7 @@ export async function apiResponseError(
     // error-reporting: log-only — a non-OK response whose body is not JSON is
     // ordinary; the fallback message below is what the user sees.
   }
-  return new ApiResponseError(serverMessage || fallbackMessage, response.status, serverMessage, code)
+  return new ApiResponseError(serverMessage || fallbackMessage, response.status, serverMessage, code, parsed)
 }
 
 /**

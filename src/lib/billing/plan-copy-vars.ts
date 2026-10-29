@@ -26,7 +26,9 @@ export function usd(amount: number): string {
  *     `${agencyYearly}` a year (`${agencyYearlyMonthly}` a month), and
  *     `${agencyExtra}` a month (`${agencyExtraYearly}` a year) per account
  *     above that;
- *   - yearly is `{yearlySave}`% off; a `{trial}`-day trial of Pro.
+ *   - yearly is `{yearlySave}`% off; a `{trial}`-day trial of Pro;
+ *   - media storage, in GB, across all the owner's workspaces: `{freeStorage}`,
+ *     `{builderStorage}`, `{businessStorage}`, `{scaleStorage}`, `{agencyStorage}`.
  *
  * One object, so a page cannot fill `{free}` from one constant and a price
  * from another. Pure and browser-safe, like `PLANS`.
@@ -54,4 +56,9 @@ export const PLAN_COPY_VARS = {
   agencyExtraYearly: usd(PLANS.agency.extraAccountYearlyUsd),
   yearlySave: PLANS.yearlyDiscountPercent,
   trial: PLANS.trialDays,
+  freeStorage: PLANS.free.mediaStorageGb,
+  builderStorage: PLANS.builder.mediaStorageGb,
+  businessStorage: PLANS.business.mediaStorageGb,
+  scaleStorage: PLANS.scale.mediaStorageGb,
+  agencyStorage: PLANS.agency.mediaStorageGb,
 } as const;

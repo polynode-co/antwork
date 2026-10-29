@@ -18,6 +18,7 @@ import { startPlanTrial } from '@/lib/billing/start-plan-trial';
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import type { PlansSummary } from '@/lib/billing/plans-summary';
 import { cn } from '@/lib/utils';
+import { BYTES_PER_GB, formatStorageGb } from '@/lib/media/storage-format';
 import { PageShell } from '@/components/ui/app-page';
 import { BracketLabel, IntervalToggle, PlanBadge, PlanCard, planButtonClass } from '@/components/pricing/plan-card';
 import { CARD_PLANS, usePlanCopy } from '@/components/pricing/plan-copy';
@@ -540,6 +541,20 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
                   ? t('usage.hint.unlimited', { plan: planName })
                   : t('usage.hint.limit', { plan: planName })
               }
+            />
+            <UsageRow
+              label={t('usage.storage')}
+              value={
+                plans.mediaStorageGb === null
+                  ? t('usage.gbNoLimit', { used: formatStorageGb(plans.mediaStorageUsedBytes) })
+                  : t('usage.ofGb', { used: formatStorageGb(plans.mediaStorageUsedBytes), limit: plans.mediaStorageGb })
+              }
+              meter={
+                plans.mediaStorageGb !== null
+                  ? { used: plans.mediaStorageUsedBytes / BYTES_PER_GB, limit: plans.mediaStorageGb }
+                  : null
+              }
+              hint={t('usage.hint.storage')}
             />
             <UsageRow
               label={t('usage.teammates')}

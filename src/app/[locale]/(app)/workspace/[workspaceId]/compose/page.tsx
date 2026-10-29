@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -137,6 +138,7 @@ export default function ComposePage() {
   const { user } = useAuth()
 
   const tToasts = useTranslations('compose.toasts')
+  const tStorage = useTranslations('media.storage')
   const tOutcome = useTranslations('compose.toasts.outcome')
   const router = useRouter()
   // The failed-publish toast's Retry. Same endpoint the posts list uses.
@@ -953,7 +955,7 @@ export default function ComposePage() {
         mediaFile.durationSeconds
       )
       const token = await user.getIdToken()
-      await fetch(`/api/workspace/${workspaceId}/media`, {
+      const registered = await fetch(`/api/workspace/${workspaceId}/media`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -969,11 +971,28 @@ export default function ComposePage() {
           durationSeconds,
         })
       })
-      
+      if (!registered.ok) {
+        const refusal = await apiResponseError(registered, 'Failed to save media to the library')
+        // Only the storage limit refuses a file here that the caller cannot
+        // still use: it is not in the library, so it leaves the bucket too.
+        if (isStorageLimitError(refusal)) {
+          await StorageService.deleteFile(url)
+          throw refusal
+        }
+      }
+
       return url
     })
 
-    const newUrls = await Promise.all(uploadPromises)
+    let newUrls: string[]
+    try {
+      newUrls = await Promise.all(uploadPromises)
+    } catch (error) {
+      // The plan's media storage is full: say so with the plan link here,
+      // whatever the calling flow then toasts about the save itself.
+      if (isStorageLimitError(error)) showStorageLimitToast(error, tStorage)
+      throw error
+    }
     
     // Combine existing Firebase URLs with newly uploaded ones
     const existingUrls = files
@@ -981,7 +1000,7 @@ export default function ComposePage() {
       .map(file => file.preview!)
     
     return [...existingUrls, ...newUrls]
-  }, [user, workspaceId])
+  }, [user, workspaceId, tStorage])
 
   // Load a specific draft (with unsaved changes check)
   const loadDraft = useCallback(async (draftPost: ScheduledPost) => {

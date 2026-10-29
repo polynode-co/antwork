@@ -11,6 +11,7 @@ import {
   type UploadKind,
 } from '@/lib/media/upload-contract';
 import { formatUploadCap } from '@/lib/media/upload-limits';
+import { checkMediaStorage, storageRefusalForWeb } from '@/lib/media/storage-limit';
 
 /**
  * Mint a short-lived signed URL for uploading a single object into a
@@ -90,6 +91,16 @@ export async function POST(request: NextRequest) {
         { error: 'Forbidden - not a member of this workspace' },
         { status: 403 }
       );
+    }
+
+    // The plan's media storage (`storage-limit.ts`), checked here because
+    // this is the last step before the browser writes the bytes. A logo is
+    // not library media and is not counted.
+    if (uploadKind === 'media') {
+      const storage = await checkMediaStorage({ workspaceId, actorId: authResult.userId, incomingBytes: size });
+      if (!storage.ok) {
+        return NextResponse.json(storageRefusalForWeb(storage.refusal), { status: 402 });
+      }
     }
 
     initializeAdmin();

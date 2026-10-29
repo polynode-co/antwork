@@ -350,7 +350,9 @@ export async function getWorkspaceQuota(
  * on `/billing`. A teammate is anyone other than the owner in a workspace's
  * `members`, counted once across workspaces. One read per owned workspace.
  */
-export async function countOwnedTeam(userId: string): Promise<{ workspaces: number; teammates: number }> {
+export async function countOwnedTeam(
+  userId: string
+): Promise<{ workspaces: number; teammates: number; workspaceIds: string[] }> {
   const snapshot = await getAdminDb()
     .collection('workspaces')
     .where('ownerId', '==', userId)
@@ -362,7 +364,7 @@ export async function countOwnedTeam(userId: string): Promise<{ workspaces: numb
     if (!Array.isArray(members)) continue;
     for (const uid of members) if (typeof uid === 'string' && uid !== userId) teammates.add(uid);
   }
-  return { workspaces: snapshot.size, teammates: teammates.size };
+  return { workspaces: snapshot.size, teammates: teammates.size, workspaceIds: snapshot.docs.map((doc) => doc.id) };
 }
 
 /**

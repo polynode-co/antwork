@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { mediaKindFromSource, mediaNameFromSource, registerMedia } from '@/lib/media/library';
+import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-limit';
 
 /**
  * POST /api/internal/workspace/[workspaceId]/media-register
@@ -18,6 +19,9 @@ import { mediaKindFromSource, mediaNameFromSource, registerMedia } from '@/lib/m
  *
  * Body: { actorId, url, mimeType, urlHint?, durationSeconds?, size? }
  * 200:  { mediaId, type }
+ * 402:  { error: 'storage_limit_reached', ... } — the backstop: the agent asks
+ *       `storage-check` before it stores, so this answers only a race, and
+ *       the agent then removes the file it stored.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -45,6 +49,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
     if (!(await isWorkspaceMember(actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
+    }
+
+    const storage = await checkMediaStorage({
+      workspaceId,
+      actorId,
+      incomingBytes: typeof size === 'number' ? size : 0,
+    });
+    if (!storage.ok) {
+      return NextResponse.json(storageRefusalForAgent(storage.refusal), { status: 402 });
     }
 
     const hint = typeof urlHint === 'string' && urlHint ? urlHint : null;

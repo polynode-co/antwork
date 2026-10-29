@@ -40,6 +40,31 @@ describe('the compare table', () => {
     }
   })
 
+  it('quotes media storage per plan from PLANS, and meters drafts and campaigns on none', () => {
+    for (const plan of ['free', 'builder', 'business', 'scale', 'agency'] as const) {
+      expect(rows.storage[plan]).toEqual({ kind: 'gb', value: PLANS[plan].mediaStorageGb })
+      expect(rows.drafts[plan]).toEqual({ kind: 'word', word: 'unlimited' })
+    }
+    // The figures Iker set on 2026-10-29.
+    expect(['free', 'builder', 'business', 'scale', 'agency'].map((p) => PLANS[p as 'free'].mediaStorageGb)).toEqual([
+      1, 10, 25, 50, 100,
+    ])
+  })
+
+  it('no longer calls media unmetered, and says where storage is counted, in both locales', () => {
+    for (const locale of ['en', 'es']) {
+      const messages = JSON.parse(readFileSync(join(process.cwd(), `src/messages/${locale}.json`), 'utf8'))
+      const { rows: copy, values } = messages.aiNative.pricingPage.compare
+      expect(copy.drafts.label).not.toMatch(/media|medios/i)
+      expect(copy.drafts.hint).not.toMatch(/media|medios/i)
+      expect(copy.storage.hint).toMatch(/workspaces|espacios de trabajo/)
+      expect(values.gb).toContain('{value}')
+      expect(messages.aiNative.pricingPage.faq.q6.a).toContain('{freeStorage}')
+      expect(messages.aiNative.pricingPage.faq.q6.a).toContain('{agencyStorage}')
+      expect(messages.plans.upgrade.reason.storage_limit).toContain('{builderStorage}')
+    }
+  })
+
   it('marks analytics, teammates and the Agency features from PLANS', () => {
     for (const plan of ['free', 'builder', 'business', 'scale', 'agency'] as const) {
       expect(rows.analytics[plan].kind).toBe(PLANS[plan].analytics ? 'yes' : 'no')
@@ -68,7 +93,7 @@ describe('the compare table', () => {
 
   it('puts limits first and the Agency rows last', () => {
     const keys = compareRows().map((row) => row.key)
-    expect(keys.slice(0, 6)).toEqual(['accounts', 'posts', 'queue', 'daily', 'drafts', 'workspaces'])
+    expect(keys.slice(0, 7)).toEqual(['accounts', 'posts', 'queue', 'daily', 'drafts', 'storage', 'workspaces'])
     expect(keys.slice(-5)).toEqual(['roles', 'approvals', 'clientLink', 'reports', 'allClients'])
   })
 
@@ -148,6 +173,19 @@ describe('the link every plan prompt follows', () => {
     expect(recommendedPlan('paused', 20, 'business')).toBe('scale')
     expect(recommendedPlan('paused', 40, 'business')).toBe('agency')
     expect(recommendedPlan('all_clients', 1, 'scale')).toBe('agency')
+  })
+
+  it('answers a full media library with the next plan up, the trial plan counting as held', () => {
+    expect(recommendedPlan('storage_limit', 0, 'free')).toBe('builder')
+    expect(recommendedPlan('storage_limit', 0, 'builder')).toBe('business')
+    expect(recommendedPlan('storage_limit', 0, 'business')).toBe('scale')
+    expect(recommendedPlan('storage_limit', 0, 'scale')).toBe('agency')
+    expect(recommendedPlan('storage_limit', 0, 'agency')).toBe('agency')
+    // During a trial the trial plan's storage is the one that ran out.
+    expect(recommendedPlan('storage_limit', 0, 'trial', 'builder')).toBe('business')
+    expect(recommendedPlan('storage_limit', 0, 'trial', 'scale')).toBe('agency')
+    expect(recommendedPlan('storage_limit', 0, 'trial')).toBe('business')
+    expect(readBillingFocus(new URLSearchParams('plan=business&reason=storage_limit')).reason).toBe('storage_limit')
   })
 
   // Neither Business nor Scale sells extra accounts, so each one over its

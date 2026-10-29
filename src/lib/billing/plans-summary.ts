@@ -1,6 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { countBillableAccounts, countOwnedTeam, countPausedAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { mediaBytesInWorkspaces } from '@/lib/media/storage-limit';
 import { resolveBillingModel } from './billing-model';
 import {
   PLANS,
@@ -36,6 +37,12 @@ export interface PlansSummary {
   /** People other than the user in the workspaces they own, and whether the plan allows any. */
   teammatesUsed: number;
   teammatesAllowed: boolean;
+  /**
+   * Bytes in the media libraries of every workspace the user owns, and the
+   * plan's storage in GB (`null` = no limit, a comp). `storage-limit.ts`.
+   */
+  mediaStorageUsedBytes: number;
+  mediaStorageGb: number | null;
   trialEndsAt: string | null;
   /** The paid plan the running trial gives, or `null` outside it. */
   trialPlan: PaidPlan | null;
@@ -91,6 +98,12 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       getPostQuotaSnapshot(userId),
       countOwnedTeam(userId),
     ]);
+    // One aggregation over the libraries of the workspaces just read. A
+    // failure costs the usage line, never the summary the app shell needs.
+    const mediaStorageUsedBytes = await mediaBytesInWorkspaces(team.workspaceIds ?? []).catch(async (error) => {
+      await reportServerError(error, 'billing.plans_summary_storage', { distinctId: userId });
+      return 0;
+    });
     const interval = data?.proInterval;
     const offerEnd = entitlements.tier === 'trial' || entitlements.tier === 'free'
       ? activeFoundingOfferEnd(data)
@@ -107,6 +120,8 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       workspaceLimit: entitlements.workspaceLimit,
       teammatesUsed: team.teammates,
       teammatesAllowed: entitlements.teammates,
+      mediaStorageUsedBytes,
+      mediaStorageGb: entitlements.mediaStorageGb,
       trialEndsAt: entitlements.trialEndsAt ? new Date(entitlements.trialEndsAt).toISOString() : null,
       trialPlan: entitlements.trialPlan,
       canTrial: trial === 'active' || trial === 'available',

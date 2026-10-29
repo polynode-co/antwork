@@ -9,6 +9,7 @@ import os
 import re
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
@@ -420,17 +421,42 @@ def store_bytes(
     return StoredMedia(download_url, content_type, len(data))
 
 
+def delete_stored_media(url: str) -> None:
+    """Remove a workspace media object this service stored, by its download URL.
+
+    For a file stored and then refused by the library (the media storage
+    limit met by a concurrent upload). Best-effort: a URL that is not a
+    workspace media object, or a delete that fails, is logged and left.
+    """
+    match = re.search(r"/o/([^?]+)", url or "")
+    path = unquote(match.group(1)) if match else ""
+    if not path.startswith("workspaces/") or "/media/" not in path:
+        logger.warning("delete_stored_media: not a workspace media object")
+        return
+    try:
+        storage.bucket(FIREBASE_STORAGE_BUCKET).blob(path).delete()
+    except Exception as exc:
+        # error-reporting: log-only — an orphaned object costs storage, not the
+        # user; the refusal the caller returns is what matters.
+        logger.warning("delete_stored_media: %s not deleted (%s)", path, type(exc).__name__)
+
+
 def fetch_and_upload_from_url(
     workspace_id: str,
     source_url: str,
     *,
     prefix: str = "logo",
+    admit: Callable[[int], bool] | None = None,
 ) -> str | UrlUploadFailure:
     """Download a media file from *source_url* and upload it to Firebase Storage.
 
     Supports images, PDFs, and videos. Returns the public download URL, or a
     `UrlUploadFailure` naming why not, so a caller can tell the user (or the
     model) what to do about it instead of a generic "failed".
+
+    *admit*, when given, is asked with the downloaded size before anything is
+    stored; `False` answers `storage_limit_reached` (the media storage limit,
+    whose refusal the caller holds) and stores nothing.
     """
     host = _url_host_only(source_url)
     try:
@@ -441,6 +467,11 @@ def fetch_and_upload_from_url(
             # non-200 is their link, not a line of our code.
             logger.warning("upload_from_url: %s -> %d", host, resp.status_code)
             return UrlUploadFailure("remote_http_error", status=resp.status_code)
+
+        if admit is not None and not admit(len(resp.content)):
+            # error-reporting: log-only — the owner's plan, answered with a code.
+            logger.info("upload_from_url: %s refused (storage_limit_reached)", host)
+            return UrlUploadFailure("storage_limit_reached", size=len(resp.content))
 
         # Size limits: the URL-fetch cap for PDFs/videos, the image cap for images.
         stored = store_bytes(workspace_id, resp.content, prefix=prefix)

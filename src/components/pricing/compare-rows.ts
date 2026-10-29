@@ -13,6 +13,7 @@ export type CompareCell =
   | { kind: 'no' }
   | { kind: 'number'; value: number }
   | { kind: 'then'; accounts: number; extra: string }
+  | { kind: 'gb'; value: number }
   | { kind: 'word'; word: 'unlimited' | 'free' | 'standard' | 'higher' };
 
 export type CompareRowKey =
@@ -21,6 +22,7 @@ export type CompareRowKey =
   | 'queue'
   | 'daily'
   | 'drafts'
+  | 'storage'
   | 'workspaces'
   | 'analytics'
   | 'agents'
@@ -81,6 +83,8 @@ export function compareRows(): CompareRow[] {
     },
     { key: 'daily', cells: each((plan) => ({ kind: 'word', word: plan === 'free' ? 'standard' : 'higher' })) },
     { key: 'drafts', cells: each(() => ({ kind: 'word', word: 'unlimited' })) },
+    // Media storage per billing owner, across their workspaces (`storage-limit.ts`).
+    { key: 'storage', cells: each((plan) => ({ kind: 'gb', value: PLANS[plan].mediaStorageGb })) },
     { key: 'workspaces', cells: each((plan) => countOrUnlimited(PLANS[plan].workspaces)) },
     // Capabilities
     { key: 'analytics', cells: each((plan) => flag(PLANS[plan].analytics)) },
