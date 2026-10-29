@@ -12,7 +12,7 @@ const CAMPAIGN = 'pricing-change-notice'
  * `scripts/migrate-to-plans.js --trial-days=30 --founding-offer --apply` runs.
  * CONFIRM BEFORE SENDING: it must match the `foundingOfferEndsAt` the run wrote.
  */
-const OFFER_ENDS = { en: 'November 25', es: '25 de noviembre' } as const
+const OFFER_ENDS = { en: 'December 2', es: '2 de diciembre' } as const
 const NOTICE_DAYS = 30
 
 const F = PLANS.free
@@ -33,8 +33,8 @@ const NETWORKS_SO_FAR = 8
 
 /**
  * The notice to existing users (pricing v2, step 8), sent once as a PostHog
- * broadcast on the day `migrate-to-plans.js` runs. Not to anyone kept on
- * an older price, nor to comps: neither gets the founding offer.
+ * broadcast on the day `migrate-to-plans.js` runs (launch: Monday 2026-11-02).
+ * Not to accounts kept on an older price nor to comps.
  *
  * Laid out like pen.dev's: the offer and its button first, then a thank-you,
  * then what each plan costs in the first year, then Free, then the button
