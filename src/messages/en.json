@@ -9010,7 +9010,6 @@
           "unlimited": "Unlimited",
           "then": "{accounts}, then ${extra} each",
           "free": "Free",
-          "freeRoles": "Free, with roles",
           "standard": "Standard",
           "higher": "Higher",
           "included": "Included",
@@ -9019,60 +9018,72 @@
         },
         "rows": {
           "accounts": {
-            "label": "Social accounts",
-            "hint": "Profiles connected across your workspaces. Above the included ones, Agency bills each extra account; on the other plans the next plan up holds more."
+            "label": "Accounts",
+            "hint": "Social profiles connected across all your workspaces. Agency bills each account above the included ones; on the other plans, the next plan up holds more."
           },
           "posts": {
-            "label": "Posts scheduled or published a month",
-            "hint": "Every post scheduled or published counts once. Drafts never count."
+            "label": "Posts a month",
+            "hint": "Posts scheduled or published in a month. Each counts once; drafts never count."
           },
-          "analytics": {
-            "label": "Analytics",
-            "hint": "What each post earned, which days work and which platforms bring the most, on the web and in your AI."
+          "queue": {
+            "label": "Queue per account",
+            "hint": "How many scheduled posts one account can have waiting to go out at a time."
+          },
+          "daily": {
+            "label": "Daily limits",
+            "hint": "How many posts each account can publish a day, per platform. The full table is on the Limits page."
+          },
+          "drafts": {
+            "label": "Drafts and media",
+            "hint": "Drafts, campaigns and the media library are never metered, on any plan."
           },
           "workspaces": {
             "label": "Workspaces",
             "hint": "One per brand or client, each with its own accounts and calendar."
           },
-          "teammates": {
-            "label": "Teammates",
-            "hint": "People you invite into your workspaces. There are no seats; Agency adds owner, admin and editor roles."
-          },
-          "queue": {
-            "label": "Scheduled posts per account at a time",
-            "hint": "How many posts one account can have waiting to go out."
-          },
-          "daily": {
-            "label": "Daily posting limits",
-            "hint": "Each account can publish up to a daily maximum per platform. The full table is on the Limits page."
-          },
-          "drafts": {
-            "label": "Drafts, campaigns and media",
-            "hint": "Never metered, on any plan."
+          "analytics": {
+            "label": "Analytics",
+            "hint": "What each post earned, which days work and which platforms bring the most, on the web and in your AI."
           },
           "agents": {
-            "label": "Claude, ChatGPT or any MCP agent",
-            "hint": "Your own AI drafts, schedules and reads results through Antwork."
+            "label": "Works with your AI",
+            "hint": "Claude, ChatGPT, Claude Code or any MCP agent drafts, schedules and reads results through Antwork."
           },
           "networks": {
             "label": "{count} networks",
             "hint": "Every network Antwork publishes to, on every plan."
           },
           "calendar": {
-            "label": "Web calendar and composer",
-            "hint": "Plan, write and schedule in the browser when you would rather not use an AI."
+            "label": "Web app",
+            "hint": "A calendar and composer to plan, write and schedule in the browser when you would rather not use an AI."
+          },
+          "comments": {
+            "label": "Reply to comments",
+            "hint": "Read and answer comments on published posts, from the web or your AI. X, LinkedIn pages, Bluesky and Mastodon today, and reading on YouTube; more as networks approve it."
+          },
+          "api": {
+            "label": "REST API",
+            "hint": "API keys for your own scripts and tools: create, schedule and publish posts, upload media and answer comments."
+          },
+          "teammates": {
+            "label": "Teammates",
+            "hint": "People you invite into your workspaces. There are no seats to pay for."
+          },
+          "roles": {
+            "label": "Roles",
+            "hint": "Each teammate is an admin or an editor. Admins manage settings, client links and approvals; editors write and send posts. The owner holds billing."
           },
           "approvals": {
-            "label": "Client approvals",
+            "label": "Approvals",
             "hint": "Posts wait for the client to approve them before they go out. Turned on per workspace."
           },
           "clientLink": {
-            "label": "Client review and connect link",
+            "label": "Client link",
             "hint": "A private link per client to review posts and connect their own accounts, with no login."
           },
           "reports": {
-            "label": "Monthly client reports",
-            "hint": "A report per client of what went out and how it did."
+            "label": "Client reports",
+            "hint": "A monthly report per client of what went out and how it did."
           },
           "allClients": {
             "label": "All-clients view",

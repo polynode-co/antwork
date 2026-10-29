@@ -49,10 +49,39 @@ describe('the compare table', () => {
       expect(rows.allClients[plan].kind).toBe(PLANS[plan].features.allClients ? 'yes' : 'no')
     }
     expect(rows.teammates.free).toEqual({ kind: 'no' })
-    expect(rows.teammates.builder).toEqual({ kind: 'word', word: 'free' })
-    expect(rows.teammates.scale).toEqual({ kind: 'word', word: 'free' })
     expect(rows.approvals.scale).toEqual({ kind: 'no' })
-    expect(rows.teammates.agency).toEqual({ kind: 'word', word: 'freeRoles' })
+    // Teammates are free wherever there are any; roles are their own row.
+    for (const plan of ['builder', 'business', 'scale', 'agency'] as const) {
+      expect(rows.teammates[plan]).toEqual({ kind: 'word', word: 'free' })
+      expect(rows.roles[plan].kind).toBe(PLANS[plan].features.roles ? 'yes' : 'no')
+    }
+    expect(rows.roles.agency).toEqual({ kind: 'yes' })
+    expect(rows.roles.scale).toEqual({ kind: 'no' })
+  })
+
+  it('offers comments and the REST API on every plan, as neither is plan-gated', () => {
+    for (const plan of ['free', 'builder', 'business', 'scale', 'agency'] as const) {
+      expect(rows.comments[plan]).toEqual({ kind: 'yes' })
+      expect(rows.api[plan]).toEqual({ kind: 'yes' })
+    }
+  })
+
+  it('puts limits first and the Agency rows last', () => {
+    const keys = compareRows().map((row) => row.key)
+    expect(keys.slice(0, 6)).toEqual(['accounts', 'posts', 'queue', 'daily', 'drafts', 'workspaces'])
+    expect(keys.slice(-5)).toEqual(['roles', 'approvals', 'clientLink', 'reports', 'allClients'])
+  })
+
+  it('has a short label and a hint for every row, in both locales', () => {
+    for (const locale of ['en', 'es']) {
+      const messages = JSON.parse(readFileSync(join(process.cwd(), `src/messages/${locale}.json`), 'utf8'))
+      const copy = messages.aiNative.pricingPage.compare.rows as Record<string, { label: string; hint: string }>
+      expect(Object.keys(copy).sort()).toEqual(compareRows().map((row) => row.key).sort())
+      for (const [key, { label, hint }] of Object.entries(copy)) {
+        expect([key, label.split(/\s+/).length <= 4]).toEqual([key, true])
+        expect(hint.length).toBeGreaterThan(label.length)
+      }
+    }
   })
 
   it('reads the queue cap and the network count from their constants', () => {

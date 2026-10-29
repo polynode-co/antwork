@@ -13,20 +13,23 @@ export type CompareCell =
   | { kind: 'no' }
   | { kind: 'number'; value: number }
   | { kind: 'then'; accounts: number; extra: string }
-  | { kind: 'word'; word: 'unlimited' | 'free' | 'freeRoles' | 'standard' | 'higher' };
+  | { kind: 'word'; word: 'unlimited' | 'free' | 'standard' | 'higher' };
 
 export type CompareRowKey =
   | 'accounts'
   | 'posts'
-  | 'analytics'
-  | 'workspaces'
-  | 'teammates'
   | 'queue'
   | 'daily'
   | 'drafts'
+  | 'workspaces'
+  | 'analytics'
   | 'agents'
   | 'networks'
   | 'calendar'
+  | 'comments'
+  | 'api'
+  | 'teammates'
+  | 'roles'
   | 'approvals'
   | 'clientLink'
   | 'reports'
@@ -53,9 +56,15 @@ const countOrUnlimited = (n: number | null): CompareCell =>
  * The compare table, every value read from `PLANS` (and the queue cap from
  * `QUEUED_POST_CAPS`, the network count from `PLATFORM_ORDER`), so repricing
  * or re-limiting a plan is one edit and the table follows.
+ *
+ * Grouped: limits first, then what every plan can do, then the Agency rows.
+ * Comments and the REST API are on every plan: neither route checks the plan
+ * (`lib/comments/service.ts`, `api/user/api-keys`), only the same active
+ * subscription the web app needs.
  */
 export function compareRows(): CompareRow[] {
   return [
+    // Limits
     {
       key: 'accounts',
       cells: each((plan) => {
@@ -66,25 +75,23 @@ export function compareRows(): CompareRow[] {
       }),
     },
     { key: 'posts', cells: each((plan) => countOrUnlimited(PLANS[plan].postsPerMonth)) },
-    { key: 'analytics', cells: each((plan) => flag(PLANS[plan].analytics)) },
-    { key: 'workspaces', cells: each((plan) => countOrUnlimited(PLANS[plan].workspaces)) },
-    {
-      key: 'teammates',
-      cells: each((plan) =>
-        !PLANS[plan].teammates
-          ? NO
-          : { kind: 'word', word: PLANS[plan].features.roles ? 'freeRoles' : 'free' }
-      ),
-    },
     {
       key: 'queue',
       cells: each((plan) => ({ kind: 'number', value: QUEUED_POST_CAPS[plan === 'free' ? 'free' : 'paid'] })),
     },
     { key: 'daily', cells: each((plan) => ({ kind: 'word', word: plan === 'free' ? 'standard' : 'higher' })) },
     { key: 'drafts', cells: each(() => ({ kind: 'word', word: 'unlimited' })) },
+    { key: 'workspaces', cells: each((plan) => countOrUnlimited(PLANS[plan].workspaces)) },
+    // Capabilities
+    { key: 'analytics', cells: each((plan) => flag(PLANS[plan].analytics)) },
     { key: 'agents', cells: each(() => YES) },
     { key: 'networks', cells: each(() => YES) },
     { key: 'calendar', cells: each(() => YES) },
+    { key: 'comments', cells: each(() => YES) },
+    { key: 'api', cells: each(() => YES) },
+    { key: 'teammates', cells: each((plan) => (PLANS[plan].teammates ? { kind: 'word', word: 'free' } : NO)) },
+    // Agency
+    { key: 'roles', cells: each((plan) => flag(PLANS[plan].features.roles)) },
     { key: 'approvals', cells: each((plan) => flag(PLANS[plan].features.approvals)) },
     { key: 'clientLink', cells: each((plan) => flag(PLANS[plan].features.clientLinks)) },
     { key: 'reports', cells: each((plan) => flag(PLANS[plan].features.reports)) },
