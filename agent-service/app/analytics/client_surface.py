@@ -13,6 +13,8 @@ still groups one connection as one client (see `_canonical_client_name`).
 
 from __future__ import annotations
 
+import re
+
 # Checked in order: "claude" is a prefix of "claude-code", so the terminal goes
 # first. Matched against lowercase alphanumerics only, the same normalization
 # `app.mcp.context` uses, so `Claude Code (antwork)`, `claude-code` and
@@ -56,12 +58,25 @@ _SURFACES: tuple[tuple[str, str], ...] = (
 )
 
 
-def client_surface(handshake_name: str | None) -> str:
-    """A stable app label from the MCP handshake name; "unknown" when absent."""
+# Grok Bot connects through Cursor's MCP client, so its handshake name is
+# "Cursor" too. The HTTP User-Agent tells them apart: the Cursor app sends
+# `Cursor/3.27.14 (darwin arm64)`, Grok Bot a bare `Cursor/1.0.0`.
+# practice both forms occur,
+_GROK_BOT_USER_AGENT = re.compile(r"^Cursor/\d+(\.\d+)*$")
+
+
+def client_surface(handshake_name: str | None, user_agent: str | None = None) -> str:
+    """A stable app label from the MCP handshake name; "unknown" when absent.
+
+    `user_agent` (the request's HTTP User-Agent) only splits Grok Bot out of
+    Cursor, see `_GROK_BOT_USER_AGENT`.
+    """
     if not handshake_name:
         return "unknown"
     normalized = "".join(c for c in handshake_name.lower() if c.isalnum())
     for needle, label in _SURFACES:
         if needle in normalized:
+            if label == "cursor" and user_agent and _GROK_BOT_USER_AGENT.match(user_agent.strip()):
+                return "grok_bot"
             return label
     return "other"

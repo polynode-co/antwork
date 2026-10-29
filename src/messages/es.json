@@ -8676,10 +8676,10 @@
         "description": "La URL del servidor MCP que le das a Muse"
       },
       "grokBot": {
-        "step1": "Copia la URL del servidor MCP de abajo.",
-        "step2": "Envíala a tu Grok Bot: \"Connect Antwork: \" seguido de la URL. Busca Antwork en su catálogo y después te pide añadirlo como conector. Di que sí.",
-        "step3": "Inicia sesión en la tarjeta de Antwork que te muestra y aprueba la conexión. La pantalla de consentimiento nombra a Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor. Después pídele una publicación.",
-        "description": "La URL del servidor MCP que le das a Grok Bot"
+        "step1": "Pídele a tu Grok Bot: \"Connect Antwork.\" Antwork está en su catálogo de conectores, así que no hay nada que pegar. Si te pregunta qué programador quieres, elige Antwork.",
+        "step2": "Te muestra una tarjeta llamada antwork-skills. Pulsa Connect, inicia sesión en Antwork y aprueba. La pantalla de consentimiento nombra a Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor.",
+        "step3": "Después pídele una publicación. Si Grok Bot no encuentra Antwork, envíale \"Connect Antwork: \" seguido de la URL del servidor MCP de abajo.",
+        "description": "La URL del servidor MCP, si Grok Bot no encuentra Antwork en su catálogo"
       },
       "n8n": {
         "step1": "Copia la URL del servidor MCP de abajo.",
