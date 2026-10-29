@@ -8910,6 +8910,13 @@
         "yearly": "Anual",
         "yearlySave": "−{yearlySave}%",
         "perMonth": "/mes",
+        "accountsUnit": "{count, plural, one {cuenta social} other {cuentas sociales}}",
+        "groups": {
+          "brand": "Para tu marca",
+          "brandRange": "De {min} a {max} cuentas",
+          "agencies": "Para agencias",
+          "clientBrands": "Marcas de clientes"
+        },
         "billedYearly": "Facturado {total} $ al año",
         "orYearly": "O {total} $ al año",
         "firstYear": "{first} $ el primer año, luego {total} $",
@@ -8980,6 +8987,8 @@
             "reports": "Informes mensuales para clientes",
             "allClients": "Todos los clientes en una vista, con roles"
           },
+          "includes": "Todo lo de {plan}, y además",
+          "thenEach": "luego {extra} $ cada una",
           "cta": "Elegir Agency",
           "reassure": "Cancela cuando quieras"
         },
@@ -9001,14 +9010,12 @@
       "compare": {
         "eyebrow": "Comparar",
         "title": "Todos los planes, uno al lado del otro",
-        "plans": "Planes",
+        "plans": "{count, plural, one {# plan} other {# planes}}",
         "yearlySaves": "El pago anual ahorra un {yearlySave}%.",
         "swipeHint": "Desliza para ver todos los planes →",
         "forever": "para siempre",
-        "perYear": "{total} $ al año",
         "values": {
           "unlimited": "Ilimitado",
-          "then": "{accounts}, luego {extra} $ cada una",
           "free": "Gratis",
           "standard": "Estándar",
           "higher": "Más altos",

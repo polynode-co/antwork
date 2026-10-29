@@ -5,6 +5,25 @@ import type { CardPlan, Interval } from './plan-prices';
 
 export const CARD_PLANS: readonly CardPlan[] = ['free', 'builder', 'business', 'scale', 'agency'];
 
+/** The `/pricing` "For your brand" group: every plan but Agency, which has a block of its own. */
+export const BRAND_PLANS: readonly CardPlan[] = CARD_PLANS.filter((plan) => plan !== 'agency');
+
+/** A plan's checklist lines, as message keys under `plans.<plan>.features`. */
+function featureKeys(plan: CardPlan, freePaused: boolean): string[] {
+  switch (plan) {
+    case 'free':
+      return ['accounts', 'posts', 'ai', 'workspaces', freePaused ? 'paused' : 'caps'];
+    case 'builder':
+      return ['accounts', 'posts', 'analytics', 'caps', 'workspaces', 'teammates'];
+    case 'business':
+    case 'scale':
+      // Extra-account prices live in the compare table, not on the cards.
+      return ['accounts', 'posts', 'analytics', 'caps', 'workspaces'];
+    case 'agency':
+      return ['accounts', 'approvals', 'clientLinks', 'reports', 'allClients'];
+  }
+}
+
 /**
  * The card copy, shared by `/pricing`, the landing and `/billing`. Every
  * number is a placeholder filled from `PLAN_COPY_VARS` (`PLANS`), so the cards
@@ -13,21 +32,18 @@ export const CARD_PLANS: readonly CardPlan[] = ['free', 'builder', 'business', '
 export function usePlanCopy() {
   const t = useTranslations('aiNative.pricingPage.plans');
   const vars = { ...PLAN_COPY_VARS, workspaces: PLANS.free.workspaces };
-  const features = (plan: CardPlan, interval: Interval, opts: { freePaused?: boolean } = {}): string[] => {
-    const f = (key: string) => t(`${plan}.features.${key}`, vars);
-    switch (plan) {
-      case 'free':
-        return ['accounts', 'posts', 'ai', 'workspaces', opts.freePaused ? 'paused' : 'caps'].map(f);
-      case 'builder':
-        return ['accounts', 'posts', 'analytics', 'caps', 'workspaces', 'teammates'].map(f);
-      case 'business':
-      case 'scale':
-        // Extra-account prices live in the compare table, not on the cards.
-        return ['accounts', 'posts', 'analytics', 'caps', 'workspaces'].map(f);
-      case 'agency':
-        return ['accounts', 'approvals', 'clientLinks', 'reports', 'allClients'].map(f);
-    }
-  };
+  /**
+   * A plan's checklist. `accounts: false` drops the accounts line, for the
+   * `/pricing` cards that show the count as a large number above the list.
+   */
+  const features = (
+    plan: CardPlan,
+    _interval: Interval,
+    opts: { freePaused?: boolean; accounts?: boolean } = {}
+  ): string[] =>
+    featureKeys(plan, opts.freePaused ?? false)
+      .filter((key) => opts.accounts !== false || key !== 'accounts')
+      .map((key) => t(`${plan}.features.${key}`, vars));
   return {
     t,
     vars,

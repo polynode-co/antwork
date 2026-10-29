@@ -99,5 +99,8 @@ export function compareRows(): CompareRow[] {
   ];
 }
 
+/** The rows only Agency has, drawn as their own shaded band at the foot of the table. */
+export const AGENCY_ROW_KEYS: readonly CompareRowKey[] = ['roles', 'approvals', 'clientLink', 'reports', 'allClients'];
+
 /** How many networks every plan publishes to. */
 export const NETWORK_COUNT = PLATFORM_ORDER.length;

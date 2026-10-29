@@ -16,7 +16,7 @@ import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
 import { CARD_PLANS, usePlanCopy } from './plan-copy';
 
 /** Who is reading `/pricing`: their plans summary, once known. */
-function usePlanReader() {
+export function usePlanReader() {
   const { subscription, loading: subscriptionLoading } = useSubscriptionContext();
   const { user, loading: authLoading } = useAuth();
   // Until we know who is reading, the parts that differ by reader (badges,
@@ -40,7 +40,7 @@ function usePlanReader() {
   return { resolving, signedIn: !authLoading && user !== null, plans, tier, paidTier, currentCard };
 }
 
-type Reader = ReturnType<typeof usePlanReader>;
+export type Reader = ReturnType<typeof usePlanReader>;
 
 /**
  * The one card drawn dark: the plan the reader pays for. Nobody else sees a
@@ -51,11 +51,11 @@ export function useFeaturedPlan(): CardPlan | null {
 }
 
 /** A payer's own card is dark but still clickable (switch period, manage). */
-function featuredButtonExtra(plan: CardPlan, featured: CardPlan | null): string | false {
+export function featuredButtonExtra(plan: CardPlan, featured: CardPlan | null): string | false {
   return plan === featured && 'cursor-pointer hover:bg-[#34322E]';
 }
 
-type Action =
+export type Action =
   | { kind: 'start'; label: string }
   | { kind: 'link'; href: string; label: string; agency?: boolean };
 
@@ -69,7 +69,7 @@ type Action =
  * anything that would change a live subscription goes to `/billing`, where
  * the switch is confirmed inside the card.
  */
-function planAction(plan: CardPlan, interval: Interval, reader: Reader, copy: ReturnType<typeof usePlanCopy>): Action {
+export function planAction(plan: CardPlan, interval: Interval, reader: Reader, copy: ReturnType<typeof usePlanCopy>): Action {
   const { t } = copy;
   const tCurrent = (key: string, values?: Record<string, string>) => t(`current.${key}`, values);
   const start = `/pricing?start=${plan}&interval=${interval}`;
@@ -111,7 +111,7 @@ function planAction(plan: CardPlan, interval: Interval, reader: Reader, copy: Re
 }
 
 /** The reader-aware button, for the cards and the compare table's header. */
-function PlanActionButton({
+export function PlanActionButton({
   action,
   interval,
   className,
@@ -141,15 +141,24 @@ function PlanActionButton({
  * No plan is pushed: Free outlined, the paid plans solid. A payer's own plan
  * is the dark card, its button the dark slab.
  */
-function variantFor(plan: CardPlan, featured: CardPlan | null): 'dark' | 'outline' | 'currentDark' {
+export function variantFor(plan: CardPlan, featured: CardPlan | null): 'dark' | 'outline' | 'currentDark' {
   if (plan === featured) return 'currentDark';
   return plan === 'free' ? 'outline' : 'dark';
 }
 
+/** A monthly payer opens on monthly prices, once the subscription has loaded. */
+export function useOpenOnPayerInterval(reader: Reader, setBillingInterval: (value: Interval) => void) {
+  const payerInterval = reader.plans?.proInterval;
+  useEffect(() => {
+    if (payerInterval) setBillingInterval(payerInterval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once the interval is known
+  }, [payerInterval]);
+}
+
 /**
  * Free, Pro, Business, Scale and Agency, side by side, with one monthly/yearly
- * switch above. Used by `/pricing` (which also passes the interval to the
- * compare table) and by the landing's pricing section.
+ * switch above, in one row. The landing's pricing section; `/pricing` groups
+ * the same plans (`PlanGroups`).
  */
 export function PlanCards({
   interval: controlled,
@@ -165,12 +174,7 @@ export function PlanCards({
   const interval = controlled ?? own;
   const setBillingInterval = onIntervalChange ?? setOwn;
 
-  // A monthly payer opens on monthly prices, once the subscription has loaded.
-  const payerInterval = reader.plans?.proInterval;
-  useEffect(() => {
-    if (payerInterval) setBillingInterval(payerInterval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once the interval is known
-  }, [payerInterval]);
+  useOpenOnPayerInterval(reader, setBillingInterval);
 
   const featured = reader.paidTier;
   const paying = featured !== null;
@@ -248,7 +252,7 @@ export function PlanCards({
   );
 }
 
-/** A compare-table header button: the same action as the plan's card, smaller. */
+/** A compare-table header button: the same action as the plan's card, smaller; the arrow only where the column is wide enough. */
 export function PlanHeaderAction({ plan, interval }: { plan: CardPlan; interval: Interval }) {
   const copy = usePlanCopy();
   const reader = usePlanReader();
@@ -257,10 +261,13 @@ export function PlanHeaderAction({ plan, interval }: { plan: CardPlan; interval:
     <PlanActionButton
       action={planAction(plan, interval, reader, copy)}
       interval={interval}
-      arrow={false}
       className={planButtonClass(
         variantFor(plan, featured),
-        cn('px-2 py-[6px] text-[12.5px] [&_svg]:hidden', featuredButtonExtra(plan, featured), reader.resolving && 'invisible')
+        cn(
+          'px-3 py-[9px] text-center text-[13px] leading-tight [&_svg]:hidden xl:[&_svg]:block [&_svg]:h-[13px] [&_svg]:w-[13px] [&_svg]:shrink-0',
+          featuredButtonExtra(plan, featured),
+          reader.resolving && 'invisible'
+        )
       )}
     />
   );

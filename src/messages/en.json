@@ -8910,6 +8910,13 @@
         "yearly": "Yearly",
         "yearlySave": "−{yearlySave}%",
         "perMonth": "/mo",
+        "accountsUnit": "{count, plural, one {social account} other {social accounts}}",
+        "groups": {
+          "brand": "For your brand",
+          "brandRange": "{min} to {max} accounts",
+          "agencies": "For agencies",
+          "clientBrands": "Client brands"
+        },
         "billedYearly": "Billed ${total} a year",
         "orYearly": "Or ${total} a year",
         "firstYear": "${first} your first year, then ${total}",
@@ -8980,6 +8987,8 @@
             "reports": "Monthly client reports",
             "allClients": "All clients in one view, with roles"
           },
+          "includes": "Everything in {plan}, plus",
+          "thenEach": "then ${extra} each",
           "cta": "Get Agency",
           "reassure": "Cancel any time"
         },
@@ -9001,14 +9010,12 @@
       "compare": {
         "eyebrow": "Compare",
         "title": "Every plan, side by side",
-        "plans": "Plans",
+        "plans": "{count, plural, one {# plan} other {# plans}}",
         "yearlySaves": "Yearly saves {yearlySave}%.",
         "swipeHint": "Swipe to see every plan →",
         "forever": "forever",
-        "perYear": "${total} a year",
         "values": {
           "unlimited": "Unlimited",
-          "then": "{accounts}, then ${extra} each",
           "free": "Free",
           "standard": "Standard",
           "higher": "Higher",
