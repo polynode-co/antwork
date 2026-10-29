@@ -215,7 +215,7 @@ describe('LinkedIn (company pages)', () => {
     await linkedinComments.replyToComment!(account, POST, null, 'To everyone')
     expect(calls[0]).toEqual({
       url: `https://api.linkedin.com/rest/socialActions/${encodeURIComponent(C1)}/comments`,
-      body: { actor: 'urn:li:organization:12345', object: POST, message: { text: 'Thank you' }, parentComment: C1 },
+      body: { actor: 'urn:li:organization:12345', object: 'urn:li:activity:777', message: { text: 'Thank you' }, parentComment: C1 },
     })
     expect(calls[1]).toEqual({
       url: `https://api.linkedin.com/rest/socialActions/${encodeURIComponent(POST)}/comments`,
