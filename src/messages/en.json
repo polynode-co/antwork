@@ -8675,6 +8675,11 @@
         "step3": "Muse replies with a sign-in link. Sign in to Antwork and approve the connection. There is no API key to copy. Then ask Muse to connect your LinkedIn.",
         "description": "The MCP server URL to give Muse"
       },
+      "claudeDuet": {
+        "step1": "Click Connect and we'll open Claude's Add custom connector dialog with the MCP URL copied to your clipboard. Duet uses the connectors on your Claude account, so this is the only setup.",
+        "step2": "Enter the Name, paste the URL into MCP server URL, and click Continue. Keep Sign in now and Register automatically, and click Add.",
+        "step3": "Antwork asks you to sign in and approve the connection. Then ask Duet to draft today's posts; nothing publishes until you approve it."
+      },
       "grokBot": {
         "step1": "Ask your Grok Bot: \"Connect Antwork.\" Antwork is in its connector catalog, so there is nothing to paste. If it asks which scheduler you want, pick Antwork.",
         "step2": "It shows a card named antwork-skills. Click Connect, sign in to Antwork and approve. The consent screen names Grok Bot or Cursor, because Grok Bot connects through Cursor.",

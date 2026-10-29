@@ -329,6 +329,33 @@ describe('Grok Bot', () => {
   })
 })
 
+describe('Claude Duet', () => {
+  // Anthropic's agent (research preview 2026-10-21). It uses the connected apps
+  // of the Claude account, so the setup is claude.ai's custom connector. Not
+  // run end to end by us.
+  it('has a hub at /automate/claude-duet in both locales', () => {
+    expect(automationClients()).toContain('claude-duet')
+    expect(automationSlug('claude-duet')).toBe('claude-duet')
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE['claude-duet'][locale]
+      expect(angle.steps).toHaveLength(3)
+      expect(angle.prerequisite).toBeTruthy()
+      expect(angle.faq?.length).toBeGreaterThan(0)
+      expect(angle.seeAlso?.client).toBe('claude-desktop')
+    }
+  })
+
+  it('is set up as a claude.ai connector, with no leaf pages and no card', () => {
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'claude-duet')).toEqual([])
+    expect(getClientFacts('claude-duet').install).toBe(ANTWORK_MCP_URL)
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain('claude-duet')
+  })
+
+  it('has no em dashes in its copy', () => {
+    expect(JSON.stringify(CLIENT_ANGLE['claude-duet'])).not.toContain('—')
+  })
+})
+
 describe('n8n and Make', () => {
   // Built from n8n's docs and node source and Make's MCP Client app docs
   // (2026-10-24); neither run end to end by us yet.
