@@ -685,6 +685,8 @@ const SURFACE_CLIENT: Record<string, McpClientId> = {
   chatgpt: 'chatgpt',
   codex: 'codex',
   cursor: 'cursor',
+  // Grok Bot shakes hands as "Cursor"; the agent tells it apart by user agent.
+  grok_bot: 'grok-bot',
   vscode: 'vscode',
   gemini_cli: 'gemini-cli',
   gemini_app: 'gemini-app',

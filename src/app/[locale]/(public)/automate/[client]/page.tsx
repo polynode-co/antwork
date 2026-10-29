@@ -806,7 +806,7 @@ const LABELS = {
             : client === 'muse'
               ? 'as a custom connector in Muse'
             : client === 'grok-bot'
-              ? 'as a custom connector by sending Grok Bot its URL'
+              ? 'from its connector catalog, by asking Grok Bot to connect Antwork'
             : client === 'perplexity'
               ? "as a custom remote connector on Perplexity's Plugins page"
             : client === 'le-chat'
@@ -1013,7 +1013,7 @@ const LABELS = {
             : client === 'muse'
               ? 'como conector personalizado en Muse'
             : client === 'grok-bot'
-              ? 'como conector personalizado enviando su URL a Grok Bot'
+              ? 'desde su catálogo de conectores, pidiéndole a Grok Bot que conecte Antwork'
             : client === 'perplexity'
               ? 'como conector remoto personalizado en la página de Plugins de Perplexity'
             : client === 'le-chat'

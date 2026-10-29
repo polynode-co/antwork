@@ -1376,15 +1376,15 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   // @bot tagging on X is unavailable in the EU, UK, Australia and EEA.
   'grok-bot': {
     en: {
-      lede: 'Grok Bot connects to Antwork as a custom connector: send it one URL, say yes when it offers to add Antwork, and approve the connection on Antwork\'s own page. There is no API key to generate, copy, or paste.',
+      lede: 'Antwork is in Grok Bot\'s connector catalog: ask it to connect Antwork, click Connect on the card it shows, and approve the connection on Antwork\'s own page. There is no URL to paste and no API key to generate.',
       steps: [
         {
-          title: 'Send Grok Bot the URL',
-          body: `In your Grok Bot chat, send "Connect Antwork: ${ANTWORK_MCP_URL}". It looks for Antwork in its plugin catalog first, then asks whether to add it as a connector. Say yes.`,
+          title: 'Ask Grok Bot to connect Antwork',
+          body: `In your Grok Bot chat, say "Connect Antwork". It finds Antwork in its catalog; if it offers several schedulers, pick Antwork. If it doesn't find it, send "Connect Antwork: ${ANTWORK_MCP_URL}" instead.`,
         },
         {
           title: 'Sign in to Antwork',
-          body: 'Grok Bot shows an Antwork card. Sign in on it and approve the connection. The consent screen says Grok Bot or Cursor, because Grok Bot connects through Cursor.',
+          body: 'Grok Bot shows a card named antwork-skills. Click Connect, sign in to Antwork and approve the connection. The consent screen says Grok Bot or Cursor, because Grok Bot connects through Cursor.',
         },
         {
           title: 'Ask for a post',
@@ -1394,7 +1394,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       faq: [
         {
           question: 'Does Grok Bot have connectors or plugins?',
-          answer: 'Both. Its Connect apps catalog lists plugins, and it also adds a custom connector when you give it a server URL. Antwork is not in the catalog yet, so you add it by URL.',
+          answer: 'Both. Its Connect apps catalog lists plugins, Antwork among them, and it also adds a custom connector when you give it a server URL.',
         },
         {
           question: 'Is Grok Bot the same as Grok?',
@@ -1411,15 +1411,15 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
     es: {
-      lede: 'Grok Bot se conecta a Antwork como conector personalizado: le envías una URL, dices que sí cuando ofrece añadir Antwork y apruebas la conexión en la propia página de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      lede: 'Antwork está en el catálogo de conectores de Grok Bot: pídele que conecte Antwork, pulsa Connect en la tarjeta que te muestra y aprueba la conexión en la propia página de Antwork. No hay URL que pegar ni clave de API que generar.',
       steps: [
         {
-          title: 'Envía la URL a Grok Bot',
-          body: `En tu chat de Grok Bot, envía "Connect Antwork: ${ANTWORK_MCP_URL}". Primero busca Antwork en su catálogo de plugins y después te pregunta si lo añade como conector. Di que sí.`,
+          title: 'Pídele a Grok Bot que conecte Antwork',
+          body: `En tu chat de Grok Bot, di "Connect Antwork". Encuentra Antwork en su catálogo; si te ofrece varios programadores, elige Antwork. Si no lo encuentra, envía "Connect Antwork: ${ANTWORK_MCP_URL}".`,
         },
         {
           title: 'Inicia sesión en Antwork',
-          body: 'Grok Bot te muestra una tarjeta de Antwork. Inicia sesión en ella y aprueba la conexión. La pantalla de consentimiento dice Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor.',
+          body: 'Grok Bot te muestra una tarjeta llamada antwork-skills. Pulsa Connect, inicia sesión en Antwork y aprueba la conexión. La pantalla de consentimiento dice Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor.',
         },
         {
           title: 'Pídele una publicación',
@@ -1429,7 +1429,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       faq: [
         {
           question: '¿Grok Bot tiene conectores o plugins?',
-          answer: 'Las dos cosas. Su catálogo Connect apps lista plugins, y además añade un conector personalizado cuando le das la URL de un servidor. Antwork aún no está en el catálogo, así que lo añades por URL.',
+          answer: 'Las dos cosas. Su catálogo Connect apps lista plugins, entre ellos Antwork, y además añade un conector personalizado cuando le das la URL de un servidor.',
         },
         {
           question: '¿Grok Bot es lo mismo que Grok?',

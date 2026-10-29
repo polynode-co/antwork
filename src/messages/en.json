@@ -8676,10 +8676,10 @@
         "description": "The MCP server URL to give Muse"
       },
       "grokBot": {
-        "step1": "Copy the MCP server URL below.",
-        "step2": "Send it to your Grok Bot: \"Connect Antwork: \" followed by the URL. It looks for Antwork in its catalog, then asks to add it as a connector. Say yes.",
-        "step3": "Sign in on the Antwork card it shows and approve the connection. The consent screen names Grok Bot or Cursor, because Grok Bot connects through Cursor. Then ask it for a post.",
-        "description": "The MCP server URL to give Grok Bot"
+        "step1": "Ask your Grok Bot: \"Connect Antwork.\" Antwork is in its connector catalog, so there is nothing to paste. If it asks which scheduler you want, pick Antwork.",
+        "step2": "It shows a card named antwork-skills. Click Connect, sign in to Antwork and approve. The consent screen names Grok Bot or Cursor, because Grok Bot connects through Cursor.",
+        "step3": "Then ask it for a post. If Grok Bot doesn't find Antwork, send it \"Connect Antwork: \" followed by the MCP server URL below.",
+        "description": "The MCP server URL, if Grok Bot doesn't find Antwork in its catalog"
       },
       "n8n": {
         "step1": "Copy the MCP server URL below.",

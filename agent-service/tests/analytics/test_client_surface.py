@@ -61,3 +61,24 @@ def test_gemini_app_is_not_gemini_cli():
     # "gemini" is a prefix of "gemini-cli"; the terminal must win.
     assert client_surface("gemini-cli-mcp-client") == "gemini_cli"
     assert client_surface("Gemini") == "gemini_app"
+
+
+@pytest.mark.parametrize(
+    ("user_agent", "expected"),
+    [
+        # Grok Bot: Cursor's MCP client, bare user agent.
+        ("Cursor/1.0.0", "grok_bot"),
+        (" Cursor/1.0.0 ", "grok_bot"),
+        # The Cursor app names its OS and architecture.
+        ("Cursor/3.27.14 (darwin arm64)", "cursor"),
+        ("Cursor/3.25.9 (win32 x64)", "cursor"),
+        (None, "cursor"),
+        ("", "cursor"),
+    ],
+)
+def test_grok_bot_is_split_from_cursor(user_agent, expected):
+    assert client_surface("Cursor", user_agent) == expected
+
+
+def test_user_agent_only_matters_for_cursor():
+    assert client_surface("claude-ai", "Cursor/1.0.0") == "claude_web"

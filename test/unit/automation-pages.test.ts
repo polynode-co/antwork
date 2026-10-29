@@ -295,8 +295,9 @@ describe('Meta Muse', () => {
 })
 
 describe('Grok Bot', () => {
-  // Run end to end on 2026-10-24: a custom connector by URL in its chat. It
-  // signs in through Cursor's cloud-agent callback and registers as "Cursor".
+  // Run end to end on 2026-10-24 (a custom connector by URL) and 2026-10-29
+  // (from its own catalog, as "antwork-skills"). It signs in through Cursor's
+  // cloud-agent callback and registers as "Cursor".
   it('has a hub at /automate/grok-bot in both locales', () => {
     expect(automationClients()).toContain('grok-bot')
     expect(automationSlug('grok-bot')).toBe('grok-bot')
