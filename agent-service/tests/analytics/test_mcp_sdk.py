@@ -107,6 +107,7 @@ def sent(monkeypatch):
     monkeypatch.setattr(mcp_server_module.errors, "report_error", lambda exc, scope, **k: reported.append(scope))
     for cache in (main._CLIENT_NAME_CACHE, main._OAUTH_CLIENT_NAME_CACHE):
         cache.clear()
+    mcp_sdk._handshakes_seen.clear()
     yield {"events": captured, "reported": reported}
 
 
@@ -349,12 +350,31 @@ class TestSessions:
         assert calls[0][1]["$mcp_client_name"] == "claude-code"
 
 
+class TestHandshakeThrottle:
+    """A client reconnecting in a loop is one connection an hour, not thousands."""
+
+    async def test_a_repeat_list_inside_the_hour_is_dropped(self, sent):
+        async with _running():
+            for _ in range(3):
+                await _rpc("tools/list", uid="uid-1")
+            await _rpc("tools/list", uid="uid-2")
+        lists = [d for e, d, _ in sent["events"] if e == "$mcp_tools_list"]
+        assert lists == ["uid-1", "uid-2"]
+
+    async def test_tool_calls_are_never_dropped(self, sent, probe_tools):
+        async with _running():
+            for _ in range(3):
+                await _rpc("tools/call", uid="uid-1", params={"name": "zz_probe_ok", "arguments": {"text": "x"}})
+        assert len(_tool_calls(sent)) == 3
+
+
 class TestFallbackSessions:
     """Connection events carry no conversation id, and without a replayed token
     the SDK falls back to one session per process, which on stateless Cloud Run
     merged unrelated users."""
 
-    async def test_two_users_never_share_a_session(self, sent):
+    async def test_two_users_never_share_a_session(self, sent, monkeypatch):
+        monkeypatch.setattr(mcp_sdk, "_HANDSHAKE_WINDOW_SECONDS", 0)
         async with _running():
             await _rpc("tools/list", uid="uid-1")
             await _rpc("tools/list", uid="uid-2")
