@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import type { ClientReviewPost } from '@/lib/client-links/review'
 import { formatClientDay } from '@/lib/client-links/format'
 import { Eyebrow } from './client-link-chrome'
+import { usePublishPendingCount } from './review-count'
 
 export type ClientReviewCard = ClientReviewPost & {
   /** "Thu 22 · 12:00" in the workspace's time zone, from the server. */
@@ -27,8 +28,8 @@ type Override = Pick<ClientReviewCard, 'state' | 'note' | 'decidedLabel'>
  * and what they decided in the last two weeks.
  *
  * A decision goes to `/api/client/[token]/decision`; the card takes its new
- * state at once and the server page refreshes behind it, so the count in the
- * title and the tabs catches up.
+ * state at once and the server page refreshes behind it. The title and the
+ * "To review" tab both count these cards (`review-count.tsx`).
  */
 export function ClientReview({
   token,
@@ -53,6 +54,7 @@ export function ClientReview({
 
   const cards = posts.map((p) => ({ ...p, ...(overrides[p.id] ?? {}) }))
   const pendingCount = cards.filter((c) => c.state === 'pending').length
+  usePublishPendingCount(pendingCount)
   const firstPending = cards.find((c) => c.state === 'pending')?.id
   const name = sharedBy || t('theTeam')
 

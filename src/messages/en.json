@@ -11179,7 +11179,7 @@
         "reach_30d": "reached in 30 days"
       },
       "topPosts": "Top posts",
-      "engagementCount": "{count} engagements",
+      "engagementCount": "{count, plural, one {{value} engagement} other {{value} engagements}}",
       "byNetwork": "{basis} by network",
       "byNetworkFallback": "By network",
       "otherMeasure": "Counts {unit}, so it is not in the bar",

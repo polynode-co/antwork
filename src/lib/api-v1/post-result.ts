@@ -2,6 +2,7 @@ import { composeUrl } from '@/lib/compose/compose-focus';
 import { assessPost, checkTextForPublish, dispatchText, type MediaLookups } from '@/lib/posts/post-readiness';
 import { publicRefusalCode } from './refusal-codes';
 import { serializePost, type PublicPost } from './serialize';
+import { clientLinkNames } from '@/lib/posts/approval-summary';
 
 /**
  * What a created post still needs before it can publish, on each
@@ -121,5 +122,5 @@ export async function postDetail(postId: string, data: Record<string, unknown>, 
           lookups,
         })
       : null;
-  return { ...serializePost(postId, data), readiness, ...postResultLinks(workspaceId, postId) };
+  return { ...serializePost(postId, data, await clientLinkNames([data])), readiness, ...postResultLinks(workspaceId, postId) };
 }

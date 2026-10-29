@@ -106,6 +106,7 @@ describe('posts never leak internals', () => {
     expect(Object.keys(serialized).sort()).toEqual(
       [
         'accountId',
+        'approval',
         'campaignId',
         'createdAt',
         'error',
@@ -182,5 +183,41 @@ describe('timestamps', () => {
     const post = serializePost('post-1', { ...POST, publishedAt: undefined })
     expect(post.publishedAt).toBeNull()
     expect('publishedAt' in post).toBe(true)
+  })
+})
+
+describe('approval', () => {
+  const decided = {
+    requestedAt: ts('2026-09-22T08:00:00Z'),
+    requestedBy: 'user-1',
+    intent: { kind: 'at', at: '2026-09-23T10:00:00.000Z' },
+    decidedAt: ts('2026-09-22T09:00:00Z'),
+  }
+
+  it('is null on a post that never went through approval', () => {
+    expect(serializePost('post-1', POST).approval).toBeNull()
+  })
+
+  it("carries a client's note and names the link, never its id", () => {
+    const approval = { ...decided, state: 'changes_requested', decidedBy: 'client:lnk1', decidedVia: 'client_link', note: 'Fix the price.' }
+    const post = serializePost('post-1', { ...POST, status: 'draft', approval }, new Map([['lnk1', 'Acme Co']]))
+    expect(post.approval).toEqual({
+      state: 'changes_requested',
+      note: 'Fix the price.',
+      decidedBy: 'Acme Co',
+      decidedAt: '2026-09-22T09:00:00.000Z',
+    })
+  })
+
+  it('reads an in-app decision as admin, and a pending one as the time it asked for', () => {
+    const approved = serializePost('post-1', { ...POST, approval: { ...decided, state: 'approved', decidedBy: 'user-9', decidedVia: 'app' } })
+    expect(approved.approval).toMatchObject({ state: 'approved', decidedBy: 'admin' })
+    expect(JSON.stringify(approved)).not.toContain('user-9')
+    const pending = serializePost('post-1', {
+      ...POST,
+      status: 'pending_approval',
+      approval: { state: 'pending', requestedAt: decided.requestedAt, requestedBy: 'user-1', intent: { kind: 'now' } },
+    })
+    expect(pending.approval).toEqual({ state: 'pending', requestedFor: 'now' })
   })
 })
