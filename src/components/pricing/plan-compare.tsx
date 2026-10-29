@@ -4,6 +4,7 @@ import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Check, Info, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PlanMark } from './plan-mark';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel } from './plan-card';
@@ -77,7 +78,10 @@ export function PlanCompare({ interval }: { interval: Interval }) {
                     )}
                   >
                     <span className="flex items-start justify-between gap-2">
-                      <span className="font-sans text-[16px] font-semibold md:text-[17px]">{copy.name(plan)}</span>
+                      <span className="flex items-center gap-1.5">
+                        <PlanMark plan={plan} size={20} />
+                        <span className="font-sans text-[16px] font-semibold md:text-[17px]">{copy.name(plan)}</span>
+                      </span>
                       <span className={cn('pt-1 font-mono text-[10.5px] tracking-[0.08em]', dark ? 'text-[#6F6A62]' : 'text-[#B5AFA6]')} aria-hidden>
                         {planIndex(plan)}
                       </span>
