@@ -1,4 +1,5 @@
 import type { PlatformError, PlatformSuccess } from '@/types/database';
+import { approvalSummary, type ApprovalSummary } from '@/lib/posts/approval-summary';
 
 /**
  * Internal documents to public JSON.
@@ -52,6 +53,11 @@ export interface PublicPost {
    * which is the difference between a caller retrying and a caller guessing.
    */
   error: { message: string; advice: string | null } | null;
+  /**
+   * Its approval, when the workspace requires one: a draft with
+   * `changes_requested` carries the reviewer's `note` (`approval-summary.ts`).
+   */
+  approval: ApprovalSummary | null;
   createdAt: string | null;
   updatedAt: string | null;
 }
@@ -99,7 +105,12 @@ function readPlatformStatus(
   };
 }
 
-export function serializePost(id: string, data: Record<string, unknown>): PublicPost {
+/** `clientNames`: the deciding client links' names (`clientLinkNames`), else `decidedBy` reads `client`. */
+export function serializePost(
+  id: string,
+  data: Record<string, unknown>,
+  clientNames: Map<string, string> = new Map(),
+): PublicPost {
   const platform = (data.platform as string | undefined) ?? null;
   const content = (data.content as Record<string, unknown> | undefined) ?? {};
   const outcome = readPlatformStatus(data.platformStatus, platform);
@@ -123,6 +134,7 @@ export function serializePost(id: string, data: Record<string, unknown>): Public
     publishedUrl: outcome.publishedUrl,
     platformPostId: outcome.platformPostId,
     error: errorMessage ? { message: errorMessage, advice: outcome.advice } : null,
+    approval: approvalSummary(data.approval, clientNames, toIso),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };

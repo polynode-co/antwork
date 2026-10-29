@@ -11179,7 +11179,7 @@
         "reach_30d": "alcanzadas en 30 días"
       },
       "topPosts": "Mejores posts",
-      "engagementCount": "{count} interacciones",
+      "engagementCount": "{count, plural, one {{value} interacción} other {{value} interacciones}}",
       "byNetwork": "{basis} por red",
       "byNetworkFallback": "Por red",
       "otherMeasure": "Cuenta {unit}, por eso no entra en la barra",

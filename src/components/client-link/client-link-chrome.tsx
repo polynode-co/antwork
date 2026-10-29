@@ -20,7 +20,7 @@ export function ClientLinkHeader({
   logoUrl: string | null
   suffix: string
   sharedWith: string
-  tabs?: Array<{ label: string; href: string; active: boolean }>
+  tabs?: Array<{ label: React.ReactNode; href: string; active: boolean }>
 }) {
   return (
     <header className="border-b border-rule bg-paper">

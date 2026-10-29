@@ -63,8 +63,27 @@ export const schemas: { [name: string]: JsonSchema } = {
         type: ['object', 'null'],
         properties: { message: { type: 'string' }, advice: { type: ['string', 'null'] } },
       },
+      approval: {
+        oneOf: [{ $ref: 'PostApproval' }, { type: 'null' }],
+        description: 'Null unless the workspace requires approval and the post was sent for it.',
+      },
       createdAt: isoDate,
       updatedAt: isoDate,
+    },
+  },
+  PostApproval: {
+    type: 'object',
+    required: ['state'],
+    properties: {
+      state: {
+        type: 'string',
+        enum: ['pending', 'approved', 'changes_requested'],
+        description: '`changes_requested`: the reviewer sent it back as a draft; change it as `note` asks and send it again.',
+      },
+      note: { type: 'string', description: 'With `changes_requested`: what the reviewer asked to change.' },
+      decidedBy: { type: 'string', description: "The client link's name for a decision made through it, `admin` for one in the Antwork app." },
+      decidedAt: isoDate,
+      requestedFor: { type: 'string', description: '`pending` only: the time the held send asked for (ISO 8601), or `now`.' },
     },
   },
   PostDetail: {

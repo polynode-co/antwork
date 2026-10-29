@@ -379,6 +379,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('`status=pending_approval`; a held send reads `status: "pending_approval"` (and `pendingApproval` on a post_result).', 'GET /api/v1/posts'),
   },
   {
+    id: 'read_approval',
+    group: 'sending',
+    label: "See a post's approval: changes requested and the reviewer's note",
+    web: okNote('The note on a handed-back draft in the post details timeline.', 'src/components/posts/dialogs/post-preview-modal.tsx'),
+    mcp: okNote('`approval` {state, note, decidedBy, decidedAt, requestedFor} on each post (src/lib/posts/approval-summary.ts); their descriptions say a `changes_requested` draft is re-sent after the edit.', 'get_post', 'list_posts'),
+    api: okNote('`approval` on every post read, the same `approvalSummary`.', 'GET /api/v1/posts/[postId]', 'GET /api/v1/posts'),
+  },
+  {
     id: 'require_approval',
     group: 'workspaces',
     label: 'Require approval before posts go out (Agency)',

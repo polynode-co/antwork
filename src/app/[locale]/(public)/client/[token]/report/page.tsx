@@ -378,7 +378,7 @@ function TopPosts({
               </span>
               {post.engagements !== null && (
                 <span className="font-mono text-[11px] text-ink-muted">
-                  {t('report.engagementCount', { count: format(post.engagements) })}
+                  {t('report.engagementCount', { count: post.engagements, value: format(post.engagements) })}
                 </span>
               )}
             </span>

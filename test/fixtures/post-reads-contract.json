@@ -36,6 +36,21 @@
         },
         "updatedAt": {
           "__ts": "2026-10-21T08:00:00Z"
+        },
+        "approval": {
+          "state": "approved",
+          "requestedAt": {
+            "__ts": "2026-10-21T07:00:00Z"
+          },
+          "requestedBy": "user-1",
+          "intent": {
+            "kind": "now"
+          },
+          "decidedAt": {
+            "__ts": "2026-10-21T08:00:00Z"
+          },
+          "decidedBy": "user-1",
+          "decidedVia": "app"
         }
       },
       "p02": {
@@ -85,6 +100,23 @@
         },
         "scheduledFor": {
           "__ts": "2026-10-23T07:00:00Z"
+        },
+        "approval": {
+          "state": "changes_requested",
+          "requestedAt": {
+            "__ts": "2026-10-22T07:00:00Z"
+          },
+          "requestedBy": "user-1",
+          "intent": {
+            "kind": "at",
+            "at": "2026-10-30T09:00:00.000Z"
+          },
+          "decidedAt": {
+            "__ts": "2026-10-22T09:30:00Z"
+          },
+          "decidedBy": "client:lnk1",
+          "decidedVia": "client_link",
+          "note": "Say 20% off, not 15%."
         }
       },
       "p05": {
@@ -375,6 +407,12 @@
         "platform": "bluesky",
         "isActive": true
       }
+    },
+    "client_links": {
+      "lnk1": {
+        "workspaceId": "ws-1",
+        "clientName": "Acme Co"
+      }
     }
   },
   "cases": [
@@ -437,7 +475,12 @@
               "mediaUrls": [
                 "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
               ],
-              "metrics": null
+              "metrics": null,
+              "approval": {
+                "state": "approved",
+                "decidedBy": "admin",
+                "decidedAt": "2026-10-21T08:00:00+00:00"
+              }
             },
             {
               "id": "p15",
@@ -482,7 +525,13 @@
               "goal": "",
               "hashtags": [],
               "mediaUrls": [],
-              "metrics": null
+              "metrics": null,
+              "approval": {
+                "state": "changes_requested",
+                "note": "Say 20% off, not 15%.",
+                "decidedBy": "Acme Co",
+                "decidedAt": "2026-10-22T09:30:00+00:00"
+              }
             },
             {
               "id": "p05",
@@ -672,7 +721,12 @@
             "mediaUrls": [
               "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
             ],
-            "metrics": null
+            "metrics": null,
+            "approval": {
+              "state": "approved",
+              "decidedBy": "admin",
+              "decidedAt": "2026-10-21T08:00:00+00:00"
+            }
           },
           {
             "id": "p15",
@@ -717,7 +771,13 @@
             "goal": "",
             "hashtags": [],
             "mediaUrls": [],
-            "metrics": null
+            "metrics": null,
+            "approval": {
+              "state": "changes_requested",
+              "note": "Say 20% off, not 15%.",
+              "decidedBy": "Acme Co",
+              "decidedAt": "2026-10-22T09:30:00+00:00"
+            }
           },
           {
             "id": "p05",
@@ -904,7 +964,12 @@
               "mediaUrls": [
                 "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
               ],
-              "metrics": null
+              "metrics": null,
+              "approval": {
+                "state": "approved",
+                "decidedBy": "admin",
+                "decidedAt": "2026-10-21T08:00:00+00:00"
+              }
             },
             {
               "id": "p15",
@@ -959,7 +1024,12 @@
             "mediaUrls": [
               "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
             ],
-            "metrics": null
+            "metrics": null,
+            "approval": {
+              "state": "approved",
+              "decidedBy": "admin",
+              "decidedAt": "2026-10-21T08:00:00+00:00"
+            }
           },
           {
             "id": "p15",
@@ -1096,7 +1166,12 @@
               "mediaUrls": [
                 "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
               ],
-              "metrics": null
+              "metrics": null,
+              "approval": {
+                "state": "approved",
+                "decidedBy": "admin",
+                "decidedAt": "2026-10-21T08:00:00+00:00"
+              }
             }
           ],
           "totalCount": 3
@@ -1151,7 +1226,12 @@
             "mediaUrls": [
               "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
             ],
-            "metrics": null
+            "metrics": null,
+            "approval": {
+              "state": "approved",
+              "decidedBy": "admin",
+              "decidedAt": "2026-10-21T08:00:00+00:00"
+            }
           }
         ],
         "totalCount": 3
@@ -1215,7 +1295,13 @@
               "goal": "",
               "hashtags": [],
               "mediaUrls": [],
-              "metrics": null
+              "metrics": null,
+              "approval": {
+                "state": "changes_requested",
+                "note": "Say 20% off, not 15%.",
+                "decidedBy": "Acme Co",
+                "decidedAt": "2026-10-22T09:30:00+00:00"
+              }
             }
           ],
           "totalCount": 3
@@ -1266,7 +1352,13 @@
             "goal": "",
             "hashtags": [],
             "mediaUrls": [],
-            "metrics": null
+            "metrics": null,
+            "approval": {
+              "state": "changes_requested",
+              "note": "Say 20% off, not 15%.",
+              "decidedBy": "Acme Co",
+              "decidedAt": "2026-10-22T09:30:00+00:00"
+            }
           }
         ],
         "totalCount": 3
@@ -1315,7 +1407,13 @@
               "goal": "",
               "hashtags": [],
               "mediaUrls": [],
-              "metrics": null
+              "metrics": null,
+              "approval": {
+                "state": "changes_requested",
+                "note": "Say 20% off, not 15%.",
+                "decidedBy": "Acme Co",
+                "decidedAt": "2026-10-22T09:30:00+00:00"
+              }
             }
           ],
           "totalCount": 2,
@@ -1352,7 +1450,13 @@
             "goal": "",
             "hashtags": [],
             "mediaUrls": [],
-            "metrics": null
+            "metrics": null,
+            "approval": {
+              "state": "changes_requested",
+              "note": "Say 20% off, not 15%.",
+              "decidedBy": "Acme Co",
+              "decidedAt": "2026-10-22T09:30:00+00:00"
+            }
           }
         ],
         "totalCount": 2,
@@ -1489,7 +1593,13 @@
               "goal": "",
               "hashtags": [],
               "mediaUrls": [],
-              "metrics": null
+              "metrics": null,
+              "approval": {
+                "state": "changes_requested",
+                "note": "Say 20% off, not 15%.",
+                "decidedBy": "Acme Co",
+                "decidedAt": "2026-10-22T09:30:00+00:00"
+              }
             },
             {
               "id": "p05",
@@ -1586,7 +1696,13 @@
             "goal": "",
             "hashtags": [],
             "mediaUrls": [],
-            "metrics": null
+            "metrics": null,
+            "approval": {
+              "state": "changes_requested",
+              "note": "Say 20% off, not 15%.",
+              "decidedBy": "Acme Co",
+              "decidedAt": "2026-10-22T09:30:00+00:00"
+            }
           },
           {
             "id": "p05",
@@ -1873,7 +1989,12 @@
               "mediaUrls": [
                 "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
               ],
-              "metrics": null
+              "metrics": null,
+              "approval": {
+                "state": "approved",
+                "decidedBy": "admin",
+                "decidedAt": "2026-10-21T08:00:00+00:00"
+              }
             },
             {
               "id": "p15",
@@ -1928,7 +2049,12 @@
             "mediaUrls": [
               "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
             ],
-            "metrics": null
+            "metrics": null,
+            "approval": {
+              "state": "approved",
+              "decidedBy": "admin",
+              "decidedAt": "2026-10-21T08:00:00+00:00"
+            }
           },
           {
             "id": "p15",
@@ -1998,7 +2124,12 @@
               "mediaUrls": [
                 "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media"
               ],
-              "metrics": null
+              "metrics": null,
+              "approval": {
+                "state": "approved",
+                "decidedBy": "admin",
+                "decidedAt": "2026-10-21T08:00:00+00:00"
+              }
             }
           ],
           "totalCount": 2
@@ -2038,7 +2169,12 @@
             "mediaUrls": [
               "https://firebasestorage.googleapis.com/v0/b/b/o/a.jpg?alt=media&sig=test"
             ],
-            "metrics": null
+            "metrics": null,
+            "approval": {
+              "state": "approved",
+              "decidedBy": "admin",
+              "decidedAt": "2026-10-21T08:00:00+00:00"
+            }
           }
         ],
         "totalCount": 2
@@ -3037,7 +3173,12 @@
             "platformStatus": {},
             "platformMetadata": {},
             "createdAt": "2026-10-20T08:00:00.123456+00:00",
-            "updatedAt": "2026-10-21T08:00:00+00:00"
+            "updatedAt": "2026-10-21T08:00:00+00:00",
+            "approval": {
+              "state": "approved",
+              "decidedBy": "admin",
+              "decidedAt": "2026-10-21T08:00:00+00:00"
+            }
           },
           "metricCells": null
         }
@@ -3064,6 +3205,11 @@
         "platformMetadata": {},
         "createdAt": "2026-10-20T08:00:00.123456+00:00",
         "updatedAt": "2026-10-21T08:00:00+00:00",
+        "approval": {
+          "state": "approved",
+          "decidedBy": "admin",
+          "decidedAt": "2026-10-21T08:00:00+00:00"
+        },
         "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p01",
         "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p01&focus=media",
         "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p01&focus=settings"
@@ -4333,6 +4479,79 @@
           }
         },
         "metricsFetchedAt": null
+      }
+    },
+    {
+      "name": "changes requested by a client",
+      "kind": "get",
+      "workspaceId": "ws-1",
+      "args": {
+        "post_id": "p04"
+      },
+      "request": {
+        "postId": "p04"
+      },
+      "route": {
+        "status": 200,
+        "body": {
+          "post": {
+            "id": "p04",
+            "workspaceId": "ws-1",
+            "text": "Second draft, Pricing again",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-23T07:00:00+00:00",
+            "goal": "",
+            "hashtags": [],
+            "userTags": [],
+            "mediaUrls": [],
+            "metrics": null,
+            "platformMetrics": {},
+            "metricsUpdatedAt": null,
+            "publishedAt": null,
+            "platformStatus": {},
+            "platformMetadata": {},
+            "createdAt": null,
+            "updatedAt": null,
+            "approval": {
+              "state": "changes_requested",
+              "note": "Say 20% off, not 15%.",
+              "decidedBy": "Acme Co",
+              "decidedAt": "2026-10-22T09:30:00+00:00"
+            }
+          },
+          "metricCells": null
+        }
+      },
+      "expected": {
+        "id": "p04",
+        "workspaceId": "ws-1",
+        "text": "Second draft, Pricing again",
+        "accountId": "acc-li",
+        "platform": "linkedin",
+        "campaignId": null,
+        "status": "draft",
+        "scheduledFor": "2026-10-23T07:00:00+00:00",
+        "goal": "",
+        "hashtags": [],
+        "userTags": [],
+        "mediaUrls": [],
+        "publishedAt": null,
+        "platformStatus": {},
+        "platformMetadata": {},
+        "createdAt": null,
+        "updatedAt": null,
+        "approval": {
+          "state": "changes_requested",
+          "note": "Say 20% off, not 15%.",
+          "decidedBy": "Acme Co",
+          "decidedAt": "2026-10-22T09:30:00+00:00"
+        },
+        "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p04",
+        "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p04&focus=media",
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p04&focus=settings"
       }
     }
   ]

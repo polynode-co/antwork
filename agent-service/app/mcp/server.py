@@ -1058,7 +1058,8 @@ async def list_posts(
     """List the workspace's posts, optionally filtered, or laid out by day.
 
     Sorted scheduled (soonest first), then draft, published, failed.
-    `get_post(post_id)` returns one in full. `group_by_day=true` is the
+    `get_post(post_id)` returns one in full. A draft whose
+    `approval.state` is `changes_requested` carries the reviewer's `note`. `group_by_day=true` is the
     calendar view: `calendar` maps each date (YYYY-MM-DD) to that day's posts
     by time, `calendarUrl` is the calendar page, and the range defaults to the
     Monday of this week through 30 days ahead.
@@ -1501,6 +1502,9 @@ async def get_post(
     even if the user edited it in the web composer (`editUrl`; `mediaUrl`
     and `settingsUrl` open its media picker and platform settings).
     Per-day history is get_engagement_history(post_id=...).
+    `approval` (approval workspaces): state, `decidedBy`, `decidedAt`, and
+    `requestedFor` while pending. A draft with state `changes_requested` was
+    sent back: make the change its `note` asks, then schedule_post it again.
 
     Args:
         post_id: The post ID.

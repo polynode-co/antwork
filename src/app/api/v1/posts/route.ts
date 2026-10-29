@@ -15,6 +15,7 @@ import { mapPlatformOptions } from '@/lib/api-v1/options';
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
 import { isMediaUrl, resolveMediaRefs } from '@/lib/media/library';
 import { serializePost } from '@/lib/api-v1/serialize';
+import { clientLinkNames } from '@/lib/posts/approval-summary';
 import {
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
@@ -684,7 +685,8 @@ async function handleGet(request: NextRequest) {
       return apiError(status404 ? 404 : 400, 'invalid_request_error', result.code, result.message, result.param, headers);
     }
 
-    const posts = result.posts.map((r) => serializePost(r.id, r.data));
+    const names = await clientLinkNames(result.posts.map((r) => r.data));
+    const posts = result.posts.map((r) => serializePost(r.id, r.data, names));
     return NextResponse.json({ object: 'list', posts, nextCursor: result.nextCursor }, { headers });
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.list', ownerId);
