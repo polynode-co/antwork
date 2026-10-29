@@ -84,7 +84,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       trigger,
     });
 
-    if (billing.outcome === 'failed') {
+    // `paywall` cannot come back: this route is the dialog's "add" button and
+    // never sets `deferCheckout`. Answered as a failure rather than trusted.
+    if (billing.outcome === 'failed' || billing.outcome === 'paywall') {
       return NextResponse.json(
         { error: 'Could not start checkout. Please try again.', code: 'account_billing_unavailable' },
         { status: 503 }

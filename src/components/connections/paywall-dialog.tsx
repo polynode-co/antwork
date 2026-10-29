@@ -45,6 +45,7 @@ export function PaywallDialog({
   open,
   onOpenChange,
   pending,
+  waiting,
   platform,
   allowance,
   price,
@@ -55,6 +56,12 @@ export function PaywallDialog({
   onOpenChange: (open: boolean) => void;
   /** The parked account, once the page's pending list has loaded it. */
   pending: OwnedAccount | null;
+  /**
+   * Every parked account. A batch connect (several Facebook Pages, a LinkedIn
+   * profile plus its company page) can park more than one, and "add" pays for
+   * all of them through `resume-checkout`, so the copy has to say how many.
+   */
+  waiting: number;
   /** From the callback's `?platform=`, so the copy is right before that load. */
   platform: string;
   allowance: number;
@@ -137,7 +144,9 @@ export function PaywallDialog({
     onOpenChange(false);
   };
 
-  const canSwap = owned !== null && owned.length > 0;
+  // One swap frees one slot, so it only resolves a single parked account.
+  const many = waiting > 1;
+  const canSwap = !many && owned !== null && owned.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : later())}>
@@ -147,7 +156,9 @@ export function PaywallDialog({
             <DialogHeader>
               <DialogTitle>{t('title', { allowance })}</DialogTitle>
               <DialogDescription>
-                {t('body', { allowance, account, price })}
+                {many
+                  ? t('bodyMany', { allowance, count: waiting, price })
+                  : t('body', { allowance, account, price })}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
@@ -157,7 +168,11 @@ export function PaywallDialog({
                 disabled={busy !== null}
                 onClick={add}
               >
-                {busy === 'add' ? t('opening') : t('add', { price })}
+                {busy === 'add'
+                  ? t('opening')
+                  : many
+                    ? t('addMany', { count: waiting, price })
+                    : t('add', { price })}
               </RaisedButton>
               {canSwap && (
                 <RaisedButton
@@ -177,7 +192,7 @@ export function PaywallDialog({
                 {t('later')}
               </button>
               <p className="font-sans text-[12px] text-ink-muted text-center">
-                {t('laterHint', { account })}
+                {many ? t('laterHintMany') : t('laterHint', { account })}
               </p>
             </DialogFooter>
           </>

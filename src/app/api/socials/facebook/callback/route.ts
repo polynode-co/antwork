@@ -21,7 +21,7 @@ import {
   reconnectedAccountBillingFields,
   pendingAccountBillingFields,
 } from '@/lib/socials/account-billing';
-import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
+import { includedSlotsLeft, resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToProviderError } from '@/lib/socials/provider-error';
@@ -385,8 +385,9 @@ export async function GET(request: NextRequest) {
         const outcome = classifyAccountLimitError(error);
         // Per-account billing: a batch of pages is a purchase, not a refusal.
         // Every page Facebook returned was chosen by the user on Facebook's own
-        // consent screen, so all of them are parked and resolved together
-        // below — the user is never charged for a page they did not confirm.
+        // consent screen. The free slots take the first of them; the rest are
+        // parked and resolved together below — the user is never charged for
+        // a page they did not confirm.
         if (outcome.kind === 'payment_required') {
           pendingPayment = true;
         }
@@ -411,6 +412,10 @@ export async function GET(request: NextRequest) {
         }
       }
     }
+
+    // Pages the allowance still covers go live now; only the rest are parked.
+    // Read once, before the loop, because the loop's own writes would move it.
+    let freeSlots = pendingPayment ? await includedSlotsLeft(userId) : 0;
 
     // Re-auth target: when reconnecting a specific page, update that exact doc
     // even if Facebook returns a different page id (so posts don't orphan).
@@ -477,7 +482,11 @@ export async function GET(request: NextRequest) {
       // Exactly the question the limit check above asked, asked the same way.
       // The update branch used to ignore `pendingPayment` entirely, so a
       // dormant page document was charged for and activated anyway.
-      const parking = pendingPayment && !paidAccountIds.has(String(page.id));
+      let parking = pendingPayment && !paidAccountIds.has(String(page.id));
+      if (parking && freeSlots > 0) {
+        freeSlots -= 1;
+        parking = false;
+      }
 
       if (updateDocId) {
         // Update existing page
@@ -536,8 +545,13 @@ export async function GET(request: NextRequest) {
         platform: 'facebook',
         pendingAccountIds,
         trigger: 'account_select',
+        deferCheckout: true,
       });
 
+      if (billing.outcome === 'paywall') {
+        const params = new URLSearchParams({ paywall: pendingAccountIds[0], platform: 'facebook' });
+        return NextResponse.redirect(`${connections}?${params.toString()}`);
+      }
       if (billing.outcome === 'checkout') {
         return NextResponse.redirect(billing.url);
       }

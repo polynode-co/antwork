@@ -120,7 +120,7 @@ describe('account checkout wiring', () => {
       )
       // One decision, used by both branches, rather than a flag that only one
       // of them reads.
-      expect(source).toMatch(/const parking = pendingPayment && !/)
+      expect(source).toMatch(/let parking = pendingPayment && !/)
       // The update branch marks a free reconnect billable; the create branch
       // already carries `newAccountBillingFields()` before this spread.
       expect(source).toContain('parking ? parkedAccountBillingFields() : reconnectedAccountBillingFields()')
