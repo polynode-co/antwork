@@ -4,8 +4,17 @@ import { captureServer } from '@/lib/server-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
 import { countBillableAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
-import { PAID_PLAN_NAMES, PLANS, trialPlanOf, trialStatus } from './entitlements';
-import { enforcePlanAccountLimit } from './pro-subscription';
+import {
+  PAID_PLAN_NAMES,
+  PLANS,
+  activeFoundingOfferEnd,
+  hasPaidPro,
+  isComped,
+  paidPlanOf,
+  trialPlanOf,
+  trialStatus,
+} from './entitlements';
+import { enforcePlanAccountLimit, scheduledPostsOnPausingAccounts } from './pro-subscription';
 
 const DAY = 86_400_000;
 /**
@@ -13,6 +22,32 @@ const DAY = 86_400_000;
  * 7-day trial. A trial shorter than this gets the notice on its first sweep.
  */
 export const ENDING_NOTICE_DAYS = 2;
+
+/**
+ * The founding offer's reminder, in days before `foundingOfferEndsAt`. For
+ * the migrated users the offer ends with their 30-day trial, so this comes
+ * five days before the trial's own notice.
+ */
+export const FOUNDING_OFFER_NOTICE_DAYS = 7;
+
+/**
+ * A day as the emails print it, in each language ("December 2", "2 de
+ * diciembre"). Event properties rather than a Liquid `date` filter, which
+ * only knows English month names. UTC, like every stored end.
+ */
+export function emailDates(prefix: string, ms: number): Record<string, string> {
+  const day = (locale: string) =>
+    new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(ms);
+  return { [`${prefix}_en`]: day('en-US'), [`${prefix}_es`]: day('es-ES') };
+}
+
+/**
+ * Posts scheduled after the trial's end on the accounts Free would pause
+ * (`scheduledPostsOnPausingAccounts`). No read at all when nothing is above Free's accounts.
+ */
+async function scheduledOnPaused(userId: string, accountsOverFree: number, trialEndMs: number): Promise<number> {
+  return accountsOverFree > 0 ? scheduledPostsOnPausingAccounts(userId, trialEndMs) : 0;
+}
 
 /**
  * What the trial emails say about the trial itself: which plan it gave, and
@@ -42,7 +77,10 @@ function trialFacts(
  *     user used, which triggers the "your trial ends soon" email;
  *   - once it has ended, the accounts above Free's are paused and
  *     `pro_trial_ended` triggers the "you're on Free now" email.
- * Both carry the trial's plan and length (`trialFacts`), which the emails name.
+ * Both carry the trial's plan and length (`trialFacts`), which the emails name;
+ * the notice also counts the posts scheduled past the end on accounts Free
+ * would pause (`scheduled_on_paused`) and says whether the founding offer is
+ * still open, and the move says whether it ran out with the trial.
  * A user who paid is skipped, and so is a comp (`accountAllowance: null`):
  * the migration stamps its 30-day trial on comped users too, and they never
  * drop to Free, so "your trial ends" and "you're on Free now" would both be
@@ -77,14 +115,21 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
           countBillableAccounts(doc.id),
           getPostQuotaSnapshot(doc.id),
         ]);
+        const overFree = Math.max(0, accounts - PLANS.free.accounts);
+        const offerEnd = activeFoundingOfferEnd(user, nowMs);
         await captureServer(doc.id, EVENTS.PRO_TRIAL_ENDING, {
           ...facts,
           days_left: Math.ceil((endMs - nowMs) / DAY),
           trial_ends_at: new Date(endMs).toISOString(),
+          ...emailDates('trial_ends_on', endMs),
           accounts,
-          accounts_over_free: Math.max(0, accounts - PLANS.free.accounts),
+          accounts_over_free: overFree,
+          scheduled_on_paused: await scheduledOnPaused(doc.id, overFree, endMs),
           posts_this_month: posts.used,
           free_posts_per_month: PLANS.free.postsPerMonth,
+          // The email leads with the offer's last call when it is still open.
+          founding_offer_active: offerEnd !== null,
+          founding_offer_days_left: offerEnd !== null ? Math.ceil((offerEnd - nowMs) / DAY) : null,
         });
         await doc.ref.update({ proTrialEndingNotifiedAt: Timestamp.fromMillis(nowMs) });
         ending += 1;
@@ -94,7 +139,13 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
         await captureServer(
           doc.id,
           EVENTS.PRO_TRIAL_ENDED,
-          { ...facts, accounts_paused: moved.paused },
+          {
+            ...facts,
+            accounts_paused: moved.paused,
+            // Had the founding offer, and it has run out (it ends with the
+            // migration's trial): the email says so in one line.
+            founding_offer_ended: Boolean(user.foundingOfferEndsAt) && activeFoundingOfferEnd(user, nowMs) === null,
+          },
           { set: { billing_model: 'plans', plan_tier: 'free' } }
         );
         await doc.ref.update({ proTrialEndedAt: Timestamp.fromMillis(nowMs) });
@@ -105,4 +156,67 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
     }
   }
   return { ending, ended };
+}
+
+/**
+ * The founding offer's reminder, once per user, `FOUNDING_OFFER_NOTICE_DAYS`
+ * before `foundingOfferEndsAt`: `founding_offer_ending`, which triggers the
+ * "your 50% off ends soon" email.
+ *
+ * Everyone whose offer is still open and who could still use it: a user on
+ * the migration's trial, and a monthly payer (a kept price, or someone who
+ * bought monthly during the trial), who takes it by switching to yearly.
+ * Skipped: a comp (nothing to buy) and a yearly payer (already has it, and
+ * the webhook clears the field then anyway). Latched by
+ * `foundingOfferEndingNotifiedAt`.
+ *
+ * Reads: one user document per open offer inside the window, every day of
+ * it, plus the accounts of those not yet notified.
+ */
+export async function sweepFoundingOffers(nowMs: number = Date.now()): Promise<{ offersEnding: number }> {
+  const db = getAdminDb();
+  const snapshot = await db
+    .collection('users')
+    .where('foundingOfferEndsAt', '>', Timestamp.fromMillis(nowMs))
+    .where('foundingOfferEndsAt', '<=', Timestamp.fromMillis(nowMs + FOUNDING_OFFER_NOTICE_DAYS * DAY))
+    .get();
+
+  let offersEnding = 0;
+  for (const doc of snapshot.docs) {
+    const user = doc.data();
+    if (user.foundingOfferEndingNotifiedAt || isComped(user)) continue;
+    const paying = hasPaidPro(user);
+    if (paying && user.proInterval === 'year') continue;
+    const offerEnd = activeFoundingOfferEnd(user, nowMs);
+    if (offerEnd === null) continue;
+    try {
+      const onTrial = trialStatus(user, nowMs) === 'active';
+      const trialEndMs = onTrial ? (user.proTrialEndsAt as Timestamp).toMillis() : null;
+      const accounts = await countBillableAccounts(doc.id);
+      const overFree = Math.max(0, accounts - PLANS.free.accounts);
+      const paid = paidPlanOf(user);
+      await captureServer(doc.id, EVENTS.FOUNDING_OFFER_ENDING, {
+        days_left: Math.ceil((offerEnd - nowMs) / DAY),
+        offer_ends_at: new Date(offerEnd).toISOString(),
+        ...emailDates('offer_ends_on', offerEnd),
+        percent_off: PLANS.foundingOffer.percentOff,
+        on_trial: onTrial,
+        paying,
+        paid_plan: paid,
+        paid_plan_name: paid ? PAID_PLAN_NAMES[paid] : null,
+        ...(trialEndMs !== null
+          ? { trial_ends_at: new Date(trialEndMs).toISOString(), ...emailDates('trial_ends_on', trialEndMs) }
+          : {}),
+        accounts,
+        accounts_over_free: overFree,
+        // Only a trial drops to Free; a payer's accounts stay live.
+        scheduled_on_paused: trialEndMs !== null ? await scheduledOnPaused(doc.id, overFree, trialEndMs) : 0,
+      });
+      await doc.ref.update({ foundingOfferEndingNotifiedAt: Timestamp.fromMillis(nowMs) });
+      offersEnding += 1;
+    } catch (error) {
+      await reportServerError(error, 'billing.founding_offer_sweep', { distinctId: doc.id });
+    }
+  }
+  return { offersEnding };
 }

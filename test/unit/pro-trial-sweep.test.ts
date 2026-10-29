@@ -11,6 +11,9 @@ const NOW = Date.parse('2026-11-10T09:00:00Z')
 let users: Array<{ id: string; data: Record<string, unknown> }>
 let events: Array<{ id: string; event: string; props: Record<string, unknown> }>
 const enforced: string[] = []
+let accounts = 5
+let scheduledOnPausing = 0
+const scheduledCalls: Array<{ id: string; after: number }> = []
 
 const ts = (ms: number) => ({ toMillis: () => ms })
 
@@ -39,7 +42,7 @@ jest.mock('@/lib/server-analytics', () => ({
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
 jest.mock('@/lib/quota-helpers', () => ({
-  countBillableAccounts: async () => 5,
+  countBillableAccounts: async () => accounts,
   getPostQuotaSnapshot: async () => ({ used: 23 }),
 }))
 jest.mock('@/lib/billing/pro-subscription', () => ({
@@ -47,14 +50,26 @@ jest.mock('@/lib/billing/pro-subscription', () => ({
     enforced.push(id)
     return { paused: 2, restored: 0 }
   },
+  scheduledPostsOnPausingAccounts: async (id: string, after: number) => {
+    scheduledCalls.push({ id, after })
+    return scheduledOnPausing
+  },
 }))
 
-import { ENDING_NOTICE_DAYS, sweepProTrials } from '@/lib/billing/pro-trial-sweep'
+import {
+  ENDING_NOTICE_DAYS,
+  FOUNDING_OFFER_NOTICE_DAYS,
+  sweepFoundingOffers,
+  sweepProTrials,
+} from '@/lib/billing/pro-trial-sweep'
 import { PLANS } from '@/lib/billing/entitlements'
 
 beforeEach(() => {
   events = []
   enforced.length = 0
+  accounts = 5
+  scheduledOnPausing = 0
+  scheduledCalls.length = 0
 })
 
 it('sends the ending notice once, with what the user used and the trial it was', async () => {
@@ -136,4 +151,115 @@ it('skips a comped user, whom the migration also gave a trial date', async () =>
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
   expect(enforced).toEqual([])
   expect(events).toEqual([])
+})
+
+describe('the ending notice and the founding offer', () => {
+  it('leads with the offer while it is open, and counts posts that would not go out', async () => {
+    const end = NOW + ENDING_NOTICE_DAYS * DAY - 60_000
+    scheduledOnPausing = 4
+    users = [{ id: 'moved', data: { proTrialEndsAt: ts(end), foundingOfferEndsAt: ts(end) } }]
+    await sweepProTrials(NOW)
+    expect(events[0].props).toMatchObject({
+      founding_offer_active: true,
+      founding_offer_days_left: ENDING_NOTICE_DAYS,
+      scheduled_on_paused: 4,
+    })
+    expect(scheduledCalls).toEqual([{ id: 'moved', after: end }])
+  })
+
+  it('sends the plain reminder without an offer, and reads no posts under Free', async () => {
+    accounts = PLANS.free.accounts
+    users = [{ id: 'signup', data: { proTrialEndsAt: ts(NOW + DAY) } }]
+    await sweepProTrials(NOW)
+    expect(events[0].props).toMatchObject({
+      founding_offer_active: false,
+      founding_offer_days_left: null,
+      accounts_over_free: 0,
+      scheduled_on_paused: 0,
+    })
+    expect(scheduledCalls).toEqual([])
+  })
+
+  it('says the offer ended when the trial ended with it', async () => {
+    users = [
+      { id: 'had', data: { proTrialEndsAt: ts(NOW - DAY), foundingOfferEndsAt: ts(NOW - DAY) } },
+      { id: 'never', data: { proTrialEndsAt: ts(NOW - DAY) } },
+    ]
+    await sweepProTrials(NOW)
+    expect(events.map((e) => [e.id, e.props.founding_offer_ended])).toEqual([
+      ['had', true],
+      ['never', false],
+    ])
+  })
+})
+
+describe('the founding offer reminder', () => {
+  const offerEnd = NOW + FOUNDING_OFFER_NOTICE_DAYS * DAY - 60_000
+
+  it('reminds a trial user once, with the Free fallout and the posts that would not go out', async () => {
+    scheduledOnPausing = 3
+    users = [{ id: 'trial', data: { proTrialEndsAt: ts(offerEnd), foundingOfferEndsAt: ts(offerEnd) } }]
+    expect(await sweepFoundingOffers(NOW)).toEqual({ offersEnding: 1 })
+    expect(events[0]).toMatchObject({
+      id: 'trial',
+      event: 'founding_offer_ending',
+      props: {
+        days_left: FOUNDING_OFFER_NOTICE_DAYS,
+        percent_off: PLANS.foundingOffer.percentOff,
+        on_trial: true,
+        paying: false,
+        accounts: 5,
+        accounts_over_free: 5 - PLANS.free.accounts,
+        scheduled_on_paused: 3,
+        trial_ends_on_en: expect.any(String),
+        offer_ends_on_es: expect.stringContaining(' de '),
+      },
+    })
+    expect(scheduledCalls).toEqual([{ id: 'trial', after: offerEnd }])
+    expect(users[0].data.foundingOfferEndingNotifiedAt).toBeDefined()
+    // Latched: the next day's run sends nothing.
+    expect(await sweepFoundingOffers(NOW + DAY)).toEqual({ offersEnding: 0 })
+    expect(events).toHaveLength(1)
+  })
+
+  it('reminds a monthly payer (a kept price) without trial talk or pause counts', async () => {
+    users = [
+      {
+        id: 'kept',
+        data: {
+          proTrialEndsAt: ts(NOW - 20 * DAY),
+          foundingOfferEndsAt: ts(offerEnd),
+          proSubscriptionId: 'sub_1',
+          proStatus: 'active',
+          proPlan: 'business',
+          proInterval: 'month',
+        },
+      },
+    ]
+    expect(await sweepFoundingOffers(NOW)).toEqual({ offersEnding: 1 })
+    expect(events[0].props).toMatchObject({
+      on_trial: false,
+      paying: true,
+      paid_plan: 'business',
+      paid_plan_name: 'Business',
+      scheduled_on_paused: 0,
+    })
+    expect(events[0].props).not.toHaveProperty('trial_ends_on_en')
+    expect(scheduledCalls).toEqual([])
+  })
+
+  it('skips a comp, a yearly payer, an offer already past and one already reminded', async () => {
+    users = [
+      { id: 'comp', data: { foundingOfferEndsAt: ts(offerEnd), accountAllowance: null } },
+      { id: 'comp-plan', data: { foundingOfferEndsAt: ts(offerEnd), compPlan: 'scale' } },
+      {
+        id: 'yearly',
+        data: { foundingOfferEndsAt: ts(offerEnd), proSubscriptionId: 'sub_2', proStatus: 'active', proInterval: 'year' },
+      },
+      { id: 'past', data: { foundingOfferEndsAt: ts(NOW - DAY) } },
+      { id: 'done', data: { foundingOfferEndsAt: ts(offerEnd), foundingOfferEndingNotifiedAt: ts(NOW - DAY) } },
+    ]
+    expect(await sweepFoundingOffers(NOW)).toEqual({ offersEnding: 0 })
+    expect(events).toEqual([])
+  })
 })
