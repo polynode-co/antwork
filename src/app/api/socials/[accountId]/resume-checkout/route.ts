@@ -67,12 +67,21 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
     // "N accounts waiting on payment" and this is its button, so N is what it
     // has to resolve. Passing the single id priced the checkout for one while
     // the webhook activated all of them.
-    const pendingSnapshot = await adminDb
-      .collection('social_accounts')
-      .where('ownerId', '==', userId)
-      .where('billingState', '==', 'pending_payment')
-      .get();
-    const pendingAccountIds = pendingSnapshot.docs.map((doc) => doc.id);
+    // A swap is the exception: it freed exactly one slot, for exactly this
+    // account. Resolving every pending account then priced all of them past the
+    // allowance and opened Checkout, so the user lost the account they
+    // disconnected and got nothing in its place (2026-10-24, two parked: an
+    // earlier "later" plus the swapped-in one).
+    const pendingAccountIds =
+      trigger === 'paywall_swap'
+        ? [params.accountId]
+        : (
+            await adminDb
+              .collection('social_accounts')
+              .where('ownerId', '==', userId)
+              .where('billingState', '==', 'pending_payment')
+              .get()
+          ).docs.map((doc) => doc.id);
 
     const billing = await resolveSelectionBilling({
       userId,
