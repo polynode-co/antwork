@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel } from './plan-card';
 import { PlanHeaderAction, useFeaturedPlan } from './plan-cards';
-import { CARD_PLANS, usePlanCopy } from './plan-copy';
+import { CARD_PLANS, usePlanCopy, planIndex } from './plan-copy';
 import { AGENCY_ROW_KEYS, NETWORK_COUNT, compareRows, type CompareCell, type CompareRow } from './compare-rows';
 import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
 
@@ -76,7 +76,12 @@ export function PlanCompare({ interval }: { interval: Interval }) {
                       dark ? 'bg-ink text-paper' : 'bg-white text-ink'
                     )}
                   >
-                    <span className="font-sans text-[16px] font-semibold md:text-[17px]">{copy.name(plan)}</span>
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="font-sans text-[16px] font-semibold md:text-[17px]">{copy.name(plan)}</span>
+                      <span className={cn('pt-1 font-mono text-[10.5px] tracking-[0.08em]', dark ? 'text-[#6F6A62]' : 'text-[#B5AFA6]')} aria-hidden>
+                        {planIndex(plan)}
+                      </span>
+                    </span>
                     <span className={cn('min-h-[34px] pt-0.5 font-sans text-[12px] leading-[1.4]', muted)}>
                       {copy.tagline(plan)}
                     </span>

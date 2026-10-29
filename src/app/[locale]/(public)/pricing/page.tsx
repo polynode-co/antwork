@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Image from 'next/image';
 import { PlanGroups } from '@/components/pricing/plan-groups';
+import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-brand';
 import { PlanCompare } from '@/components/pricing/plan-compare';
 import { PricingFaq } from '@/components/pricing/pricing-faq';
 import { BracketLabel, IntervalToggle } from '@/components/pricing/plan-card';
@@ -49,6 +51,20 @@ export default function PricingPage() {
               yearly={t('plans.yearly')}
               save={t('plans.yearlySave', PRICING_VARS)}
             />
+          </div>
+          {/* Every network, said with logos instead of a sentence. Decorative: the
+              compare table's networks row carries it for screen readers. */}
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-6" aria-hidden>
+            {PLATFORM_ORDER.map((platform) => (
+              <Image
+                key={platform}
+                src={PLATFORM_BRAND[platform].logo}
+                alt=""
+                width={16}
+                height={16}
+                className="h-4 w-4 object-contain opacity-45 grayscale"
+              />
+            ))}
           </div>
         </section>
 

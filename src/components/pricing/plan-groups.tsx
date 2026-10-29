@@ -1,5 +1,6 @@
 'use client';
 
+import { Anty } from '@/components/brand/anty';
 import type { ReactNode } from 'react';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
@@ -15,7 +16,7 @@ import {
   variantFor,
   type Reader,
 } from './plan-cards';
-import { BRAND_PLANS, usePlanCopy } from './plan-copy';
+import { BRAND_PLANS, usePlanCopy, planIndex } from './plan-copy';
 import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
 
 type Copy = ReturnType<typeof usePlanCopy>;
@@ -112,6 +113,7 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
 
 function PlanHead({
   name,
+  index,
   badge,
   price,
   unit,
@@ -119,6 +121,8 @@ function PlanHead({
   dark,
 }: {
   name: string;
+  /** "01"… the plan's place on the ladder; the badge takes its spot when there is one. */
+  index: string;
   badge: ReactNode;
   price: string;
   unit: string;
@@ -130,7 +134,11 @@ function PlanHead({
     <>
       <div className="flex min-h-[22px] items-start justify-between gap-3">
         <span className="font-sans text-[18px] font-semibold">{name}</span>
-        {badge}
+        {badge ?? (
+          <span className={cn('pt-1 font-mono text-[10.5px] tracking-[0.08em]', dark ? 'text-[#6F6A62]' : 'text-[#B5AFA6]')} aria-hidden>
+            {index}
+          </span>
+        )}
       </div>
       <div className="flex items-end gap-1 pt-4 pb-1">
         <span className="font-ibm-plex text-[52px] font-light leading-[1.08] tabular-nums">{price}</span>
@@ -182,6 +190,7 @@ function BrandCard({ plan, interval, reader, copy }: { plan: CardPlan; interval:
     <div className={cn('flex flex-col p-6 sm:p-[26px]', cardShell(parts.dark, 'bg-white'))}>
       <PlanHead
         name={copy.name(plan)}
+        index={planIndex(plan)}
         badge={parts.badge}
         price={parts.price}
         unit={t('perMonth')}
@@ -194,8 +203,12 @@ function BrandCard({ plan, interval, reader, copy }: { plan: CardPlan; interval:
           parts.dark ? 'border-[#34322E]' : 'border-rule'
         )}
       >
-        <span className="font-ibm-plex text-[32px] leading-[1.08] tabular-nums">
-          {new Intl.NumberFormat(locale).format(accounts)}
+        <span className="flex flex-col gap-1.5">
+          <span className="font-ibm-plex text-[32px] leading-[1.08] tabular-nums">
+            {new Intl.NumberFormat(locale).format(accounts)}
+          </span>
+          {/* The one touch of colour on a card: a short flame tick under its count. */}
+          <span className="h-[2px] w-5 bg-flame" aria-hidden />
         </span>
         <span className={cn('pb-[3px] font-sans text-[14px]', parts.dark ? 'text-[#A8A39A]' : 'text-ink-soft')}>
           {t('accountsUnit', { count: accounts })}
@@ -221,10 +234,17 @@ function AgencyBlock({ interval, reader, copy }: { interval: Interval; reader: R
   );
   const muted = parts.dark ? 'text-[#A8A39A]' : 'text-ink-soft';
   return (
-    <div className={cn('flex flex-col gap-8 p-6 sm:p-9 lg:flex-row lg:gap-12', cardShell(parts.dark, 'bg-band'))}>
+    <div className={cn('relative flex flex-col gap-8 p-6 sm:p-9 lg:flex-row lg:gap-12', cardShell(parts.dark, 'bg-band'))}>
+      {/* Anty carrying a load, small and faded in the corner: a wink, not a feature. */}
+      <Anty
+        pose="carrying"
+        height={40}
+        className="pointer-events-none absolute right-6 bottom-5 hidden opacity-25 grayscale lg:block"
+      />
       <div className="flex shrink-0 flex-col lg:w-[300px]">
         <PlanHead
           name={copy.name('agency')}
+          index={planIndex('agency')}
           badge={parts.badge}
           price={parts.price}
           unit={t('perMonth')}
@@ -237,6 +257,7 @@ function AgencyBlock({ interval, reader, copy }: { interval: Interval; reader: R
         <span className="font-ibm-plex text-[72px] font-light leading-[1.08] tabular-nums">
           {new Intl.NumberFormat(locale).format(accounts)}
         </span>
+        <span className="mb-1 h-[2px] w-7 bg-flame" aria-hidden />
         <span className={cn('font-sans text-[15px]', muted)}>{t('accountsUnit', { count: accounts })}</span>
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-flame">
           {t('agency.thenEach', { extra: usd(extraAccountMonthlyUsd) })}

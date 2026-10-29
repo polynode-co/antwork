@@ -6,6 +6,9 @@ import type { CardPlan, Interval } from './plan-prices';
 export const CARD_PLANS: readonly CardPlan[] = ['free', 'builder', 'business', 'scale', 'agency'];
 
 /** The `/pricing` "For your brand" group: every plan but Agency, which has a block of its own. */
+/** "01"…"05": a plan's place on the ladder, shown as a small mono index. */
+export const planIndex = (plan: CardPlan): string => String(CARD_PLANS.indexOf(plan) + 1).padStart(2, '0');
+
 export const BRAND_PLANS: readonly CardPlan[] = CARD_PLANS.filter((plan) => plan !== 'agency');
 
 /** A plan's checklist lines, as message keys under `plans.<plan>.features`. */
