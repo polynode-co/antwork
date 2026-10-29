@@ -1,6 +1,7 @@
 'use client';
 
 import { Anty } from '@/components/brand/anty';
+import { PlanMark } from './plan-mark';
 import type { ReactNode } from 'react';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
@@ -112,6 +113,7 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
 }
 
 function PlanHead({
+  plan,
   name,
   index,
   badge,
@@ -120,6 +122,7 @@ function PlanHead({
   note,
   dark,
 }: {
+  plan: CardPlan;
   name: string;
   /** "01"… the plan's place on the ladder; the badge takes its spot when there is one. */
   index: string;
@@ -133,7 +136,10 @@ function PlanHead({
   return (
     <>
       <div className="flex min-h-[22px] items-start justify-between gap-3">
-        <span className="font-sans text-[18px] font-semibold">{name}</span>
+        <span className="flex items-center gap-2">
+          <PlanMark plan={plan} size={24} />
+          <span className="font-sans text-[18px] font-semibold">{name}</span>
+        </span>
         {badge ?? (
           <span className={cn('pt-1 font-mono text-[10.5px] tracking-[0.08em]', dark ? 'text-[#6F6A62]' : 'text-[#B5AFA6]')} aria-hidden>
             {index}
@@ -189,6 +195,7 @@ function BrandCard({ plan, interval, reader, copy }: { plan: CardPlan; interval:
   return (
     <div className={cn('flex flex-col p-6 sm:p-[26px]', cardShell(parts.dark, 'bg-white'))}>
       <PlanHead
+        plan={plan}
         name={copy.name(plan)}
         index={planIndex(plan)}
         badge={parts.badge}
@@ -243,6 +250,7 @@ function AgencyBlock({ interval, reader, copy }: { interval: Interval; reader: R
       />
       <div className="flex shrink-0 flex-col lg:w-[300px]">
         <PlanHead
+          plan="agency"
           name={copy.name('agency')}
           index={planIndex('agency')}
           badge={parts.badge}
