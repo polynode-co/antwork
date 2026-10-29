@@ -22,6 +22,7 @@ import {
   paidPlanOf,
   resolvePlanEntitlements,
   trialEnd,
+  trialPlanOf,
   type PaidPlan,
 } from './entitlements';
 import {
@@ -480,7 +481,13 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     await captureServer(
       userId,
       EVENTS.PRO_SUBSCRIBED,
-      { plan, interval, during_trial: activeTrialEnd(user) !== null },
+      {
+        plan,
+        interval,
+        during_trial: activeTrialEnd(user) !== null,
+        // The plan they were trying when they paid, to read trial-to-paid by plan.
+        trial_plan: activeTrialEnd(user) !== null ? trialPlanOf(user) : null,
+      },
       { set: { billing_model: 'plans', plan_tier: plan ?? 'business', is_paying: true } }
     );
   }

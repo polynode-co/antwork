@@ -261,15 +261,20 @@ export const EVENTS = {
   // conversion; `pro_ended` the churn; `plan_changed` a move between paid
   // plans or between monthly and yearly; `plan_cancel_scheduled` /
   // `plan_cancel_undone` the move to Free at period end, from the plan page. The trial is a date, not a Stripe object, so
-  // `pro_trial_ending` (day 10) and `pro_trial_ended` come from the daily
-  // trial sweep and drive the trial emails. `plan_accounts_paused` counts
-  // accounts paused above a tier's limit.
+  // `pro_trial_ending` (2 days before the end) and `pro_trial_ended` come from the daily
+  // trial sweep and drive the trial emails. `trial_started` is the one trial
+  // an account gets (`trial_plan`, `trial_days`, `source`: signup | choice);
+  // `trial_plan_switched` a trial moved to another plan, same end date
+  // (`from`, `to`). `plan_accounts_paused` counts accounts paused above a
+  // tier's limit.
   PRO_CHECKOUT_STARTED: 'pro_checkout_started',
   PRO_SUBSCRIBED: 'pro_subscribed',
   PRO_ENDED: 'pro_ended',
   PLAN_CHANGED: 'plan_changed',
   PLAN_CANCEL_SCHEDULED: 'plan_cancel_scheduled',
   PLAN_CANCEL_UNDONE: 'plan_cancel_undone',
+  TRIAL_STARTED: 'trial_started',
+  TRIAL_PLAN_SWITCHED: 'trial_plan_switched',
   PRO_TRIAL_ENDING: 'pro_trial_ending',
   PRO_TRIAL_ENDED: 'pro_trial_ended',
   PLAN_ACCOUNTS_PAUSED: 'plan_accounts_paused',

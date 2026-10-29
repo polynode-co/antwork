@@ -9,7 +9,7 @@
  */
 
 import { getConfig } from '@/lib/config';
-import { PAID_PLANS, billsExtraAccounts, type ExtraAccountPlan, type PaidPlan } from './entitlements';
+import { PAID_PLANS, PAID_PLAN_NAMES, billsExtraAccounts, type ExtraAccountPlan, type PaidPlan } from './entitlements';
 
 import devPlansPriceIds from '../../../config/stripe/plans-price-ids.dev.json';
 import prdPlansPriceIds from '../../../config/stripe/plans-price-ids.prd.json';
@@ -42,12 +42,7 @@ const EXTRA_ACCOUNT_KEY: Record<ExtraAccountPlan, keyof PlansPriceIds> = {
   agency: 'agencyExtraAccount',
 };
 
-const PLAN_LABEL: Record<PaidPlan, string> = {
-  builder: 'Pro',
-  business: 'Business',
-  scale: 'Scale',
-  agency: 'Agency',
-};
+const PLAN_LABEL = PAID_PLAN_NAMES;
 
 const environment = getConfig().environment;
 

@@ -14,6 +14,7 @@ import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
 import { readBillingFocus } from '@/lib/billing/billing-link';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
+import { startPlanTrial } from '@/lib/billing/start-plan-trial';
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import type { PlansSummary } from '@/lib/billing/plans-summary';
 import { cn } from '@/lib/utils';
@@ -53,6 +54,8 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   const plans = subscription?.plans ?? initial;
   const tier = plans.tier;
   const paid: PaidPlan | null = isPaidPlan(tier) ? tier : null;
+  /** The plan the running trial gives (Pro unless another was chosen). */
+  const trialPlan: PaidPlan | null = tier === 'trial' ? (plans.trialPlan ?? 'builder') : null;
   const offerPercent = plans.foundingOfferEndsAt !== null ? PLANS.foundingOffer.percentOff : null;
   const [interval, setBillingInterval] = useState<Interval>(
     // Monthly first, as on /pricing; a payer opens on their own period.
@@ -122,6 +125,22 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     }
   };
 
+  /** Try a plan with no card: the account's one trial, or the running one moved to it (same end). */
+  const tryPlan = async (plan: PaidPlan) => {
+    if (!user) return;
+    setBusy(plan);
+    try {
+      const trial = await startPlanTrial(user, plan);
+      await refreshSubscription();
+      toast.success(tUpgrade('trialOn', { plan: t(`tier.${trial.trialPlan}`), date: date(trial.trialEndsAt, false) }));
+    } catch (error) {
+      reportClientFailure(error, 'billing.plan_page_trial');
+      toast.error(tUpgrade('trialFailed'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const setCancellation = async (cancel: boolean) => {
     if (!user) return;
     setBusy(cancel ? 'cancel' : 'resume');
@@ -165,9 +184,9 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
 
   // --- Current plan ---------------------------------------------------------
 
-  const tierName = t(`tier.${tier}`);
-  /** The plan's name in "No limit on Pro": the trial is Pro. */
-  const planName = tier === 'trial' ? t('tier.builder') : tierName;
+  /** The plan's name in "No limit on Pro": a trial's is the plan it gives. */
+  const planName = trialPlan ? t(`tier.${trialPlan}`) : t(`tier.${tier}`);
+  const tierName = trialPlan ? t('tier.trial', { plan: planName }) : planName;
   const details: string[] = [];
   if (paid && plans.cancelAtPeriodEnd) {
     details.push(t('short.cancelling', { date: date(plans.currentPeriodEnd) }));
@@ -286,9 +305,33 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
         ),
       };
     }
+    // The account's one trial still open: another paid plan is tried, not
+    // bought. Inside the trial it moves the trial there, same end date.
+    if (plans.canTrial && plan !== trialPlan) {
+      return {
+        action: (
+          <button
+            type="button"
+            onClick={() => tryPlan(plan)}
+            disabled={busy !== null || !user}
+            className={planButtonClass('dark')}
+          >
+            {busy === plan
+              ? t('working')
+              : trialPlan
+                ? t('cards.switchTrial', { plan: name })
+                : t('cards.startTrial', PLAN_COPY_VARS)}
+            {busy !== plan && <ArrowRight className="h-4 w-4" aria-hidden />}
+          </button>
+        ),
+        sub: trialPlan
+          ? t('cards.switchTrialSub', { date: date(plans.trialEndsAt, false) })
+          : t('cards.startTrialSub'),
+      };
+    }
     // No paid plan yet: Stripe Checkout is the confirm step.
     const label =
-      tier === 'trial' && plan === 'builder'
+      plan === trialPlan
         ? discounted
           ? t('cards.keepOffer', { plan: name, percent: PLANS.foundingOffer.percentOff })
           : t('cards.keep', { plan: name })
@@ -312,7 +355,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   const card = (plan: CardPlan) => {
     const discounted = plan !== 'free' && interval === 'year' && offerPercent !== null;
     const price = planCardPrice(plan, interval, discounted ? offerPercent : null);
-    const current = plan === 'free' ? tier === 'free' : paid === plan || (plan === 'builder' && tier === 'trial');
+    const current = plan === 'free' ? tier === 'free' : paid === plan || plan === trialPlan;
     const { action, sub } = plan === 'free' ? freeAction() : paidAction(plan, discounted);
     let note: string;
     if (plan === 'free') {

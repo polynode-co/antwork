@@ -15,6 +15,9 @@ import { normalizeAccountAllowance, type AccountAllowance } from './account-allo
  *
  * The stored field names still say `pro` (`proSubscriptionId`, `proStatus`,
  * `proTrialEndsAt`): they mean "the paid plan", whichever one `proPlan` names.
+ * The no-card trial is a date (`proTrialEndsAt`) and a plan (`trialPlan`,
+ * Pro when absent): every new sign-up starts on Pro, and choosing another
+ * paid plan's trial changes the plan, never the date (`choose-trial.ts`).
  */
 export const PLANS = plans;
 
@@ -26,6 +29,14 @@ export const PAID_PLANS: readonly PaidPlan[] = ['builder', 'business', 'scale', 
 export function isPaidPlan(value: unknown): value is PaidPlan {
   return (PAID_PLANS as readonly unknown[]).includes(value);
 }
+
+/** Each paid plan's name as customers see it, the same in every locale (`builder` is sold as Pro). */
+export const PAID_PLAN_NAMES: Record<PaidPlan, string> = {
+  builder: 'Pro',
+  business: 'Business',
+  scale: 'Scale',
+  agency: 'Agency',
+};
 
 /**
  * The paid plans that bill accounts above their included ones
@@ -81,6 +92,8 @@ export interface PlanEntitlements {
   features: Record<PlanFeature, boolean>;
   /** When the no-card trial ends (ms), or `null` outside it. */
   trialEndsAt: number | null;
+  /** The paid plan the trial gives, or `null` outside it. */
+  trialPlan: PaidPlan | null;
 }
 
 function millis(value: unknown): number | null {
@@ -110,7 +123,7 @@ export function hasPaidPro(user: Record<string, unknown> | undefined): boolean {
 
 /**
  * When the trial ends: the stored `proTrialEndsAt`, or, before it has been
- * stamped, 14 days after the document was born. Only a caller that knows the
+ * stamped, `PLANS.trialDays` after the document was born. Only a caller that knows the
  * user is on `plans` may pass `createdAtMs`; the fallback would hand a trial to
  * anyone else born in the last fortnight.
  */
@@ -121,6 +134,40 @@ export function trialEnd(
   const stored = millis(user?.proTrialEndsAt);
   if (stored !== null) return stored;
   return typeof createdAtMs === 'number' ? createdAtMs + PLANS.trialDays * 86_400_000 : null;
+}
+
+/**
+ * The paid plan a trial gives: the stored `trialPlan`, or `PLANS.trialPlan`
+ * (Pro) for a trial that never chose one, which is every trial started
+ * before plans other than Pro could be tried.
+ */
+export function trialPlanOf(user: Record<string, unknown> | undefined): PaidPlan {
+  return isPaidPlan(user?.trialPlan) ? user.trialPlan : (PLANS.trialPlan as PaidPlan);
+}
+
+/**
+ * Where a `plans` user stands with the one trial an account gets:
+ *   - `active`: inside it; choosing another plan's trial switches its plan and
+ *     keeps its end;
+ *   - `available`: never had one (no `proTrialEndsAt`, nothing to derive), so
+ *     choosing a plan's trial starts a fresh `PLANS.trialDays`;
+ *   - `used`: it has ended, or paying ended it (`proTrialEndsAt` is never
+ *     deleted, so it is the record), and a plan is bought at checkout;
+ *   - `none`: paying or comped, where a trial means nothing.
+ * Pass `createdAtMs` only for a user known to be on `plans`, as for `trialEnd`.
+ */
+export type TrialStatus = 'active' | 'available' | 'used' | 'none';
+
+export function trialStatus(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now(),
+  createdAtMs?: number | null
+): TrialStatus {
+  if (hasPaidPro(user)) return 'none';
+  if (user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null) return 'none';
+  const end = trialEnd(user, createdAtMs);
+  if (end === null) return 'available';
+  return end > nowMs ? 'active' : 'used';
 }
 
 /**
@@ -209,17 +256,21 @@ export function resolvePlanEntitlements(
       teammates: true,
       features: { ...ALL_FEATURES },
       trialEndsAt: null,
+      trialPlan: null,
     };
   }
   const paid = paidPlanOf(user);
-  if (paid) return { tier: paid, ...planLimits(paid), trialEndsAt: null };
+  if (paid) return { tier: paid, ...planLimits(paid), trialEndsAt: null, trialPlan: null };
   const trialEndsAt = activeTrialEnd(user, nowMs, createdAtMs);
   if (trialEndsAt !== null) {
-    // The trial is the trial plan's limits (Pro). It never bills extra
-    // accounts, which need a card, so it stops at that plan's account limit.
-    return { tier: 'trial', ...planLimits(PLANS.trialPlan as PaidPlan), trialEndsAt };
+    // The trial is the trial plan's limits and features (Pro unless another
+    // plan was chosen; an Agency trial has the Agency features). It never
+    // bills extra accounts, which need a card, so it stops at that plan's
+    // account limit.
+    const trialPlan = trialPlanOf(user);
+    return { tier: 'trial', ...planLimits(trialPlan), trialEndsAt, trialPlan };
   }
-  return { tier: 'free', ...planLimits('free'), trialEndsAt: null };
+  return { tier: 'free', ...planLimits('free'), trialEndsAt: null, trialPlan: null };
 }
 
 /** Whether these entitlements include an Agency feature. */

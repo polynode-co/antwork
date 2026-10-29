@@ -155,16 +155,22 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     !billsExtraAccounts(plans.tier) &&
     plans.accountLimit !== null &&
     connectedCount >= plans.accountLimit;
+  // A trial's limit is its plan's: a Pro trial has its own line, a Business
+  // or Scale trial reads as that plan's limit, and an Agency trial (no card,
+  // so no billed extras) says to keep the plan.
+  const limitPlan = plans?.tier === 'trial' ? (plans.trialPlan ?? 'builder') : plans?.tier;
   const planLimitReason: UpgradeReason =
-    plans?.tier === 'trial'
+    plans?.tier === 'trial' && limitPlan === 'builder'
       ? 'trial_account_limit'
-      : plans?.tier === 'builder'
-        ? 'builder_account_limit'
-        : plans?.tier === 'business'
-          ? 'business_account_limit'
-          : plans?.tier === 'scale'
-            ? 'scale_account_limit'
-            : 'account_limit';
+      : plans?.tier === 'trial' && limitPlan === 'agency'
+        ? 'trial'
+        : limitPlan === 'builder'
+          ? 'builder_account_limit'
+          : limitPlan === 'business'
+            ? 'business_account_limit'
+            : limitPlan === 'scale'
+              ? 'scale_account_limit'
+              : 'account_limit';
   // No dialog: a plan prompt opens /billing on the plan that answers it.
   const openPlans = (reason: UpgradeReason) =>
     router.push(

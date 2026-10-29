@@ -8888,7 +8888,7 @@
         },
         "q9": {
           "q": "¿Qué pasa cuando termina la prueba?",
-          "a": "Cada cuenta nueva tiene {trial} días de Pro sin tarjeta. El día {trial} pasa a Gratis salvo que pagues. No se borra nada: si hay más de {free} cuentas conectadas, las demás se pausan, siguen conectadas pero no publican, hasta que pagues o desconectes otras."
+          "a": "Cada cuenta nueva tiene {trial} días de Pro sin tarjeta. Desde la página de precios puedes probar Business, Scale o Agency en su lugar: una prueba por cuenta, y pasarla a otro plan mantiene la misma fecha de fin. Al terminar, la cuenta pasa a Gratis salvo que pagues. No se borra nada: si hay más de {free} cuentas conectadas, las demás se pausan, siguen conectadas pero no publican, hasta que pagues o desconectes otras."
         },
         "q10": {
           "q": "¿Qué deja fuera Gratis?",
@@ -8961,7 +8961,7 @@
             "caps": "Límites diarios de publicación más altos",
             "workspaces": "Espacios de trabajo y compañeros ilimitados"
           },
-          "cta": "Elegir Business",
+          "cta": "Prueba {trial} días",
           "reassure": "Cancela cuando quieras"
         },
         "scale": {
@@ -8974,7 +8974,7 @@
             "caps": "Límites diarios de publicación más altos",
             "workspaces": "Espacios de trabajo y compañeros ilimitados"
           },
-          "cta": "Elegir Scale",
+          "cta": "Prueba {trial} días",
           "reassure": "Cancela cuando quieras"
         },
         "agency": {
@@ -8989,7 +8989,7 @@
           },
           "includes": "Todo lo de {plan}, y además",
           "thenEach": "luego {extra} $ cada una",
-          "cta": "Elegir Agency",
+          "cta": "Prueba {trial} días",
           "reassure": "Cancela cuando quieras"
         },
         "current": {
@@ -8998,6 +8998,7 @@
           "manage": "Gestionar tu plan",
           "upgrade": "Mejorar a {plan}",
           "switch": "Cambiar a {plan}",
+          "switchTrial": "Cambiar la prueba a {plan}",
           "keep": "Mantener {plan} tras la prueba",
           "moveToFree": "Pasar a Gratis",
           "switchToYearly": "Pasar a anual",
@@ -9818,7 +9819,7 @@
       "disconnect": "Desconectar una cuenta libera su plaza para otra.",
       "ceilingTitle": "El techo de autoservicio",
       "ceilingBody": "Pasadas {count} cuentas conectadas, el autoservicio termina y la respuesta pasa a ser una conversación en vez de un precio.",
-      "trial": "Durante la prueba: hasta {builder} cuentas, como en Pro. Para más hace falta Business con tarjeta.",
+      "trial": "Durante la prueba: tantas cuentas como incluya el plan que pruebas, {builder} en Pro, el plan con el que empieza cada registro. Para más hace falta un plan de pago.",
       "paused": "Cuando termina la prueba sin pagar, o cuando termina un plan de pago: las cuentas por encima de {free} se pausan. Siguen conectadas pero no publican, y no se borra nada. Desconecta una para recuperar la siguiente, o mejora de plan."
     },
     "posts": {
@@ -11545,7 +11546,9 @@
         "choose": "Elige el plan que te encaje. Puedes cambiar, o pasar a Gratis, cuando quieras."
       },
       "starting": "Abriendo el pago…",
-      "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento."
+      "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
+      "trialOn": "Estás probando {plan} hasta el {date}. Sin tarjeta.",
+      "trialFailed": "No se pudo empezar la prueba. Vuelve a intentarlo."
     },
     "paused": {
       "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Desconecta una para recuperar la siguiente, o mejora el plan.",
@@ -11562,7 +11565,7 @@
       "title": "Elige tu plan",
       "tier": {
         "free": "Gratis",
-        "trial": "Prueba de Pro",
+        "trial": "Prueba de {plan}",
         "builder": "Pro",
         "business": "Business",
         "scale": "Scale",
@@ -11607,6 +11610,10 @@
         "switchToMonthly": "Pasar a mensual",
         "keep": "Mantener {plan}",
         "keepOffer": "Mantener {plan}, {percent}% dto.",
+        "startTrial": "Prueba {trial} días",
+        "startTrialSub": "Sin tarjeta. Después, Gratis salvo que pagues",
+        "switchTrial": "Cambiar la prueba a {plan}",
+        "switchTrialSub": "La misma prueba, termina el {date}. Sin tarjeta",
         "checkoutSub": "Va al pago de Stripe",
         "freeFrom": "Tu plan desde el {date}",
         "nothingToDo": "No tienes que hacer nada",

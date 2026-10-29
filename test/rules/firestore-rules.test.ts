@@ -192,6 +192,8 @@ describe('users', () => {
     ['proStatus', 'active'],
     ['proSubscriptionId', 'sub_attacker'],
     ['proTrialEndsAt', new Date('2099-01-01')],
+    ['proTrialStartedAt', new Date('2099-01-01')],
+    ['trialPlan', 'agency'],
     ['proPlan', 'business'],
     ['proCancelAtPeriodEnd', false],
     ['proAmountCents', 0],
@@ -205,6 +207,7 @@ describe('users', () => {
     ['accountAllowance', null],
     ['proStatus', 'active'],
     ['proTrialEndsAt', new Date('2099-01-01')],
+    ['trialPlan', 'agency'],
     ['billingModel', 'plans'],
   ])('denies creating a profile that already carries %s', async (field, value) => {
     await assertFails(
