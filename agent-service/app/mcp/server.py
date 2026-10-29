@@ -65,9 +65,10 @@ from app.mcp.context import (
 from app.mcp.rate_limit import url_fetch_limiter
 from app.storage.firebase_storage import (
     UrlUploadFailure,
+    delete_stored_media,
     ensure_firebase_token,
+    fetch_and_upload_from_url,
     probe_video_duration_seconds,
-    upload_from_url,
     upload_size_cap_for_mime,
 )
 from app.uploads.tickets import MAX_TICKET_POSTS, UPLOAD_TICKET_TTL
@@ -3710,23 +3711,61 @@ async def add_media(
     return await _stamp_connections(result, wid)
 
 
+_STORAGE_LIMIT = "storage_limit_reached"
+
+
+def _is_storage_refusal(refusal: nextjs_client.InternalRefusal) -> bool:
+    """The owner's media storage is full (`checkMediaStorage` in Next.js)."""
+    return refusal.payload.get("error") == _STORAGE_LIMIT
+
+
+def _storage_refusal(wid: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """`storage_limit_reached` as add_media answers it.
+
+    Next.js words it (`userMessage`, `upgradeUrl`: `limitReply('storage')`),
+    and the model relays it rather than retrying. The Media page is where files
+    are deleted to make room, so its link rides along.
+    """
+    return {
+        "upgradeUrl": _build_upgrade_url("mcp_storage"),
+        **payload,
+        "libraryUrl": _workspace_page_url(wid, "media"),
+    }
+
+
 async def _stored_response(
-    wid: str, url: str, post_ids: list[str], mime_type: str, url_hint: str | None, **extra: Any
+    wid: str,
+    url: str,
+    post_ids: list[str],
+    mime_type: str,
+    url_hint: str | None,
+    *,
+    size: int | None = None,
+    **extra: Any,
 ) -> dict[str, Any]:
     """Register a stored file in the library, attach it, and say what happened."""
     duration_seconds = await _measure_video_duration(url, mime_type)
     # The library record is the app's (`registerMedia`), the one every other
     # door writes; this service only moved the bytes.
-    registered = await asyncio.to_thread(
-        lambda: nextjs_client.register_media(
-            wid,
-            actor_id=get_user_id(),
-            url=url,
-            mime_type=mime_type,
-            url_hint=url_hint,
-            duration_seconds=duration_seconds,
+    try:
+        registered = await asyncio.to_thread(
+            lambda: nextjs_client.register_media(
+                wid,
+                actor_id=get_user_id(),
+                url=url,
+                mime_type=mime_type,
+                url_hint=url_hint,
+                duration_seconds=duration_seconds,
+                size=size,
+            )
         )
-    )
+    except nextjs_client.InternalRefusal as refusal:
+        if not _is_storage_refusal(refusal):
+            raise
+        # error-reporting: log-only — the storage limit, met by a concurrent
+        # upload after this file's check. Not in the library, so not kept.
+        await asyncio.to_thread(delete_stored_media, url)
+        return _storage_refusal(wid, refusal.payload)
     media_id, media_type = registered["mediaId"], registered["type"]
     response: dict[str, Any] = {
         "success": True,
@@ -3794,9 +3833,33 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
             "[MCP add_media file] workspace=%s file_id=%s mime=%s",
             wid, file.file_id, file.mime_type,
         )
+        # Asked once the file is downloaded and its size known, before it is
+        # stored: the owner's media storage (`checkMediaStorage`).
+        storage_refusal: dict[str, Any] = {}
+        downloaded: list[int] = []
+        actor_id = get_user_id()
+
+        def admit(size: int) -> bool:
+            downloaded.append(size)
+            try:
+                nextjs_client.check_media_storage(wid, actor_id=actor_id, size=size)
+            except nextjs_client.InternalRefusal as refusal:
+                # error-reporting: log-only — the storage limit is the owner's
+                # plan, kept for the answer; any other refusal fails open.
+                if _is_storage_refusal(refusal):
+                    storage_refusal.update(refusal.payload)
+                    return False
+                logger.warning("[MCP add_media file] storage check refused (%s)", refusal.payload.get("error"))
+            except Exception as exc:
+                # error-reporting: log-only — fails open, as `checkMediaStorage` does.
+                logger.warning("[MCP add_media file] storage check failed (%s)", type(exc).__name__)
+            return True
+
         try:
-            url = await asyncio.wait_for(
-                asyncio.to_thread(upload_from_url, wid, file.download_url, prefix="upload"),
+            stored = await asyncio.wait_for(
+                asyncio.to_thread(
+                    fetch_and_upload_from_url, wid, file.download_url, prefix="upload", admit=admit
+                ),
                 timeout=120,
             )
         except asyncio.TimeoutError:
@@ -3806,9 +3869,12 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
             logger.error("[MCP add_media file] download timed out after 120s")
             return {"error": "Downloading the file from ChatGPT timed out after 120 seconds."}
 
+        if storage_refusal:
+            return _storage_refusal(wid, storage_refusal)
+        url = stored if isinstance(stored, str) else None
         if not url:
-            # `upload_from_url` returns None for both "too big" and "fetch
-            # failed", and the caps are the interesting half of that.
+            # Every other failure, "too big" and "fetch failed" alike, and the
+            # caps are the interesting half of that.
             return {
                 "error": (
                     "Could not store the file. It may exceed the size limit "
@@ -3828,6 +3894,7 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
             post_ids,
             file.mime_type or "application/octet-stream",
             file.file_name or None,
+            size=downloaded[-1] if downloaded else None,
             fileName=file.file_name,
         )
     except Exception as e:
@@ -3887,6 +3954,14 @@ async def _add_from_url_via_next(wid: str, source_url: str, post_ids: list[str])
         if post_ids:
             response.update(await _attach_to_posts(wid, answer["url"], post_ids, updated_by=get_user_id()))
         return response
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a coded refusal from the route: the
+        # storage limit is the owner's plan, worded by Next.js; any other is
+        # the route's decision, already its own to report.
+        if _is_storage_refusal(refusal):
+            return _storage_refusal(wid, refusal.payload)
+        logger.error("[MCP add_media url] Next.js refused: %s", refusal.payload.get("error"))
+        return {"error": "Failed to upload media."}
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own `$exception`.
         logger.error("[MCP add_media url] Next.js failed: %s", e)
@@ -3933,8 +4008,17 @@ async def _add_upload_address(
 
     try:
         ticket = await asyncio.to_thread(
-            lambda: nextjs_client.mint_upload_ticket(wid, actor_id=get_user_id(), post_ids=post_ids)
+            lambda: nextjs_client.mint_upload_ticket(
+                wid, actor_id=get_user_id(), post_ids=post_ids, size=byte_size or None
+            )
         )
+    except nextjs_client.InternalRefusal as refusal:
+        if not _is_storage_refusal(refusal):
+            logger.exception("[MCP add_media upload] upload ticket refused")
+            return {"error": "Antwork could not issue an upload address."}
+        # error-reporting: log-only — the owner's media storage is full (or
+        # `byte_size` would overfill it): no address to hand out.
+        return _storage_refusal(wid, refusal.payload)
     except Exception:
         logger.exception("[MCP add_media upload] cannot mint an upload ticket")
         return {

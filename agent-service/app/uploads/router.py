@@ -24,9 +24,16 @@ that goes over its cap, or a client that disconnects, cancels the session and
 leaves nothing in the bucket. Requests over 32 MiB need HTTP/2 end to end,
 because Cloud Run caps HTTP/1 request bodies at 32 MiB.
 
-Error tiers: every refusal (bad, used or expired ticket, too big, wrong type)
-is the caller's input and a log line; a storage or Firestore failure is ours
-and goes through `logger.exception`.
+The owner's media storage (`checkMediaStorage` in Next.js, through the
+internal `storage-check` route) is asked before the storage upload opens, with
+the declared length, and again with the bytes actually received before the
+upload is finalized, so a file over the plan's storage never lands in the
+bucket. A refusal is `402 storage_limit_reached` with the `userMessage` and
+`upgradeUrl` a model relays. The check fails open, as Next.js's does.
+
+Error tiers: every refusal (bad, used or expired ticket, too big, wrong type,
+storage full) is the caller's input and a log line; a storage or Firestore
+failure is ours and goes through `logger.exception`.
 """
 
 from __future__ import annotations
@@ -49,6 +56,7 @@ from app.storage.firebase_storage import (
     StreamingMediaUpload,
     UrlUploadFailure,
     classify_media_head,
+    delete_stored_media,
     upload_size_cap_for_mime,
 )
 from app.uploads.tickets import (
@@ -114,6 +122,40 @@ def _too_large(size: int | None, cap: int) -> JSONResponse:
         "the Media page of the antwork.io web app, are the other routes.",
         maxBytes=cap,
     )
+
+
+STORAGE_LIMIT_CODE = "storage_limit_reached"
+
+
+def _storage_limit_response(payload: dict[str, Any]) -> JSONResponse:
+    """The owner's media storage is full: the plan's words, for the model to relay."""
+    return _refuse(
+        402,
+        STORAGE_LIMIT_CODE,
+        str(payload.get("message") or "The media storage included in this plan is full."),
+        **{k: payload[k] for k in ("userMessage", "upgradeUrl", "usedBytes", "limitBytes") if k in payload},
+    )
+
+
+async def _storage_refusal(ticket: UploadTicket, size: int) -> JSONResponse | None:
+    """`402 storage_limit_reached` when *size* more bytes would overfill the owner's storage."""
+    try:
+        await asyncio.to_thread(
+            nextjs_client.check_media_storage, ticket.wid, actor_id=ticket.uid, size=size
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — the storage limit is the owner's plan,
+        # answered with a code; any other refusal of the check fails open.
+        if refusal.payload.get("error") == STORAGE_LIMIT_CODE:
+            logger.info("[uploads] storage limit reached workspace=%s size=%d", ticket.wid, size)
+            return _storage_limit_response(refusal.payload)
+        logger.warning("[uploads] storage check refused (%s); not blocking", refusal.payload.get("error"))
+    except Exception as exc:
+        # error-reporting: log-only — fails open like `checkMediaStorage`; the
+        # route reports its own failures, and one upload through is cheaper
+        # than refusing a payer's.
+        logger.warning("[uploads] storage check failed (%s); not blocking", type(exc).__name__)
+    return None
 
 
 def _declared_length(request: Request) -> int | None:
@@ -211,6 +253,12 @@ async def _stream_and_store(
     if (declared is not None and declared > cap) or len(head) > cap:
         return _too_large(declared or len(head), cap)
 
+    # Before a byte reaches storage: the declared length, or (unknown) whether
+    # the library is full already.
+    refused = await _storage_refusal(ticket, declared or 0)
+    if refused:
+        return refused
+
     try:
         upload = await asyncio.to_thread(StreamingMediaUpload, ticket.wid, content_type)
     except Exception:
@@ -238,6 +286,13 @@ async def _stream_and_store(
         if total < _MIN_BYTES:
             await asyncio.to_thread(upload.abort)
             return _refuse(400, "empty_file", "The request carried a truncated file.")
+        if total != declared:
+            # The length was not declared (or not what arrived): ask with the
+            # real size before anything is finalized.
+            refused = await _storage_refusal(ticket, total)
+            if refused:
+                await asyncio.to_thread(upload.abort)
+                return refused
         if pending:
             await asyncio.to_thread(upload.write, bytes(pending))
             pending.clear()
@@ -304,6 +359,16 @@ async def _register_and_attach(
             )
         )
         media_id, media_type = registered["mediaId"], registered["type"]
+    except nextjs_client.InternalRefusal as refusal:
+        if refusal.payload.get("error") != STORAGE_LIMIT_CODE:
+            logger.exception("[uploads] registering the media item was refused")
+            return _refuse(500, "register_failed", "The file was stored but could not be added to the library. Try again.")
+        # error-reporting: log-only — the storage limit, met by a concurrent
+        # upload after this one's checks. The file is not in the library, so it
+        # does not stay in the bucket.
+        logger.info("[uploads] storage limit reached at register workspace=%s", ticket.wid)
+        await asyncio.to_thread(delete_stored_media, url)
+        return _storage_limit_response(refusal.payload)
     except Exception:
         logger.exception("[uploads] registering the media item failed")
         return _refuse(500, "register_failed", "The file was stored but could not be added to the library. Try again.")

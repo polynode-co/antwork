@@ -42,6 +42,7 @@ import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail, type ComposeUploadStage } from '@/lib/media/compose-upload'
 import { attachedMediaTypes } from '@/lib/media/attached-media'
+import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 import type { LiveReadiness } from './compose/server-readiness'
@@ -321,6 +322,7 @@ export function ComposeCanvas({
   onFocusHandled,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
+  const tStorage = useTranslations('media.storage')
   const tToasts = useTranslations('toasts.common')
 
 
@@ -617,6 +619,7 @@ export function ComposeCanvas({
           authToken,
           durationSeconds,
           upload: (id, file, signal) => StorageService.uploadWorkspaceMedia(id, file, { signal }),
+          discard: (url) => StorageService.deleteFile(url),
           onStage: (stage) => { stages[index] = stage },
         })
       })
@@ -649,6 +652,16 @@ export function ComposeCanvas({
 
     if (failed.length === 0) {
       toast.success(tMedia('uploaded', { count: uploaded.length }), { id: toastId, description: undefined })
+      return
+    }
+
+    // The plan's media storage is full: retrying cannot help, upgrading or
+    // deleting files can, and the toast links to the plan page.
+    const storageRefusal = results
+      .map((result) => (result.status === 'rejected' ? result.reason : null))
+      .find(isStorageLimitError)
+    if (storageRefusal) {
+      showStorageLimitToast(storageRefusal, tStorage, { id: toastId })
       return
     }
 
@@ -685,7 +698,7 @@ export function ComposeCanvas({
         },
       }
     )
-  }, [user?.uid, workspaceId, attachMediaUrls, tMedia, isMobileDevice])
+  }, [user?.uid, workspaceId, attachMediaUrls, tMedia, tStorage, isMobileDevice])
   uploadAndAttachRef.current = uploadAndAttach
 
   const handleDocumentPaste = React.useCallback((e: ClipboardEvent) => {

@@ -11,6 +11,8 @@ export type UpgradeReason =
   | 'business_account_limit'
   | 'scale_account_limit'
   | 'post_limit'
+  /** The media library is full (`mediaStorageGb`, across the owner's workspaces). */
+  | 'storage_limit'
   | 'paused'
   | 'trial'
   | 'analytics'
@@ -26,6 +28,7 @@ const REASONS: readonly UpgradeReason[] = [
   'business_account_limit',
   'scale_account_limit',
   'post_limit',
+  'storage_limit',
   'paused',
   'trial',
   'analytics',
@@ -64,16 +67,34 @@ function smallestPlanHolding(accounts: number): PaidPlan {
 }
 
 /**
+ * The plan whose storage a full media library has reached: the paid plan, or
+ * during a trial the trial's plan. `null` on Free (and when unknown), where
+ * Pro answers it.
+ */
+function storagePlanOf(tier: PlanTier | null | undefined, trialPlan: PaidPlan | null | undefined): PaidPlan | null {
+  if (tier === 'trial') return trialPlan ?? (PLANS.trialPlan as PaidPlan);
+  return isPaidPlan(tier) ? tier : null;
+}
+
+/**
  * The paid plan that answers a reason. A plan's account limit (the trial's
  * is Pro's) is answered by the next plan up: Pro by Business, Business by
- * Scale, Scale by Agency. The all-clients view is Agency's. Everything else
- * by Pro, the cheapest, unless more accounts than a plan holds are already
- * connected or paused, then the smallest plan that holds them. A payer is
- * never pointed at the plan they already have.
+ * Scale, Scale by Agency. So is a full media library: the next plan up from
+ * the one the owner is on (the trial's plan during a trial), Pro from Free.
+ * The all-clients view is Agency's. Everything else by Pro, the cheapest,
+ * unless more accounts than a plan holds are already connected or paused,
+ * then the smallest plan that holds them. A payer is never pointed at the
+ * plan they already have.
  */
-export function recommendedPlan(reason: UpgradeReason, accountsHeld: number, tier?: PlanTier | null): PaidPlan {
+export function recommendedPlan(
+  reason: UpgradeReason,
+  accountsHeld: number,
+  tier?: PlanTier | null,
+  trialPlan?: PaidPlan | null
+): PaidPlan {
   if (reason === 'all_clients') return 'agency';
-  const limited = LIMIT_REASON_PLAN[reason];
+  const storagePlan = reason === 'storage_limit' ? storagePlanOf(tier, trialPlan) : null;
+  const limited = storagePlan ?? LIMIT_REASON_PLAN[reason];
   const floor = limited ? nextPlanUp(limited) : 'builder';
   const holding = smallestPlanHolding(accountsHeld);
   let plan = PAID_PLANS.indexOf(holding) > PAID_PLANS.indexOf(floor) ? holding : floor;

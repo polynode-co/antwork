@@ -74,6 +74,53 @@ describe('uploadAndRegisterComposeMedia', () => {
     await expect(attempt).rejects.toMatchObject({ status: 403, serverMessage: 'Not a member' })
   })
 
+  it('removes a file the library refused for the storage limit, and keeps the plan link', async () => {
+    const full = (async () =>
+      new Response(
+        JSON.stringify({
+          error: 'This file would take media storage past the 1 GB included in the Free plan.',
+          code: 'storage_limit_reached',
+          upgradeHref: '/billing?plan=builder&reason=storage_limit',
+        }),
+        { status: 402 }
+      )) as unknown as typeof fetch
+    const discard = jest.fn(async () => undefined)
+
+    const attempt = uploadAndRegisterComposeMedia({
+      workspaceId: 'w1',
+      file: file('a.png', 'image/png'),
+      userId: 'u1',
+      authToken: 'tok',
+      upload: async () => 'https://storage.example/a.png',
+      fetchImpl: full,
+      discard,
+    })
+    await expect(attempt).rejects.toMatchObject({
+      status: 402,
+      code: 'storage_limit_reached',
+      body: expect.objectContaining({ upgradeHref: '/billing?plan=builder&reason=storage_limit' }),
+    })
+    expect(discard).toHaveBeenCalledWith('https://storage.example/a.png')
+  })
+
+  it('keeps a file refused for any other reason (the register may be retried)', async () => {
+    const refused = (async () =>
+      new Response(JSON.stringify({ error: 'Not a member' }), { status: 403 })) as unknown as typeof fetch
+    const discard = jest.fn(async () => undefined)
+    await expect(
+      uploadAndRegisterComposeMedia({
+        workspaceId: 'w1',
+        file: file('a.png', 'image/png'),
+        userId: 'u1',
+        authToken: 'tok',
+        upload: async () => 'https://storage.example/a.png',
+        fetchImpl: refused,
+        discard,
+      })
+    ).rejects.toBeInstanceOf(ApiResponseError)
+    expect(discard).not.toHaveBeenCalled()
+  })
+
   it('gives up on a stalled upload instead of waiting forever', async () => {
     const stalled = (_: string, __: File, signal: AbortSignal) =>
       new Promise<string>((_resolve, reject) => {

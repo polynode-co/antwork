@@ -6,6 +6,7 @@
     "comments": false,
     "workspaces": 1,
     "teammates": false,
+    "mediaStorageGb": 1,
     "features": {
       "approvals": false,
       "clientLinks": false,
@@ -21,6 +22,7 @@
     "comments": true,
     "workspaces": null,
     "teammates": true,
+    "mediaStorageGb": 10,
     "monthlyUsd": 19,
     "yearlyUsd": 180,
     "features": {
@@ -38,6 +40,7 @@
     "comments": true,
     "workspaces": null,
     "teammates": true,
+    "mediaStorageGb": 25,
     "monthlyUsd": 29,
     "yearlyUsd": 276,
     "features": {
@@ -55,6 +58,7 @@
     "comments": true,
     "workspaces": null,
     "teammates": true,
+    "mediaStorageGb": 50,
     "monthlyUsd": 39,
     "yearlyUsd": 372,
     "features": {
@@ -72,6 +76,7 @@
     "comments": true,
     "workspaces": null,
     "teammates": true,
+    "mediaStorageGb": 100,
     "monthlyUsd": 89,
     "yearlyUsd": 852,
     "extraAccountMonthlyUsd": 2,

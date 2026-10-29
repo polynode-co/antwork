@@ -80,6 +80,9 @@ const CALENDAR_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/calendar/p
 const ANALYTICS_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/analytics/page.tsx'
 const CONNECTIONS_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/connections/page.tsx'
 const MEDIA_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/media/page.tsx'
+/** The plan's media storage, enforced at every upload door (src/lib/media/storage-limit.ts). */
+const STORAGE_LIMIT_NOTE =
+  "Refused before storing past the owner's plan media storage (`storage_limit_reached`, `checkMediaStorage`)"
 const COMPOSE_ACTIONS = 'src/components/workspace/compose/compose-actions.tsx'
 const COMPOSE_SIDEBAR = 'src/components/workspace/compose/compose-sidebar.tsx'
 const IDENTITY_MODAL = 'src/components/workspace/workspace-identity-modal.tsx'
@@ -273,9 +276,9 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'media_upload',
     group: 'media',
     label: 'Upload media to the library',
-    web: ok('POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
-    mcp: okNote('One source per call: ChatGPT `file`, `url`, `upload` ticket. The agent moves the bytes of a `file` or an upload; the library record is `registerMedia` (internal media-register route) and the ticket `mintUploadTicket` (internal upload-ticket route), as on the web and the API.', 'add_media'),
-    api: okNote('`{url}` (the same `ingestUrl` as MCP `add_media(url=…)` once its switch is on) or `{upload}` (a one-time address on the agent\'s `PUT /uploads/{ticket}`, as `add_media(upload=…)`).', 'POST /api/v1/media'),
+    web: okNote(`${STORAGE_LIMIT_NOTE}: checked at POST /api/media/upload-url before the browser writes the bytes, and again at register; a toast links to /billing?reason=storage_limit.`, 'POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
+    mcp: okNote(`One source per call: ChatGPT \`file\`, \`url\`, \`upload\` ticket. The agent moves the bytes of a \`file\` or an upload; the library record is \`registerMedia\` (internal media-register route) and the ticket \`mintUploadTicket\` (internal upload-ticket route), as on the web and the API. ${STORAGE_LIMIT_NOTE}: the agent asks the internal storage-check route before it stores, and answers with \`userMessage\` / \`upgradeUrl\`.`, 'add_media'),
+    api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on) or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
   },
   {
     id: 'media_attach_on_create',

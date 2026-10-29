@@ -331,15 +331,34 @@ def register_media(
     return _call(url_, payload, timeout=15)
 
 
-def mint_upload_ticket(workspace_id: str, *, actor_id: str, post_ids: list[str]) -> str:
+def mint_upload_ticket(
+    workspace_id: str, *, actor_id: str, post_ids: list[str], size: int | None = None
+) -> str:
     """A one-time ticket for `PUT /uploads/{ticket}`, written by Next.js.
 
     `mintUploadTicket` in `src/lib/media/upload-ticket.ts`, the writer behind
     `POST /api/v1/media` `{upload}` too. Returns the ticket id; the caller
-    builds the address from this service's own origin.
+    builds the address from this service's own origin. A full media storage
+    (or *size* that would overfill it) raises `InternalRefusal`
+    (`storage_limit_reached`).
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/upload-ticket"
-    return _call(url, {"actorId": actor_id, "postIds": list(post_ids)}, timeout=10)["ticketId"]
+    payload: dict[str, Any] = {"actorId": actor_id, "postIds": list(post_ids)}
+    if size:
+        payload["size"] = size
+    return _call(url, payload, timeout=10)["ticketId"]
+
+
+def check_media_storage(workspace_id: str, *, actor_id: str, size: int) -> None:
+    """Whether *size* more bytes fit in the media storage of the workspace's owner.
+
+    `checkMediaStorage` (`src/lib/media/storage-limit.ts`) behind the internal
+    `storage-check` route, the check every door runs before it stores a file.
+    Returns quietly when the file fits; raises `InternalRefusal` with the
+    `storage_limit_reached` payload (`userMessage`, `upgradeUrl`) when not.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/storage-check"
+    _call(url, {"actorId": actor_id, "size": size}, timeout=10)
 
 
 def ingest_media(workspace_id: str, source_url: str, *, actor_id: str) -> dict[str, Any]:

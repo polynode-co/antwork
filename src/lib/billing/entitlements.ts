@@ -90,6 +90,11 @@ export interface PlanEntitlements {
   workspaceLimit: number | null;
   /** Whether the user's workspaces may have teammates (invites). */
   teammates: boolean;
+  /**
+   * Media library storage, in GB, summed across every workspace the user
+   * owns (`src/lib/media/storage-limit.ts`). `null` = no limit (a comp).
+   */
+  mediaStorageGb: number | null;
   /** The Agency features (approvals, client links, roles, reports, all clients). */
   features: Record<PlanFeature, boolean>;
   /** When the no-card trial ends (ms), or `null` outside it. */
@@ -226,6 +231,7 @@ function planLimits(plan: 'free' | PaidPlan) {
     comments: p.comments,
     workspaceLimit: p.workspaces,
     teammates: p.teammates,
+    mediaStorageGb: p.mediaStorageGb,
     features: { ...p.features },
   };
 }
@@ -258,6 +264,7 @@ export function resolvePlanEntitlements(
       comments: true,
       workspaceLimit: null,
       teammates: true,
+      mediaStorageGb: null,
       features: { ...ALL_FEATURES },
       trialEndsAt: null,
       trialPlan: null,

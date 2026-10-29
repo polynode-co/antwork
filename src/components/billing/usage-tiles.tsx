@@ -1,16 +1,8 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
-import { cn } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
+import { formatStorageGb, gbToBytes } from '@/lib/media/storage-format';
 import type { PlansSummary } from '@/lib/billing/plans-summary';
-
-/** Media storage as `/billing` shows it: bytes used and the plan's cap (`null` = no cap). */
-export interface StorageUsage {
-  usedBytes: number;
-  limitBytes: number | null;
-}
-
-const GB = 1024 ** 3;
 
 /**
  * "Your usage" from the Pencil frames `n5Hh7c` / `nQ8UT`: one small tile per
@@ -19,18 +11,15 @@ const GB = 1024 ** 3;
  */
 export function UsageTiles({
   plans,
-  storage,
   resetsOn,
 }: {
   plans: PlansSummary;
-  storage: StorageUsage | null;
   /** The posts count's reset, already formatted. */
   resetsOn: string;
 }) {
   const t = useTranslations('plans.page.usage');
-  const locale = useLocale();
-  const gb = (bytes: number) =>
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.max(0, bytes) / GB);
+  const storageUsed = plans.mediaStorageUsedBytes;
+  const storageLimit = plans.mediaStorageGb === null ? null : gbToBytes(plans.mediaStorageGb);
 
   const tiles: TileProps[] = [
     {
@@ -57,16 +46,15 @@ export function UsageTiles({
     plans.teammatesAllowed
       ? { label: t('teammates'), value: plans.teammatesUsed }
       : { label: t('teammates'), value: '—', foot: t('paidOnly') },
-  ];
-  if (storage) {
-    tiles.push({
+    {
       label: t('storage'),
-      value: gb(storage.usedBytes),
-      limitLabel: storage.limitBytes !== null ? t('ofGb', { limit: gb(storage.limitBytes) }) : undefined,
-      meter: storage.limitBytes !== null ? { used: storage.usedBytes, limit: storage.limitBytes } : undefined,
-      foot: storage.limitBytes !== null ? t('gbLeft', { amount: gb(storage.limitBytes - storage.usedBytes) }) : null,
-    });
-  }
+      value: formatStorageGb(storageUsed),
+      // A comp has no cap: the figure in GB, no bar.
+      limitLabel: plans.mediaStorageGb !== null ? t('ofGb', { limit: plans.mediaStorageGb }) : 'GB',
+      meter: storageLimit !== null ? { used: storageUsed, limit: storageLimit } : undefined,
+      foot: storageLimit !== null ? t('gbLeft', { amount: formatStorageGb(Math.max(0, storageLimit - storageUsed)) }) : null,
+    },
+  ];
 
   return (
     <section className="flex flex-col pt-14">
@@ -76,7 +64,7 @@ export function UsageTiles({
           {t('resets', { date: resetsOn })}
         </span>
       </div>
-      <div className={cn('grid grid-cols-2 gap-3 pt-[18px] sm:gap-4', tiles.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4')}>
+      <div className="grid grid-cols-2 gap-3 pt-[18px] sm:gap-4 lg:grid-cols-5">
         {tiles.map((tile) => (
           <Tile key={tile.label} {...tile} ofLabel={(limit) => t('of', { limit })} />
         ))}

@@ -55,7 +55,7 @@ def env(monkeypatch):
     def append(pid, urls, by):
         appended.append((pid, tuple([urls] if isinstance(urls, str) else urls)))
 
-    def mint(wid, *, actor_id, post_ids):
+    def mint(wid, *, actor_id, post_ids, size=None):
         minted.append((actor_id, wid, list(post_ids or [])))
         return f"T{len(minted):042d}"
 
@@ -87,7 +87,14 @@ def env(monkeypatch):
     )
     monkeypatch.setattr(server.nextjs_client, "register_media", register)
     monkeypatch.setattr(server, "_measure_video_duration", no_probe)
-    monkeypatch.setattr(server, "upload_from_url", lambda *a, **k: URL)
+    def fetch_and_store(wid, source_url, *, prefix="logo", admit=None):
+        # The downloaded file is 2048 bytes; the owner's storage is asked first.
+        if admit is not None and not admit(2048):
+            return server.UrlUploadFailure("storage_limit_reached", size=2048)
+        return URL
+
+    monkeypatch.setattr(server, "fetch_and_upload_from_url", fetch_and_store)
+    monkeypatch.setattr(server.nextjs_client, "check_media_storage", lambda w, *, actor_id, size: None)
     monkeypatch.setattr(server.nextjs_client, "mint_upload_ticket", mint)
     server.url_fetch_limiter._hits.clear()
     try:
@@ -248,7 +255,7 @@ async def test_file_registers_its_declared_type_and_name(env):
     ],
 )
 async def test_file_keeps_the_host_allowlist(env, monkeypatch, download_url):
-    monkeypatch.setattr(server, "upload_from_url", lambda *a, **k: pytest.fail("must not fetch"))
+    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: pytest.fail("must not fetch"))
     result = await server.add_media(file=_chatgpt_file(download_url), attach_to_post_ids=["p1"])
     assert "did not send a fetchable file reference" in result["error"]
     assert result["recoverable"] is True
@@ -264,7 +271,7 @@ async def test_file_from_openai_blob_storage_is_fetched(env):
 
 
 async def test_file_store_failure_names_the_caps(env, monkeypatch):
-    monkeypatch.setattr(server, "upload_from_url", lambda *a, **k: None)
+    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: server.UrlUploadFailure("too_large"))
     result = await _file()
     assert "10 MB for images" in result["error"]
 
@@ -404,3 +411,82 @@ def test_no_tool_text_names_a_removed_tool():
     for text in texts:
         for gone in REMOVED:
             assert gone not in text, gone
+
+
+# --- the owner's media storage (`checkMediaStorage` in Next.js) ----------------
+
+STORAGE_REFUSAL = {
+    "error": "storage_limit_reached",
+    "message": "A plan limit, not an error: tell the user `userMessage` as written, with its link, and do not retry.",
+    "userMessage": "Your Free plan includes 1 GB of media storage across your workspaces, and this file would go past it.",
+    "upgradeUrl": "https://antwork.io/billing?ref=mcp_storage",
+    "usedBytes": 1073741824,
+    "limitBytes": 1073741824,
+}
+
+
+def _refuse(*_a, **_k):
+    raise server.nextjs_client.InternalRefusal(STORAGE_REFUSAL)
+
+
+def _assert_storage_refusal(result):
+    assert result["error"] == "storage_limit_reached"
+    assert result["userMessage"] == STORAGE_REFUSAL["userMessage"]
+    assert result["upgradeUrl"] == STORAGE_REFUSAL["upgradeUrl"]
+    assert result["libraryUrl"].endswith("/media")
+
+
+async def test_file_is_checked_with_its_size_before_it_is_stored_and_recorded_with_it(env, monkeypatch):
+    checked: list[int] = []
+    monkeypatch.setattr(
+        server.nextjs_client, "check_media_storage", lambda w, *, actor_id, size: checked.append(size)
+    )
+    result = await _file()
+    assert result["success"] is True
+    assert checked == [2048]
+    assert env["registered"][0]["size"] == 2048
+
+
+async def test_file_past_the_storage_limit_is_refused_and_not_stored(env, monkeypatch):
+    monkeypatch.setattr(server.nextjs_client, "check_media_storage", _refuse)
+    result = await _file(attach_to_post_ids=["p1"])
+    _assert_storage_refusal(result)
+    assert env["registered"] == [] and env["appended"] == []
+
+
+async def test_file_refused_at_register_is_removed_from_storage(env, monkeypatch):
+    deleted: list[str] = []
+    monkeypatch.setattr(server.nextjs_client, "register_media", _refuse)
+    monkeypatch.setattr(server, "delete_stored_media", deleted.append)
+    result = await _file(attach_to_post_ids=["p1"])
+    _assert_storage_refusal(result)
+    assert deleted == [URL]
+    assert env["appended"] == []
+
+
+async def test_url_past_the_storage_limit_relays_the_plan(env, monkeypatch):
+    monkeypatch.setattr(server.nextjs_client, "ingest_media", _refuse)
+    result = await _url(attach_to_post_ids=["p1"])
+    _assert_storage_refusal(result)
+    assert env["appended"] == []
+
+
+async def test_upload_address_is_withheld_when_storage_is_full(env, monkeypatch):
+    sizes: list = []
+
+    def mint(wid, *, actor_id, post_ids, size=None):
+        sizes.append(size)
+        _refuse()
+
+    monkeypatch.setattr(server.nextjs_client, "mint_upload_ticket", mint)
+    result = await server.add_media(upload=server.UploadRequest(mime_type="video/mp4", byte_size=5000))
+    _assert_storage_refusal(result)
+    assert "uploadUrl" not in result
+    # The model's declared size goes to the check.
+    assert sizes == [5000]
+
+
+def test_storage_refusals_are_expected_outcomes():
+    from app.analytics import mcp_results
+
+    assert "storage_limit_reached" in mcp_results._EXPECTED_CODES

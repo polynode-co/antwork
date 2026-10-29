@@ -4745,6 +4745,13 @@
       "title": "{count, plural, =1 {Attach 1 file to a post} other {Attach # files to a post}}",
       "description": "Pick a draft or scheduled post. Published posts are not listed — the platform already has them.",
       "empty": "Nothing to attach to. Ask your AI to draft a post first."
+    },
+    "storage": {
+      "full": "Your media storage is full",
+      "fullBody": "Delete files you no longer need, or upgrade for more space.",
+      "upgrade": "See plans",
+      "usage": "{used} of {limit} GB used across your workspaces",
+      "usageNoLimit": "{used} GB used across your workspaces"
     }
   },
   "socials": {
@@ -8879,7 +8886,7 @@
         },
         "q6": {
           "q": "Is there a limit on posts or workspaces?",
-          "a": "Free includes {posts} posts a month, counting every post scheduled or published; drafts do not count. Paid plans have no monthly limit. Drafts, campaigns and media are unlimited on every plan. Free has one workspace; every paid plan has unlimited workspaces, and team members at no extra cost: you invite them from Workspace settings, and the workspace owner pays for its connected accounts. Each connected account can also publish up to a daily maximum per platform, set by what the platforms themselves tolerate: on Free that is 15 posts a day on X and 50 on Threads and Instagram, and paid plans get higher limits. Each account can hold up to 100 scheduled posts at a time on Free, or 1,000 on a paid plan. The full table is on the Limits page."
+          "a": "Free includes {posts} posts a month, counting every post scheduled or published; drafts do not count. Paid plans have no monthly limit. Drafts and campaigns are unlimited on every plan. The media library holds {freeStorage} GB on Free, {builderStorage} GB on Pro, {businessStorage} GB on Business, {scaleStorage} GB on Scale and {agencyStorage} GB on Agency, across all your workspaces. Free has one workspace; every paid plan has unlimited workspaces, and team members at no extra cost: you invite them from Workspace settings, and the workspace owner pays for its connected accounts. Each connected account can also publish up to a daily maximum per platform, set by what the platforms themselves tolerate: on Free that is 15 posts a day on X and 50 on Threads and Instagram, and paid plans get higher limits. Each account can hold up to 100 scheduled posts at a time on Free, or 1,000 on a paid plan. The full table is on the Limits page."
         },
         "q7": {
           "q": "How do I pay?",
@@ -9023,6 +9030,7 @@
           "free": "Free",
           "standard": "Standard",
           "higher": "Higher",
+          "gb": "{value} GB",
           "included": "Included",
           "notIncluded": "Not included",
           "moreInfo": "About {row}"
@@ -9045,8 +9053,12 @@
             "hint": "How many posts each account can publish a day, per platform. The full table is on the Limits page."
           },
           "drafts": {
-            "label": "Drafts and media",
-            "hint": "Drafts, campaigns and the media library are never metered, on any plan."
+            "label": "Drafts and campaigns",
+            "hint": "Drafts and campaigns are never metered, on any plan."
+          },
+          "storage": {
+            "label": "Media storage",
+            "hint": "Images and videos in your media library, across all your workspaces. Published posts keep their media."
           },
           "workspaces": {
             "label": "Workspaces",
@@ -9837,6 +9849,9 @@
       "image": "Images up to {size}",
       "video": "Video and PDF up to {size}",
       "link": "Files your AI adds from a link or a ChatGPT attachment, up to {size}",
+      "storageTitle": "Media storage",
+      "storage": "Your media library has room for {freeStorage} GB on Free, {builderStorage} GB on Pro, {businessStorage} GB on Business, {scaleStorage} GB on Scale and {agencyStorage} GB on Agency, counted across every workspace you own (teammates' uploads count toward the owner's plan). During a trial, the trial plan's storage applies.",
+      "storageRefused": "An upload that would go past it is refused before anything is stored, with `storage_limit_reached`. Nothing already stored is deleted and every post keeps its media; deleting files you no longer need frees space at once.",
       "platformNote": "These are Antwork's limits. Each platform then applies its own, which are usually tighter and sometimes much larger.",
       "platformLink": "Exact figures per network"
     },
@@ -10205,7 +10220,8 @@
         "invalid_preferred_times": "`400` — `preferredTimes` is not a list of `HH:MM` times.",
         "invalid_tag_outbound_links": "`400` — `tagOutboundLinks` is not `true` or `false`.",
         "account_under_review": "`403` — the account is under review and cannot create a workspace yet.",
-        "workspace_limit": "`402` — the plan's workspace limit is reached (Free has one workspace); every paid plan has unlimited workspaces."
+        "workspace_limit": "`402` — the plan's workspace limit is reached (Free has one workspace); every paid plan has unlimited workspaces.",
+        "storage_limit_reached": "`402` — the file would take the workspace owner's media storage, summed across all their workspaces, past their plan's limit. Nothing was stored, and nothing already stored is touched. Delete media no longer needed, or upgrade."
       },
       "reasonsTitle": "Why an account was rejected",
       "reasonsBody": "The `reason` on a `rejected` or `failed` entry in a create response.",
@@ -11543,6 +11559,7 @@
         "business_account_limit": "Business includes {business} social accounts. Scale includes {scale}, and Agency {agency}.",
         "scale_account_limit": "Scale includes {scale} social accounts. Agency includes {agency}, and each one after that is ${agencyExtra} a month.",
         "post_limit": "You have used this month's {posts} posts on Free. Paid plans have no monthly limit.",
+        "storage_limit": "Your media library is full. Free includes {freeStorage} GB of storage, Pro {builderStorage} GB, Business {businessStorage} GB, Scale {scaleStorage} GB and Agency {agencyStorage} GB, across all your workspaces. Deleting files you no longer need also frees space.",
         "paused": "Some of your accounts are paused because they are over your plan's limit. Upgrading brings them back.",
         "trial": "Keep everything you use in your trial.",
         "analytics": "Analytics are part of every paid plan. Free keeps drafting, scheduling and publishing.",

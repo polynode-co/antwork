@@ -24,7 +24,7 @@ Available in English and Spanish.
 - **MCP-native.** The integration is the product, not an add-on. Nothing to install, no API key, and the assistant the user already pays for does the writing.
 - **Voice from published posts.** The account's own recent posts are the context, so the voice is the one it has already been publishing in and it drifts as the account drifts.
 - **Works the same in every client.** Tools answer in text, and each post links into the Antwork web app, so Claude, ChatGPT, Cursor and a terminal all get the same thing.
-- **Five plans.** Free covers 2 connected accounts and 10 posts a month, with no card. Pro is $19 a month or $180 a year for 5 accounts, unlimited posts and analytics. Business is $29 a month or $276 a year for 10 accounts. Scale is $39 a month or $372 a year for 30 accounts. Agency is $89 a month or $852 a year for 100 accounts, then $2 a month per extra account, and adds client approvals, client links, monthly client reports, an all-clients view and team roles. MCP access is on every plan, Free included. Drafts are unlimited on every plan; workspaces and teammates are unlimited on every paid plan (Free has one workspace); each account has a daily posting limit per platform (higher on paid plans) and holds up to 100 scheduled posts (1,000 on paid plans).
+- **Five plans.** Free covers 2 connected accounts and 10 posts a month, with no card. Pro is $19 a month or $180 a year for 5 accounts, unlimited posts and analytics. Business is $29 a month or $276 a year for 10 accounts. Scale is $39 a month or $372 a year for 30 accounts. Agency is $89 a month or $852 a year for 100 accounts, then $2 a month per extra account, and adds client approvals, client links, monthly client reports, an all-clients view and team roles. MCP access is on every plan, Free included. Drafts are unlimited on every plan; workspaces and teammates are unlimited on every paid plan (Free has one workspace); each account has a daily posting limit per platform (higher on paid plans) and holds up to 100 scheduled posts (1,000 on paid plans). Media storage, across all of an owner's workspaces: 1 GB on Free, 10 GB on Pro, 25 GB on Business, 50 GB on Scale, 100 GB on Agency.
 
 ---
 
@@ -76,7 +76,7 @@ Five plans:
 
 Every new sign-up starts with a 7-day Pro trial, no card. Business, Scale or Agency can be tried instead from the pricing page: one trial per account, and moving it to another plan keeps the same end date. When it ends the account moves to Free unless it pays, and accounts above Free's 2 are paused: kept connected, not publishing, never deleted. MCP and AI-assistant access is on every plan, Free included.
 
-Drafts are not metered on any plan; Free has one workspace and no teammates. Free counts connected accounts and posts a month; the paid plans count connected accounts.
+Drafts are not metered on any plan; Free has one workspace and no teammates. The media library holds 1 GB on Free, 10 GB on Pro, 25 GB on Business, 50 GB on Scale and 100 GB on Agency, counted across every workspace the owner owns; an upload past it is refused, nothing stored is deleted, and deleting files frees space. Free counts connected accounts and posts a month; the paid plans count connected accounts.
 
 Limits, allowances and what each post status means: https://antwork.io/docs/limits
 

@@ -3,7 +3,7 @@ import { analyticsRefusalFields, billingUrl, limitReply } from '@/lib/billing/li
 describe('limitReply', () => {
   it('sends every limit to the plan page, tagged with where it came from', () => {
     expect(billingUrl('mcp_posts')).toMatch(/\/billing\?ref=mcp_posts$/)
-    for (const kind of ['posts', 'workspaces', 'analytics'] as const) {
+    for (const kind of ['posts', 'workspaces', 'analytics', 'comments', 'storage'] as const) {
       const reply = limitReply(kind, { limit: 10 })
       expect(reply.upgradeUrl).toContain(`/billing?ref=mcp_${kind}`)
       // The link is in the sentence the model relays, not only beside it.
@@ -17,6 +17,14 @@ describe('limitReply', () => {
     const { userMessage } = limitReply('posts', { limit: 10, plan: 'Free' })
     expect(userMessage).toContain('10 posts a month included in your Free plan')
     expect(userMessage).toContain('The draft is saved.')
+  })
+
+  it('words the storage limit with the plan, the GB and how to make room', () => {
+    const { userMessage, upgradeUrl } = limitReply('storage', { limit: 10, plan: 'Pro' })
+    expect(upgradeUrl).toContain('/billing?ref=mcp_storage')
+    expect(userMessage).toContain('Your Pro plan includes 10 GB of media storage across your workspaces')
+    expect(userMessage).toContain('Everything already in your library still publishes')
+    expect(userMessage).toContain('deleting files you no longer need frees space')
   })
 
   it('tells the model to relay, not retry', () => {

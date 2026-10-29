@@ -4745,6 +4745,13 @@
       "title": "{count, plural, =1 {Adjuntar 1 archivo a una publicación} other {Adjuntar # archivos a una publicación}}",
       "description": "Elige un borrador o una publicación programada. Las publicadas no aparecen: la plataforma ya las tiene.",
       "empty": "No hay ninguna publicación a la que adjuntar. Pide a tu IA que redacte una primero."
+    },
+    "storage": {
+      "full": "Tu almacenamiento de medios está lleno",
+      "fullBody": "Borra archivos que ya no necesites o mejora el plan para tener más espacio.",
+      "upgrade": "Ver planes",
+      "usage": "{used} de {limit} GB usados en todos tus espacios de trabajo",
+      "usageNoLimit": "{used} GB usados en todos tus espacios de trabajo"
     }
   },
   "socials": {
@@ -8879,7 +8886,7 @@
         },
         "q6": {
           "q": "¿Hay límite de publicaciones o espacios de trabajo?",
-          "a": "Gratis incluye {posts} publicaciones al mes, contando cada publicación programada o publicada; los borradores no cuentan. Los planes de pago no tienen límite mensual. Los borradores, las campañas y los medios son ilimitados en todos los planes. Gratis tiene un espacio de trabajo; todos los planes de pago tienen espacios ilimitados y miembros del equipo sin coste extra: los invitas desde los ajustes del espacio de trabajo, y quien es propietario del espacio paga sus cuentas conectadas. Cada cuenta conectada puede publicar además hasta un máximo diario por plataforma, fijado por lo que toleran las propias plataformas: en Gratis son 15 publicaciones al día en X y 50 en Threads e Instagram, y los planes de pago tienen límites más altos. Cada cuenta puede tener hasta 100 publicaciones programadas a la vez en Gratis, o 1.000 en un plan de pago. La tabla completa está en la página de Límites."
+          "a": "Gratis incluye {posts} publicaciones al mes, contando cada publicación programada o publicada; los borradores no cuentan. Los planes de pago no tienen límite mensual. Los borradores y las campañas son ilimitados en todos los planes. La biblioteca de medios guarda {freeStorage} GB en Gratis, {builderStorage} GB en Pro, {businessStorage} GB en Business, {scaleStorage} GB en Scale y {agencyStorage} GB en Agency, sumando todos tus espacios de trabajo. Gratis tiene un espacio de trabajo; todos los planes de pago tienen espacios ilimitados y miembros del equipo sin coste extra: los invitas desde los ajustes del espacio de trabajo, y quien es propietario del espacio paga sus cuentas conectadas. Cada cuenta conectada puede publicar además hasta un máximo diario por plataforma, fijado por lo que toleran las propias plataformas: en Gratis son 15 publicaciones al día en X y 50 en Threads e Instagram, y los planes de pago tienen límites más altos. Cada cuenta puede tener hasta 100 publicaciones programadas a la vez en Gratis, o 1.000 en un plan de pago. La tabla completa está en la página de Límites."
         },
         "q7": {
           "q": "¿Cómo se paga?",
@@ -9023,6 +9030,7 @@
           "free": "Gratis",
           "standard": "Estándar",
           "higher": "Más altos",
+          "gb": "{value} GB",
           "included": "Incluido",
           "notIncluded": "No incluido",
           "moreInfo": "Sobre {row}"
@@ -9045,8 +9053,12 @@
             "hint": "Cuántas publicaciones puede publicar cada cuenta al día, por plataforma. La tabla completa está en la página de Límites."
           },
           "drafts": {
-            "label": "Borradores y medios",
-            "hint": "Los borradores, las campañas y la biblioteca de medios no tienen límite, en ningún plan."
+            "label": "Borradores y campañas",
+            "hint": "Los borradores y las campañas no tienen límite, en ningún plan."
+          },
+          "storage": {
+            "label": "Almacenamiento",
+            "hint": "Imágenes y vídeos de tu biblioteca de medios, en todos tus espacios de trabajo. Las publicaciones ya publicadas conservan sus medios."
           },
           "workspaces": {
             "label": "Espacios de trabajo",
@@ -9837,6 +9849,9 @@
       "image": "Imágenes hasta {size}",
       "video": "Vídeo y PDF hasta {size}",
       "link": "Archivos que tu IA añade desde un enlace o un adjunto de ChatGPT, hasta {size}",
+      "storageTitle": "Almacenamiento de medios",
+      "storage": "Tu biblioteca de medios tiene sitio para {freeStorage} GB en Gratis, {builderStorage} GB en Pro, {businessStorage} GB en Business, {scaleStorage} GB en Scale y {agencyStorage} GB en Agency, sumando todos los espacios de trabajo de los que eres propietario (lo que suben tus compañeros cuenta para el plan del propietario). Durante una prueba se aplica el almacenamiento del plan de la prueba.",
+      "storageRefused": "Una subida que lo superaría se rechaza antes de guardar nada, con `storage_limit_reached`. No se borra nada de lo ya guardado y cada publicación conserva sus medios; borrar archivos que ya no necesitas libera espacio al momento.",
       "platformNote": "Estos son los límites de Antwork. Después cada plataforma aplica los suyos, normalmente más estrictos y a veces mucho mayores.",
       "platformLink": "Cifras exactas por red"
     },
@@ -10205,7 +10220,8 @@
         "invalid_preferred_times": "`400` — `preferredTimes` no es una lista de horas `HH:MM`.",
         "invalid_tag_outbound_links": "`400` — `tagOutboundLinks` no es `true` ni `false`.",
         "account_under_review": "`403` — la cuenta está en revisión y todavía no puede crear un espacio.",
-        "workspace_limit": "`402` — se ha alcanzado el límite de espacios de trabajo del plan (Gratis tiene uno); los planes de pago tienen espacios ilimitados."
+        "workspace_limit": "`402` — se ha alcanzado el límite de espacios de trabajo del plan (Gratis tiene uno); los planes de pago tienen espacios ilimitados.",
+        "storage_limit_reached": "`402` — el archivo llevaría el almacenamiento de medios del propietario del espacio de trabajo, sumando todos sus espacios, por encima del límite de su plan. No se ha guardado nada, y lo ya guardado no cambia. Borra medios que ya no necesites o mejora el plan."
       },
       "reasonsTitle": "Por qué se rechazó una cuenta",
       "reasonsBody": "El `reason` de una entrada `rejected` o `failed` en la respuesta de creación.",
@@ -11543,6 +11559,7 @@
         "business_account_limit": "Business incluye {business} cuentas sociales. Scale incluye {scale}, y Agency {agency}.",
         "scale_account_limit": "Scale incluye {scale} cuentas sociales. Agency incluye {agency}, y cada una adicional cuesta {agencyExtra} $ al mes.",
         "post_limit": "Has usado las {posts} publicaciones de este mes en Gratis. Los planes de pago no tienen límite mensual.",
+        "storage_limit": "Tu biblioteca de medios está llena. Gratis incluye {freeStorage} GB de almacenamiento, Pro {builderStorage} GB, Business {businessStorage} GB, Scale {scaleStorage} GB y Agency {agencyStorage} GB, sumando todos tus espacios de trabajo. Borrar archivos que ya no necesitas también libera espacio.",
         "paused": "Algunas de tus cuentas están en pausa porque superan el límite de tu plan. Al mejorar el plan vuelven todas.",
         "trial": "Conserva todo lo que usas en tu prueba.",
         "analytics": "Las analíticas forman parte de todos los planes de pago. En Gratis sigues redactando, programando y publicando.",
@@ -11590,7 +11607,7 @@
         "workspaces": "Espacios de trabajo",
         "teammates": "Compañeros",
         "paused": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} por encima del límite de tu plan.",
-        "storage": "Almacenamiento",
+        "storage": "Almacenamiento de medios",
         "of": "de {limit}",
         "ofGb": "de {limit} GB",
         "left": "{count, plural, one {queda #} other {quedan #}}",

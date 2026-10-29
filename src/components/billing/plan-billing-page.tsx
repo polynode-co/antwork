@@ -25,7 +25,7 @@ import { PlanGroupsGrid, type PlanParts } from '@/components/pricing/plan-groups
 import { PlanMark } from '@/components/pricing/plan-mark';
 import { planCardPrice, type CardPlan, type Interval } from '@/components/pricing/plan-prices';
 import { formatMinor, useSwitchPreview } from './use-switch-preview';
-import { UsageTiles, type StorageUsage } from './usage-tiles';
+import { UsageTiles } from './usage-tiles';
 
 /**
  * `/billing` for anyone on the Free / Pro / Business / Scale / Agency plans,
@@ -489,7 +489,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
           </div>
         )}
 
-        <UsageTiles plans={plans} storage={readStorage(plans)} resetsOn={date(resets, false)} />
+        <UsageTiles plans={plans} resetsOn={date(resets, false)} />
 
         {/* --- Change plan --- */}
         <section className="flex min-w-0 flex-col pt-14">
@@ -543,19 +543,6 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
       )}
     </PageShell>
   );
-}
-
-/**
- * Media storage for the usage tile, once the summary carries it. Read
- * defensively so the page renders the same before and after that field lands.
- */
-function readStorage(plans: PlansSummary): StorageUsage | null {
-  const raw = plans as PlansSummary & { storageUsedBytes?: unknown; storageLimitBytes?: unknown };
-  if (typeof raw.storageUsedBytes !== 'number') return null;
-  return {
-    usedBytes: raw.storageUsedBytes,
-    limitBytes: typeof raw.storageLimitBytes === 'number' ? raw.storageLimitBytes : null,
-  };
 }
 
 /** The payer's figures: what Stripe bills them a period, and the renewal (or the move to Free). */
@@ -631,7 +618,7 @@ function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const copy = usePlanCopy();
+  const tCard = useTranslations('aiNative.pricingPage.plans');
   const accounts = PLANS[plan].accounts;
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onCancel()}>
@@ -643,10 +630,10 @@ function ConfirmDialog({
           <div className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2.5">
               <PlanMark plan={plan} size={20} />
-              <span className="font-sans text-[17px] font-semibold">{copy.name(plan)}</span>
+              <span className="font-sans text-[17px] font-semibold">{tCard(`${plan}.name`)}</span>
             </span>
             <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#8C857D]">
-              {accounts} {copy.t('accountsUnit', { count: accounts })}
+              {accounts} {tCard('accountsUnit', { count: accounts })}
             </span>
           </div>
           {lines.map((line, i) =>

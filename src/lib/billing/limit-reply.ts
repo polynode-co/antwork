@@ -10,7 +10,7 @@
  * `upgradeUrl` here, so the wording cannot drift between tools.
  */
 
-export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments';
+export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments' | 'storage';
 
 /** The plan page, tagged with where the user came from. */
 export function billingUrl(ref?: string): string {
@@ -40,6 +40,12 @@ export function limitReply(
     userMessage =
       `Your ${plan} plan includes ${n} workspace${n === 1 ? '' : 's'}, so I can't create another one right now. ` +
       `To add more, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
+  } else if (kind === 'storage') {
+    // `limit` is the plan's media storage in GB. Nothing already stored is
+    // touched, so the sentence says what still works and how to make room.
+    userMessage =
+      `Your ${plan} plan includes ${vars.limit} GB of media storage across your workspaces, and this file would go past it, so I can't add it right now. ` +
+      `Everything already in your library still publishes, and deleting files you no longer need frees space. For more storage, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
   } else if (kind === 'comments') {
     userMessage =
       `Reading and replying to comments isn't included in the ${plan} plan, so I can't open this post's comments right now. ` +

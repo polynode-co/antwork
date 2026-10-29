@@ -130,6 +130,19 @@ describe('llms files', () => {
     }
   });
 
+  // Media storage has a per-plan limit since 2026-10-29; the files must not
+  // call it unlimited, and the GB they quote are `PLANS`'.
+  it('quote each plan’s media storage, and never call media unlimited', () => {
+    const plans = ['free', 'builder', 'business', 'scale', 'agency'] as const;
+    const names = { free: 'Free', builder: 'Pro', business: 'Business', scale: 'Scale', agency: 'Agency' };
+    for (const [name, text] of [['llms.txt', llms], ['llms-full.txt', full]] as const) {
+      for (const plan of plans) {
+        expect(`${name}: ${text}`).toMatch(new RegExp(`${PLANS[plan].mediaStorageGb} GB on ${names[plan]}`));
+      }
+      expect(`${name}: ${text}`).not.toMatch(/media (?:is|are) unlimited|unlimited media|media[^.]{0,40}never metered/i);
+    }
+  });
+
   it('do not deny that API keys exist', () => {
     expect(full).not.toMatch(/There are no API keys and no way to obtain one/);
     expect(full).toContain('https://antwork.io/docs/api');
