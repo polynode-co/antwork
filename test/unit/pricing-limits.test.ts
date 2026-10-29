@@ -385,7 +385,8 @@ describe('pricing copy ships in both locales', () => {
     // stops tracking plans.json — the exact drift this file exists to catch,
     // and easy to miss in the second locale.
     const page = locales[locale as 'en' | 'es'].pricingPage as unknown as Page
-    expect(page.description).toContain('{trial}')
+    expect(page.description).toContain('{free}')
+    expect(page.description).toContain('{agency}')
     expect(page.plans.free.features.accounts).toContain('{free}')
     expect(page.plans.free.features.posts).toContain('{posts}')
     expect(page.plans.builder.features.accounts).toContain('{builder}')

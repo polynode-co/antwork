@@ -8849,8 +8849,8 @@
     },
     "pricingPage": {
       "eyebrow": "Precios",
-      "headline": "Precios sencillos, de una marca a muchas",
-      "description": "Todos los planes funcionan con Claude, ChatGPT o cualquier agente de IA. Las cuentas nuevas empiezan con {trial} días de Pro, sin tarjeta.",
+      "headline": "Precios flexibles para cada tamaño",
+      "description": "Empieza gratis con {free} cuentas y crece hasta {agency} y más. Todos los planes funcionan con Claude, ChatGPT o cualquier agente de IA.",
       "cta": "Empieza gratis",
       "faqHeadline": "Preguntas frecuentes",
       "faq": {
