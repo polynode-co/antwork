@@ -11600,31 +11600,20 @@
       "pastDue": "Tu último pago no se completó. Stripe lo reintentará; actualiza tu tarjeta para mantener tu plan.",
       "working": "Un momento…",
       "usage": {
-        "eyebrow": "Este mes",
         "title": "Tu uso",
         "resets": "Se reinicia el {date}",
-        "accounts": "Cuentas conectadas",
-        "posts": "Publicaciones programadas o publicadas",
-        "analytics": "Analíticas",
+        "accounts": "Cuentas",
+        "posts": "Publicaciones este mes",
         "workspaces": "Espacios de trabajo",
         "teammates": "Compañeros",
-        "storage": "Almacenamiento de medios",
-        "ofLimit": "{used} de {limit}",
-        "ofGb": "{used} de {limit} GB",
-        "gbNoLimit": "{used} GB",
-        "included": "Incluidas",
-        "notIncluded": "No en Gratis",
         "paused": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} por encima del límite de tu plan.",
-        "hint": {
-          "limit": "Límite de {plan}",
-          "storage": "En todos tus espacios de trabajo",
-          "noLimit": "Sin límite en {plan}",
-          "unlimited": "Ilimitados en {plan}",
-          "freeNoAnalytics": "Gratis no tiene analíticas",
-          "paidOnly": "En todos los planes de pago",
-          "teammatesFree": "Gratis en todos los planes de pago"
-        },
-        "footnote": "Cambiar de plan más adelante se prorratea: pagas o recibes crédito por la diferencia ese día. Precios en dólares estadounidenses, sin impuestos."
+        "storage": "Almacenamiento de medios",
+        "of": "de {limit}",
+        "ofGb": "de {limit} GB",
+        "left": "{count, plural, one {queda #} other {quedan #}}",
+        "gbLeft": "quedan {amount} GB",
+        "noLimit": "Sin límite",
+        "paidOnly": "En todos los planes de pago"
       },
       "cards": {
         "current": "Tu plan actual",
@@ -11644,8 +11633,10 @@
         "freeFrom": "Tu plan desde el {date}",
         "nothingToDo": "No tienes que hacer nada",
         "moveToFree": "Pasar a Gratis",
-        "moveToFreeSub": "Al final de tu {period, select, year {año} other {mes}}, lo puedes deshacer",
-        "movingToFree": "Tu plan desde el {date}"
+        "movingToFree": "Tu plan desde el {date}",
+        "get": "Contratar {plan}",
+        "getOffer": "Contratar {plan}, {percent}% dto.",
+        "offerOnYearly": "{percent}% dto. en anual"
       },
       "confirmFree": {
         "eyebrow": "Pasar a Gratis",
@@ -11662,21 +11653,29 @@
         "updated": "Tu plan está actualizado.",
         "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
       },
-      "foundingOffer": {
-        "title": "Un {percent}% extra el primer año en los planes anuales, hasta el {date}",
-        "body": "Nuestro agradecimiento por estar aquí antes de los planes. Se aplica solo al pagar.",
-        "pill": "{percent}% DTO."
-      },
       "short": {
-        "trial": "termina el {date}",
         "paidMonthly": "${price} al mes",
-        "paidYearly": "${price} al año",
-        "renews": "se renueva el {date}",
-        "cancelling": "pasa a Gratis el {date}"
+        "paidYearly": "${price} al año"
       },
       "eyebrow": "Plan y facturación",
-      "currentLabel": "Plan actual:",
-      "daysLeft": "{count, plural, one {queda # día} other {quedan # días}}"
+      "titleManage": "Plan y facturación",
+      "changePlan": "Cambiar de plan",
+      "footnote": "Cambiar de plan se prorratea: pagas o recibes crédito por la diferencia ese día. Precios en dólares estadounidenses, sin impuestos.",
+      "panel": {
+        "perYear": "al año",
+        "perMonth": "al mes",
+        "renews": "Se renueva el {date}",
+        "movesToFree": "Pasa a Gratis el {date}",
+        "daysLeft": "{count, plural, one {día restante} other {días restantes}}",
+        "trialEnds": "Termina el {date} · sin tarjeta",
+        "cancel": "Cancelar plan",
+        "freeFacts": "{free} cuentas, {posts} publicaciones al mes"
+      },
+      "offer": {
+        "label": "Oferta fundadora",
+        "text": "{percent}% de descuento el primer año en los planes anuales, hasta el {date}",
+        "applied": "Se aplica al pagar"
+      }
     },
     "switch": {
       "eyebrow": "Cambiar a {plan}",

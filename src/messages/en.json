@@ -11600,31 +11600,20 @@
       "pastDue": "Your last payment did not go through. Stripe will retry; update your card to keep your plan.",
       "working": "One moment…",
       "usage": {
-        "eyebrow": "This month",
         "title": "Your usage",
         "resets": "Resets {date}",
-        "accounts": "Connected accounts",
-        "posts": "Posts scheduled or published",
-        "analytics": "Analytics",
+        "accounts": "Accounts",
+        "posts": "Posts this month",
         "workspaces": "Workspaces",
         "teammates": "Teammates",
-        "storage": "Media storage",
-        "ofLimit": "{used} of {limit}",
-        "ofGb": "{used} of {limit} GB",
-        "gbNoLimit": "{used} GB",
-        "included": "Included",
-        "notIncluded": "Not on Free",
         "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
-        "hint": {
-          "limit": "{plan} limit",
-          "storage": "Across all your workspaces",
-          "noLimit": "No limit on {plan}",
-          "unlimited": "Unlimited on {plan}",
-          "freeNoAnalytics": "Free has no analytics",
-          "paidOnly": "On every paid plan",
-          "teammatesFree": "Free on every paid plan"
-        },
-        "footnote": "Switching plans later is prorated: you pay or get credit for the difference that day. Prices in US dollars, before tax."
+        "storage": "Media storage",
+        "of": "of {limit}",
+        "ofGb": "of {limit} GB",
+        "left": "{count} left",
+        "gbLeft": "{amount} GB left",
+        "noLimit": "No limit",
+        "paidOnly": "On every paid plan"
       },
       "cards": {
         "current": "Your current plan",
@@ -11644,8 +11633,10 @@
         "freeFrom": "Your plan from {date}",
         "nothingToDo": "Nothing to do",
         "moveToFree": "Move to Free",
-        "moveToFreeSub": "At the end of your {period, select, year {year} other {month}}, undo any time",
-        "movingToFree": "Your plan from {date}"
+        "movingToFree": "Your plan from {date}",
+        "get": "Get {plan}",
+        "getOffer": "Get {plan}, {percent}% off",
+        "offerOnYearly": "{percent}% off on yearly"
       },
       "confirmFree": {
         "eyebrow": "Move to Free",
@@ -11662,21 +11653,29 @@
         "updated": "Your plan is updated.",
         "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
       },
-      "foundingOffer": {
-        "title": "Extra {percent}% off your first year on yearly plans, until {date}",
-        "body": "Our thank-you for being here before the plans. Applied automatically at checkout.",
-        "pill": "{percent}% OFF"
-      },
       "short": {
-        "trial": "ends {date}",
         "paidMonthly": "${price} a month",
-        "paidYearly": "${price} a year",
-        "renews": "renews {date}",
-        "cancelling": "moves to Free on {date}"
+        "paidYearly": "${price} a year"
       },
       "eyebrow": "Plan and billing",
-      "currentLabel": "Current plan:",
-      "daysLeft": "{count, plural, one {# day left} other {# days left}}"
+      "titleManage": "Plan and billing",
+      "changePlan": "Change plan",
+      "footnote": "Switching plans is prorated: you pay or get credit for the difference that day. Prices in US dollars, before tax.",
+      "panel": {
+        "perYear": "a year",
+        "perMonth": "a month",
+        "renews": "Renews {date}",
+        "movesToFree": "Moves to Free on {date}",
+        "daysLeft": "{count, plural, one {day left} other {days left}}",
+        "trialEnds": "Ends {date} · no card",
+        "cancel": "Cancel plan",
+        "freeFacts": "{free} accounts, {posts} posts a month"
+      },
+      "offer": {
+        "label": "Founding offer",
+        "text": "{percent}% off your first year on yearly plans, until {date}",
+        "applied": "Applied at checkout"
+      }
     },
     "switch": {
       "eyebrow": "Switch to {plan}",
