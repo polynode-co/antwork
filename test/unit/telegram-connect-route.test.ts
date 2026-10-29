@@ -109,12 +109,20 @@ describe('POST /api/socials/telegram/callback', () => {
   })
 
   it('refuses an invite link or a malformed name before calling Telegram', async () => {
-    for (const channel of ['t.me/+AbCdEf123', 'a b', '@abc']) {
+    for (const [channel, code] of [
+      ['t.me/+AbCdEf123', 'invite_link'],
+      ['a b', 'channel_title'],
+      ['@abc', 'invalid_channel'],
+    ]) {
       const res = await POST(request({ state: 'good', channel }))
-      expect(await res.json()).toEqual({ ok: false, code: 'invalid_channel' })
+      expect(await res.json()).toEqual({ ok: false, code })
     }
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(captureFailed).toHaveBeenCalledWith(expect.objectContaining({ platform: 'telegram', reason: 'invalid_channel' }))
+    expect(captureFailed).toHaveBeenCalledWith(
+      expect.objectContaining({ platform: 'telegram', reason: 'invite_link', inputShape: 'invite_link' }),
+    )
+    // The shape is logged; the text the user typed never is.
+    for (const [args] of captureFailed.mock.calls) expect(JSON.stringify(args)).not.toContain('AbCdEf')
   })
 
   it('stores the channel by its numeric id, with no token of any kind', async () => {
