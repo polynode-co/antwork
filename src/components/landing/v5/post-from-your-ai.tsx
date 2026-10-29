@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { cn } from '@/lib/utils'
@@ -38,15 +38,59 @@ export interface PostFromAiClient {
  * `hidden`, so crawlers follow every client × network link, not only the
  * first client's.
  */
-export function PostFromYourAi({ clients }: { clients: PostFromAiClient[] }) {
+export function PostFromYourAi({ clients, pickerLabel }: { clients: PostFromAiClient[]; pickerLabel: string }) {
   const [open, setOpen] = useState(0)
+  const [picking, setPicking] = useState(false)
+  const current = clients[open]
 
   return (
     <div className="flex flex-col overflow-hidden rounded-[10px] border border-rule bg-white text-left lg:flex-row">
+      {/* Phones: a picker. A tab row hid every client past the third off-screen. */}
+      <div className="border-b border-rule bg-band lg:hidden">
+        <button
+          type="button"
+          aria-expanded={picking}
+          aria-controls="post-from-ai-picker"
+          onClick={() => setPicking((v) => !v)}
+          className="flex w-full items-center gap-3 px-4 py-3 text-left"
+        >
+          <ClientLogo logo={current.logo} />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-muted">{pickerLabel}</span>
+            <span className="text-[15px] font-semibold text-ink">{current.name}</span>
+          </span>
+          <ChevronDown className={cn('h-4 w-4 shrink-0 text-ink transition-transform', picking && 'rotate-180')} aria-hidden />
+        </button>
+        {picking && (
+          <ul id="post-from-ai-picker" className="border-t border-rule bg-white">
+            {clients.map((x, i) => (
+              <li key={x.key}>
+                <button
+                  type="button"
+                  aria-pressed={i === open}
+                  onClick={() => {
+                    setOpen(i)
+                    setPicking(false)
+                  }}
+                  className="flex w-full items-center gap-3 border-b border-rule px-4 py-2.5 text-left last:border-b-0"
+                >
+                  <ClientLogo logo={x.logo} />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[14px] font-semibold text-ink">{x.name}</span>
+                    <span className="text-[12px] text-ink-soft">{x.line}</span>
+                  </span>
+                  {i === open && <Check className="h-4 w-4 shrink-0 text-ink" aria-hidden />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       <div
         role="tablist"
         aria-orientation="vertical"
-        className="flex shrink-0 overflow-x-auto [scrollbar-width:none] border-b border-rule bg-band lg:w-[340px] lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r"
+        className="hidden w-[340px] shrink-0 flex-col border-r border-rule bg-band lg:flex"
       >
         {clients.map((x, i) => {
           const selected = i === open
@@ -59,20 +103,18 @@ export function PostFromYourAi({ clients }: { clients: PostFromAiClient[] }) {
               aria-controls={`post-from-ai-${x.key}`}
               onClick={() => setOpen(i)}
               className={cn(
-                'flex shrink-0 items-center gap-3 border-rule px-4 py-3 text-left transition-colors lg:h-[84px] lg:w-full lg:gap-3.5 lg:border-b lg:px-5 lg:last:border-b-0',
-                selected
-                  ? 'bg-white shadow-[inset_0_-2px_0_0_theme(colors.ink.DEFAULT)] lg:shadow-[inset_3px_0_0_0_theme(colors.ink.DEFAULT)]'
-                  : 'hover:bg-white/60'
+                'flex h-[84px] w-full items-center gap-3.5 border-b border-rule px-5 text-left transition-colors last:border-b-0',
+                selected ? 'bg-white shadow-[inset_3px_0_0_0_theme(colors.ink.DEFAULT)]' : 'hover:bg-white/60'
               )}
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-band lg:h-11 lg:w-11">
-                <Image src={x.logo} alt="" width={24} height={24} className="h-5 w-5 object-contain lg:h-6 lg:w-6" />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-band">
+                <Image src={x.logo} alt="" width={24} height={24} className="h-6 w-6 object-contain" />
               </span>
-              <span className="flex min-w-0 flex-col gap-0.5 lg:flex-1">
-                <span className="whitespace-nowrap text-[14px] font-semibold text-ink lg:text-[16px]">{x.name}</span>
-                <span className="hidden text-[12px] leading-[1.35] text-ink-soft lg:block">{x.line}</span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="whitespace-nowrap text-[16px] font-semibold text-ink">{x.name}</span>
+                <span className="text-[12px] leading-[1.35] text-ink-soft">{x.line}</span>
               </span>
-              <ChevronRight className={cn('hidden h-4 w-4 shrink-0 lg:block', selected ? 'text-ink' : 'text-ink-muted')} aria-hidden />
+              <ChevronRight className={cn('h-4 w-4 shrink-0', selected ? 'text-ink' : 'text-ink-muted')} aria-hidden />
             </button>
           )
         })}
@@ -126,5 +168,13 @@ export function PostFromYourAi({ clients }: { clients: PostFromAiClient[] }) {
         </div>
       ))}
     </div>
+  )
+}
+
+function ClientLogo({ logo }: { logo: string }) {
+  return (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-rule bg-white">
+      <Image src={logo} alt="" width={20} height={20} className="h-5 w-5 object-contain" />
+    </span>
   )
 }

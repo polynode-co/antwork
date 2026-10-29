@@ -332,7 +332,7 @@ export function LandingV5({ locale }: { locale: string }) {
 
         {/* Post from your AI. `#features` is what the header links to. */}
         <Section id="features" label={t(C.postFromAi.label)} title={t(C.postFromAi.title)} sub={t(C.postFromAi.sub)}>
-          <PostFromYourAi clients={postFromAiClients(t)} />
+          <PostFromYourAi clients={postFromAiClients(t)} pickerLabel={t(C.postFromAi.picker)} />
           <p className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[14px] text-ink-soft">
             {t(C.postFromAi.other)}
             <Link href={'/docs/mcp' as never} className="inline-flex items-center gap-1 font-semibold text-ink hover:text-flame">
