@@ -326,7 +326,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
         ),
         sub: trialPlan
           ? t('cards.switchTrialSub', { date: date(plans.trialEndsAt, false) })
-          : t('cards.startTrialSub'),
+          : t('cards.startTrialSub', PLAN_COPY_VARS),
       };
     }
     // No paid plan yet: Stripe Checkout is the confirm step.

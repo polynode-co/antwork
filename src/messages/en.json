@@ -8948,7 +8948,7 @@
             "workspaces": "Unlimited workspaces",
             "teammates": "Teammates at no extra cost"
           },
-          "cta": "Start {trial}-day trial",
+          "cta": "Start for free",
           "reassure": "No card for the trial"
         },
         "business": {
@@ -8961,7 +8961,7 @@
             "caps": "Higher daily posting limits",
             "workspaces": "Unlimited workspaces and teammates"
           },
-          "cta": "Start {trial}-day trial",
+          "cta": "Start for free",
           "reassure": "Cancel any time"
         },
         "scale": {
@@ -8974,7 +8974,7 @@
             "caps": "Higher daily posting limits",
             "workspaces": "Unlimited workspaces and teammates"
           },
-          "cta": "Start {trial}-day trial",
+          "cta": "Start for free",
           "reassure": "Cancel any time"
         },
         "agency": {
@@ -8989,7 +8989,7 @@
           },
           "includes": "Everything in {plan}, plus",
           "thenEach": "then ${extra} each",
-          "cta": "Start {trial}-day trial",
+          "cta": "Start for free",
           "reassure": "Cancel any time"
         },
         "current": {
@@ -8998,7 +8998,7 @@
           "manage": "Manage your plan",
           "upgrade": "Upgrade to {plan}",
           "switch": "Switch to {plan}",
-          "switchTrial": "Switch trial to {plan}",
+          "switchTrial": "Start for free",
           "keep": "Keep {plan} after the trial",
           "moveToFree": "Move to Free",
           "switchToYearly": "Switch to yearly",
@@ -11610,9 +11610,9 @@
         "switchToMonthly": "Switch to monthly",
         "keep": "Keep {plan}",
         "keepOffer": "Keep {plan}, {percent}% off",
-        "startTrial": "Start {trial}-day trial",
-        "startTrialSub": "No card. Then Free, unless you pay",
-        "switchTrial": "Switch trial to {plan}",
+        "startTrial": "Start for free",
+        "startTrialSub": "{trial} days free, no card. Then Free, unless you pay",
+        "switchTrial": "Start for free",
         "switchTrialSub": "Same trial, still ends {date}. No card",
         "checkoutSub": "Goes to Stripe checkout",
         "freeFrom": "Your plan from {date}",

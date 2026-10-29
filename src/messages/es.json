@@ -8948,7 +8948,7 @@
             "workspaces": "Espacios de trabajo ilimitados",
             "teammates": "Compañeros sin coste extra"
           },
-          "cta": "Prueba {trial} días",
+          "cta": "Empieza gratis",
           "reassure": "Sin tarjeta durante la prueba"
         },
         "business": {
@@ -8961,7 +8961,7 @@
             "caps": "Límites diarios de publicación más altos",
             "workspaces": "Espacios de trabajo y compañeros ilimitados"
           },
-          "cta": "Prueba {trial} días",
+          "cta": "Empieza gratis",
           "reassure": "Cancela cuando quieras"
         },
         "scale": {
@@ -8974,7 +8974,7 @@
             "caps": "Límites diarios de publicación más altos",
             "workspaces": "Espacios de trabajo y compañeros ilimitados"
           },
-          "cta": "Prueba {trial} días",
+          "cta": "Empieza gratis",
           "reassure": "Cancela cuando quieras"
         },
         "agency": {
@@ -8989,7 +8989,7 @@
           },
           "includes": "Todo lo de {plan}, y además",
           "thenEach": "luego {extra} $ cada una",
-          "cta": "Prueba {trial} días",
+          "cta": "Empieza gratis",
           "reassure": "Cancela cuando quieras"
         },
         "current": {
@@ -8998,7 +8998,7 @@
           "manage": "Gestionar tu plan",
           "upgrade": "Mejorar a {plan}",
           "switch": "Cambiar a {plan}",
-          "switchTrial": "Cambiar la prueba a {plan}",
+          "switchTrial": "Empieza gratis",
           "keep": "Mantener {plan} tras la prueba",
           "moveToFree": "Pasar a Gratis",
           "switchToYearly": "Pasar a anual",
@@ -11610,9 +11610,9 @@
         "switchToMonthly": "Pasar a mensual",
         "keep": "Mantener {plan}",
         "keepOffer": "Mantener {plan}, {percent}% dto.",
-        "startTrial": "Prueba {trial} días",
-        "startTrialSub": "Sin tarjeta. Después, Gratis salvo que pagues",
-        "switchTrial": "Cambiar la prueba a {plan}",
+        "startTrial": "Empieza gratis",
+        "startTrialSub": "{trial} días gratis, sin tarjeta. Después, Gratis salvo que pagues",
+        "switchTrial": "Empieza gratis",
         "switchTrialSub": "La misma prueba, termina el {date}. Sin tarjeta",
         "checkoutSub": "Va al pago de Stripe",
         "freeFrom": "Tu plan desde el {date}",
