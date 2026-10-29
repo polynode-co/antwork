@@ -4545,7 +4545,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I connect LinkedIn to Claude Code?',
           answer:
-            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp in your terminal, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect LinkedIn: it returns a link to LinkedIn\'s own consent screen, and once you approve it Claude Code can post to your profile or Company Page. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork-skills and /plugin install antwork-skills@antwork, which connects the server and adds the posting skills in one step.',
+            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp in your terminal, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect LinkedIn: it returns a link to LinkedIn\'s own consent screen, and once you approve it Claude Code can post to your profile or Company Page. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork and /plugin install antwork-skills@antwork, which connects the server and adds the posting skills in one step.',
         },
         {
           question: 'Can Claude Code write a LinkedIn post from my repository?',
@@ -4591,7 +4591,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo conecto LinkedIn a Claude Code?',
           answer:
-            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp en la terminal, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte LinkedIn: te devuelve un enlace a la propia pantalla de consentimiento de LinkedIn y, al aprobarla, Claude Code puede publicar en tu perfil o tu página de empresa. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork-skills y /plugin install antwork-skills@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
+            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp en la terminal, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte LinkedIn: te devuelve un enlace a la propia pantalla de consentimiento de LinkedIn y, al aprobarla, Claude Code puede publicar en tu perfil o tu página de empresa. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork y /plugin install antwork-skills@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
         },
         {
           question: '¿Puede Claude Code escribir una publicación de LinkedIn a partir de mi repositorio?',
@@ -4635,7 +4635,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I connect Instagram to Claude Code?',
           answer:
-            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect Instagram: it returns a link to Instagram\'s own login screen, where you approve your Business or Creator account. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork-skills and /plugin install antwork-skills@antwork, which connects the server and adds the posting skills in one step.',
+            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect Instagram: it returns a link to Instagram\'s own login screen, where you approve your Business or Creator account. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork and /plugin install antwork-skills@antwork, which connects the server and adds the posting skills in one step.',
         },
         {
           question: 'Can Claude Code post an image from my project folder?',
@@ -4678,7 +4678,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo conecto Instagram a Claude Code?',
           answer:
-            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte Instagram: te devuelve un enlace a la propia pantalla de inicio de sesión de Instagram, donde apruebas tu cuenta de Empresa o Creador. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork-skills y /plugin install antwork-skills@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
+            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte Instagram: te devuelve un enlace a la propia pantalla de inicio de sesión de Instagram, donde apruebas tu cuenta de Empresa o Creador. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork y /plugin install antwork-skills@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
         },
         {
           question: '¿Puede Claude Code publicar una imagen de la carpeta de mi proyecto?',
