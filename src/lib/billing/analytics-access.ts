@@ -18,13 +18,32 @@ import { resolvePlanEntitlements } from './entitlements';
 export async function ownerHasAnalytics(ownerId: string | undefined): Promise<boolean> {
   if (!ownerId) return true;
   try {
-    const snap = await getAdminDb().collection('users').doc(ownerId).get();
-    const data = snap.data();
-    const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;
-    if (resolveBillingModel(data?.billingModel, createdAtMs) !== 'plans') return true;
-    return resolvePlanEntitlements(data, Date.now(), createdAtMs).analytics;
+    return await ownerPlanIncludes(ownerId, 'analytics');
   } catch (error) {
     await reportServerError(error, 'billing.analytics_access', { distinctId: ownerId });
     return true;
   }
+}
+
+/**
+ * Whether a workspace owner's plan includes comments (reading and replying on
+ * published posts). Same rules as analytics: only Free under the plans model
+ * goes without, the owner's plan decides, and a read failure fails open.
+ */
+export async function ownerHasComments(ownerId: string | undefined): Promise<boolean> {
+  if (!ownerId) return true;
+  try {
+    return await ownerPlanIncludes(ownerId, 'comments');
+  } catch (error) {
+    await reportServerError(error, 'billing.comments_access', { distinctId: ownerId });
+    return true;
+  }
+}
+
+async function ownerPlanIncludes(ownerId: string, feature: 'analytics' | 'comments'): Promise<boolean> {
+  const snap = await getAdminDb().collection('users').doc(ownerId).get();
+  const data = snap.data();
+  const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;
+  if (resolveBillingModel(data?.billingModel, createdAtMs) !== 'plans') return true;
+  return resolvePlanEntitlements(data, Date.now(), createdAtMs)[feature];
 }

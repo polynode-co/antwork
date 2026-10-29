@@ -48,6 +48,7 @@ export const DOCUMENTED_ERROR_CODES = [
   'post_already_published',
   'post_not_editable',
   'not_published',
+  'comments_requires_upgrade',
   'comments_unsupported',
   'reconnect_for_comments',
   'campaign_not_found',

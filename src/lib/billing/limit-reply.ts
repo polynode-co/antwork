@@ -10,7 +10,7 @@
  * `upgradeUrl` here, so the wording cannot drift between tools.
  */
 
-export type LimitKind = 'posts' | 'workspaces' | 'analytics';
+export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments';
 
 /** The plan page, tagged with where the user came from. */
 export function billingUrl(ref?: string): string {
@@ -40,6 +40,10 @@ export function limitReply(
     userMessage =
       `Your ${plan} plan includes ${n} workspace${n === 1 ? '' : 's'}, so I can't create another one right now. ` +
       `To add more, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
+  } else if (kind === 'comments') {
+    userMessage =
+      `Reading and replying to comments isn't included in the ${plan} plan, so I can't open this post's comments right now. ` +
+      `To use it, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
   } else {
     userMessage =
       `Analytics aren't included in the ${plan} plan, so I can't read how these posts performed right now. ` +

@@ -84,6 +84,8 @@ export interface PlanEntitlements {
   postsPerMonth: number | null;
   /** The analytics page and the MCP analytics tools. */
   analytics: boolean;
+  /** Reading and replying to comments on published posts (web, MCP, API). */
+  comments: boolean;
   /** Workspaces the user may own. `null` = unlimited. */
   workspaceLimit: number | null;
   /** Whether the user's workspaces may have teammates (invites). */
@@ -221,6 +223,7 @@ function planLimits(plan: 'free' | PaidPlan) {
     accountLimit: p.accounts,
     postsPerMonth: p.postsPerMonth,
     analytics: p.analytics,
+    comments: p.comments,
     workspaceLimit: p.workspaces,
     teammates: p.teammates,
     features: { ...p.features },
@@ -252,6 +255,7 @@ export function resolvePlanEntitlements(
       accountLimit: null,
       postsPerMonth: null,
       analytics: true,
+      comments: true,
       workspaceLimit: null,
       teammates: true,
       features: { ...ALL_FEATURES },

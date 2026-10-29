@@ -2,6 +2,11 @@ import type { NextResponse } from 'next/server';
 import type { CommentsRefusal } from '@/lib/comments/service';
 import { apiError, type ApiErrorBody } from './errors';
 
+/** The plan refusal in API words: the MCP `message` is written for a model. */
+function planMessage(r: CommentsRefusal): string {
+  return `Comments are part of every paid plan, and this workspace's owner is on Free. Upgrade: ${r.upgradeUrl ?? ''}`.trim();
+}
+
 /**
  * A comments refusal (`src/lib/comments/service.ts`) in the `/api/v1`
  * envelope. One literal `apiError` per code, so `api-docs-sync.test.ts` reads
@@ -11,6 +16,8 @@ export function commentsRefusal(r: CommentsRefusal, headers: Record<string, stri
   switch (r.code) {
     case 'post_not_found':
       return apiError(404, 'invalid_request_error', 'post_not_found', r.message, undefined, headers);
+    case 'comments_requires_upgrade':
+      return apiError(402, 'permission_error', 'comments_requires_upgrade', planMessage(r), undefined, headers);
     case 'not_published':
       return apiError(409, 'invalid_request_error', 'not_published', r.message, undefined, headers);
     case 'comments_unsupported':
@@ -28,9 +35,10 @@ export function commentsRefusal(r: CommentsRefusal, headers: Record<string, stri
 
 /** The body of a refusal, for an idempotent answer that has to be stored. */
 export function commentsRefusalBody(r: CommentsRefusal): { status: number; body: ApiErrorBody } {
-  const type = r.code === 'platform_error' ? 'api_error' : 'invalid_request_error';
+  const type =
+    r.code === 'platform_error' ? 'api_error' : r.code === 'comments_requires_upgrade' ? 'permission_error' : 'invalid_request_error';
   return {
     status: r.status,
-    body: { error: { type, code: r.code, message: r.message, ...(r.code === 'invalid_text' ? { param: 'text' } : {}) } },
+    body: { error: { type, code: r.code, message: r.code === 'comments_requires_upgrade' ? planMessage(r) : r.message, ...(r.code === 'invalid_text' ? { param: 'text' } : {}) } },
   };
 }

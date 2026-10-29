@@ -18,7 +18,12 @@ import { listPostComments, replyToPostComment, type CommentsRefusal } from '@/li
 function refusal(r: CommentsRefusal) {
   // error-reporting: log-only — a product refusal, answered with its code.
   return NextResponse.json(
-    { error: r.code, message: r.message, ...(r.reason ? { reason: r.reason } : {}), ...(r.scopes ? { scopes: r.scopes } : {}) },
+    {
+      error: r.code,
+      message: r.message,
+      ...(r.reason ? { reason: r.reason } : {}),
+      ...(r.scopes ? { scopes: r.scopes } : {}),
+    },
     { status: r.status },
   );
 }

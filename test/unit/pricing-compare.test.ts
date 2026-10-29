@@ -59,9 +59,9 @@ describe('the compare table', () => {
     expect(rows.roles.scale).toEqual({ kind: 'no' })
   })
 
-  it('offers comments and the REST API on every plan, as neither is plan-gated', () => {
+  it('offers the REST API on every plan and comments on the paid ones', () => {
     for (const plan of ['free', 'builder', 'business', 'scale', 'agency'] as const) {
-      expect(rows.comments[plan]).toEqual({ kind: 'yes' })
+      expect(rows.comments[plan]).toEqual({ kind: plan === 'free' ? 'no' : 'yes' })
       expect(rows.api[plan]).toEqual({ kind: 'yes' })
     }
   })
