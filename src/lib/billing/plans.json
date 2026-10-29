@@ -79,8 +79,8 @@
     "mediaStorageGb": 100,
     "monthlyUsd": 89,
     "yearlyUsd": 852,
-    "extraAccountMonthlyUsd": 2,
-    "extraAccountYearlyUsd": 19,
+    "extraAccountMonthlyUsd": 1,
+    "extraAccountYearlyUsd": 10,
     "features": {
       "approvals": true,
       "clientLinks": true,
