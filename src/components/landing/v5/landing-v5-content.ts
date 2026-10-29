@@ -210,82 +210,32 @@ export const LANDING_V5 = {
     webShared: { en: 'Shared', es: 'Común' },
   },
 
-  drafting: {
-    label: { en: 'Drafting', es: 'Borradores' },
-    title: { en: 'Posts that sound like you', es: 'Posts que suenan a ti' },
+  postFromAi: {
+    label: { en: 'Post from your AI', es: 'Publica desde tu IA' },
+    title: { en: 'Post from the AI you already use', es: 'Publica desde la IA que ya usas' },
     sub: {
-      en: 'Your agent reads how each account posts and what performed, decides what goes where, and helps you polish it. Every result feeds the next draft, so it gets sharper the more you post.',
-      es: 'Tu agente lee cómo publica cada cuenta y qué funcionó, decide qué va a cada red y te ayuda a pulirlo. Cada resultado alimenta el siguiente borrador, así que afina más cuanto más publicas.',
+      en: 'Pick your assistant to see how it connects and what to ask it. It reads how each account posts and what performed, so every draft sounds like you.',
+      es: 'Elige tu asistente para ver cómo se conecta y qué pedirle. Lee cómo publica cada cuenta y qué funcionó, así que cada borrador suena a ti.',
     },
-    routeTitle: { en: 'Decides what goes where', es: 'Decide qué va a cada red' },
-    routeBody: {
-      en: 'One request becomes the right post for each account: the agent checks what works on each one and picks the format and angle, or skips the ones it would not help.',
-      es: 'Una petición se convierte en el post adecuado para cada cuenta: el agente mira qué funciona en cada una y elige el formato y el enfoque, o se salta las que no ayudaría.',
+    clients: {
+      'claude-desktop': { en: 'Add the connector in claude.ai', es: 'Añade el conector en claude.ai' },
+      'claude-code': { en: 'One command in your terminal', es: 'Un comando en tu terminal' },
+      chatgpt: { en: 'The Antwork app inside ChatGPT', es: 'La app de Antwork dentro de ChatGPT' },
+      codex: { en: 'One command in your terminal', es: 'Un comando en tu terminal' },
+      cursor: { en: 'One click installs it in Cursor', es: 'Se instala en Cursor con un clic' },
+      grok: { en: 'Add the connector in Grok', es: 'Añade el conector en Grok' },
+    } as Record<string, L>,
+    panelTitle: { en: 'Where {client} can post', es: 'Dónde puede publicar {client}' },
+    panelSub: {
+      en: 'Pick a network to see the setup and what to ask {client}.',
+      es: 'Elige una red para ver la configuración y qué pedirle a {client}.',
     },
-    routeLink: { en: 'How drafting works', es: 'Cómo funcionan los borradores' },
-    routeAsk: { en: 'Post about the new Bites this week', es: 'Publica sobre las Bites nuevas esta semana' },
-    routeChecking: { en: 'Checking what works on each account', es: 'Mirando qué funciona en cada cuenta' },
-    routeBest: { en: 'Best recent post', es: 'Mejor post reciente' },
-    routes: [
-      {
-        platform: 'instagram',
-        best: { en: 'Close-up Reel · most saved', es: 'Reel de cerca · el más guardado' },
-        what: { en: 'Reel of the first bite', es: 'Reel del primer bocado' },
-      },
-      {
-        platform: 'x',
-        best: { en: 'A question · most replies', es: 'Una pregunta · más respuestas' },
-        what: { en: '“Genius or a crime?” question', es: 'Pregunta “¿genialidad o delito?”' },
-      },
-      {
-        platform: 'tiktok',
-        best: { en: 'Kitchen clip · most shared', es: 'Clip de cocina · el más compartido' },
-        what: { en: 'The honey pour, slowed down', es: 'La miel cayendo, a cámara lenta' },
-      },
-      {
-        platform: 'linkedin',
-        best: { en: 'Hiring post · food posts flop', es: 'Post de empleo · la comida no funciona' },
-        what: { en: 'Skip: not a food audience', es: 'Saltar: no es público de comida' },
-        skip: true,
-      },
-    ] as { platform: string; best: L; what: L; skip?: boolean }[],
-    routeDone: { en: '3 drafts ready · LinkedIn skipped', es: '3 borradores listos · LinkedIn saltado' },
-    learnTitle: { en: 'Learns what works', es: 'Aprende qué funciona' },
-    learnBody: {
-      en: "Each post's results come back into the next draft: what got saved, shared and answered shapes what your agent writes next. The more you post with Antwork, the better it gets at what performs for you.",
-      es: 'Los resultados de cada post vuelven al siguiente borrador: lo que se guardó, compartió y respondió da forma a lo que tu agente escribe después. Cuanto más publicas con Antwork, mejor acierta con lo que te funciona.',
-    },
-    learnLink: { en: 'See analytics', es: 'Ver analíticas' },
-    learnPosts: [
-      {
-        label: { en: 'Post 1 · Tue', es: 'Post 1 · mar' },
-        text: { en: 'Our dough rests 48 hours. Here is why.', es: 'Nuestra masa reposa 48 horas. Te contamos por qué.' },
-        result: { en: 'About average', es: 'En la media' },
-        height: 0.42,
-      },
-      {
-        label: { en: 'Post 2 · Fri', es: 'Post 2 · vie' },
-        text: { en: 'Close-up: the cheese pull 🍕', es: 'De cerca: el queso estirándose 🍕' },
-        result: { en: 'Best this month', es: 'El mejor del mes' },
-        height: 0.9,
-        best: true,
-      },
-      {
-        label: { en: 'Post 3 · next', es: 'Post 3 · siguiente' },
-        text: { en: 'The first bite, up close. Genius or a crime?', es: 'El primer bocado, de cerca. ¿Genialidad o delito?' },
-        result: { en: 'Above average', es: 'Por encima de la media' },
-        height: 0.78,
-        built: true,
-      },
-    ] as { label: L; text: L; result: L; height: number; best?: boolean; built?: boolean }[],
-    learnInsight: {
-      en: 'Close-ups get saved most. Next draft leads with one.',
-      es: 'Los planos de cerca se guardan más. El siguiente borrador empieza con uno.',
-    },
-    learnBuilt: { en: 'Built on what worked', es: 'Hecho sobre lo que funcionó' },
-    learnLoop: { en: 'Every post makes the next draft sharper', es: 'Cada post afina el siguiente borrador' },
+    setup: { en: 'Set up {client}', es: 'Configura {client}' },
+    leafDetail: { en: 'Setup and prompts', es: 'Configuración y prompts' },
+    hubDetail: { en: 'Setup on the {client} page', es: 'Configuración en la página de {client}' },
+    other: { en: 'Another agent? Any MCP client connects with one URL.', es: '¿Otro agente? Cualquier cliente MCP se conecta con una URL.' },
+    otherLink: { en: 'See the MCP docs', es: 'Ver la documentación MCP' },
   },
-
   pricing: {
     label: { en: 'Pricing', es: 'Precios' },
     title: { en: '{free} accounts free. Then ${price} a month each.', es: '{free} cuentas gratis. Después, {price} $ al mes cada una.' },
