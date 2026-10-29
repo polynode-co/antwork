@@ -23,7 +23,7 @@ const GUTTER = 'px-4 sm:px-6 md:px-12 lg:px-[80px]';
  */
 export default function PricingPage() {
   const t = useTranslations('aiNative.pricingPage');
-  const [interval, setBillingInterval] = useState<Interval>('year');
+  const [interval, setBillingInterval] = useState<Interval>('month');
 
   return (
     <div className="bg-paper text-ink min-h-screen">

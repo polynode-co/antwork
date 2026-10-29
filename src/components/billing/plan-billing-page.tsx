@@ -55,7 +55,8 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   const paid: PaidPlan | null = isPaidPlan(tier) ? tier : null;
   const offerPercent = plans.foundingOfferEndsAt !== null ? PLANS.foundingOffer.percentOff : null;
   const [interval, setBillingInterval] = useState<Interval>(
-    focus.interval ?? plans.proInterval ?? (offerPercent !== null ? 'year' : 'month')
+    // Monthly first, as on /pricing; a payer opens on their own period.
+    focus.interval ?? plans.proInterval ?? 'month'
   );
   const [busy, setBusy] = useState<string | null>(null);
   /** The card showing its inline confirm: a paid plan to switch to, or Free. */

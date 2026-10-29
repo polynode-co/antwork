@@ -161,7 +161,7 @@ export function PlanCards({
   const copy = usePlanCopy();
   const { t } = copy;
   const reader = usePlanReader();
-  const [own, setOwn] = useState<Interval>('year');
+  const [own, setOwn] = useState<Interval>('month');
   const interval = controlled ?? own;
   const setBillingInterval = onIntervalChange ?? setOwn;
 
