@@ -223,8 +223,9 @@ describe('the copy quotes trialDays', () => {
 
   it.each([['en', en], ['es', es]] as const)('%s: every paid card offers the trial with the placeholder, never a typed number', (_l, m) => {
     const plans = m.aiNative.pricingPage.plans as unknown as Record<PaidPlan, { cta: string }>
-    for (const plan of PAID_PLANS) expect(plans[plan].cta).toContain('{trial}')
-    expect(m.plans.page.cards.startTrial).toContain('{trial}')
+    // The button says "Start for free" (Iker, 2026-10-29); the trial length lives in the line under it.
+    for (const plan of PAID_PLANS) expect(plans[plan].cta).toBeTruthy()
+    expect(m.plans.page.cards.startTrialSub).toContain('{trial}')
     expect(m.plans.page.tier.trial).toContain('{plan}')
     expect(JSON.stringify(m)).not.toMatch(/14[- ]day trial|14 days of Pro|14 días de Pro|prueba de 14 días de Pro/)
   })
