@@ -9,26 +9,30 @@ import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel } from './plan-card';
 import { PlanHeaderAction, useFeaturedPlan } from './plan-cards';
 import { CARD_PLANS, usePlanCopy } from './plan-copy';
-import { NETWORK_COUNT, compareRows, type CompareCell, type CompareRow } from './compare-rows';
+import { AGENCY_ROW_KEYS, NETWORK_COUNT, compareRows, type CompareCell, type CompareRow } from './compare-rows';
 import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
 
 const ROWS = compareRows();
+const MAIN_ROWS = ROWS.filter((row) => !AGENCY_ROW_KEYS.includes(row.key));
+const AGENCY_ROWS = ROWS.filter((row) => AGENCY_ROW_KEYS.includes(row.key));
 // On a phone the label column narrows and stays pinned while the plans
 // scroll beside it; from md up every column fits.
 const GRID =
-  'grid grid-cols-[132px_repeat(5,112px)] md:grid-cols-[minmax(220px,1.5fr)_repeat(5,minmax(120px,1fr))] gap-x-1.5';
+  'grid grid-cols-[132px_repeat(5,150px)] md:grid-cols-[minmax(200px,1.3fr)_repeat(5,minmax(132px,1fr))]';
 /** The pinned label cell: opaque so the scrolling plan cells pass under it. */
-const STICKY_LABEL = 'sticky left-0 z-10 bg-paper md:static md:z-auto';
+const STICKY_LABEL = 'sticky left-0 z-10 md:static md:z-auto';
 
 /**
- * "Every plan, side by side": the Pencil frame's compare table. Every value
- * comes from `compareRows()`, which reads `PLANS`; nothing here is typed in.
+ * "Every plan, side by side", from the Pencil frame "PRICING — Alt C ·
+ * Table-first" (`qCXBb`): one bordered table whose header row is the plans
+ * themselves (name, tagline, price, button), accounts as large numbers on the
+ * first row, and the Agency-only rows in a shaded band at the foot. Every
+ * value comes from `compareRows()`, which reads `PLANS`; nothing is typed in.
  * Wide on purpose; on a phone it scrolls sideways inside its own box.
  */
 export function PlanCompare({ interval }: { interval: Interval }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const copy = usePlanCopy();
-  const tCard = useTranslations('aiNative.pricingPage.plans');
   const featured = useFeaturedPlan();
 
   return (
@@ -42,46 +46,82 @@ export function PlanCompare({ interval }: { interval: Interval }) {
             scroll; a sticky row cannot stick to the page from inside a scroller.
             Below lg the table still scrolls sideways and the header scrolls with it. */}
         {/* `relative`: the cells' sr-only labels are absolutely positioned; without a
-            positioned ancestor inside the scroller they escape it and widen the page. */}
-        <div className="relative mt-6 w-full overflow-x-auto pb-2 lg:overflow-visible">
-          <div className="min-w-max md:min-w-[840px]">
-            <div className={cn(GRID, 'items-stretch pb-3 lg:sticky lg:top-16 lg:z-20 lg:bg-paper lg:pt-3')}>
-              <div className={cn('flex flex-col gap-1 pt-1', STICKY_LABEL)}>
-                <span className="font-sans text-[14px] font-semibold text-ink">{t('plans')}</span>
-                <span className="font-sans text-[12px] text-ink-soft">{t('yearlySaves', PLAN_COPY_VARS)}</span>
+            positioned ancestor inside the scroller they escape it and widen the page.
+            The right and bottom padding leave room for the table's offset shadow. */}
+        <div className="relative mt-6 w-full overflow-x-auto pr-[6px] pb-[8px] lg:overflow-visible">
+          <div className="min-w-max border-[1.5px] border-ink bg-white shadow-[5px_5px_0_0_theme(colors.ink.DEFAULT)] md:min-w-[860px]">
+            <div
+              className={cn(
+                GRID,
+                'items-stretch border-b-[1.5px] border-ink bg-white lg:sticky lg:top-16 lg:z-20'
+              )}
+            >
+              <div className={cn('flex flex-col justify-end gap-1.5 bg-white p-4 md:p-6', STICKY_LABEL)}>
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.13em] text-ink">
+                  [{t('plans', { count: CARD_PLANS.length })}]
+                </span>
+                <span className="font-sans text-[12px] text-[#777] md:text-[13px]">
+                  {t('yearlySaves', PLAN_COPY_VARS)}
+                </span>
               </div>
               {CARD_PLANS.map((plan) => {
                 const dark = plan === featured;
                 const price = planCardPrice(plan, interval, null);
+                const muted = dark ? 'text-[#A8A39A]' : 'text-[#777]';
                 return (
                   <div
                     key={plan}
                     className={cn(
-                      'flex flex-col gap-1.5 border-[1.5px] border-ink px-3 py-3',
+                      'flex flex-col border-l border-rule px-3 pt-5 pb-4 md:px-[18px] md:pt-6 md:pb-[22px]',
                       dark ? 'bg-ink text-paper' : 'bg-white text-ink'
                     )}
                   >
-                    <span className="font-sans text-[14px] font-semibold">{copy.name(plan)}</span>
-                    <span className="flex flex-wrap items-baseline gap-x-1.5">
-                      <span className="font-ibm-plex text-[22px] font-light leading-none">${price.price}</span>
-                      <span className={cn('font-sans text-[11px]', dark ? 'text-[#A8A39A]' : 'text-ink-soft')}>
-                        {plan === 'free'
-                          ? t('forever')
-                          : interval === 'year'
-                            ? `${tCard('perMonth')} · ${t('perYear', { total: price.yearTotal })}`
-                            : tCard('perMonth')}
+                    <span className="font-sans text-[16px] font-semibold md:text-[17px]">{copy.name(plan)}</span>
+                    <span className={cn('min-h-[34px] pt-0.5 font-sans text-[12px] leading-[1.4]', muted)}>
+                      {copy.tagline(plan)}
+                    </span>
+                    <span className="flex flex-wrap items-end gap-x-1 pt-4 pb-1">
+                      <span className="font-ibm-plex text-[32px] font-light leading-[1.08] tabular-nums lg:text-[40px] xl:text-[44px]">
+                        ${price.price}
+                      </span>
+                      <span className={cn('pb-[5px] font-sans text-[13px]', muted)}>
+                        {plan === 'free' ? t('forever') : copy.t('perMonth')}
                       </span>
                     </span>
-                    <div className="pt-1">
+                    <span
+                      className={cn(
+                        'min-h-[15px] font-mono text-[10px] uppercase tracking-[0.06em]',
+                        dark ? 'text-flame' : 'text-[#8C857D]'
+                      )}
+                    >
+                      {plan === 'free'
+                        ? copy.t('free.noCard')
+                        : interval === 'year'
+                          ? copy.t('billedYearly', { total: price.yearTotal })
+                          : copy.t('orYearly', { total: price.yearTotal })}
+                    </span>
+                    <div className="mt-auto pt-5">
                       <PlanHeaderAction plan={plan} interval={interval} />
                     </div>
                   </div>
                 );
               })}
             </div>
-            <div className="flex flex-col gap-1.5">
-              {ROWS.map((row) => (
-                <CompareLine key={row.key} row={row} featured={featured} />
+            {MAIN_ROWS.map((row) => (
+              <CompareLine key={row.key} row={row} featured={featured} band={false} />
+            ))}
+            <div className="bg-band">
+              <div className="px-4 pt-[18px] pb-2.5 md:px-6">
+                {/* Pinned with the label column, so the band's title stays in view on a phone. */}
+                <span className="sticky left-4 inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.13em] text-flame">
+                    [{copy.name('agency')}]
+                  </span>
+                  <span className="font-sans text-[13px] text-[#777]">{copy.tagline('agency')}</span>
+                </span>
+              </div>
+              {AGENCY_ROWS.map((row) => (
+                <CompareLine key={row.key} row={row} featured={featured} band />
               ))}
             </div>
           </div>
@@ -91,14 +131,28 @@ export function PlanCompare({ interval }: { interval: Interval }) {
   );
 }
 
-function CompareLine({ row, featured }: { row: CompareRow; featured: CardPlan | null }) {
+function CompareLine({ row, featured, band }: { row: CompareRow; featured: CardPlan | null; band: boolean }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const label = t(`rows.${row.key}.label`, { count: NETWORK_COUNT });
   const hint = t(`rows.${row.key}.hint`);
+  const accounts = row.key === 'accounts';
+  const line = band ? 'border-[#EDE8DF]' : 'border-rule';
   return (
-    <div className={GRID}>
-      <div className={cn('flex flex-col justify-center py-2.5 pr-2', STICKY_LABEL)}>
-        <span className="flex items-center gap-1.5 font-sans text-[12.5px] text-ink md:text-[13.5px]">
+    <div className={cn(GRID, band ? 'border-t' : 'border-b', line)}>
+      <div
+        className={cn(
+          'flex items-center px-4 md:px-6',
+          accounts ? 'min-h-16' : 'min-h-[46px]',
+          band ? 'bg-band' : 'bg-white',
+          STICKY_LABEL
+        )}
+      >
+        <span
+          className={cn(
+            'flex items-center gap-1.5 py-2 font-sans text-[12.5px] text-ink md:text-[14px]',
+            accounts && 'font-semibold'
+          )}
+        >
           {label}
           <RowHint label={t('values.moreInfo', { row: label })} hint={hint} />
         </span>
@@ -107,14 +161,35 @@ function CompareLine({ row, featured }: { row: CompareRow; featured: CardPlan | 
         <div
           key={plan}
           className={cn(
-            'flex items-center justify-center border border-rule px-2 py-2.5 text-center',
-            plan === featured ? 'bg-flame-tint' : 'bg-band'
+            'flex items-center border-l px-3 py-2 md:px-[18px]',
+            line,
+            plan === featured && 'bg-flame-tint'
           )}
         >
-          <CellValue cell={row.cells[plan]} accent={plan === featured} />
+          {accounts ? <AccountsValue cell={row.cells[plan]} /> : <CellValue cell={row.cells[plan]} accent={plan === featured} />}
         </div>
       ))}
     </div>
+  );
+}
+
+/** The first row: each plan's accounts as a large number, Agency's extra-account price beside its own. */
+function AccountsValue({ cell }: { cell: CompareCell }) {
+  const tCard = useTranslations('aiNative.pricingPage.plans');
+  const locale = useLocale();
+  if (cell.kind !== 'number' && cell.kind !== 'then') return <CellValue cell={cell} accent={false} />;
+  const count = cell.kind === 'number' ? cell.value : cell.accounts;
+  return (
+    <span className="flex flex-wrap items-end gap-x-1.5">
+      <span className="font-ibm-plex text-[26px] leading-[1.08] text-ink tabular-nums md:text-[28px]">
+        {new Intl.NumberFormat(locale).format(count)}
+      </span>
+      {cell.kind === 'then' && (
+        <span className="pb-[3px] font-sans text-[12px] font-semibold text-flame">
+          {tCard('agency.thenEach', { extra: cell.extra })}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -170,10 +245,11 @@ function RowHint({ label, hint }: { label: string; hint: string }) {
   );
 }
 
+
 function CellValue({ cell, accent }: { cell: CompareCell; accent: boolean }) {
   const t = useTranslations('aiNative.pricingPage.compare.values');
   const locale = useLocale();
-  const mono = 'font-mono text-[12.5px] text-ink';
+  const text = 'font-sans text-[13px] font-medium text-ink';
   switch (cell.kind) {
     case 'yes':
       return (
@@ -185,15 +261,16 @@ function CellValue({ cell, accent }: { cell: CompareCell; accent: boolean }) {
     case 'no':
       return (
         <>
-          <Minus className="h-3.5 w-3.5 text-[#B5AFA6]" aria-hidden />
+          <Minus className="h-4 w-4 text-[#B5AFA6]" aria-hidden />
           <span className="sr-only">{t('notIncluded')}</span>
         </>
       );
     case 'number':
-      return <span className={mono}>{new Intl.NumberFormat(locale).format(cell.value)}</span>;
+      return <span className={text}>{new Intl.NumberFormat(locale).format(cell.value)}</span>;
     case 'then':
-      return <span className={mono}>{t('then', { accounts: cell.accounts, extra: cell.extra })}</span>;
+      // Only the accounts row carries one, and it draws it itself (`AccountsValue`).
+      return <span className={text}>{new Intl.NumberFormat(locale).format(cell.accounts)}</span>;
     case 'word':
-      return <span className={mono}>{t(cell.word)}</span>;
+      return <span className={text}>{t(cell.word)}</span>;
   }
 }

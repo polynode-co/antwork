@@ -108,7 +108,7 @@ export function PlanCard({
 }
 
 /** The square check of the design: ink on the light cards, flame on Pro. */
-function CheckBox({ flame }: { flame: boolean }) {
+export function CheckBox({ flame }: { flame: boolean }) {
   return (
     <span
       aria-hidden
